@@ -55,7 +55,11 @@ import type { AttachmentDisplayRef } from "./attachmentDisplay.ts";
 import type { AttachmentActions } from "./attachmentNodeView.ts";
 import { AttachmentNodeView } from "./attachmentNodeView.ts";
 import type { KdocPreviewHostRef } from "./kdocPreview.ts";
-import { DocumentRefNodeView, SnippetRefNodeView } from "./kdocRefNodeViews.ts";
+import {
+  ApiRefNodeView,
+  DocumentRefNodeView,
+  SnippetRefNodeView,
+} from "./kdocRefNodeViews.ts";
 import { changeIndent, INDENT_STEP_EM } from "./blockFormat.ts";
 import {
   cellBackgroundStyle,
@@ -1254,6 +1258,14 @@ export const createEditorExtensions = (
               addNodeView:
                 () => (props: { node: ProseMirrorNode; view: EditorView }) =>
                   new DocumentRefNodeView(props, previewHost),
+            }
+          : {}),
+        ...(name === "apiRef" && previewHost
+          ? {
+              // P9-T015：当宿主提供 apiRefs 解析器时渲染端点卡片，否则保持标准降级。
+              addNodeView:
+                () => (props: { node: ProseMirrorNode; view: EditorView }) =>
+                  new ApiRefNodeView(props, previewHost),
             }
           : {}),
         // P2-T034：无 NodeView 的离线/测试路径也输出与共享渲染器相同的

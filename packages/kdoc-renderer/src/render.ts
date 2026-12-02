@@ -713,8 +713,30 @@ function renderBlock(
       )}</span><span class="kdoc-ref-arrow" aria-hidden="true">→</span></a>`;
     }
 
-    case "apiRef":
-      return missing(node, options, labelsOf(options).apiRefUnavailable);
+    case "apiRef": {
+      const blockId = node.id ?? "";
+      const resolved = context.resolveApiRef?.(blockId, attrs) ?? null;
+      if (!resolved) {
+        return missing(node, options, labelsOf(options).apiRefUnavailable);
+      }
+      const badge = (resolved.method ?? "").trim().toUpperCase() || "API";
+      const pathOrOp = resolved.path?.trim() || resolved.operationId;
+      const opNote =
+        resolved.path?.trim() && resolved.operationId
+          ? resolved.operationId
+          : "";
+      const summary = resolved.summary?.trim() ?? "";
+      const meta = [opNote, summary].filter(Boolean).join(" — ");
+      return `<div${idAttr(node, options)} class="kdoc-ref-card" data-node="apiRef" data-api-definition-id="${escapeHtml(
+        resolved.apiDefinitionId,
+      )}" data-operation-id="${escapeHtml(
+        resolved.operationId,
+      )}"><span class="kdoc-ref-badge">${escapeHtml(
+        badge,
+      )}</span><span class="kdoc-ref-title"><code>${escapeHtml(
+        pathOrOp,
+      )}</code>${meta ? ` · ${escapeHtml(meta)}` : ""}</span></div>`;
+    }
 
     case "embed": {
       const resolved = context.resolveEmbed?.(attrs) ?? null;

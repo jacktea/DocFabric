@@ -1375,7 +1375,7 @@ export class FixtureAiService implements AiService {
     const existing = this.projSettings.get(projectId) ?? {
       projectId,
       organizationId: this.orgSettings.organizationId,
-      authoringEnabled: false,
+      authoringEnabled: projectId === "project-airplm",
       knowledgeAssistantEnabled: false,
       organizationAiEnabled: this.orgSettings.enabled,
       updatedAt: null,

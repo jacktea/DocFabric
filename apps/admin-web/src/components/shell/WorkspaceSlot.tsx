@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Card, CardContent, ConsoleIcon } from "@docfabric/ui";
 import type { Project, SpaceItem } from "../../types.ts";
+import type { ProjectAiSettings } from "../../services/aiService.ts";
 import { PROJECT_NAV_ITEMS } from "../../fixtures/mockData.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { PageShell } from "../patterns/PageHeader.tsx";
@@ -97,6 +98,7 @@ interface WorkspaceSlotProps {
   initialCreateOpen?: boolean;
   initialSpaceId?: string | null;
   writableSpaces?: SpaceItem[];
+  projectAiSettings?: ProjectAiSettings | null;
   registerSpaceSettingsLeave?: (check: (() => boolean) | null) => void;
   initialSpaceTab?: SpaceWorkspaceTab;
   onSyncRouteFromHash?: () => void;
@@ -117,6 +119,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   initialSpaceId = null,
   initialSpaceTab = "workspace",
   writableSpaces,
+  projectAiSettings,
   registerSpaceSettingsLeave,
   onSyncRouteFromHash,
 }) => {
@@ -230,6 +233,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         key={`${currentProject.id}/${listDemo}`}
         currentProject={currentProject}
         initialCreateOpen={initialCreateOpen}
+        projectAiSettings={projectAiSettings}
         demo={listDemo}
       />
     );
@@ -491,9 +495,10 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         <FaqManagementView
           key={`${currentProject.id}/${faqDemo}`}
           currentProject={currentProject}
+          projectAiSettings={projectAiSettings}
           demo={faqDemo}
-          onOpenEditor={(id) => {
-            window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq?faqId=${id}${faqDemo ? "&demo=fixture" : ""}`;
+          onOpenEditor={(id, faqLocale) => {
+            window.location.hash = `/projects/${encodeURIComponent(currentProject.id)}/faq?faqId=${encodeURIComponent(id)}${faqLocale ? `&locale=${encodeURIComponent(faqLocale)}` : ""}${faqDemo ? "&demo=fixture" : ""}`;
           }}
         />
       </React.Suspense>
@@ -563,6 +568,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
             demo={apiDemo}
             demoRole={demoRole}
             demoScenario={demoScenario}
+            projectAiSettings={projectAiSettings}
             initialTab={
               editorParams.get("apiTab") === "revisions"
                 ? "revisions"

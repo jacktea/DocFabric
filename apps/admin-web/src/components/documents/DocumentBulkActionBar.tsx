@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, ConsoleIcon, Input } from "@docfabric/ui";
 import { ConfirmAction, FormField } from "../patterns/index.ts";
+import { MAX_FAQ_SOURCE_DOCUMENTS } from "../ai/faqDraftGenerationModel.ts";
 import type { DocumentItem } from "../../types.ts";
 import {
   EditorError,
@@ -18,11 +19,18 @@ export function DocumentBulkActionBar({
   onClearSelection,
   onSettled,
   supported,
+  canGenerateFaq = false,
+  onGenerateFaq,
 }: {
   documents: DocumentItem[];
   onClearSelection: () => void;
   onSettled: (failedIds: string[]) => void;
   supported: boolean;
+  canGenerateFaq?: boolean;
+  onGenerateFaq?: (
+    docs: DocumentItem[],
+    triggerEl: HTMLButtonElement | null,
+  ) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [owner, setOwner] = useState("");
@@ -33,6 +41,7 @@ export function DocumentBulkActionBar({
   }>();
   const submitting = useRef(false);
   const opener = useRef<HTMLButtonElement>(null);
+  const faqOpener = useRef<HTMLButtonElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const active = useRef(false);
   useEffect(() => {
@@ -115,6 +124,24 @@ export function DocumentBulkActionBar({
             已选定 {documents.length} 篇文档
           </p>
           <div className="flex flex-wrap items-center gap-2">
+            {canGenerateFaq && onGenerateFaq && (
+              <Button
+                ref={faqOpener}
+                variant="default"
+                size="sm"
+                data-testid="bulk-ai-generate-faq-btn"
+                disabled={busy || documents.length > MAX_FAQ_SOURCE_DOCUMENTS}
+                title={
+                  documents.length > MAX_FAQ_SOURCE_DOCUMENTS
+                    ? `单次最多选择 ${MAX_FAQ_SOURCE_DOCUMENTS} 篇文档`
+                    : "基于所选文档正文 AI 生成 FAQ 草稿"
+                }
+                onClick={() => onGenerateFaq(documents, faqOpener.current)}
+              >
+                <ConsoleIcon name="snippet" size={16} />
+                AI 生成 FAQ
+              </Button>
+            )}
             <Button
               ref={opener}
               variant="outline"
@@ -144,6 +171,16 @@ export function DocumentBulkActionBar({
               取消选择
             </Button>
           </div>
+          {canGenerateFaq && documents.length > MAX_FAQ_SOURCE_DOCUMENTS && (
+            <p
+              role="alert"
+              data-testid="bulk-ai-faq-limit-hint"
+              className="w-full text-xs text-warning-surface-foreground"
+            >
+              单次最多选择 {MAX_FAQ_SOURCE_DOCUMENTS} 篇文档（当前已选{" "}
+              {documents.length} 篇），请取消多余勾选后再生成 FAQ。
+            </p>
+          )}
           <p className="w-full text-xs text-muted-foreground">
             批量调整受众和归档暂未开放。
           </p>

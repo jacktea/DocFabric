@@ -11,10 +11,48 @@ import {
   aiService,
   AiServiceError,
   FixtureAiService,
+  type AiJob,
   type AiService,
   type ProjectAiSettings,
   type TaggedAi,
 } from "../../services/aiService.ts";
+import {
+  createAiCrossEntityService,
+  parseApiGuideResultPayload,
+  type AiCrossEntityService,
+} from "../../services/aiCrossEntityService.ts";
+import {
+  FixtureApiDefinitionService,
+  HttpApiDefinitionService,
+  type ApiDefinitionService,
+} from "../../services/apiDefinitionService.ts";
+import {
+  FixtureAssetService,
+  HttpAssetService,
+  type AssetService,
+} from "../../services/assetService.ts";
+import {
+  defaultDocumentService,
+  HttpDocumentService,
+  type DocumentService,
+} from "../../services/documentService.ts";
+import {
+  FixtureFaqService,
+  HttpFaqService,
+  type FaqService,
+} from "../../services/faqService.ts";
+import {
+  FixtureSnippetService,
+  HttpSnippetService,
+  type SnippetService,
+} from "../../services/snippetService.ts";
+import {
+  DefaultSpaceService,
+  HttpSpaceService,
+  type SpaceService,
+} from "../../services/spaceService.ts";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
   AsyncState,
@@ -24,6 +62,10 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { AiUsageSummaryCard } from "../ai/AiUsageSummaryCard.tsx";
+import { ApiGuideAiJobsBanner } from "../ai/ApiGuideAiJobsBanner.tsx";
+import { FaqAiJobsBanner } from "../ai/FaqAiJobsBanner.tsx";
+import { GenerateApiGuideModal } from "../ai/GenerateApiGuideModal.tsx";
+import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
 
 export interface ProjectAiSettingsSectionProps {
   projectId: string;
@@ -44,6 +86,46 @@ export function ProjectAiSettingsSection({
     () => service ?? (demo ? new FixtureAiService() : aiService),
     [service, demo],
   );
+  const crossEntityService = useMemo<AiCrossEntityService>(
+    () => createAiCrossEntityService(demo),
+    [demo],
+  );
+  const faqService = useMemo<FaqService>(
+    () =>
+      demo
+        ? new FixtureFaqService()
+        : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demo],
+  );
+  const documentService = useMemo<DocumentService>(
+    () =>
+      demo
+        ? defaultDocumentService
+        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demo],
+  );
+  const apiDefinitionService = useMemo<ApiDefinitionService>(
+    () =>
+      demo
+        ? new FixtureApiDefinitionService()
+        : new HttpApiDefinitionService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demo],
+  );
+  const spaceService = useMemo<SpaceService>(
+    () =>
+      demo
+        ? new DefaultSpaceService()
+        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demo],
+  );
+  const assetService = useMemo<AssetService>(
+    () => (demo ? new FixtureAssetService() : new HttpAssetService()),
+    [demo],
+  );
+  const snippetService = useMemo<SnippetService>(
+    () => (demo ? new FixtureSnippetService() : new HttpSnippetService()),
+    [demo],
+  );
   const writable = isAdmin && !isArchived;
 
   const [basis, setBasis] = useState<TaggedAi<ProjectAiSettings> | null>(null);
@@ -56,6 +138,26 @@ export function ProjectAiSettingsSection({
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
   const [reloadOpen, setReloadOpen] = useState(false);
+  const [faqJobs, setFaqJobs] = useState<AiJob[]>([]);
+  const [guideJobs, setGuideJobs] = useState<AiJob[]>([]);
+  const [reopenFaqJob, setReopenFaqJob] = useState<AiJob | null>(null);
+  const [reopenGuideJob, setReopenGuideJob] = useState<AiJob | null>(null);
+
+  const loadCrossEntityJobs = useCallback(async () => {
+    try {
+      const res = await crossEntityService.listProjectAiJobs(projectId, {
+        limit: 20,
+      });
+      setFaqJobs(
+        res.items.filter((job) => job.jobType === "generate_faq_drafts"),
+      );
+      setGuideJobs(
+        res.items.filter((job) => job.jobType === "generate_api_guide"),
+      );
+    } catch {
+      /* 任务列表读取失败不阻断设置页 */
+    }
+  }, [crossEntityService, projectId]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -75,7 +177,8 @@ export function ProjectAiSettingsSection({
 
   useEffect(() => {
     void load();
-  }, [load]);
+    void loadCrossEntityJobs();
+  }, [load, loadCrossEntityJobs]);
 
   const dirty =
     Boolean(basis) &&
@@ -259,12 +362,101 @@ export function ProjectAiSettingsSection({
         )}
       </Section>
 
+      {(faqJobs.length > 0 || guideJobs.length > 0) && (
+        <Section
+          id="project-ai-jobs-heading"
+          title="跨实体 AI 生成任务"
+          description="查看本项目「文档 → FAQ 草稿」与「OpenAPI → 入门指南」异步任务；已生成但尚未提交的任务可在此重新打开预览确认。"
+        >
+          <div className="space-y-3">
+            <FaqAiJobsBanner
+              jobs={faqJobs}
+              onOpenJob={(job) => {
+                if (!isArchived) setReopenFaqJob(job);
+              }}
+            />
+            <ApiGuideAiJobsBanner
+              jobs={guideJobs}
+              onOpenJob={(job) => {
+                if (!isArchived) setReopenGuideJob(job);
+              }}
+            />
+          </div>
+        </Section>
+      )}
+
       <AiUsageSummaryCard
         scope="project"
         targetId={projectId}
         canRead={isAdmin}
         service={effectiveService}
       />
+
+      {reopenFaqJob && !isArchived && (
+        <GenerateFaqDraftsModal
+          projectId={projectId}
+          initialJob={reopenFaqJob}
+          allowDocumentPicker={false}
+          aiCrossEntityService={crossEntityService}
+          faqService={faqService}
+          documentService={documentService}
+          onClose={() => setReopenFaqJob(null)}
+          onJobUpdated={(updatedJob) => {
+            setFaqJobs((prev) =>
+              prev.map((j) => (j.jobId === updatedJob.jobId ? updatedJob : j)),
+            );
+          }}
+          onCommitted={() => {
+            void loadCrossEntityJobs();
+          }}
+          onNavigateFaqList={() => {
+            window.location.hash = `/projects/${encodeURIComponent(projectId)}/faq${demo ? "?demo=fixture" : ""}`;
+          }}
+          onNavigateFaqEditor={(faqId, faqLocale) => {
+            window.location.hash = `/projects/${encodeURIComponent(projectId)}/faq?faqId=${encodeURIComponent(faqId)}&locale=${encodeURIComponent(faqLocale)}${demo ? "&demo=fixture" : ""}`;
+          }}
+        />
+      )}
+
+      {reopenGuideJob && !isArchived && (
+        <GenerateApiGuideModal
+          projectId={projectId}
+          projectRole={isAdmin ? "administrator" : "editor"}
+          apiDefinitionId={reopenGuideJob.targetId}
+          revision={
+            parseApiGuideResultPayload(reopenGuideJob.resultPayload)
+              ?.sourceRevision ??
+            (typeof reopenGuideJob.inputPayload?.revision === "number"
+              ? reopenGuideJob.inputPayload.revision
+              : 1)
+          }
+          initialJob={reopenGuideJob}
+          aiCrossEntityService={crossEntityService}
+          apiDefinitionService={apiDefinitionService}
+          spaceService={spaceService}
+          assetService={assetService}
+          snippetService={snippetService}
+          demo={demo}
+          onClose={() => setReopenGuideJob(null)}
+          onJobUpdated={(updatedJob) => {
+            setGuideJobs((prev) =>
+              prev.map((j) => (j.jobId === updatedJob.jobId ? updatedJob : j)),
+            );
+          }}
+          onCommitted={() => {
+            void loadCrossEntityJobs();
+          }}
+          onNavigateDocumentEditor={(result) => {
+            window.location.hash = buildSpaceDocHash({
+              projectId,
+              spaceId: result.spaceId,
+              documentId: result.documentId,
+              locale: result.locale,
+              demo: demo ? "fixture" : false,
+            });
+          }}
+        />
+      )}
 
       <ConfirmAction
         open={reloadOpen}

@@ -623,6 +623,38 @@ test("apiRef and embed use the reader-visible fallbacks everywhere", () => {
   assert.ok(html.includes("在 YouTube 上查看"));
 });
 
+test("apiRef renders an endpoint card when resolveApiRef returns operation metadata", () => {
+  const html = renderKdocHtml(
+    [
+      {
+        type: "apiRef",
+        id: "api-1",
+        attrs: { apiDefinitionId: "api_orders", operationId: "createOrder" },
+      },
+    ],
+    {
+      context: {
+        resolveApiRef: (_blockId, attrs) =>
+          attrs.apiDefinitionId === "api_orders" &&
+          attrs.operationId === "createOrder"
+            ? {
+                apiDefinitionId: "api_orders",
+                operationId: "createOrder",
+                method: "post",
+                path: "/orders",
+                summary: "创建订单",
+              }
+            : null,
+      },
+    },
+  );
+  assert.ok(html.includes('class="kdoc-ref-card"'));
+  assert.ok(html.includes('data-node="apiRef"'));
+  assert.ok(html.includes(">POST<"));
+  assert.ok(html.includes("<code>/orders</code>"));
+  assert.ok(html.includes("createOrder — 创建订单"));
+});
+
 test("unresolved inline document links keep escaped author text and formatting", () => {
   const link = {
     type: "documentLink",

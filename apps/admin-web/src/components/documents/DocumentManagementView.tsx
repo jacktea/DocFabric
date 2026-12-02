@@ -37,6 +37,23 @@ import {
   type TrashService,
 } from "../../services/trashService.ts";
 import {
+  aiService as defaultAiService,
+  FixtureAiService,
+  type AiService,
+  type ProjectAiSettings,
+} from "../../services/aiService.ts";
+import {
+  createAiCrossEntityService,
+  type AiCrossEntityService,
+} from "../../services/aiCrossEntityService.ts";
+import {
+  FixtureFaqService,
+  HttpFaqService,
+  type FaqService,
+} from "../../services/faqService.ts";
+import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
+import { canUseFaqDraftGeneration } from "../ai/faqDraftGenerationModel.ts";
+import {
   Alert,
   AlertDescription,
   Button,
@@ -60,6 +77,10 @@ interface DocumentManagementViewProps {
   currentProject: Project;
   initialCreateOpen?: boolean;
   service?: DocumentService;
+  aiService?: AiService;
+  aiCrossEntityService?: AiCrossEntityService;
+  faqService?: FaqService;
+  projectAiSettings?: ProjectAiSettings | null;
   /** Offline fixture mode (mirrors the editor's demo switch). */
   demo?: boolean;
 }
@@ -68,6 +89,10 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   currentProject,
   initialCreateOpen = false,
   service,
+  aiService: injectedAiService,
+  aiCrossEntityService: injectedAiCrossEntityService,
+  faqService: injectedFaqService,
+  projectAiSettings: injectedProjectAiSettings,
   demo = false,
 }) => {
   const demoMode = demo;
@@ -80,6 +105,53 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     [service, demoMode],
   );
   const docService = baseService;
+  const effectiveAiService = useMemo<AiService>(
+    () =>
+      injectedAiService ??
+      (demoMode ? new FixtureAiService() : defaultAiService),
+    [injectedAiService, demoMode],
+  );
+  const effectiveAiCrossEntityService = useMemo<AiCrossEntityService>(
+    () => injectedAiCrossEntityService ?? createAiCrossEntityService(demoMode),
+    [injectedAiCrossEntityService, demoMode],
+  );
+  const effectiveFaqService = useMemo<FaqService>(
+    () =>
+      injectedFaqService ??
+      (demoMode
+        ? new FixtureFaqService()
+        : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedFaqService, demoMode],
+  );
+  const [loadedProjectAiSettings, setLoadedProjectAiSettings] =
+    useState<ProjectAiSettings | null>(injectedProjectAiSettings ?? null);
+  useEffect(() => {
+    if (injectedProjectAiSettings !== undefined) {
+      setLoadedProjectAiSettings(injectedProjectAiSettings);
+      return;
+    }
+    let live = true;
+    void effectiveAiService
+      .getProjectAiSettings(currentProject.id)
+      .then((res) => {
+        if (live) setLoadedProjectAiSettings(res.value);
+      })
+      .catch(() => {
+        if (live) setLoadedProjectAiSettings(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [currentProject.id, effectiveAiService, injectedProjectAiSettings]);
+  const effectiveProjectAiSettings =
+    injectedProjectAiSettings ?? loadedProjectAiSettings;
+  const canGenerateFaq = canUseFaqDraftGeneration({
+    projectStatus: currentProject.status,
+    projectRole: currentProject.role,
+    organizationAiEnabled: effectiveProjectAiSettings?.organizationAiEnabled,
+    authoringEnabled: effectiveProjectAiSettings?.authoringEnabled,
+    demo: demoMode,
+  });
   const trashService = useMemo<TrashService>(
     () =>
       docService.demo
@@ -125,6 +197,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   // 弹窗状态
   const [createModalOpen, setCreateModalOpen] = useState(initialCreateOpen);
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const [faqGenDocs, setFaqGenDocs] = useState<DocumentItem[] | null>(null);
+  const faqGenTriggerRef = React.useRef<HTMLButtonElement | null>(null);
   const importDropdownTriggerRef = React.useRef<HTMLButtonElement | null>(null);
 
   const writableSpaces = spaces.filter(
@@ -403,6 +477,11 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               (doc) => selectedDocIds.has(doc.id) && canEdit(doc),
             )}
             supported={!docService.demo}
+            canGenerateFaq={canGenerateFaq}
+            onGenerateFaq={(docs, triggerEl) => {
+              faqGenTriggerRef.current = triggerEl;
+              setFaqGenDocs(docs);
+            }}
             onClearSelection={() => setSelectedDocIds(new Set())}
             onSettled={(failedIds) => {
               setSelectedDocIds(new Set(failedIds));
@@ -515,6 +594,43 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
             }}
           />
         )}
+      {faqGenDocs && canGenerateFaq && !error && (
+        <GenerateFaqDraftsModal
+          projectId={currentProject.id}
+          projectName={currentProject.name}
+          defaultLocale={
+            filters.locale && filters.locale !== "all"
+              ? filters.locale
+              : currentProject.defaultLocale ||
+                faqGenDocs[0]?.locales[0] ||
+                "zh-CN"
+          }
+          initialSourceDocuments={faqGenDocs.map((doc) => ({
+            id: doc.id,
+            title: doc.title,
+            spaceName: doc.spaceName,
+            locales: doc.locales,
+            hasApprovedRevision: doc.variants.some(
+              (v) => v.approvedRevision !== null,
+            ),
+          }))}
+          allowDocumentPicker={false}
+          aiCrossEntityService={effectiveAiCrossEntityService}
+          faqService={effectiveFaqService}
+          documentService={docService}
+          fallbackFocusElement={faqGenTriggerRef.current}
+          onClose={() => setFaqGenDocs(null)}
+          onCommitted={() => {
+            setSelectedDocIds(new Set());
+          }}
+          onNavigateFaqList={() => {
+            window.location.hash = `/projects/${encodeURIComponent(currentProject.id)}/faq${demoMode ? "?demo=fixture" : ""}`;
+          }}
+          onNavigateFaqEditor={(faqId, faqLocale) => {
+            window.location.hash = `/projects/${encodeURIComponent(currentProject.id)}/faq?faqId=${encodeURIComponent(faqId)}&locale=${encodeURIComponent(faqLocale)}${demoMode ? "&demo=fixture" : ""}`;
+          }}
+        />
+      )}
       {deleteTarget && (
         <DeleteDocumentModal
           open

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Project } from "../../types.ts";
+import type { Project, SpaceItem } from "../../types.ts";
 import type {
   ApiDefinitionService,
   CoreApiDefinition,
@@ -11,6 +11,32 @@ import {
   FixtureApiDefinitionService,
   HttpApiDefinitionService,
 } from "../../services/apiDefinitionService.ts";
+import {
+  aiService as defaultAiService,
+  FixtureAiService,
+  type AiJob,
+  type AiService,
+  type ProjectAiSettings,
+} from "../../services/aiService.ts";
+import {
+  createAiCrossEntityService,
+  type AiCrossEntityService,
+} from "../../services/aiCrossEntityService.ts";
+import {
+  DefaultSpaceService,
+  HttpSpaceService,
+  type SpaceService,
+} from "../../services/spaceService.ts";
+import {
+  FixtureAssetService,
+  HttpAssetService,
+  type AssetService,
+} from "../../services/assetService.ts";
+import {
+  FixtureSnippetService,
+  HttpSnippetService,
+  type SnippetService,
+} from "../../services/snippetService.ts";
 import {
   FixtureProjectAdminService,
   HttpProjectAdminService,
@@ -41,6 +67,13 @@ import {
   type TrashService,
 } from "../../services/trashService.ts";
 import { DeleteApiDefinitionModal } from "../trash/DeleteDocumentModal.tsx";
+import { ApiGuideAiJobsBanner } from "../ai/ApiGuideAiJobsBanner.tsx";
+import { GenerateApiGuideModal } from "../ai/GenerateApiGuideModal.tsx";
+import {
+  canUseApiGuideGeneration,
+  filterEditableActiveSpaces,
+} from "../ai/apiGuideGenerationModel.ts";
+import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import {
   LifecycleChip,
   StatsDeltaLine,
@@ -118,6 +151,7 @@ interface ApiDefinitionDetailViewProps {
   demoRole?: ApiDefinitionRole;
   demoScenario?: FixtureApiDefinitionScenario;
   initialTab?: string;
+  projectAiSettings?: ProjectAiSettings | null;
   trashService?: TrashService;
   onBack: () => void;
 }
@@ -135,6 +169,7 @@ export function ApiDefinitionDetailView({
   demoRole,
   demoScenario = "",
   initialTab,
+  projectAiSettings: propProjectAiSettings,
   trashService: injectedTrashService,
   onBack,
 }: ApiDefinitionDetailViewProps) {
@@ -171,8 +206,38 @@ export function ApiDefinitionDetailView({
         : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
+  const spaceService = useMemo<SpaceService>(
+    () =>
+      demoMode
+        ? new DefaultSpaceService()
+        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
+  );
+  const aiSettingsService = useMemo<AiService>(
+    () => (demoMode ? new FixtureAiService() : defaultAiService),
+    [demoMode],
+  );
+  const crossEntityService = useMemo<AiCrossEntityService>(
+    () => createAiCrossEntityService(demoMode),
+    [demoMode],
+  );
+  const assetService = useMemo<AssetService>(
+    () => (demoMode ? new FixtureAssetService() : new HttpAssetService()),
+    [demoMode],
+  );
+  const snippetService = useMemo<SnippetService>(
+    () => (demoMode ? new FixtureSnippetService() : new HttpSnippetService()),
+    [demoMode],
+  );
   const [directory, setDirectory] = useState<OwnerDirectory | null>(null);
   const [directoryError, setDirectoryError] = useState<string | null>(null);
+  const [spaces, setSpaces] = useState<SpaceItem[]>([]);
+  const [fetchedAiSettings, setFetchedAiSettings] =
+    useState<ProjectAiSettings | null>(null);
+  const [guideJobs, setGuideJobs] = useState<AiJob[]>([]);
+  const [guideModalOpen, setGuideModalOpen] = useState(false);
+  const [reopenGuideJob, setReopenGuideJob] = useState<AiJob | null>(null);
+  const generateGuideTriggerRef = useRef<HTMLButtonElement>(null);
 
   const [tab, setTab] = useState<DetailTab>(
     TAB_KEYS.includes(initialTab as DetailTab)
@@ -237,6 +302,23 @@ export function ApiDefinitionDetailView({
         setDirectory(null);
         setDirectoryError((err as Error).message);
       }
+      void spaceService
+        .listSpaces(currentProject.id, { status: "active" })
+        .then((res) => setSpaces(res.spaces))
+        .catch(() => setSpaces([]));
+      if (propProjectAiSettings === undefined) {
+        void aiSettingsService
+          .getProjectAiSettings(currentProject.id)
+          .then((res) => setFetchedAiSettings(res.value))
+          .catch(() => setFetchedAiSettings(null));
+      }
+      void crossEntityService
+        .listProjectAiJobs(currentProject.id, {
+          jobType: "generate_api_guide",
+          limit: 10,
+        })
+        .then((res) => setGuideJobs(res.items))
+        .catch(() => setGuideJobs([]));
       if (quiet) setRefreshToken((value) => value + 1);
     } catch (err) {
       setError(viewErrorFrom(err));
@@ -253,11 +335,33 @@ export function ApiDefinitionDetailView({
     service,
     projectAdminService,
     teamService,
+    spaceService,
+    aiSettingsService,
+    crossEntityService,
     currentProject.id,
   ]);
 
   const role: ApiDefinitionRole =
     project?.authorization.role ?? demoRole ?? "viewer";
+  const effectiveAiSettings = propProjectAiSettings ?? fetchedAiSettings;
+  const editableSpaces = useMemo(
+    () =>
+      filterEditableActiveSpaces(spaces, { projectRole: role, demo: demoMode }),
+    [demoMode, role, spaces],
+  );
+  const canGenerateGuide =
+    definition && project
+      ? canUseApiGuideGeneration({
+          projectStatus: project.lifecycle,
+          projectRole: role,
+          definitionLifecycle: definition.value.lifecycle,
+          latestRevision: definition.value.latestRevision,
+          organizationAiEnabled: effectiveAiSettings?.organizationAiEnabled,
+          authoringEnabled: effectiveAiSettings?.authoringEnabled,
+          editableSpaceCount: editableSpaces.length,
+          demo: demoMode,
+        })
+      : false;
   const writable =
     definition && project
       ? apiDefinitionWritable(
@@ -402,7 +506,23 @@ export function ApiDefinitionDetailView({
           </>
         ),
         actions: (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {canGenerateGuide && (
+              <Button
+                ref={generateGuideTriggerRef}
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="api-detail-generate-guide-btn"
+                onClick={() => {
+                  setReopenGuideJob(null);
+                  setGuideModalOpen(true);
+                }}
+              >
+                <ConsoleIcon name="snippet" size={14} />
+                AI 生成入门指南
+              </Button>
+            )}
             {writable && (
               <Button
                 type="button"
@@ -477,6 +597,18 @@ export function ApiDefinitionDetailView({
               </Button>
             </div>
           )}
+          {role !== "viewer" &&
+            project.lifecycle !== "archived" &&
+            definitionValue.lifecycle !== "archived" && (
+              <ApiGuideAiJobsBanner
+                jobs={guideJobs}
+                apiDefinitionId={apiDefinitionId}
+                onOpenJob={(job) => {
+                  setReopenGuideJob(job);
+                  setGuideModalOpen(true);
+                }}
+              />
+            )}
         </>
       }
     >
@@ -564,6 +696,64 @@ export function ApiDefinitionDetailView({
           onImported={handleImported}
         />
       )}
+
+      {guideModalOpen &&
+        (reopenGuideJob || (canGenerateGuide && latestSummary)) && (
+          <GenerateApiGuideModal
+            projectId={currentProject.id}
+            projectName={currentProject.name}
+            projectRole={role}
+            apiDefinitionId={apiDefinitionId}
+            apiDefinitionName={definitionValue.name}
+            revision={
+              typeof reopenGuideJob?.inputPayload?.revision === "number"
+                ? reopenGuideJob.inputPayload.revision
+                : (latestSummary?.revision ?? 1)
+            }
+            defaultLocale={currentProject.defaultLocale || "zh-CN"}
+            initialSpaces={spaces}
+            initialJob={reopenGuideJob}
+            aiCrossEntityService={crossEntityService}
+            apiDefinitionService={service}
+            spaceService={spaceService}
+            assetService={assetService}
+            snippetService={snippetService}
+            demo={demoMode}
+            fallbackFocusRef={generateGuideTriggerRef}
+            onClose={() => {
+              setGuideModalOpen(false);
+              setReopenGuideJob(null);
+            }}
+            onJobUpdated={(updatedJob) => {
+              setGuideJobs((prev) => {
+                const exists = prev.some((j) => j.jobId === updatedJob.jobId);
+                return exists
+                  ? prev.map((j) =>
+                      j.jobId === updatedJob.jobId ? updatedJob : j,
+                    )
+                  : [updatedJob, ...prev];
+              });
+            }}
+            onCommitted={(result) => {
+              setFeedback(
+                `已根据修订 #${
+                  typeof reopenGuideJob?.inputPayload?.revision === "number"
+                    ? reopenGuideJob.inputPayload.revision
+                    : (latestSummary?.revision ?? 1)
+                } 创建入门指南草稿「${result.title}」。`,
+              );
+            }}
+            onNavigateDocumentEditor={(result) => {
+              window.location.hash = buildSpaceDocHash({
+                projectId: currentProject.id,
+                spaceId: result.spaceId,
+                documentId: result.documentId,
+                locale: result.locale,
+                demo: demoMode ? "fixture" : false,
+              });
+            }}
+          />
+        )}
     </DetailPage>
   );
 }

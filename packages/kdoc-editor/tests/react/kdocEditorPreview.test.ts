@@ -183,4 +183,101 @@ describe("KdocEditor read-only preview mode", () => {
       container.remove();
     }
   });
+
+  test("preview mode renders resolved apiRef nodes as endpoint cards via previewHost.apiRefs", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root: Root = createRoot(container);
+
+    const imageDisplay: ImageDisplayRef = {
+      current: {
+        assetService: null,
+        record: {
+          pin() {},
+          pinnedVersion: () => undefined,
+          unpin() {},
+        },
+      },
+    };
+    const attachmentDisplay: AttachmentDisplayRef = {
+      current: { assetService: null },
+    };
+    const previewHost: KdocPreviewHostRef = {
+      current: {
+        locale: "zh-CN",
+        assetService: null as never,
+        documentTitles: { getDocumentTitle: async () => null },
+        snippets: {
+          getSnippetRevision: async () => null,
+          getSnippetName: async () => null,
+        },
+        apiRefs: {
+          resolve(apiDefinitionId, operationId) {
+            if (
+              apiDefinitionId === "api-airplm-contract" &&
+              operationId === "listPets"
+            ) {
+              return {
+                apiDefinitionId,
+                operationId,
+                method: "get",
+                path: "/pets",
+                summary: "列出宠物",
+              };
+            }
+            return null;
+          },
+        },
+      },
+    };
+
+    const docWithApiRef: JSONContent = {
+      type: "doc",
+      content: [
+        {
+          type: "apiRef",
+          attrs: {
+            id: "b_api00001",
+            apiDefinitionId: "api-airplm-contract",
+            operationId: "listPets",
+          },
+        },
+      ],
+    };
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(KdocEditor, {
+            value: docWithApiRef,
+            editable: false,
+            mode: "preview",
+            imageDisplay,
+            attachmentDisplay,
+            previewHost,
+          }),
+        );
+      });
+      await flushPendingTimers();
+
+      const card = container.querySelector<HTMLElement>(
+        '[data-node="apiRef"].kdoc-ref-card',
+      );
+      assert.ok(card, "expected resolved apiRef to render .kdoc-ref-card");
+      assert.equal(
+        card.querySelector(".kdoc-ref-badge")?.textContent?.trim(),
+        "GET",
+      );
+      assert.match(
+        card.querySelector(".kdoc-ref-title")?.textContent ?? "",
+        /\/pets.*listPets.*列出宠物/,
+      );
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      await flushPendingTimers();
+      container.remove();
+    }
+  });
 });

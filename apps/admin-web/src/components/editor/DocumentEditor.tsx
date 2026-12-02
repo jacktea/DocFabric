@@ -182,6 +182,21 @@ import {
   type OrganizationAiSettings,
   type ProjectAiSettings,
 } from "../../services/aiService.ts";
+import {
+  createAiCrossEntityService,
+  type AiCrossEntityService,
+} from "../../services/aiCrossEntityService.ts";
+import {
+  defaultDocumentService,
+  HttpDocumentService,
+  type DocumentService,
+} from "../../services/documentService.ts";
+import {
+  FixtureFaqService,
+  HttpFaqService,
+  type FaqService,
+} from "../../services/faqService.ts";
+import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
 import { buildKdocAiAssistant } from "./createKdocAiAssistant.ts";
 import { DocumentAiModal, DOCUMENT_AI_ACTIONS } from "./DocumentAiModal.tsx";
 import {
@@ -301,6 +316,7 @@ export function DocumentEditor({
   trashService: injectedTrashService,
   writableSpaces,
   aiService: injectedAiService,
+  aiCrossEntityService: injectedAiCrossEntityService,
   annotationService: injectedAnnotationService,
   dirtyBridgeRef,
   leftToolbarSlot,
@@ -329,6 +345,7 @@ export function DocumentEditor({
   trashService?: TrashService;
   writableSpaces?: SpaceItem[];
   aiService?: AiService;
+  aiCrossEntityService?: AiCrossEntityService;
   annotationService?: AnnotationService;
   dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
   leftToolbarSlot?: React.ReactNode;
@@ -350,6 +367,24 @@ export function DocumentEditor({
       injectedAiService ??
       (demoMode ? new FixtureAiService() : defaultAiService),
     [injectedAiService, demoMode],
+  );
+  const effectiveAiCrossEntityService = useMemo<AiCrossEntityService>(
+    () => injectedAiCrossEntityService ?? createAiCrossEntityService(demoMode),
+    [injectedAiCrossEntityService, demoMode],
+  );
+  const faqService = useMemo<FaqService>(
+    () =>
+      demoMode
+        ? new FixtureFaqService()
+        : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
+  );
+  const documentService = useMemo<DocumentService>(
+    () =>
+      demoMode
+        ? defaultDocumentService
+        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
   );
   const annotationService = useMemo<AnnotationService>(
     () => injectedAnnotationService ?? createAnnotationService(demoMode),
@@ -666,6 +701,9 @@ export function DocumentEditor({
             trashService={trashService}
             writableSpaces={writableSpaces}
             aiService={effectiveAiService}
+            aiCrossEntityService={effectiveAiCrossEntityService}
+            faqService={faqService}
+            documentService={documentService}
             projectAiSettings={projectAiSettings}
             orgAiSettings={orgAiSettings}
             snippetService={snippetService}
@@ -722,6 +760,9 @@ function EditorWorkspace({
   trashService,
   writableSpaces,
   aiService,
+  aiCrossEntityService,
+  faqService,
+  documentService,
   projectAiSettings,
   orgAiSettings,
   snippetService,
@@ -750,6 +791,9 @@ function EditorWorkspace({
   trashService: TrashService;
   writableSpaces?: SpaceItem[];
   aiService: AiService;
+  aiCrossEntityService: AiCrossEntityService;
+  faqService: FaqService;
+  documentService: DocumentService;
   projectAiSettings: ProjectAiSettings | null;
   orgAiSettings?: OrganizationAiSettings | null;
   snippetService: SnippetService;
@@ -975,6 +1019,7 @@ function EditorWorkspace({
     | "add_variant"
     | "translate_variant"
     | "document_ai"
+    | "generate_faq"
     | "duplicate"
     | "delete_document"
     | "edit_reference"
@@ -982,6 +1027,10 @@ function EditorWorkspace({
     | null
   >(null);
   const moreMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const aiMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [faqModalOrigin, setFaqModalOrigin] = useState<"ai_menu" | "more_menu">(
+    "ai_menu",
+  );
   const [deleteVariantTarget, setDeleteVariantTarget] = useState<{
     locale: string;
     title: string;
@@ -2136,6 +2185,7 @@ function EditorWorkspace({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            ref={inProperties ? undefined : aiMenuTriggerRef}
             type="button"
             size="xs"
             variant={inProperties ? "outline" : "ghost"}
@@ -2192,6 +2242,25 @@ function EditorWorkspace({
               </DropdownMenuItem>
             </>
           )}
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+            跨实体知识生成
+          </DropdownMenuLabel>
+          <DropdownMenuItem
+            disabled={s.offline}
+            data-testid={
+              inProperties
+                ? "properties-ai-generate-faq-btn"
+                : "ai-generate-faq-btn"
+            }
+            onSelect={() => {
+              setFaqModalOrigin("ai_menu");
+              setModal("generate_faq");
+            }}
+          >
+            <ConsoleIcon name="quiz" size={13} />
+            <span>从本文档 AI 生成 FAQ 草稿</span>
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     );
@@ -3237,6 +3306,19 @@ function EditorWorkspace({
         moreAriaLabel="更多文档操作"
         moreMenuItems={
           <>
+            {canDocumentAi && (
+              <DropdownMenuItem
+                disabled={s.offline}
+                data-testid="editor-more-generate-faq-item"
+                onSelect={() => {
+                  setFaqModalOrigin("more_menu");
+                  setModal("generate_faq");
+                }}
+              >
+                <ConsoleIcon name="quiz" size={14} />
+                AI 生成 FAQ 草稿
+              </DropdownMenuItem>
+            )}
             {canImportFromEditorActions(s.snapshot.actions) &&
               !s.snapshot.frozen &&
               !previewMode && (
@@ -5760,6 +5842,38 @@ function EditorWorkspace({
             refresh();
           }}
           onClose={() => setModal(null)}
+        />
+      )}
+      {modal === "generate_faq" && canDocumentAi && (
+        <GenerateFaqDraftsModal
+          projectId={projectId}
+          defaultLocale={d.locale}
+          initialSourceDocuments={[
+            {
+              id: d.documentId,
+              title: s.draft.title || d.title || d.documentId,
+              locales: s.snapshot.document.variants
+                .filter((v) => v.editorialState !== "archived")
+                .map((v) => v.locale),
+              hasApprovedRevision: s.approvedRevision !== null,
+            },
+          ]}
+          allowDocumentPicker={false}
+          aiCrossEntityService={aiCrossEntityService}
+          faqService={faqService}
+          documentService={documentService}
+          fallbackFocusElement={
+            faqModalOrigin === "more_menu"
+              ? moreMenuTriggerRef.current
+              : aiMenuTriggerRef.current
+          }
+          onClose={() => setModal(null)}
+          onNavigateFaqList={() => {
+            window.location.hash = `/projects/${encodeURIComponent(projectId)}/faq${s.service.demo ? "?demo=fixture" : ""}`;
+          }}
+          onNavigateFaqEditor={(faqId, faqLocale) => {
+            window.location.hash = `/projects/${encodeURIComponent(projectId)}/faq?faqId=${encodeURIComponent(faqId)}&locale=${encodeURIComponent(faqLocale)}${s.service.demo ? "&demo=fixture" : ""}`;
+          }}
         />
       )}
       {modal === "translate_variant" && (

@@ -71,11 +71,28 @@ export interface KdocDocumentReferenceResolution {
   excerpt?: KdocDocumentReferenceExcerpt | null;
 }
 
+export interface KdocApiRefResolution {
+  apiDefinitionId: string;
+  operationId: string;
+  method?: string;
+  path?: string;
+  summary?: string;
+  apiName?: string;
+}
+
+export interface KdocApiRefResolver {
+  resolve(
+    apiDefinitionId: string,
+    operationId: string,
+  ): KdocApiRefResolution | null | Promise<KdocApiRefResolution | null>;
+}
+
 export interface KdocPreviewHost {
   locale: string;
   assetService: KdocAssetService;
   documentTitles: KdocDocumentTitleResolver;
   snippets: KdocSnippetResolver;
+  apiRefs?: KdocApiRefResolver;
   /** 编辑态点击「转为可编辑内容」时将指定 snippetRef 替换为展开后的普通块。 */
   onDetachSnippetRef?: (
     blockId: string,

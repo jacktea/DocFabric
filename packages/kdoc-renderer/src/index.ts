@@ -41,6 +41,7 @@ export {
 export type { BorderAttrs, BorderState, BorderStyle } from "./contract.ts";
 export { collectBlockRefs } from "./context.ts";
 export type {
+  KdocApiRefResolution,
   KdocAttachmentResolution,
   KdocBlockRefs,
   KdocDocumentResolution,

@@ -85,6 +85,25 @@ import {
 } from "../../services/searchService.ts";
 import { CreateFaqModal } from "./CreateFaqModal.tsx";
 import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
+import {
+  aiService as defaultAiService,
+  FixtureAiService,
+  type AiJob,
+  type AiService,
+  type ProjectAiSettings,
+} from "../../services/aiService.ts";
+import {
+  createAiCrossEntityService,
+  type AiCrossEntityService,
+} from "../../services/aiCrossEntityService.ts";
+import {
+  defaultDocumentService,
+  HttpDocumentService,
+  type DocumentService,
+} from "../../services/documentService.ts";
+import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
+import { FaqAiJobsBanner } from "../ai/FaqAiJobsBanner.tsx";
+import { canUseFaqDraftGeneration } from "../ai/faqDraftGenerationModel.ts";
 
 const DISPLAY_LOCALE = "zh-CN";
 const PAGE_SIZE = 50;
@@ -128,8 +147,12 @@ interface FaqManagementViewProps {
   currentProject: Project;
   faqService?: FaqService;
   trashService?: TrashService;
+  aiService?: AiService;
+  aiCrossEntityService?: AiCrossEntityService;
+  documentService?: DocumentService;
+  projectAiSettings?: ProjectAiSettings | null;
   demo?: boolean;
-  onOpenEditor: (faqId: string) => void;
+  onOpenEditor: (faqId: string, locale?: string) => void;
 }
 
 /**
@@ -141,6 +164,10 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   currentProject,
   faqService,
   trashService: injectedTrashService,
+  aiService: injectedAiService,
+  aiCrossEntityService: injectedAiCrossEntityService,
+  documentService: injectedDocumentService,
+  projectAiSettings: injectedProjectAiSettings,
   demo = false,
   onOpenEditor,
 }) => {
@@ -168,6 +195,24 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         ? defaultSearchService
         : new HttpSearchService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
+  );
+  const effectiveAiService = useMemo<AiService>(
+    () =>
+      injectedAiService ??
+      (demoMode ? new FixtureAiService() : defaultAiService),
+    [injectedAiService, demoMode],
+  );
+  const effectiveAiCrossEntityService = useMemo<AiCrossEntityService>(
+    () => injectedAiCrossEntityService ?? createAiCrossEntityService(demoMode),
+    [injectedAiCrossEntityService, demoMode],
+  );
+  const effectiveDocumentService = useMemo<DocumentService>(
+    () =>
+      injectedDocumentService ??
+      (demoMode
+        ? defaultDocumentService
+        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedDocumentService, demoMode],
   );
 
   const [faqs, setFaqs] = useState<CoreFaq[]>([]);
@@ -199,6 +244,59 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
 
   const [createOpen, setCreateOpen] = useState(false);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+  const [loadedProjectAiSettings, setLoadedProjectAiSettings] =
+    useState<ProjectAiSettings | null>(injectedProjectAiSettings ?? null);
+  useEffect(() => {
+    if (injectedProjectAiSettings !== undefined) {
+      setLoadedProjectAiSettings(injectedProjectAiSettings);
+      return;
+    }
+    let live = true;
+    void effectiveAiService
+      .getProjectAiSettings(currentProject.id)
+      .then((res) => {
+        if (live) setLoadedProjectAiSettings(res.value);
+      })
+      .catch(() => {
+        if (live) setLoadedProjectAiSettings(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [currentProject.id, effectiveAiService, injectedProjectAiSettings]);
+  const effectiveProjectAiSettings =
+    injectedProjectAiSettings ?? loadedProjectAiSettings;
+  const canGenerateFaq = canUseFaqDraftGeneration({
+    projectStatus: currentProject.status,
+    projectRole: currentProject.role,
+    organizationAiEnabled: effectiveProjectAiSettings?.organizationAiEnabled,
+    authoringEnabled: effectiveProjectAiSettings?.authoringEnabled,
+    demo: demoMode,
+  });
+  const [faqAiJobs, setFaqAiJobs] = useState<AiJob[]>([]);
+  const [faqGenModalState, setFaqGenModalState] = useState<{
+    open: boolean;
+    initialJob: AiJob | null;
+  }>({ open: false, initialJob: null });
+  const faqGenBtnRef = useRef<HTMLButtonElement | null>(null);
+  const loadFaqAiJobs = React.useCallback(async () => {
+    if (!canGenerateFaq) {
+      setFaqAiJobs([]);
+      return;
+    }
+    try {
+      const res = await effectiveAiCrossEntityService.listProjectAiJobs(
+        currentProject.id,
+        { jobType: "generate_faq_drafts", limit: 20 },
+      );
+      if (active.current) setFaqAiJobs(res.items);
+    } catch {
+      /* 任务列表读取失败不阻断 FAQ 主列表 */
+    }
+  }, [canGenerateFaq, currentProject.id, effectiveAiCrossEntityService]);
+  useEffect(() => {
+    void loadFaqAiJobs();
+  }, [loadFaqAiJobs]);
   const [viewTab, setViewTab] = useState<"list" | "trash">("list");
   const [trashSubTab, setTrashSubTab] = useState<"faqs" | "variants">("faqs");
   const [trash, setTrash] = useState<ProjectFaqTrashList | null>(null);
@@ -894,6 +992,19 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
               <ConsoleIcon name="category" size={16} />
               分类管理
             </Button>
+            {canGenerateFaq && (
+              <Button
+                ref={faqGenBtnRef}
+                variant="outline"
+                data-testid="faq-ai-generate-btn"
+                onClick={() =>
+                  setFaqGenModalState({ open: true, initialJob: null })
+                }
+              >
+                <ConsoleIcon name="snippet" size={16} />
+                从文档 AI 生成 FAQ
+              </Button>
+            )}
             {canWrite && (
               <Button onClick={() => setCreateOpen(true)}>
                 <ConsoleIcon name="add" size={16} />
@@ -1177,6 +1288,16 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         </Section>
       ) : (
         <Section ariaLabel="FAQ 列表" variant="flush">
+          {canGenerateFaq && !currentError && faqAiJobs.length > 0 && (
+            <div className="border-b border-border p-3">
+              <FaqAiJobsBanner
+                jobs={faqAiJobs}
+                onOpenJob={(job) =>
+                  setFaqGenModalState({ open: true, initialJob: job })
+                }
+              />
+            </div>
+          )}
           {currentError ? (
             <AsyncState
               state="error"
@@ -1376,6 +1497,42 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
           writable={canWrite}
           onClose={() => setCategoryManagerOpen(false)}
           onChanged={() => void load()}
+        />
+      )}
+      {faqGenModalState.open && canGenerateFaq && !currentError && (
+        <GenerateFaqDraftsModal
+          projectId={currentProject.id}
+          projectName={currentProject.name}
+          defaultLocale={currentProject.defaultLocale || displayLocale}
+          allowDocumentPicker={faqGenModalState.initialJob === null}
+          initialJob={faqGenModalState.initialJob}
+          categories={categories}
+          aiCrossEntityService={effectiveAiCrossEntityService}
+          faqService={service}
+          documentService={effectiveDocumentService}
+          fallbackFocusElement={faqGenBtnRef.current}
+          onClose={() => setFaqGenModalState({ open: false, initialJob: null })}
+          onJobUpdated={(updatedJob) => {
+            setFaqAiJobs((prev) => {
+              const exists = prev.some((j) => j.jobId === updatedJob.jobId);
+              return exists
+                ? prev.map((j) =>
+                    j.jobId === updatedJob.jobId ? updatedJob : j,
+                  )
+                : [updatedJob, ...prev];
+            });
+          }}
+          onCommitted={() => {
+            notifyNavCountsChanged("faq");
+            void load();
+            void loadFaqAiJobs();
+          }}
+          onNavigateFaqList={() => {
+            void load();
+          }}
+          onNavigateFaqEditor={(faqId, faqLocale) => {
+            onOpenEditor(faqId, faqLocale);
+          }}
         />
       )}
     </ListPage>

@@ -824,6 +824,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           initialSpaceId={activeSpaceId}
           initialSpaceTab={parsedRoute?.spaceTab ?? initialSpaceTab}
           writableSpaces={spacesList}
+          projectAiSettings={projectAiSettings}
           registerSpaceSettingsLeave={registerSpaceSettingsLeave}
           onSyncRouteFromHash={onSyncRouteFromHash}
         />

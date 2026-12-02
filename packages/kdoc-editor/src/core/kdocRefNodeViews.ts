@@ -743,3 +743,124 @@ export class DocumentRefNodeView {
     return true;
   }
 }
+
+/**
+ * KDoc apiRef: renders an endpoint card when the host provides an API contract
+ * operation resolver, falling back to the standard missing card otherwise.
+ */
+export class ApiRefNodeView {
+  dom: HTMLElement;
+  private node: ProseMirrorNode;
+  private hostRef: KdocPreviewHostRef;
+  private generation = 0;
+
+  constructor(
+    props: { node: ProseMirrorNode; view?: EditorView },
+    hostRef: KdocPreviewHostRef,
+  ) {
+    this.node = props.node;
+    this.hostRef = hostRef;
+    this.dom = document.createElement("div");
+    this.dom.setAttribute("contenteditable", "false");
+    this.dom.setAttribute("data-node", "apiRef");
+    this.applyAttrs();
+    void this.resolve();
+  }
+
+  private applyAttrs() {
+    const id = this.node.attrs.id;
+    if (typeof id === "string") this.dom.setAttribute("data-block-id", id);
+    else this.dom.removeAttribute("data-block-id");
+    const apiDefinitionId = attrString(this.node.attrs, "apiDefinitionId");
+    const operationId = attrString(this.node.attrs, "operationId");
+    if (apiDefinitionId) {
+      this.dom.setAttribute("data-api-definition-id", apiDefinitionId);
+    } else {
+      this.dom.removeAttribute("data-api-definition-id");
+    }
+    if (operationId) {
+      this.dom.setAttribute("data-operation-id", operationId);
+    } else {
+      this.dom.removeAttribute("data-operation-id");
+    }
+  }
+
+  private renderFallback() {
+    this.dom.className = "kdoc-missing";
+    this.dom.textContent = "API 引用阅读将在 Developer Portal 阶段开放。";
+  }
+
+  private renderCard(resolved: {
+    apiDefinitionId: string;
+    operationId: string;
+    method?: string;
+    path?: string;
+    summary?: string;
+    apiName?: string;
+  }) {
+    this.dom.className = "kdoc-ref-card";
+    this.dom.textContent = "";
+
+    const badge = document.createElement("span");
+    badge.className = "kdoc-ref-badge";
+    badge.textContent = (resolved.method ?? "").trim().toUpperCase() || "API";
+
+    const title = document.createElement("span");
+    title.className = "kdoc-ref-title";
+
+    const pathCode = document.createElement("code");
+    pathCode.textContent = resolved.path?.trim() || resolved.operationId;
+    title.append(pathCode);
+
+    const metaParts: string[] = [];
+    if (resolved.path?.trim() && resolved.operationId) {
+      metaParts.push(resolved.operationId);
+    }
+    if (resolved.summary?.trim()) {
+      metaParts.push(resolved.summary.trim());
+    }
+    if (metaParts.length > 0) {
+      title.append(` · ${metaParts.join(" — ")}`);
+    }
+
+    this.dom.append(badge, title);
+  }
+
+  private async resolve() {
+    const generation = ++this.generation;
+    const resolver = this.hostRef.current?.apiRefs;
+    const apiDefinitionId = attrString(this.node.attrs, "apiDefinitionId");
+    const operationId = attrString(this.node.attrs, "operationId");
+    if (!resolver || !apiDefinitionId || !operationId) {
+      this.renderFallback();
+      return;
+    }
+    try {
+      const resolved = await resolver.resolve(apiDefinitionId, operationId);
+      if (generation !== this.generation) return;
+      if (!resolved) {
+        this.renderFallback();
+        return;
+      }
+      this.renderCard(resolved);
+    } catch {
+      if (generation !== this.generation) return;
+      this.renderFallback();
+    }
+  }
+
+  update(node: ProseMirrorNode): boolean {
+    if (node.type.name !== "apiRef") return false;
+    const changed =
+      node.attrs.apiDefinitionId !== this.node.attrs.apiDefinitionId ||
+      node.attrs.operationId !== this.node.attrs.operationId;
+    this.node = node;
+    this.applyAttrs();
+    if (changed) void this.resolve();
+    return true;
+  }
+
+  ignoreMutation(): boolean {
+    return true;
+  }
+}

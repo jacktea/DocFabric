@@ -28,6 +28,38 @@
       "p9_t002_note": "Zero-content Organization/Project AI usage summary cards and feature/model breakdown tables built on @docfabric/ui Card/Table/ConsoleIcon and patterns Section/AsyncState/StatusBadge."
     },
     {
+      "path": "apps/admin-web/src/components/ai/ApiGuideAiJobsBanner.tsx",
+      "issue": "P9-T015",
+      "status": "Done",
+      "baseline_sha256": "61a50f2d33085c28fd762c09481bc85fb530c78b53dc14bd39735edb0632da64",
+      "evidence": "docs/issues/evidence/P9-T015.md",
+      "p9_t015_note": "Project/API Definition generate_api_guide async job banner built on @docfabric/ui Alert/Badge/Button/ConsoleIcon and patterns StatusBadge; surfaces running, reopenable (appliedAt===null), and applied jobs."
+    },
+    {
+      "path": "apps/admin-web/src/components/ai/FaqAiJobsBanner.tsx",
+      "issue": "P9-T014",
+      "status": "Done",
+      "baseline_sha256": "8b8c539a87e775286ec83a59fa06b9ec26330c25c45f333e8d7bc9c9899eef4c",
+      "evidence": "docs/issues/evidence/P9-T014.md",
+      "p9_t014_note": "Project generate_faq_drafts async job banner built on @docfabric/ui Alert/Badge/Button/ConsoleIcon and patterns StatusBadge; surfaces running, reopenable (appliedAt===null), and applied jobs."
+    },
+    {
+      "path": "apps/admin-web/src/components/ai/GenerateApiGuideModal.tsx",
+      "issue": "P9-T015",
+      "status": "Done",
+      "baseline_sha256": "8c895e97014442e36bbd9597968754868e88b73aaa484e2bb21b950a0c1c12ad",
+      "evidence": "docs/issues/evidence/P9-T015.md",
+      "p9_t015_note": "3-step OpenAPI-to-Getting-Started-Guide wizard and read-only KDoc preview modal (with apiRef endpoint cards, contract_truncated/invalid_api_ref_stripped warnings, slug_taken handling, 409 guard, and Esc focus restoration) built on ModalDialog, FormField, StatusBadge, TranslationProgressCard, KdocEditor preview mode, and @docfabric/ui primitives."
+    },
+    {
+      "path": "apps/admin-web/src/components/ai/GenerateFaqDraftsModal.tsx",
+      "issue": "P9-T014",
+      "status": "Done",
+      "baseline_sha256": "08f082e76dc04e473c705a1456caa062a56161ed92752b6a048f7752c4147c71",
+      "evidence": "docs/issues/evidence/P9-T014.md",
+      "p9_t014_note": "3-step Document-to-FAQ draft generation wizard and batch preview/edit/commit modal built on ModalDialog, FormField, StatusBadge, TranslationProgressCard, and @docfabric/ui primitives with Esc focus restoration."
+    },
+    {
       "path": "apps/admin-web/src/components/ai/ProjectKnowledgeDrawer.tsx",
       "issue": "P9-T009",
       "status": "Done",

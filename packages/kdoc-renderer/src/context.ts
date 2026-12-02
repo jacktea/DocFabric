@@ -75,6 +75,15 @@ export interface KdocEmbedResolution {
   href: string;
 }
 
+export interface KdocApiRefResolution {
+  apiDefinitionId: string;
+  operationId: string;
+  method?: string;
+  path?: string;
+  summary?: string;
+  apiName?: string;
+}
+
 export interface KdocRenderContext {
   resolveImage?(
     blockId: string,
@@ -100,6 +109,10 @@ export interface KdocRenderContext {
    */
   resolveExcerpt?(blockId: string): KdocExcerptResolution | null;
   resolveEmbed?(attrs: Record<string, unknown>): KdocEmbedResolution | null;
+  resolveApiRef?(
+    blockId: string,
+    attrs: Record<string, unknown>,
+  ): KdocApiRefResolution | null;
 }
 
 export interface KdocRenderOptions {
