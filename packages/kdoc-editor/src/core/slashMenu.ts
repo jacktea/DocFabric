@@ -110,3 +110,27 @@ export function moveSlashIndex(
   if (len === 0) return 0;
   return (index + delta + len) % len;
 }
+
+/**
+ * 计算斜杠列表在键盘切换选中项后需要调整的 `scrollTop`。
+ * 选中项已在容器可视范围内（含上下留白 `padding`）时返回 `null`。
+ */
+export function computeScrollIntoViewTop(params: {
+  itemTop: number;
+  itemHeight: number;
+  scrollTop: number;
+  clientHeight: number;
+  padding?: number;
+}): number | null {
+  const { itemTop, itemHeight, scrollTop, clientHeight, padding = 5 } = params;
+  if (clientHeight <= 0 || itemHeight <= 0) return null;
+  const itemBottom = itemTop + itemHeight;
+  const viewBottom = scrollTop + clientHeight;
+  if (itemTop - padding < scrollTop) {
+    return Math.max(0, itemTop - padding);
+  }
+  if (itemBottom + padding > viewBottom) {
+    return Math.max(0, itemBottom + padding - clientHeight);
+  }
+  return null;
+}

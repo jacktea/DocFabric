@@ -1,0 +1,495 @@
+import { after, before, describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { Window } from "happy-dom";
+import * as React from "react";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { getSchema, type Editor } from "@tiptap/core";
+import { EditorState, TextSelection } from "@tiptap/pm/state";
+import {
+  createEditorExtensions,
+  editorStatePlugins,
+  type AttachmentDisplayRef,
+  type ImageDisplayRef,
+  type KdocPreviewHostRef,
+} from "../../src/core/index.ts";
+
+let win: Window;
+let KdocEditor: typeof import("../../src/react/KdocEditor.tsx").KdocEditor;
+let TablePopToolbar: typeof import("../../src/react/chrome/TablePopToolbar.tsx").TablePopToolbar;
+
+const savedGlobals = new Map<string, PropertyDescriptor | undefined>();
+
+before(async () => {
+  win = new Window({ url: "http://localhost:5173/", width: 1280, height: 900 });
+  if (typeof win.ResizeObserver === "undefined") {
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    (win as unknown as { ResizeObserver: unknown }).ResizeObserver =
+      MockResizeObserver;
+  }
+  if (!win.HTMLElement.prototype.scrollIntoView) {
+    win.HTMLElement.prototype.scrollIntoView = () => {};
+  }
+  const keys = [
+    "window",
+    "document",
+    "navigator",
+    "HTMLElement",
+    "HTMLButtonElement",
+    "HTMLInputElement",
+    "HTMLTextAreaElement",
+    "HTMLSelectElement",
+    "Element",
+    "Node",
+    "Text",
+    "DocumentFragment",
+    "Event",
+    "MouseEvent",
+    "KeyboardEvent",
+    "CustomEvent",
+    "DOMParser",
+    "MutationObserver",
+    "ResizeObserver",
+    "getComputedStyle",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+  ];
+  for (const key of keys) {
+    savedGlobals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value: (win as unknown as Record<string, unknown>)[key],
+    });
+  }
+  Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
+    configurable: true,
+    writable: true,
+    value: true,
+  });
+  ({ KdocEditor } = await import("../../dist/react/KdocEditor.js"));
+  ({ TablePopToolbar } =
+    await import("../../dist/react/chrome/TablePopToolbar.js"));
+});
+
+const flushPendingTimers = () =>
+  new Promise<void>((resolve) => setTimeout(resolve, 40));
+
+after(async () => {
+  await flushPendingTimers();
+  for (const [key, desc] of savedGlobals.entries()) {
+    if (desc) Object.defineProperty(globalThis, key, desc);
+    else delete (globalThis as Record<string, unknown>)[key];
+  }
+  win.close();
+});
+
+function makeDisplayRefs() {
+  const imageDisplay: ImageDisplayRef = {
+    current: {
+      assetService: null,
+      record: {
+        pin() {},
+        pinnedVersion: () => undefined,
+        unpin() {},
+      },
+    },
+  };
+  const attachmentDisplay: AttachmentDisplayRef = {
+    current: { assetService: null },
+  };
+  const previewHost: KdocPreviewHostRef = { current: null };
+  return { imageDisplay, attachmentDisplay, previewHost };
+}
+
+function mount(element: React.ReactElement): {
+  container: HTMLElement;
+  unmount: () => void;
+} {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  let root: Root;
+  act(() => {
+    root = createRoot(container);
+    root.render(element);
+  });
+  return {
+    container,
+    unmount: () => {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
+    },
+  };
+}
+
+describe("KdocEditor menu UX regressions", () => {
+  test("TablePopToolbar text-type dropdown renders compact left-aligned menu instead of wide w-36 centered box", () => {
+    const schema = getSchema(createEditorExtensions());
+    const state = EditorState.create({
+      doc: schema.nodeFromJSON({
+        type: "doc",
+        content: [
+          {
+            type: "table",
+            attrs: { id: "t1" },
+            content: [
+              {
+                type: "tableRow",
+                attrs: { id: "r1" },
+                content: [
+                  {
+                    type: "tableCell",
+                    attrs: { id: "c1" },
+                    content: [
+                      {
+                        type: "paragraph",
+                        attrs: { id: "p1" },
+                        content: [{ type: "text", text: "单元格" }],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+      plugins: editorStatePlugins(),
+    });
+    const positioned = state.apply(
+      state.tr.setSelection(TextSelection.create(state.doc, 4, 6)),
+    );
+    const fakeEditor = {
+      state: positioned,
+      schema,
+      isActive: () => false,
+      getAttributes: () => ({}),
+      view: { state: positioned, dispatch: () => {} },
+    } as unknown as Editor;
+
+    const mounted = mount(
+      React.createElement(TablePopToolbar, { editor: fakeEditor }),
+    );
+    try {
+      const trigger = mounted.container.querySelector<HTMLButtonElement>(
+        'button[aria-label="文本类型"]',
+      );
+      assert.ok(trigger, "expected text-type trigger button");
+      act(() => {
+        trigger.click();
+      });
+      const paragraphBtn = Array.from(
+        mounted.container.querySelectorAll<HTMLButtonElement>("button"),
+      ).find((btn) => btn.textContent?.trim() === "正文");
+      assert.ok(paragraphBtn, "expected paragraph item in text-type dropdown");
+      const dropdown = paragraphBtn.parentElement;
+      assert.ok(dropdown);
+      assert.doesNotMatch(dropdown.className, /\bw-36\b/);
+      assert.match(dropdown.className, /\bmin-w-\[92px\]/);
+      assert.match(paragraphBtn.className, /\bjustify-start\b/);
+    } finally {
+      mounted.unmount();
+    }
+  });
+
+  test("slash menu scrolls active option into view on ArrowDown / ArrowUp", async () => {
+    const doc = {
+      type: "doc",
+      content: [{ type: "paragraph", attrs: { id: "p1" } }],
+    };
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const mounted = mount(
+      React.createElement(
+        "div",
+        { className: "editor-page" },
+        React.createElement(KdocEditor, {
+          value: doc,
+          editable: true,
+          mode: "edit",
+          imageDisplay,
+          attachmentDisplay,
+          previewHost,
+        }),
+      ),
+    );
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const tiptap = mounted.container.querySelector<HTMLElement>(".tiptap");
+      assert.ok(tiptap, "tiptap mounted");
+      const p = tiptap.querySelector("p");
+      assert.ok(p, "initial paragraph mounted");
+
+      await act(async () => {
+        tiptap.focus();
+        const range = document.createRange();
+        range.setStart(p, 0);
+        range.setEnd(p, 0);
+        const sel = win.getSelection();
+        assert.ok(sel);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.dispatchEvent(new Event("selectionchange"));
+        const ev = new win.KeyboardEvent("keydown", {
+          key: "/",
+          bubbles: true,
+          cancelable: true,
+        }) as unknown as Event;
+        tiptap.dispatchEvent(ev);
+        p.textContent = "/";
+        const textNode = p.firstChild;
+        assert.ok(textNode);
+        const afterRange = document.createRange();
+        afterRange.setStart(textNode, 1);
+        afterRange.setEnd(textNode, 1);
+        sel.removeAllRanges();
+        sel.addRange(afterRange);
+        document.dispatchEvent(new Event("selectionchange"));
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const menu = mounted.container.querySelector<HTMLElement>(
+        '[data-testid="slash-menu"]',
+      );
+      assert.ok(menu, "slash menu opened");
+
+      Object.defineProperty(menu, "clientHeight", {
+        configurable: true,
+        value: 120,
+      });
+      menu.scrollTop = 0;
+      const options = Array.from(
+        menu.querySelectorAll<HTMLElement>('[role="option"]'),
+      );
+      assert.ok(options.length > 10, "expected many slash items");
+      options.forEach((opt, i) => {
+        Object.defineProperty(opt, "offsetTop", {
+          configurable: true,
+          value: 5 + i * 36,
+        });
+        Object.defineProperty(opt, "offsetHeight", {
+          configurable: true,
+          value: 36,
+        });
+      });
+
+      for (let step = 0; step < 5; step += 1) {
+        act(() => {
+          const ev = new win.KeyboardEvent("keydown", {
+            key: "ArrowDown",
+            bubbles: true,
+            cancelable: true,
+          }) as unknown as Event;
+          tiptap.dispatchEvent(ev);
+        });
+      }
+
+      assert.equal(options[5]?.getAttribute("aria-selected"), "true");
+      assert.ok(
+        menu.scrollTop > 0,
+        `expected slash menu to scroll down, got scrollTop=${menu.scrollTop}`,
+      );
+      assert.ok(
+        menu.scrollTop >= 5 + 5 * 36 + 36 + 5 - 120,
+        `expected item 5 inside scroll window, got scrollTop=${menu.scrollTop}`,
+      );
+
+      for (let step = 0; step < 5; step += 1) {
+        act(() => {
+          const ev = new win.KeyboardEvent("keydown", {
+            key: "ArrowUp",
+            bubbles: true,
+            cancelable: true,
+          }) as unknown as Event;
+          tiptap.dispatchEvent(ev);
+        });
+      }
+      assert.equal(options[0]?.getAttribute("aria-selected"), "true");
+      assert.equal(menu.scrollTop, 0);
+    } finally {
+      mounted.unmount();
+    }
+  });
+
+  test("slash menu flips above caret when near bottom of .editor-canvas viewport", async () => {
+    const doc = {
+      type: "doc",
+      content: [{ type: "paragraph", attrs: { id: "p1" } }],
+    };
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const mounted = mount(
+      React.createElement(
+        "div",
+        { className: "editor-canvas" },
+        React.createElement(
+          "div",
+          { className: "editor-page" },
+          React.createElement(KdocEditor, {
+            value: doc,
+            editable: true,
+            mode: "edit",
+            imageDisplay,
+            attachmentDisplay,
+            previewHost,
+          }),
+        ),
+      ),
+    );
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      const canvas =
+        mounted.container.querySelector<HTMLElement>(".editor-canvas")!;
+      const page =
+        mounted.container.querySelector<HTMLElement>(".editor-page")!;
+      const tiptap = mounted.container.querySelector<HTMLElement>(".tiptap")!;
+      const p = tiptap.querySelector("p")!;
+
+      canvas.getBoundingClientRect = () =>
+        ({
+          top: 50,
+          bottom: 550,
+          left: 0,
+          right: 1000,
+          width: 1000,
+          height: 500,
+          x: 0,
+          y: 50,
+          toJSON() {},
+        }) as DOMRect;
+      page.getBoundingClientRect = () =>
+        ({
+          top: 50,
+          bottom: 850,
+          left: 100,
+          right: 900,
+          width: 800,
+          height: 800,
+          x: 100,
+          y: 50,
+          toJSON() {},
+        }) as DOMRect;
+
+      // Place caret near bottom of the canvas (viewport y: 490..510 => page y: 440..460)
+      const view = tiptap as unknown as {
+        parentNode?: unknown;
+      };
+      void view;
+      // Mock Range.getClientRects / caret coords via DOM selection and coordsAtPos fallback:
+      // Override win.Range.prototype.getClientRects so ProseMirror coordsAtPos reports y=490..510
+      const origGetClientRects = win.Range.prototype.getClientRects;
+      win.Range.prototype.getClientRects = (() => [
+        {
+          top: 490,
+          bottom: 510,
+          left: 140,
+          right: 148,
+          width: 8,
+          height: 20,
+          x: 140,
+          y: 490,
+          toJSON() {},
+        },
+      ]) as unknown as typeof win.Range.prototype.getClientRects;
+
+      const origOffsetWidth = Object.getOwnPropertyDescriptor(
+        win.HTMLElement.prototype,
+        "offsetWidth",
+      );
+      const origOffsetHeight = Object.getOwnPropertyDescriptor(
+        win.HTMLElement.prototype,
+        "offsetHeight",
+      );
+      Object.defineProperty(win.HTMLElement.prototype, "offsetWidth", {
+        configurable: true,
+        get() {
+          return (this as HTMLElement).dataset?.testid === "slash-menu"
+            ? 200
+            : 0;
+        },
+      });
+      Object.defineProperty(win.HTMLElement.prototype, "offsetHeight", {
+        configurable: true,
+        get() {
+          return (this as HTMLElement).dataset?.testid === "slash-menu"
+            ? 300
+            : 0;
+        },
+      });
+
+      try {
+        await act(async () => {
+          tiptap.focus();
+          const range = document.createRange();
+          range.setStart(p, 0);
+          range.setEnd(p, 0);
+          const sel = win.getSelection()!;
+          sel.removeAllRanges();
+          sel.addRange(range);
+          document.dispatchEvent(new Event("selectionchange"));
+          tiptap.dispatchEvent(
+            new win.KeyboardEvent("keydown", {
+              key: "/",
+              bubbles: true,
+              cancelable: true,
+            }) as unknown as Event,
+          );
+          p.textContent = "/";
+          const afterRange = document.createRange();
+          afterRange.setStart(p.firstChild!, 1);
+          afterRange.setEnd(p.firstChild!, 1);
+          sel.removeAllRanges();
+          sel.addRange(afterRange);
+          document.dispatchEvent(new Event("selectionchange"));
+        });
+        await act(async () => {
+          await flushPendingTimers();
+        });
+
+        const menu = mounted.container.querySelector<HTMLElement>(
+          '[data-testid="slash-menu"]',
+        );
+        assert.ok(menu, "slash menu mounted");
+        const top = Number.parseFloat(menu.style.top || "0");
+        // Page top for caret is 490 - 50 - 6 = 434 (flipTop). Flipped height 300 => top = 134 (well inside [8, 492])
+        assert.ok(
+          top < 434 && top >= 8,
+          `expected slash menu flipped above caret inside canvas, got top=${top}`,
+        );
+        assert.ok(
+          top + 300 <= 492,
+          `expected slash menu bottom inside visible canvas (<= 492), got ${top + 300}`,
+        );
+      } finally {
+        win.Range.prototype.getClientRects = origGetClientRects;
+        if (origOffsetWidth) {
+          Object.defineProperty(
+            win.HTMLElement.prototype,
+            "offsetWidth",
+            origOffsetWidth,
+          );
+        }
+        if (origOffsetHeight) {
+          Object.defineProperty(
+            win.HTMLElement.prototype,
+            "offsetHeight",
+            origOffsetHeight,
+          );
+        }
+      }
+    } finally {
+      mounted.unmount();
+    }
+  });
+});

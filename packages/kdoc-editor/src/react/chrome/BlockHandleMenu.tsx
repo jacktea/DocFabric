@@ -41,6 +41,7 @@ export interface BlockHandleMenuProps {
   mode: BlockHandleMenuMode;
   menuRef: RefObject<HTMLDivElement | null>;
   anchor: { top: number; left: number; flipTop: number } | null;
+  scrollMaxHeight?: number;
   insertItems: readonly (readonly [string, string])[];
   convertible: boolean;
   allowedConvertTargets: ReadonlySet<BlockConvertTarget>;
@@ -201,8 +202,16 @@ function placeFlyoutRelative(
 
   const panelRect = panel.getBoundingClientRect();
   const rowRect = anchorRow?.getBoundingClientRect();
+  const scrollEl = flyout.querySelector<HTMLElement>(".editor-menu-scroll");
+  if (scrollEl) scrollEl.style.maxHeight = "";
+  let flyoutHeight = flyout.offsetHeight;
+  const availHeight = Math.max(80, Math.floor(maxBottom - minTop));
+  if (scrollEl && flyoutHeight > availHeight && availHeight >= 80) {
+    const chromeHeight = Math.max(0, flyoutHeight - scrollEl.offsetHeight);
+    scrollEl.style.maxHeight = `${Math.max(80, availHeight - chromeHeight)}px`;
+    flyoutHeight = flyout.offsetHeight;
+  }
   let topOffset = rowRect ? rowRect.top - panelRect.top - 6 : 0;
-  const flyoutHeight = flyout.offsetHeight;
   const projectedBottom = panelRect.top + topOffset + flyoutHeight;
   if (projectedBottom > maxBottom) {
     topOffset -= projectedBottom - maxBottom;
@@ -231,6 +240,7 @@ export function BlockHandleMenu({
   mode,
   menuRef,
   anchor,
+  scrollMaxHeight,
   insertItems,
   convertible,
   allowedConvertTargets,
@@ -458,7 +468,14 @@ export function BlockHandleMenu({
       }}
       onKeyDown={handleRootKeyDown}
     >
-      <div className="editor-menu-scroll">
+      <div
+        className="editor-menu-scroll"
+        style={
+          scrollMaxHeight !== undefined
+            ? { maxHeight: scrollMaxHeight }
+            : undefined
+        }
+      >
         {aiEnabled && onOpenAi && (
           <>
             <div className="editor-menu-list">

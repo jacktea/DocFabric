@@ -43,6 +43,8 @@ import {
   bubbleView,
   captureAiAnchor,
   changeIndent,
+  computeFloatingMenuPlacement,
+  computeScrollIntoViewTop,
   contentForEditor,
   convertMathBlockToInlineTransaction,
   copyBlockToClipboard,
@@ -124,6 +126,7 @@ import {
   type CapturedAiAnchor,
   type DocumentTocItem,
   type EditorBlockRestriction,
+  type FloatingViewportBounds,
   type ImageAlign,
   type ImageAssetSizeHint,
   type ImageDisplayRef,
@@ -585,7 +588,18 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       setStageEl(node);
     }, []);
     const menuRef = useRef<HTMLDivElement>(null);
+    const slashMenuRef = useRef<HTMLDivElement>(null);
     const bubbleRef = useRef<HTMLDivElement>(null);
+    const [placedMenu, setPlacedMenu] = useState<{
+      top: number;
+      left: number;
+      scrollMaxHeight?: number;
+    } | null>(null);
+    const [placedSlash, setPlacedSlash] = useState<{
+      top: number;
+      left: number;
+      maxHeight?: number;
+    } | null>(null);
     const pendingInsertAnchor = useRef<number | null>(null);
     const pendingInsertForceAfter = useRef<boolean>(false);
     const startImageUploadsRef = useRef<(files: File[]) => void>(() => {});
@@ -683,6 +697,29 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
       const sel = e.state.selection;
       const pageRect = page.getBoundingClientRect();
+      if (slashRef.current?.open) {
+        const ctx = slashContextAtCursor(e.state);
+        if (ctx) {
+          try {
+            const caret = e.view.coordsAtPos(ctx.from);
+            const nextSlashAnchor = {
+              top: caret.bottom - pageRect.top + 6,
+              left: caret.left - pageRect.left,
+              flipTop: caret.top - pageRect.top - 6,
+            };
+            setSlashAnchor((prev) =>
+              prev &&
+              Math.abs(prev.top - nextSlashAnchor.top) < 0.5 &&
+              Math.abs(prev.left - nextSlashAnchor.left) < 0.5 &&
+              Math.abs(prev.flipTop - nextSlashAnchor.flipTop) < 0.5
+                ? prev
+                : nextSlashAnchor,
+            );
+          } catch {
+            // Unlaid-out test DOMs may throw in coordsAtPos.
+          }
+        }
+      }
       const tableAtSelection = (): HTMLTableElement | null => {
         try {
           const domAtPos = e.view.domAtPos(sel.from);
@@ -1365,6 +1402,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         if (
           !target ||
           menuRef.current?.contains(target) ||
+          slashMenuRef.current?.contains(target) ||
           rootRef.current?.querySelector(".block-handle")?.contains(target)
         )
           return;
@@ -1376,26 +1414,191 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       return () => document.removeEventListener("pointerdown", down, true);
     }, [menu, slash?.open]);
 
-    // Keep the menu inside the scrolling canvas.
-    useLayoutEffect(() => {
+    const getVisiblePageBounds = useCallback(
+      (page: HTMLElement): FloatingViewportBounds => {
+        const pageRect = page.getBoundingClientRect();
+        const scrollContainer =
+          page.closest<HTMLElement>(".editor-canvas") ??
+          findScrollParent(rootRef.current);
+        const boundsRect = scrollContainer?.getBoundingClientRect();
+        const viewTop = Math.max(boundsRect ? boundsRect.top : 0, 0);
+        const viewBottom = Math.min(
+          boundsRect ? boundsRect.bottom : window.innerHeight,
+          window.innerHeight,
+        );
+        const viewLeft = Math.max(boundsRect ? boundsRect.left : 0, 0);
+        const viewRight = Math.min(
+          boundsRect ? boundsRect.right : window.innerWidth,
+          window.innerWidth,
+        );
+        return {
+          top: viewTop - pageRect.top,
+          bottom: viewBottom - pageRect.top,
+          left: viewLeft - pageRect.left,
+          right: viewRight - pageRect.left,
+        };
+      },
+      [],
+    );
+
+    const activeSlashCtx =
+      editor &&
+      slash?.open &&
+      !disabled &&
+      chromeOptions.slashMenu &&
+      slashAnchor
+        ? slashContextAtCursor(editor.state)
+        : null;
+    const activeSlashItems = activeSlashCtx
+      ? filterSlashItems(slashItems, activeSlashCtx.query, {
+          inlineOnly: activeSlashCtx.inlineOnly,
+        })
+      : [];
+
+    const placeBlockMenu = useCallback(() => {
       const el = menuRef.current;
-      if (!menu || !el || !menuAnchor) return;
-      const bounds = el
-        .closest<HTMLElement>(".editor-canvas")
-        ?.getBoundingClientRect();
-      if (!bounds) return;
-      const rect = el.getBoundingClientRect();
-      const spaceBelow = bounds.bottom - rect.top;
-      const anchorTop = rect.top - (menuAnchor.top - menuAnchor.flipTop);
-      const spaceAbove = anchorTop - bounds.top;
-      if (rect.height > spaceBelow && spaceAbove > spaceBelow) {
-        el.style.top = `${Math.max(8, menuAnchor.flipTop - rect.height)}px`;
-      } else if (rect.height > spaceBelow) {
-        el.style.top = `${Math.max(8, menuAnchor.top - (rect.height - spaceBelow) - 8)}px`;
+      const page = stageOf(rootRef.current);
+      if (!menu || !el || !menuAnchor || !page) {
+        setPlacedMenu((prev) => (prev === null ? prev : null));
+        return;
       }
-      if (rect.right > bounds.right)
-        el.style.left = `${Math.max(0, menuAnchor.left - (rect.right - bounds.right) - 8)}px`;
-    }, [menu, menuAnchor]);
+      const scrollEl = el.querySelector<HTMLElement>(".editor-menu-scroll");
+      const prevMaxHeight = scrollEl?.style.maxHeight ?? "";
+      if (scrollEl) scrollEl.style.maxHeight = "";
+      const width = el.offsetWidth;
+      const height = el.offsetHeight;
+      const chromeHeight = scrollEl
+        ? Math.max(0, height - scrollEl.offsetHeight)
+        : 0;
+      if (scrollEl) scrollEl.style.maxHeight = prevMaxHeight;
+      const placed = computeFloatingMenuPlacement(
+        menuAnchor,
+        { width, height },
+        getVisiblePageBounds(page),
+        { strategy: "prefer-full", padding: 8 },
+      );
+      const scrollMaxHeight =
+        placed.maxHeight !== undefined
+          ? Math.max(80, placed.maxHeight - chromeHeight)
+          : undefined;
+      setPlacedMenu((prev) =>
+        prev &&
+        prev.top === placed.top &&
+        prev.left === placed.left &&
+        prev.scrollMaxHeight === scrollMaxHeight
+          ? prev
+          : { top: placed.top, left: placed.left, scrollMaxHeight },
+      );
+    }, [menu, menuAnchor, getVisiblePageBounds]);
+
+    const placeSlashMenu = useCallback(() => {
+      const el = slashMenuRef.current;
+      const page = stageOf(rootRef.current);
+      if (
+        !slash?.open ||
+        disabled ||
+        !chromeOptions.slashMenu ||
+        !el ||
+        !slashAnchor ||
+        !page
+      ) {
+        setPlacedSlash((prev) => (prev === null ? prev : null));
+        return;
+      }
+      const prevMaxHeight = el.style.maxHeight;
+      el.style.maxHeight = "";
+      const width = el.offsetWidth;
+      const height = el.offsetHeight;
+      el.style.maxHeight = prevMaxHeight;
+      const placed = computeFloatingMenuPlacement(
+        slashAnchor,
+        { width, height },
+        getVisiblePageBounds(page),
+        { strategy: "avoid-anchor", padding: 8 },
+      );
+      setPlacedSlash((prev) =>
+        prev &&
+        prev.top === placed.top &&
+        prev.left === placed.left &&
+        prev.maxHeight === placed.maxHeight
+          ? prev
+          : {
+              top: placed.top,
+              left: placed.left,
+              maxHeight: placed.maxHeight,
+            },
+      );
+    }, [
+      slash?.open,
+      disabled,
+      chromeOptions.slashMenu,
+      slashAnchor,
+      getVisiblePageBounds,
+    ]);
+
+    // Keep `+` / block menu inside the visible canvas without needing page scroll.
+    useLayoutEffect(() => {
+      placeBlockMenu();
+    }, [placeBlockMenu, menuItems.length, aiEnabled, canAnnotate]);
+
+    // Keep `/` slash menu inside the visible canvas without covering the caret line.
+    useLayoutEffect(() => {
+      placeSlashMenu();
+    }, [placeSlashMenu, activeSlashCtx?.query, activeSlashItems.length]);
+
+    // Scroll the slash menu list when navigating with ArrowUp / ArrowDown.
+    useLayoutEffect(() => {
+      if (!slash?.open) return;
+      const menuEl = slashMenuRef.current;
+      if (!menuEl || menuEl.clientHeight <= 0) return;
+      const activeEl = menuEl.querySelector<HTMLElement>(
+        '[role="option"][aria-selected="true"]',
+      );
+      if (!activeEl) return;
+      const nextScrollTop = computeScrollIntoViewTop({
+        itemTop: activeEl.offsetTop,
+        itemHeight: activeEl.offsetHeight,
+        scrollTop: menuEl.scrollTop,
+        clientHeight: menuEl.clientHeight,
+        padding: 5,
+      });
+      if (nextScrollTop !== null) {
+        menuEl.scrollTop = nextScrollTop;
+      }
+    }, [
+      slash?.open,
+      slash?.index,
+      activeSlashCtx?.query,
+      activeSlashItems.length,
+      placedSlash?.maxHeight,
+    ]);
+
+    // Re-clamp open floating menus when the canvas scrolls or window resizes.
+    useEffect(() => {
+      if (!menu && !slash?.open) return;
+      const page = stageOf(rootRef.current);
+      const scrollContainer =
+        page?.closest<HTMLElement>(".editor-canvas") ??
+        findScrollParent(rootRef.current);
+      let frame = 0;
+      const schedule = () => {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          placeBlockMenu();
+          placeSlashMenu();
+        });
+      };
+      scrollContainer?.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("resize", schedule);
+      return () => {
+        if (frame) cancelAnimationFrame(frame);
+        scrollContainer?.removeEventListener("scroll", schedule);
+        window.removeEventListener("scroll", schedule);
+        window.removeEventListener("resize", schedule);
+      };
+    }, [menu, slash?.open, placeBlockMenu, placeSlashMenu]);
 
     // Centre the bubble on the selection, keep it inside the visible canvas,
     // and flip it below the selection when there is no room above.
@@ -3297,7 +3500,16 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           <BlockHandleMenu
             mode={menu}
             menuRef={menuRef}
-            anchor={menuAnchor}
+            anchor={
+              menuAnchor && placedMenu
+                ? {
+                    ...menuAnchor,
+                    top: placedMenu.top,
+                    left: placedMenu.left,
+                  }
+                : menuAnchor
+            }
+            scrollMaxHeight={placedMenu?.scrollMaxHeight}
             insertItems={menuItems}
             convertible={isConvertibleBlock(currentBlock()?.type.name ?? "")}
             allowedConvertTargets={allowedConvertTargets}
@@ -3351,39 +3563,40 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           !disabled &&
           chromeOptions.slashMenu &&
           slashAnchor &&
+          activeSlashCtx &&
           (() => {
-            const ctx = slashContextAtCursor(editor.state);
-            if (!ctx) return null;
-            const items = filterSlashItems(slashItems, ctx.query, {
-              inlineOnly: ctx.inlineOnly,
-            });
-            if (items.length === 0)
+            const slashStyle: CSSProperties = {
+              top: placedSlash?.top ?? slashAnchor.top,
+              left: placedSlash?.left ?? slashAnchor.left,
+              ...(placedSlash?.maxHeight !== undefined
+                ? { maxHeight: placedSlash.maxHeight }
+                : {}),
+            };
+            if (activeSlashItems.length === 0)
               return (
                 <div
                   className="editor-menu"
+                  ref={slashMenuRef}
                   data-testid="slash-menu"
-                  style={{
-                    top: slashAnchor.top,
-                    left: slashAnchor.left,
-                  }}
+                  style={slashStyle}
                 >
                   <span className="text-slate-400 text-xs px-1 py-0.5">
                     无匹配的插入项（Esc 关闭）
                   </span>
                 </div>
               );
-            const index = Math.min(slash.index, items.length - 1);
+            const index = Math.min(slash.index, activeSlashItems.length - 1);
             return (
               <div
                 className="editor-menu slash-menu"
-                ref={menuRef}
+                ref={slashMenuRef}
                 role="listbox"
                 aria-label="斜杠插入面板"
                 data-testid="slash-menu"
-                data-slash-query={ctx.query}
-                style={{ top: slashAnchor.top, left: slashAnchor.left }}
+                data-slash-query={activeSlashCtx.query}
+                style={slashStyle}
               >
-                {items.map((item, i) => (
+                {activeSlashItems.map((item, i) => (
                   <Button
                     key={item.kind}
                     variant="ghost"
@@ -3679,7 +3892,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   >
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="min-w-[var(--radix-select-trigger-width)]">
                     <SelectItem value="default">默认字号</SelectItem>
                     {fontSizeOptions.map((size) => (
                       <SelectItem key={size} value={String(size)}>

@@ -205,67 +205,75 @@ export function TablePopToolbar({
         />
 
         {openDropdown === "type" && (
-          <div className="absolute top-full left-0 mt-2 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 z-50 w-36 flex flex-col text-slate-700 animate-in fade-in zoom-in-95 duration-100">
+          <div className="absolute top-full left-0 mt-1.5 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg p-1 z-50 w-max min-w-[92px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100">
             <Button
               variant="ghost"
+              size="xs"
               type="button"
-              className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
               onClick={() => handleSetType("paragraph")}
             >
               正文
             </Button>
             <Button
               variant="ghost"
+              size="xs"
               type="button"
-              className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs font-semibold transition-colors"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-semibold transition-colors"
               onClick={() => handleSetType("heading-1")}
             >
               标题 1
             </Button>
             <Button
               variant="ghost"
+              size="xs"
               type="button"
-              className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs font-medium transition-colors"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-medium transition-colors"
               onClick={() => handleSetType("heading-2")}
             >
               标题 2
             </Button>
             <Button
               variant="ghost"
+              size="xs"
               type="button"
-              className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs font-medium transition-colors"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-medium transition-colors"
               onClick={() => handleSetType("heading-3")}
             >
               标题 3
             </Button>
             <Button
               variant="ghost"
+              size="xs"
               type="button"
-              className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
               onClick={() => handleSetType("bulletList")}
             >
               无序列表
             </Button>
             <Button
               variant="ghost"
+              size="xs"
               type="button"
-              className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
               onClick={() => handleSetType("orderedList")}
             >
               有序列表
             </Button>
             <Button
               variant="ghost"
+              size="xs"
               type="button"
-              className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
               onClick={() => handleSetType("taskList")}
             >
               任务列表
             </Button>
             <Button
               variant="ghost"
+              size="xs"
               type="button"
-              className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs font-mono transition-colors"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-mono font-normal transition-colors"
               onClick={() => handleSetType("codeBlock")}
             >
               代码块
@@ -416,13 +424,14 @@ export function TablePopToolbar({
           <div
             role="menu"
             aria-label="表格更多设置"
-            className="absolute top-full right-0 mt-2 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 z-50 w-32 flex flex-col text-slate-700 animate-in fade-in zoom-in-95 duration-100"
+            className="absolute top-full right-0 mt-1.5 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg p-1 z-50 w-max min-w-[104px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
           >
             <Button
               variant="ghost"
+              size="xs"
               type="button"
               role="menuitem"
-              className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors flex items-center justify-between"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
               onClick={() => {
                 deleteTableRow(editor);
                 setOpenDropdown(null);
@@ -433,9 +442,10 @@ export function TablePopToolbar({
             </Button>
             <Button
               variant="ghost"
+              size="xs"
               type="button"
               role="menuitem"
-              className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors flex items-center justify-between"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
               onClick={() => {
                 deleteTableColumn(editor);
                 setOpenDropdown(null);
@@ -444,12 +454,13 @@ export function TablePopToolbar({
             >
               <span>删除当前列</span>
             </Button>
-            <div className="h-px bg-slate-100 my-1" />
+            <div className="h-px bg-border my-0.5" />
             <Button
               variant="ghost"
+              size="xs"
               type="button"
               role="menuitem"
-              className="px-3 py-1.5 text-left hover:bg-red-50 text-red-600 text-xs font-medium transition-colors flex items-center justify-between"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-destructive/10 text-destructive text-xs font-medium transition-colors"
               onClick={() => {
                 removeTable(editor);
                 setOpenDropdown(null);

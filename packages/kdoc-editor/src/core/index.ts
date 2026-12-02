@@ -13,6 +13,7 @@ export * from "./blockTransform.ts";
 export * from "./insertAnchor.ts";
 export * from "./dragReorder.ts";
 export * from "./slashMenu.ts";
+export * from "./floatingPosition.ts";
 export * from "./bubbleContext.ts";
 export * from "./blockFormat.ts";
 export * from "./blockLink.ts";
