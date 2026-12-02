@@ -914,6 +914,7 @@ func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk
 			knownCols++
 		}
 	}
+	allSized := knownCols == maxCols && maxCols > 0
 	if knownCols > 0 {
 		fallback := max(1, knownSum/knownCols)
 		for i, w := range colWeights {
@@ -923,9 +924,11 @@ func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk
 		}
 	}
 
+	totalPx := 0
 	colSpec := make([]string, maxCols)
 	for i, w := range colWeights {
 		if w > 0 {
+			totalPx += w
 			colSpec[i] = fmt.Sprintf("%dfr", w)
 			continue
 		}
@@ -950,8 +953,14 @@ func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk
 		}
 	}
 
-	fmt.Fprintf(b, "#table(\n  columns: (%s),\n  inset: 6pt,\n  stroke: %s,\n  align: left + top,\n",
-		strings.Join(colSpec, ", "), tblStroke)
+	useSizedWrapper := allSized && totalPx > 0
+	if useSizedWrapper {
+		fmt.Fprintf(b, "#df-sized-table(%.2fpt, table(\n  columns: (%s),\n  inset: 6pt,\n  stroke: %s,\n  align: left + top,\n",
+			float64(totalPx)*0.75, strings.Join(colSpec, ", "), tblStroke)
+	} else {
+		fmt.Fprintf(b, "#table(\n  columns: (%s),\n  inset: 6pt,\n  stroke: %s,\n  align: left + top,\n",
+			strings.Join(colSpec, ", "), tblStroke)
+	}
 
 	occupied = make(map[[2]int]bool)
 	emitRow := func(rIdx int, row transfer.ResolvedBlock, indent string) {
@@ -1020,7 +1029,11 @@ func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk
 	for rIdx := headerRowCount; rIdx < len(rows); rIdx++ {
 		emitRow(rIdx, rows[rIdx], "")
 	}
-	b.WriteString(")\n\n")
+	if useSizedWrapper {
+		b.WriteString("))\n\n")
+	} else {
+		b.WriteString(")\n\n")
+	}
 }
 
 func rowHasHeader(row transfer.ResolvedBlock) bool {

@@ -393,6 +393,20 @@ func TestTypstTableColumnsFollowCellColwidth(t *testing.T) {
 			),
 			want: "columns: (1fr, 1fr)",
 		},
+		{
+			name: "fully sized table wraps in df-sized-table with exact pt width",
+			body: kdocTableBody(
+				[]any{
+					kdocTableCell("tableHeader", "h1", map[string]any{"colwidth": []any{float64(100)}}, "H1"),
+					kdocTableCell("tableHeader", "h2", map[string]any{"colwidth": []any{float64(100)}}, "H2"),
+				},
+				[]any{
+					kdocTableCell("tableCell", "c1", map[string]any{"colwidth": []any{float64(100)}}, "A"),
+					kdocTableCell("tableCell", "c2", map[string]any{"colwidth": []any{float64(100)}}, "B"),
+				},
+			),
+			want: "#df-sized-table(150.00pt, table(",
+		},
 	}
 
 	for _, tc := range cases {
@@ -417,6 +431,61 @@ func TestTypstTableColumnsFollowCellColwidth(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("partial or unset tables do not use df-sized-table and sized narrow/wide tables compile cleanly", func(t *testing.T) {
+		t.Parallel()
+		for _, body := range []map[string]any{cases[0].body, cases[3].body} {
+			bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+				DocumentID: "doc-table-unsized",
+				Locale:     "zh-CN",
+				Title:      "Table unsized",
+				Body:       body,
+			}, nil)
+			if err != nil {
+				t.Fatalf("BuildSingleDocumentBundle err: %v", err)
+			}
+			pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true})
+			if err != nil {
+				t.Fatalf("Generate err: %v", err)
+			}
+			if strings.Contains(pkg.MainTypst, "#df-sized-table(") {
+				t.Fatalf("unexpected df-sized-table for partial/unset table:\n%s", pkg.MainTypst)
+			}
+		}
+
+		compiler := typst.NewCompiler(typst.CompilerConfig{BinPath: "typst"})
+		if _, err := compiler.ResolveBinary(); err != nil {
+			t.Skipf("typst binary not available: %v", err)
+		}
+		for _, tc := range []struct {
+			id   string
+			body map[string]any
+		}{
+			{id: "narrow", body: cases[4].body},
+			{id: "wide", body: cases[1].body},
+		} {
+			bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+				DocumentID: "doc-compile-" + tc.id,
+				Locale:     "zh-CN",
+				Title:      "Compile " + tc.id,
+				Body:       tc.body,
+			}, nil)
+			if err != nil {
+				t.Fatalf("BuildSingleDocumentBundle(%s) err: %v", tc.id, err)
+			}
+			pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true})
+			if err != nil {
+				t.Fatalf("Generate(%s) err: %v", tc.id, err)
+			}
+			res, err := compiler.Compile(context.Background(), pkg)
+			if err != nil {
+				t.Fatalf("Compile(%s) err: %v", tc.id, err)
+			}
+			if !strings.HasPrefix(string(res.PDF), "%PDF-") {
+				t.Fatalf("Compile(%s) invalid PDF header", tc.id)
+			}
+		}
+	})
 }
 
 func TestSpaceBookOptionsHeadingOffsetAndCrossDocLinks(t *testing.T) {

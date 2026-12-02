@@ -44,6 +44,7 @@ import {
   captureAiAnchor,
   changeIndent,
   computeFloatingMenuPlacement,
+  computeInitialTableColumnWidths,
   computeScrollIntoViewTop,
   contentForEditor,
   convertMathBlockToInlineTransaction,
@@ -377,6 +378,21 @@ interface UploadCard {
 }
 
 const defaultEmptyHint = "从这里开始。输入内容，或输入 “/” 插入内容…";
+
+/** 测量编辑器正文区域当前可用于放置新表格的内部宽度（px）。 */
+const availableTableWidthOf = (
+  editor: { view?: { dom?: Element | null } } | null | undefined,
+): number | undefined => {
+  const dom = editor?.view?.dom;
+  if (!(dom instanceof HTMLElement) || dom.clientWidth <= 0) return undefined;
+  const cs =
+    typeof getComputedStyle === "function" ? getComputedStyle(dom) : null;
+  const padX = cs
+    ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)
+    : 0;
+  const inner = Math.floor(dom.clientWidth - padX);
+  return inner > 0 ? inner : undefined;
+};
 
 /**
  * KDoc 内容编辑外壳：块轨/菜单/斜杠面板/选区气泡/拖拽/上传浮层/表格面板/
@@ -2332,7 +2348,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         );
         return;
       }
-      const content = blockContent(kind);
+      const content =
+        kind === "table"
+          ? createTableContent(
+              2,
+              2,
+              computeInitialTableColumnWidths(2, availableTableWidthOf(editor)),
+            )
+          : blockContent(kind);
       insertBlockAt(insertAnchorPos(anchor), content, forceAfter);
       // 新插入的折叠块默认展开，让作者可直接编辑标题与正文；已有文档加载
       // 保持默认收起（与读者端一致）。
@@ -3542,7 +3565,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             onInsertTable={(rows, cols, forceAfter) => {
               insertBlockAt(
                 insertAnchorPos(null),
-                createTableContent(rows, cols),
+                createTableContent(
+                  rows,
+                  cols,
+                  computeInitialTableColumnWidths(
+                    cols,
+                    availableTableWidthOf(editor),
+                  ),
+                ),
                 forceAfter,
               );
               closeMenu();
@@ -3628,7 +3658,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               onSelect={(rows, cols) => {
                 insertBlockAt(
                   insertAnchorPos(tablePicker.anchorPos),
-                  createTableContent(rows, cols),
+                  createTableContent(
+                    rows,
+                    cols,
+                    computeInitialTableColumnWidths(
+                      cols,
+                      availableTableWidthOf(editor),
+                    ),
+                  ),
                 );
                 setTablePicker(null);
                 closeMenu();

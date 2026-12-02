@@ -844,6 +844,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.kdoc-body .kdoc-table[data-table-sized="true"] {
+  min-width: 0;
+}
+
 .kdoc-body .kdoc-th,
 .kdoc-body .kdoc-td {
   border-right: 1px solid var(--kdoc-table-border, var(--kdoc-border));

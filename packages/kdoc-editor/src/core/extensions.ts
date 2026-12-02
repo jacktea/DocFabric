@@ -48,7 +48,10 @@ import {
   nextCell,
   insertTableRowBelow,
 } from "./tableCommands.ts";
-import { columnResizePlugin } from "./tableColumnResize.ts";
+import {
+  columnResizePlugin,
+  resolvedTableColumnWidths,
+} from "./tableColumnResize.ts";
 import { imageFilesOf } from "./imageUpload.ts";
 import type { ImageDisplayRef } from "./imageDisplay.ts";
 import type { AttachmentDisplayRef } from "./attachmentDisplay.ts";
@@ -62,9 +65,12 @@ import {
 } from "./kdocRefNodeViews.ts";
 import { changeIndent, INDENT_STEP_EM } from "./blockFormat.ts";
 import {
+  DEFAULT_TABLE_COL_WIDTH,
   cellBackgroundStyle,
   cellWidthStyle,
+  isContractWidth,
   isUnsetOrPartialColwidth,
+  tableWidthStyle,
 } from "./tableDisplay.ts";
 import { borderCss } from "./border.ts";
 import { highlightBackgroundStyle } from "./color.ts";
@@ -849,6 +855,13 @@ export const createEditorExtensions = (
           // （1 档 = 2em）。attrs 缺省时不写 style，旧文档视觉不变。
           // ProseMirror 的 DOMOutputSpec 对 "style" 只接受 CSS 字符串
           // （对象会被 cssText 赋值成 "[object Object]" 而失效）。
+          const tableWidthCss =
+            name === "table"
+              ? (() => {
+                  const cols = resolvedTableColumnWidths(node);
+                  return cols ? tableWidthStyle(cols) : null;
+                })()
+              : null;
           const style = [
             ...(typeof node.attrs.align === "string"
               ? [`text-align: ${node.attrs.align}`]
@@ -867,10 +880,11 @@ export const createEditorExtensions = (
                   borderCss(node.attrs),
                 ].filter((entry): entry is string => entry !== null)
               : []),
-            // P2-T033：表格整体外框（与单元格边框互相独立）。
-            ...(name === "table" ? [borderCss(node.attrs)] : []).filter(
-              (entry): entry is string => entry !== null,
-            ),
+            // P2-T033：表格整体外框与定宽总宽（与单元格边框互相独立）。
+            ...(name === "table"
+              ? [tableWidthCss, borderCss(node.attrs)]
+              : []
+            ).filter((entry): entry is string => entry !== null),
           ].join("; ");
           // P2-T034：块级类名与共享渲染器一致；data-* 继续服务既有块
           // 手柄、自动化与表格插件。
@@ -919,6 +933,7 @@ export const createEditorExtensions = (
             "data-block-id": node.attrs.id,
             "data-kind": node.attrs.kind,
             "data-node": name,
+            ...(tableWidthCss ? { "data-table-sized": "true" } : {}),
             ...(style ? { style } : {}),
             ...(name === "orderedList" ? { start: node.attrs.start } : {}),
             ...(name === "tableHeader" ? { scope: "col" } : {}),
@@ -1939,7 +1954,20 @@ export const insertKinds = [
   ["snippetRef", "复用内容 (Snippet)"],
   ["horizontalRule", "分隔线"],
 ] as const;
-export function createTableContent(rows = 2, cols = 2): JSONContent {
+export function createTableContent(
+  rows = 2,
+  cols = 2,
+  colWidths?: readonly number[] | number,
+): JSONContent {
+  const colCount = Math.max(1, cols);
+  const resolvedWidths = Array.from({ length: colCount }, (_, index) => {
+    const candidate = Array.isArray(colWidths)
+      ? colWidths[index]
+      : typeof colWidths === "number"
+        ? colWidths
+        : DEFAULT_TABLE_COL_WIDTH;
+    return isContractWidth(candidate) ? candidate : DEFAULT_TABLE_COL_WIDTH;
+  });
   const p = (): JSONContent => ({
     type: "paragraph",
     attrs: { id: newBlockId() },
@@ -1951,9 +1979,9 @@ export function createTableContent(rows = 2, cols = 2): JSONContent {
     content: Array.from({ length: Math.max(1, rows) }, () => ({
       type: "tableRow",
       attrs: { id: newBlockId() },
-      content: Array.from({ length: Math.max(1, cols) }, () => ({
+      content: Array.from({ length: colCount }, (_, colIndex) => ({
         type: "tableCell",
-        attrs: { id: newBlockId() },
+        attrs: { id: newBlockId(), colwidth: [resolvedWidths[colIndex]] },
         content: [p()],
       })),
     })),

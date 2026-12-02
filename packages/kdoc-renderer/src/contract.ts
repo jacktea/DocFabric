@@ -176,6 +176,8 @@ export function borderAttrsOf(state: BorderState): BorderAttrs | null {
 
 export const CONTRACT_MIN_WIDTH = 1;
 export const CONTRACT_MAX_WIDTH = 2000;
+/** 新建表格的默认列宽（CSS px）。 */
+export const DEFAULT_TABLE_COL_WIDTH = 100;
 /**
  * 拖拽手柄的 UX 下限：编辑器单元格 CSS 的 min-width 是 70px（更小无视觉
  * 变化、手柄也难以抓取）；合同仍 1..2000，同 P2-T030 的"拖拽下限是 UX
@@ -216,6 +218,15 @@ export const clampDragWidth = (value: number): number =>
 export const cellWidthStyle = (colwidth: unknown): string | null =>
   isResolvedColwidth(colwidth)
     ? `width: ${colwidth.reduce((sum, entry) => sum + entry, 0)}px`
+    : null;
+
+/** 整表呈现宽度：全部列均已定宽时返回总 px 宽，否则 null（保持自适应 100%）。 */
+export const tableWidthStyle = (
+  columns: readonly (number | null)[],
+): string | null =>
+  columns.length > 0 &&
+  columns.every((entry): entry is number => isContractWidth(entry))
+    ? `width: ${columns.reduce((sum, entry) => sum + entry, 0)}px`
     : null;
 
 /** 单元格底色呈现：6 位 hex 才写 style；null/未设置/非法值一律返回 null。 */

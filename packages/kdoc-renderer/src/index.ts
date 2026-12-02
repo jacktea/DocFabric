@@ -8,6 +8,7 @@ export {
   CONTRACT_MIN_WIDTH,
   DEFAULT_BORDER_COLOR,
   DEFAULT_BORDER_WIDTH,
+  DEFAULT_TABLE_COL_WIDTH,
   EDITOR_DRAG_MIN_WIDTH,
   INDENT_STEP_EM,
   UNSET_BORDER,
@@ -37,6 +38,7 @@ export {
   safeHref,
   spannedAttribute,
   tableSpan,
+  tableWidthStyle,
 } from "./contract.ts";
 export type { BorderAttrs, BorderState, BorderStyle } from "./contract.ts";
 export { collectBlockRefs } from "./context.ts";

@@ -238,6 +238,14 @@
   })
 }
 
+#let df-sized-table(target-width, tbl) = layout(avail => {
+  if target-width < avail.width {
+    block(width: target-width, tbl)
+  } else {
+    tbl
+  }
+})
+
 #let docfabric-handbook(
   template: "technical_handbook",
   paper: "a4",

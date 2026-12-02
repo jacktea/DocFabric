@@ -479,6 +479,7 @@ func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, i
 		availWidth = 2000
 	}
 	colWidths := make([]int, maxCols)
+	sized := make([]bool, maxCols)
 	defaultW := availWidth / maxCols
 	for i := range colWidths {
 		colWidths[i] = defaultW
@@ -493,11 +494,26 @@ func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, i
 					if cIdx+dc < maxCols {
 						if px := intFromAny(cwItem); px > 0 {
 							colWidths[cIdx+dc] = pxToTwips(px)
+							sized[cIdx+dc] = true
 						}
 					}
 				}
 			}
 		}
+	}
+
+	allSized := maxCols > 0
+	totalColTwips := 0
+	for i, cw := range colWidths {
+		if !sized[i] {
+			allSized = false
+		}
+		totalColTwips += cw
+	}
+	narrowTable := allSized && totalColTwips > 0 && totalColTwips < availWidth
+	tableWidthTwips := availWidth
+	if narrowTable {
+		tableWidthTwips = totalColTwips
 	}
 
 	// Outer table border attributes.
@@ -506,7 +522,7 @@ func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, i
 	tblBorderColor := blendHexOnWhite(strAttr(blk.Attrs, "borderColor", "#CBD5E1"), intAttr(blk.Attrs, "borderOpacity", 100))
 
 	b.WriteString(`<w:tbl><w:tblPr>`)
-	fmt.Fprintf(b, `<w:tblW w:w="%d" w:type="dxa"/>`, availWidth)
+	fmt.Fprintf(b, `<w:tblW w:w="%d" w:type="dxa"/>`, tableWidthTwips)
 	if indentTwips > 0 {
 		fmt.Fprintf(b, `<w:tblInd w:w="%d" w:type="dxa"/>`, indentTwips)
 	}
@@ -515,6 +531,9 @@ func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, i
 		tblBorderVal, tblBorderSz, tblBorderColor,
 		tblBorderVal, tblBorderSz, tblBorderColor,
 		tblBorderVal, tblBorderSz, tblBorderColor)
+	if narrowTable {
+		b.WriteString(`<w:tblLayout w:type="fixed"/>`)
+	}
 	b.WriteString(`<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr>`)
 
 	b.WriteString(`<w:tblGrid>`)

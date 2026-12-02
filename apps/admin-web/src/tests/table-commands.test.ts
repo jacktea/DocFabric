@@ -36,6 +36,7 @@ import {
   distributeTableColumnsEvenly,
   moveTableRow,
   moveTableColumn,
+  resolvedTableColumnWidths,
   type EditorCommand,
 } from "@docfabric/kdoc-editor/core";
 
@@ -373,15 +374,24 @@ test("tableMetrics 反映行/列数与光标位置", () => {
   );
 });
 
-test("createTableContent 产出指定行列数的合法表格且通过 KDoc 校验", () => {
+test("createTableContent 产出指定行列数的合法表格且默认每列 100px 并通过 KDoc 校验", () => {
   const table4x3 = createTableContent(3, 4);
   assert.equal(table4x3.type, "table");
   assert.equal(table4x3.content?.length, 3); // 3 行
   assert.equal(table4x3.content?.[0].content?.length, 4); // 4 列
+  for (const rowNode of table4x3.content ?? []) {
+    for (const cellNode of rowNode.content ?? []) {
+      assert.deepEqual(cellNode.attrs?.colwidth, [100]);
+    }
+  }
   const doc = schema.nodeFromJSON({
     type: "doc",
     content: [table4x3],
   });
+  assert.deepEqual(
+    resolvedTableColumnWidths(doc.child(0)),
+    [100, 100, 100, 100],
+  );
   const kdocRes = tiptapToKdoc(toKdocInput(doc.toJSON()));
   assert.ok(kdocRes.ok, "4x3 table must be legal KDoc");
 });
@@ -626,6 +636,49 @@ test("未定宽表格插入列仍保持 colwidth 为空（维持等宽自适应�
   for (const r of rows) {
     for (const c of r.content ?? []) {
       assert.equal(c.attrs?.colwidth ?? null, null);
+    }
+  }
+  assertKdocRoundtrip(holder.state);
+});
+
+test("distributeTableColumnsEvenly 对定宽表格保持总宽不变并均分回写 colwidth", () => {
+  const sized = tableDoc([
+    row("tr-1", [
+      {
+        type: "tableCell",
+        attrs: { id: "c-11", colwidth: [140] },
+        content: [paragraph("c-11-p", "甲")],
+      },
+      {
+        type: "tableCell",
+        attrs: { id: "c-12", colwidth: [60] },
+        content: [paragraph("c-12-p", "乙")],
+      },
+    ]),
+    row("tr-2", [
+      {
+        type: "tableCell",
+        attrs: { id: "c-21", colwidth: [140] },
+        content: [paragraph("c-21-p", "丙")],
+      },
+      {
+        type: "tableCell",
+        attrs: { id: "c-22", colwidth: [60] },
+        content: [paragraph("c-22-p", "丁")],
+      },
+    ]),
+  ]);
+  const holder = holderFor(sized);
+  let tablePos = -1;
+  holder.state.doc.descendants((node, pos) => {
+    if (node.type.name === "table" && tablePos === -1) tablePos = pos;
+  });
+  assert.ok(tablePos >= 0);
+  assert.ok(distributeTableColumnsEvenly(editorOf(holder), tablePos));
+  const table = (holder.state.doc.toJSON() as AnyNode).content?.[1];
+  for (const r of (table?.content ?? []) as AnyNode[]) {
+    for (const c of r.content ?? []) {
+      assert.deepEqual(c.attrs?.colwidth, [100]);
     }
   }
   assertKdocRoundtrip(holder.state);

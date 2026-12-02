@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computeColumnResizeFrame } from "../../src/core/tableColumnResize.ts";
-import { computeInsertedColumnWidths } from "../../src/core/tableCommands.ts";
+import {
+  computeInitialTableColumnWidths,
+  computeInsertedColumnWidths,
+} from "../../src/core/tableCommands.ts";
 
 // A Word-imported table: KDoc colwidth totals 551px while the width:100%
 // table renders at ~819px, so the browser stretches every column by ~1.49x.
@@ -159,4 +162,65 @@ test("computeInsertedColumnWidths keeps total width invariant and guarantees vis
   assert.equal(healed.length, 4);
   assert.equal(sum(healed), 719);
   assert.ok(healed.every((w) => w >= 70));
+
+  // Narrow table grows by default 100px without squeezing existing columns while room remains.
+  const grown = computeInsertedColumnWidths([100, 100], 2, 70, 820);
+  assert.deepEqual(grown, [100, 100, 100]);
+
+  // Near-full table grows up to maxTotalWidth and shrinks existing columns only for the remainder.
+  const cappedGrow = computeInsertedColumnWidths([390, 390], 2, 70, 820);
+  assert.equal(cappedGrow.length, 3);
+  assert.equal(sum(cappedGrow), 820);
+  assert.equal(cappedGrow[2], 100);
+  assert.ok(cappedGrow.every((w) => w >= 70));
+
+  // Too many columns to fit 70px floor grows by 70px instead of crushing columns below 70px.
+  const twelveCols = new Array(12).fill(70); // 840px > 820px
+  const scrollableGrow = computeInsertedColumnWidths(twelveCols, 12, 70, 820);
+  assert.equal(scrollableGrow.length, 13);
+  assert.equal(sum(scrollableGrow), 910);
+  assert.ok(scrollableGrow.every((w) => w >= 70));
+});
+
+test("computeInitialTableColumnWidths defaults to 100px per column and caps at container width when feasible", () => {
+  assert.deepEqual(computeInitialTableColumnWidths(2, 820), [100, 100]);
+  assert.deepEqual(
+    computeInitialTableColumnWidths(4, 820),
+    [100, 100, 100, 100],
+  );
+
+  const nineCols = computeInitialTableColumnWidths(9, 820);
+  assert.equal(nineCols.length, 9);
+  assert.equal(sum(nineCols), 820);
+  assert.ok(nineCols.every((w) => w >= 70));
+
+  const thirteenCols = computeInitialTableColumnWidths(13, 820);
+  assert.equal(thirteenCols.length, 13);
+  assert.ok(thirteenCols.every((w) => w === 70));
+});
+
+test("dragging the outer right edge of a narrow table resizes table width directly without shifting inner dividers", () => {
+  const grown = computeColumnResizeFrame([100, 100], [100, 100], 1, 120, {
+    maxFitInner: 820,
+  });
+  assert.deepEqual(grown.rendered, [100, 220]);
+  assert.deepEqual(grown.stored, [100, 220]);
+
+  const capped = computeColumnResizeFrame([100, 100], [100, 100], 1, 900, {
+    maxFitInner: 820,
+  });
+  assert.deepEqual(capped.rendered, [100, 720]);
+  assert.deepEqual(capped.stored, [100, 720]);
+
+  const shrunk = computeColumnResizeFrame([100, 220], [100, 220], 1, -50, {
+    maxFitInner: 820,
+  });
+  assert.deepEqual(shrunk.rendered, [100, 170]);
+  assert.deepEqual(shrunk.stored, [100, 170]);
+
+  const floored = computeColumnResizeFrame([100, 100], [100, 100], 1, -80, {
+    maxFitInner: 820,
+  });
+  assert.deepEqual(floored.rendered, [100, 70]);
+  assert.deepEqual(floored.stored, [100, 70]);
 });

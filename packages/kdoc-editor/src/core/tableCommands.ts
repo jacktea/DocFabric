@@ -44,11 +44,15 @@ import {
 } from "@tiptap/pm/tables";
 
 import { borderAttrsOf, readBorder, type BorderState } from "./border.ts";
-import { measureTableFit, roundPreservingSum } from "./tableColumnResize.ts";
+import {
+  collectTableColumnWidths,
+  measureTableFit,
+  roundPreservingSum,
+} from "./tableColumnResize.ts";
 import {
   CONTRACT_MAX_WIDTH,
+  DEFAULT_TABLE_COL_WIDTH,
   EDITOR_DRAG_MIN_WIDTH,
-  isContractWidth,
 } from "./tableDisplay.ts";
 
 export type EditorCommand = (editor: Editor) => boolean;
@@ -125,29 +129,7 @@ const wrap =
 export const extractTableColumnWidths = (
   tableNode: ProseMirrorNode,
 ): number[] | null => {
-  const map = TableMap.get(tableNode);
-  const widths = new Array<number>(map.width).fill(-1);
-  const seen = new Set<number>();
-  for (let row = 0; row < map.height; row++) {
-    for (let col = 0; col < map.width; col++) {
-      const cellOffset = map.map[row * map.width + col];
-      if (seen.has(cellOffset)) continue;
-      seen.add(cellOffset);
-      const cellNode = tableNode.nodeAt(cellOffset);
-      const colwidth = cellNode?.attrs.colwidth;
-      if (!Array.isArray(colwidth)) continue;
-      const cellRect = map.findCell(cellOffset);
-      const span = cellRect.right - cellRect.left;
-      if (colwidth.length !== span) continue;
-      for (let j = 0; j < span; j++) {
-        const entry = colwidth[j];
-        const target = cellRect.left + j;
-        if (isContractWidth(entry) && (span === 1 || widths[target] < 0)) {
-          widths[target] = entry;
-        }
-      }
-    }
-  }
+  const widths = collectTableColumnWidths(tableNode);
   const known = widths.filter((width) => width >= 1);
   if (known.length === 0) return null;
   const fallback = Math.min(
@@ -160,16 +142,87 @@ export const extractTableColumnWidths = (
   return widths.map((width) => (width >= 1 ? width : fallback));
 };
 
+/** 将逐列宽度的正整数数组写入事务中指定 table 的每个单元格 colwidth。 */
+const applyTableColumnWidths = (
+  tr: import("@tiptap/pm/state").Transaction,
+  tablePos: number,
+  widths: readonly number[],
+): void => {
+  const tableNode = tr.doc.nodeAt(tablePos);
+  if (!tableNode || tableNode.type.name !== "table") return;
+  const map = TableMap.get(tableNode);
+  const seen = new Set<number>();
+  for (let row = 0; row < map.height; row++) {
+    for (let col = 0; col < map.width; col++) {
+      const cellOffset = map.map[row * map.width + col];
+      if (seen.has(cellOffset)) continue;
+      seen.add(cellOffset);
+      const cellNode = tableNode.nodeAt(cellOffset);
+      if (!cellNode) continue;
+      const cellRect = map.findCell(cellOffset);
+      const entries = widths.slice(cellRect.left, cellRect.right);
+      const existing = cellNode.attrs.colwidth;
+      if (
+        Array.isArray(existing) &&
+        existing.length === entries.length &&
+        entries.every((value, index) => existing[index] === value)
+      ) {
+        continue;
+      }
+      tr.setNodeMarkup(tablePos + 1 + cellOffset, undefined, {
+        ...cellNode.attrs,
+        colwidth: entries,
+      });
+    }
+  }
+};
+
+/**
+ * 计算新建表格的初始列宽数组：每列默认 100px，不撑满页面；
+ * 若总宽超出当前容器可用宽度，在可容纳全列 >=70px 时封顶并均分到容器内宽，
+ * 否则保持每列 >=70px 交由滚动容器横向滚动。
+ */
+export const computeInitialTableColumnWidths = (
+  cols: number,
+  maxTotalWidth?: number,
+  defaultColWidth = DEFAULT_TABLE_COL_WIDTH,
+): number[] => {
+  const count = Math.max(1, Math.floor(cols));
+  const base = Math.min(
+    CONTRACT_MAX_WIDTH,
+    Math.max(EDITOR_DRAG_MIN_WIDTH, Math.round(defaultColWidth)),
+  );
+  if (maxTotalWidth === undefined || !Number.isFinite(maxTotalWidth)) {
+    return new Array<number>(count).fill(base);
+  }
+  const available = Math.max(count, Math.floor(maxTotalWidth));
+  if (count * base <= available) {
+    return new Array<number>(count).fill(base);
+  }
+  if (available >= count * EDITOR_DRAG_MIN_WIDTH) {
+    return roundPreservingSum(
+      new Array<number>(count).fill(base),
+      available,
+      EDITOR_DRAG_MIN_WIDTH,
+    ).map((width) => Math.min(CONTRACT_MAX_WIDTH, Math.max(1, width)));
+  }
+  return new Array<number>(count).fill(EDITOR_DRAG_MIN_WIDTH);
+};
+
 /**
  * 为已定宽表格在 insertIndex 处插入新列时重算全部列宽：
- * 从既有列宽中按可收缩余量匀出新列宽度，保持总宽不膨胀（若既有总宽已
- * 溢出容器且容器能容纳新列 ≥70px，则顺势收敛到容器可用内宽）。
+ * - 若有 maxTotalWidth 且当前表格未满页（oldTotal < maxTotalWidth），优先按
+ *   默认列宽向外扩展总宽，触及 maxTotalWidth 后再从既有列按可收缩余量匀出；
+ * - 若无 maxTotalWidth 或已满/溢出：保持总宽不变（溢出时若可容纳全列 >=70px
+ *   则收敛到 maxTotalWidth）；当列数过多无法在 maxTotalWidth 内保持 >=70px 时，
+ *   按 70px 增量扩展以保持可读性并可横向滚动。
  */
 export const computeInsertedColumnWidths = (
   oldWidths: number[],
   insertIndex: number,
   minDragWidth = EDITOR_DRAG_MIN_WIDTH,
   maxTotalWidth?: number,
+  defaultColWidth = DEFAULT_TABLE_COL_WIDTH,
 ): number[] => {
   const oldCols = oldWidths.length;
   const newCols = oldCols + 1;
@@ -178,12 +231,46 @@ export const computeInsertedColumnWidths = (
     oldCols,
     Math.round(oldWidths.reduce((sum, width) => sum + width, 0)),
   );
-  const cappedTotal =
-    maxTotalWidth !== undefined &&
-    oldTotal > maxTotalWidth &&
-    maxTotalWidth >= newCols * minDragWidth
-      ? maxTotalWidth
-      : oldTotal;
+  const desiredNew = Math.min(
+    CONTRACT_MAX_WIDTH,
+    Math.max(minDragWidth, Math.round(defaultColWidth)),
+  );
+
+  if (maxTotalWidth !== undefined && oldTotal < maxTotalWidth) {
+    if (oldTotal + desiredNew <= maxTotalWidth) {
+      const result = oldWidths.map((width) =>
+        Math.min(CONTRACT_MAX_WIDTH, Math.max(1, Math.round(width))),
+      );
+      result.splice(clampedInsert, 0, desiredNew);
+      return result;
+    }
+    if (maxTotalWidth < newCols * minDragWidth) {
+      const result = oldWidths.map((width) =>
+        Math.min(CONTRACT_MAX_WIDTH, Math.max(1, Math.round(width))),
+      );
+      result.splice(clampedInsert, 0, minDragWidth);
+      return result;
+    }
+  }
+
+  let cappedTotal = oldTotal;
+  if (maxTotalWidth !== undefined) {
+    if (oldTotal < maxTotalWidth) {
+      cappedTotal = maxTotalWidth;
+    } else if (
+      oldTotal > maxTotalWidth &&
+      maxTotalWidth >= newCols * minDragWidth
+    ) {
+      cappedTotal = maxTotalWidth;
+    } else if (maxTotalWidth < newCols * minDragWidth) {
+      const result = oldWidths.map((width) =>
+        Math.min(CONTRACT_MAX_WIDTH, Math.max(1, Math.round(width))),
+      );
+      result.splice(clampedInsert, 0, minDragWidth);
+      return result;
+    }
+  }
+
   const targetTotal = Math.max(
     newCols,
     Math.min(CONTRACT_MAX_WIDTH * newCols, Math.round(cappedTotal)),
@@ -192,9 +279,13 @@ export const computeInsertedColumnWidths = (
   let newColWidth: number;
   let shrunkOld: number[];
   if (targetTotal >= newCols * minDragWidth) {
+    const upperBound =
+      maxTotalWidth !== undefined && oldTotal < maxTotalWidth
+        ? Math.min(desiredNew, idealNew)
+        : idealNew;
     newColWidth = Math.min(
       CONTRACT_MAX_WIDTH,
-      Math.max(minDragWidth, Math.min(idealNew, targetTotal - oldCols)),
+      Math.max(minDragWidth, Math.min(upperBound, targetTotal - oldCols)),
     );
     const maxAllowedNew = Math.max(
       minDragWidth,
@@ -296,34 +387,7 @@ const insertColumnAtSelection =
         EDITOR_DRAG_MIN_WIDTH,
         maxFitInner,
       );
-      const newTable = tr.doc.nodeAt(tablePos);
-      if (newTable && newTable.type.name === "table") {
-        const newMap = TableMap.get(newTable);
-        const seen = new Set<number>();
-        for (let row = 0; row < newMap.height; row++) {
-          for (let col = 0; col < newMap.width; col++) {
-            const cellOffset = newMap.map[row * newMap.width + col];
-            if (seen.has(cellOffset)) continue;
-            seen.add(cellOffset);
-            const cellNode = newTable.nodeAt(cellOffset);
-            if (!cellNode) continue;
-            const cellRect = newMap.findCell(cellOffset);
-            const entries = newWidths.slice(cellRect.left, cellRect.right);
-            const existing = cellNode.attrs.colwidth;
-            if (
-              Array.isArray(existing) &&
-              existing.length === entries.length &&
-              entries.every((value, index) => existing[index] === value)
-            ) {
-              continue;
-            }
-            tr.setNodeMarkup(tablePos + 1 + cellOffset, undefined, {
-              ...cellNode.attrs,
-              colwidth: entries,
-            });
-          }
-        }
-      }
+      applyTableColumnWidths(tr, tablePos, newWidths);
     }
     view.dispatch(tr);
     return true;
@@ -1051,7 +1115,11 @@ export const selectAllTable = (editor: Editor, tablePos: number): boolean => {
   }
 };
 
-/** 均分列宽（清除所有单元格的定宽 colwidth，恢复等宽自适应）。 */
+/**
+ * 均分列宽：
+ * - 已定宽表格保持当前总宽不变，按列数均分回写整数 colwidth（避免窄表点击后突然弹满整页）；
+ * - 无 colwidth 的旧表格保持等宽自适应（清理残留的局部 colwidth）。
+ */
 export const distributeTableColumnsEvenly = (
   editor: Editor,
   tablePos: number,
@@ -1060,16 +1128,30 @@ export const distributeTableColumnsEvenly = (
   const tableNode = state.doc.nodeAt(tablePos);
   if (!tableNode || tableNode.type.name !== "table") return false;
   let tr = state.tr;
-  tableNode.descendants((node, pos) => {
-    if (node.type.name === "tableCell" || node.type.name === "tableHeader") {
-      if (node.attrs.colwidth) {
-        tr = tr.setNodeMarkup(tablePos + 1 + pos, undefined, {
-          ...node.attrs,
-          colwidth: null,
-        });
+  const oldWidths = extractTableColumnWidths(tableNode);
+  if (oldWidths !== null) {
+    const total = Math.max(
+      oldWidths.length,
+      oldWidths.reduce((sum, width) => sum + width, 0),
+    );
+    const evenWidths = roundPreservingSum(
+      new Array<number>(oldWidths.length).fill(1),
+      total,
+      1,
+    ).map((width) => Math.min(CONTRACT_MAX_WIDTH, Math.max(1, width)));
+    applyTableColumnWidths(tr, tablePos, evenWidths);
+  } else {
+    tableNode.descendants((node, pos) => {
+      if (node.type.name === "tableCell" || node.type.name === "tableHeader") {
+        if (node.attrs.colwidth) {
+          tr = tr.setNodeMarkup(tablePos + 1 + pos, undefined, {
+            ...node.attrs,
+            colwidth: null,
+          });
+        }
       }
-    }
-  });
+    });
+  }
   if (tr.docChanged) {
     view.dispatch(tr);
   }

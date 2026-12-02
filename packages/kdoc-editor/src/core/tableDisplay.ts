@@ -16,6 +16,7 @@ export {
   CONTRACT_MAX_SPAN,
   CONTRACT_MAX_WIDTH,
   CONTRACT_MIN_WIDTH,
+  DEFAULT_TABLE_COL_WIDTH,
   EDITOR_DRAG_MIN_WIDTH,
   cellBackgroundStyle,
   cellWidthStyle,
@@ -25,4 +26,5 @@ export {
   isUnsetOrPartialColwidth,
   spannedAttribute,
   tableSpan,
+  tableWidthStyle,
 } from "@docfabric/kdoc-renderer";

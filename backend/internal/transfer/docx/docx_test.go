@@ -738,3 +738,97 @@ func TestDocxCodeBlockWithWrapAndUnknownLanguageDegradesCleanly(t *testing.T) {
 		}
 	}
 }
+
+func TestDocxTableWidthMatchesNarrowTablesAndPreservesWideOrUnsetTables(t *testing.T) {
+	t.Parallel()
+
+	cell := func(id, text string, colwidth []any) map[string]any {
+		attrs := map[string]any{}
+		if colwidth != nil {
+			attrs["colwidth"] = colwidth
+		}
+		out := map[string]any{
+			"type": "tableCell",
+			"id":   id,
+			"content": []any{
+				map[string]any{
+					"type":    "paragraph",
+					"id":      id + "-p",
+					"content": []any{map[string]any{"type": "text", "text": text}},
+				},
+			},
+		}
+		if len(attrs) > 0 {
+			out["attrs"] = attrs
+		}
+		return out
+	}
+
+	exportTable := func(t *testing.T, id string, w1, w2 []any) string {
+		t.Helper()
+		body := map[string]any{
+			"schema":  "kdoc",
+			"version": float64(1),
+			"type":    "document",
+			"content": []any{
+				map[string]any{
+					"type": "table",
+					"id":   "tbl-" + id,
+					"content": []any{
+						map[string]any{
+							"type":    "tableRow",
+							"id":      "r1-" + id,
+							"content": []any{cell("c1-"+id, "A", w1), cell("c2-"+id, "B", w2)},
+						},
+					},
+				},
+			},
+		}
+		bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+			DocumentID: "doc-" + id,
+			Locale:     "zh-CN",
+			Title:      "Table " + id,
+			Body:       body,
+		}, nil)
+		if err != nil {
+			t.Fatalf("BuildSingleDocumentBundle(%s): %v", id, err)
+		}
+		res, err := docx.ExportSingleDocument(bundle, docx.Options{})
+		if err != nil {
+			t.Fatalf("ExportSingleDocument(%s): %v", id, err)
+		}
+		entries := validateAllXMLParts(t, res.Data)
+		return string(entries["word/document.xml"])
+	}
+
+	// Narrow table: 100px + 100px = 200px = 3000 twips < 9028 twips.
+	narrowXML := exportTable(t, "narrow", []any{float64(100)}, []any{float64(100)})
+	for _, want := range []string{
+		`<w:tblW w:w="3000" w:type="dxa"/>`,
+		`<w:tblLayout w:type="fixed"/>`,
+		`<w:gridCol w:w="1500"/>`,
+		`<w:tcW w:w="1500" w:type="dxa"/>`,
+	} {
+		if !strings.Contains(narrowXML, want) {
+			t.Fatalf("narrow table missing %q:\n%s", want, narrowXML)
+		}
+	}
+
+	// Wide table: 400px + 400px = 800px = 12000 twips >= 9028 twips -> existing logic (availWidth 9028).
+	wideXML := exportTable(t, "wide", []any{float64(400)}, []any{float64(400)})
+	if !strings.Contains(wideXML, `<w:tblW w:w="9028" w:type="dxa"/>`) {
+		t.Fatalf("wide table should keep availWidth 9028:\n%s", wideXML)
+	}
+	if strings.Contains(wideXML, `<w:tblLayout w:type="fixed"/>`) {
+		t.Fatalf("wide table should preserve existing layout without fixed tblLayout:\n%s", wideXML)
+	}
+
+	// Unset legacy table: keeps availWidth 9028.
+	unsetXML := exportTable(t, "unset", nil, nil)
+	if !strings.Contains(unsetXML, `<w:tblW w:w="9028" w:type="dxa"/>`) {
+		t.Fatalf("unset table should keep availWidth 9028:\n%s", unsetXML)
+	}
+	if strings.Contains(unsetXML, `<w:tblLayout w:type="fixed"/>`) {
+		t.Fatalf("unset table should not emit fixed tblLayout:\n%s", unsetXML)
+	}
+}

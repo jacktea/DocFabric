@@ -18,6 +18,7 @@ import {
   safeHref,
   spannedAttribute,
   tableSpan,
+  tableWidthStyle,
 } from "./contract.ts";
 import type {
   KdocExcerptTarget,
@@ -225,15 +226,43 @@ function codeText(node: KDocNode): string {
 }
 
 function tableColumns(rows: KDocNode[]): (number | null)[] {
-  const first = rows[0]?.content ?? [];
+  const occupied = new Set<string>();
   const columns: (number | null)[] = [];
-  for (const cell of first) {
-    const span = tableSpan(cell.attrs?.colspan) ?? 1;
-    const widths = isResolvedColwidth(cell.attrs?.colwidth)
-      ? cell.attrs!.colwidth
-      : null;
-    for (let index = 0; index < span; index += 1)
-      columns.push(widths?.[index] ?? null);
+  const exact = new Set<number>();
+  let maxCols = 0;
+
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+    let colIndex = 0;
+    for (const cell of rows[rowIndex]?.content ?? []) {
+      while (occupied.has(`${rowIndex}:${colIndex}`)) colIndex += 1;
+      const colspan = tableSpan(cell.attrs?.colspan) ?? 1;
+      const rowspan = tableSpan(cell.attrs?.rowspan) ?? 1;
+      for (let dr = 0; dr < rowspan; dr += 1) {
+        for (let dc = 0; dc < colspan; dc += 1) {
+          occupied.add(`${rowIndex + dr}:${colIndex + dc}`);
+        }
+      }
+      if (colIndex + colspan > maxCols) maxCols = colIndex + colspan;
+      while (columns.length < maxCols) columns.push(null);
+
+      const widths = isResolvedColwidth(cell.attrs?.colwidth)
+        ? cell.attrs!.colwidth
+        : null;
+      if (widths && widths.length === colspan) {
+        for (let dc = 0; dc < colspan; dc += 1) {
+          const target = colIndex + dc;
+          if (colspan === 1) {
+            if (!exact.has(target)) {
+              columns[target] = widths[dc];
+              exact.add(target);
+            }
+          } else if (columns[target] === null) {
+            columns[target] = widths[dc];
+          }
+        }
+      }
+      colIndex += colspan;
+    }
   }
   return columns;
 }
@@ -573,11 +602,13 @@ function renderBlock(
             )
             .join("")}</colgroup>`
         : "";
-      const frame = borderCss(attrs);
+      const widthCss = tableWidthStyle(columns);
+      const tableStyle = styleAttr([widthCss, borderCss(attrs)]);
+      const sizedAttr = widthCss ? ' data-table-sized="true"' : "";
       return `<div class="kdoc-table-scroll"><table${idAttr(
         node,
         options,
-      )} class="kdoc-table"${frame ? ` style="${escapeHtml(frame)}"` : ""}>${colgroup}<tbody>${rows
+      )} class="kdoc-table"${sizedAttr}${tableStyle}>${colgroup}<tbody>${rows
         .map((row, rowIndex) => {
           const rowPath = path + "/content/" + rowIndex;
           return `<tr class="kdoc-tr">${(row.content ?? [])

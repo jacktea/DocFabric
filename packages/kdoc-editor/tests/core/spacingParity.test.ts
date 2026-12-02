@@ -6,6 +6,7 @@ import { DOMSerializer } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import {
   buildHandleDecorations,
+  createTableContent,
   editorExtensions,
   ImageNodeView,
   measureBlock,
@@ -44,6 +45,19 @@ test("table renderHTML wraps kdoc-table inside .kdoc-table-scroll and tbody", ()
   assert.equal(spec[2][2][0], "tbody");
   assert.equal(spec[2][2][1], 0);
   assert.ok(DOMSerializer.fromSchema(schema), "schema serializer builds");
+});
+
+test("createTableContent renders sized table width (200px) matching 100px per column", () => {
+  const table = schema.nodeFromJSON(createTableContent(2, 2));
+  const toDOM = schema.nodes.table.spec.toDOM;
+  assert.ok(toDOM);
+  const spec = toDOM(table) as unknown as [
+    string,
+    Record<string, unknown>,
+    [string, Record<string, unknown>, [string, number]],
+  ];
+  assert.equal(spec[2][1]["data-table-sized"], "true");
+  assert.equal(spec[2][1].style, "width: 200px");
 });
 
 test("measureBlock resolves first td/th inside .kdoc-table-scroll wrapper", () => {

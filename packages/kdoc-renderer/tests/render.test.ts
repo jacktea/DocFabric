@@ -750,3 +750,71 @@ test("canonicalMermaidCode, hashMermaidCodeSha256 and renderMermaidToPng guards 
   assert.equal(nodePng.ok, false);
   assert.match(nodePng.error ?? "", /Browser DOM/);
 });
+
+test("fully sized tables emit explicit table width and data-table-sized while legacy tables stay auto-width", () => {
+  const sizedHtml = renderKdocHtml([
+    {
+      type: "table",
+      id: "t-sized",
+      attrs: { borderStyle: "solid", borderWidth: 2, borderColor: "#112233" },
+      content: [
+        {
+          type: "tableRow",
+          id: "r-1",
+          content: [
+            {
+              type: "tableCell",
+              id: "c-1",
+              attrs: { colwidth: [100] },
+              content: [paragraph(text("A"))],
+            },
+            {
+              type: "tableCell",
+              id: "c-2",
+              attrs: { colwidth: [140] },
+              content: [paragraph(text("B"))],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  assert.ok(
+    sizedHtml.includes(
+      'class="kdoc-table" data-table-sized="true" style="width: 240px; border: 2px solid #112233"',
+    ),
+    sizedHtml,
+  );
+  assert.ok(
+    sizedHtml.includes(
+      '<colgroup><col style="width: 100px"><col style="width: 140px"></colgroup>',
+    ),
+  );
+
+  const legacyHtml = renderKdocHtml([
+    {
+      type: "table",
+      id: "t-legacy",
+      content: [
+        {
+          type: "tableRow",
+          id: "r-2",
+          content: [
+            {
+              type: "tableCell",
+              id: "c-3",
+              content: [paragraph(text("C"))],
+            },
+            {
+              type: "tableCell",
+              id: "c-4",
+              content: [paragraph(text("D"))],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  assert.ok(!legacyHtml.includes("data-table-sized"));
+  assert.ok(legacyHtml.includes('class="kdoc-table">'));
+});

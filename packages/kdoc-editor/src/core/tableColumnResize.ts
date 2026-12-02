@@ -20,6 +20,7 @@
 //   延续），只在可编辑态可交互（只读态 CSS 隐藏 + pointer 守卫双保险）。
 import { Plugin, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { TableMap, findTable } from "@tiptap/pm/tables";
 import {
   CONTRACT_MAX_WIDTH,
@@ -28,6 +29,49 @@ import {
   isContractWidth,
   isResolvedColwidth,
 } from "./tableDisplay.ts";
+
+/** 从表格节点收集每列显式 colwidth（未设置列为 -1，优先取单跨列单元格）。 */
+export const collectTableColumnWidths = (
+  tableNode: ProseMirrorNode,
+): number[] => {
+  const map = TableMap.get(tableNode);
+  const widths = new Array<number>(map.width).fill(-1);
+  const seen = new Set<number>();
+  for (let row = 0; row < map.height; row++) {
+    for (let col = 0; col < map.width; col++) {
+      const cellOffset = map.map[row * map.width + col];
+      if (seen.has(cellOffset)) continue;
+      seen.add(cellOffset);
+      const cellNode = tableNode.nodeAt(cellOffset);
+      const colwidth = cellNode?.attrs.colwidth;
+      if (!Array.isArray(colwidth)) continue;
+      const cellRect = map.findCell(cellOffset);
+      const span = cellRect.right - cellRect.left;
+      if (colwidth.length !== span) continue;
+      for (let j = 0; j < span; j++) {
+        const entry = colwidth[j];
+        const target = cellRect.left + j;
+        if (isContractWidth(entry) && (span === 1 || widths[target] < 0)) {
+          widths[target] = entry;
+        }
+      }
+    }
+  }
+  return widths;
+};
+
+/**
+ * 仅当表格所有列都具备合法整数 colwidth 时返回逐列宽度数组，否则返回 null。
+ * 用于决定是否对 `<table>` 显式写入总宽（未定宽或部分定宽的旧表保持自适应）。
+ */
+export const resolvedTableColumnWidths = (
+  tableNode: ProseMirrorNode,
+): number[] | null => {
+  const widths = collectTableColumnWidths(tableNode);
+  return widths.length > 0 && widths.every((width) => width >= 1)
+    ? widths
+    : null;
+};
 
 /** 拖拽起点逐列宽度的兜底值：表格 DOM 宽度 / 列数，四舍五入后夹紧。 */
 const fallbackColumnWidth = (tableWidth: number, columns: number): number =>
@@ -119,6 +163,7 @@ interface ColumnDrag {
   normalizeOverflow: boolean;
   tableDom: HTMLTableElement;
   originalTableStyle: string;
+  hadSizedAttr: boolean;
   /** 拖拽起点逐列实测渲染宽度（px，保留小数）。 */
   renderedWidths: number[];
   /** 拖拽起点逐列存储 colwidth（px 整数；缺失列回填实测宽度）。 */
@@ -386,33 +431,50 @@ export const computeColumnResizeFrame = (
   let effectiveDx = dx;
   const maxFitInner = options?.maxFitInner;
 
-  if (
-    maxFitInner !== undefined &&
-    initialRenderedTotal > maxFitInner &&
-    target === columns - 1 &&
-    dx < 0
-  ) {
-    const overflowRoom = initialRenderedTotal - maxFitInner;
-    const lastShrinkRoom = Math.max(
-      0,
-      rendered[target] - EDITOR_DRAG_MIN_WIDTH,
-    );
-    const tableShrink = Math.min(-dx, overflowRoom, lastShrinkRoom);
-    if (tableShrink > 0) {
-      rendered[target] -= tableShrink;
-      effectiveRenderedTotal = Math.max(
-        columns,
-        Math.round(initialRenderedTotal - tableShrink),
+  if (target === columns - 1 && maxFitInner !== undefined) {
+    // 最后一列右缘即表格外框右缘：
+    // - 向右拉可直接把窄表拉宽至 maxFitInner（不挤占左侧列）；
+    // - 向左拉可直接把表格收窄（至最后一列 70px 下限，不把分界线反推给左侧列）。
+    if (dx > 0) {
+      const room = Math.max(0, maxFitInner - initialRenderedTotal);
+      const colRoom = Math.max(0, CONTRACT_MAX_WIDTH - rendered[target]);
+      const tableGrow = Math.min(dx, room, colRoom);
+      if (tableGrow > 0) {
+        rendered[target] += tableGrow;
+        effectiveRenderedTotal = Math.max(
+          columns,
+          Math.round(initialRenderedTotal + tableGrow),
+        );
+        effectiveStoredTotal = Math.max(
+          columns,
+          Math.round(
+            (initialStoredTotal * effectiveRenderedTotal) /
+              Math.max(1, initialRenderedTotal),
+          ),
+        );
+      }
+    } else if (dx < 0) {
+      const lastShrinkRoom = Math.max(
+        0,
+        rendered[target] - EDITOR_DRAG_MIN_WIDTH,
       );
-      effectiveStoredTotal = Math.max(
-        columns,
-        Math.round(
-          (initialStoredTotal * effectiveRenderedTotal) /
-            Math.max(1, initialRenderedTotal),
-        ),
-      );
-      effectiveDx = dx + tableShrink;
+      const tableShrink = Math.min(-dx, lastShrinkRoom);
+      if (tableShrink > 0) {
+        rendered[target] -= tableShrink;
+        effectiveRenderedTotal = Math.max(
+          columns,
+          Math.round(initialRenderedTotal - tableShrink),
+        );
+        effectiveStoredTotal = Math.max(
+          columns,
+          Math.round(
+            (initialStoredTotal * effectiveRenderedTotal) /
+              Math.max(1, initialRenderedTotal),
+          ),
+        );
+      }
     }
+    effectiveDx = 0;
   }
 
   const side: number[] = [];
@@ -480,13 +542,14 @@ export const computeColumnResizeFrame = (
 };
 
 /**
- * 拖拽期实时预览：把存储尺度的列宽写到受影响单元格的 DOM 上（不进事务）。
- *
- * 不修改 `<table>` 自身的宽度：列的定宽以 style 写在单元格上，`table-layout:
- * fixed` 会把剩余宽度按比例分给其余列——这与 pointerup 提交 colwidth 后的
- * 最终布局一致（拖宽一列 = 同侧列变窄，表格总宽不变）。
+ * 拖拽期实时预览：同步表格总宽与受影响单元格的 DOM 宽度（不进事务）。
  */
 const previewWidth = (drag: ColumnDrag, frame: ColumnResizeFrame) => {
+  const tableTotal = frame.stored.reduce((sum, width) => sum + width, 0);
+  if (tableTotal > 0) {
+    drag.tableDom.setAttribute("data-table-sized", "true");
+    drag.tableDom.style.width = `${tableTotal}px`;
+  }
   for (const write of drag.writes) {
     let total = 0;
     for (let offset = 0; offset < write.span; offset += 1) {
@@ -501,6 +564,11 @@ const previewWidth = (drag: ColumnDrag, frame: ColumnResizeFrame) => {
 
 /** 丢弃预览：还原拖拽前 table 与全部单元格的内联样式。 */
 const discardPreview = (drag: ColumnDrag) => {
+  if (drag.hadSizedAttr) {
+    drag.tableDom.setAttribute("data-table-sized", "true");
+  } else {
+    drag.tableDom.removeAttribute("data-table-sized");
+  }
   if (drag.originalTableStyle) {
     drag.tableDom.setAttribute("style", drag.originalTableStyle);
   } else {
@@ -725,6 +793,7 @@ export const startColumnResizeDrag = (
     normalizeOverflow,
     tableDom,
     originalTableStyle: tableDom.getAttribute("style") ?? "",
+    hadSizedAttr: tableDom.hasAttribute("data-table-sized"),
     renderedWidths: measured,
     storedWidths: stored,
     writes,
@@ -781,17 +850,78 @@ export const startColumnResizeDrag = (
   return true;
 };
 
-/** 编辑器需注册的列宽拖拽插件（装饰 + pointer hover/drag 委托）。 */
+const asTableElement = (dom: unknown): HTMLTableElement | null => {
+  if (typeof HTMLElement === "undefined" || !(dom instanceof HTMLElement)) {
+    return null;
+  }
+  const el = dom.tagName === "TABLE" ? dom : dom.querySelector("table");
+  return el instanceof HTMLElement && el.tagName === "TABLE"
+    ? (el as HTMLTableElement)
+    : null;
+};
+
+/**
+ * 将文档中各 table 的显式总宽同步到 DOM：ProseMirror 更新子单元格属性时
+ * 不会重绘外层 `<table>`，因此在 doc 变更后同步 `style.width` 与
+ * `data-table-sized`（在暂停 DOMObserver 下执行，避免反触发重绘）。
+ */
+const syncTableElementWidths = (view: EditorView): void => {
+  if (typeof HTMLElement === "undefined") return;
+  const updates: Array<{ tableDom: HTMLTableElement; width: number | null }> =
+    [];
+  view.state.doc.descendants((node, pos) => {
+    if (node.type.name !== "table") return true;
+    const tableDom = asTableElement(view.nodeDOM(pos));
+    if (tableDom) {
+      const widths = resolvedTableColumnWidths(node);
+      const total = widths ? widths.reduce((sum, w) => sum + w, 0) : null;
+      const expectedWidth = total !== null ? `${total}px` : "";
+      const expectedSized = total !== null;
+      if (
+        tableDom.style.width !== expectedWidth ||
+        tableDom.hasAttribute("data-table-sized") !== expectedSized
+      ) {
+        updates.push({ tableDom, width: total });
+      }
+    }
+    return false;
+  });
+  if (updates.length === 0) return;
+  const observer = pauseDomObserver(view);
+  try {
+    for (const { tableDom, width } of updates) {
+      if (width !== null) {
+        tableDom.setAttribute("data-table-sized", "true");
+        tableDom.style.width = `${width}px`;
+      } else {
+        tableDom.removeAttribute("data-table-sized");
+        tableDom.style.width = "";
+      }
+    }
+  } finally {
+    observer?.start();
+  }
+};
+
+/** 编辑器需注册的列宽拖拽插件（装饰 + pointer hover/drag 委托 + 表宽同步）。 */
 export const columnResizePlugin = () =>
   new Plugin({
-    view: (editorView) => ({
-      destroy: () => {
-        if (activeDrag?.view === editorView) {
-          endDrag(activeDrag, false);
-        }
-        clearColumnHighlight();
-      },
-    }),
+    view: (editorView) => {
+      syncTableElementWidths(editorView);
+      return {
+        update: (view, prevState) => {
+          if (!activeDrag && view.state.doc !== prevState.doc) {
+            syncTableElementWidths(view);
+          }
+        },
+        destroy: () => {
+          if (activeDrag?.view === editorView) {
+            endDrag(activeDrag, false);
+          }
+          clearColumnHighlight();
+        },
+      };
+    },
     props: {
       decorations: buildHandleDecorations,
       handleDOMEvents: {
