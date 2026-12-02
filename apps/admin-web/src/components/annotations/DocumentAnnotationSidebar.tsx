@@ -516,7 +516,7 @@ export const DocumentAnnotationSidebar: React.FC<
           </div>
         )}
 
-        <div className="mt-2 rounded-md border-l-2 border-warning-border bg-muted/40 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+        <div className="mt-2 rounded-md border border-border/60 bg-muted/40 px-2.5 py-1.5 text-[11px] text-muted-foreground">
           <div className="mb-0.5 font-medium text-foreground/80">
             {quoteInfo.kindLabel}
           </div>
@@ -937,7 +937,7 @@ export const DocumentAnnotationSidebar: React.FC<
                     </span>
                   )}
                 </div>
-                <div className="rounded-md border-l-2 border-primary bg-muted/50 px-2.5 py-1.5 text-[11px] text-muted-foreground line-clamp-3 break-words">
+                <div className="rounded-md border border-border/60 bg-muted/50 px-2.5 py-1.5 text-[11px] text-muted-foreground line-clamp-3 break-words">
                   “{quoteInfo.quote}”
                 </div>
               </>

@@ -2937,7 +2937,7 @@ function ThemePreview({
             本指南说明组织角色、空间权限与多渠道发布站点的访问控制矩阵。
           </p>
           <div
-            className="rounded border-l-4 px-3 py-2"
+            className="rounded-r border-l-4 px-3 py-2"
             style={{
               background: tokens.containerBackground,
               borderColor: tokens.brandPrimary,

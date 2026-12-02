@@ -676,7 +676,7 @@ export const AnnotationInboxDrawer: React.FC<AnnotationInboxDrawerProps> = ({
                         </div>
                       </div>
 
-                      <div className="min-w-0 rounded-md border-l-2 border-primary/50 bg-muted/40 px-2.5 py-1 text-[11px] text-muted-foreground">
+                      <div className="min-w-0 rounded-md border border-border/60 bg-muted/40 px-2.5 py-1 text-[11px] text-muted-foreground">
                         <span className="mr-1.5 font-medium text-foreground">
                           {quoteInfo.kindLabel}
                         </span>

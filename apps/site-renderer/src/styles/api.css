@@ -64,10 +64,10 @@
 .api-alert {
   margin-top: 1rem;
   padding: 0.7rem 0.9rem;
-  border-left: 3px solid var(--reader-warn-border);
+  border: 1px solid var(--reader-warn-border);
   background: var(--reader-warn-bg);
   color: var(--reader-warn-text);
-  border-radius: 0 6px 6px 0;
+  border-radius: 6px;
   font-size: 0.8125rem;
 }
 

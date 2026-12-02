@@ -735,8 +735,7 @@ html[data-nav-collapsed="true"] .nav-panel-toggle .nav-panel-icon-collapsed {
 }
 
 .search-offline {
-  border: 1px solid var(--reader-border);
-  border-left: 3px solid var(--reader-warn-border);
+  border: 1px solid var(--reader-warn-border);
   background: var(--reader-warn-bg);
   border-radius: var(--reader-radius-sm);
   padding: 0.85rem 1rem;
@@ -1848,7 +1847,6 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
 .fallback-alert {
   background: var(--reader-warn-bg);
   border: 1px solid var(--reader-warn-border);
-  border-left-width: 3px;
   border-radius: var(--reader-radius-sm);
   padding: 0.9rem 1.1rem;
   margin-bottom: 1.5rem;
