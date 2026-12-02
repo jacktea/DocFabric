@@ -953,6 +953,21 @@ func commitTranslationOutcome(
 		effectiveTargetLocale = existingTargetLocale
 	}
 
+	// P9-T006 follow-up: Worker writes the draft directly, so it must enforce
+	// the same exact Snippet revision/Locale approval rule as Core's save path.
+	// Otherwise a translation that copied a source-Locale snippetRef would
+	// succeed here and then become unsavable in the editor (ADR-018).
+	approved, err := translationSnippetRefsApproved(ctx, tx, *job.projectID, effectiveTargetLocale, translatedBody)
+	if err != nil {
+		return "", "", false, err
+	}
+	if !approved {
+		if err = markAIJobFailedTx(ctx, tx, job.id, "SNIPPET_REF_UNAPPROVED", "snippet reference has no approved revision in the target locale"); err != nil {
+			return "", "", false, err
+		}
+		return "SNIPPET_REF_UNAPPROVED", "snippet reference has no approved revision in the target locale", false, tx.Commit(ctx)
+	}
+
 	preview := map[string]any{
 		"sourceLocale":      src.locale,
 		"targetLocale":      effectiveTargetLocale,
@@ -1036,6 +1051,80 @@ func commitTranslationOutcome(
 		return "", "", false, err
 	}
 	return "", "", false, nil
+}
+
+type translatedSnippetRef struct {
+	snippetID string
+	revision  int
+}
+
+func collectTranslatedSnippetRefs(value any) []translatedSnippetRef {
+	var refs []translatedSnippetRef
+	var walk func(any)
+	walk = func(value any) {
+		switch node := value.(type) {
+		case map[string]any:
+			if node["type"] == "snippetRef" {
+				if attrs, ok := node["attrs"].(map[string]any); ok {
+					snippetID, _ := attrs["snippetId"].(string)
+					revision := 0
+					switch n := attrs["revision"].(type) {
+					case float64:
+						revision = int(n)
+					case int:
+						revision = n
+					case int64:
+						revision = int(n)
+					case json.Number:
+						parsed, _ := n.Int64()
+						revision = int(parsed)
+					}
+					if snippetID != "" && revision > 0 {
+						refs = append(refs, translatedSnippetRef{snippetID: snippetID, revision: revision})
+					}
+				}
+			}
+			for _, child := range node {
+				walk(child)
+			}
+		case []any:
+			for _, child := range node {
+				walk(child)
+			}
+		}
+	}
+	walk(value)
+	return refs
+}
+
+func translationSnippetRefsApproved(
+	ctx context.Context,
+	tx pgx.Tx,
+	projectID, locale string,
+	body map[string]any,
+) (bool, error) {
+	for _, ref := range collectTranslatedSnippetRefs(body) {
+		var approved bool
+		err := tx.QueryRow(ctx, `
+			SELECT EXISTS(
+				SELECT 1
+				FROM snippets s
+				JOIN snippet_revisions r ON r.snippet_id = s.id
+				WHERE s.id = $1
+				  AND s.project_id = $2
+				  AND r.revision_no = $3
+				  AND r.locale = $4
+				  AND r.approved_at IS NOT NULL
+				  AND r.approved_by IS NOT NULL
+			)`, ref.snippetID, projectID, ref.revision, locale).Scan(&approved)
+		if err != nil {
+			return false, err
+		}
+		if !approved {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 const (

@@ -10,6 +10,7 @@ import {
   PluginKey,
   TextSelection,
   type EditorState,
+  type Selection,
   type Transaction,
 } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -603,9 +604,42 @@ export function applyAiPreviewToEditor(
     applyMode,
   );
   if (!tr) return false;
+  // P9-T006 跟进：AI 采纳前先把选区收拢为 caret。ProseMirror history 会把
+  // `replace` 事务之前的 range selection 记进 undo 栈；若 AI 采纳后撤销，
+  // 整段 range 会再次成为当前选择，下一次 Enter 按 ProseMirror 语义替换选区，
+  // 表现为整段正文消失。收拢事务只改 selection、不进入 history。
+  const collapsed = collapseAiSelection(editor.state, anchor.to);
+  if (collapsed) editor.view.dispatch(collapsed);
   editor.view.dispatch(tr.scrollIntoView());
   if (!editor.isDestroyed) editor.commands.focus();
   return true;
+}
+
+/**
+ * 把非空 AI 选区收拢到 `to` 附近的 caret。用于 AI 采纳前的 history 基线与
+ * 浮层关闭后的焦点回种，避免留下不可见的 range 被后续 Enter 当作替换选区。
+ * 仅修改 selection；`addToHistory: false` 保证不污染撤销栈。
+ */
+export function collapseAiSelection(
+  state: EditorState,
+  to: number,
+): Transaction | null {
+  if (state.selection.empty) return null;
+  let selection: Selection;
+  try {
+    selection = TextSelection.near(
+      state.doc.resolve(Math.max(0, Math.min(to, state.doc.content.size))),
+      -1,
+    );
+  } catch {
+    return null;
+  }
+  if (
+    selection.from === state.selection.from &&
+    selection.to === state.selection.to
+  )
+    return null;
+  return state.tr.setSelection(selection).setMeta("addToHistory", false);
 }
 
 export interface AiAnchorHighlightState {

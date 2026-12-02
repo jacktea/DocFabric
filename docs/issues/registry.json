@@ -569,6 +569,13 @@
         "P9-T016"
       ],
       "path": "phase-9/README.md#p9-e05"
+    },
+    {
+      "id": "P9-E06",
+      "phase": 9,
+      "title": "P9-T006 遗留缺陷收口（Phase 9 阶段 A 退出后扩展，2026-12-02 立项）",
+      "issue_ids": ["P9-T017"],
+      "path": "phase-9/README.md#p9-e06"
     }
   ],
   "issues": [
@@ -4255,6 +4262,23 @@
       "evidence": ["evidence/P9-T016.md", "evidence/P9-T016-report.json"],
       "path": "phase-9/P9-T016.md",
       "handoff": "handoffs/P9-E05-closeout-next-session.md"
+    },
+    {
+      "id": "P9-T017",
+      "phase": 9,
+      "epic": "P9-E06",
+      "title": "P9-T006 遗留缺陷收口（AI 选区 Enter 内容丢失 + translate-variant Snippet 目标语种校验）",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": ["P9-T006"],
+      "owner": "ZCode (deepseek-v4.1-flash-eco)",
+      "baseline": "codex/p9-t006-followups@e1adb912",
+      "started_at": "2026-12-02",
+      "completed_at": "2026-12-02",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P9-T017.md"],
+      "path": "phase-9/P9-T017.md",
+      "handoff": "handoffs/P9-E06-closeout-next-session.md"
     }
   ],
   "gates": [

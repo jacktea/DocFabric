@@ -376,8 +376,16 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 | Issue | Depends on |
 | --- | --- |
 | [P9-T011](phase-9/P9-T011.md) | P9-T010（Done）, P2-T120（Done）→ **Done / `self_review_passed`** |
-| [P9-T012](phase-9/P9-T012.md) | P9-T011（Done）→ **Planned** |
-| [P9-T013](phase-9/P9-T013.md) | P9-T012 |
-| [P9-T014](phase-9/P9-T014.md) | P9-T013 |
-| [P9-T015](phase-9/P9-T015.md) | P9-T013 |
-| [P9-T016](phase-9/P9-T016.md) | P9-T014, P9-T015 |
+| [P9-T012](phase-9/P9-T012.md) | P9-T011（Done）→ **Done / `self_review_passed`** |
+| [P9-T013](phase-9/P9-T013.md) | P9-T012（Done）→ **Done / `self_review_passed`** |
+| [P9-T014](phase-9/P9-T014.md) | P9-T013（Done）→ **Done / `self_review_passed`** |
+| [P9-T015](phase-9/P9-T015.md) | P9-T013（Done）→ **Done / `self_review_passed`** |
+| [P9-T016](phase-9/P9-T016.md) | P9-T014, P9-T015 → **Done / `self_review_passed`** |
+
+## 2026-12-02 P9-E06 P9-T006 遗留缺陷收口（Phase 9 阶段 A 退出后扩展）
+
+P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`translate-variant` Snippet 目标语种校验不对称。按 [ADR-018](../adr/ADR-018-snippet-revisions-references.md) 精确修订语义阻断不可保存草稿；编辑器只收拢 AI 路径产生的不可见 range。零 OpenAPI / 零迁移变更。
+
+| Issue | Depends on |
+| --- | --- |
+| [P9-T017](phase-9/P9-T017.md) | P9-T006（Done）→ **Done / `self_review_passed`** |

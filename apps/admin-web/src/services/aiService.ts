@@ -134,6 +134,8 @@ export function describeAiProblem(
     case "IDEMPOTENCY_KEY_PENDING":
       return "幂等键冲突或任务正在排队处理中，请稍候或重试。";
     case "VALIDATION_FAILED":
+      if (pointer.includes("snippetRefs"))
+        return "翻译结果中的关联片段在目标语言缺少已批准的固定修订，请先在目标语言批准该片段后再重试。";
       if (pointer.includes("baseUrl"))
         return "端点 Base URL 无效或被平台 SSRF 安全策略拦截。";
       if (pointer.includes("rateLimitRpm"))

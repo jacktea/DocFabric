@@ -530,6 +530,13 @@ func snippetOccurrences(body any) []snippetOccurrence {
 	return items
 }
 func (s *projectSession) validateSnippetRefs(project, locale string, body any) (*projectResponse, error) {
+	return s.validateSnippetRefsAt(project, locale, body, "/body")
+}
+
+// validateSnippetRefsAt is the shared exact Snippet revision/Locale check with
+// a caller-chosen diagnostic pointer. Translation uses a snippet-specific
+// pointer so the console can explain the target-Locale approval requirement.
+func (s *projectSession) validateSnippetRefsAt(project, locale string, body any, pointer string) (*projectResponse, error) {
 	for _, ref := range snippetOccurrences(body) {
 		var valid bool
 		err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM snippets s JOIN snippet_revisions r ON r.snippet_id=s.id WHERE s.id=$1 AND s.project_id=$2 AND r.revision_no=$3 AND r.locale=$4 AND r.approved_at IS NOT NULL AND r.approved_by IS NOT NULL)`, ref.id, project, ref.revision, locale).Scan(&valid)
@@ -537,7 +544,7 @@ func (s *projectSession) validateSnippetRefs(project, locale string, body any) (
 			return nil, err
 		}
 		if !valid {
-			return invalid("/body"), nil
+			return invalid(pointer), nil
 		}
 	}
 	return nil, nil

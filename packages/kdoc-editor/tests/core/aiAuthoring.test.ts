@@ -11,6 +11,7 @@ import {
   applyAiPreviewToEditor,
   applyWholeDocumentKdocToEditor,
   captureAiAnchor,
+  collapseAiSelection,
   createFaqEditorExtensions,
   editorExtensions,
   editorStatePlugins,
@@ -128,6 +129,59 @@ test("captureAiAnchor and partial selection replace preserve blockId, surroundin
     "Hello world from DocFabric.",
   );
   assert.deepEqual(collectIds(undoneState.doc), collectIds(base.doc));
+});
+
+test("P9-T006 follow-up: AI apply collapses the captured range before history so undo restores a caret", () => {
+  const base = makeDocState();
+  const paraPos = base.doc.child(0).nodeSize;
+  const from = paraPos + 1;
+  const to = from + base.doc.child(1).content.size;
+  const selectedState = base.apply(
+    base.tr.setSelection(TextSelection.create(base.doc, from, to)),
+  );
+  const anchor = captureAiAnchor(selectedState, "selection");
+  assert.equal(anchor.fullBlockSelected, true);
+  assert.equal(selectedState.selection.empty, false);
+
+  const collapse = collapseAiSelection(selectedState, anchor.to);
+  assert.ok(collapse, "non-empty AI range must produce a collapse transaction");
+  assert.equal(collapse.getMeta("addToHistory"), false);
+  const collapsedState = selectedState.apply(collapse);
+  assert.equal(collapsedState.selection.empty, true);
+
+  const kdocPreview = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "paragraph",
+        id: "ai_blk_1",
+        content: [{ type: "text", text: "Replaced block" }],
+      },
+    ],
+  };
+  const tr = planAiApplyTransaction(
+    collapsedState,
+    anchor,
+    kdocPreview,
+    "replace",
+  );
+  assert.ok(tr);
+  const appliedState = collapsedState.apply(tr);
+  let undoneState = appliedState;
+  undo(appliedState, (undoTr) => {
+    undoneState = appliedState.apply(undoTr);
+  });
+  assert.equal(
+    undoneState.selection.empty,
+    true,
+    "undo must restore the collapsed AI baseline, not the pre-AI range",
+  );
+  assert.equal(
+    undoneState.doc.child(1).textContent,
+    "Hello world from DocFabric.",
+  );
 });
 
 test("full-block replace preserves single compatible blockId and insert_below allocates fresh unique blockIds", () => {

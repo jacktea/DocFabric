@@ -500,6 +500,17 @@ test("P9-T005 helpers & UI contracts: isAiVariantTranslationPreview, describeAiP
     }),
     /429/,
   );
+  assert.match(
+    describeAiProblem(422, {
+      type: "urn:docfabric:problem:validation-failed",
+      title: "Invalid input",
+      status: 422,
+      code: "VALIDATION_FAILED",
+      traceId: "t1",
+      errors: [{ pointer: "/snippetRefs", code: "invalid" }],
+    }),
+    /目标语言批准该片段/,
+  );
 
   const modalSrc = fs.readFileSync(
     path.join(

@@ -407,8 +407,13 @@ func TestAiVariantTranslationIntegration(t *testing.T) {
 
 	exec(`INSERT INTO assets (id, project_id, name) VALUES ('ait-asset-img', 'ait-proj-a', 'Diagram'), ('ait-asset-pdf', 'ait-proj-a', 'Spec')`)
 	exec(`INSERT INTO snippets (id, project_id, name) VALUES ('ait-snip-1', 'ait-proj-a', 'Auth Snippet')`)
-	exec(`INSERT INTO snippet_revisions (snippet_id, revision_no, locale, body, approved_at, approved_by) VALUES ('ait-snip-1', 1, 'en', '{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb, clock_timestamp(), 'ait-org-admin')`)
-	exec(`INSERT INTO snippet_working_copies (snippet_id, locale, version, body, approved_revision) VALUES ('ait-snip-1', 'en', 'sn-wc-1', '{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb, 1)`)
+	// P9-T006 follow-up: the source Document pins snippetRef revision 1 in
+	// every Locale it is translated into; the consumer-side save validates the
+	// exact (snippetId, revision, targetLocale) approval (ADR-018).
+	for _, locale := range []string{"en", "zh-CN", "fr", "ja", "de"} {
+		exec(`INSERT INTO snippet_revisions (snippet_id, revision_no, locale, body, approved_at, approved_by) VALUES ('ait-snip-1', 1, $1, '{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb, clock_timestamp(), 'ait-org-admin')`, locale)
+		exec(`INSERT INTO snippet_working_copies (snippet_id, locale, version, body, approved_revision) VALUES ('ait-snip-1', $1, $2, '{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb, 1)`, locale, "sn-wc-"+locale)
+	}
 
 	// Create referenced target document for documentRef and documentLink.
 	refDocBody := map[string]any{
@@ -866,6 +871,93 @@ func TestAiVariantTranslationIntegration(t *testing.T) {
 			})
 			t.Logf("LIVE_CONTRACT %s", capture429)
 		}
+	}
+
+	// P9-T006 follow-up: a target-Locale-unapproved snippetRef must be refused
+	// at enqueue and stream time, before any AI spend or unsavable draft.
+	exec(`INSERT INTO snippets (id, project_id, name) VALUES ('ait-snip-unapproved', 'ait-proj-a', 'Only EN Snippet')`)
+	exec(`INSERT INTO snippet_revisions (snippet_id, revision_no, locale, body, approved_at, approved_by) VALUES ('ait-snip-unapproved', 1, 'en', '{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb, clock_timestamp(), 'ait-org-admin')`)
+	unapprovedKDoc := full19BlockIntegrationKDoc(refDoc.DocumentId, "ait-snip-unapproved")
+	st, _, unapprovedRaw := call("", "POST", "/spaces/"+sp2.SpaceId+"/documents", "ait-editor", "", "ait-doc-snip-unapproved", map[string]any{
+		"locale":   "en",
+		"title":    "Unapproved Snippet Doc",
+		"audience": "Public",
+		"body":     unapprovedKDoc,
+	})
+	if st != 201 {
+		t.Fatalf("create unapproved-snippet doc = %d body=%s", st, string(unapprovedRaw))
+	}
+	var unapprovedDoc struct {
+		DocumentId string `json:"documentId"`
+	}
+	_ = json.Unmarshal(unapprovedRaw, &unapprovedDoc)
+	st, _, snipErr := call("translateDocumentVariant", "POST", "/documents/"+unapprovedDoc.DocumentId+"/ai/translate-variant", "ait-editor", "", "ait-snip-negative-01", map[string]any{
+		"sourceLocale": "en",
+		"targetLocale": "de",
+		"basis":        "working_copy",
+	})
+	if st != 422 || !strings.Contains(string(snipErr), `"VALIDATION_FAILED"`) || !strings.Contains(string(snipErr), `/snippetRefs`) {
+		t.Fatalf("translate with target-unapproved snippetRef = %d body=%s, want 422 VALIDATION_FAILED /snippetRefs", st, string(snipErr))
+	}
+	var rejectedJobs int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM ai_jobs WHERE project_id = 'ait-proj-a' AND target_id = $1`, unapprovedDoc.DocumentId).Scan(&rejectedJobs); err != nil || rejectedJobs != 0 {
+		t.Fatalf("rejected snippet translation created ai_jobs=%d err=%v", rejectedJobs, err)
+	}
+	st, _, snipStreamErr := call("streamTranslateDocumentVariant", "POST", "/documents/"+unapprovedDoc.DocumentId+"/ai/translate-variant/stream", "ait-editor", "", "", map[string]any{
+		"sourceLocale": "en",
+		"targetLocale": "de",
+		"basis":        "working_copy",
+	})
+	if st != 422 || !strings.Contains(string(snipStreamErr), `"VALIDATION_FAILED"`) || !strings.Contains(string(snipStreamErr), `/snippetRefs`) {
+		t.Fatalf("stream with target-unapproved snippetRef = %d body=%s, want 422 VALIDATION_FAILED /snippetRefs", st, string(snipStreamErr))
+	}
+
+	// P9-T006 follow-up: apply-time guard. Snippet approvals are terminal in
+	// the schema, so simulate a staged translation job whose result_payload
+	// references an en-only snippet while the target Locale is de.
+	applyTargetBody := map[string]any{
+		"schema":  "kdoc",
+		"version": 1,
+		"type":    "document",
+		"content": []any{map[string]any{"type": "paragraph", "id": "apply-target-p", "content": []any{map[string]any{"type": "text", "text": "Initial DE draft"}}}},
+	}
+	st, _, applyVarRaw := call("", "POST", "/documents/"+unapprovedDoc.DocumentId+"/variants", "ait-editor", "", "ait-apply-snip-var01", map[string]any{
+		"locale":   "de",
+		"title":    "Apply Snippet DE",
+		"audience": "Public",
+		"body":     applyTargetBody,
+	})
+	if st != 201 {
+		t.Fatalf("create apply de variant = %d body=%s", st, string(applyVarRaw))
+	}
+	_, applyHdr, _ := call("", "GET", "/documents/"+unapprovedDoc.DocumentId+"/draft?locale=de", "ait-editor", "", "", nil)
+	applyJobID := "aij_manualsnip0001"
+	inputJSON, _ := json.Marshal(map[string]any{"sourceLocale": "en", "targetLocale": "de", "basis": "working_copy"})
+	previewJSON, _ := json.Marshal(map[string]any{
+		"targetLocale": "de",
+		"title":        "Staged DE",
+		"body": map[string]any{
+			"schema":  "kdoc",
+			"version": 1,
+			"type":    "document",
+			"content": []any{
+				map[string]any{"type": "paragraph", "id": "staged-p", "content": []any{map[string]any{"type": "text", "text": "Staged target"}}},
+				map[string]any{"type": "snippetRef", "id": "staged-snip", "attrs": map[string]any{"snippetId": "ait-snip-unapproved", "revision": float64(1)}},
+			},
+		},
+	})
+	exec(`INSERT INTO ai_jobs (id, organization_id, project_id, created_by_user_id, job_type, status, target_kind, target_id, input_payload, result_payload, progress_current, progress_total)
+		VALUES ($1, 'ait-org-a', 'ait-proj-a', 'ait-editor', 'translate_variant', 'succeeded', 'document_variant', $2, $3::jsonb, $4::jsonb, 1, 1)`,
+		applyJobID, unapprovedDoc.DocumentId, string(inputJSON), string(previewJSON))
+	st, _, applyRevokedRaw := call("applyAiJob", "POST", "/ai/jobs/"+applyJobID+"/apply", "ait-editor", applyHdr.Get("ETag"), "", map[string]any{
+		"expectedApprovedRevision": nil,
+	})
+	if st != 422 || !strings.Contains(string(applyRevokedRaw), `"VALIDATION_FAILED"`) || !strings.Contains(string(applyRevokedRaw), `/snippetRefs`) {
+		t.Fatalf("apply staged target-unapproved snippetRef = %d body=%s, want 422 VALIDATION_FAILED /snippetRefs", st, string(applyRevokedRaw))
+	}
+	_, applyAfterHdr, applyAfterRaw := call("", "GET", "/documents/"+unapprovedDoc.DocumentId+"/draft?locale=de", "ait-editor", "", "", nil)
+	if applyAfterHdr.Get("ETag") != applyHdr.Get("ETag") || !strings.Contains(string(applyAfterRaw), "Initial DE draft") {
+		t.Fatalf("rejected apply mutated de draft: etag=%s body=%s", applyAfterHdr.Get("ETag"), string(applyAfterRaw))
 	}
 
 	// 8. Verify zero-content metering in ai_usage_events.

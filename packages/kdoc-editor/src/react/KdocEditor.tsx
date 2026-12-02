@@ -30,6 +30,7 @@ import { closeHistory, undo, redo } from "@tiptap/pm/history";
 import { shortId } from "../core/shortId.ts";
 import {
   applyAiPreviewToEditor,
+  collapseAiSelection,
   applyInlineMathTransaction,
   applyWholeDocumentKdocToEditor,
   blockAlignOf,
@@ -1965,6 +1966,16 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           focusEditorIfMounted();
         });
         return;
+      }
+      // P9-T006 跟进：取消/关闭浮层时，若 AI 锚点仍是非空 range，收拢为
+      // caret。浮层抢焦点后浏览器 DOM selection 可能与 ProseMirror state
+      // 脱钩；留下不可见 range 会让下一次 Enter 替换并删除整段正文。
+      if (editor && !editor.isDestroyed && editor.view) {
+        const collapsed = collapseAiSelection(
+          editor.state,
+          aiSession?.anchor.to ?? editor.state.selection.to,
+        );
+        if (collapsed) editor.view.dispatch(collapsed);
       }
       const restore = aiRestoreFocusRef.current;
       aiRestoreFocusRef.current = null;

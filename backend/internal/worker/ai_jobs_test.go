@@ -304,6 +304,97 @@ func TestAIJobTranslateVariantCreatesDraftVariant(t *testing.T) {
 	}
 }
 
+func TestAIJobTranslateVariantRejectsTargetLocaleUnapprovedSnippetRef(t *testing.T) {
+	pool := requireDatabase(t)
+	secretKey := make([]byte, 32)
+	for i := range secretKey {
+		secretKey[i] = byte(i + 1)
+	}
+	mockLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Messages []ai.ChatMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var input struct {
+			TargetLocale string               `json:"targetLocale"`
+			Items        []ai.TranslationUnit `json:"items"`
+		}
+		_ = json.Unmarshal([]byte(req.Messages[1].Content), &input)
+		out := map[string]string{}
+		for _, item := range input.Items {
+			out[item.ID] = "[" + input.TargetLocale + "] " + item.Text
+		}
+		raw, _ := json.Marshal(map[string]any{"translations": out})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model":   "mock-worker-translate",
+			"choices": []map[string]any{{"message": map[string]string{"content": string(raw)}, "finish_reason": "stop"}},
+			"usage":   map[string]int{"prompt_tokens": 11, "completion_tokens": 9, "total_tokens": 20},
+		})
+	}))
+	defer mockLLM.Close()
+
+	docID, orgID, projID := seedAIJobFixture(t, pool, "aiwsnip", mockLLM.URL, secretKey, "")
+	ctx := context.Background()
+	userID := "aiwsnip-usr"
+	snippetID := "aiwsnip-snip"
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM snippet_working_copies WHERE snippet_id = $1`, snippetID)
+		_, _ = pool.Exec(ctx, `DELETE FROM snippet_revisions WHERE snippet_id = $1`, snippetID)
+		_, _ = pool.Exec(ctx, `DELETE FROM snippets WHERE id = $1`, snippetID)
+	})
+	if _, err := pool.Exec(ctx, `INSERT INTO snippets (id, project_id, name) VALUES ($1, $2, 'Only EN Snippet')`, snippetID, projID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO snippet_revisions (snippet_id, revision_no, locale, body, approved_at, approved_by) VALUES ($1, 1, 'en', '{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb, clock_timestamp(), $2)`, snippetID, userID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO snippet_working_copies (snippet_id, locale, version, body, approved_revision) VALUES ($1, 'en', 'wc-en', '{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb, 1)`, snippetID); err != nil {
+		t.Fatal(err)
+	}
+	sourceKDoc := map[string]any{
+		"schema":  "kdoc",
+		"version": 1,
+		"type":    "document",
+		"content": []any{
+			map[string]any{"type": "paragraph", "id": "snip-p", "content": []any{map[string]any{"type": "text", "text": "Translate me"}}},
+			map[string]any{"type": "snippetRef", "id": "snip-ref", "attrs": map[string]any{"snippetId": snippetID, "revision": 1}},
+		},
+	}
+	bodyBytes, _ := json.Marshal(sourceKDoc)
+	if _, err := pool.Exec(ctx, `UPDATE document_working_copies SET body = $2::jsonb WHERE document_id = $1 AND locale = 'en'`, docID, string(bodyBytes)); err != nil {
+		t.Fatal(err)
+	}
+
+	jobID := "aij_w_snip_1"
+	enqueueWorkerAIJob(t, pool, jobID, orgID, projID, docID, "en", "zh-CN")
+	envAI := ai.EnvConfig{AllowLoopback: true, RequestTimeout: 5 * time.Second, ProbeTimeout: time.Second}
+	w := New(pool, testConfig(), NewLogger("error"), map[string]Handler{
+		AIJobEventType: AIJobHandler(pool, AIJobConfig{EnvAI: envAI, SecretKey: secretKey, RetryBackoff: 10 * time.Millisecond}),
+	})
+	claimed, err := w.ProcessOne(ctx)
+	if err != nil || !claimed {
+		t.Fatalf("ProcessOne failed: claimed=%v err=%v", claimed, err)
+	}
+
+	var status, errorCode string
+	var appliedAt *time.Time
+	if err := pool.QueryRow(ctx, `SELECT status, COALESCE(error_code, ''), applied_at FROM ai_jobs WHERE id = $1`, jobID).Scan(&status, &errorCode, &appliedAt); err != nil {
+		t.Fatal(err)
+	}
+	if status != "failed" || errorCode != "SNIPPET_REF_UNAPPROVED" || appliedAt != nil {
+		t.Fatalf("unexpected job state: status=%s errorCode=%s appliedAt=%v", status, errorCode, appliedAt)
+	}
+	var targetCount int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM document_variants WHERE document_id = $1 AND locale = 'zh-CN'`, docID).Scan(&targetCount); err != nil || targetCount != 0 {
+		t.Fatalf("target variant must not be written, count=%d err=%v", targetCount, err)
+	}
+	var failedUsage int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM ai_usage_events WHERE organization_id = $1 AND feature = 'translate_variant' AND status = 'failed'`, orgID).Scan(&failedUsage); err != nil || failedUsage != 1 {
+		t.Fatalf("expected 1 failed ai_usage_events row, got %d (err=%v)", failedUsage, err)
+	}
+}
+
 func TestAIJobTranslateVariantExistingVariantStagesWithoutOverwrite(t *testing.T) {
 	pool := requireDatabase(t)
 	secretKey := make([]byte, 32)

@@ -6,6 +6,7 @@
 
 - **延后范围**：`P9-E01` 实时协同（Yjs），继续保持 `Deferred`；
 - **AI 二期跨实体知识生成已收口（2026-12-02）**：`P9-E05`（`P9-T011`～`P9-T016`，[ADR-063](../../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [规格](../../design/ai-phase2-cross-entity-spec.md) · [计划](../../plans/ai-phase2-cross-entity-plan.md) · [批次收口交接](../handoffs/P9-E05-closeout-next-session.md)）六项全部 **Done / `self_review_passed`（自审）**，交付 OpenAPI `0.93.0` / 261 操作（4 个跨实体操作、零迁移变更）、纯 Go 跨实体生成引擎、Core 4 操作与 Worker `ai.job.v1` 消费、Admin-Web「文档 → FAQ 草稿」三入口向导与「OpenAPI → 入门指南」向导；收口项 [P9-T016](P9-T016.md) 在真实隔离栈（PostgreSQL 17.2 `0001..0068` / 137 表 + RustFS + Meilisearch 1.55.0 + 仅 Chat Mock OpenAI（零 Embedding / 零 Vision）+ 真实 Core/Worker + 生产 admin-web + Chromium/axe）连续两轮 **37 checks / 0 unverified / 0 pageerror / axe 0 critical·serious**，并修复 3 处真实缺陷（FAQ 内联 documentLink 解析、代码块语言徽章 AA、深色语法 token 桥接）均带回归；根级九项门禁全 exit `0`（[证据](../evidence/P9-T016.md) · [机读报告](../evidence/P9-T016-report.json)）。`generate_asset_alt_text` 与 `vision` 继续延后；registry 无 `Planned` / `Ready` / `In Progress`，分支合并/push 与后续方向由用户调度。
+- **P9-T006 遗留缺陷已收口（2026-12-02）**：`P9-E06` / [`P9-T017`](P9-T017.md) **Done / `self_review_passed`**（自审）；修复 AI 选区 Enter 内容丢失与 `translate-variant` Snippet 目标语种校验不对称，零 OpenAPI / 零迁移，证据 [P9-T017](../evidence/P9-T017.md)。
 - **AI 能力批次已交付（2026-11-27）**：按 **「先交付 AI 写作与整篇变体翻译（`P9-E02` + `P9-E03`），后交付双端语义检索与 RAG 知识问答（`P9-E04`）」** 的两阶段顺序立项的 3 个 Epic / 10 个 Issue（`P9-T001`～`P9-T010`）**全部完成（`Done` / `self_review_passed`）**。阶段 B（`P9-E04`：`P9-T007`～`P9-T010`）于 2026-11-26 经用户确认推后至 [`P2-E20`](../phase-2/README.md#p2-e20) 完成并合回 `codex/phase-9-ai` 后启动（迁移号顺延 `0064`、OpenAPI 顺延 `0.85.0`），已按该顺延契约收口：[联合验收证据](../evidence/P9-T010.md) 覆盖空库 `0001..0064` + 存量 `0061→0064` 无损升级、双组织 1024/1536 异构维度、作者侧知识库、双端隔离与激活/回滚不重启、受限 `401→403`、`429`/`keyword_fallback`/诚实拒答/零正文审计、5 模板 × 明暗 × `1440/390` + `@axe-core/playwright` 0 违规。二期「跨实体知识生成」尚未立项，待用户另行调度。
 
 ## P9-E01 — Realtime Collaboration (Yjs) — Deferred
@@ -49,3 +50,13 @@ Phase 9 AI 二期跨实体知识生成（2026-12-02 立项；`P9-T011` 已交付
 | [P9-T014](P9-T014.md) | Admin-Web「文档 → FAQ 草稿」生成向导与批量预览提交 UI | Done / `self_review_passed` | [P9-T013](P9-T013.md) |
 | [P9-T015](P9-T015.md) | Admin-Web「OpenAPI → 入门指南」向导与结构化预览新建文档 UI | Done / `self_review_passed` | [P9-T013](P9-T013.md) |
 | [P9-T016](P9-T016.md) | AI 二期跨实体知识生成真实隔离栈联合验收（零 Embedding / 零 Vision 闭环） | Done / `self_review_passed` | [P9-T014](P9-T014.md), [P9-T015](P9-T015.md) |
+
+## P9-E06
+
+### P9-T006 遗留缺陷收口（Phase 9 阶段 A 退出后扩展，2026-12-02）
+
+[P9-T006](P9-T006.md) 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失与 `translate-variant` Snippet 目标语种校验不对称。本批次按 [ADR-018](../../adr/ADR-018-snippet-revisions-references.md) 精确修订语义阻断不可保存草稿，不实现 Locale 回退或自动升级；编辑器只收拢 AI 路径产生的不可见 range，不改变普通 undo/redo 语义。零 OpenAPI / 零迁移变更。
+
+| Issue | 标题 | 当前状态 | 依赖 |
+| --- | --- | --- | --- |
+| [P9-T017](P9-T017.md) | P9-T006 遗留缺陷收口（AI 选区 Enter 内容丢失 + translate-variant Snippet 目标语种校验） | Done / `self_review_passed` | [P9-T006](P9-T006.md) |

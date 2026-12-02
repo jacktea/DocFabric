@@ -197,6 +197,15 @@ func (s *projectSession) translateDocumentVariant(docID string) (*projectRespons
 		return invalid("/targetLocale"), nil
 	}
 
+	// P9-T006 follow-up: a translated snippetRef stays byte-identical, but the
+	// consumer-side save validates the exact revision against the consuming
+	// Locale (ADR-018). Refuse to enqueue a job that can only produce a draft
+	// the editor cannot save when the target Locale has no matching approved
+	// revision.
+	if reject, err = s.validateSnippetRefsAt(projectID, targetLocale, srcBodyAny, "/snippetRefs"); reject != nil || err != nil {
+		return reject, err
+	}
+
 	rpmLimit := s.api.aiMaxRateLimitRPM()
 	decision := s.api.aiLimiter.Allow("translate:"+projectID+":"+s.principal, rpmLimit)
 	if !decision.Allowed {
@@ -442,6 +451,12 @@ func (s *projectSession) applyAiJob(jobID string) (*projectResponse, error) {
 		return problem("AI_JOB_NOT_APPLICABLE"), nil
 	}
 	if reject, err = s.validateInlineDocumentTargets(*projectID, preview.Body, "/body"); reject != nil || err != nil {
+		return reject, err
+	}
+	// P9-T006 follow-up: re-check exact Snippet approvals at apply time too.
+	// A job may have been staged before the target-Locale revision was revoked;
+	// never write a WorkingCopy the editor's own save path would reject.
+	if reject, err = s.validateSnippetRefsAt(*projectID, preview.TargetLocale, preview.Body, "/snippetRefs"); reject != nil || err != nil {
 		return reject, err
 	}
 
@@ -930,6 +945,13 @@ func (a *API) prepareTranslateVariantStream(ctx context.Context, docID string, w
 	}
 	if strings.EqualFold(srcLocale, targetLocale) {
 		return out, invalid("/targetLocale"), nil
+	}
+
+	// P9-T006 follow-up: same guard as the async enqueue path. A live stream
+	// preview with a target-Locale-unapproved snippetRef would otherwise be
+	// inserted into the editor and fail only on the next save.
+	if reject, err = s.validateSnippetRefsAt(projectID, targetLocale, srcBodyAny, "/snippetRefs"); reject != nil || err != nil {
+		return out, reject, err
 	}
 
 	orgCfg, err := a.buildOrgAIConfig(orgRow)
