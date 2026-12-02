@@ -371,7 +371,7 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 
 ## 2026-12-02 P9-E05 Phase 9 AI 二期：跨实体知识生成（文档 → FAQ 草稿 & OpenAPI → 入门指南）
 
-`P9-T011`～`P9-T016` 于 2026-12-02 完成四项产品边界拍板与立项规划落盘（零业务代码/契约变更，零新增数据库迁移，继续延后 Vision 素材 AltText）。OpenAPI 增量规划升至 `0.93.0`（复用迁移 `0062`）。`P9-T011` 已 **Done / `self_review_passed`（自审）**（OpenAPI `0.93.0` / 261 操作，[证据](evidence/P9-T011.md)），`P9-T012`～`P9-T016` 为 `Planned` 待用户授权（交接 [P9-T012-next-session.md](handoffs/P9-T012-next-session.md)）。[ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [Spec](../design/ai-phase2-cross-entity-spec.md) · [实施计划](../plans/ai-phase2-cross-entity-plan.md)
+`P9-T011`～`P9-T016` 于 2026-12-02 完成四项产品边界拍板与立项规划落盘（零业务代码/契约变更，零新增数据库迁移，继续延后 Vision 素材 AltText）。OpenAPI 增量规划升至 `0.93.0`（复用迁移 `0062`）。`P9-T011`～`P9-T016` 六项已 **Done / `self_review_passed`（自审）**：契约 OpenAPI `0.93.0` / 261 操作、纯 Go 生成引擎、Core/Worker 运行时、Admin-Web 两套向导，以及零 Embedding / 零 Vision 真实隔离栈连续两轮联合验收与批次收口（[P9-T016 证据](evidence/P9-T016.md) · [批次交接](handoffs/P9-E05-closeout-next-session.md)）。[ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [Spec](../design/ai-phase2-cross-entity-spec.md) · [实施计划](../plans/ai-phase2-cross-entity-plan.md)
 
 | Issue | Depends on |
 | --- | --- |
