@@ -55,6 +55,15 @@ test("editor theme defines light/dark semantic tokens and bridges all KDoc block
   }
 });
 
+test("dark syntax palette binds directly to every .kdoc-body surface", () => {
+  // P9-T016：预览/弹窗根节点自身就是 .kdoc-body，容器限定选择器会漏掉它，
+  // 导致浅色 tok-fn (#1d4ed8) 落在深色代码背景上（axe color-contrast）。
+  assert.match(
+    themeCss,
+    /html\[data-console-appearance="dark"\] \.kdoc-body,[\s\S]*?--kdoc-tok-fn: #93c5fd;/,
+  );
+});
+
 test("editor styles no longer hardcode legacy purple/blue hex fallbacks", () => {
   for (const legacyHex of [
     /#5945d4/i,

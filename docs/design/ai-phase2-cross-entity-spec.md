@@ -1,6 +1,6 @@
 # Phase 9 AI 二期（跨实体知识生成）— 功能规格（Spec）
 
-- 状态：**Approved Scope / Planning Frozen（2026-12-02）**（用户已确认二期范围与产品边界并批准立项 `P9-E05`；`P9-T011` 已 Done 交付 OpenAPI `0.93.0` 契约、`P9-T012` 已 Done 交付纯 Go 跨实体生成引擎、`P9-T013` 已 Done 交付 Core 4 操作与 Worker 异步消费、`P9-T014` 已 Done 交付 Admin-Web「文档 → FAQ 草稿」UI、`P9-T015` 已 Done 交付 Admin-Web「OpenAPI → 入门指南」UI；`P9-T016` 待调度）
+- 状态：**Approved Scope / Delivered & Closed（2026-12-02）**（用户已确认二期范围与产品边界并批准立项 `P9-E05`；`P9-T011`～`P9-T016` 六项全部 **Done / `self_review_passed`（自审）**：OpenAPI `0.93.0` / 261 操作、纯 Go 跨实体生成引擎、Core 4 操作与 Worker 异步消费、Admin-Web「文档 → FAQ 草稿」与「OpenAPI → 入门指南」向导、零 Embedding / 零 Vision 真实隔离栈联合验收两轮全绿；交接见 [P9-E05-closeout-next-session.md](../issues/handoffs/P9-E05-closeout-next-session.md)）
 - 关联决策：[ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [ADR-059](../adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md)
 - 实施计划：[ai-phase2-cross-entity-plan.md](../plans/ai-phase2-cross-entity-plan.md)
 - 所属批次：`P9-E05`（[Phase 9 目录](../issues/phase-9/README.md#p9-e05)）

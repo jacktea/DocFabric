@@ -1,0 +1,2646 @@
+{
+  "schema": "p9-t016-report",
+  "issue": "P9-T016",
+  "generatedAt": "2026-12-02T04:29:24.949Z",
+  "runs": [
+    {
+      "label": "1",
+      "startedAtMs": 1796185622488,
+      "startedAt": "2026-12-02T04:27:02.488Z",
+      "finishedAt": "2026-12-02T04:28:07.094Z",
+      "result": "pass",
+      "environment": {
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "version": "17.2 (Debian 17.2-1.pgdg120+1)",
+          "port": 37367
+        },
+        "rustfs": {
+          "container": "docfabric-p9t016-50131-storage",
+          "bucket": "docfabric-p9t016"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "version": "1.55.0",
+          "port": 37369
+        },
+        "mockChat": "http://127.0.0.1:51154/v1"
+      },
+      "migrations": {
+        "database": "p9t016_empty",
+        "migrations": 68,
+        "maxVersion": 68,
+        "tables": 137,
+        "triggers": 42,
+        "aiTables": 7,
+        "aiUsageColumns": 14,
+        "aiUsageColumnList": "id:bigint,organization_id:text,project_id:text,site_id:text,actor_user_id:text,session_hash:text,feature:text,model:text,prompt_tokens:integer,completion_tokens:integer,latency_ms:integer,status:text,error_code:text,created_at:timestamp with time zone",
+        "jobTypeCheck": "CHECK ((job_type = ANY (ARRAY['translate_variant'::text, 'generate_faq_drafts'::text, 'generate_api_guide'::text, 'generate_asset_alt_text'::text])))",
+        "idempotentReplay": true
+      },
+      "seed": {
+        "projectId": "prj-p9t016",
+        "archivedProjectId": "prj-p9t016-arch",
+        "spaceIds": [
+          "spc-p9t016-main",
+          "spc-p9t016-alt",
+          "spc-p9t016-arch",
+          "spc-p9t016-prj-arch"
+        ],
+        "documents": {
+          "docOne": "d_06h3a0f1g4hzr0ps",
+          "docTwo": "d_06h3a0f1v0ty3zw6",
+          "docThree": "d_06h3a0f20jnafv9j",
+          "docFour": "d_06h3a0f25gf2y4wt",
+          "docFive": "d_06h3a0f2a8x2hvfw",
+          "docSix": "d_06h3a0f2fqmc0kpg",
+          "slow": "d_06h3a0f2px1m445v",
+          "restricted": "d_06h3a0f2w10revad",
+          "archivedSpace": "d_06h3a0f39yfad1cx",
+          "archivedProject": "d_06h3a0f3g80ec9h0"
+        },
+        "categoryId": "fct_06h3a0f3y2snscah",
+        "apiDefinitionId": "api_06h3a0f3ymavnak1",
+        "apiRevision": 1
+      },
+      "zeroEmbeddingVision": {
+        "chatModel": "mock-chat-p9t016",
+        "embeddingConfigured": false,
+        "visionConfigured": false,
+        "embeddingRequests": 0,
+        "visionRequests": 0,
+        "otherRequests": 0,
+        "chatRequests": 9,
+        "faqChatRequests": 5,
+        "guideChatRequests": 3,
+        "models": [
+          "mock-chat-p9t016"
+        ],
+        "chatUsage": {
+          "prompt_tokens": 1408,
+          "completion_tokens": 864
+        },
+        "usageRows": 9,
+        "usageFeatures": [
+          "generate_api_guide",
+          "generate_faq_drafts"
+        ],
+        "usageColumns": 14,
+        "promptTokenSum": 1408,
+        "completionTokenSum": 864,
+        "annotationPromptHits": 0,
+        "bodyPromptHits": 2,
+        "aiCommitEvents": 24,
+        "searchProjectionInboxRows": 0
+      },
+      "annotations": {
+        "documentId": "d_06h3a0f1g4hzr0ps",
+        "threadIds": [
+          "at_06h3a0f3w0mh1k96",
+          "at_06h3a0f3wvbhytrj"
+        ],
+        "count": 2,
+        "marker": "ANNMARKERZQ9T016"
+      },
+      "faqFlow": {
+        "single": {
+          "jobId": "aij_06h3a0fmzcht428b",
+          "faqId": "faq_06h3a0fsc165z7zb",
+          "question": "编辑后的问题：FAQSRC_ONE 如何开始？",
+          "editorialState": "draft",
+          "relatedDocumentId": "d_06h3a0f1g4hzr0ps",
+          "focus": {
+            "before": {
+              "tag": "DIV",
+              "testId": "",
+              "text": "FAQ 草稿已批量创建基于所选文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提审或发布。✓配置生成参数✓后台生成"
+            },
+            "after": {
+              "tag": "BUTTON",
+              "testId": "ai-doc-actions-btn",
+              "text": "AI 文档助手"
+            }
+          }
+        },
+        "multi": {
+          "jobId": "aij_06h3a0g0nktkeq0m",
+          "sourceDocumentIds": [
+            "d_06h3a0f1g4hzr0ps",
+            "d_06h3a0f1v0ty3zw6"
+          ],
+          "faqIds": [
+            "faq_06h3a0g7qke1ydp1",
+            "faq_06h3a0g7sxmwa7a7"
+          ],
+          "focus": {
+            "before": {
+              "tag": "DIV",
+              "testId": "",
+              "text": "预览并确认 FAQ 草稿基于「P9T016 跨实体生成验收项目」文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提"
+            },
+            "after": {
+              "tag": "BUTTON",
+              "testId": "bulk-ai-generate-faq-btn",
+              "text": "AI 生成 FAQ"
+            }
+          },
+          "linkedDocuments": [
+            {
+              "faqId": "faq_06h3a0g7qke1ydp1",
+              "documents": [
+                "d_06h3a0f1g4hzr0ps",
+                "d_06h3a0f1v0ty3zw6"
+              ]
+            },
+            {
+              "faqId": "faq_06h3a0g7sxmwa7a7",
+              "documents": [
+                "d_06h3a0f1g4hzr0ps"
+              ]
+            }
+          ]
+        },
+        "limit": {
+          "bulkHint": true,
+          "bulkDisabledAt6": true,
+          "modalAlertAt6": true,
+          "modalSelectedStaysFive": true,
+          "sixthUnchecked": true
+        },
+        "faqPage": {
+          "jobId": "aij_06h3a0gmsnqd5a8v",
+          "faqId": "faq_06h3a0grhyztcpfm",
+          "pendingJobId": "aij_06h3a0f4s3p4m9xw",
+          "focus": {
+            "before": {
+              "tag": "BUTTON",
+              "testId": "faq-gen-select-all-btn",
+              "text": "全选 (2)"
+            },
+            "after": {
+              "tag": "BUTTON",
+              "testId": "reopen-faq-job-aij_06h3a0f4s3p4m9xw",
+              "text": "继续预览并提交"
+            }
+          }
+        },
+        "jobIds": {
+          "single": "aij_06h3a0fmzcht428b",
+          "multi": "aij_06h3a0g0nktkeq0m",
+          "faqPage": "aij_06h3a0gmsnqd5a8v",
+          "pending": "aij_06h3a0f4s3p4m9xw",
+          "slow": "aij_06h3a0hjd3vg0e77"
+        }
+      },
+      "guideFlow": {
+        "ui": {
+          "jobId": "aij_06h3a0h53rw6mbqt",
+          "documentId": "d_06h3a0h9hrcdbxt1",
+          "slug": "guide-p9t016-ui-76939694",
+          "title": "P9T016 入门指南 1796185663766",
+          "warnings": [
+            "invalid_api_ref_stripped"
+          ],
+          "referencedOperationIds": [
+            "listWidgets"
+          ],
+          "slugTakenError": "该 Slug 已在目标知识空间内使用（slug_taken），请更换 Slug 或留空由系统自动生成。",
+          "commitResponses": [
+            {
+              "status": 201,
+              "body": "{\"audience\":\"Public\",\"documentId\":\"d_06h3a0h9hrcdbxt1\",\"jobId\":\"aij_06h3a0h53rw6mbqt\",\"locale\":\"zh-CN\",\"nodeId\":\"d_06h3a0h9hrcdbxt1\",\"parentNodeId\":null,\"position\":10,\"slug\":\"guide-p9t016-ui-76939694\",\"spaceId\":\"spc-p9t016-main\",\"title\":\"P9T016 入门指南 1796185663766\",\"workingCopyVersion\":\"lukXlnJGau-ZI3rtjA7OJhjKgr3is48m1-IzEtScaGw\"}\n"
+            }
+          ]
+        },
+        "idempotency": {
+          "slugTakenStatus": 422,
+          "slugTakenCode": "slug_taken",
+          "firstStatus": 201,
+          "replayStatus": 201,
+          "replayIdentical": true,
+          "documentId": "d_06h3a0hd3rb6rpw4",
+          "slug": "guide-p9t016-api-b-be4e06ea",
+          "commitKey": "p9t016-guide-success-33e87d09-4590-4764-8887-1356bc50758c",
+          "commitBody": {
+            "title": "P9T016 API 指南 B 1796185664792",
+            "slug": "guide-p9t016-api-b-be4e06ea"
+          }
+        },
+        "jobIds": {
+          "ui": "aij_06h3a0h53rw6mbqt",
+          "api": "aij_06h3a0f60gexfq4p",
+          "pending": "aij_06h3a0f77q3c4m1f"
+        }
+      },
+      "security": {
+        "maskedScope": {
+          "restricted": 422,
+          "unknown": 422,
+          "archivedSpace": 422,
+          "uniformShape": true,
+          "noTitleLeak": true,
+          "zeroJobsCreatedByProbes": true
+        },
+        "viewer": {
+          "faqButtonHidden": true,
+          "guideButtonHidden": true,
+          "editorAiHidden": true,
+          "generateFaq": 403,
+          "generateGuide": 422,
+          "generateGuideCode": "AI_SOURCE_SCOPE_INVALID",
+          "commit": 403
+        },
+        "duplicateCommit": {
+          "status": 409,
+          "code": "AI_JOB_ALREADY_APPLIED"
+        },
+        "cancel": {
+          "jobId": "aij_06h3a0hjd3vg0e77",
+          "status": "cancelled",
+          "resultPayloadNull": true
+        },
+        "archivedProject": {
+          "generate": 409,
+          "commit": 409,
+          "code": "ARCHIVED"
+        },
+        "featureDisabled": {
+          "generate": 403,
+          "commit": 403,
+          "code": "AI_FEATURE_DISABLED",
+          "restored": true
+        }
+      },
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "appearance": "light",
+          "faqConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 976,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "faqPreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 1232,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guideConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 976,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guidePreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 1232,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": [
+            {
+              "tag": "BUTTON",
+              "testId": "ai-doc-actions-btn",
+              "text": "AI 文档助手"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-faq-job-aij_06h3a0f4s3p4m9xw",
+              "text": "继续预览并提交"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "api-detail-generate-guide-btn",
+              "text": "AI 生成入门指南"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-guide-job-aij_06h3a0f77q3c4m1f",
+              "text": "继续预览并提交"
+            }
+          ]
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "appearance": "dark",
+          "faqConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 976,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "faqPreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 1232,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guideConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 976,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guidePreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 1232,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": [
+            {
+              "tag": "BUTTON",
+              "testId": "ai-doc-actions-btn",
+              "text": "AI 文档助手"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-faq-job-aij_06h3a0f4s3p4m9xw",
+              "text": "继续预览并提交"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "api-detail-generate-guide-btn",
+              "text": "AI 生成入门指南"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-guide-job-aij_06h3a0f77q3c4m1f",
+              "text": "继续预览并提交"
+            }
+          ]
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "appearance": "light",
+          "faqConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "faqPreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guideConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guidePreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": [
+            {
+              "tag": "BUTTON",
+              "testId": "ai-doc-actions-btn",
+              "text": "AI 文档助手"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-faq-job-aij_06h3a0f4s3p4m9xw",
+              "text": "继续预览并提交"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "api-detail-generate-guide-btn",
+              "text": "AI 生成入门指南"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-guide-job-aij_06h3a0f77q3c4m1f",
+              "text": "继续预览并提交"
+            }
+          ]
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "appearance": "dark",
+          "faqConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "faqPreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guideConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guidePreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": [
+            {
+              "tag": "BUTTON",
+              "testId": "ai-doc-actions-btn",
+              "text": "AI 文档助手"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-faq-job-aij_06h3a0f4s3p4m9xw",
+              "text": "继续预览并提交"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "api-detail-generate-guide-btn",
+              "text": "AI 生成入门指南"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-guide-job-aij_06h3a0f77q3c4m1f",
+              "text": "继续预览并提交"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "label": "一次性 PostgreSQL 17.2 (Debian 17.2-1.pgdg120+1) + RustFS + Meilisearch 1.55.0 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "空库 0001..0068：68 迁移 / 137 表 / 42 z_core_change / 7 张 AI 表 / ai_usage_events 14 列元数据 / 幂等重放",
+          "status": "pass",
+          "detail": {
+            "database": "p9t016_empty",
+            "migrations": 68,
+            "maxVersion": 68,
+            "tables": 137,
+            "triggers": 42,
+            "aiTables": 7,
+            "aiUsageColumns": 14,
+            "aiUsageColumnList": "id:bigint,organization_id:text,project_id:text,site_id:text,actor_user_id:text,session_hash:text,feature:text,model:text,prompt_tokens:integer,completion_tokens:integer,latency_ms:integer,status:text,error_code:text,created_at:timestamp with time zone",
+            "jobTypeCheck": "CHECK ((job_type = ANY (ARRAY['translate_variant'::text, 'generate_faq_drafts'::text, 'generate_api_guide'::text, 'generate_asset_alt_text'::text])))",
+            "idempotentReplay": true
+          }
+        },
+        {
+          "label": "真实 Go Core Server / docfabric-worker / identity-bootstrap 编译完成（Go 1.25.5）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产构建 apps/admin-web/dist 就绪（同源 /api 代理形态）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实组织 / 项目 / 空间与 administrator、editor、viewer 成员落库（含归档项目与归档空间）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 就绪于 127.0.0.1:51844，真实 docfabric-worker 进程运行中",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产 admin-web 同源托管于 http://127.0.0.1:51845（/api 反代真实 Core）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "administrator / editor / viewer 真实密码会话建立",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "内容基线就绪：6 篇 FAQ 源文档 + 慢速/受限/归档/已占用 slug 文档 + 2 条真实批注线程（ANNMARKERZQ9T016）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "组织 AI + 仅 Chat 模型开启（embedding/vision 保持空槽）；组织/项目双层开关均先返回 403 AI_FEATURE_DISABLED",
+          "status": "pass",
+          "detail": {
+            "org": {
+              "chat": {
+                "baseUrl": "http://127.0.0.1:51154/v1",
+                "hasApiKey": true,
+                "maxOutputTokens": 2048,
+                "model": "mock-chat-p9t016",
+                "providerType": "openai_compatible",
+                "temperature": 0
+              },
+              "embedding": null,
+              "enabled": true,
+              "envChatConfigured": false,
+              "envEmbeddingConfigured": false,
+              "organizationId": "org-p9t016",
+              "updatedAt": "2026-12-02T12:27:26.093936+08:00",
+              "vision": null
+            },
+            "projectAuthoring": true
+          }
+        },
+        {
+          "label": "S0 真实隔离栈、空库 0001..0068、零 Embedding/Vision 预置与 AI 开关基线",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "预置真实 AI 任务：待采纳 FAQ/指南（矩阵重开）+ 指南 B（幂等/409）+ 归档项目暂存已归档",
+          "status": "pass",
+          "detail": {
+            "pendingFaq": "aij_06h3a0f4s3p4m9xw",
+            "guideB": "aij_06h3a0f60gexfq4p",
+            "pendingGuide": "aij_06h3a0f77q3c4m1f",
+            "archivedProject": "aij_06h3a0f8engv2yf4"
+          }
+        },
+        {
+          "label": "S1a 编辑器单篇闭环：预览勾选/行内改题/关联开关/默认分类 → 1 条 FAQ 草稿（draft、documentLink、related-documents available、零 Revision/Publication、零批注文本）",
+          "status": "pass",
+          "detail": {
+            "jobId": "aij_06h3a0fmzcht428b",
+            "faqId": "faq_06h3a0fsc165z7zb",
+            "question": "编辑后的问题：FAQSRC_ONE 如何开始？",
+            "editorialState": "draft",
+            "relatedDocumentId": "d_06h3a0f1g4hzr0ps",
+            "focus": {
+              "before": {
+                "tag": "DIV",
+                "testId": "",
+                "text": "FAQ 草稿已批量创建基于所选文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提审或发布。✓配置生成参数✓后台生成"
+              },
+              "after": {
+                "tag": "BUTTON",
+                "testId": "ai-doc-actions-btn",
+                "text": "AI 文档助手"
+              }
+            }
+          }
+        },
+        {
+          "label": "S1 文档 → FAQ 草稿：编辑器单篇、台账多选双源、5 篇边界、FAQ 页入口、零批注污染",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1b 台账多选 2 篇：双源入队、批量预览、≥2 条 FAQ 草稿、至少一条答案同时关联两篇源文档、零批注文本",
+          "status": "pass",
+          "detail": {
+            "jobId": "aij_06h3a0g0nktkeq0m",
+            "sourceDocumentIds": [
+              "d_06h3a0f1g4hzr0ps",
+              "d_06h3a0f1v0ty3zw6"
+            ],
+            "faqIds": [
+              "faq_06h3a0g7qke1ydp1",
+              "faq_06h3a0g7sxmwa7a7"
+            ],
+            "focus": {
+              "before": {
+                "tag": "DIV",
+                "testId": "",
+                "text": "预览并确认 FAQ 草稿基于「P9T016 跨实体生成验收项目」文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提"
+              },
+              "after": {
+                "tag": "BUTTON",
+                "testId": "bulk-ai-generate-faq-btn",
+                "text": "AI 生成 FAQ"
+              }
+            },
+            "linkedDocuments": [
+              {
+                "faqId": "faq_06h3a0g7qke1ydp1",
+                "documents": [
+                  "d_06h3a0f1g4hzr0ps",
+                  "d_06h3a0f1v0ty3zw6"
+                ]
+              },
+              {
+                "faqId": "faq_06h3a0g7sxmwa7a7",
+                "documents": [
+                  "d_06h3a0f1g4hzr0ps"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "S1.1 文档台账多选 2 篇与 5 篇上限边界",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1c 5 篇上限：台账 6 篇显示告警并禁用、回到 5 篇恢复；FAQ 页弹窗越界第 6 篇被拒绝（保持 5 篇、告警、第 6 篇未选中）",
+          "status": "pass",
+          "detail": {
+            "bulkHint": true,
+            "bulkDisabledAt6": true,
+            "modalAlertAt6": true,
+            "modalSelectedStaysFive": true,
+            "sixthUnchecked": true
+          }
+        },
+        {
+          "label": "S1.2 5 篇上限：台账 6 篇禁用 + 弹窗内 6 篇告警",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1d FAQ 页入口：源文档检索过滤 → 生成提交 1 条草稿；appliedAt=null 任务在 Banner 可重开预览、commit 可用、Escape 焦点回到重开按钮",
+          "status": "pass",
+          "detail": {
+            "jobId": "aij_06h3a0gmsnqd5a8v",
+            "faqId": "faq_06h3a0grhyztcpfm",
+            "pendingJobId": "aij_06h3a0f4s3p4m9xw",
+            "focus": {
+              "before": {
+                "tag": "BUTTON",
+                "testId": "faq-gen-select-all-btn",
+                "text": "全选 (2)"
+              },
+              "after": {
+                "tag": "BUTTON",
+                "testId": "reopen-faq-job-aij_06h3a0f4s3p4m9xw",
+                "text": "继续预览并提交"
+              }
+            }
+          }
+        },
+        {
+          "label": "S1.3 FAQ 页入口：检索选择、真实生成提交、待采纳任务重开与 Escape 焦点还原",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2a OpenAPI 向导闭环：锁定修订 #1、仅选 listWidgets、invalid_api_ref_stripped 告警、1 张真实 apiRef 卡片、slug_taken 422 内联、成功建文并跳转编辑器（draft、零 Revision）",
+          "status": "pass",
+          "detail": {
+            "jobId": "aij_06h3a0h53rw6mbqt",
+            "documentId": "d_06h3a0h9hrcdbxt1",
+            "slug": "guide-p9t016-ui-76939694",
+            "title": "P9T016 入门指南 1796185663766",
+            "warnings": [
+              "invalid_api_ref_stripped"
+            ],
+            "referencedOperationIds": [
+              "listWidgets"
+            ],
+            "slugTakenError": "该 Slug 已在目标知识空间内使用（slug_taken），请更换 Slug 或留空由系统自动生成。",
+            "commitResponses": [
+              {
+                "status": 201,
+                "body": "{\"audience\":\"Public\",\"documentId\":\"d_06h3a0h9hrcdbxt1\",\"jobId\":\"aij_06h3a0h53rw6mbqt\",\"locale\":\"zh-CN\",\"nodeId\":\"d_06h3a0h9hrcdbxt1\",\"parentNodeId\":null,\"position\":10,\"slug\":\"guide-p9t016-ui-76939694\",\"spaceId\":\"spc-p9t016-main\",\"title\":\"P9T016 入门指南 1796185663766\",\"workingCopyVersion\":\"lukXlnJGau-ZI3rtjA7OJhjKgr3is48m1-IzEtScaGw\"}\n"
+              }
+            ]
+          }
+        },
+        {
+          "label": "S2 OpenAPI → 入门指南：修订操作子集、invalid_api_ref_stripped、真实 apiRef 卡片、slug_taken 422、建文跳编辑器",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2b 显式 slug 冲突返回 422 VALIDATION_FAILED/slug_taken；同 Idempotency-Key 同 payload 回放同一 201，job 置 applied_at",
+          "status": "pass",
+          "detail": {
+            "slugTakenStatus": 422,
+            "slugTakenCode": "slug_taken",
+            "firstStatus": 201,
+            "replayStatus": 201,
+            "replayIdentical": true,
+            "documentId": "d_06h3a0hd3rb6rpw4",
+            "slug": "guide-p9t016-api-b-be4e06ea",
+            "commitKey": "p9t016-guide-success-33e87d09-4590-4764-8887-1356bc50758c",
+            "commitBody": {
+              "title": "P9T016 API 指南 B 1796185664792",
+              "slug": "guide-p9t016-api-b-be4e06ea"
+            }
+          }
+        },
+        {
+          "label": "S2.1 提交幂等回放与先进 slug 冲突 422 契约响应",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3.1 受限/未知/归档空间源文档统一 422 AI_SOURCE_SCOPE_INVALID，零标题/ID 泄露且不产生任务",
+          "status": "pass",
+          "detail": {
+            "restricted": 422,
+            "unknown": 422,
+            "archivedSpace": 422,
+            "uniformShape": true,
+            "noTitleLeak": true,
+            "zeroJobsCreatedByProbes": true
+          }
+        },
+        {
+          "label": "S3.2 viewer：三处 UI 入口全部隐藏；FAQ 入队/提交 403 FORBIDDEN；OpenAPI 指南按 0.93.0 对目标 Space 无 edit 返回掩码 422 AI_SOURCE_SCOPE_INVALID（零标题泄露）",
+          "status": "pass",
+          "detail": {
+            "faqButtonHidden": true,
+            "guideButtonHidden": true,
+            "editorAiHidden": true,
+            "generateFaq": 403,
+            "generateGuide": 422,
+            "generateGuideCode": "AI_SOURCE_SCOPE_INVALID",
+            "commit": 403
+          }
+        },
+        {
+          "label": "S3.3 已提交任务换新 Idempotency-Key 重复提交返回 409 AI_JOB_ALREADY_APPLIED（不回放文档标识）",
+          "status": "pass",
+          "detail": {
+            "status": 409,
+            "code": "AI_JOB_ALREADY_APPLIED"
+          }
+        },
+        {
+          "label": "S3.4 运行中 FAQ 任务经真实 UI 取消按钮中止：status=cancelled、result_payload 为空、Mock 在途请求被中止",
+          "status": "pass",
+          "detail": {
+            "jobId": "aij_06h3a0hjd3vg0e77",
+            "status": "cancelled",
+            "resultPayloadNull": true
+          }
+        },
+        {
+          "label": "S3.5 归档 Project：新入队与已暂存任务提交均返回 409 ARCHIVED（零写盘）",
+          "status": "pass",
+          "detail": {
+            "generate": 409,
+            "commit": 409,
+            "code": "ARCHIVED"
+          }
+        },
+        {
+          "label": "S3.6 组织 AI 关闭：生成返回 403 AI_FEATURE_DISABLED、提交同 403；恢复后开关回归 enabled",
+          "status": "pass",
+          "detail": {
+            "generate": 403,
+            "commit": 403,
+            "code": "AI_FEATURE_DISABLED",
+            "restored": true
+          }
+        },
+        {
+          "label": "S3.7 零正文计量：ai_usage_events 9 行仅 generate_api_guide/generate_faq_drafts、14 列元数据、token 真实；Prompt/result_payload/日志零批注金丝雀；Mock embedding=0、vision=0；AI 提交事件 0 条进入搜索投影",
+          "status": "pass",
+          "detail": {
+            "chatModel": "mock-chat-p9t016",
+            "embeddingConfigured": false,
+            "visionConfigured": false,
+            "embeddingRequests": 0,
+            "visionRequests": 0,
+            "otherRequests": 0,
+            "chatRequests": 9,
+            "faqChatRequests": 5,
+            "guideChatRequests": 3,
+            "models": [
+              "mock-chat-p9t016"
+            ],
+            "chatUsage": {
+              "prompt_tokens": 1408,
+              "completion_tokens": 864
+            },
+            "usageRows": 9,
+            "usageFeatures": [
+              "generate_api_guide",
+              "generate_faq_drafts"
+            ],
+            "usageColumns": 14,
+            "promptTokenSum": 1408,
+            "completionTokenSum": 864,
+            "annotationPromptHits": 0,
+            "bodyPromptHits": 2,
+            "aiCommitEvents": 24,
+            "searchProjectionInboxRows": 0
+          }
+        },
+        {
+          "label": "S3 安全与边界：422 防探测、viewer 隐藏+403、归档 409、重复提交 409、运行中取消、ai_usage_events 零正文",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "1440x900 × pine：FAQ 配置/预览 + 指南配置/预览 四弹窗 0 溢出、axe 0 critical·serious、Escape 焦点还原、0 pageerror",
+          "status": "pass",
+          "detail": {
+            "faqConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 976,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "faqPreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 1232,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guideConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 976,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guidePreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 1232,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "focusRestored": "ai-doc-actions-btn"
+          }
+        },
+        {
+          "label": "1440x900 × midnight：FAQ 配置/预览 + 指南配置/预览 四弹窗 0 溢出、axe 0 critical·serious、Escape 焦点还原、0 pageerror",
+          "status": "pass",
+          "detail": {
+            "faqConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 976,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "faqPreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 1232,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guideConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 976,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guidePreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 1232,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "focusRestored": "ai-doc-actions-btn"
+          }
+        },
+        {
+          "label": "390x844 × pine：FAQ 配置/预览 + 指南配置/预览 四弹窗 0 溢出、axe 0 critical·serious、Escape 焦点还原、0 pageerror",
+          "status": "pass",
+          "detail": {
+            "faqConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "faqPreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guideConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guidePreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "focusRestored": "ai-doc-actions-btn"
+          }
+        },
+        {
+          "label": "390x844 × midnight：FAQ 配置/预览 + 指南配置/预览 四弹窗 0 溢出、axe 0 critical·serious、Escape 焦点还原、0 pageerror",
+          "status": "pass",
+          "detail": {
+            "faqConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "faqPreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guideConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guidePreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "focusRestored": "ai-doc-actions-btn"
+          }
+        },
+        {
+          "label": "S4 1440×900 / 390×844 × 明暗双主题：FAQ 与指南弹窗 0 横向溢出、axe 0 critical·serious、Escape 焦点还原",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "defectNotes": [
+        {
+          "id": "faq-related-inline-document-link",
+          "area": "backend/internal/core/faq_related_documents.go",
+          "defect": "getFaqRelatedDocuments resolved only documentRef nodes and ignored the inline documentLink marks that ADR-063 D2 / AppendDocumentLinksToFaqKdoc writes, so AI-generated FAQ source associations returned items[].",
+          "fix": "faqDocumentRefsIn now walks text marks and resolves occurrenceId+documentId(+blockId) in addition to documentRef nodes.",
+          "regression": "backend/internal/core/faq_related_documents_test.go (inline mark + legacy node; incomplete/plain text ignored)."
+        },
+        {
+          "id": "kdoc-code-badge-contrast",
+          "area": "packages/kdoc-renderer/src/styles.css",
+          "defect": "The code-block language badge used --kdoc-code-muted, a dark reader-code token, and failed AA on the light editor/guide preview bar tint.",
+          "fix": "The badge now uses --kdoc-code-text (AA in every theme).",
+          "regression": "packages/kdoc-renderer/tests/code-badge-contrast.test.ts locks the badge color token."
+        },
+        {
+          "id": "kdoc-dark-syntax-tokens",
+          "area": "packages/kdoc-editor/src/core/theme.css",
+          "defect": "The dark syntax palette selector required an ancestor container of .kdoc-body; the preview/dialog root itself carries .kdoc-body, so light tok-fn #1d4ed8 landed on a dark code surface (axe serious).",
+          "fix": "html[data-console-appearance=dark] .kdoc-body / [data-mode=dark] .kdoc-body receive the dark syntax palette with attribute specificity that survives Vite CSS file order.",
+          "regression": "packages/kdoc-editor/tests/core/theme.test.ts (dark syntax palette bound directly to .kdoc-body)."
+        }
+      ],
+      "contractNotes": [
+        {
+          "id": "archive-space-masked-422",
+          "note": "P9-T016 outline says archived Project/Space -> 409. OpenAPI 0.93.0 / P9-T013 freeze: archived Project -> 409 ARCHIVED; archived source Space / guide target Space -> masked 422 AI_SOURCE_SCOPE_INVALID. Acceptance asserts the published contract and records the outline wording as superseded."
+        },
+        {
+          "id": "viewer-guide-masked-422",
+          "note": "Outline says viewer -> 403. FAQ enqueue/commit return 403 FORBIDDEN; generateApiDefinitionGuide masks missing target-Space edit as 422 AI_SOURCE_SCOPE_INVALID per 0.93.0/T013. UI entries are hidden for viewer in all three surfaces."
+        }
+      ],
+      "artifacts": {
+        "screenshots": "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P9-T016/run-1"
+      },
+      "scenes": [
+        {
+          "id": 0,
+          "title": "真实隔离栈、空库 0001..0068、零 Embedding/Vision 预置与 AI 开关基线",
+          "status": "pass"
+        },
+        {
+          "id": 1,
+          "title": "文档 → FAQ 草稿：编辑器单篇、台账多选双源、5 篇边界、FAQ 页入口、零批注污染",
+          "status": "pass"
+        },
+        {
+          "id": 1.1,
+          "title": "文档台账多选 2 篇与 5 篇上限边界",
+          "status": "pass"
+        },
+        {
+          "id": 1.2,
+          "title": "5 篇上限：台账 6 篇禁用 + 弹窗内 6 篇告警",
+          "status": "pass"
+        },
+        {
+          "id": 1.3,
+          "title": "FAQ 页入口：检索选择、真实生成提交、待采纳任务重开与 Escape 焦点还原",
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "OpenAPI → 入门指南：修订操作子集、invalid_api_ref_stripped、真实 apiRef 卡片、slug_taken 422、建文跳编辑器",
+          "status": "pass"
+        },
+        {
+          "id": 2.1,
+          "title": "提交幂等回放与先进 slug 冲突 422 契约响应",
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "安全与边界：422 防探测、viewer 隐藏+403、归档 409、重复提交 409、运行中取消、ai_usage_events 零正文",
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "1440×900 / 390×844 × 明暗双主题：FAQ 与指南弹窗 0 横向溢出、axe 0 critical·serious、Escape 焦点还原",
+          "status": "pass"
+        }
+      ],
+      "durationSeconds": 64.6,
+      "counts": {
+        "checks": 37,
+        "scenes": 9,
+        "pageErrors": 0,
+        "unverified": 0,
+        "responsiveRows": 4,
+        "expectedAbsence": 33
+      }
+    },
+    {
+      "label": "2",
+      "startedAtMs": 1796185701197,
+      "startedAt": "2026-12-02T04:28:21.197Z",
+      "finishedAt": "2026-12-02T04:29:24.949Z",
+      "result": "pass",
+      "environment": {
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "version": "17.2 (Debian 17.2-1.pgdg120+1)",
+          "port": 37370
+        },
+        "rustfs": {
+          "container": "docfabric-p9t016-51983-storage",
+          "bucket": "docfabric-p9t016"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "version": "1.55.0",
+          "port": 37372
+        },
+        "mockChat": "http://127.0.0.1:52076/v1"
+      },
+      "migrations": {
+        "database": "p9t016_empty",
+        "migrations": 68,
+        "maxVersion": 68,
+        "tables": 137,
+        "triggers": 42,
+        "aiTables": 7,
+        "aiUsageColumns": 14,
+        "aiUsageColumnList": "id:bigint,organization_id:text,project_id:text,site_id:text,actor_user_id:text,session_hash:text,feature:text,model:text,prompt_tokens:integer,completion_tokens:integer,latency_ms:integer,status:text,error_code:text,created_at:timestamp with time zone",
+        "jobTypeCheck": "CHECK ((job_type = ANY (ARRAY['translate_variant'::text, 'generate_faq_drafts'::text, 'generate_api_guide'::text, 'generate_asset_alt_text'::text])))",
+        "idempotentReplay": true
+      },
+      "seed": {
+        "projectId": "prj-p9t016",
+        "archivedProjectId": "prj-p9t016-arch",
+        "spaceIds": [
+          "spc-p9t016-main",
+          "spc-p9t016-alt",
+          "spc-p9t016-arch",
+          "spc-p9t016-prj-arch"
+        ],
+        "documents": {
+          "docOne": "d_06h3a0rqpv93c8wf",
+          "docTwo": "d_06h3a0rr0t324d1h",
+          "docThree": "d_06h3a0rr7dzer4wm",
+          "docFour": "d_06h3a0rrds9w65f1",
+          "docFive": "d_06h3a0rrk330916y",
+          "docSix": "d_06h3a0rrvw1xr16z",
+          "slow": "d_06h3a0rs2a4cahq0",
+          "restricted": "d_06h3a0rs7qy1k3y6",
+          "archivedSpace": "d_06h3a0rskt7jh0hc",
+          "archivedProject": "d_06h3a0rsv2wjpvtx"
+        },
+        "categoryId": "fct_06h3a0rtaqex0c2y",
+        "apiDefinitionId": "api_06h3a0rtbctb25dr",
+        "apiRevision": 1
+      },
+      "zeroEmbeddingVision": {
+        "chatModel": "mock-chat-p9t016",
+        "embeddingConfigured": false,
+        "visionConfigured": false,
+        "embeddingRequests": 0,
+        "visionRequests": 0,
+        "otherRequests": 0,
+        "chatRequests": 9,
+        "faqChatRequests": 5,
+        "guideChatRequests": 3,
+        "models": [
+          "mock-chat-p9t016"
+        ],
+        "chatUsage": {
+          "prompt_tokens": 1408,
+          "completion_tokens": 864
+        },
+        "usageRows": 9,
+        "usageFeatures": [
+          "generate_api_guide",
+          "generate_faq_drafts"
+        ],
+        "usageColumns": 14,
+        "promptTokenSum": 1408,
+        "completionTokenSum": 864,
+        "annotationPromptHits": 0,
+        "bodyPromptHits": 2,
+        "aiCommitEvents": 24,
+        "searchProjectionInboxRows": 0
+      },
+      "annotations": {
+        "documentId": "d_06h3a0rqpv93c8wf",
+        "threadIds": [
+          "at_06h3a0rt8wmnd3ac",
+          "at_06h3a0rt9nftyqqd"
+        ],
+        "count": 2,
+        "marker": "ANNMARKERZQ9T016"
+      },
+      "faqFlow": {
+        "single": {
+          "jobId": "aij_06h3a0s9m4ghgrv0",
+          "faqId": "faq_06h3a0se0np1m376",
+          "question": "编辑后的问题：FAQSRC_ONE 如何开始？",
+          "editorialState": "draft",
+          "relatedDocumentId": "d_06h3a0rqpv93c8wf",
+          "focus": {
+            "before": {
+              "tag": "DIV",
+              "testId": "",
+              "text": "FAQ 草稿已批量创建基于所选文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提审或发布。✓配置生成参数✓后台生成"
+            },
+            "after": {
+              "tag": "BUTTON",
+              "testId": "ai-doc-actions-btn",
+              "text": "AI 文档助手"
+            }
+          }
+        },
+        "multi": {
+          "jobId": "aij_06h3a0snaavb7xmr",
+          "sourceDocumentIds": [
+            "d_06h3a0rqpv93c8wf",
+            "d_06h3a0rr0t324d1h"
+          ],
+          "faqIds": [
+            "faq_06h3a0swk5jxkdmr",
+            "faq_06h3a0swn5x4zz18"
+          ],
+          "focus": {
+            "before": {
+              "tag": "DIV",
+              "testId": "",
+              "text": "预览并确认 FAQ 草稿基于「P9T016 跨实体生成验收项目」文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提"
+            },
+            "after": {
+              "tag": "BUTTON",
+              "testId": "bulk-ai-generate-faq-btn",
+              "text": "AI 生成 FAQ"
+            }
+          },
+          "linkedDocuments": [
+            {
+              "faqId": "faq_06h3a0swk5jxkdmr",
+              "documents": [
+                "d_06h3a0rqpv93c8wf",
+                "d_06h3a0rr0t324d1h"
+              ]
+            },
+            {
+              "faqId": "faq_06h3a0swn5x4zz18",
+              "documents": [
+                "d_06h3a0rqpv93c8wf"
+              ]
+            }
+          ]
+        },
+        "limit": {
+          "bulkHint": true,
+          "bulkDisabledAt6": true,
+          "modalAlertAt6": true,
+          "modalSelectedStaysFive": true,
+          "sixthUnchecked": true
+        },
+        "faqPage": {
+          "jobId": "aij_06h3a0t9ac0f04sr",
+          "faqId": "faq_06h3a0tb18emnfek",
+          "pendingJobId": "aij_06h3a0rv4cwngnvx",
+          "focus": {
+            "before": {
+              "tag": "BUTTON",
+              "testId": "faq-gen-select-all-btn",
+              "text": "全选 (2)"
+            },
+            "after": {
+              "tag": "BUTTON",
+              "testId": "reopen-faq-job-aij_06h3a0rv4cwngnvx",
+              "text": "继续预览并提交"
+            }
+          }
+        },
+        "jobIds": {
+          "single": "aij_06h3a0s9m4ghgrv0",
+          "multi": "aij_06h3a0snaavb7xmr",
+          "faqPage": "aij_06h3a0t9ac0f04sr",
+          "pending": "aij_06h3a0rv4cwngnvx",
+          "slow": "aij_06h3a0v2mb17qz0r"
+        }
+      },
+      "guideFlow": {
+        "ui": {
+          "jobId": "aij_06h3a0tqxs916kdc",
+          "documentId": "d_06h3a0tthf1zxg3w",
+          "slug": "guide-p9t016-ui-e39d853e",
+          "title": "P9T016 入门指南 1796185741837",
+          "warnings": [
+            "invalid_api_ref_stripped"
+          ],
+          "referencedOperationIds": [
+            "listWidgets"
+          ],
+          "slugTakenError": "该 Slug 已在目标知识空间内使用（slug_taken），请更换 Slug 或留空由系统自动生成。",
+          "commitResponses": [
+            {
+              "status": 201,
+              "body": "{\"audience\":\"Public\",\"documentId\":\"d_06h3a0tthf1zxg3w\",\"jobId\":\"aij_06h3a0tqxs916kdc\",\"locale\":\"zh-CN\",\"nodeId\":\"d_06h3a0tthf1zxg3w\",\"parentNodeId\":null,\"position\":10,\"slug\":\"guide-p9t016-ui-e39d853e\",\"spaceId\":\"spc-p9t016-main\",\"title\":\"P9T016 入门指南 1796185741837\",\"workingCopyVersion\":\"fMuQuOCTw5DefUlBd7A1ShK7rOpW6dPxsuw6-S3wtgg\"}\n"
+            }
+          ]
+        },
+        "idempotency": {
+          "slugTakenStatus": 422,
+          "slugTakenCode": "slug_taken",
+          "firstStatus": 201,
+          "replayStatus": 201,
+          "replayIdentical": true,
+          "documentId": "d_06h3a0txv6ssf1wq",
+          "slug": "guide-p9t016-api-b-9c59b30c",
+          "commitKey": "p9t016-guide-success-627bb0b0-db6e-4349-9b9f-7abe81d30da8",
+          "commitBody": {
+            "title": "P9T016 API 指南 B 1796185742803",
+            "slug": "guide-p9t016-api-b-9c59b30c"
+          }
+        },
+        "jobIds": {
+          "ui": "aij_06h3a0tqxs916kdc",
+          "api": "aij_06h3a0rwbpefmtb8",
+          "pending": "aij_06h3a0rxk3q4vwc6"
+        }
+      },
+      "security": {
+        "maskedScope": {
+          "restricted": 422,
+          "unknown": 422,
+          "archivedSpace": 422,
+          "uniformShape": true,
+          "noTitleLeak": true,
+          "zeroJobsCreatedByProbes": true
+        },
+        "viewer": {
+          "faqButtonHidden": true,
+          "guideButtonHidden": true,
+          "editorAiHidden": true,
+          "generateFaq": 403,
+          "generateGuide": 422,
+          "generateGuideCode": "AI_SOURCE_SCOPE_INVALID",
+          "commit": 403
+        },
+        "duplicateCommit": {
+          "status": 409,
+          "code": "AI_JOB_ALREADY_APPLIED"
+        },
+        "cancel": {
+          "jobId": "aij_06h3a0v2mb17qz0r",
+          "status": "cancelled",
+          "resultPayloadNull": true
+        },
+        "archivedProject": {
+          "generate": 409,
+          "commit": 409,
+          "code": "ARCHIVED"
+        },
+        "featureDisabled": {
+          "generate": 403,
+          "commit": 403,
+          "code": "AI_FEATURE_DISABLED",
+          "restored": true
+        }
+      },
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "appearance": "light",
+          "faqConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 976,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "faqPreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 1232,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guideConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 976,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guidePreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 1232,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": [
+            {
+              "tag": "BUTTON",
+              "testId": "ai-doc-actions-btn",
+              "text": "AI 文档助手"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-faq-job-aij_06h3a0rv4cwngnvx",
+              "text": "继续预览并提交"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "api-detail-generate-guide-btn",
+              "text": "AI 生成入门指南"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-guide-job-aij_06h3a0rxk3q4vwc6",
+              "text": "继续预览并提交"
+            }
+          ]
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "appearance": "dark",
+          "faqConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 976,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "faqPreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 1232,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guideConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 976,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guidePreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 1232,
+              "viewportWidth": 1440,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": [
+            {
+              "tag": "BUTTON",
+              "testId": "ai-doc-actions-btn",
+              "text": "AI 文档助手"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-faq-job-aij_06h3a0rv4cwngnvx",
+              "text": "继续预览并提交"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "api-detail-generate-guide-btn",
+              "text": "AI 生成入门指南"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-guide-job-aij_06h3a0rxk3q4vwc6",
+              "text": "继续预览并提交"
+            }
+          ]
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "appearance": "light",
+          "faqConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "faqPreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guideConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guidePreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": [
+            {
+              "tag": "BUTTON",
+              "testId": "ai-doc-actions-btn",
+              "text": "AI 文档助手"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-faq-job-aij_06h3a0rv4cwngnvx",
+              "text": "继续预览并提交"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "api-detail-generate-guide-btn",
+              "text": "AI 生成入门指南"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-guide-job-aij_06h3a0rxk3q4vwc6",
+              "text": "继续预览并提交"
+            }
+          ]
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "appearance": "dark",
+          "faqConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "faqPreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guideConfigure": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "guidePreview": {
+            "overflow": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "rootRight": 374,
+              "viewportWidth": 390,
+              "offenders": []
+            },
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": [
+            {
+              "tag": "BUTTON",
+              "testId": "ai-doc-actions-btn",
+              "text": "AI 文档助手"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-faq-job-aij_06h3a0rv4cwngnvx",
+              "text": "继续预览并提交"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "api-detail-generate-guide-btn",
+              "text": "AI 生成入门指南"
+            },
+            {
+              "tag": "BUTTON",
+              "testId": "reopen-guide-job-aij_06h3a0rxk3q4vwc6",
+              "text": "继续预览并提交"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "label": "一次性 PostgreSQL 17.2 (Debian 17.2-1.pgdg120+1) + RustFS + Meilisearch 1.55.0 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "空库 0001..0068：68 迁移 / 137 表 / 42 z_core_change / 7 张 AI 表 / ai_usage_events 14 列元数据 / 幂等重放",
+          "status": "pass",
+          "detail": {
+            "database": "p9t016_empty",
+            "migrations": 68,
+            "maxVersion": 68,
+            "tables": 137,
+            "triggers": 42,
+            "aiTables": 7,
+            "aiUsageColumns": 14,
+            "aiUsageColumnList": "id:bigint,organization_id:text,project_id:text,site_id:text,actor_user_id:text,session_hash:text,feature:text,model:text,prompt_tokens:integer,completion_tokens:integer,latency_ms:integer,status:text,error_code:text,created_at:timestamp with time zone",
+            "jobTypeCheck": "CHECK ((job_type = ANY (ARRAY['translate_variant'::text, 'generate_faq_drafts'::text, 'generate_api_guide'::text, 'generate_asset_alt_text'::text])))",
+            "idempotentReplay": true
+          }
+        },
+        {
+          "label": "真实 Go Core Server / docfabric-worker / identity-bootstrap 编译完成（Go 1.25.5）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产构建 apps/admin-web/dist 就绪（同源 /api 代理形态）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实组织 / 项目 / 空间与 administrator、editor、viewer 成员落库（含归档项目与归档空间）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 就绪于 127.0.0.1:52729，真实 docfabric-worker 进程运行中",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产 admin-web 同源托管于 http://127.0.0.1:52730（/api 反代真实 Core）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "administrator / editor / viewer 真实密码会话建立",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "内容基线就绪：6 篇 FAQ 源文档 + 慢速/受限/归档/已占用 slug 文档 + 2 条真实批注线程（ANNMARKERZQ9T016）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "组织 AI + 仅 Chat 模型开启（embedding/vision 保持空槽）；组织/项目双层开关均先返回 403 AI_FEATURE_DISABLED",
+          "status": "pass",
+          "detail": {
+            "org": {
+              "chat": {
+                "baseUrl": "http://127.0.0.1:52076/v1",
+                "hasApiKey": true,
+                "maxOutputTokens": 2048,
+                "model": "mock-chat-p9t016",
+                "providerType": "openai_compatible",
+                "temperature": 0
+              },
+              "embedding": null,
+              "enabled": true,
+              "envChatConfigured": false,
+              "envEmbeddingConfigured": false,
+              "organizationId": "org-p9t016",
+              "updatedAt": "2026-12-02T12:28:45.552606+08:00",
+              "vision": null
+            },
+            "projectAuthoring": true
+          }
+        },
+        {
+          "label": "S0 真实隔离栈、空库 0001..0068、零 Embedding/Vision 预置与 AI 开关基线",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "预置真实 AI 任务：待采纳 FAQ/指南（矩阵重开）+ 指南 B（幂等/409）+ 归档项目暂存已归档",
+          "status": "pass",
+          "detail": {
+            "pendingFaq": "aij_06h3a0rv4cwngnvx",
+            "guideB": "aij_06h3a0rwbpefmtb8",
+            "pendingGuide": "aij_06h3a0rxk3q4vwc6",
+            "archivedProject": "aij_06h3a0ryt8syt4aq"
+          }
+        },
+        {
+          "label": "S1a 编辑器单篇闭环：预览勾选/行内改题/关联开关/默认分类 → 1 条 FAQ 草稿（draft、documentLink、related-documents available、零 Revision/Publication、零批注文本）",
+          "status": "pass",
+          "detail": {
+            "jobId": "aij_06h3a0s9m4ghgrv0",
+            "faqId": "faq_06h3a0se0np1m376",
+            "question": "编辑后的问题：FAQSRC_ONE 如何开始？",
+            "editorialState": "draft",
+            "relatedDocumentId": "d_06h3a0rqpv93c8wf",
+            "focus": {
+              "before": {
+                "tag": "DIV",
+                "testId": "",
+                "text": "FAQ 草稿已批量创建基于所选文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提审或发布。✓配置生成参数✓后台生成"
+              },
+              "after": {
+                "tag": "BUTTON",
+                "testId": "ai-doc-actions-btn",
+                "text": "AI 文档助手"
+              }
+            }
+          }
+        },
+        {
+          "label": "S1 文档 → FAQ 草稿：编辑器单篇、台账多选双源、5 篇边界、FAQ 页入口、零批注污染",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1b 台账多选 2 篇：双源入队、批量预览、≥2 条 FAQ 草稿、至少一条答案同时关联两篇源文档、零批注文本",
+          "status": "pass",
+          "detail": {
+            "jobId": "aij_06h3a0snaavb7xmr",
+            "sourceDocumentIds": [
+              "d_06h3a0rqpv93c8wf",
+              "d_06h3a0rr0t324d1h"
+            ],
+            "faqIds": [
+              "faq_06h3a0swk5jxkdmr",
+              "faq_06h3a0swn5x4zz18"
+            ],
+            "focus": {
+              "before": {
+                "tag": "DIV",
+                "testId": "",
+                "text": "预览并确认 FAQ 草稿基于「P9T016 跨实体生成验收项目」文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提"
+              },
+              "after": {
+                "tag": "BUTTON",
+                "testId": "bulk-ai-generate-faq-btn",
+                "text": "AI 生成 FAQ"
+              }
+            },
+            "linkedDocuments": [
+              {
+                "faqId": "faq_06h3a0swk5jxkdmr",
+                "documents": [
+                  "d_06h3a0rqpv93c8wf",
+                  "d_06h3a0rr0t324d1h"
+                ]
+              },
+              {
+                "faqId": "faq_06h3a0swn5x4zz18",
+                "documents": [
+                  "d_06h3a0rqpv93c8wf"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "S1.1 文档台账多选 2 篇与 5 篇上限边界",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1c 5 篇上限：台账 6 篇显示告警并禁用、回到 5 篇恢复；FAQ 页弹窗越界第 6 篇被拒绝（保持 5 篇、告警、第 6 篇未选中）",
+          "status": "pass",
+          "detail": {
+            "bulkHint": true,
+            "bulkDisabledAt6": true,
+            "modalAlertAt6": true,
+            "modalSelectedStaysFive": true,
+            "sixthUnchecked": true
+          }
+        },
+        {
+          "label": "S1.2 5 篇上限：台账 6 篇禁用 + 弹窗内 6 篇告警",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1d FAQ 页入口：源文档检索过滤 → 生成提交 1 条草稿；appliedAt=null 任务在 Banner 可重开预览、commit 可用、Escape 焦点回到重开按钮",
+          "status": "pass",
+          "detail": {
+            "jobId": "aij_06h3a0t9ac0f04sr",
+            "faqId": "faq_06h3a0tb18emnfek",
+            "pendingJobId": "aij_06h3a0rv4cwngnvx",
+            "focus": {
+              "before": {
+                "tag": "BUTTON",
+                "testId": "faq-gen-select-all-btn",
+                "text": "全选 (2)"
+              },
+              "after": {
+                "tag": "BUTTON",
+                "testId": "reopen-faq-job-aij_06h3a0rv4cwngnvx",
+                "text": "继续预览并提交"
+              }
+            }
+          }
+        },
+        {
+          "label": "S1.3 FAQ 页入口：检索选择、真实生成提交、待采纳任务重开与 Escape 焦点还原",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2a OpenAPI 向导闭环：锁定修订 #1、仅选 listWidgets、invalid_api_ref_stripped 告警、1 张真实 apiRef 卡片、slug_taken 422 内联、成功建文并跳转编辑器（draft、零 Revision）",
+          "status": "pass",
+          "detail": {
+            "jobId": "aij_06h3a0tqxs916kdc",
+            "documentId": "d_06h3a0tthf1zxg3w",
+            "slug": "guide-p9t016-ui-e39d853e",
+            "title": "P9T016 入门指南 1796185741837",
+            "warnings": [
+              "invalid_api_ref_stripped"
+            ],
+            "referencedOperationIds": [
+              "listWidgets"
+            ],
+            "slugTakenError": "该 Slug 已在目标知识空间内使用（slug_taken），请更换 Slug 或留空由系统自动生成。",
+            "commitResponses": [
+              {
+                "status": 201,
+                "body": "{\"audience\":\"Public\",\"documentId\":\"d_06h3a0tthf1zxg3w\",\"jobId\":\"aij_06h3a0tqxs916kdc\",\"locale\":\"zh-CN\",\"nodeId\":\"d_06h3a0tthf1zxg3w\",\"parentNodeId\":null,\"position\":10,\"slug\":\"guide-p9t016-ui-e39d853e\",\"spaceId\":\"spc-p9t016-main\",\"title\":\"P9T016 入门指南 1796185741837\",\"workingCopyVersion\":\"fMuQuOCTw5DefUlBd7A1ShK7rOpW6dPxsuw6-S3wtgg\"}\n"
+              }
+            ]
+          }
+        },
+        {
+          "label": "S2 OpenAPI → 入门指南：修订操作子集、invalid_api_ref_stripped、真实 apiRef 卡片、slug_taken 422、建文跳编辑器",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2b 显式 slug 冲突返回 422 VALIDATION_FAILED/slug_taken；同 Idempotency-Key 同 payload 回放同一 201，job 置 applied_at",
+          "status": "pass",
+          "detail": {
+            "slugTakenStatus": 422,
+            "slugTakenCode": "slug_taken",
+            "firstStatus": 201,
+            "replayStatus": 201,
+            "replayIdentical": true,
+            "documentId": "d_06h3a0txv6ssf1wq",
+            "slug": "guide-p9t016-api-b-9c59b30c",
+            "commitKey": "p9t016-guide-success-627bb0b0-db6e-4349-9b9f-7abe81d30da8",
+            "commitBody": {
+              "title": "P9T016 API 指南 B 1796185742803",
+              "slug": "guide-p9t016-api-b-9c59b30c"
+            }
+          }
+        },
+        {
+          "label": "S2.1 提交幂等回放与先进 slug 冲突 422 契约响应",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3.1 受限/未知/归档空间源文档统一 422 AI_SOURCE_SCOPE_INVALID，零标题/ID 泄露且不产生任务",
+          "status": "pass",
+          "detail": {
+            "restricted": 422,
+            "unknown": 422,
+            "archivedSpace": 422,
+            "uniformShape": true,
+            "noTitleLeak": true,
+            "zeroJobsCreatedByProbes": true
+          }
+        },
+        {
+          "label": "S3.2 viewer：三处 UI 入口全部隐藏；FAQ 入队/提交 403 FORBIDDEN；OpenAPI 指南按 0.93.0 对目标 Space 无 edit 返回掩码 422 AI_SOURCE_SCOPE_INVALID（零标题泄露）",
+          "status": "pass",
+          "detail": {
+            "faqButtonHidden": true,
+            "guideButtonHidden": true,
+            "editorAiHidden": true,
+            "generateFaq": 403,
+            "generateGuide": 422,
+            "generateGuideCode": "AI_SOURCE_SCOPE_INVALID",
+            "commit": 403
+          }
+        },
+        {
+          "label": "S3.3 已提交任务换新 Idempotency-Key 重复提交返回 409 AI_JOB_ALREADY_APPLIED（不回放文档标识）",
+          "status": "pass",
+          "detail": {
+            "status": 409,
+            "code": "AI_JOB_ALREADY_APPLIED"
+          }
+        },
+        {
+          "label": "S3.4 运行中 FAQ 任务经真实 UI 取消按钮中止：status=cancelled、result_payload 为空、Mock 在途请求被中止",
+          "status": "pass",
+          "detail": {
+            "jobId": "aij_06h3a0v2mb17qz0r",
+            "status": "cancelled",
+            "resultPayloadNull": true
+          }
+        },
+        {
+          "label": "S3.5 归档 Project：新入队与已暂存任务提交均返回 409 ARCHIVED（零写盘）",
+          "status": "pass",
+          "detail": {
+            "generate": 409,
+            "commit": 409,
+            "code": "ARCHIVED"
+          }
+        },
+        {
+          "label": "S3.6 组织 AI 关闭：生成返回 403 AI_FEATURE_DISABLED、提交同 403；恢复后开关回归 enabled",
+          "status": "pass",
+          "detail": {
+            "generate": 403,
+            "commit": 403,
+            "code": "AI_FEATURE_DISABLED",
+            "restored": true
+          }
+        },
+        {
+          "label": "S3.7 零正文计量：ai_usage_events 9 行仅 generate_api_guide/generate_faq_drafts、14 列元数据、token 真实；Prompt/result_payload/日志零批注金丝雀；Mock embedding=0、vision=0；AI 提交事件 0 条进入搜索投影",
+          "status": "pass",
+          "detail": {
+            "chatModel": "mock-chat-p9t016",
+            "embeddingConfigured": false,
+            "visionConfigured": false,
+            "embeddingRequests": 0,
+            "visionRequests": 0,
+            "otherRequests": 0,
+            "chatRequests": 9,
+            "faqChatRequests": 5,
+            "guideChatRequests": 3,
+            "models": [
+              "mock-chat-p9t016"
+            ],
+            "chatUsage": {
+              "prompt_tokens": 1408,
+              "completion_tokens": 864
+            },
+            "usageRows": 9,
+            "usageFeatures": [
+              "generate_api_guide",
+              "generate_faq_drafts"
+            ],
+            "usageColumns": 14,
+            "promptTokenSum": 1408,
+            "completionTokenSum": 864,
+            "annotationPromptHits": 0,
+            "bodyPromptHits": 2,
+            "aiCommitEvents": 24,
+            "searchProjectionInboxRows": 0
+          }
+        },
+        {
+          "label": "S3 安全与边界：422 防探测、viewer 隐藏+403、归档 409、重复提交 409、运行中取消、ai_usage_events 零正文",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "1440x900 × pine：FAQ 配置/预览 + 指南配置/预览 四弹窗 0 溢出、axe 0 critical·serious、Escape 焦点还原、0 pageerror",
+          "status": "pass",
+          "detail": {
+            "faqConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 976,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "faqPreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 1232,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guideConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 976,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guidePreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 1232,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "focusRestored": "ai-doc-actions-btn"
+          }
+        },
+        {
+          "label": "1440x900 × midnight：FAQ 配置/预览 + 指南配置/预览 四弹窗 0 溢出、axe 0 critical·serious、Escape 焦点还原、0 pageerror",
+          "status": "pass",
+          "detail": {
+            "faqConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 976,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "faqPreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 1232,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guideConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 976,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guidePreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 1232,
+                "viewportWidth": 1440,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "focusRestored": "ai-doc-actions-btn"
+          }
+        },
+        {
+          "label": "390x844 × pine：FAQ 配置/预览 + 指南配置/预览 四弹窗 0 溢出、axe 0 critical·serious、Escape 焦点还原、0 pageerror",
+          "status": "pass",
+          "detail": {
+            "faqConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "faqPreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guideConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guidePreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "focusRestored": "ai-doc-actions-btn"
+          }
+        },
+        {
+          "label": "390x844 × midnight：FAQ 配置/预览 + 指南配置/预览 四弹窗 0 溢出、axe 0 critical·serious、Escape 焦点还原、0 pageerror",
+          "status": "pass",
+          "detail": {
+            "faqConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "faqPreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guideConfigure": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "guidePreview": {
+              "overflow": {
+                "documentOverflowPx": 0,
+                "rootOverflowPx": 0,
+                "rootRight": 374,
+                "viewportWidth": 390,
+                "offenders": []
+              },
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            "focusRestored": "ai-doc-actions-btn"
+          }
+        },
+        {
+          "label": "S4 1440×900 / 390×844 × 明暗双主题：FAQ 与指南弹窗 0 横向溢出、axe 0 critical·serious、Escape 焦点还原",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "defectNotes": [
+        {
+          "id": "faq-related-inline-document-link",
+          "area": "backend/internal/core/faq_related_documents.go",
+          "defect": "getFaqRelatedDocuments resolved only documentRef nodes and ignored the inline documentLink marks that ADR-063 D2 / AppendDocumentLinksToFaqKdoc writes, so AI-generated FAQ source associations returned items[].",
+          "fix": "faqDocumentRefsIn now walks text marks and resolves occurrenceId+documentId(+blockId) in addition to documentRef nodes.",
+          "regression": "backend/internal/core/faq_related_documents_test.go (inline mark + legacy node; incomplete/plain text ignored)."
+        },
+        {
+          "id": "kdoc-code-badge-contrast",
+          "area": "packages/kdoc-renderer/src/styles.css",
+          "defect": "The code-block language badge used --kdoc-code-muted, a dark reader-code token, and failed AA on the light editor/guide preview bar tint.",
+          "fix": "The badge now uses --kdoc-code-text (AA in every theme).",
+          "regression": "packages/kdoc-renderer/tests/code-badge-contrast.test.ts locks the badge color token."
+        },
+        {
+          "id": "kdoc-dark-syntax-tokens",
+          "area": "packages/kdoc-editor/src/core/theme.css",
+          "defect": "The dark syntax palette selector required an ancestor container of .kdoc-body; the preview/dialog root itself carries .kdoc-body, so light tok-fn #1d4ed8 landed on a dark code surface (axe serious).",
+          "fix": "html[data-console-appearance=dark] .kdoc-body / [data-mode=dark] .kdoc-body receive the dark syntax palette with attribute specificity that survives Vite CSS file order.",
+          "regression": "packages/kdoc-editor/tests/core/theme.test.ts (dark syntax palette bound directly to .kdoc-body)."
+        }
+      ],
+      "contractNotes": [
+        {
+          "id": "archive-space-masked-422",
+          "note": "P9-T016 outline says archived Project/Space -> 409. OpenAPI 0.93.0 / P9-T013 freeze: archived Project -> 409 ARCHIVED; archived source Space / guide target Space -> masked 422 AI_SOURCE_SCOPE_INVALID. Acceptance asserts the published contract and records the outline wording as superseded."
+        },
+        {
+          "id": "viewer-guide-masked-422",
+          "note": "Outline says viewer -> 403. FAQ enqueue/commit return 403 FORBIDDEN; generateApiDefinitionGuide masks missing target-Space edit as 422 AI_SOURCE_SCOPE_INVALID per 0.93.0/T013. UI entries are hidden for viewer in all three surfaces."
+        }
+      ],
+      "artifacts": {
+        "screenshots": "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P9-T016/run-2"
+      },
+      "scenes": [
+        {
+          "id": 0,
+          "title": "真实隔离栈、空库 0001..0068、零 Embedding/Vision 预置与 AI 开关基线",
+          "status": "pass"
+        },
+        {
+          "id": 1,
+          "title": "文档 → FAQ 草稿：编辑器单篇、台账多选双源、5 篇边界、FAQ 页入口、零批注污染",
+          "status": "pass"
+        },
+        {
+          "id": 1.1,
+          "title": "文档台账多选 2 篇与 5 篇上限边界",
+          "status": "pass"
+        },
+        {
+          "id": 1.2,
+          "title": "5 篇上限：台账 6 篇禁用 + 弹窗内 6 篇告警",
+          "status": "pass"
+        },
+        {
+          "id": 1.3,
+          "title": "FAQ 页入口：检索选择、真实生成提交、待采纳任务重开与 Escape 焦点还原",
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "OpenAPI → 入门指南：修订操作子集、invalid_api_ref_stripped、真实 apiRef 卡片、slug_taken 422、建文跳编辑器",
+          "status": "pass"
+        },
+        {
+          "id": 2.1,
+          "title": "提交幂等回放与先进 slug 冲突 422 契约响应",
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "安全与边界：422 防探测、viewer 隐藏+403、归档 409、重复提交 409、运行中取消、ai_usage_events 零正文",
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "1440×900 / 390×844 × 明暗双主题：FAQ 与指南弹窗 0 横向溢出、axe 0 critical·serious、Escape 焦点还原",
+          "status": "pass"
+        }
+      ],
+      "durationSeconds": 63.8,
+      "counts": {
+        "checks": 37,
+        "scenes": 9,
+        "pageErrors": 0,
+        "unverified": 0,
+        "responsiveRows": 4,
+        "expectedAbsence": 33
+      }
+    }
+  ],
+  "result": "pass"
+}

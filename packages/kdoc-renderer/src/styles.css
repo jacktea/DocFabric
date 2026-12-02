@@ -332,7 +332,11 @@
   font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1.4;
-  color: var(--kdoc-code-muted);
+  /* P9-T016: the badge must stay AA against its translucent bar tint in every
+     theme. --kdoc-code-muted assumes a dark reader code surface and falls
+     below 4.5:1 on the light editor preview, so use the same text color as the
+     code block (visual hierarchy still comes from size/weight/background). */
+  color: var(--kdoc-code-text);
 }
 
 .kdoc-body .kdoc-code-actions {

@@ -22,6 +22,8 @@ type faqDocumentRef struct {
 
 // documentRef is a typed relation already defined by KDoc V1. FAQ never stores
 // a second copy and never moves the referenced Document out of its Space.
+// AI-generated FAQ source associations use the inline documentLink mark
+// (ADR-063 D2), so both shapes resolve to one occurrence list.
 func faqDocumentRefsIn(body any) []faqDocumentRef {
 	// Normalize formal KDoc types (and nested named maps) into plain JSON maps,
 	// exactly as the Snippet reference walker does.
@@ -33,6 +35,27 @@ func faqDocumentRefsIn(body any) []faqDocumentRef {
 	walk = func(value any) {
 		node, ok := value.(map[string]any)
 		if !ok {
+			return
+		}
+		if node["type"] == "text" {
+			marks, _ := node["marks"].([]any)
+			for _, item := range marks {
+				mark, _ := item.(map[string]any)
+				if mark["type"] != "documentLink" {
+					continue
+				}
+				attrs, _ := mark["attrs"].(map[string]any)
+				reference, _ := attrs["occurrenceId"].(string)
+				document, _ := attrs["documentId"].(string)
+				if reference == "" || document == "" {
+					continue
+				}
+				ref := faqDocumentRef{referenceID: reference, documentID: document}
+				if block, ok := attrs["blockId"].(string); ok && block != "" {
+					ref.targetBlockID = &block
+				}
+				items = append(items, ref)
+			}
 			return
 		}
 		if node["type"] == "documentRef" {

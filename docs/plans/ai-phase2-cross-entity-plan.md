@@ -1,8 +1,8 @@
 # Phase 9 AI 二期（跨实体知识生成）— 实施计划
 
 - 日期：2026-12-02
-- 状态：**Planning Frozen — 已完成四项产品边界拍板与 AI 二期立项规划（2026-12-02），`P9-T011`（OpenAPI `0.93.0` / 261 操作 / 零迁移变更）、`P9-T012`（纯 Go 跨实体生成引擎）与 `P9-T013`（Core 4 操作 + Worker `ai.job.v1` 异步消费）均已 **Done / `self_review_passed`（自审）**，`P9-T014`～`P9-T016` 为 `Planned` 待用户授权（`P9-T014`/`P9-T015` 可并行）；不重开既有历史 Gate。**
-- 关联文档：[ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [功能规格](../design/ai-phase2-cross-entity-spec.md) · [Phase 9 目录](../issues/phase-9/README.md#p9-e05) · [当前交接](../issues/handoffs/P9-T014-next-session.md)
+- 状态：**Delivered & Closed（2026-12-02）** — 四项产品边界拍板后，`P9-E05` 六项 `P9-T011`～`P9-T016` 全部 **Done / `self_review_passed`（自审）**：OpenAPI `0.93.0` / 261 操作 / 零迁移变更、纯 Go 跨实体生成引擎、Core 4 操作 + Worker `ai.job.v1` 异步消费、Admin-Web 两套向导，以及零 Embedding / 零 Vision 真实隔离栈连续两轮联合验收与批次收口；不重开既有历史 Gate，后续方向由用户调度（交接 [P9-E05-closeout-next-session.md](../issues/handoffs/P9-E05-closeout-next-session.md)）。**
+- 关联文档：[ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [功能规格](../design/ai-phase2-cross-entity-spec.md) · [Phase 9 目录](../issues/phase-9/README.md#p9-e05) · [批次收口交接](../issues/handoffs/P9-E05-closeout-next-session.md)
 - 拟定批次：**`P9-E05`（`P9-T011`～`P9-T016`，共 6 个 Issue）**
 
 ---
@@ -14,9 +14,9 @@ P9-T010（Done） + P2-T120（Done）
   └──▶ P9-T011（Done：契约收口 OpenAPI 0.93.0 + 4 新操作 + Codegen + Go 501 存根，零新迁移）
          └──▶ P9-T012（纯 Go 跨实体生成引擎、OpenAPI 契约裁剪器与受控 KDoc 转换器）
                 └──▶ P9-T013（Core 4 操作运行时 + Worker ai.job.v1 异步消费与零正文审计）
-                       ├──▶ P9-T014（Admin-Web「文档 → FAQ 草稿」多入口向导与批量预览提交）
-                       └──▶ P9-T015（Admin-Web「OpenAPI → 入门指南」向导与新建草稿预览）
-                              └──▶ P9-T016（零 Embedding / 零 Vision 真实隔离栈联合验收）
+                       ├──▶ P9-T014（Done：Admin-Web「文档 → FAQ 草稿」多入口向导与批量预览提交）
+                       └──▶ P9-T015（Done：Admin-Web「OpenAPI → 入门指南」向导与新建草稿预览）
+                              └──▶ P9-T016（Done：零 Embedding / 零 Vision 真实隔离栈联合验收与 P9-E05 收口）
 ```
 
 > **分支建议**：正式授权开工 `P9-T011` 前，建议基于合入 `main` 的最新干净基线（或用户明确指定的开发基线）新建独立特性分支 `codex/ai-phase2-cross-entity`；全批次通过 `P9-T016` 联合验收后统一收口。

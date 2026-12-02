@@ -341,19 +341,16 @@
   --kdoc-tok-pun: #475569;
 }
 
-:where([data-console-appearance="dark"], [data-mode="dark"])
-  :where(
-    [data-kdoc-editor],
-    .document-editor,
-    .snippet-body-preview,
-    .kdoc-diff,
-    .kdoc-link-popover,
-    .editor-workspace,
-    [data-slot="dialog-content"]
-  )
-  .kdoc-body,
-:where([data-console-appearance="dark"], [data-mode="dark"])
-  .kdoc-diff-body.kdoc-body {
+/* P9-T016: the KDoc preview/dialog root itself carries `.kdoc-body`, so the
+   container-qualified selector above never sees a `[data-kdoc-editor]`/
+   `[data-slot="dialog-content"]` *ancestor* of `.kdoc-body` in every surface.
+   Bind the dark syntax palette directly to any `.kdoc-body` under a dark
+   console so light tokens (#1d4ed8) can never land on a dark code surface.
+   The explicit `html[...]`/attribute specificity beats the renderer's base
+   `.kdoc-body` light-token rule even when Vite emits the two CSS files in a
+   different order. */
+html[data-console-appearance="dark"] .kdoc-body,
+[data-mode="dark"] .kdoc-body {
   --kdoc-code-copied-fg: #4ade80;
   --kdoc-tok-kw: #c084fc;
   --kdoc-tok-str: #86efac;
