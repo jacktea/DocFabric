@@ -140,7 +140,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		apiDefinitionRevision := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && r.Method == "GET"
 		apiDefinitionPreflight := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[3] == "preflight" && r.Method == "POST"
 		apiDefinitionContract := len(segment) == 5 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[4] == "contract" && r.Method == "GET"
-		apiDefinitionRoute := projectApiDefinitions || apiDefinitionTrash || apiDefinitionTrashEmpty || apiDefinitionSingle || apiDefinitionDeletePreflight || apiDefinitionRestore || apiDefinitionPurge || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision || apiDefinitionPreflight || apiDefinitionContract
+		apiDefinitionGuide := len(segment) == 6 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[4] == "ai" && segment[5] == "generate-guide" && r.Method == "POST"
+		apiDefinitionRoute := projectApiDefinitions || apiDefinitionTrash || apiDefinitionTrashEmpty || apiDefinitionSingle || apiDefinitionDeletePreflight || apiDefinitionRestore || apiDefinitionPurge || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision || apiDefinitionPreflight || apiDefinitionContract || apiDefinitionGuide
 		history := len(segment) == 3 && segment[0] == "sites" && segment[2] == "history" && r.Method == "GET"
 		rollback := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "rollback" && (r.Method == "GET" || r.Method == "POST")
 		activation := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "activation" && (r.Method == "GET" || r.Method == "POST")
@@ -319,16 +320,19 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		projAiSettings := len(segment) == 4 && segment[0] == "projects" && segment[2] == "ai" && segment[3] == "settings" && (r.Method == "GET" || r.Method == "PUT")
 		projAiJobs := len(segment) == 4 && segment[0] == "projects" && segment[2] == "ai" && segment[3] == "jobs" && r.Method == "GET"
 		projAiUsage := len(segment) == 4 && segment[0] == "projects" && segment[2] == "ai" && segment[3] == "usage" && r.Method == "GET"
+		projAiFaqDrafts := len(segment) == 4 && segment[0] == "projects" && segment[2] == "ai" && segment[3] == "generate-faq-drafts" && r.Method == "POST"
 		siteAiSettings := len(segment) == 4 && segment[0] == "sites" && segment[2] == "ai" && segment[3] == "settings" && (r.Method == "GET" || r.Method == "PUT")
 		aiJobSingle := len(segment) == 3 && segment[0] == "ai" && segment[1] == "jobs" && r.Method == "GET"
 		aiJobCancel := len(segment) == 4 && segment[0] == "ai" && segment[1] == "jobs" && segment[3] == "cancel" && r.Method == "POST"
 		aiJobApply := len(segment) == 4 && segment[0] == "ai" && segment[1] == "jobs" && segment[3] == "apply" && r.Method == "POST"
+		aiCommitFaqDrafts := len(segment) == 4 && segment[0] == "ai" && segment[1] == "jobs" && segment[3] == "commit-faq-drafts" && r.Method == "POST"
+		aiCommitApiGuide := len(segment) == 4 && segment[0] == "ai" && segment[1] == "jobs" && segment[3] == "commit-api-guide" && r.Method == "POST"
 		projAiAuthoringStream := len(segment) == 5 && segment[0] == "projects" && segment[2] == "ai" && segment[3] == "authoring" && segment[4] == "stream" && r.Method == "POST"
 		projAiAsk := len(segment) == 4 && segment[0] == "projects" && segment[2] == "ai" && segment[3] == "ask" && r.Method == "POST"
 		publicSiteAiAsk := len(segment) == 5 && segment[0] == "public" && segment[1] == "sites" && segment[3] == "ai" && segment[4] == "ask" && r.Method == "POST"
 		docAiTranslateVariant := len(segment) == 4 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && r.Method == "POST"
 		docAiTranslateVariantStream := len(segment) == 5 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && segment[4] == "stream" && r.Method == "POST"
-		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || siteAiSettings || aiJobSingle || aiJobCancel || aiJobApply || projAiAuthoringStream || projAiAsk || docAiTranslateVariant || docAiTranslateVariantStream
+		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || projAiFaqDrafts || siteAiSettings || aiJobSingle || aiJobCancel || aiJobApply || aiCommitFaqDrafts || aiCommitApiGuide || projAiAuthoringStream || projAiAsk || docAiTranslateVariant || docAiTranslateVariantStream
 		// P2-T116 (ADR-062) Document annotations, @mention candidates and inbox routes.
 		docAnnotationThreads := len(segment) == 3 && segment[0] == "documents" && segment[2] == "annotation-threads" && (r.Method == "GET" || r.Method == "POST")
 		docAnnotationThreadSingle := len(segment) == 4 && segment[0] == "documents" && segment[2] == "annotation-threads" && (r.Method == "GET" || r.Method == "DELETE")
@@ -487,6 +491,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 					op, targetID = opProjectAiJobsList, segment[1]
 				case projAiUsage:
 					op, targetID = opProjectAiUsage, segment[1]
+				case projAiFaqDrafts:
+					op, targetID = opAiGenerateFaqDrafts, segment[1]
 				case siteAiSettings && r.Method == "GET":
 					op, targetID = opSiteAiSettingsGet, segment[1]
 				case siteAiSettings && r.Method == "PUT":
@@ -497,6 +503,10 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 					op, targetID = opAiJobCancel, segment[2]
 				case aiJobApply:
 					op, targetID = opAiJobApply, segment[2]
+				case aiCommitFaqDrafts:
+					op, targetID = opAiCommitFaqDrafts, segment[2]
+				case aiCommitApiGuide:
+					op, targetID = opAiCommitApiGuide, segment[2]
 				case docAiTranslateVariant:
 					op, targetID = opTranslateDocumentVariant, segment[1]
 				}
@@ -837,6 +847,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				target = assetVersionNumber(segment[3])
 			case apiDefinitionContract:
 				op = "api-definition-revision-contract"
+				target = assetVersionNumber(segment[3])
+			case apiDefinitionGuide:
+				op = opAiGenerateApiGuide
 				target = assetVersionNumber(segment[3])
 			}
 			var response *projectResponse
@@ -1992,6 +2005,11 @@ func problem(code string) *projectResponse {
 		"AI_FEATURE_DISABLED":    {403, "AI feature disabled", "ai-feature-disabled"},
 		"AI_RATE_LIMITED":        {429, "AI request rate limit exceeded", "ai-rate-limited"},
 		"AI_UNAVAILABLE":         {503, "AI provider unavailable", "ai-unavailable"},
+		// P9-T013 Phase 9 stage 2 cross-entity generation (ADR-063 / OpenAPI 0.93.0).
+		"AI_JOB_ALREADY_APPLIED": {409, "AI job result already applied", "ai-job-already-applied"},
+		"AI_SOURCE_SCOPE_INVALID": {
+			422, "AI source scope is invalid or unavailable", "ai-source-scope-invalid",
+		},
 		// P2-T115/P2-T116 document inline annotations & @mention problems (ADR-062).
 		"ANNOTATION_ROOT_COMMENT_UNDELETABLE": {409, "Root annotation comment cannot be deleted directly", "annotation-root-comment-undeletable"},
 		"ANNOTATION_MENTION_FORBIDDEN":        {422, "One or more mentioned users cannot access this document", "annotation-mention-forbidden"},

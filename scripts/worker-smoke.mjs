@@ -352,6 +352,11 @@ try {
     "TestAIJobTranslateVariantCreatesDraftVariant",
     "TestAIJobTranslateVariantExistingVariantStagesWithoutOverwrite",
     "TestAIJobTranslateVariantRetriesAndCancelsSafely",
+    // P9-T013 cross-entity generation consumers: staged FAQ candidates, staged
+    // API guide with apiRef whitelist, and cancellation mid-call.
+    "TestAIJobGenerateFaqDraftsStagesCandidates",
+    "TestAIJobGenerateApiGuideStagesGuide",
+    "TestAIJobCrossEntityRespectsCancelled",
     "TestChunkProjectionDeduplicatesCacheAndSkipsUnconfigured",
     // P2-T106 export pipeline: permission-trimmed whole-Space ZIP, approved-mode
     // warnings, empty scope, missing renderer, lease reclaim, 24h cleanup sweep
@@ -373,7 +378,7 @@ try {
   ])
     assert.match(goTests.stdout, new RegExp(`--- PASS: ${name}`));
   console.log(
-    "PASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim, ai_jobs translate_variant, transfer export jobs + 24h artifact cleanup)",
+    "PASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim, ai_jobs translate_variant + generate_faq_drafts + generate_api_guide, transfer export jobs + 24h artifact cleanup)",
   );
 
   // Two concurrent psql sessions prove the claim statement's lock boundary

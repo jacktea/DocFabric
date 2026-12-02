@@ -162,11 +162,20 @@ func ConvertAuthoringOutputToKDoc(raw string, opts ConvertOptions) (ConvertResul
 	}, nil
 }
 
+type apiRefWhitelistConfig struct {
+	apiDefinitionID   string
+	allowedOperations map[string]struct{}
+	referencedOrder   []string
+	referencedSeen    map[string]struct{}
+	warnings          []CrossEntityWarning
+}
+
 type kdocConverter struct {
-	idPrefix string
-	seq      int
-	usedIDs  map[string]struct{}
-	degraded int
+	idPrefix        string
+	seq             int
+	usedIDs         map[string]struct{}
+	degraded        int
+	apiRefWhitelist *apiRefWhitelistConfig
 }
 
 func (c *kdocConverter) nextID() string {
@@ -536,6 +545,17 @@ func (c *kdocConverter) sanitizeBlock(m map[string]any) map[string]any {
 			"content": rows,
 		}
 
+	case "apiRef":
+		if c.apiRefWhitelist != nil {
+			return c.sanitizeAllowedAPIRefBlock(m)
+		}
+		// Strictly degrade forbidden apiRef in standard authoring mode.
+		c.degraded++
+		if fallbackText := c.extractDegradedText(m); fallbackText != "" {
+			return c.makeTextParagraph(fallbackText)
+		}
+		return nil
+
 	default:
 		// Strictly degrade forbidden entities (image, attachment, snippetRef, documentRef,
 		// apiRef, embed), raw html/script blocks, or any unknown node into safe plain text.
@@ -717,6 +737,12 @@ func (c *kdocConverter) sanitizeInlineSlice(raw any, fallbackText any) []any {
 				c.degraded++
 			}
 		default:
+			if c.apiRefWhitelist != nil && stringValue(m["type"]) == "apiRef" {
+				if node := c.degradeInlineAPIRef(m); node != nil {
+					out = append(out, node)
+				}
+				continue
+			}
 			// Forbid mention / forged inline entities.
 			c.degraded++
 			if fb := c.extractDegradedText(m); fb != "" {

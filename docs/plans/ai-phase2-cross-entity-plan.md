@@ -1,8 +1,8 @@
 # Phase 9 AI 二期（跨实体知识生成）— 实施计划
 
 - 日期：2026-12-02
-- 状态：**Planning Frozen — 已完成四项产品边界拍板与 AI 二期立项规划（2026-12-02），`P9-T011` 已 **Done / `self_review_passed`（自审）**（OpenAPI `0.93.0` / 261 操作 / 零迁移变更），`P9-T012`～`P9-T016` 为 `Planned` 待用户授权；不重开既有历史 Gate。**
-- 关联文档：[ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [功能规格](../design/ai-phase2-cross-entity-spec.md) · [Phase 9 目录](../issues/phase-9/README.md#p9-e05) · [当前交接](../issues/handoffs/P9-T012-next-session.md)
+- 状态：**Planning Frozen — 已完成四项产品边界拍板与 AI 二期立项规划（2026-12-02），`P9-T011`（OpenAPI `0.93.0` / 261 操作 / 零迁移变更）、`P9-T012`（纯 Go 跨实体生成引擎）与 `P9-T013`（Core 4 操作 + Worker `ai.job.v1` 异步消费）均已 **Done / `self_review_passed`（自审）**，`P9-T014`～`P9-T016` 为 `Planned` 待用户授权（`P9-T014`/`P9-T015` 可并行）；不重开既有历史 Gate。**
+- 关联文档：[ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [功能规格](../design/ai-phase2-cross-entity-spec.md) · [Phase 9 目录](../issues/phase-9/README.md#p9-e05) · [当前交接](../issues/handoffs/P9-T014-next-session.md)
 - 拟定批次：**`P9-E05`（`P9-T011`～`P9-T016`，共 6 个 Issue）**
 
 ---

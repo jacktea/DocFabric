@@ -269,7 +269,7 @@ func claimNextAIJob(ctx context.Context, pool *pgxpool.Pool, lease time.Duration
 			UPDATE ai_jobs
 			SET status = 'failed',
 			    error_code = COALESCE(error_code, 'JOB_INTERRUPTED'),
-			    error_message = COALESCE(error_message, 'translation job exceeded max attempts after worker interruption'),
+			    error_message = COALESCE(error_message, 'AI job exceeded max attempts after worker interruption'),
 			    updated_at = clock_timestamp()
 			WHERE id = $1 AND status IN ('queued', 'running')`, rec.id,
 		); err != nil {
@@ -359,7 +359,7 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 		if job.status == "succeeded" || job.status == "cancelled" || job.status == "failed" {
 			return nil
 		}
-		if job.jobType != "translate_variant" || job.targetKind != "document_variant" || job.projectID == nil {
+		if !supportedAIJobType(job.jobType, job.targetKind) || job.projectID == nil {
 			return markAIJobFailed(ctx, conn, jobID, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
 		}
 
@@ -411,6 +411,18 @@ func executeClaimedAIJob(
 		logger = slog.Default()
 	}
 	jobID := job.id
+	if job.projectID != nil {
+		switch job.jobType {
+		case "generate_faq_drafts":
+			if job.targetKind == "project" {
+				return executeGenerateFaqDraftsJob(ctx, pool, client, usageWriter, cfg, retryBase, lease, job, inlineOutboxMode)
+			}
+		case "generate_api_guide":
+			if job.targetKind == "api_definition_revision" {
+				return executeGenerateApiGuideJob(ctx, pool, client, usageWriter, cfg, retryBase, lease, job, inlineOutboxMode)
+			}
+		}
+	}
 	if job.jobType != "translate_variant" || job.targetKind != "document_variant" || job.projectID == nil {
 		return markAIJobFailed(ctx, pool, jobID, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
 	}
@@ -1212,7 +1224,7 @@ func finishDeadAIJob(ctx context.Context, tx pgx.Tx, event Event) error {
 		UPDATE ai_jobs
 		SET status = 'failed',
 		    error_code = COALESCE(error_code, 'JOB_INTERRUPTED'),
-		    error_message = COALESCE(error_message, 'translation job exhausted delivery retries'),
+		    error_message = COALESCE(error_message, 'AI job exhausted delivery retries'),
 		    updated_at = clock_timestamp()
 		WHERE id = $1 AND status IN ('queued', 'running')`, jobID)
 	return err

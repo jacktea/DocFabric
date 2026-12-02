@@ -328,6 +328,13 @@ func (s *projectSession) applyAiJob(jobID string) (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Phase 9 stage 2 jobs own the dedicated commit-* endpoints. /apply stays
+	// bound to translate_variant; OpenAPI 0.93.0 expresses that 409 conflict as
+	// AiJobNotApplicableProblem (the spec's APPLY_AI_JOB_CONFLICT name is not a
+	// declared problem code).
+	if jobType == aiJobTypeGenerateFaqDrafts || jobType == aiJobTypeGenerateApiGuide {
+		return problem("AI_JOB_NOT_APPLICABLE"), nil
+	}
 
 	var docRow documentRow
 	if targetKind == "document_variant" {

@@ -222,11 +222,11 @@ func TestTransferRoutesReportBusinessGap(t *testing.T) {
 	}
 }
 
-// P9-T011 declares the four Phase 9 stage 2 cross-entity generation
-// operations; P9-T013 owns the runtime. The no-pool skeleton must bind all
-// four routes and answer the honest business gap instead of fabricating a
-// queued job, FAQ draft or Document draft.
-func TestAiCrossEntityRoutesReportBusinessGap(t *testing.T) {
+// P9-T013 binds the four Phase 9 stage 2 cross-entity generation operations to
+// real Core runtime handlers. Without a database pool the shared skeleton still
+// answers the honest 501 gap instead of fabricating a queued job, FAQ draft or
+// Document draft.
+func TestAiCrossEntityRoutesRequireDatabase(t *testing.T) {
 	router := NewRouter(stubPinger{}, core.New())
 	requests := []struct {
 		method string

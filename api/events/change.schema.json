@@ -125,7 +125,9 @@
         "api-definition-delete",
         "api-definition-restore",
         "api-definition-purge",
-        "api-definition-revision-import"
+        "api-definition-revision-import",
+        "ai-commit-faq-drafts",
+        "ai-commit-api-guide"
       ]
     },
     "occurredAt": {

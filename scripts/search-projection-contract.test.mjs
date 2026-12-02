@@ -375,7 +375,8 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // version-update. P2-T106 records the `asset-import-url` operation the
   // pre-existing importAssetFromUrl handler already emitted (it was missing from
   // the enum, which only surfaced once the operation gained a live capture).
-  assert.equal(report.coreOperations, 86);
+  // P9-T013 adds the two cross-entity commit operations (drafts stay unindexed).
+  assert.equal(report.coreOperations, 88);
 });
 
 test("all three admin search projection schemas reject retired applicableProductVersionIds", () => {
@@ -462,7 +463,10 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   const second = checkSearchProjectionContract();
   assert.deepEqual(first, second);
   assert.equal(first.coreKinds, 40);
-  assert.equal(first.coreOperations, 86);
+  // P9-T013 adds the two cross-entity commit operations to the Core event
+  // vocabulary; both stay outside the projection trigger allowlists because
+  // generated drafts are not indexed by design.
+  assert.equal(first.coreOperations, 88);
   assert.deepEqual(first.matrix, {
     entries: 59,
     admin: 23,

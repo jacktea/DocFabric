@@ -464,7 +464,13 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "deactivateSite" ||
         // P2-T109: the two import commits are POST creation/apply commands.
         operation === "commitSpaceImport" ||
-        operation === "applyDocumentImport",
+        operation === "applyDocumentImport" ||
+        // P9-T013: cross-entity generation enqueue and commit are POST
+        // commands that require Idempotency-Key.
+        operation === "generateProjectFaqDrafts" ||
+        operation === "commitAiFaqDraftsJob" ||
+        operation === "generateApiDefinitionGuide" ||
+        operation === "commitAiApiGuideJob",
       "idempotency error on non-POST",
     );
   if (body.code === "STORAGE_UNAVAILABLE")

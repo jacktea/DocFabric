@@ -392,12 +392,16 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.listPublications(id, query)
 	case "publication-get":
 		response, err = s.getPublication(id, request.(string))
-	case "api-definition-list", "api-definition-create", "api-definition-get", "api-definition-update", "api-definition-archive", "api-definition-delete", "api-definition-revision-list", "api-definition-revision-get", "api-definition-revision-contract", "api-definition-revision-preflight", "api-definition-revision-import":
+	case "api-definition-list", "api-definition-create", "api-definition-get", "api-definition-update", "api-definition-archive", "api-definition-delete", "api-definition-revision-list", "api-definition-revision-get", "api-definition-revision-contract", "api-definition-revision-preflight", "api-definition-revision-import", opAiGenerateApiGuide:
 		target := 0
-		if operation == "api-definition-revision-get" || operation == "api-definition-revision-contract" {
+		if operation == "api-definition-revision-get" || operation == "api-definition-revision-contract" || operation == opAiGenerateApiGuide {
 			target = request.(int)
 		}
-		response, err = s.apiDefinitionOperation(id, query, operation, target)
+		if operation == opAiGenerateApiGuide {
+			response, err = s.generateApiDefinitionGuide(id, target)
+		} else {
+			response, err = s.apiDefinitionOperation(id, query, operation, target)
+		}
 	case "snippet-list", "snippet-create", "snippet-get", "snippet-draft", "snippet-save", "snippet-revisions", "snippet-freeze", "snippet-approve", "snippet-archive", "snippet-references":
 		target := 0
 		if operation == "snippet-approve" {
@@ -655,6 +659,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.translateDocumentVariant(id)
 	case opAiJobApply:
 		response, err = s.applyAiJob(id)
+	case opAiGenerateFaqDrafts:
+		response, err = s.generateProjectFaqDrafts(id)
+	case opAiCommitFaqDrafts:
+		response, err = s.commitAiFaqDraftsJob(id)
+	case opAiCommitApiGuide:
+		response, err = s.commitAiApiGuideJob(id)
 	case opAnnotationThreadsList:
 		response, err = s.listDocumentAnnotationThreads(id, query)
 	case opAnnotationThreadCreate:
