@@ -1,7 +1,7 @@
 # P9-E06 收口交接 — P9-T006 遗留缺陷收口（P9-T017）
 
 - 生成时间：2026-12-02
-- 当前分支 / 基线：`codex/p9-t006-followups`（基线 `e1adb912`；P9-E05 已 fast-forward 合并并推送 `origin/main@e1adb912`；本任务提交本地、未 push）
+- 当前分支 / 基线：`codex/p9-t006-followups`（基线 `e1adb912`；P9-E05 已 fast-forward 合并并推送 `origin/main@e1adb912`；本任务提交 `8a6b4493` 本地、未 push）
 - 当前契约事实：OpenAPI **0.93.0 / 261 操作**；数据库迁移 **68 份 / 137 表 / 42 `z_core_change`**（零新迁移）
 - 批次状态：`P9-E06` / `P9-T017` **Done / `self_review_passed`（自审）**；**registry 当前无 `Planned` / `Ready` / `In Progress`**
 
