@@ -1889,3 +1889,97 @@ func TestTypstCodeBlockWithWrapAndUnknownLanguageDegradesCleanly(t *testing.T) {
 		}
 	}
 }
+
+func TestTypstCoverImageModeInheritCustomNone(t *testing.T) {
+	t.Parallel()
+	binPath, err := exec.LookPath("typst")
+	if err != nil {
+		t.Skip("typst binary not installed in current host environment")
+	}
+	compiler := typst.NewCompiler(typst.CompilerConfig{
+		BinPath:         binPath,
+		FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+		PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+		Timeout:         60 * time.Second,
+	})
+	ctx := context.Background()
+
+	docBody := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{"type": "paragraph", "id": "p1", "content": []any{map[string]any{"type": "text", "text": "Cover test"}}},
+		},
+	}
+	bundle, err := transfer.BuildSpaceBundle(ctx, transfer.SpaceBundleInput{
+		SpaceID:                "sp-pdf-cov",
+		SpaceName:              "PDF Cover Space",
+		SpaceCoverImageAssetID: "asset-dashboard-cn",
+		ProjectName:            "DocFabric",
+		Locale:                 "zh-CN",
+		ContentMode:            transfer.ContentModeApproved,
+		Roots: []*transfer.TreeNodeInput{
+			{
+				ID:                  "doc-1",
+				Kind:                transfer.NodeKindDocument,
+				Title:               "Doc One",
+				Slug:                "doc-one",
+				Position:            1,
+				DocumentID:          "doc-1",
+				Readable:            true,
+				HasLocale:           true,
+				HasApprovedRevision: true,
+				Content:             &transfer.DocumentContent{DocumentID: "doc-1", Locale: "zh-CN", Title: "Doc One", Slug: "doc-one", Body: docBody},
+			},
+		},
+	}, testResolver())
+	if err != nil {
+		t.Fatalf("BuildSpaceBundle: %v", err)
+	}
+
+	// 1. Inherit space cover (succeeds with real asset-dashboard-cn)
+	inheritMode := coreapi.CoverImageModeInherit
+	resInherit, err := typst.ExportPDF(ctx, bundle, typst.Options{
+		SingleDocument: false,
+		PdfOptions:     &coreapi.PdfOptions{CoverImageMode: &inheritMode},
+	}, testResolver(), compiler)
+	if err != nil {
+		t.Fatalf("ExportPDF inherit failed: %v", err)
+	}
+	if len(resInherit.Warnings) != 0 {
+		t.Fatalf("expected zero warnings when inheriting valid Space cover, got %+v", resInherit.Warnings)
+	}
+
+	// 2. None mode suppresses Space cover without warning even if SpaceCoverImageAssetID is missing
+	bundleMissing := *bundle
+	bundleMissing.SpaceCoverImageAssetID = "asset-missing-space-cover"
+	noneMode := coreapi.CoverImageModeNone
+	resNone, err := typst.ExportPDF(ctx, &bundleMissing, typst.Options{
+		SingleDocument: false,
+		PdfOptions:     &coreapi.PdfOptions{CoverImageMode: &noneMode},
+	}, testResolver(), compiler)
+	if err != nil {
+		t.Fatalf("ExportPDF none failed: %v", err)
+	}
+	if len(resNone.Warnings) != 0 {
+		t.Fatalf("expected zero warnings when coverImageMode=none, got %+v", resNone.Warnings)
+	}
+
+	// 3. Custom mode overrides SpaceCoverImageAssetID with asset-onboarding
+	customMode := coreapi.CoverImageModeCustom
+	customID := coreapi.Id("asset-onboarding")
+	resCustom, err := typst.ExportPDF(ctx, &bundleMissing, typst.Options{
+		SingleDocument: false,
+		PdfOptions: &coreapi.PdfOptions{
+			CoverImageMode:    &customMode,
+			CoverImageAssetId: nullable.NewNullableWithValue(customID),
+		},
+	}, testResolver(), compiler)
+	if err != nil {
+		t.Fatalf("ExportPDF custom failed: %v", err)
+	}
+	if len(resCustom.Warnings) != 0 {
+		t.Fatalf("expected zero warnings when custom cover overrides missing space cover, got %+v", resCustom.Warnings)
+	}
+}

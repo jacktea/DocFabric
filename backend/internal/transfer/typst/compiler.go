@@ -13,6 +13,7 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/oapi-codegen/nullable"
 )
 
 const (
@@ -228,12 +229,26 @@ func ExportPDF(ctx context.Context, bundle *transfer.ExportBundle, opts Options,
 		return nil, err
 	}
 
-	if opts.PdfOptions != nil {
-		if opts.CoverLogoAsset == nil && opts.PdfOptions.CoverLogoAssetId.IsSpecified() && !opts.PdfOptions.CoverLogoAssetId.IsNull() {
-			opts.CoverLogoAsset = resolveOptionalCoverAsset(ctx, resolver, string(opts.PdfOptions.CoverLogoAssetId.MustGet()), "cover logo", bundle)
+	includeCover := !opts.SingleDocument
+	if opts.PdfOptions != nil && opts.PdfOptions.IncludeCover != nil {
+		includeCover = *opts.PdfOptions.IncludeCover
+	}
+	if includeCover {
+		var coverMode *coreapi.CoverImageMode
+		var explicitCoverID nullable.Nullable[coreapi.Id]
+		var explicitLogoID nullable.Nullable[coreapi.Id]
+		if opts.PdfOptions != nil {
+			coverMode = opts.PdfOptions.CoverImageMode
+			explicitCoverID = opts.PdfOptions.CoverImageAssetId
+			explicitLogoID = opts.PdfOptions.CoverLogoAssetId
 		}
-		if opts.CoverImageAsset == nil && opts.PdfOptions.CoverImageAssetId.IsSpecified() && !opts.PdfOptions.CoverImageAssetId.IsNull() {
-			opts.CoverImageAsset = resolveOptionalCoverAsset(ctx, resolver, string(opts.PdfOptions.CoverImageAssetId.MustGet()), "cover image", bundle)
+		if opts.CoverLogoAsset == nil && explicitLogoID.IsSpecified() && !explicitLogoID.IsNull() {
+			opts.CoverLogoAsset = transfer.ResolveOptionalCoverAsset(ctx, resolver, string(explicitLogoID.MustGet()), "cover logo", bundle)
+		}
+		if opts.CoverImageAsset == nil {
+			if coverID := transfer.ResolveCoverImageAssetID(coverMode, explicitCoverID, bundle.SpaceCoverImageAssetID, !opts.SingleDocument); coverID != "" {
+				opts.CoverImageAsset = transfer.ResolveOptionalCoverAsset(ctx, resolver, coverID, "cover image", bundle)
+			}
 		}
 	}
 
@@ -242,15 +257,4 @@ func ExportPDF(ctx context.Context, bundle *transfer.ExportBundle, opts Options,
 		return nil, err
 	}
 	return compiler.Compile(ctx, pkg)
-}
-
-func resolveOptionalCoverAsset(ctx context.Context, resolver transfer.Resolver, assetID, kind string, bundle *transfer.ExportBundle) *transfer.ExportAsset {
-	if assetID == "" || resolver == nil {
-		return nil
-	}
-	if asset, err := resolver.ResolveAsset(ctx, assetID); err == nil && asset != nil {
-		return asset
-	}
-	bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("%s asset %q unavailable", kind, assetID), "")
-	return nil
 }

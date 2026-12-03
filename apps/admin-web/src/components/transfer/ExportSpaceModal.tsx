@@ -14,12 +14,18 @@ import {
 import { HelpTip, ModalDialog } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
+import {
+  BoundAssetPreview,
+  type BoundAssetMeta,
+} from "../assets/AssetPreview.tsx";
 import type { AssetService } from "../../services/assetService.ts";
 import {
   createTransferIdempotencyKey,
   createTransferService,
   emitOpenTransferDrawer,
   emitTransferJobsChanged,
+  type CoverImageMode,
+  type EpubOptions,
   type PdfOptions,
   type PdfPaperSize,
   type PdfTemplate,
@@ -37,6 +43,7 @@ export interface ExportSpaceModalProps {
   projectName: string;
   spaceId: string;
   spaceName: string;
+  spaceCoverImageAssetId?: string | null;
   defaultLocale: string;
   availableLocales: string[];
   rootNode?: SpaceTreeNodeItem | null;
@@ -106,6 +113,13 @@ const FORMAT_OPTIONS: readonly {
     description: "按空间目录树对称生成 .md 文件、相对链接与 assets/ 图片",
     icon: "code",
   },
+  {
+    value: "epub",
+    title: "EPUB 电子书 (.epub)",
+    description:
+      "生成标准 EPUB 3 电子书，含分级目录、章节内链、MathML 公式与嵌入图片",
+    icon: "menu_book",
+  },
 ];
 
 export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
@@ -113,6 +127,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
   projectName,
   spaceId,
   spaceName,
+  spaceCoverImageAssetId = null,
   defaultLocale,
   availableLocales,
   rootNode = null,
@@ -167,10 +182,16 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
   const [coverSubtitle, setCoverSubtitle] = useState(initialSubtitle);
   const [coverLogoAssetId, setCoverLogoAssetId] = useState<string | null>(null);
   const [coverLogoName, setCoverLogoName] = useState<string | null>(null);
+  const [coverImageMode, setCoverImageMode] =
+    useState<CoverImageMode>("inherit");
   const [coverImageAssetId, setCoverImageAssetId] = useState<string | null>(
     null,
   );
   const [coverImageName, setCoverImageName] = useState<string | null>(null);
+  const [spaceCoverMeta, setSpaceCoverMeta] = useState<{
+    meta: BoundAssetMeta | null;
+    missing: boolean;
+  }>({ meta: null, missing: false });
   const [coverFooterText, setCoverFooterText] = useState("");
   const [includeToc, setIncludeToc] = useState(true);
   const [tocDepth, setTocDepth] = useState<number>(3);
@@ -202,6 +223,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
     coverTitle,
     coverSubtitle,
     coverLogoAssetId,
+    coverImageMode,
     coverImageAssetId,
     coverFooterText,
     includeToc,
@@ -226,6 +248,17 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
       setError("请选择目标导出语言。");
       return;
     }
+    if (
+      (format === "pdf" || format === "epub") &&
+      includeCover &&
+      coverImageMode === "custom" &&
+      !coverImageAssetId
+    ) {
+      setError(
+        "已选择手动覆盖封面主图，请先选择一张图片素材，或改回「继承知识空间」/「不使用封面图」。",
+      );
+      return;
+    }
 
     setError(null);
     setSubmitting(true);
@@ -233,17 +266,29 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
     const controller = new AbortController();
     abortRef.current = controller;
 
+    const resolvedCoverImageMode: CoverImageMode = includeCover
+      ? coverImageMode
+      : "none";
+    const resolvedCoverImageAssetId =
+      includeCover && coverImageMode === "custom"
+        ? coverImageAssetId || null
+        : null;
+    const coverFields = {
+      includeCover,
+      coverTitle: coverTitle.trim() || null,
+      coverSubtitle: coverSubtitle.trim() || null,
+      coverLogoAssetId: coverLogoAssetId || null,
+      coverImageMode: resolvedCoverImageMode,
+      coverImageAssetId: resolvedCoverImageAssetId,
+      coverFooterText: coverFooterText.trim() || null,
+    };
+
     const pdfOptions: PdfOptions | null =
       format === "pdf"
         ? {
             template: pdfTemplate,
             paperSize,
-            includeCover,
-            coverTitle: coverTitle.trim() || null,
-            coverSubtitle: coverSubtitle.trim() || null,
-            coverLogoAssetId: coverLogoAssetId || null,
-            coverImageAssetId: coverImageAssetId || null,
-            coverFooterText: coverFooterText.trim() || null,
+            ...coverFields,
             includeToc,
             tocDepth,
             numberSections,
@@ -253,9 +298,11 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
             accentColor: accentColor.trim() || null,
           }
         : null;
+    const epubOptions: EpubOptions | null =
+      format === "epub" ? coverFields : null;
 
     try {
-      if (format === "pdf" || format === "docx_zip") {
+      if (format === "pdf" || format === "docx_zip" || format === "epub") {
         await ensureMermaidCacheForScope(
           transferService,
           projectId,
@@ -276,6 +323,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
           contentMode,
           rootNodeId: rootNode ? rootNode.nodeId : null,
           pdfOptions,
+          ...(format === "epub" ? { epubOptions } : {}),
         },
         idempotencyKeyRef.current,
         controller.signal,
@@ -644,146 +692,6 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                   </div>
                 </div>
 
-                {includeCover && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="export-pdf-cover-title">封面主标题</Label>
-                      <Input
-                        id="export-pdf-cover-title"
-                        data-testid="export-pdf-cover-title"
-                        value={coverTitle}
-                        maxLength={120}
-                        disabled={submitting}
-                        placeholder="默认使用空间或子树名称"
-                        onChange={(e) => setCoverTitle(e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="export-pdf-cover-subtitle">
-                        封面副标题
-                      </Label>
-                      <Input
-                        id="export-pdf-cover-subtitle"
-                        data-testid="export-pdf-cover-subtitle"
-                        value={coverSubtitle}
-                        maxLength={200}
-                        disabled={submitting}
-                        placeholder="默认使用项目名称"
-                        onChange={(e) => setCoverSubtitle(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {includeCover && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label>封面 Logo（可选 · 小尺寸品牌徽标）</Label>
-                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
-                        <ConsoleIcon
-                          name="grade"
-                          size={16}
-                          className="text-muted-foreground"
-                        />
-                        <span
-                          className="min-w-0 flex-1 truncate text-[13px] text-foreground"
-                          data-testid="export-pdf-logo-summary"
-                        >
-                          {coverLogoAssetId
-                            ? `${coverLogoName ?? "已选 Logo"} (${coverLogoAssetId})`
-                            : "未设置封面 Logo"}
-                        </span>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={submitting}
-                          data-testid="export-space-pick-logo-btn"
-                          onClick={() => setAssetPickerTarget("logo")}
-                        >
-                          选择 Logo
-                        </Button>
-                        {coverLogoAssetId && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={submitting}
-                            data-testid="export-space-clear-logo-btn"
-                            onClick={() => {
-                              setCoverLogoAssetId(null);
-                              setCoverLogoName(null);
-                            }}
-                          >
-                            清除
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label>封面主图（可选 · 封面视觉插图）</Label>
-                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
-                        <ConsoleIcon
-                          name="image"
-                          size={16}
-                          className="text-muted-foreground"
-                        />
-                        <span
-                          className="min-w-0 flex-1 truncate text-[13px] text-foreground"
-                          data-testid="export-pdf-cover-image-summary"
-                        >
-                          {coverImageAssetId
-                            ? `${coverImageName ?? "已选封面图"} (${coverImageAssetId})`
-                            : "未设置封面主图"}
-                        </span>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={submitting}
-                          data-testid="export-space-pick-cover-image-btn"
-                          onClick={() => setAssetPickerTarget("image")}
-                        >
-                          选择封面图
-                        </Button>
-                        {coverImageAssetId && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={submitting}
-                            data-testid="export-space-clear-cover-image-btn"
-                            onClick={() => {
-                              setCoverImageAssetId(null);
-                              setCoverImageName(null);
-                            }}
-                          >
-                            清除
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {includeCover && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="export-pdf-cover-footer">
-                      封面底部文案（可选）
-                    </Label>
-                    <Input
-                      id="export-pdf-cover-footer"
-                      data-testid="export-pdf-cover-footer"
-                      value={coverFooterText}
-                      maxLength={120}
-                      disabled={submitting}
-                      placeholder="例如：© 2026 团队名称 · 内部参考（留空仅右下角显示导出日期）"
-                      onChange={(e) => setCoverFooterText(e.target.value)}
-                    />
-                  </div>
-                )}
-
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="export-pdf-header-text">
@@ -811,6 +719,343 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                       disabled={submitting}
                       placeholder="例如：© AirEdge（右侧自动附带页码）"
                       onChange={(e) => setFooterText(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* EPUB 电子书封面开关与说明 */}
+            {format === "epub" && (
+              <section
+                aria-label="EPUB 封面配置"
+                data-testid="export-space-epub-options"
+                className="space-y-4 rounded-xl border border-border bg-muted/20 p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-[13px] font-semibold text-foreground">
+                    EPUB 电子书封面配置
+                  </h3>
+                  <span className="text-xs text-muted-foreground">
+                    EPUB 3 标准封面与阅读器书架缩略图
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+                  <div className="space-y-0.5">
+                    <Label
+                      htmlFor="export-epub-include-cover"
+                      className="cursor-pointer text-[13px]"
+                    >
+                      独立封面页
+                    </Label>
+                    <p className="text-[11px] text-muted-foreground">
+                      开启后将生成电子书封面页，并将封面主图写入 EPUB
+                      书架元数据。
+                    </p>
+                  </div>
+                  <Switch
+                    id="export-epub-include-cover"
+                    data-testid="export-epub-include-cover"
+                    checked={includeCover}
+                    disabled={submitting}
+                    onCheckedChange={setIncludeCover}
+                  />
+                </div>
+              </section>
+            )}
+
+            {/* PDF / EPUB 共享封面详情配置（支持继承知识空间封面或手动覆盖） */}
+            {(format === "pdf" || format === "epub") && includeCover && (
+              <section
+                aria-label="封面内容与封面图设置"
+                data-testid="export-space-cover-options"
+                className="space-y-4 rounded-xl border border-border bg-muted/20 p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-[13px] font-semibold text-foreground">
+                    封面内容与主图设置
+                  </h3>
+                  <span className="text-xs text-muted-foreground">
+                    {format === "epub"
+                      ? "作用于 EPUB 封面页与书架封面"
+                      : "作用于 PDF 独立封面页"}
+                  </span>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="export-pdf-cover-title">封面主标题</Label>
+                    <Input
+                      id="export-pdf-cover-title"
+                      data-testid="export-pdf-cover-title"
+                      value={coverTitle}
+                      maxLength={120}
+                      disabled={submitting}
+                      placeholder="默认使用空间或子树名称"
+                      onChange={(e) => setCoverTitle(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="export-pdf-cover-subtitle">
+                      封面副标题
+                    </Label>
+                    <Input
+                      id="export-pdf-cover-subtitle"
+                      data-testid="export-pdf-cover-subtitle"
+                      value={coverSubtitle}
+                      maxLength={200}
+                      disabled={submitting}
+                      placeholder="默认使用项目名称"
+                      onChange={(e) => setCoverSubtitle(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* 封面主图：继承知识空间 / 手动覆盖 / 不使用 */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Label>封面主图来源</Label>
+                    <div
+                      className="flex items-center border border-border rounded-md p-0.5 bg-secondary"
+                      role="group"
+                      aria-label="封面主图来源"
+                    >
+                      {(
+                        [
+                          { value: "inherit", label: "继承知识空间" },
+                          { value: "custom", label: "手动覆盖" },
+                          { value: "none", label: "不使用封面图" },
+                        ] as const
+                      ).map((modeOpt) => {
+                        const active = coverImageMode === modeOpt.value;
+                        return (
+                          <Button
+                            key={modeOpt.value}
+                            type="button"
+                            size="xs"
+                            variant={active ? "secondary" : "ghost"}
+                            disabled={submitting}
+                            aria-pressed={active}
+                            data-testid={`export-cover-image-mode-${modeOpt.value}`}
+                            onClick={() => setCoverImageMode(modeOpt.value)}
+                            className={`h-6 px-2.5 rounded text-xs transition-colors ${
+                              active
+                                ? "bg-card text-primary font-semibold shadow-xs"
+                                : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {modeOpt.label}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {coverImageMode === "inherit" && (
+                    <div
+                      className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5"
+                      data-testid="export-cover-inherit-panel"
+                    >
+                      <div className="flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-muted/40">
+                        {spaceCoverImageAssetId ? (
+                          <BoundAssetPreview
+                            assetId={spaceCoverImageAssetId}
+                            assetService={assetService}
+                            demo={demo}
+                            variant="thumbnail"
+                            alt="知识空间封面预览"
+                            imageClassName="h-full w-full object-cover"
+                            iconSize={18}
+                            onResolved={(meta, missing) =>
+                              setSpaceCoverMeta({ meta, missing })
+                            }
+                            fallback={
+                              <ConsoleIcon
+                                name={
+                                  spaceCoverMeta.missing ? "warning" : "image"
+                                }
+                                size={18}
+                                className={
+                                  spaceCoverMeta.missing
+                                    ? "text-warning-surface-foreground"
+                                    : "text-muted-foreground"
+                                }
+                              />
+                            }
+                          />
+                        ) : (
+                          <ConsoleIcon
+                            name="image"
+                            size={18}
+                            className="text-muted-foreground"
+                          />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <p className="truncate text-xs font-medium text-foreground">
+                          {spaceCoverImageAssetId
+                            ? spaceCoverMeta.missing
+                              ? `继承自知识空间 (${spaceCoverImageAssetId} · 原素材不可用)`
+                              : `继承自知识空间：${spaceCoverMeta.meta?.name ?? spaceCoverImageAssetId}`
+                            : "当前知识空间未设置封面图"}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {spaceCoverImageAssetId
+                            ? "导出时将自动使用该知识空间的封面主图；如需临时更换可切换为「手动覆盖」。"
+                            : "将生成纯文字封面；可在「空间设置」中配置封面，或切换为「手动覆盖」临时指定。"}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={submitting}
+                        data-testid="export-space-pick-cover-image-btn"
+                        onClick={() => {
+                          setCoverImageMode("custom");
+                          setAssetPickerTarget("image");
+                        }}
+                      >
+                        手动覆盖…
+                      </Button>
+                    </div>
+                  )}
+
+                  {coverImageMode === "custom" && (
+                    <div
+                      className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5"
+                      data-testid="export-cover-custom-panel"
+                    >
+                      <div className="flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-muted/40">
+                        {coverImageAssetId ? (
+                          <BoundAssetPreview
+                            assetId={coverImageAssetId}
+                            assetService={assetService}
+                            demo={demo}
+                            variant="thumbnail"
+                            alt="自定义封面主图"
+                            imageClassName="h-full w-full object-cover"
+                            iconSize={18}
+                            fallback={
+                              <ConsoleIcon
+                                name="image"
+                                size={18}
+                                className="text-muted-foreground"
+                              />
+                            }
+                          />
+                        ) : (
+                          <ConsoleIcon
+                            name="image"
+                            size={18}
+                            className="text-muted-foreground"
+                          />
+                        )}
+                      </div>
+                      <span
+                        className="min-w-0 flex-1 truncate text-xs text-foreground"
+                        data-testid="export-pdf-cover-image-summary"
+                      >
+                        {coverImageAssetId
+                          ? `${coverImageName ?? "已选封面图"} (${coverImageAssetId})`
+                          : "尚未选择封面主图，请从素材库选取"}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={submitting}
+                        data-testid="export-space-pick-cover-image-btn"
+                        onClick={() => setAssetPickerTarget("image")}
+                      >
+                        {coverImageAssetId ? "更换封面图" : "选择封面图"}
+                      </Button>
+                      {coverImageAssetId && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={submitting}
+                          data-testid="export-space-clear-cover-image-btn"
+                          onClick={() => {
+                            setCoverImageAssetId(null);
+                            setCoverImageName(null);
+                          }}
+                        >
+                          清除
+                        </Button>
+                      )}
+                    </div>
+                  )}
+
+                  {coverImageMode === "none" && (
+                    <div
+                      className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted-foreground"
+                      data-testid="export-cover-none-panel"
+                    >
+                      <ConsoleIcon name="image_not_supported" size={16} />
+                      <span>本次导出不渲染封面主图，仅保留标题与元信息。</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>封面 Logo（可选 · 小尺寸品牌徽标）</Label>
+                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+                      <ConsoleIcon
+                        name="grade"
+                        size={16}
+                        className="text-muted-foreground"
+                      />
+                      <span
+                        className="min-w-0 flex-1 truncate text-[13px] text-foreground"
+                        data-testid="export-pdf-logo-summary"
+                      >
+                        {coverLogoAssetId
+                          ? `${coverLogoName ?? "已选 Logo"} (${coverLogoAssetId})`
+                          : "未设置封面 Logo"}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={submitting}
+                        data-testid="export-space-pick-logo-btn"
+                        onClick={() => setAssetPickerTarget("logo")}
+                      >
+                        选择 Logo
+                      </Button>
+                      {coverLogoAssetId && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={submitting}
+                          data-testid="export-space-clear-logo-btn"
+                          onClick={() => {
+                            setCoverLogoAssetId(null);
+                            setCoverLogoName(null);
+                          }}
+                        >
+                          清除
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="export-pdf-cover-footer">
+                      封面底部文案（可选）
+                    </Label>
+                    <Input
+                      id="export-pdf-cover-footer"
+                      data-testid="export-pdf-cover-footer"
+                      value={coverFooterText}
+                      maxLength={120}
+                      disabled={submitting}
+                      placeholder="例如：© 2026 团队名称 · 内部参考"
+                      onChange={(e) => setCoverFooterText(e.target.value)}
                     />
                   </div>
                 </div>
@@ -857,8 +1102,8 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
           hideAltText
           title={
             assetPickerTarget === "logo"
-              ? "选择 PDF 封面 Logo"
-              : "选择 PDF 封面主图"
+              ? `选择 ${format === "epub" ? "EPUB" : "PDF"} 封面 Logo`
+              : `选择 ${format === "epub" ? "EPUB" : "PDF"} 封面主图`
           }
           confirmLabel={
             assetPickerTarget === "logo" ? "设为封面 Logo" : "设为封面主图"

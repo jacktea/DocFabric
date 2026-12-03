@@ -1,4 +1,10 @@
-import { Label, Textarea, Input, Button } from "@docfabric/ui";
+import {
+  Label,
+  Textarea,
+  Input,
+  Button,
+  ConsoleIcon as Icon,
+} from "@docfabric/ui";
 import { useEffect, useId, useState } from "react";
 import type { SpaceItem } from "../../types.ts";
 import type {
@@ -6,7 +12,13 @@ import type {
   SpaceOwnerCandidate,
   UpdateSpaceInput,
 } from "../../services/spaceService.ts";
+import type { AssetService } from "../../services/assetService.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
+import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
+import {
+  BoundAssetPreview,
+  type BoundAssetMeta,
+} from "../assets/AssetPreview.tsx";
 
 export const audienceOptions = [
   { value: "Customer", label: "Customer（客户）" },
@@ -32,6 +44,7 @@ export function spaceMetadata(space?: SpaceItem): SpaceMetadata {
     defaultLocale: space?.defaultLocale ?? null,
     ownerUserId: space?.ownerUserId ?? null,
     ownerTeamId: space?.ownerTeamId ?? null,
+    coverImageAssetId: space?.coverImageAssetId ?? null,
   };
 }
 
@@ -43,6 +56,7 @@ const fieldMessages: Record<string, string> = {
   defaultAudience: "请选择一个受众分类。",
   ownerUserId: "该负责人已不可用，请重新选择。",
   ownerTeamId: "该团队已不可用，请重新选择。",
+  coverImageAssetId: "请选择当前项目内有效的图片素材作为空间封面。",
 };
 
 export function spaceFormFailure(error: unknown) {
@@ -360,6 +374,133 @@ export function SpaceMaintenanceFields({
         <p role="status" className="text-muted-foreground text-xs">
           正在读取维护候选…
         </p>
+      )}
+    </div>
+  );
+}
+
+interface SpaceCoverFieldProps extends FieldsProps {
+  projectId: string;
+  assetService?: AssetService;
+  demo?: boolean;
+}
+
+export function SpaceCoverField({
+  projectId,
+  assetService,
+  demo = false,
+  value,
+  onChange,
+  disabled,
+  fields,
+}: SpaceCoverFieldProps) {
+  const id = useId();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickedName, setPickedName] = useState<string | null>(null);
+  const [resolved, setResolved] = useState<{
+    meta: BoundAssetMeta | null;
+    missing: boolean;
+  }>({ meta: null, missing: false });
+
+  const assetId = value.coverImageAssetId ?? null;
+  const displayName =
+    resolved.meta && resolved.meta.assetId === assetId
+      ? resolved.meta.name
+      : pickedName || (assetId ? `素材 ${assetId}` : null);
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>空间封面（可选）</Label>
+      <div
+        className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/25 p-3"
+        data-testid="space-cover-field"
+      >
+        <div className="flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-surface">
+          {assetId ? (
+            <BoundAssetPreview
+              assetId={assetId}
+              assetService={assetService}
+              demo={demo}
+              variant="thumbnail"
+              alt="空间封面预览"
+              imageClassName="h-full w-full object-cover"
+              iconSize={20}
+              onResolved={(meta, missing) => setResolved({ meta, missing })}
+              fallback={
+                <Icon
+                  name={resolved.missing ? "warning" : "image"}
+                  size={20}
+                  className={
+                    resolved.missing
+                      ? "text-warning-surface-foreground"
+                      : "text-muted-foreground"
+                  }
+                />
+              }
+            />
+          ) : (
+            <Icon name="image" size={20} className="text-muted-foreground" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="truncate text-xs font-medium text-foreground">
+            {assetId
+              ? resolved.missing
+                ? "原封面素材不可用，请更换或清除"
+                : displayName
+              : "未设置空间封面"}
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            用于在网格视图展示知识空间封面，并可被 EPUB / PDF 导出封面默认继承。
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            id={id}
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            data-testid="space-cover-pick-btn"
+            onClick={() => setPickerOpen(true)}
+          >
+            {assetId ? "更换封面" : "选择封面"}
+          </Button>
+          {assetId && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={disabled}
+              data-testid="space-cover-clear-btn"
+              onClick={() => {
+                setPickedName(null);
+                onChange({ ...value, coverImageAssetId: null });
+              }}
+            >
+              清除
+            </Button>
+          )}
+        </div>
+      </div>
+      <SpaceFieldError message={fields?.coverImageAssetId} />
+      {pickerOpen && (
+        <AssetPickerModal
+          projectId={projectId}
+          assetService={assetService}
+          mode="image"
+          hideAltText
+          title="选择知识空间封面"
+          confirmLabel="设为空间封面"
+          initialAssetId={assetId ?? undefined}
+          demo={demo}
+          onSelect={(result) => {
+            setPickedName(result.assetName);
+            onChange({ ...value, coverImageAssetId: result.assetId });
+            setPickerOpen(false);
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
       )}
     </div>
   );

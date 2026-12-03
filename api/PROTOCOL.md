@@ -1,5 +1,14 @@
 # Core HTTP protocol — P0-T010
 
+## 知识库 EPUB 导出契约（0.94.0）
+
+OpenAPI `0.94.0`（261 操作 / 850 contract cases / 1922 protocol cases / 51 protocol sequences）在 `Transfers` Tag 既有异步整库导出接口 `createSpaceExportJob`（`POST /spaces/{spaceId}/export-jobs`）中增量支持 `epub` 格式，并交付前向迁移 `0069_transfer_job_epub.sql`（69 迁移 / 137 表 / 42 `z_core_change` 触发器）：
+
+- `SpaceExportFormat` 扩展为 `[pdf, docx_zip, markdown_zip, epub]`；
+- `TransferJobType` 扩展为包含 `export_space_epub`；
+- `SpaceExportRequest` 对 `format=epub` 沿用非 PDF 约束（`pdfOptions` 必须为 `null`）；
+- Worker 异步执行 `export_space_epub`，按调用者实时可见权限裁剪 Space/子树、在浏览器已缓存 Mermaid PNG 时直接嵌入图形、使用纯 Go 生成标准 EPUB 3.3（`application/epub+zip`）并写入 RustFS 暂存 24 小时后经 `GET /transfer-jobs/{jobId}/artifact` 鉴权下载。
+
 ## P9-T011 — AI 二期跨实体知识生成契约（0.93.0）
 
 OpenAPI `0.93.0`（261 操作 / 848 contract cases / 1921 protocol cases / 51 protocol sequences）在 `AI` Tag 下增量引入 4 个向后兼容操作，并保持零数据库迁移（68 迁移 / 137 表 / 42 `z_core_change` 触发器逐字节不变，[ADR-063](../docs/adr/ADR-063-ai-phase2-cross-entity-generation.md)）：

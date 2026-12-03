@@ -523,6 +523,7 @@ export class DefaultSpaceService implements SpaceService {
       defaultAudience: toSpaceAudience(input.defaultAudience ?? "Customer"),
       ownerTeamId: input.ownerTeamId ?? null,
       ownerUserId: input.ownerUserId ?? null,
+      coverImageAssetId: input.coverImageAssetId ?? null,
       sitesCount: 0,
       sites: [],
       updatedAt: "刚刚",
@@ -568,6 +569,8 @@ export class DefaultSpaceService implements SpaceService {
       space.defaultAudience = toSpaceAudience(input.defaultAudience);
     if (input.ownerTeamId !== undefined) space.ownerTeamId = input.ownerTeamId;
     if (input.ownerUserId !== undefined) space.ownerUserId = input.ownerUserId;
+    if (input.coverImageAssetId !== undefined)
+      space.coverImageAssetId = input.coverImageAssetId;
 
     space.updatedAt = "刚刚";
     space.metadataVersion = `v-${spaceId}-${Date.now()}`;
@@ -1173,6 +1176,7 @@ function adaptCoreSpace(
     defaultLocale: core.defaultLocale,
     ownerTeamId: core.ownerTeamId,
     ownerUserId: core.ownerUserId,
+    coverImageAssetId: core.coverImageAssetId ?? null,
     role: core.authorization.role,
     lifecycle: core.lifecycle,
     docCount: extra.docCount,

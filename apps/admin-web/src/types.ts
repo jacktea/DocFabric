@@ -114,6 +114,7 @@ export interface SpaceItem {
   defaultAudience?: "public" | "customer" | "partner" | "internal" | "private";
   ownerTeam?: string;
   ownerName?: string;
+  coverImageAssetId?: string | null;
   sitesCount?: number;
   sites?: SpaceSiteRef[];
   updatedAt?: string;

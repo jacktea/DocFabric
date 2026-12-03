@@ -30,15 +30,17 @@ var documentExportSources = map[string]bool{"working_copy": true, "approved": tr
 // exportRequest is the validated, transport-neutral form of the synchronous and
 // asynchronous single-Document requests.
 type exportRequest struct {
-	format        string
-	locale        string
-	source        string
-	revision      int64
-	hasRevision   bool
-	contentMode   transfer.ContentMode
-	rootNodeID    string
-	pdfOptions    *coreapi.PdfOptions
-	pdfOptionsRaw json.RawMessage
+	format         string
+	locale         string
+	source         string
+	revision       int64
+	hasRevision    bool
+	contentMode    transfer.ContentMode
+	rootNodeID     string
+	pdfOptions     *coreapi.PdfOptions
+	pdfOptionsRaw  json.RawMessage
+	epubOptions    *coreapi.EpubOptions
+	epubOptionsRaw json.RawMessage
 }
 
 // parseDocumentExport validates {format?, locale, source, revision, pdfOptions?}
@@ -126,7 +128,7 @@ func validatePdfOptions(raw json.RawMessage, options coreapi.PdfOptions) *projec
 	for key := range strict {
 		switch key {
 		case "template", "paperSize", "includeCover", "coverTitle", "coverSubtitle",
-			"coverLogoAssetId", "coverImageAssetId", "coverFooterText",
+			"coverLogoAssetId", "coverImageMode", "coverImageAssetId", "coverFooterText",
 			"includeToc", "tocDepth", "numberSections", "pageBreakPerDocument",
 			"headerText", "footerText", "accentColor":
 		default:
@@ -148,14 +150,15 @@ func validatePdfOptions(raw json.RawMessage, options coreapi.PdfOptions) *projec
 			return invalid("/pdfOptions/accentColor")
 		}
 	}
+	if reject := validateCoverOptions("/pdfOptions", options.CoverTitle, options.CoverSubtitle,
+		options.CoverFooterText, options.CoverImageMode, options.CoverImageAssetId); reject != nil {
+		return reject
+	}
 	texts := []struct {
 		key   string
 		value nullable.Nullable[string]
 		limit int
 	}{
-		{"coverTitle", options.CoverTitle, 120},
-		{"coverSubtitle", options.CoverSubtitle, 200},
-		{"coverFooterText", options.CoverFooterText, 120},
 		{"headerText", options.HeaderText, 120},
 		{"footerText", options.FooterText, 120},
 	}
@@ -166,6 +169,71 @@ func validatePdfOptions(raw json.RawMessage, options coreapi.PdfOptions) *projec
 		value, err := text.value.Get()
 		if err != nil || len([]rune(value)) > text.limit {
 			return invalid("/pdfOptions/" + text.key)
+		}
+	}
+	return nil
+}
+
+// validateEpubOptions enforces the closed EPUB cover options contract.
+func validateEpubOptions(raw json.RawMessage, options coreapi.EpubOptions) *projectResponse {
+	var strict map[string]json.RawMessage
+	if json.Unmarshal(raw, &strict) != nil {
+		return invalid("/epubOptions")
+	}
+	for key := range strict {
+		switch key {
+		case "includeCover", "coverTitle", "coverSubtitle",
+			"coverLogoAssetId", "coverImageMode", "coverImageAssetId", "coverFooterText":
+		default:
+			return invalid("/epubOptions/" + key)
+		}
+	}
+	return validateCoverOptions("/epubOptions", options.CoverTitle, options.CoverSubtitle,
+		options.CoverFooterText, options.CoverImageMode, options.CoverImageAssetId)
+}
+
+func validateCoverOptions(
+	prefix string,
+	coverTitle, coverSubtitle, coverFooterText nullable.Nullable[string],
+	coverImageMode *coreapi.CoverImageMode,
+	coverImageAssetID nullable.Nullable[coreapi.Id],
+) *projectResponse {
+	if coverImageMode != nil {
+		switch *coverImageMode {
+		case coreapi.CoverImageModeInherit:
+			if coverImageAssetID.IsSpecified() && !coverImageAssetID.IsNull() {
+				return invalid(prefix + "/coverImageAssetId")
+			}
+		case coreapi.CoverImageModeNone:
+			if coverImageAssetID.IsSpecified() && !coverImageAssetID.IsNull() {
+				return invalid(prefix + "/coverImageAssetId")
+			}
+		case coreapi.CoverImageModeCustom:
+			if !coverImageAssetID.IsSpecified() || coverImageAssetID.IsNull() {
+				return invalid(prefix + "/coverImageAssetId")
+			}
+		default:
+			return invalid(prefix + "/coverImageMode")
+		}
+	}
+	texts := []struct {
+		key      string
+		value    nullable.Nullable[string]
+		minRunes int
+		limit    int
+	}{
+		{"coverTitle", coverTitle, 1, 120},
+		{"coverSubtitle", coverSubtitle, 1, 200},
+		{"coverFooterText", coverFooterText, 0, 120},
+	}
+	for _, text := range texts {
+		if !text.value.IsSpecified() || text.value.IsNull() {
+			continue
+		}
+		value, err := text.value.Get()
+		runeLen := len([]rune(value))
+		if err != nil || runeLen < text.minRunes || runeLen > text.limit {
+			return invalid(prefix + "/" + text.key)
 		}
 	}
 	return nil

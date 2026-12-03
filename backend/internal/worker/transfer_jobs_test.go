@@ -548,6 +548,63 @@ func TestTransferJobDeadLettersAfterMaxAttempts(t *testing.T) {
 	_ = store
 }
 
+// TestTransferJobEpubProducesValidPackageAndTrimsRestricted verifies the Worker
+// builds a valid EPUB 3 package (mimetype stored first, OPF/nav/NCX/XHTML) and
+// silently excludes restricted Documents.
+func TestTransferJobEpubProducesValidPackageAndTrimsRestricted(t *testing.T) {
+	pool := requireDatabase(t)
+	f := seedTransferFixture(t, pool, "trjep")
+	store := &memoryTransferStore{}
+	jobID := "trjep-job"
+	insertTransferJob(t, pool, f, jobID, "export_space_epub", map[string]any{
+		"format": "epub", "locale": "en", "contentMode": "latest_draft",
+		"spaceId": f.space, "rootNodeId": nil, "pdfOptions": nil,
+	}, time.Now().Add(time.Hour))
+
+	scheduler := NewTransferScheduler(pool, TransferJobConfig{Store: store, Logger: NewLogger("error")})
+	claimed, err := scheduler.ProcessOne(context.Background())
+	if err != nil || !claimed {
+		t.Fatalf("claim failed: claimed=%v err=%v", claimed, err)
+	}
+	status, code, key, media, filename, digest, size, result := transferJobStatus(t, pool, jobID)
+	if status != "succeeded" {
+		t.Fatalf("status=%s code=%s", status, code)
+	}
+	if media != "application/epub+zip" || filename == "" || size <= 0 {
+		t.Fatalf("artifact metadata media=%s filename=%s size=%d", media, filename, size)
+	}
+	body := store.objects[key]
+	sum := sha256.Sum256(body)
+	if hex.EncodeToString(sum[:]) != digest {
+		t.Fatalf("artifact digest does not match stored bytes")
+	}
+	reader, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+	if err != nil {
+		t.Fatalf("artifact is not an epub zip: %v", err)
+	}
+	if len(reader.File) < 5 || reader.File[0].Name != "mimetype" || reader.File[0].Method != zip.Store {
+		t.Fatalf("first epub zip entry must be stored mimetype")
+	}
+	entrySet := make(map[string]bool, len(reader.File))
+	for _, entry := range reader.File {
+		entrySet[entry.Name] = true
+	}
+	for _, req := range []string{"META-INF/container.xml", "OEBPS/content.opf", "OEBPS/nav.xhtml", "OEBPS/toc.ncx"} {
+		if !entrySet[req] {
+			t.Fatalf("missing required epub entry %s", req)
+		}
+	}
+	var payload struct {
+		DocumentCount int `json:"documentCount"`
+	}
+	if err := json.Unmarshal(result, &payload); err != nil {
+		t.Fatalf("decode result payload: %v", err)
+	}
+	if payload.DocumentCount != 1 {
+		t.Fatalf("documentCount = %d, want 1", payload.DocumentCount)
+	}
+}
+
 type failingTransferStore struct{}
 
 func (f *failingTransferStore) Key(relative string) string { return relative }

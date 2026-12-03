@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.93.0
+  version: 0.94.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -9879,10 +9879,11 @@ paths:
       operationId: createSpaceExportJob
       summary: Enqueue asynchronous whole-Space or subtree export
       description: >-
-        Queues one `export_space_pdf`, `export_space_docx_zip` or
-        `export_space_markdown_zip` job (`202`) covering the whole Space or the
-        subtree rooted at `rootNodeId`. Requires Editor or higher permission on
-        the Space; a `Viewer`/`Reviewer` bulk download is `403` (ADR-061 D6).
+        Queues one `export_space_pdf`, `export_space_docx_zip`,
+        `export_space_markdown_zip` or `export_space_epub` job (`202`) covering
+        the whole Space or the subtree rooted at `rootNodeId`. Requires Editor or
+        higher permission on the Space; a `Viewer`/`Reviewer` bulk download is
+        `403` (ADR-061 D6).
         The produced tree is trimmed by the caller's live Document permissions:
         documents the caller cannot read are silently excluded and never appear
         in the artifact, in the counted totals or in `warnings[].documentIds`
@@ -9894,7 +9895,9 @@ paths:
         `422 EXPORT_EMPTY_SCOPE`; the Worker fails the job with the same code
         when trimming empties a scope that looked non-empty at admission. Never
         builds an empty book or archive. `pdfOptions` is only meaningful for
-        `format=pdf` and must be null for the two ZIP formats.
+        `format=pdf` and must be null for `docx_zip`, `markdown_zip` and `epub`;
+        `epubOptions` is only meaningful for `format=epub` and must be null or
+        omitted for other formats.
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
       requestBody:
@@ -11489,6 +11492,7 @@ components:
           export_space_pdf,
           export_space_docx_zip,
           export_space_markdown_zip,
+          export_space_epub,
           import_markdown_zip,
         ]
       description: >-
@@ -11575,6 +11579,15 @@ components:
       description: >-
         Built-in Typst PDF template preset (ADR-061 D4). Defaults to
         `technical_handbook` when omitted.
+    CoverImageMode:
+      type: string
+      enum: [inherit, custom, none]
+      description: >-
+        How the cover hero image is resolved during Space export. `inherit`
+        uses the Space's configured `coverImageAssetId` (or renders a text-only
+        cover when the Space has none); `custom` uses the explicit
+        `coverImageAssetId` supplied on this export; `none` suppresses the
+        cover image even when the Space has one.
     PdfOptions:
       type: object
       additionalProperties: false
@@ -11598,6 +11611,7 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/Id" }
             - { type: "null" }
+        coverImageMode: { $ref: "#/components/schemas/CoverImageMode" }
         coverImageAssetId:
           anyOf:
             - { $ref: "#/components/schemas/Id" }
@@ -11622,6 +11636,70 @@ components:
           anyOf:
             - { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
             - { type: "null" }
+      allOf:
+        - if:
+            properties:
+              coverImageMode: { const: custom }
+            required: [coverImageMode]
+          then:
+            required: [coverImageAssetId]
+            properties:
+              coverImageAssetId: { $ref: "#/components/schemas/Id" }
+        - if:
+            properties:
+              coverImageMode:
+                enum: [inherit, none]
+            required: [coverImageMode]
+          then:
+            properties:
+              coverImageAssetId: { type: "null" }
+    EpubOptions:
+      type: object
+      additionalProperties: false
+      description: >-
+        Cover and presentation options for Space/subtree EPUB 3 export. Defaults
+        are applied by the Worker (`includeCover=true`, `coverImageMode=inherit`);
+        unknown keys are rejected.
+      properties:
+        includeCover: { type: boolean }
+        coverTitle:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 120 }
+            - { type: "null" }
+        coverSubtitle:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 200 }
+            - { type: "null" }
+        coverLogoAssetId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        coverImageMode: { $ref: "#/components/schemas/CoverImageMode" }
+        coverImageAssetId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        coverFooterText:
+          anyOf:
+            - { type: string, maxLength: 120 }
+            - { type: "null" }
+      allOf:
+        - if:
+            properties:
+              coverImageMode: { const: custom }
+            required: [coverImageMode]
+          then:
+            required: [coverImageAssetId]
+            properties:
+              coverImageAssetId: { $ref: "#/components/schemas/Id" }
+        - if:
+            properties:
+              coverImageMode:
+                enum: [inherit, none]
+            required: [coverImageMode]
+          then:
+            properties:
+              coverImageAssetId: { type: "null" }
     DocumentExportSource:
       type: string
       enum: [working_copy, approved, revision]
@@ -11687,7 +11765,7 @@ components:
               revision: { type: "null" }
     SpaceExportFormat:
       type: string
-      enum: [pdf, docx_zip, markdown_zip]
+      enum: [pdf, docx_zip, markdown_zip, epub]
     SpaceContentMode:
       type: string
       enum: [approved, latest_draft]
@@ -11701,8 +11779,10 @@ components:
       required: [format, locale, contentMode, rootNodeId, pdfOptions]
       description: >-
         Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is
-        meaningful only for `format=pdf` and must be null for the two ZIP
-        formats so a caller cannot believe ZIP output honoured PDF layout.
+        meaningful only for `format=pdf` and must be null for `docx_zip`,
+        `markdown_zip` and `epub` so a caller cannot believe non-PDF output
+        honoured PDF layout. `epubOptions` is meaningful only for `format=epub`
+        and must be null or omitted for other formats.
       properties:
         format: { $ref: "#/components/schemas/SpaceExportFormat" }
         locale: { $ref: "#/components/schemas/Locale" }
@@ -11715,6 +11795,10 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/PdfOptions" }
             - { type: "null" }
+        epubOptions:
+          anyOf:
+            - { $ref: "#/components/schemas/EpubOptions" }
+            - { type: "null" }
       allOf:
         - if:
             properties:
@@ -11724,6 +11808,14 @@ components:
           else:
             properties:
               pdfOptions: { type: "null" }
+        - if:
+            properties:
+              format: { const: epub }
+            required: [format]
+          then: {}
+          else:
+            properties:
+              epubOptions: { type: "null" }
     TransferJobArtifact:
       type: object
       additionalProperties: false
@@ -13146,6 +13238,7 @@ components:
         defaultLocale: { $ref: "#/components/schemas/SpaceDefaultLocale" }
         ownerTeamId: { $ref: "#/components/schemas/NullableId" }
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
+        coverImageAssetId: { $ref: "#/components/schemas/NullableId" }
     CreateSpace:
       type: object
       additionalProperties: false
@@ -13168,15 +13261,17 @@ components:
         defaultLocale: { $ref: "#/components/schemas/SpaceDefaultLocale" }
         ownerTeamId: { $ref: "#/components/schemas/NullableId" }
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
+        coverImageAssetId: { $ref: "#/components/schemas/NullableId" }
     UpdateSpace:
       type: object
       additionalProperties: false
       minProperties: 1
       description: >-
         Space-owned settings only. Omitted fields are retained; null clears the
-        language override or either maintainer. Slug, owner Project, identity and
-        permission inputs are immutable. Lifecycle changes use the explicit archive
-        command. An identical update keeps its ETag and emits no change event.
+        language override, cover image or either maintainer. Slug, owner Project,
+        identity and permission inputs are immutable. Lifecycle changes use the
+        explicit archive command. An identical update keeps its ETag and emits no
+        change event.
       properties:
         name: { $ref: "#/components/schemas/Name" }
         description: { $ref: "#/components/schemas/SpaceDescription" }
@@ -13184,6 +13279,7 @@ components:
         defaultLocale: { $ref: "#/components/schemas/SpaceDefaultLocale" }
         ownerTeamId: { $ref: "#/components/schemas/NullableId" }
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
+        coverImageAssetId: { $ref: "#/components/schemas/NullableId" }
     ContentSlug:
       type: string
       minLength: 1

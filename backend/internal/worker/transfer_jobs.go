@@ -31,6 +31,7 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/epub"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 	"github.com/jacktea/DocFabric/backend/internal/transfer/typst"
@@ -286,15 +287,16 @@ func (s *TransferScheduler) claim(ctx context.Context) (*transferJobRecord, bool
 // transferJobInput is the validated producer payload (migration 0066
 // input_payload shape).
 type transferJobInput struct {
-	Format      string              `json:"format"`
-	Locale      string              `json:"locale"`
-	ContentMode string              `json:"contentMode"`
-	Source      string              `json:"source"`
-	Revision    *int64              `json:"revision"`
-	DocumentID  string              `json:"documentId"`
-	SpaceID     string              `json:"spaceId"`
-	RootNodeID  *string             `json:"rootNodeId"`
-	PdfOptions  *coreapi.PdfOptions `json:"pdfOptions"`
+	Format      string               `json:"format"`
+	Locale      string               `json:"locale"`
+	ContentMode string               `json:"contentMode"`
+	Source      string               `json:"source"`
+	Revision    *int64               `json:"revision"`
+	DocumentID  string               `json:"documentId"`
+	SpaceID     string               `json:"spaceId"`
+	RootNodeID  *string              `json:"rootNodeId"`
+	PdfOptions  *coreapi.PdfOptions  `json:"pdfOptions"`
+	EpubOptions *coreapi.EpubOptions `json:"epubOptions"`
 }
 
 // transferArtifact is one produced, uploadable artifact.
@@ -398,6 +400,12 @@ func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, 
 		return transferArtifact{data: result.Data, mediaType: result.MediaType, filename: result.Filename}, bundle.Warnings, progressTotal, nil
 	case "export_space_docx_zip":
 		result, err := docx.ExportSpaceZip(bundle, docx.Options{})
+		if err != nil {
+			return transferArtifact{}, nil, progressTotal, err
+		}
+		return transferArtifact{data: result.Data, mediaType: result.MediaType, filename: result.Filename}, bundle.Warnings, progressTotal, nil
+	case "export_space_epub":
+		result, err := epub.ExportSpaceWithResolver(ctx, bundle, epub.Options{EpubOptions: input.EpubOptions}, loader)
 		if err != nil {
 			return transferArtifact{}, nil, progressTotal, err
 		}

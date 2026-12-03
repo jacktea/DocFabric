@@ -20,7 +20,7 @@ func parseSpaceMetadata(body map[string]json.RawMessage, metadata spaceMetadata,
 	for key, raw := range body {
 		pointer := "/" + key
 		switch key {
-		case "name", "slug", "description", "defaultAudience", "defaultLocale", "ownerTeamId", "ownerUserId":
+		case "name", "slug", "description", "defaultAudience", "defaultLocale", "ownerTeamId", "ownerUserId", "coverImageAssetId":
 		default:
 			return metadata, "", invalid("")
 		}
@@ -38,6 +38,8 @@ func parseSpaceMetadata(body map[string]json.RawMessage, metadata spaceMetadata,
 				metadata.team = nil
 			case "ownerUserId":
 				metadata.user = nil
+			case "coverImageAssetId":
+				metadata.coverImage = nil
 			default:
 				return metadata, "", invalid(pointer)
 			}
@@ -75,14 +77,17 @@ func parseSpaceMetadata(body map[string]json.RawMessage, metadata spaceMetadata,
 			}
 			normalized := normalizeLocale(*value)
 			metadata.locale = &normalized
-		case "ownerTeamId", "ownerUserId":
+		case "ownerTeamId", "ownerUserId", "coverImageAssetId":
 			if !idPattern.MatchString(*value) {
 				return metadata, "", invalid(pointer)
 			}
-			if key == "ownerTeamId" {
+			switch key {
+			case "ownerTeamId":
 				metadata.team = value
-			} else {
+			case "ownerUserId":
 				metadata.user = value
+			case "coverImageAssetId":
+				metadata.coverImage = value
 			}
 		}
 	}

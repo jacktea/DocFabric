@@ -952,6 +952,25 @@ func TestDocumentExportIntegration(t *testing.T) {
 	if !hasEmbeddedPng {
 		t.Fatalf("expected word/media/image1.png inside exported docx")
 	}
+
+	// Space EPUB export admission, Viewer 403, pdfOptions rejection, and archived Space 202.
+	if r := request("POST", "/spaces/xs/export-jobs", "xv",
+		`{"format":"epub","locale":"en","contentMode":"latest_draft","rootNodeId":null,"pdfOptions":null}`,
+		map[string]string{"Idempotency-Key": "export-space-epub-viewer-01"}); r.status != 403 {
+		t.Fatalf("viewer epub space export = %d %s", r.status, r.body)
+	}
+	if r := request("POST", "/spaces/xs/export-jobs", "xe",
+		`{"format":"epub","locale":"en","contentMode":"latest_draft","rootNodeId":null,"pdfOptions":{"includeCover":true}}`,
+		map[string]string{"Idempotency-Key": "export-space-epub-invalid-01"}); r.status != 422 || problemCode(r) != "VALIDATION_FAILED" {
+		t.Fatalf("epub with pdfOptions = %d %s", r.status, r.body)
+	}
+	epubJob := request("POST", "/spaces/xs/export-jobs", "xe",
+		`{"format":"epub","locale":"en","contentMode":"latest_draft","rootNodeId":null,"pdfOptions":null}`,
+		map[string]string{"Idempotency-Key": "export-space-epub-editor-01"})
+	if epubJob.status != 202 || jobField(epubJob, "jobType") != "export_space_epub" {
+		t.Fatalf("epub space export = %d %s", epubJob.status, epubJob.body)
+	}
+	capture("createSpaceExportJob", 202, epubJob)
 }
 
 // importUploadDigest hashes the exact tiny Markdown body the policy probe uploads.

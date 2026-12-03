@@ -14256,6 +14256,24 @@
       "expect": "valid"
     },
     {
+      "id": "createSpace-cover-image-request",
+      "operationId": "createSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "带封面的空间",
+          "coverImageAssetId": "ast-cover-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000002"
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "createSpace-empty-slug",
       "operationId": "createSpace",
       "direction": "request",
@@ -14320,7 +14338,25 @@
         "body": {
           "defaultLocale": null,
           "ownerTeamId": null,
-          "ownerUserId": null
+          "ownerUserId": null,
+          "coverImageAssetId": null
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-cover-image-request",
+      "operationId": "updateSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "coverImageAssetId": "ast-cover-1"
         },
         "headers": {
           "if-match": "\"metadata-1\""
@@ -20097,6 +20133,151 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "createSpaceExportJob-request-epub",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-epub-fixture-01"
+        },
+        "body": {
+          "format": "epub",
+          "locale": "en",
+          "contentMode": "approved",
+          "rootNodeId": null,
+          "pdfOptions": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceExportJob-request-epub-options",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-epub-fixture-03"
+        },
+        "body": {
+          "format": "epub",
+          "locale": "zh-CN",
+          "contentMode": "approved",
+          "rootNodeId": null,
+          "pdfOptions": null,
+          "epubOptions": {
+            "includeCover": true,
+            "coverTitle": "空间手册",
+            "coverImageMode": "inherit",
+            "coverImageAssetId": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceExportJob-request-pdf-cover-mode-custom",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-pdf-fixture-02"
+        },
+        "body": {
+          "format": "pdf",
+          "locale": "zh-CN",
+          "contentMode": "approved",
+          "rootNodeId": null,
+          "pdfOptions": {
+            "includeCover": true,
+            "coverImageMode": "custom",
+            "coverImageAssetId": "ast-cover-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceExportJob-invalid-epub-options-on-pdf",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-pdf-fixture-03"
+        },
+        "body": {
+          "format": "pdf",
+          "locale": "en",
+          "contentMode": "approved",
+          "rootNodeId": null,
+          "pdfOptions": null,
+          "epubOptions": {
+            "includeCover": true
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createSpaceExportJob-invalid-epub-custom-missing-asset",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-epub-fixture-04"
+        },
+        "body": {
+          "format": "epub",
+          "locale": "en",
+          "contentMode": "approved",
+          "rootNodeId": null,
+          "pdfOptions": null,
+          "epubOptions": {
+            "coverImageMode": "custom",
+            "coverImageAssetId": null
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createSpaceExportJob-invalid-pdf-options-on-epub",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-epub-fixture-02"
+        },
+        "body": {
+          "format": "epub",
+          "locale": "en",
+          "contentMode": "approved",
+          "rootNodeId": null,
+          "pdfOptions": {
+            "includeCover": true
+          }
+        }
+      },
+      "expect": "invalid"
     },
     {
       "id": "createSpaceExportJob-invalid-pdf-options-on-zip",

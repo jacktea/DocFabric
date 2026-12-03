@@ -1808,6 +1808,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           projectName={currentProject.name}
           spaceId={space.id}
           spaceName={space.name}
+          spaceCoverImageAssetId={space.coverImageAssetId ?? null}
           defaultLocale={effectiveEditorLocale}
           availableLocales={availableLocales}
           rootNode={exportScope.rootNode}

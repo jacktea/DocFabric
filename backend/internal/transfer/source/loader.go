@@ -290,17 +290,17 @@ const selectSpaceNodes = `SELECT n.id,n.kind,n.parent_node_id,n.position,n.name,
  FROM space_nodes n WHERE n.space_id=$1 ORDER BY n.position ASC,n.id COLLATE "C" ASC`
 
 type spaceInfo struct {
-	projectID, name string
+	projectID, name, coverImageAssetID string
 }
 
 func (l *Loader) space(ctx context.Context, spaceID string) (spaceInfo, string, error) {
 	var info spaceInfo
 	var spaceRole string
-	err := l.Q.QueryRow(ctx, `SELECT s.project_id,s.name,
+	err := l.Q.QueryRow(ctx, `SELECT s.project_id,s.name,COALESCE(s.cover_image_asset_id,''),
  CASE WHEN core_project_role(s.project_id,$2) IS NULL THEN ''
       ELSE COALESCE(core_space_role(s.id,$2),'') END
  FROM spaces s WHERE s.id=$1 AND s.project_id=$3`, spaceID, l.PrincipalID, l.ProjectID).
-		Scan(&info.projectID, &info.name, &spaceRole)
+		Scan(&info.projectID, &info.name, &info.coverImageAssetID, &spaceRole)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return info, "", ErrNoSpace
 	}
@@ -529,13 +529,14 @@ func (l *Loader) SpaceBundle(ctx context.Context, spaceID, rootNodeID string) (*
 		return roots[i].ID < roots[j].ID
 	})
 	bundle, err := transfer.BuildSpaceBundle(ctx, transfer.SpaceBundleInput{
-		SpaceID:     spaceID,
-		SpaceName:   info.name,
-		ProjectName: l.projectName(ctx),
-		RootNodeID:  rootNodeID,
-		Locale:      l.Locale,
-		ContentMode: l.Mode,
-		Roots:       roots,
+		SpaceID:                spaceID,
+		SpaceName:              info.name,
+		SpaceCoverImageAssetID: info.coverImageAssetID,
+		ProjectName:            l.projectName(ctx),
+		RootNodeID:             rootNodeID,
+		Locale:                 l.Locale,
+		ContentMode:            l.Mode,
+		Roots:                  roots,
 	}, l)
 	return bundle, err
 }

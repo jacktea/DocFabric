@@ -30,8 +30,8 @@ func highestRole(roles ...string) string {
 }
 
 type spaceMetadata struct {
-	name, description, audience string
-	locale, team, user          *string
+	name, description, audience    string
+	locale, team, user, coverImage *string
 }
 
 type spaceRow struct {
@@ -42,7 +42,7 @@ type spaceRow struct {
 // Project admission still applies even if a Space grant row survives a
 // membership change. The shared role resolver folds all applicable grants.
 const selectSpace = `SELECT s.id,s.project_id,s.name,s.slug,s.description,s.default_audience,
- s.default_locale,s.owner_team_id,s.owner_user_id,s.lifecycle,s.metadata_version,
+ s.default_locale,s.owner_team_id,s.owner_user_id,s.cover_image_asset_id,s.lifecycle,s.metadata_version,
  CASE WHEN core_project_role(s.project_id,$2) IS NULL THEN ''
       ELSE COALESCE(core_space_role(s.id,$2),'') END
  FROM spaces s`
@@ -50,7 +50,7 @@ const selectSpace = `SELECT s.id,s.project_id,s.name,s.slug,s.description,s.defa
 func scanSpace(row pgx.Row) (spaceRow, error) {
 	var r spaceRow
 	err := row.Scan(&r.id, &r.project, &r.name, &r.slug, &r.description, &r.audience,
-		&r.locale, &r.team, &r.user, &r.lifecycle, &r.version, &r.role)
+		&r.locale, &r.team, &r.user, &r.coverImage, &r.lifecycle, &r.version, &r.role)
 	return r, err
 }
 
@@ -59,7 +59,8 @@ func spaceOf(r spaceRow, organization, principal string) coreapi.Space {
 		SpaceId: r.id, ProjectId: r.project, Name: r.name, Slug: r.slug,
 		Description: r.description, DefaultAudience: coreapi.Audience(r.audience),
 		DefaultLocale: spaceNullable(r.locale), OwnerTeamId: spaceNullable(r.team), OwnerUserId: spaceNullable(r.user),
-		Lifecycle: coreapi.Lifecycle(r.lifecycle),
+		CoverImageAssetId: spaceNullable(r.coverImage),
+		Lifecycle:         coreapi.Lifecycle(r.lifecycle),
 		Authorization: coreapi.AuthorizationContext{
 			PrincipalId: principal, OrganizationId: organization, ProjectId: r.project,
 			SpaceId: nullable.NewNullableWithValue(r.id),
@@ -162,15 +163,56 @@ func (s *projectSession) space(id string, write bool) (*projectResponse, error) 
 	if reflect.DeepEqual(r.spaceMetadata, metadata) {
 		return &projectResponse{status: 200, body: current, etag: currentTag}, nil
 	}
+	if metadata.coverImage != nil && (r.coverImage == nil || *metadata.coverImage != *r.coverImage) {
+		if reject, err := s.validateSpaceCoverAsset(project, metadata.coverImage); reject != nil || err != nil {
+			return reject, err
+		}
+	}
 	r.spaceMetadata = metadata
 	r.version = randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `UPDATE spaces SET name=$2,description=$3,default_audience=$4,
- default_locale=$5,owner_team_id=$6,owner_user_id=$7,metadata_version=$8 WHERE id=$1`,
-		r.id, r.name, r.description, r.audience, r.locale, r.team, r.user, r.version); err != nil {
+ default_locale=$5,owner_team_id=$6,owner_user_id=$7,cover_image_asset_id=$8,metadata_version=$9 WHERE id=$1`,
+		r.id, r.name, r.description, r.audience, r.locale, r.team, r.user, r.coverImage, r.version); err != nil {
 		return spaceMetadataError(err)
 	}
 	updated := spaceOf(r, p.OrganizationId, s.principal)
 	return &projectResponse{status: 200, body: updated, etag: spaceETag(updated, r.version)}, nil
+}
+
+func (s *projectSession) validateSpaceCoverAsset(project string, assetID *string) (*projectResponse, error) {
+	if assetID == nil {
+		return nil, nil
+	}
+	var mediaType string
+	err := s.tx.QueryRow(s.ctx, `SELECT v.media_type
+		FROM assets a
+		JOIN asset_versions v ON v.asset_id=a.id
+		WHERE a.id=$1 AND a.project_id=$2
+		  AND NOT EXISTS (
+		    SELECT 1 FROM asset_cleanup_candidates c
+		    WHERE c.asset_id=a.id AND c.retired_at IS NOT NULL
+		  )
+		ORDER BY v.version DESC LIMIT 1`, *assetID, project).Scan(&mediaType)
+	if errors.Is(err, pgx.ErrNoRows) {
+		reject := invalid("/coverImageAssetId")
+		reject.body.(map[string]any)["errors"] = []map[string]string{
+			{"pointer": "/coverImageAssetId", "code": "asset_unavailable"},
+		}
+		return reject, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	switch mediaType {
+	case "image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml":
+		return nil, nil
+	default:
+		reject := invalid("/coverImageAssetId")
+		reject.body.(map[string]any)["errors"] = []map[string]string{
+			{"pointer": "/coverImageAssetId", "code": "unsupported_media_type"},
+		}
+		return reject, nil
+	}
 }
 
 func spaceMetadataError(err error) (*projectResponse, error) {
@@ -261,6 +303,7 @@ func (s *projectSession) createSpace(project string) (*projectResponse, error) {
 			original.DefaultLocale = spaceNullable(nil)
 			original.OwnerTeamId = spaceNullable(nil)
 			original.OwnerUserId = spaceNullable(nil)
+			original.CoverImageAssetId = spaceNullable(nil)
 			original.Authorization = now.Authorization
 			// A pre-upgrade replay has an augmented historical representation
 			// whose original version may no longer exist. Use a replay-only tag.
@@ -278,14 +321,17 @@ func (s *projectSession) createSpace(project string) (*projectResponse, error) {
 	if reject != nil {
 		return reject, nil
 	}
+	if reject, err := s.validateSpaceCoverAsset(project, metadata.coverImage); reject != nil || err != nil {
+		return reject, err
+	}
 	if _, err = s.tx.Exec(s.ctx, "DELETE FROM space_create_requests WHERE principal_id=$1 AND project_id=$3 AND request_key=$2", s.principal, key, project); err != nil {
 		return nil, err
 	}
 	id := newEntityID("s")
 	version := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO spaces(id,project_id,name,metadata_version,slug,description,
- default_audience,default_locale,owner_team_id,owner_user_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-		id, project, metadata.name, version, slug, metadata.description, metadata.audience, metadata.locale, metadata.team, metadata.user); err != nil {
+ default_audience,default_locale,owner_team_id,owner_user_id,cover_image_asset_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+		id, project, metadata.name, version, slug, metadata.description, metadata.audience, metadata.locale, metadata.team, metadata.user, metadata.coverImage); err != nil {
 		return spaceMetadataError(err)
 	}
 	r, reject, err := s.loadSpace(id, project, false)

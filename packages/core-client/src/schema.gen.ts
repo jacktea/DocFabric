@@ -3861,7 +3861,7 @@ export interface paths {
     put?: never;
     /**
      * Enqueue asynchronous whole-Space or subtree export
-     * @description Queues one `export_space_pdf`, `export_space_docx_zip` or `export_space_markdown_zip` job (`202`) covering the whole Space or the subtree rooted at `rootNodeId`. Requires Editor or higher permission on the Space; a `Viewer`/`Reviewer` bulk download is `403` (ADR-061 D6). The produced tree is trimmed by the caller's live Document permissions: documents the caller cannot read are silently excluded and never appear in the artifact, in the counted totals or in `warnings[].documentIds` (ADR-061 D3). `contentMode=approved` collects only Documents with an approved Revision in the requested single Locale and reports `missing_locale` / `no_approved_revision` instead of silently mixing in drafts; `latest_draft` collects the current draft. Folders left without a visible Document are pruned. A scope with no exportable Document is `422 EXPORT_EMPTY_SCOPE`; the Worker fails the job with the same code when trimming empties a scope that looked non-empty at admission. Never builds an empty book or archive. `pdfOptions` is only meaningful for `format=pdf` and must be null for the two ZIP formats.
+     * @description Queues one `export_space_pdf`, `export_space_docx_zip`, `export_space_markdown_zip` or `export_space_epub` job (`202`) covering the whole Space or the subtree rooted at `rootNodeId`. Requires Editor or higher permission on the Space; a `Viewer`/`Reviewer` bulk download is `403` (ADR-061 D6). The produced tree is trimmed by the caller's live Document permissions: documents the caller cannot read are silently excluded and never appear in the artifact, in the counted totals or in `warnings[].documentIds` (ADR-061 D3). `contentMode=approved` collects only Documents with an approved Revision in the requested single Locale and reports `missing_locale` / `no_approved_revision` instead of silently mixing in drafts; `latest_draft` collects the current draft. Folders left without a visible Document are pruned. A scope with no exportable Document is `422 EXPORT_EMPTY_SCOPE`; the Worker fails the job with the same code when trimming empties a scope that looked non-empty at admission. Never builds an empty book or archive. `pdfOptions` is only meaningful for `format=pdf` and must be null for `docx_zip`, `markdown_zip` and `epub`; `epubOptions` is only meaningful for `format=epub` and must be null or omitted for other formats.
      */
     post: operations["createSpaceExportJob"];
     delete?: never;
@@ -4343,6 +4343,7 @@ export interface components {
       | "export_space_pdf"
       | "export_space_docx_zip"
       | "export_space_markdown_zip"
+      | "export_space_epub"
       | "import_markdown_zip";
     /**
      * @description `pending_confirm` exists only for the stage-2 two-step import preview; an export job starts `queued`. `expired` means the artifact retention window elapsed and the stored object was reclaimed.
@@ -4386,6 +4387,11 @@ export interface components {
      * @enum {string}
      */
     PdfTemplate: "technical_handbook" | "executive_report" | "compact_print";
+    /**
+     * @description How the cover hero image is resolved during Space export. `inherit` uses the Space's configured `coverImageAssetId` (or renders a text-only cover when the Space has none); `custom` uses the explicit `coverImageAssetId` supplied on this export; `none` suppresses the cover image even when the Space has one.
+     * @enum {string}
+     */
+    CoverImageMode: "inherit" | "custom" | "none";
     /** @description Presentation-only options for the built-in Typst PDF templates (ADR-061 D4). Defaults are applied by the Worker; the contract rejects unknown keys rather than silently ignoring them. */
     PdfOptions: {
       template?: components["schemas"]["PdfTemplate"];
@@ -4394,6 +4400,7 @@ export interface components {
       coverTitle?: string | null;
       coverSubtitle?: string | null;
       coverLogoAssetId?: components["schemas"]["Id"] | null;
+      coverImageMode?: components["schemas"]["CoverImageMode"];
       coverImageAssetId?: components["schemas"]["Id"] | null;
       coverFooterText?: string | null;
       includeToc?: boolean;
@@ -4403,7 +4410,17 @@ export interface components {
       headerText?: string | null;
       footerText?: string | null;
       accentColor?: string | null;
-    };
+    } & (unknown & unknown);
+    /** @description Cover and presentation options for Space/subtree EPUB 3 export. Defaults are applied by the Worker (`includeCover=true`, `coverImageMode=inherit`); unknown keys are rejected. */
+    EpubOptions: {
+      includeCover?: boolean;
+      coverTitle?: string | null;
+      coverSubtitle?: string | null;
+      coverLogoAssetId?: components["schemas"]["Id"] | null;
+      coverImageMode?: components["schemas"]["CoverImageMode"];
+      coverImageAssetId?: components["schemas"]["Id"] | null;
+      coverFooterText?: string | null;
+    } & (unknown & unknown);
     /**
      * @description Exact content basis. `working_copy` is the editable draft, `approved` the approved Revision in that Locale, `revision` one exact immutable Revision. Export never approves, reviews or publishes.
      * @enum {string}
@@ -4425,20 +4442,21 @@ export interface components {
       pdfOptions: components["schemas"]["PdfOptions"] | null;
     } & unknown;
     /** @enum {string} */
-    SpaceExportFormat: "pdf" | "docx_zip" | "markdown_zip";
+    SpaceExportFormat: "pdf" | "docx_zip" | "markdown_zip" | "epub";
     /**
      * @description Whole-scope collection mode. `approved` collects only approved Revisions in the single requested Locale and warns instead of falling back to a draft or another Locale; `latest_draft` collects the current draft.
      * @enum {string}
      */
     SpaceContentMode: "approved" | "latest_draft";
-    /** @description Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for the two ZIP formats so a caller cannot believe ZIP output honoured PDF layout. */
+    /** @description Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for `docx_zip`, `markdown_zip` and `epub` so a caller cannot believe non-PDF output honoured PDF layout. `epubOptions` is meaningful only for `format=epub` and must be null or omitted for other formats. */
     SpaceExportRequest: {
       format: components["schemas"]["SpaceExportFormat"];
       locale: components["schemas"]["Locale"];
       contentMode: components["schemas"]["SpaceContentMode"];
       rootNodeId: components["schemas"]["Id"] | null;
       pdfOptions: components["schemas"]["PdfOptions"] | null;
-    } & unknown;
+      epubOptions?: components["schemas"]["EpubOptions"] | null;
+    } & (unknown & unknown);
     /** @description Artifact metadata only. The storage key is internal and never leaves Core; bytes are reachable exclusively through the authorized download operation. */
     TransferJobArtifact: {
       mediaType: components["schemas"]["MediaType"];
@@ -5096,6 +5114,7 @@ export interface components {
       defaultLocale: components["schemas"]["SpaceDefaultLocale"];
       ownerTeamId: components["schemas"]["NullableId"];
       ownerUserId: components["schemas"]["NullableId"];
+      coverImageAssetId?: components["schemas"]["NullableId"];
     };
     /** @description Name is trimmed. Omitted settings default to a generated slug, an empty description, Customer classification, Project language inheritance and no maintainers. Defaults apply solely when initializing new Documents. */
     CreateSpace: {
@@ -5107,8 +5126,9 @@ export interface components {
       defaultLocale?: components["schemas"]["SpaceDefaultLocale"];
       ownerTeamId?: components["schemas"]["NullableId"];
       ownerUserId?: components["schemas"]["NullableId"];
+      coverImageAssetId?: components["schemas"]["NullableId"];
     };
-    /** @description Space-owned settings only. Omitted fields are retained; null clears the language override or either maintainer. Slug, owner Project, identity and permission inputs are immutable. Lifecycle changes use the explicit archive command. An identical update keeps its ETag and emits no change event. */
+    /** @description Space-owned settings only. Omitted fields are retained; null clears the language override, cover image or either maintainer. Slug, owner Project, identity and permission inputs are immutable. Lifecycle changes use the explicit archive command. An identical update keeps its ETag and emits no change event. */
     UpdateSpace: {
       name?: components["schemas"]["Name"];
       description?: components["schemas"]["SpaceDescription"];
@@ -5116,6 +5136,7 @@ export interface components {
       defaultLocale?: components["schemas"]["SpaceDefaultLocale"];
       ownerTeamId?: components["schemas"]["NullableId"];
       ownerUserId?: components["schemas"]["NullableId"];
+      coverImageAssetId?: components["schemas"]["NullableId"];
     };
     /** @description Readable identity-level route segment, unique per entity kind within a Space. */
     ContentSlug: string;

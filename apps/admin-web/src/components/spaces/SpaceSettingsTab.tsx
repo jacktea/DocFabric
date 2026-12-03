@@ -6,6 +6,7 @@ import type {
   UpdateSpaceInput,
 } from "../../services/spaceService.ts";
 import {
+  SpaceCoverField,
   SpaceDefaultFields,
   SpaceDescription,
   SpaceFieldError,
@@ -75,6 +76,9 @@ export function SpaceSettingsTab({
     }),
     ...(next.ownerUserId !== original.ownerUserId && {
       ownerUserId: next.ownerUserId,
+    }),
+    ...(next.coverImageAssetId !== original.coverImageAssetId && {
+      coverImageAssetId: next.coverImageAssetId,
     }),
   };
   const dirty = JSON.stringify(value) !== JSON.stringify(original);
@@ -287,6 +291,12 @@ export function SpaceSettingsTab({
                           {latest.description || "—"}
                         </dd>
                       </div>
+                      <div className="sm:col-span-2">
+                        <dt className="text-muted-foreground">最新封面素材</dt>
+                        <dd className="font-mono">
+                          {latest.coverImageAssetId ?? "未设置"}
+                        </dd>
+                      </div>
                     </dl>
                     {latest.slug !== undefined && (
                       <section
@@ -369,7 +379,14 @@ export function SpaceSettingsTab({
               )}
             </div>
             {metadataSupported ? (
-              <SpaceDescription {...shared} />
+              <>
+                <SpaceDescription {...shared} />
+                <SpaceCoverField
+                  {...shared}
+                  projectId={basis.projectId}
+                  demo={service.demo}
+                />
+              </>
             ) : (
               <p className="text-muted-foreground text-sm">
                 此版本暂不支持编辑更多空间信息。

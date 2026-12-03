@@ -319,6 +319,7 @@ export const FIXTURE_SPACES: SpaceItem[] = [
     defaultAudience: "customer",
     ownerTeam: "产品知识团队",
     ownerName: "刘芳",
+    coverImageAssetId: "ast-arch-diagram",
     sitesCount: 2,
     sites: [
       {

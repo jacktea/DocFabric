@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { DefaultSpaceService } from "../services/spaceService.ts";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const readComponent = (rel: string) =>
+  fs.readFileSync(path.resolve(__dirname, "../components", rel), "utf8");
 
 test("Space Management: Space list filtering, search and sorting", async () => {
   const service = new DefaultSpaceService();
@@ -316,4 +323,46 @@ test("Space Management: Space permissions mode and direct grants management", as
     permsAfter.grants.some((g) => g.id === newGrant.id),
     false,
   );
+});
+
+test("Space Management: Space coverImageAssetId CRUD and Grid Mode UI wiring", async () => {
+  const service = new DefaultSpaceService();
+
+  const created = await service.createSpace("project-airplm", {
+    name: "封面测试空间",
+    coverImageAssetId: "ast-arch-diagram",
+  });
+  assert.equal(created.coverImageAssetId, "ast-arch-diagram");
+
+  const updated = await service.updateSpace(
+    created.id,
+    { coverImageAssetId: "ast-logo" },
+    created.etag,
+  );
+  assert.equal(updated.coverImageAssetId, "ast-logo");
+
+  const cleared = await service.updateSpace(
+    created.id,
+    { coverImageAssetId: null },
+    updated.etag,
+  );
+  assert.equal(cleared.coverImageAssetId, null);
+
+  const listSrc = readComponent("spaces/SpaceListView.tsx");
+  const settingsSrc = readComponent("spaces/SpaceSettingsTab.tsx");
+  const createSrc = readComponent("spaces/CreateSpaceModal.tsx");
+  const fieldsSrc = readComponent("spaces/SpaceMetadataFields.tsx");
+
+  assert.match(listSrc, /spaces-view-grid-btn/);
+  assert.match(listSrc, /spaces-view-list-btn/);
+  assert.match(listSrc, /spaces-grid-view/);
+  assert.match(listSrc, /aspect-\[210\/297\]/);
+  assert.match(listSrc, /<BoundAssetPreview\b/);
+  assert.match(listSrc, /s\.coverImageAssetId/);
+
+  assert.match(fieldsSrc, /export function SpaceCoverField/);
+  assert.match(fieldsSrc, /space-cover-pick-btn/);
+  assert.match(fieldsSrc, /space-cover-clear-btn/);
+  assert.match(settingsSrc, /<SpaceCoverField\b/);
+  assert.match(createSrc, /<SpaceCoverField\b/);
 });

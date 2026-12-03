@@ -97,7 +97,7 @@ func parseSpaceExport(body map[string]json.RawMessage) (exportRequest, *projectR
 	var request exportRequest
 	for key := range body {
 		switch key {
-		case "format", "locale", "contentMode", "rootNodeId", "pdfOptions":
+		case "format", "locale", "contentMode", "rootNodeId", "pdfOptions", "epubOptions":
 		default:
 			return request, invalid("/" + key)
 		}
@@ -115,7 +115,7 @@ func parseSpaceExport(body map[string]json.RawMessage) (exportRequest, *projectR
 		return request, invalid("/format")
 	}
 	switch format {
-	case "pdf", "docx_zip", "markdown_zip":
+	case "pdf", "docx_zip", "markdown_zip", "epub":
 		request.format = format
 	default:
 		return request, invalid("/format")
@@ -158,6 +158,20 @@ func parseSpaceExport(body map[string]json.RawMessage) (exportRequest, *projectR
 		}
 		request.pdfOptions = &options
 		request.pdfOptionsRaw = append(json.RawMessage(nil), pdfRaw...)
+	}
+	if epubRaw, hasEpub := body["epubOptions"]; hasEpub && string(epubRaw) != "null" {
+		if request.format != "epub" {
+			return request, invalid("/epubOptions")
+		}
+		var options coreapi.EpubOptions
+		if json.Unmarshal(epubRaw, &options) != nil {
+			return request, invalid("/epubOptions")
+		}
+		if reject := validateEpubOptions(epubRaw, options); reject != nil {
+			return request, reject
+		}
+		request.epubOptions = &options
+		request.epubOptionsRaw = append(json.RawMessage(nil), epubRaw...)
 	}
 	return request, nil
 }
@@ -269,10 +283,14 @@ func (s *projectSession) createSpaceExportJob(spaceID string) (*projectResponse,
 	if reject := s.checkCoverAssets(project, request.pdfOptions); reject != nil {
 		return reject, nil
 	}
+	if reject := s.checkEpubCoverAssets(project, request.epubOptions); reject != nil {
+		return reject, nil
+	}
 	jobType := map[string]string{
 		"pdf":          "export_space_pdf",
 		"docx_zip":     "export_space_docx_zip",
 		"markdown_zip": "export_space_markdown_zip",
+		"epub":         "export_space_epub",
 	}[request.format]
 	if request.format == "pdf" && s.api.rendererUnavailable() {
 		return problem("EXPORT_RENDERER_UNAVAILABLE"), nil
@@ -290,6 +308,7 @@ func (s *projectSession) createSpaceExportJob(spaceID string) (*projectResponse,
 		"spaceId":             spaceID,
 		"rootNodeId":          nil,
 		"pdfOptions":          rawOptions(request.pdfOptionsRaw),
+		"epubOptions":         rawOptions(request.epubOptionsRaw),
 		"_idempotencyKey":     key,
 		"_requestFingerprint": fingerprint,
 	}
@@ -316,6 +335,18 @@ func (s *projectSession) checkCoverAssets(project string, options *coreapi.PdfOp
 		return reject
 	}
 	return s.checkCoverAsset(project, options.CoverImageAssetId, "/pdfOptions/coverImageAssetId")
+}
+
+// checkEpubCoverAssets confirms optional EPUB cover logo/image assets belong to
+// this Project and use a supported raster/SVG image media type.
+func (s *projectSession) checkEpubCoverAssets(project string, options *coreapi.EpubOptions) *projectResponse {
+	if options == nil {
+		return nil
+	}
+	if reject := s.checkCoverAsset(project, options.CoverLogoAssetId, "/epubOptions/coverLogoAssetId"); reject != nil {
+		return reject
+	}
+	return s.checkCoverAsset(project, options.CoverImageAssetId, "/epubOptions/coverImageAssetId")
 }
 
 func (s *projectSession) checkCoverAsset(project string, ref nullable.Nullable[coreapi.Id], pointer string) *projectResponse {

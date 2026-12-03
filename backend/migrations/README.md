@@ -1,5 +1,13 @@
 # First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
+## Space cover image asset
+
+Forward `0070_space_cover_image.sql` preserves 0001–0069 byte-for-byte and brings the manifest to **70 migrations / 137 public tables / 42 `z_core_change` triggers**. It adds nullable `cover_image_asset_id core_id` to `public.spaces` and backfills `coverImageAssetId` onto active `space_list_snapshots` entries.
+
+## Space EPUB export job type
+
+Forward `0069_transfer_job_epub.sql` preserves 0001–0068 byte-for-byte and brings the manifest to **69 migrations / 137 public tables / 42 `z_core_change` triggers**. It extends `document_transfer_jobs_job_type_check` and `document_transfer_jobs_direction_type_check` on `document_transfer_jobs` to admit `export_space_epub` under `direction = 'export'`.
+
 ## Document inline annotations and comments (P2-T115)
 
 Forward `0068_document_annotations.sql` preserves 0001–0067 byte-for-byte and brings the manifest to **68 migrations / 137 public tables / 42 `z_core_change` triggers**. It adds three purely external annotation tables (`document_annotation_threads`, `document_annotation_comments`, `document_annotation_mentions`) scoped to `(document_id, locale)` (referencing `document_variants` with `ON DELETE CASCADE`) without modifying `KDoc V1`, `document_working_copies`, or `document_revisions`. `document_annotation_threads` enforces closed `status` (`open`/`resolved`) paired with `resolved_at`/`resolved_by_user_id`, closed `anchor_kind` (`text_range`/`block`), object-only JSONB `anchor_payload`/`anchor_context`, non-negative `comment_count`, soft-delete `deleted_at`, and filtered doc/project indexes. `document_annotation_comments` enforces `1..4000` trimmed body length, a partial unique index `(thread_id) WHERE is_root = true` guaranteeing one root comment per thread, and chronological order `(thread_id, created_at ASC, id ASC)`. `document_annotation_mentions` keys explicit `@mentions` by `(comment_id, mentioned_user_id)` with `read_at` and an inbox index `(mentioned_user_id, project_id, read_at, created_at DESC)`. None of the three tables register `z_core_change` triggers, ensuring zero search/publication projection contamination. See [ADR-062](../../docs/adr/ADR-062-document-inline-annotations-and-comments.md) D2.

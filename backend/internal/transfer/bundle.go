@@ -266,21 +266,22 @@ type LinkTarget struct {
 // ExportBundle is the complete, self-contained domain payload produced by the
 // tree collector and static reference resolver.
 type ExportBundle struct {
-	SpaceID            string
-	SpaceName          string
-	ProjectName        string
-	RootNodeID         string
-	Locale             string
-	ContentMode        ContentMode
-	Nodes              []*ExportNode
-	Documents          map[string]*ExportNode
-	OrderedDocs        []*ExportNode
-	Assets             map[string]*ExportAsset
-	AssetOrder         []string
-	MermaidRenders     map[string]*MermaidRender
-	MermaidRenderOrder []string
-	Warnings           []coreapi.ExportWarning
-	DocumentCount      int
+	SpaceID                string
+	SpaceName              string
+	SpaceCoverImageAssetID string
+	ProjectName            string
+	RootNodeID             string
+	Locale                 string
+	ContentMode            ContentMode
+	Nodes                  []*ExportNode
+	Documents              map[string]*ExportNode
+	OrderedDocs            []*ExportNode
+	Assets                 map[string]*ExportAsset
+	AssetOrder             []string
+	MermaidRenders         map[string]*MermaidRender
+	MermaidRenderOrder     []string
+	Warnings               []coreapi.ExportWarning
+	DocumentCount          int
 
 	assetDedup *NameDeduplicator
 	warnIndex  map[coreapi.ExportWarningCode]int
@@ -400,13 +401,14 @@ func BuildSingleDocumentBundle(ctx context.Context, doc *DocumentContent, resolv
 
 // SpaceBundleInput describes a whole-Space or subtree export request.
 type SpaceBundleInput struct {
-	SpaceID     string
-	SpaceName   string
-	ProjectName string
-	RootNodeID  string
-	Locale      string
-	ContentMode ContentMode
-	Roots       []*TreeNodeInput
+	SpaceID                string
+	SpaceName              string
+	SpaceCoverImageAssetID string
+	ProjectName            string
+	RootNodeID             string
+	Locale                 string
+	ContentMode            ContentMode
+	Roots                  []*TreeNodeInput
 }
 
 // BuildSpaceBundle traverses the provided space tree, applies permission
@@ -416,6 +418,7 @@ type SpaceBundleInput struct {
 // directories), and statically resolves all snippetRef/documentRef/assets/links.
 func BuildSpaceBundle(ctx context.Context, in SpaceBundleInput, resolver Resolver) (*ExportBundle, error) {
 	bundle := NewExportBundle(in.SpaceID, in.SpaceName, in.ProjectName, in.RootNodeID, in.Locale, in.ContentMode)
+	bundle.SpaceCoverImageAssetID = strings.TrimSpace(in.SpaceCoverImageAssetID)
 
 	type collectedItem struct {
 		node     *ExportNode

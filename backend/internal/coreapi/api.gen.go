@@ -2232,6 +2232,27 @@ func (e ConfirmTrashActionRequestConfirm) Valid() bool {
 	}
 }
 
+// Defines values for CoverImageMode.
+const (
+	CoverImageModeCustom  CoverImageMode = "custom"
+	CoverImageModeInherit CoverImageMode = "inherit"
+	CoverImageModeNone    CoverImageMode = "none"
+)
+
+// Valid indicates whether the value is a known member of the CoverImageMode enum.
+func (e CoverImageMode) Valid() bool {
+	switch e {
+	case CoverImageModeCustom:
+		return true
+	case CoverImageModeInherit:
+		return true
+	case CoverImageModeNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateDocumentVariantCopyBasis.
 const (
 	CreateDocumentVariantCopyBasisApprovedRevision CreateDocumentVariantCopyBasis = "approved_revision"
@@ -7563,6 +7584,7 @@ func (e SpaceContentMode) Valid() bool {
 // Defines values for SpaceExportFormat.
 const (
 	SpaceExportFormatDocxZip     SpaceExportFormat = "docx_zip"
+	SpaceExportFormatEpub        SpaceExportFormat = "epub"
 	SpaceExportFormatMarkdownZip SpaceExportFormat = "markdown_zip"
 	SpaceExportFormatPdf         SpaceExportFormat = "pdf"
 )
@@ -7571,6 +7593,8 @@ const (
 func (e SpaceExportFormat) Valid() bool {
 	switch e {
 	case SpaceExportFormatDocxZip:
+		return true
+	case SpaceExportFormatEpub:
 		return true
 	case SpaceExportFormatMarkdownZip:
 		return true
@@ -8131,6 +8155,7 @@ func (e TransferJobStatus) Valid() bool {
 const (
 	ExportDocumentPdf      TransferJobType = "export_document_pdf"
 	ExportSpaceDocxZip     TransferJobType = "export_space_docx_zip"
+	ExportSpaceEpub        TransferJobType = "export_space_epub"
 	ExportSpaceMarkdownZip TransferJobType = "export_space_markdown_zip"
 	ExportSpacePdf         TransferJobType = "export_space_pdf"
 	ImportMarkdownZip      TransferJobType = "import_markdown_zip"
@@ -8142,6 +8167,8 @@ func (e TransferJobType) Valid() bool {
 	case ExportDocumentPdf:
 		return true
 	case ExportSpaceDocxZip:
+		return true
+	case ExportSpaceEpub:
 		return true
 	case ExportSpaceMarkdownZip:
 		return true
@@ -10255,6 +10282,9 @@ type ConflictContext struct {
 // ContentSlug Readable identity-level route segment, unique per entity kind within a Space.
 type ContentSlug = string
 
+// CoverImageMode How the cover hero image is resolved during Space export. `inherit` uses the Space's configured `coverImageAssetId` (or renders a text-only cover when the Space has none); `custom` uses the explicit `coverImageAssetId` supplied on this export; `none` suppresses the cover image even when the Space has one.
+type CoverImageMode string
+
 // CreateActivationBuild defines model for CreateActivationBuild.
 type CreateActivationBuild struct {
 	AutoActivate bool                  `json:"autoActivate"`
@@ -10516,6 +10546,8 @@ type CreateSnippet struct {
 
 // CreateSpace Name is trimmed. Omitted settings default to a generated slug, an empty description, Customer classification, Project language inheritance and no maintainers. Defaults apply solely when initializing new Documents.
 type CreateSpace struct {
+	CoverImageAssetId nullable.Nullable[NullableId] `json:"coverImageAssetId,omitempty"`
+
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
 	DefaultAudience *Audience `json:"defaultAudience,omitempty"`
 
@@ -11307,6 +11339,19 @@ type EntrypointRevokedProblemTitle string
 
 // EntrypointRevokedProblemType defines model for EntrypointRevokedProblem.Type.
 type EntrypointRevokedProblemType string
+
+// EpubOptions Cover and presentation options for Space/subtree EPUB 3 export. Defaults are applied by the Worker (`includeCover=true`, `coverImageMode=inherit`); unknown keys are rejected.
+type EpubOptions struct {
+	CoverFooterText   nullable.Nullable[string] `json:"coverFooterText,omitempty"`
+	CoverImageAssetId nullable.Nullable[Id]     `json:"coverImageAssetId,omitempty"`
+
+	// CoverImageMode How the cover hero image is resolved during Space export. `inherit` uses the Space's configured `coverImageAssetId` (or renders a text-only cover when the Space has none); `custom` uses the explicit `coverImageAssetId` supplied on this export; `none` suppresses the cover image even when the Space has one.
+	CoverImageMode   *CoverImageMode           `json:"coverImageMode,omitempty"`
+	CoverLogoAssetId nullable.Nullable[Id]     `json:"coverLogoAssetId,omitempty"`
+	CoverSubtitle    nullable.Nullable[string] `json:"coverSubtitle,omitempty"`
+	CoverTitle       nullable.Nullable[string] `json:"coverTitle,omitempty"`
+	IncludeCover     *bool                     `json:"includeCover,omitempty"`
+}
 
 // ExportEmptyScopeProblem defines model for ExportEmptyScopeProblem.
 type ExportEmptyScopeProblem struct {
@@ -13245,9 +13290,12 @@ type PasswordLoginResultStatus string
 
 // PdfOptions Presentation-only options for the built-in Typst PDF templates (ADR-061 D4). Defaults are applied by the Worker; the contract rejects unknown keys rather than silently ignoring them.
 type PdfOptions struct {
-	AccentColor          nullable.Nullable[string] `json:"accentColor,omitempty"`
-	CoverFooterText      nullable.Nullable[string] `json:"coverFooterText,omitempty"`
-	CoverImageAssetId    nullable.Nullable[Id]     `json:"coverImageAssetId,omitempty"`
+	AccentColor       nullable.Nullable[string] `json:"accentColor,omitempty"`
+	CoverFooterText   nullable.Nullable[string] `json:"coverFooterText,omitempty"`
+	CoverImageAssetId nullable.Nullable[Id]     `json:"coverImageAssetId,omitempty"`
+
+	// CoverImageMode How the cover hero image is resolved during Space export. `inherit` uses the Space's configured `coverImageAssetId` (or renders a text-only cover when the Space has none); `custom` uses the explicit `coverImageAssetId` supplied on this export; `none` suppresses the cover image even when the Space has one.
+	CoverImageMode       *CoverImageMode           `json:"coverImageMode,omitempty"`
 	CoverLogoAssetId     nullable.Nullable[Id]     `json:"coverLogoAssetId,omitempty"`
 	CoverSubtitle        nullable.Nullable[string] `json:"coverSubtitle,omitempty"`
 	CoverTitle           nullable.Nullable[string] `json:"coverTitle,omitempty"`
@@ -15154,7 +15202,8 @@ type SnippetRevisionList struct {
 // Space Maintenance IDs are historical associations; resolve current names through the eligible candidate query.
 type Space struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
-	Authorization AuthorizationContext `json:"authorization"`
+	Authorization     AuthorizationContext          `json:"authorization"`
+	CoverImageAssetId nullable.Nullable[NullableId] `json:"coverImageAssetId,omitempty"`
 
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
 	DefaultAudience Audience `json:"defaultAudience"`
@@ -15187,11 +15236,12 @@ type SpaceDescription = string
 // SpaceExportFormat defines model for SpaceExportFormat.
 type SpaceExportFormat string
 
-// SpaceExportRequest Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for the two ZIP formats so a caller cannot believe ZIP output honoured PDF layout.
+// SpaceExportRequest Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for `docx_zip`, `markdown_zip` and `epub` so a caller cannot believe non-PDF output honoured PDF layout. `epubOptions` is meaningful only for `format=epub` and must be null or omitted for other formats.
 type SpaceExportRequest struct {
 	// ContentMode Whole-scope collection mode. `approved` collects only approved Revisions in the single requested Locale and warns instead of falling back to a draft or another Locale; `latest_draft` collects the current draft.
-	ContentMode SpaceContentMode  `json:"contentMode"`
-	Format      SpaceExportFormat `json:"format"`
+	ContentMode SpaceContentMode               `json:"contentMode"`
+	EpubOptions nullable.Nullable[EpubOptions] `json:"epubOptions,omitempty"`
+	Format      SpaceExportFormat              `json:"format"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale     Locale                        `json:"locale"`
@@ -15864,8 +15914,10 @@ type UpdateSiteSlug struct {
 	SyncDefaultEntrypoint *bool `json:"syncDefaultEntrypoint,omitempty"`
 }
 
-// UpdateSpace Space-owned settings only. Omitted fields are retained; null clears the language override or either maintainer. Slug, owner Project, identity and permission inputs are immutable. Lifecycle changes use the explicit archive command. An identical update keeps its ETag and emits no change event.
+// UpdateSpace Space-owned settings only. Omitted fields are retained; null clears the language override, cover image or either maintainer. Slug, owner Project, identity and permission inputs are immutable. Lifecycle changes use the explicit archive command. An identical update keeps its ETag and emits no change event.
 type UpdateSpace struct {
+	CoverImageAssetId nullable.Nullable[NullableId] `json:"coverImageAssetId,omitempty"`
+
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
 	DefaultAudience *Audience `json:"defaultAudience,omitempty"`
 

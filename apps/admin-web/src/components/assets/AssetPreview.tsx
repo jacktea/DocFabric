@@ -1,10 +1,15 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ConsoleIcon } from "@docfabric/ui";
-import type {
-  AssetPreviewVariant,
-  CoreAssetImageInfo,
-  CoreAssetPreviewResponse,
+import {
+  FixtureAssetService,
+  HttpAssetService,
+  type AssetPreviewVariant,
+  type AssetService,
+  type CoreAssetImageInfo,
+  type CoreAssetPreviewResponse,
+  type CoreAssetVersionDetails,
 } from "../../services/assetService.ts";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { viewErrorKind } from "../common/listStates.ts";
 import {
   assetDerivedPreviews,
@@ -312,5 +317,129 @@ export const LazyAssetPreview: React.FC<
     >
       <ConsoleIcon name="image" size={preview.iconSize ?? 24} />
     </span>
+  );
+};
+
+export interface BoundAssetMeta {
+  assetId: string;
+  name: string;
+  version: number;
+  mediaType: string;
+  details: CoreAssetVersionDetails;
+}
+
+interface BoundAssetPreviewProps {
+  assetId: string | null | undefined;
+  assetService?: AssetService;
+  demo?: boolean;
+  variant?: AssetPreviewVariant;
+  alt?: string;
+  imageClassName?: string;
+  iconClassName?: string;
+  iconSize?: number;
+  fallback?: React.ReactNode;
+  placeholderClassName?: string;
+  onResolved?: (meta: BoundAssetMeta | null, missing: boolean) => void;
+}
+
+/**
+ * Given an assetId only (e.g. Space.coverImageAssetId or export cover picker),
+ * resolves current asset/version metadata and delegates rendering to
+ * LazyAssetPreview with graceful fallback if unavailable or unauthorized.
+ */
+export const BoundAssetPreview: React.FC<BoundAssetPreviewProps> = ({
+  assetId,
+  assetService: injectedService,
+  demo = false,
+  variant = "thumbnail",
+  alt,
+  imageClassName = "h-full w-full object-cover",
+  iconClassName = "text-muted-foreground",
+  iconSize = 24,
+  fallback = null,
+  placeholderClassName,
+  onResolved,
+}) => {
+  const service = useMemo(
+    () =>
+      injectedService ??
+      (demo
+        ? new FixtureAssetService()
+        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedService, demo],
+  );
+  const [state, setState] = useState<{
+    meta: BoundAssetMeta | null;
+    missing: boolean;
+    loading: boolean;
+  }>({ meta: null, missing: false, loading: Boolean(assetId) });
+
+  useEffect(() => {
+    if (!assetId) {
+      setState({ meta: null, missing: false, loading: false });
+      onResolved?.(null, false);
+      return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    setState({ meta: null, missing: false, loading: true });
+
+    void (async () => {
+      try {
+        const asset = (await service.getAsset(assetId, signal)).value;
+        const details = await service.getAssetVersion(
+          assetId,
+          asset.currentVersion,
+          signal,
+        );
+        if (signal.aborted) return;
+        const meta: BoundAssetMeta = {
+          assetId,
+          name: asset.name,
+          version: asset.currentVersion,
+          mediaType: details.mediaType,
+          details,
+        };
+        setState({ meta, missing: false, loading: false });
+        onResolved?.(meta, false);
+      } catch {
+        if (signal.aborted) return;
+        setState({ meta: null, missing: true, loading: false });
+        onResolved?.(null, true);
+      }
+    })();
+
+    return () => controller.abort();
+  }, [assetId, service]);
+
+  if (!assetId || state.missing || state.loading || !state.meta) {
+    return <>{fallback}</>;
+  }
+
+  const { meta } = state;
+  return (
+    <LazyAssetPreview
+      assetId={meta.assetId}
+      version={meta.version}
+      variant={variant}
+      mediaType={meta.mediaType}
+      image={meta.details.image}
+      alt={alt || meta.name}
+      loadPreview={(signal) =>
+        service.getAssetVersionPreview(
+          meta.assetId,
+          meta.version,
+          variant,
+          signal,
+        )
+      }
+      loadVector={(signal) =>
+        service.getAssetVersionContent(meta.assetId, meta.version, signal)
+      }
+      imageClassName={imageClassName}
+      iconClassName={iconClassName}
+      iconSize={iconSize}
+      placeholderClassName={placeholderClassName}
+    />
   );
 };

@@ -11,7 +11,9 @@ export type ExportWarningCode = Schemas["ExportWarningCode"];
 export type ExportWarning = Schemas["ExportWarning"];
 export type PdfPaperSize = Schemas["PdfPaperSize"];
 export type PdfTemplate = Schemas["PdfTemplate"];
+export type CoverImageMode = Schemas["CoverImageMode"];
 export type PdfOptions = Schemas["PdfOptions"];
+export type EpubOptions = Schemas["EpubOptions"];
 export type DocumentExportSource = Schemas["DocumentExportSource"];
 export type DocumentExportFormat = Schemas["DocumentExportFormat"];
 export type DocumentExportRequest = Schemas["DocumentExportRequest"];
@@ -458,6 +460,9 @@ function validationHint(problem: unknown): string | undefined {
       ? "所选封面 Logo 素材格式不受支持，仅支持 PNG / JPEG / WebP / GIF / SVG。"
       : "所选封面 Logo 素材不存在或无权访问，请重新选择。";
   }
+  if (pointer.includes("coverImageMode")) {
+    return "封面图片来源配置无效，请重新选择继承或手动覆盖。";
+  }
   if (pointer.includes("coverImageAssetId")) {
     return code === "unsupported_media_type"
       ? "所选封面图片格式不受支持，仅支持 PNG / JPEG / WebP / GIF / SVG。"
@@ -747,6 +752,9 @@ function normalizeSpaceExportBody(
     contentMode: input.contentMode,
     rootNodeId: input.rootNodeId ?? null,
     pdfOptions: input.format === "pdf" ? (input.pdfOptions ?? null) : null,
+    ...(input.format === "epub" && input.epubOptions !== undefined
+      ? { epubOptions: input.epubOptions }
+      : {}),
   };
 }
 
@@ -1325,10 +1333,17 @@ export class FixtureTransferService implements TransferService {
         ? "export_space_pdf"
         : input.format === "docx_zip"
           ? "export_space_docx_zip"
-          : "export_space_markdown_zip";
-    const ext = input.format === "pdf" ? "pdf" : "zip";
+          : input.format === "epub"
+            ? "export_space_epub"
+            : "export_space_markdown_zip";
+    const ext =
+      input.format === "pdf" ? "pdf" : input.format === "epub" ? "epub" : "zip";
     const mediaType =
-      input.format === "pdf" ? "application/pdf" : "application/zip";
+      input.format === "pdf"
+        ? "application/pdf"
+        : input.format === "epub"
+          ? "application/epub+zip"
+          : "application/zip";
     return this.enqueueFixtureJob(
       "project-airplm",
       spaceId,

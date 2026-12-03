@@ -67,6 +67,8 @@ export function transferJobTypeLabel(jobType: TransferJobType): string {
       return "整库 Word 压缩包导出";
     case "export_space_markdown_zip":
       return "整库 Markdown 压缩包导出";
+    case "export_space_epub":
+      return "整库 EPUB 电子书导出";
     case "import_markdown_zip":
       return "Markdown ZIP 批量导入";
   }

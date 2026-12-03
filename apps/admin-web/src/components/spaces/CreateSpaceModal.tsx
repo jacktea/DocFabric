@@ -18,6 +18,7 @@ import type {
   SpaceService,
 } from "../../services/spaceService.ts";
 import {
+  SpaceCoverField,
   SpaceDefaultFields,
   SpaceDescription,
   SpaceFieldError,
@@ -245,6 +246,11 @@ export function CreateSpaceModal({
                       <SpaceFieldError message={failure?.fields.slug} />
                     </div>
                   </div>
+                  <SpaceCoverField
+                    {...shared}
+                    projectId={projectId}
+                    demo={service.demo}
+                  />
                   <SpaceDefaultFields {...shared} />
                   {more && (
                     <SpaceMaintenanceFields

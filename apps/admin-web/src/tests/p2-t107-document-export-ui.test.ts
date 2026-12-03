@@ -418,6 +418,20 @@ test("FixtureTransferService and transferLabels support full export lifecycle, r
   assert.equal(isTransferJobActive("succeeded"), false);
 
   assert.equal(transferJobTypeLabel("export_space_pdf"), "整库 PDF 手册导出");
+  assert.equal(
+    transferJobTypeLabel("export_space_epub"),
+    "整库 EPUB 电子书导出",
+  );
+  const epubJob = await fixture.createSpaceExportJob("spc-1", {
+    format: "epub",
+    locale: "zh-CN",
+    contentMode: "approved",
+    rootNodeId: null,
+    pdfOptions: null,
+  });
+  assert.equal(epubJob.jobType, "export_space_epub");
+  assert.equal(epubJob.artifact?.mediaType, "application/epub+zip");
+  assert.equal(epubJob.artifact?.filename, "spc-1-zh-CN.epub");
   assert.equal(transferJobStatusMeta("expired").label, "已过期 (24h)");
   assert.match(exportWarningLabel("no_approved_revision"), /已批准修订/);
   assert.equal(formatTransferByteSize(1536), "1.5 KB");
@@ -475,6 +489,7 @@ test("Admin-Web UI wiring covers Document-only single export, Space bulk role/ar
   assert.match(exportSpaceSrc, /value:\s*"pdf"/);
   assert.match(exportSpaceSrc, /value:\s*"docx_zip"/);
   assert.match(exportSpaceSrc, /value:\s*"markdown_zip"/);
+  assert.match(exportSpaceSrc, /value:\s*"epub"/);
   assert.match(
     exportSpaceSrc,
     /data-testid=\{`export-space-format-\$\{opt\.value\}`\}/,
@@ -613,8 +628,19 @@ test("Admin-Web UI wiring covers Document-only single export, Space bulk role/ar
   assert.match(docMenuSrc, /ensureMermaidCacheForScope/);
   assert.match(
     exportSpaceSrc,
-    /if \(format === "pdf" \|\| format === "docx_zip"\)/,
+    /format === "pdf" \|\|\s*format === "docx_zip" \|\|\s*format === "epub"/,
   );
   assert.match(exportSpaceSrc, /ensureMermaidCacheForScope/);
   assert.match(docEditorSrc, /syncMermaidCacheForKdocBody/);
+
+  // EPUB & PDF shared cover configuration (inherit Space cover or manual override / none)
+  assert.match(exportSpaceSrc, /export-space-epub-options/);
+  assert.match(exportSpaceSrc, /export-epub-include-cover/);
+  assert.match(exportSpaceSrc, /export-space-cover-options/);
+  assert.match(exportSpaceSrc, /export-cover-image-mode-\$\{modeOpt\.value\}/);
+  assert.match(exportSpaceSrc, /spaceCoverImageAssetId/);
+  assert.match(
+    spaceViewSrc,
+    /spaceCoverImageAssetId=\{space\.coverImageAssetId \?\? null\}/,
+  );
 });

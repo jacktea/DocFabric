@@ -3025,7 +3025,9 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
          progress_total=3
        WHERE id='trj_valid_export';
        INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,artifact_storage_key,artifact_media_type,artifact_filename,artifact_size_bytes,artifact_sha256,expires_at)
-         VALUES ('trj_expired','org','project','export','export_space_markdown_zip','expired','transfer/exports/x.zip','application/zip','x.zip',0,repeat('b',64),clock_timestamp()+interval '24 hours');`,
+         VALUES ('trj_expired','org','project','export','export_space_markdown_zip','expired','transfer/exports/x.zip','application/zip','x.zip',0,repeat('b',64),clock_timestamp()+interval '24 hours');
+       INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,expires_at)
+         VALUES ('trj_valid_epub','org','project','export','export_space_epub','queued',clock_timestamp()+interval '24 hours');`,
     );
     assert.equal(
       query(
