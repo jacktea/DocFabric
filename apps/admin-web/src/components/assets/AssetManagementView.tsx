@@ -1956,7 +1956,7 @@ const ProjectAssetLibrary: React.FC<
               />
             )
           ) : viewMode === "grid" ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,228px),1fr))] gap-4">
               {items.map((item) => {
                 const isSelected = item.assetId === selectedAsset?.assetId;
                 const isChecked = selectedIds.has(item.assetId);
@@ -1985,10 +1985,12 @@ const ProjectAssetLibrary: React.FC<
                       event.preventDefault();
                       openAssetInspector(item, event.currentTarget);
                     }}
-                    className={`group relative bg-card rounded-lg overflow-hidden transition-colors cursor-pointer ${
+                    className={`group relative flex flex-col gap-2 bg-card rounded-xl p-2 border transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer ${
                       isSelected
-                        ? "border-2 border-primary shadow-md ring-2 ring-primary/20"
-                        : "border border-border hover:border-muted-foreground/40 hover:shadow-sm"
+                        ? "border-primary bg-accent/20 ring-2 ring-primary/20 shadow-sm"
+                        : isChecked
+                          ? "border-primary/60 bg-accent/10 shadow-xs"
+                          : "border-border hover:border-muted-foreground/45 hover:shadow-sm"
                     }`}
                   >
                     {/* 卡片是可聚焦容器（tabIndex+Enter/Space 激活）而非
@@ -1997,13 +1999,16 @@ const ProjectAssetLibrary: React.FC<
                         契约（data-asset-card 属性、focus、Enter、后代
                         查询）与旧 DOM 一致。内容层 pointer-events-none
                         让点击穿透到容器，交互后代自行恢复命中。 */}
-                    {/* Top badging & batch-selection checkbox */}
-                    <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between pointer-events-none">
-                      <span className="h-5 px-1.5 bg-card/90 backdrop-blur-xs border border-border/80 text-foreground rounded text-[10px] font-semibold tracking-wide flex items-center shadow-xs">
-                        v{version.version}
-                      </span>
+                    {/* Thumbnail Stage — 内嵌画框 + 4:3 比例；进入可视区才请求该精确版本的 thumbnail */}
+                    <div
+                      className={`aspect-[4/3] w-full rounded-sm border flex items-center justify-center overflow-hidden relative pointer-events-none transition-colors duration-150 ${
+                        isSelected
+                          ? "bg-secondary/75 border-border/70"
+                          : "bg-secondary/50 border-border/50 group-hover:bg-secondary/70"
+                      }`}
+                    >
                       {canOrganize && (
-                        <span className="relative inline-flex items-center justify-center w-5 h-5 pointer-events-auto">
+                        <span className="absolute top-2 right-2 z-10 inline-flex items-center justify-center w-5 h-5 pointer-events-auto">
                           <input
                             type="checkbox"
                             checked={isChecked}
@@ -2023,7 +2028,7 @@ const ProjectAssetLibrary: React.FC<
                           ) : (
                             <span
                               aria-hidden="true"
-                              className={`w-5 h-5 rounded-full border border-border bg-card/70 transition-opacity flex items-center justify-center shadow-xs peer-focus-visible:opacity-100 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1 ${
+                              className={`w-5 h-5 rounded-full border border-input bg-card/95 transition-opacity duration-150 flex items-center justify-center shadow-xs peer-focus-visible:opacity-100 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1 ${
                                 selectedIds.size > 0
                                   ? "opacity-100"
                                   : "opacity-0 group-hover:opacity-100 max-md:opacity-100"
@@ -2032,10 +2037,6 @@ const ProjectAssetLibrary: React.FC<
                           )}
                         </span>
                       )}
-                    </div>
-
-                    {/* Thumbnail — 进入可视区才请求该精确版本的 thumbnail */}
-                    <div className="h-36 w-full bg-secondary/40 border-b border-border/60 flex items-center justify-center overflow-hidden relative pointer-events-none">
                       <LazyAssetPreview
                         assetId={item.assetId}
                         version={version.version}
@@ -2059,73 +2060,88 @@ const ProjectAssetLibrary: React.FC<
                         }
                         imageClassName="w-full h-full object-contain"
                         iconClassName="text-muted-foreground"
-                        iconSize={36}
+                        iconSize={32}
                       />
                     </div>
 
                     {/* Card Body */}
-                    <div className="p-3 pointer-events-none">
-                      <div className="flex items-start justify-between gap-1 mb-1">
+                    <div className="px-1 pb-1 flex-1 flex flex-col gap-2 pointer-events-none">
+                      <div className="flex items-center justify-between gap-2 min-w-0">
                         <h2
-                          className="text-xs font-semibold text-foreground truncate"
+                          className="text-[13px] leading-5 font-medium text-foreground truncate"
                           title={item.name}
                         >
                           {item.name}
                         </h2>
+                        <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px] leading-4 text-muted-foreground tabular-nums">
+                          v{version.version}
+                        </span>
                       </div>
-                      {showLocation && (
-                        <div className="flex items-center gap-1 mb-1.5 min-w-0">
-                          <span
-                            data-asset-location={item.assetId}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-muted-foreground text-[10px] min-w-0"
-                            title={`所在位置：${item.folderName ?? "未分组"}`}
-                          >
-                            <ConsoleIcon name="folder" size={12} />
-                            <span className="truncate">
-                              {item.folderName ?? "未分组"}
-                            </span>
-                          </span>
-                          {item.folderId && (
-                            <button
-                              type="button"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                navigateScope({
-                                  kind: "folder",
-                                  folderId: item.folderId!,
-                                });
-                              }}
-                              className="text-[10px] text-primary hover:underline cursor-pointer shrink-0 pointer-events-auto"
-                            >
-                              打开所在位置
-                            </button>
-                          )}
-                        </div>
-                      )}
-                      {meaningfulTags.length > 0 && (
-                        <div className="flex items-center gap-1.5 mb-2">
+                      {(showLocation || meaningfulTags.length > 0) && (
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          {showLocation &&
+                            (item.folderId ? (
+                              <button
+                                type="button"
+                                data-asset-location={item.assetId}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  navigateScope({
+                                    kind: "folder",
+                                    folderId: item.folderId!,
+                                  });
+                                }}
+                                title={`打开所在位置：${item.folderName ?? "文件夹"}`}
+                                aria-label={`打开所在位置：${item.folderName ?? "文件夹"}`}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary hover:bg-accent text-secondary-foreground hover:text-primary text-[11px] leading-4 transition-colors cursor-pointer pointer-events-auto max-w-full"
+                              >
+                                <ConsoleIcon
+                                  name="folder"
+                                  size={12}
+                                  className="shrink-0"
+                                />
+                                <span className="truncate">
+                                  {item.folderName ?? "文件夹"}
+                                </span>
+                                <ConsoleIcon
+                                  name="chevron_right"
+                                  size={12}
+                                  className="shrink-0 opacity-60"
+                                />
+                              </button>
+                            ) : (
+                              <span
+                                data-asset-location={item.assetId}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-muted-foreground text-[11px] leading-4 max-w-full"
+                                title="所在位置：未分组"
+                              >
+                                <ConsoleIcon
+                                  name="folder"
+                                  size={12}
+                                  className="shrink-0"
+                                />
+                                <span className="truncate">未分组</span>
+                              </span>
+                            ))}
                           {meaningfulTags.map((tag) => (
                             <span
                               key={tag}
-                              className="px-1.5 bg-secondary text-muted-foreground rounded text-[10px]"
+                              className="px-1.5 py-0.5 bg-secondary text-muted-foreground rounded text-[11px] leading-4"
                             >
                               {tag}
                             </span>
                           ))}
                         </div>
                       )}
-                      <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px] text-muted-foreground">
-                        <span className="font-mono flex items-center gap-1.5">
-                          <span className="text-foreground font-medium">
+                      <div className="mt-auto flex items-center justify-between gap-2 text-[11px] leading-4 text-muted-foreground font-mono tabular-nums">
+                        <span className="truncate">
+                          <span className="text-secondary-foreground font-medium">
                             {ext}
-                          </span>
-                          <span>·</span>
-                          <span>{sizeText}</span>
-                          <span>·</span>
-                          <span>{dimensions}</span>
+                          </span>{" "}
+                          · {sizeText} · {dimensions}
                         </span>
                         {capabilities.citations && citCount > 0 ? (
-                          <span className="font-medium text-primary">
+                          <span className="shrink-0 font-sans font-medium text-primary">
                             引用 {citCount}
                           </span>
                         ) : null}
