@@ -1,5 +1,5 @@
-// Real PostgreSQL only. P0-T013 constraint acceptance: fresh install and T012
-// upgrade paths in one disposable container, then positive and negative cases.
+// Real PostgreSQL only. P0-T013 constraint acceptance: fresh install and idempotent
+// replay paths in one disposable container, then positive and negative cases.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -14,8 +14,6 @@ const manifest = JSON.parse(
 const container = `docfabric-p0-t013-${process.pid}`;
 const FRESH = "docfabric_migration_smoke";
 const UPGRADE = "docfabric_upgrade_probe";
-const ASSET_QUERY_UPGRADE = "docfabric_asset_query_upgrade_probe";
-const PUBLICATION_SEQ_UPGRADE = "docfabric_publication_seq_upgrade_probe";
 const guards = [
   "publication_rollbacks_immutable",
   "publication_rollback_scope",
@@ -1643,189 +1641,13 @@ try {
     query(FRESH, "SELECT count(*) FROM schema_migrations;"),
     String(migrations.length),
   );
-  // Upgrade path: the two T012-delivered migrations first, guards absent, then
-  // the full ordered set (0003 constraints and every later forward migration).
-  // The prefix is pinned explicitly because the manifest grows past 0003.
-  const t012Prefix = migrations.slice(0, 2);
+  // Replay path: apply the full baseline set, then replay idempotently.
   console.log(
-    `T012 prefix history:\n${query(UPGRADE, migrationSQL(t012Prefix))}`,
-  );
-  assert.equal(
-    query(UPGRADE, "SELECT count(*) FROM schema_migrations;"),
-    String(t012Prefix.length),
-  );
-  assert.equal(
-    query(
-      UPGRADE,
-      `SELECT count(*) FROM pg_trigger WHERE tgname = ANY(ARRAY[${guards.map((g) => `'${g}'`).join(",")}]);`,
-    ),
-    "0",
+    `Upgrade initial history:\n${query(UPGRADE, migrationSQL(migrations))}`,
   );
   console.log(
-    `Upgrade through 0038:\n${query(UPGRADE, migrationSQL(migrations.filter((m) => m.version <= 38)))}`,
+    `Upgrade replay history:\n${query(UPGRADE, migrationSQL(migrations))}`,
   );
-  // Clone the 0038 baseline so its retained versions do not affect the
-  // predecessor constraint suite's global table counts.
-  query(
-    "postgres",
-    `CREATE DATABASE ${ASSET_QUERY_UPGRADE} TEMPLATE ${UPGRADE};`,
-  );
-  query(
-    ASSET_QUERY_UPGRADE,
-    `INSERT INTO organizations(id,name) VALUES ('aq-upgrade-org','Upgrade');
-     INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
-       VALUES ('aq-upgrade-project','aq-upgrade-org','Upgrade','en','aq1');
-     INSERT INTO assets(id,project_id,name,default_alt_text)
-       VALUES ('aq-upgrade-asset','aq-upgrade-project','历史素材','历史替代文字');
-     INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256,created_at)
-       VALUES ('aq-upgrade-asset',1,'aq/legacy-v1','image/png',10,repeat('a',64),'2026-11-01T00:00:00Z'),
-              ('aq-upgrade-asset',2,'aq/legacy-v2','application/pdf',20,repeat('b',64),'2026-11-02T00:00:00Z');`,
-  );
-  query(ASSET_QUERY_UPGRADE, migrationSQL(migrations));
-  assert.equal(
-    query(
-      ASSET_QUERY_UPGRADE,
-      `SELECT a.name||'|'||a.default_alt_text||'|'||v.version||'|'||v.media_type||'|'||v.byte_size
-       FROM assets a JOIN asset_versions v ON v.asset_id=a.id
-       WHERE a.id='aq-upgrade-asset' ORDER BY v.version;`,
-    ),
-    "历史素材|历史替代文字|1|image/png|10\n历史素材|历史替代文字|2|application/pdf|20",
-  );
-  assert.equal(
-    query(ASSET_QUERY_UPGRADE, "SELECT count(*) FROM asset_query_cursors;"),
-    "0",
-  );
-  console.log(
-    "PASS: 0038 to 0039 preserves both existing Asset versions and starts with no browse cursors.",
-  );
-  query(
-    "postgres",
-    `CREATE DATABASE ${PUBLICATION_SEQ_UPGRADE} TEMPLATE ${UPGRADE};`,
-  );
-  query(
-    PUBLICATION_SEQ_UPGRADE,
-    migrationSQL(migrations.filter((m) => m.version <= 48)),
-  );
-  query(
-    PUBLICATION_SEQ_UPGRADE,
-    `INSERT INTO organizations(id,name) VALUES ('seq-org','Seq Org');
-     INSERT INTO users(id,display_name) VALUES ('seq-user','Seq User');
-     INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
-       VALUES ('seq-proj','seq-org','Seq Proj','en','seq0');
-     INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version)
-       VALUES ('seq-site-1','seq-proj','seq-user','{}','s1'),('seq-site-2','seq-proj','seq-user','{}','s2');
-     INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,created_at,metadata_version) VALUES
-       ('pub-z-oldest','seq-site-1','seq-proj','{"schema":"publication","marker":"oldest"}'::jsonb,'{"brandPrimary":"#4338CA"}'::jsonb,'{"visible":1}'::jsonb,'seq-user','2026-11-01T00:00:00Z','p1'),
-       ('pub-b-tied','seq-site-1','seq-proj','{"schema":"publication","marker":"tied-b"}'::jsonb,'{"brandPrimary":"#4338CA"}'::jsonb,'{"visible":2}'::jsonb,'seq-user','2026-11-02T00:00:00Z','p2'),
-       ('pub-a-tied','seq-site-1','seq-proj','{"schema":"publication","marker":"tied-a"}'::jsonb,'{"brandPrimary":"#4338CA"}'::jsonb,'{"visible":3}'::jsonb,'seq-user','2026-11-02T00:00:00Z','p3'),
-       ('pub-other-site','seq-site-2','seq-proj','{"schema":"publication","marker":"site2"}'::jsonb,'{"brandPrimary":"#4338CA"}'::jsonb,'{"visible":4}'::jsonb,'seq-user','2026-11-01T12:00:00Z','p4');
-     INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,created_at,metadata_version) VALUES
-       ('bld-z-first','pub-z-oldest','seq-site-1','seq-proj','seq-user','2026-11-01T01:00:00Z','b1'),
-       ('bld-m-second','pub-a-tied','seq-site-1','seq-proj','seq-user','2026-11-02T01:00:00Z','b2'),
-       ('bld-a-third','pub-b-tied','seq-site-1','seq-proj','seq-user','2026-11-03T01:00:00Z','b3'),
-       ('bld-other-site','pub-other-site','seq-site-2','seq-proj','seq-user','2026-11-01T13:00:00Z','b4');
-     INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type)
-       VALUES ('bld-z-first','seq/a1',repeat('a',64),42,'application/zip');
-     UPDATE publication_builds SET state='resolving' WHERE id='bld-z-first';
-     UPDATE publication_builds SET state='validating' WHERE id='bld-z-first';
-     UPDATE publication_builds SET state='building' WHERE id='bld-z-first';
-     UPDATE publication_builds SET state='succeeded' WHERE id='bld-z-first';
-     UPDATE sites SET current_publication_id='pub-z-oldest' WHERE id='seq-site-1';
-     INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES ('seq-site-1','bld-z-first','h1');
-     INSERT INTO publication_create_requests(principal_id,site_id,request_key,fingerprint,publication_id,response_body)
-       VALUES ('seq-user','seq-site-1','k1','fp1','pub-z-oldest','{"publicationId":"pub-z-oldest","siteId":"seq-site-1"}'::jsonb);
-     INSERT INTO publication_build_requests(principal_id,publication_id,request_key,fingerprint,build_id,response_body)
-       VALUES ('seq-user','pub-z-oldest','bk1','bfp1','bld-z-first','{"buildId":"bld-z-first","publicationId":"pub-z-oldest"}'::jsonb);
-     INSERT INTO publication_list_snapshots(handle,principal_id,site_id,page_limit,permission_generation,items,page_offset,expires_at)
-       VALUES ('snap-list-1','seq-user','seq-site-1',50,0,'[{"publicationId":"pub-z-oldest"}]'::jsonb,0,clock_timestamp()+interval '10 minutes');
-     INSERT INTO publication_build_list_snapshots(handle,principal_id,publication_id,page_limit,permission_generation,items,page_offset,expires_at)
-       VALUES ('bld-list-1','seq-user','pub-z-oldest',50,0,'[{"buildId":"bld-z-first"}]'::jsonb,0,clock_timestamp()+interval '10 minutes');
-     INSERT INTO site_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at)
-       VALUES ('site-list-1','seq-user','seq-proj',50,0,'[{"siteId":"seq-site-1","currentPublicationId":"pub-z-oldest"},{"siteId":"seq-site-2","currentPublicationId":null}]'::jsonb,0,clock_timestamp()+interval '10 minutes');`,
-  );
-  const preUpgradeDigest = query(
-    PUBLICATION_SEQ_UPGRADE,
-    `SELECT string_agg(id||':'||md5(manifest::text||effective_theme::text||summary::text),'|' ORDER BY id)
-       || '##' || (SELECT sha256||':'||byte_size FROM publication_build_artifacts WHERE build_id='bld-z-first')
-       || '##' || (SELECT count(*) FROM outbox_events)
-     FROM publications;`,
-  );
-  query(PUBLICATION_SEQ_UPGRADE, migrationSQL(migrations));
-  const postUpgradeDigest = query(
-    PUBLICATION_SEQ_UPGRADE,
-    `SELECT string_agg(id||':'||md5(manifest::text||effective_theme::text||summary::text),'|' ORDER BY id)
-       || '##' || (SELECT sha256||':'||byte_size FROM publication_build_artifacts WHERE build_id='bld-z-first')
-       || '##' || (SELECT count(*) FROM outbox_events)
-     FROM publications;`,
-  );
-  assert.equal(postUpgradeDigest, preUpgradeDigest);
-  assert.equal(
-    query(
-      PUBLICATION_SEQ_UPGRADE,
-      `SELECT string_agg(id||':'||snapshot_no,',' ORDER BY snapshot_no,id) FROM publications WHERE site_id='seq-site-1';`,
-    ),
-    "pub-z-oldest:1,pub-a-tied:2,pub-b-tied:3",
-  );
-  assert.equal(
-    query(
-      PUBLICATION_SEQ_UPGRADE,
-      `SELECT snapshot_no FROM publications WHERE site_id='seq-site-2';`,
-    ),
-    "1",
-  );
-  assert.equal(
-    query(
-      PUBLICATION_SEQ_UPGRADE,
-      `SELECT string_agg(id||':'||build_no,',' ORDER BY build_no,id) FROM publication_builds WHERE site_id='seq-site-1';`,
-    ),
-    "bld-z-first:1,bld-m-second:2,bld-a-third:3",
-  );
-  assert.equal(
-    query(
-      PUBLICATION_SEQ_UPGRADE,
-      `SELECT build_no FROM publication_builds WHERE site_id='seq-site-2';`,
-    ),
-    "1",
-  );
-  assert.equal(
-    query(
-      PUBLICATION_SEQ_UPGRADE,
-      `SELECT (response_body->>'snapshotNo')::int FROM publication_create_requests WHERE request_key='k1';`,
-    ),
-    "1",
-  );
-  assert.equal(
-    query(
-      PUBLICATION_SEQ_UPGRADE,
-      `SELECT (response_body->>'buildNo')::int FROM publication_build_requests WHERE request_key='bk1';`,
-    ),
-    "1",
-  );
-  assert.equal(
-    query(
-      PUBLICATION_SEQ_UPGRADE,
-      `SELECT (items->0->>'snapshotNo')::int FROM publication_list_snapshots WHERE handle='snap-list-1';`,
-    ),
-    "1",
-  );
-  assert.equal(
-    query(
-      PUBLICATION_SEQ_UPGRADE,
-      `SELECT (items->0->>'buildNo')::int FROM publication_build_list_snapshots WHERE handle='bld-list-1';`,
-    ),
-    "1",
-  );
-  assert.equal(
-    query(
-      PUBLICATION_SEQ_UPGRADE,
-      `SELECT coalesce(items->0->>'currentSnapshotNo','null')||'|'||coalesce(items->1->>'currentSnapshotNo','null') FROM site_list_snapshots WHERE handle='site-list-1';`,
-    ),
-    "1|null",
-  );
-  console.log(
-    "PASS: 0048 to 0049 backfills site-scoped snapshot_no/build_no 1..N without manifest, artifact or outbox drift.",
-  );
-  console.log(`Upgrade history:\n${query(UPGRADE, migrationSQL(migrations))}`);
   assert.equal(
     query(UPGRADE, "SELECT count(*) FROM schema_migrations;"),
     String(migrations.length),

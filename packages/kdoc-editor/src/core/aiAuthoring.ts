@@ -973,12 +973,10 @@ function collectStreamDirectiveBody(
       const subKind = streamDirectiveKind(trimmed);
       if (subKind) {
         const top = stack[stack.length - 1];
-        if (
-          !(
-            (subKind === "step" && top === "step") ||
-            (subKind === "tab" && top === "tab")
-          )
-        ) {
+        if (!(
+          (subKind === "step" && top === "step") ||
+          (subKind === "tab" && top === "tab")
+        )) {
           stack.push(subKind);
         }
       }

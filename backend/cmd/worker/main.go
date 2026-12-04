@@ -26,6 +26,7 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/analytics"
 	"github.com/jacktea/DocFabric/backend/internal/assetpreview/renderer"
+	"github.com/jacktea/DocFabric/backend/internal/migrate"
 	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
@@ -65,6 +66,17 @@ func main() {
 	logger.Info("database connection established",
 		"host", cfg.DatabaseHost, "port", cfg.DatabasePort,
 		"database", cfg.DatabaseName, "user", cfg.DatabaseUser)
+
+	migrations, err := migrate.LoadEmbedded()
+	if err != nil {
+		logger.Error("embedded migrations invalid", "error", err.Error())
+		os.Exit(1)
+	}
+	if err := migrate.Verify(context.Background(), pool, migrations); err != nil {
+		logger.Error("database schema check failed", "error", err.Error())
+		os.Exit(1)
+	}
+	logger.Info("database schema verified", "migrations", len(migrations))
 
 	storeConfig, err := storage.LoadConfig(os.LookupEnv)
 	if err != nil {

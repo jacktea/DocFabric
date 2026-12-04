@@ -1,0 +1,215 @@
+# DocFabric sourceless self-hosted production stack.
+#
+# Uses pre-built container images (no source repository, Go, Node.js, or pnpm
+# required on the host). Database initialization and forward migrations run
+# automatically via the one-shot `migrate` service before `server` and `worker`
+# start, keeping the long-running app roles least-privilege (DML-only).
+#
+# Quick start: use `deploy/install.sh` or supply `.env` alongside this file and
+# run:
+#
+#   docker compose -f compose.prod.yaml pull
+#   docker compose -f compose.prod.yaml up -d --wait
+name: ${COMPOSE_PROJECT_NAME:-docfabric}
+
+services:
+  postgres:
+    image: postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3 # 17.2
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?POSTGRES_SUPERUSER_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-docfabric}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  rustfs:
+    image: rustfs/rustfs@sha256:9ca9559533b537d10482fe923288b676ad08f92a7069d9a17327fbae3cab688b # 1.0.3
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-docfabric}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY must be set in .env}
+      RUSTFS_VOLUMES: /data
+    volumes:
+      - rustfsdata:/data
+      - rustfslogs:/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  meilisearch:
+    image: getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c # v1.55.0
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: ${MEILISEARCH_MASTER_KEY:?MEILISEARCH_MASTER_KEY must be set in .env (>=16 bytes)}
+    volumes:
+      - meilidata:/meili_data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7700/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  migrate:
+    image: ${DOCFABRIC_IMAGE_REGISTRY:-ghcr.io/jacktea}/docfabric-server:${DOCFABRIC_VERSION:-latest}
+    command: ["migrate", "--ensure-app-role"]
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?POSTGRES_SUPERUSER_PASSWORD must be set in .env}
+      PGDATABASE: ${POSTGRES_DB:-docfabric}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-docfabric_app}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD must be set in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  server:
+    image: ${DOCFABRIC_IMAGE_REGISTRY:-ghcr.io/jacktea}/docfabric-server:${DOCFABRIC_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      DOCFABRIC_SERVER_ADDR: 0.0.0.0:8080
+      DOCFABRIC_LOG_LEVEL: ${DOCFABRIC_LOG_LEVEL:-info}
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_APP_USER:-docfabric_app}
+      PGPASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD must be set in .env}
+      PGDATABASE: ${POSTGRES_DB:-docfabric}
+      AWS_ENDPOINT_URL_S3: http://rustfs:9000
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:-docfabric}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY must be set in .env}
+      DOCFABRIC_S3_BUCKET: ${DOCFABRIC_S3_BUCKET:-docfabric}
+      DOCFABRIC_MEILISEARCH_URL: http://meilisearch:7700
+      DOCFABRIC_MEILISEARCH_API_KEY: ${MEILISEARCH_MASTER_KEY:?MEILISEARCH_MASTER_KEY must be set in .env}
+      DOCFABRIC_OIDC_SECRET_KEY: ${DOCFABRIC_OIDC_SECRET_KEY:?DOCFABRIC_OIDC_SECRET_KEY must be set in .env}
+      DOCFABRIC_SESSION_COOKIE_SECURE: ${DOCFABRIC_SESSION_COOKIE_SECURE:-true}
+      DOCFABRIC_RENDERER_PUBLIC_URL: ${DOCFABRIC_RENDERER_PUBLIC_URL:-http://localhost:4321}
+      DOCFABRIC_RENDERER_INTERNAL_URL: http://renderer:4321
+      DOCFABRIC_RENDERER_ROUTING_MODE: ${DOCFABRIC_RENDERER_ROUTING_MODE:-path}
+      DOCFABRIC_RENDERER_SECRET: ${DOCFABRIC_RENDERER_SECRET:?DOCFABRIC_RENDERER_SECRET must be set in .env}
+      DOCFABRIC_RENDERER_ALLOW_LOOPBACK: ${DOCFABRIC_RENDERER_ALLOW_LOOPBACK:-false}
+      DOCFABRIC_EXPORT_RETENTION: ${DOCFABRIC_EXPORT_RETENTION:-24h}
+      DOCFABRIC_EXPORT_MAX_DOCUMENTS: ${DOCFABRIC_EXPORT_MAX_DOCUMENTS:-1000}
+    ports:
+      - "${DOCFABRIC_APPS_BIND:-127.0.0.1}:${DOCFABRIC_SERVER_HOST_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+      renderer:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/usr/local/bin/docfabric-server",
+          "healthcheck",
+          "http://127.0.0.1:8080/readyz",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    stop_grace_period: 20s
+
+  worker:
+    image: ${DOCFABRIC_IMAGE_REGISTRY:-ghcr.io/jacktea}/docfabric-worker:${DOCFABRIC_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      DOCFABRIC_LOG_LEVEL: ${DOCFABRIC_LOG_LEVEL:-info}
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_APP_USER:-docfabric_app}
+      PGPASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD must be set in .env}
+      PGDATABASE: ${POSTGRES_DB:-docfabric}
+      AWS_ENDPOINT_URL_S3: http://rustfs:9000
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:-docfabric}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY must be set in .env}
+      DOCFABRIC_S3_BUCKET: ${DOCFABRIC_S3_BUCKET:-docfabric}
+      DOCFABRIC_MEILISEARCH_URL: http://meilisearch:7700
+      DOCFABRIC_MEILISEARCH_API_KEY: ${MEILISEARCH_MASTER_KEY:?MEILISEARCH_MASTER_KEY must be set in .env}
+      DOCFABRIC_OIDC_SECRET_KEY: ${DOCFABRIC_OIDC_SECRET_KEY:?DOCFABRIC_OIDC_SECRET_KEY must be set in .env}
+      DOCFABRIC_AI_ALLOW_PRIVATE: ${DOCFABRIC_AI_ALLOW_PRIVATE:-false}
+      DOCFABRIC_AI_ALLOW_LOOPBACK: ${DOCFABRIC_AI_ALLOW_LOOPBACK:-false}
+      DOCFABRIC_WORKER_POLL_INTERVAL: ${DOCFABRIC_WORKER_POLL_INTERVAL:-1s}
+      DOCFABRIC_WORKER_CONCURRENCY: ${DOCFABRIC_WORKER_CONCURRENCY:-4}
+      DOCFABRIC_WORKER_AI_CONCURRENCY: ${DOCFABRIC_WORKER_AI_CONCURRENCY:-4}
+      DOCFABRIC_WORKER_TRANSFER_CONCURRENCY: ${DOCFABRIC_WORKER_TRANSFER_CONCURRENCY:-2}
+      DOCFABRIC_EXPORT_CLEANUP_INTERVAL: ${DOCFABRIC_EXPORT_CLEANUP_INTERVAL:-15m}
+      DOCFABRIC_ANALYTICS_RETENTION_INTERVAL: ${DOCFABRIC_ANALYTICS_RETENTION_INTERVAL:-1h}
+      DOCFABRIC_TYPST_BIN: ${DOCFABRIC_TYPST_BIN:-/usr/local/bin/typst}
+      DOCFABRIC_TYPST_FONT_DIR: ${DOCFABRIC_TYPST_FONT_DIR:-/usr/share/fonts}
+      DOCFABRIC_TYPST_PACKAGE_CACHE: ${DOCFABRIC_TYPST_PACKAGE_CACHE:-/usr/local/share/typst/packages}
+      DOCFABRIC_EXPORT_TIMEOUT: ${DOCFABRIC_EXPORT_TIMEOUT:-5m}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docfabric-worker", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 20s
+
+  renderer:
+    image: ${DOCFABRIC_IMAGE_REGISTRY:-ghcr.io/jacktea}/docfabric-site-renderer:${DOCFABRIC_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "4321"
+      DOCFABRIC_CORE_URL: http://server:8080/api/v1
+      DOCFABRIC_RENDERER_SECRET: ${DOCFABRIC_RENDERER_SECRET:?DOCFABRIC_RENDERER_SECRET must be set in .env}
+      DOCFABRIC_RENDERER_CACHE_DIR: /tmp/docfabric-publications
+    ports:
+      - "${DOCFABRIC_APPS_BIND:-127.0.0.1}:${DOCFABRIC_RENDERER_HOST_PORT:-4321}:4321"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4321/_healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 10s
+
+volumes:
+  pgdata:
+  rustfsdata:
+  rustfslogs:
+  meilidata:

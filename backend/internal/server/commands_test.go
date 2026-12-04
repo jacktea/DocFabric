@@ -1,9 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -71,5 +73,26 @@ func TestHealthcheckCommandUsesProbe(t *testing.T) {
 	defer unavailable.Close()
 	if code := HealthcheckCommand([]string{unavailable.URL}); code != 1 {
 		t.Fatalf("healthcheck exit code = %d, want 1", code)
+	}
+}
+
+func TestRunMigrateCommandRejectsInvalidFlags(t *testing.T) {
+	noEnv := func(string) (string, bool) { return "", false }
+	var out bytes.Buffer
+	if err := runMigrateCommand(nil, noEnv, &out); err == nil || !strings.Contains(err.Error(), "PGDATABASE") {
+		t.Fatalf("expected missing PGDATABASE error, got %v", err)
+	}
+
+	hasDB := func(name string) (string, bool) {
+		if name == "PGDATABASE" {
+			return "docfabric", true
+		}
+		return "", false
+	}
+	if err := runMigrateCommand([]string{"--check", "--ensure-app-role"}, hasDB, &out); err == nil || !strings.Contains(err.Error(), "--check") {
+		t.Fatalf("expected conflicting flags error, got %v", err)
+	}
+	if err := runMigrateCommand([]string{"--timeout", "0s"}, hasDB, &out); err == nil || !strings.Contains(err.Error(), "timeout") {
+		t.Fatalf("expected non-positive timeout error, got %v", err)
 	}
 }

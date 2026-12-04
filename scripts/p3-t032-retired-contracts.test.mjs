@@ -2,9 +2,9 @@
 //
 // The cross-site author model is gone without a compatibility layer. This test
 // fails if a retired type, operation, switch, table or generated artifact
-// reappears in code/contracts/scripts. Historical migrations 0045/0046 and the
-// dropping migration 0056 necessarily name the three removed tables, and this
-// test file names the patterns it searches for.
+// reappears in code/contracts/scripts. The three retired tables were also
+// removed from the squashed v1.0 baseline schema; only this test file names
+// the patterns it searches for.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -22,9 +22,6 @@ const ignored = new Set([
   ".astro",
 ]);
 const allowlist = new Set([
-  "backend/migrations/0045_cross_site_navigation.sql",
-  "backend/migrations/0046_cross_site_authoring.sql",
-  "backend/migrations/0056_retire_cross_site.sql",
   "scripts/p3-t032-retired-contracts.test.mjs",
   // P3-T036 cleanup drill must name the retired syntax and the three removed
   // tables to prove the maintenance rewrite and the drop migration.

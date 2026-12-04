@@ -93,6 +93,9 @@ type Config struct {
 	// MaxExportDocuments is the whole-scope document cap (default 1000).
 	ExportRetention    time.Duration
 	MaxExportDocuments int
+	// AutoMigrate optionally applies embedded SQL migrations on server startup
+	// when DOCFABRIC_AUTO_MIGRATE=true (defaults to false: read-only schema check).
+	AutoMigrate bool
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -107,6 +110,13 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 			return cfg, fmt.Errorf("DOCFABRIC_INLINE_DOCUMENT_LINKS must be a boolean: %w", err)
 		}
 		cfg.InlineDocumentLinks = enabled
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_AUTO_MIGRATE"); ok {
+		enabled, err := strconv.ParseBool(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_AUTO_MIGRATE must be a boolean: %w", err)
+		}
+		cfg.AutoMigrate = enabled
 	}
 
 	var missing []string

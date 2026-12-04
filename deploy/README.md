@@ -18,9 +18,11 @@
 ## 文件
 
 - [compose.yaml](compose.yaml) — 项目名固定 `docfabric-dev`；默认三个基础设施服务，`apps` profile 追加三个应用单元；镜像、端口、卷、健康检查与环境变量约定。
-- [docker/](docker/) — 应用镜像定义：[backend.Dockerfile](docker/backend.Dockerfile)（`server` / `worker` 两个 target，server 内嵌 `/admin`）与 [site-renderer.Dockerfile](docker/site-renderer.Dockerfile)（多阶段、非 root）。
+- [compose.prod.yaml](compose.prod.yaml) — **无源码自托管模板**；直接引用预构建镜像（无 `build:` 上下文、无宿主机脚本挂载），通过一次性 `migrate` 服务（`docfabric-server migrate --ensure-app-role`）自动完成 Schema 初始化与前向升级后再启动 `server` / `worker`。
+- [install.sh](install.sh) — **无源码一键安装/升级脚本**；仅依赖 Docker + Compose v2，自动生成随机密钥 `.env`、初始化 `compose.yaml`、执行迁移、启动全栈与引导首个管理员（`install` / `upgrade` / `bootstrap-admin` / `status`）。
+- [docker/](docker/) — 应用镜像定义：[backend.Dockerfile](docker/backend.Dockerfile)（`server` / `worker` 两个 target，server 内嵌 `/admin` 与内嵌迁移 SQL）与 [site-renderer.Dockerfile](docker/site-renderer.Dockerfile)（多阶段、非 root）。
 - [.env.example](.env.example) — 环境变量样例（基础设施 + `apps` profile）。全部为非秘密开发占位值；`deploy/.env`（gitignored）可覆盖，禁止提交真实秘密。
-- [postgres/init/01-app-role.sh](postgres/init/01-app-role.sh) — 首次初始化空数据卷时创建最小权限应用角色（登录 + public schema DML）。仅运行一次；重建角色需显式 `down -v`。
+- [postgres/init/01-app-role.sh](postgres/init/01-app-role.sh) — 首次初始化空数据卷时创建最小权限应用角色（登录 + public schema DML）。仅运行一次；重建角色需显式 `down -v`。（`compose.prod.yaml` 改由 `migrate --ensure-app-role` 幂等完成此步。）
 
 ## 启动
 
@@ -75,11 +77,11 @@ Worker（`go run ./cmd/worker`）只使用 libpq 变量。Core server 自 P1-T00
 
 `--profile apps` 在既有三基础设施之上追加三个应用单元，组成 [ADR-054](../docs/adr/ADR-054-console-embedding-and-deployment-packaging.md) 定义的「三个可启动单元」形态（交付口径见[部署打包 Spec](../docs/design/deployment-packaging-spec.md)）：
 
-| 服务     | 镜像（同一构建上下文）                                | 端口（默认 127.0.0.1）      | 健康检查                                              |
-| -------- | ----------------------------------------------------- | --------------------------- | ----------------------------------------------------- |
-| server   | `docfabric/docfabric-server:local`（内嵌 `/admin`）   | `8080` → `/admin/` `/api/v1` | 二进制自探 `GET /readyz`                              |
-| worker   | `docfabric/docfabric-worker:local`                    | 无 HTTP 端口                | 二进制自探 PostgreSQL（`docfabric-worker healthcheck`） |
-| renderer | `docfabric/site-renderer:local`（非 root `node`）     | `4321`                      | 容器内 `fetch http://127.0.0.1:4321/_healthz`         |
+| 服务     | 镜像（同一构建上下文）                              | 端口（默认 127.0.0.1）       | 健康检查                                                |
+| -------- | --------------------------------------------------- | ---------------------------- | ------------------------------------------------------- |
+| server   | `docfabric/docfabric-server:local`（内嵌 `/admin`） | `8080` → `/admin/` `/api/v1` | 二进制自探 `GET /readyz`                                |
+| worker   | `docfabric/docfabric-worker:local`                  | 无 HTTP 端口                 | 二进制自探 PostgreSQL（`docfabric-worker healthcheck`） |
+| renderer | `docfabric/site-renderer:local`（非 root `node`）   | `4321`                       | 容器内 `fetch http://127.0.0.1:4321/_healthz`           |
 
 三个单元都与基础设施同网（服务名 `postgres` / `rustfs` / `meilisearch` 即内网地址）；`server` 等待基础设施与 `renderer` healthy 后启动，`worker` 等待三个基础设施 healthy。
 
@@ -92,21 +94,37 @@ cp deploy/.env.example deploy/.env
 docker compose -f deploy/compose.yaml --profile apps run --rm --no-deps server gen-secret
 
 # 2) 首次启动：先在空库上完成版本化迁移，再一条命令拉起六服务
-#    （server 启动时会同步默认 SiteRuntime 并查询 organizations，schema 缺失即
-#     exit 1；因此首次初始化必须让迁移先于 server 执行）
+#    （server/worker 启动时会校验 public.schema_migrations 是否与内嵌迁移一致，
+#     缺失或落后即报错 exit 1；因此首次初始化必须让迁移先于应用执行）
 docker compose -f deploy/compose.yaml --profile apps up -d --wait postgres rustfs meilisearch
 DOCFABRIC_DB_CONTAINER=docfabric-dev-postgres-1 PGDATABASE=docfabric pnpm db:migrate
 docker compose -f deploy/compose.yaml --profile apps up -d --build --wait
 docker compose -f deploy/compose.yaml --profile apps ps
 
-# 3) 首个组织管理员（可信运维命令，不是 HTTP 注册入口）
-cd backend
-PGHOST=127.0.0.1 PGPORT=5432 PGUSER=docfabric_app PGPASSWORD=docfabric-dev-app \
-  PGDATABASE=docfabric go run ./cmd/identity-bootstrap \
+# 3) 首个组织管理员（可信运维命令，也可直接用容器内的 docfabric-server bootstrap-admin）
+docker compose -f deploy/compose.yaml --profile apps exec server \
+  /usr/local/bin/docfabric-server bootstrap-admin \
   --user-id admin --organization-id acme --display-name "Admin" \
   --organization-name "Acme" --email admin@example.com --password '<至少 8 位>'
-cd ..
 ```
+
+## 无源码一键安装与升级
+
+最终用户在目标主机上**无需下载仓库源码、无需安装 Go / Node.js / pnpm**（仅需 Docker + Compose v2）：
+
+```sh
+# 一键安装（自动拉取预构建镜像、生成随机密钥 .env、执行迁移建表并引导管理员）
+curl -fsSL https://raw.githubusercontent.com/jacktea/DocFabric/main/deploy/install.sh | bash
+
+# 后续无源码升级（拉取新镜像，Compose 自动先跑 migrate 完成前向 DDL 再重启应用）
+curl -fsSL https://raw.githubusercontent.com/jacktea/DocFabric/main/deploy/install.sh | bash -s -- upgrade
+# 或直接在安装目录执行：cd docfabric && docker compose pull && docker compose up -d --wait
+```
+
+- `docfabric-server`（以及 `docfabric-worker`）已内嵌 `backend/migrations/` 的有序 SQL 与 SHA-256 校验清单：
+  - 正常启动时执行**只读 Schema 版本校验**，若未初始化或版本落后，立即输出明确错误并 `exit 1`。
+  - 一次性 `migrate` 服务（`docfabric-server migrate --ensure-app-role`）在 `server` / `worker` 启动前以高权限角色幂等执行建表/前向增量迁移并授予最小权限应用角色 `docfabric_app`；常驻 `server` / `worker` 仍仅持 DML 权限。
+  - 若使用单机极简场景（DB 账号自身具备 DDL 权限），可显式设置 `DOCFABRIC_AUTO_MIGRATE=true` 让 `server` 启动时自动执行内嵌迁移（默认 `false`）。
 
 浏览器打开 `http://localhost:8080/admin/`（server 内嵌管理端），登录后即可建站、配置来源、构建激活，并从「访问真实站点 ↗」打开 `http://localhost:4321/s/<slug>`。
 

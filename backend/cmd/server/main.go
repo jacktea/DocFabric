@@ -16,14 +16,17 @@ import (
 )
 
 func main() {
-	// Container helper commands (P3-T029): the distroless image has no shell.
-	// They run before configuration loading and never touch the database.
+	// Container and sourceless ops helper commands (P3-T029 + sourceless ops).
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case "gen-secret":
 			os.Exit(server.GenSecretCommand())
 		case "healthcheck":
 			os.Exit(server.HealthcheckCommand(os.Args[2:]))
+		case "migrate":
+			os.Exit(server.MigrateCommand(os.Args[2:]))
+		case "bootstrap-admin":
+			os.Exit(server.BootstrapAdminCommand(os.Args[2:]))
 		}
 	}
 	cfg, err := server.LoadConfig(os.LookupEnv)

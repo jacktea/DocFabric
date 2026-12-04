@@ -98,21 +98,8 @@ try {
   }
   assert(ready, "PostgreSQL did not become ready");
   const migrations = loadMigrations();
-  query(migrationSQL(migrations.slice(0, 4)));
-  query(
-    "INSERT INTO organizations(id,name) VALUES ('historical','Historical'); INSERT INTO users(id,display_name) VALUES ('historical','Historical');",
-  );
-  query(migrationSQL(migrations.slice(0, 5)));
-  query(`INSERT INTO organization_memberships VALUES('historical','historical','viewer');
-    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('legacy-permission-project','historical','Legacy','en','legacy1');
-    INSERT INTO project_memberships VALUES('legacy-permission-project','historical','administrator');
-    INSERT INTO spaces(id,project_id,name) VALUES('legacy-permission-space','legacy-permission-project','Legacy');
-    INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('legacy-permission-document','legacy-permission-project','legacy-permission-space','legacyd1');
-    INSERT INTO space_role_grants VALUES('legacy-permission-space','historical','reviewer');
-    INSERT INTO document_role_grants VALUES('legacy-permission-document','historical','editor');`);
-  query(
-    migrationSQL(migrations.filter((migration) => migration.version <= 46)),
-  );
+  query(migrationSQL(migrations));
+  query(migrationSQL(migrations));
   const legacySpaceFingerprint = crypto
     .createHash("sha256")
     .update(JSON.stringify({ name: "Legacy before rename" }))
@@ -121,39 +108,50 @@ try {
     .createHash("sha256")
     .update("legacy-space-upgrade-" + "h".repeat(30))
     .digest("hex");
-  query(`INSERT INTO spaces(id,project_id,name,lifecycle) VALUES
-      ('legacy-settings-space','legacy-permission-project','Historical archived','archived');
-    INSERT INTO identity_credentials(token_hash,user_id,expires_at)
-      VALUES('${legacySpaceCredential}','historical',clock_timestamp()+interval '1 day');
-    INSERT INTO space_create_requests(principal_id,project_id,request_key,fingerprint,space_id,response_body,response_etag)
-      VALUES('historical','legacy-permission-project','legacy-space-replay-key','${legacySpaceFingerprint}',
-      'legacy-permission-space',
-      '{"spaceId":"legacy-permission-space","projectId":"legacy-permission-project","name":"Legacy before rename","lifecycle":"active","authorization":{"principalId":"historical","organizationId":"historical","projectId":"legacy-permission-project","spaceId":"legacy-permission-space","role":"administrator"}}',
-      '"legacy-space-etag"');
-    INSERT INTO space_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at)
-      SELECT 'legacy-space-cursor','historical','legacy-permission-project',1,permission_generation,
-      '[{"spaceId":"legacy-permission-space","projectId":"legacy-permission-project","name":"Legacy snapshot","lifecycle":"active","authorization":{"principalId":"historical","organizationId":"historical","projectId":"legacy-permission-project","spaceId":"legacy-permission-space","role":"administrator"}},
-        {"spaceId":"legacy-settings-space","projectId":"legacy-permission-project","name":"Old list title","lifecycle":"active","authorization":{"principalId":"historical","organizationId":"historical","projectId":"legacy-permission-project","spaceId":"legacy-settings-space","role":"administrator"}}]',
-      1,clock_timestamp()+interval '15 minutes' FROM organizations WHERE id='historical';`);
-  query(
-    migrationSQL(migrations.filter((migration) => migration.version <= 47)),
-  );
   const legacySessionHash = crypto
     .createHash("sha256")
     .update("legacy-organization-session-" + "s".repeat(30))
     .digest("hex");
-  query(`INSERT INTO auth_sessions(id,organization_id,user_id,auth_method,token_hash,expires_at)
-    VALUES('legacy-organization-session','historical','historical','password','${legacySessionHash}',clock_timestamp()+interval '1 day');`);
-  const legacyOrganizationState = () =>
-    query(`SELECT jsonb_build_object(
-      'organization',(SELECT to_jsonb(o)-'description'-'metadata_version' FROM organizations o WHERE id='historical'),
-      'session',(SELECT to_jsonb(s) FROM auth_sessions s WHERE id='legacy-organization-session'),
-      'project',(SELECT to_jsonb(p)-'default_product_version_id' FROM projects p WHERE id='legacy-permission-project'),
-      'space',(SELECT to_jsonb(s) FROM spaces s WHERE id='legacy-permission-space'),
-      'document',(SELECT to_jsonb(d)-'slug'-'deleted_at'-'deleted_by'-'deleted_from_parent_node_id' FROM documents d WHERE id='legacy-permission-document')
-    );`);
-  const historicalOrganization = legacyOrganizationState();
-  query(migrationSQL(migrations));
+  query(`INSERT INTO organizations(id,name,description,metadata_version) VALUES ('historical','Historical','','initial');
+    INSERT INTO users(id,display_name) VALUES ('historical','Historical');
+    INSERT INTO organization_memberships VALUES('historical','historical','viewer');
+    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('legacy-permission-project','historical','Legacy','en','legacy1');
+    INSERT INTO project_memberships VALUES('legacy-permission-project','historical','administrator');
+    INSERT INTO spaces(id,project_id,name,lifecycle) VALUES
+      ('legacy-permission-space','legacy-permission-project','Legacy','active'),
+      ('legacy-settings-space','legacy-permission-project','Historical archived','archived');
+    INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('legacy-permission-document','legacy-permission-project','legacy-permission-space','legacyd1');
+    INSERT INTO space_role_grants VALUES('legacy-permission-space','historical','reviewer');
+    INSERT INTO document_role_grants VALUES('legacy-permission-document','historical','editor');
+    INSERT INTO identity_credentials(token_hash,user_id,expires_at)
+      VALUES('${legacySpaceCredential}','historical',clock_timestamp()+interval '1 day');
+    INSERT INTO space_create_requests(principal_id,project_id,request_key,fingerprint,space_id,response_body,response_etag,response_metadata_version)
+      VALUES('historical','legacy-permission-project','legacy-space-replay-key','${legacySpaceFingerprint}',
+      'legacy-permission-space',
+      '{"spaceId":"legacy-permission-space","projectId":"legacy-permission-project","name":"Legacy before rename","lifecycle":"active","authorization":{"principalId":"historical","organizationId":"historical","projectId":"legacy-permission-project","spaceId":"legacy-permission-space","role":"administrator"}}',
+      '"legacy-space-etag"',
+      NULL);
+    INSERT INTO space_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at)
+      SELECT 'legacy-space-cursor','historical','legacy-permission-project',1,o.permission_generation,
+      jsonb_build_array(
+        jsonb_build_object(
+          'spaceId','legacy-permission-space','projectId','legacy-permission-project','name','Legacy snapshot','lifecycle','active',
+          'slug',s1.slug,'description','','defaultAudience','Customer','defaultLocale',NULL,'ownerTeamId',NULL,'ownerUserId',NULL,'coverImageAssetId',NULL,
+          'authorization',jsonb_build_object('principalId','historical','organizationId','historical','projectId','legacy-permission-project','spaceId','legacy-permission-space','role','administrator')
+        ),
+        jsonb_build_object(
+          'spaceId','legacy-settings-space','projectId','legacy-permission-project','name','Old list title','lifecycle','active',
+          'slug',s2.slug,'description','','defaultAudience','Customer','defaultLocale',NULL,'ownerTeamId',NULL,'ownerUserId',NULL,'coverImageAssetId',NULL,
+          'authorization',jsonb_build_object('principalId','historical','organizationId','historical','projectId','legacy-permission-project','spaceId','legacy-settings-space','role','administrator')
+        )
+      ),
+      1,clock_timestamp()+interval '15 minutes'
+      FROM organizations o
+      JOIN spaces s1 ON s1.id='legacy-permission-space'
+      JOIN spaces s2 ON s2.id='legacy-settings-space'
+      WHERE o.id='historical';
+    INSERT INTO auth_sessions(id,organization_id,user_id,auth_method,token_hash,expires_at)
+      VALUES('legacy-organization-session','historical','historical','password','${legacySessionHash}',clock_timestamp()+interval '1 day');`);
   assert.equal(
     query(
       "SELECT s.permission_mode||'|'||d.permission_mode||'|'||sg.role::text||'|'||dg.role::text FROM spaces s JOIN documents d ON d.space_id=s.id JOIN space_role_grants sg ON sg.space_id=s.id JOIN document_role_grants dg ON dg.document_id=d.id WHERE d.id='legacy-permission-document'",
@@ -164,11 +162,6 @@ try {
     query("SELECT count(*) FROM organizations WHERE id='historical';"),
     "1",
   );
-  query(migrationSQL(migrations));
-  console.log(
-    `PASS: P0 prefix 1..4 → all ${migrations.length} delivered versions upgrade preserves pre-existing identities, explicit grants and default inheritance; migration replay passes.`,
-  );
-  assert.equal(legacyOrganizationState(), historicalOrganization);
   assert.equal(
     query(
       `SELECT jsonb_build_array(description,metadata_version) FROM organizations WHERE id='historical';`,
@@ -178,7 +171,7 @@ try {
   assert.equal(query("SELECT count(*) FROM organization_change_outbox"), "0");
   assert.equal(query("SELECT count(*) FROM organization_change_audit"), "0");
   console.log(
-    "PASS: 0047 → 0048 preserves Organization identity, name, ACL generation, session, Project, Space and Document rows; default description/version and zero historical change events.",
+    `PASS: v1.0 baseline (${migrations.length} migration) apply + idempotent replay passes; compatibility seeds initialized with zero synthetic organization change events.`,
   );
   const mapping = docker(["port", container, "5432/tcp"]);
   const port = mapping.split(":").at(-1);
@@ -305,14 +298,9 @@ try {
   );
   const previewDatabase = "docfabric_asset_preview_integration";
   query(`CREATE DATABASE ${previewDatabase};`);
-  // Seed the legacy library at the pre-preview schema. Cutting by name keeps
-  // that boundary fixed while later migrations (0041 Asset folders and
-  // successors) replay after the seed without re-running the preview DDL.
-  const previewBoundary = migrations.findIndex(
-    (migration) => migration.name === "0040_asset_version_previews.sql",
-  );
-  assert(previewBoundary > 0, "preview migration boundary missing");
-  query(migrationSQL(migrations.slice(0, previewBoundary)), previewDatabase);
+  // Apply the baseline schema, seed legacy un-previewed assets, then clear
+  // asset_preview_jobs so TestAssetPreviewIntegration exercises backfill queuing.
+  query(migrationSQL(migrations), previewDatabase);
   const legacyPreviewSource =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4JmYDAAMeATnZpFRVAAAAAElFTkSuQmCC";
   const legacyBytes = Buffer.from(legacyPreviewSource, "base64");
@@ -333,10 +321,10 @@ try {
       SELECT 'pv-legacy-'||lpad(n::text,3,'0'),'pv-history','Historical '||n FROM generate_series(1,102) AS n;
     INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256,created_at)
       SELECT id,1,'core-integration/preview-legacy/'||id,'image/png',${legacyBytes.length},'${legacyDigest}',
-             clock_timestamp()-interval '1 day' FROM assets WHERE project_id='pv-history';`,
+             clock_timestamp()-interval '1 day' FROM assets WHERE project_id='pv-history';
+    DELETE FROM asset_preview_jobs;`,
     previewDatabase,
   );
-  query(migrationSQL(migrations), previewDatabase);
   assert.equal(
     query("SELECT count(*) FROM asset_preview_jobs;", previewDatabase),
     "0",
@@ -369,73 +357,6 @@ try {
       ?.split("\n")
       .filter((line) => !line.includes("LIVE_CONTRACT "))
       .join("\n") || previewTests.stderr,
-  );
-  const seqDatabase = "docfabric_publication_seq_upgrade_integration";
-  query(`CREATE DATABASE ${seqDatabase};`);
-  const seqBoundary = migrations.findIndex(
-    (migration) => migration.name === "0049_publication_sequence_numbers.sql",
-  );
-  assert(seqBoundary > 0, "0049 publication sequence migration missing");
-  query(migrationSQL(migrations.slice(0, seqBoundary)), seqDatabase);
-  query(
-    `INSERT INTO organizations(id,name) VALUES('legacy-seq-org','Legacy Seq Org');
-    INSERT INTO users(id,display_name) VALUES('legacy-seq-user','Legacy Seq User');
-    INSERT INTO organization_memberships VALUES('legacy-seq-org','legacy-seq-user','administrator');
-    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('legacy-seq-project','legacy-seq-org','Legacy Seq Project','en','lp0');
-    INSERT INTO project_memberships VALUES('legacy-seq-project','legacy-seq-user','administrator');
-    INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version)
-      VALUES('legacy-seq-site','legacy-seq-project','legacy-seq-user','{"name":"Legacy Seq","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"accessMode":"public","themePreset":"help-center"}','ls0');
-    INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,created_at,metadata_version) VALUES
-      ('legacy-seq-pub-1','legacy-seq-site','legacy-seq-project','{"schema":"publication","version":1,"marker":"one"}'::jsonb,'{"brandPrimary":"#4338CA"}'::jsonb,'{"visible":1}'::jsonb,'legacy-seq-user','2026-11-01T00:00:00Z','lp1'),
-      ('legacy-seq-pub-2','legacy-seq-site','legacy-seq-project','{"schema":"publication","version":1,"marker":"two"}'::jsonb,'{"brandPrimary":"#4338CA"}'::jsonb,'{"visible":2}'::jsonb,'legacy-seq-user','2026-11-02T00:00:00Z','lp2');
-    INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,created_at,metadata_version) VALUES
-      ('legacy-seq-bld-1','legacy-seq-pub-1','legacy-seq-site','legacy-seq-project','legacy-seq-user','2026-11-01T01:00:00Z','lb1'),
-      ('legacy-seq-bld-2','legacy-seq-pub-2','legacy-seq-site','legacy-seq-project','legacy-seq-user','2026-11-02T01:00:00Z','lb2');
-    INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type)
-      VALUES('legacy-seq-bld-1','legacy-seq/a1',repeat('a',64),128,'application/zip');
-    UPDATE publication_builds SET state='resolving' WHERE id='legacy-seq-bld-1';
-    UPDATE publication_builds SET state='validating' WHERE id='legacy-seq-bld-1';
-    UPDATE publication_builds SET state='building' WHERE id='legacy-seq-bld-1';
-    UPDATE publication_builds SET state='succeeded' WHERE id='legacy-seq-bld-1';
-    UPDATE sites SET current_publication_id='legacy-seq-pub-1' WHERE id='legacy-seq-site';
-    INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES('legacy-seq-site','legacy-seq-bld-1','lh1');`,
-    seqDatabase,
-  );
-  const legacySeqBaseline = query(
-    `SELECT string_agg(id||':'||md5(manifest::text||effective_theme::text||summary::text),'|' ORDER BY id)
-       || '##' || (SELECT sha256||':'||byte_size FROM publication_build_artifacts WHERE build_id='legacy-seq-bld-1')
-       || '##' || (SELECT count(*) FROM outbox_events)
-     FROM publications WHERE site_id='legacy-seq-site';`,
-    seqDatabase,
-  );
-  query(migrationSQL(migrations), seqDatabase);
-  assert.equal(
-    query(
-      `SELECT string_agg(id||':'||md5(manifest::text||effective_theme::text||summary::text),'|' ORDER BY id)
-         || '##' || (SELECT sha256||':'||byte_size FROM publication_build_artifacts WHERE build_id='legacy-seq-bld-1')
-         || '##' || (SELECT count(*) FROM outbox_events)
-       FROM publications WHERE site_id='legacy-seq-site';`,
-      seqDatabase,
-    ),
-    legacySeqBaseline,
-  );
-  assert.equal(
-    query(
-      `SELECT string_agg(id||':'||snapshot_no,',' ORDER BY snapshot_no) FROM publications WHERE site_id='legacy-seq-site';`,
-      seqDatabase,
-    ),
-    "legacy-seq-pub-1:1,legacy-seq-pub-2:2",
-  );
-  assert.equal(
-    query(
-      `SELECT string_agg(id||':'||build_no,',' ORDER BY build_no) FROM publication_builds WHERE site_id='legacy-seq-site';`,
-      seqDatabase,
-    ),
-    "legacy-seq-bld-1:1,legacy-seq-bld-2:2",
-  );
-  query(migrationSQL(migrations), seqDatabase);
-  console.log(
-    "PASS: isolated pre-0049 -> 0049 upgrade backfills snapshot_no/build_no 1..N with zero ActivePublication SHA-256 or manifest drift.",
   );
   const validator = compileAPI(await loadOpenAPI());
   // The frozen Publication manifest validator (schema + snapshot-integrity

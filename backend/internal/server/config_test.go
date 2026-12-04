@@ -291,3 +291,28 @@ func TestLoadConfigAISettings(t *testing.T) {
 		t.Fatalf("expected rate limit cap error, got %v", err)
 	}
 }
+
+func TestLoadConfigAutoMigrate(t *testing.T) {
+	e := validEnv()
+	cfg, err := LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("default LoadConfig failed: %v", err)
+	}
+	if cfg.AutoMigrate {
+		t.Fatal("AutoMigrate must default to false")
+	}
+
+	e["DOCFABRIC_AUTO_MIGRATE"] = "true"
+	cfg, err = LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("LoadConfig with DOCFABRIC_AUTO_MIGRATE=true failed: %v", err)
+	}
+	if !cfg.AutoMigrate {
+		t.Fatal("expected AutoMigrate=true")
+	}
+
+	e["DOCFABRIC_AUTO_MIGRATE"] = "not-a-bool"
+	if _, err := LoadConfig(e.getenv); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_AUTO_MIGRATE") {
+		t.Fatalf("expected DOCFABRIC_AUTO_MIGRATE validation error, got %v", err)
+	}
+}

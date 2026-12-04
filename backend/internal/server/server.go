@@ -18,6 +18,7 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/console"
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/migrate"
 	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
@@ -162,6 +163,26 @@ func newStore(ctx context.Context, cfg Config) (*storage.Client, error) {
 	return store, nil
 }
 
+func ensureDatabaseSchema(ctx context.Context, pool *pgxpool.Pool, autoMigrate bool, logger *slog.Logger) error {
+	migrations, err := migrate.LoadEmbedded()
+	if err != nil {
+		return fmt.Errorf("load embedded migrations: %w", err)
+	}
+	if autoMigrate {
+		applied, err := migrate.Apply(ctx, pool, migrations)
+		if err != nil {
+			return fmt.Errorf("auto-migrate database schema: %w", err)
+		}
+		logger.Info("database schema migrated", "migrations", len(applied))
+		return nil
+	}
+	if err := migrate.Verify(ctx, pool, migrations); err != nil {
+		return err
+	}
+	logger.Info("database schema verified", "migrations", len(migrations))
+	return nil
+}
+
 // Run starts the server and blocks until a SIGINT/SIGTERM triggers graceful
 // shutdown. It returns nil only after the listener drained and the database
 // pool is closed; startup failures return a diagnosable error instead.
@@ -175,6 +196,10 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	logger.Info("database connection established",
 		"host", cfg.DatabaseHost, "port", cfg.DatabasePort,
 		"database", cfg.DatabaseName, "user", cfg.DatabaseUser)
+	if err := ensureDatabaseSchema(ctx, pool, cfg.AutoMigrate, logger); err != nil {
+		pool.Close()
+		return err
+	}
 	logger.Info("connecting object storage",
 		"endpoint", cfg.Storage.Endpoint, "bucket", cfg.Storage.Bucket, "timeout", cfg.Storage.Timeout.String())
 	store, err := newStore(ctx, cfg)

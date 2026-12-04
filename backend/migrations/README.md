@@ -1,4 +1,16 @@
-# First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
+# PostgreSQL Migrations — v1.0 Baseline
+
+## v1.0 Baseline Squash (Pre-Release Consolidation)
+
+Prior to the initial v1.0 release (with no live production deployments), the 70 pre-release development migrations (`0001`–`0070`) were squashed into a single clean baseline file `0001_core.sql` (**1 migration / 137 public tables including `schema_migrations` / 42 `z_core_change` triggers / 1 singleton row in `asset_preview_backfill`**).
+
+- Retired development-era tables (`collections`, `collection_documents`, `collection_create_requests`, `collection_list_snapshots`, `project_versions`, `project_version_create_requests`, `project_version_list_snapshots`, `publication_cross_site_candidates`, `cross_site_handoffs`, `cross_site_target_snapshots`), superseded function definitions, and historical table-to-table backfill DML are eliminated from the baseline.
+- The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
+- **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
+
+---
+
+### Pre-Release Historical Migration Notes (0001–0070, Archived Reference)
 
 ## Space cover image asset
 
