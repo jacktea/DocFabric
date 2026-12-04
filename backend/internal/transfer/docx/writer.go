@@ -269,6 +269,8 @@ func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, i
 		w.writeMathBlock(b, blk, indentTwips)
 	case "mermaidBlock":
 		w.writeMermaidBlock(b, blk, indentTwips)
+	case "drawingBlock":
+		w.writeDrawingBlock(b, blk, indentTwips)
 
 	default:
 		if len(blk.Content) > 0 {
@@ -1007,6 +1009,71 @@ func (w *docWriter) writeMermaidBlock(b *strings.Builder, blk transfer.ResolvedB
 		Attrs:   map[string]any{"language": "mermaid"},
 		Inlines: []transfer.ResolvedInline{{Type: "text", Text: code}},
 	}, indentTwips)
+}
+
+func (w *docWriter) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
+	title := transfer.EffectiveDrawingTitle(blk)
+	align, _ := blk.Attrs["align"].(string)
+	if align == "" {
+		align = "center"
+	}
+
+	degrade := func() {
+		if w.bundle != nil && w.doc != nil {
+			w.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block has no PNG preview for .docx export", w.doc.DocumentID)
+		}
+		if title != "" {
+			w.writeNeutralBox(b, "[画板] "+title, indentTwips)
+			return
+		}
+		w.writeNeutralBox(b, "[画板不可用]", indentTwips)
+	}
+
+	if blk.Unavailable || blk.Drawing == nil || len(blk.Drawing.PngData) == 0 {
+		degrade()
+		return
+	}
+
+	key := "drawing:" + transfer.DrawingKey(blk.Drawing.DrawingID, blk.Drawing.Version)
+	rID, cx, cy, ok := w.ensureEmbeddedBytes(
+		key,
+		blk.Drawing.PngData,
+		"png",
+		"image/png",
+		intAttr(blk.Attrs, "width", 0),
+		0,
+	)
+	if !ok {
+		degrade()
+		return
+	}
+
+	b.WriteString(`<w:p>`)
+	if align != "" || indentTwips > 0 || title != "" {
+		b.WriteString(`<w:pPr>`)
+		w.writeAlignAndIndent(b, align, indentTwips)
+		if title != "" {
+			b.WriteString(`<w:keepNext/><w:spacing w:after="60"/>`)
+		}
+		b.WriteString(`</w:pPr>`)
+	}
+	docPrID := w.nextImgSeq
+	w.nextImgSeq++
+	descr := title
+	if descr == "" {
+		descr = "Drawing"
+	}
+	fmt.Fprintf(b, `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="%d" cy="%d"/><wp:docPr id="%d" name="Drawing %d" descr="%s"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="%d" name="Drawing %d"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="%s"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="%d" cy="%d"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`,
+		cx, cy, docPrID, docPrID, xmlEscapeAttr(descr), docPrID, docPrID, xmlEscapeAttr(rID), cx, cy)
+	b.WriteString(`</w:p>`)
+
+	if title != "" {
+		b.WriteString(`<w:p><w:pPr><w:pStyle w:val="Caption"/>`)
+		w.writeAlignAndIndent(b, align, indentTwips)
+		b.WriteString(`</w:pPr>`)
+		writeCaptionTextRuns(b, title)
+		b.WriteString(`</w:p>`)
+	}
 }
 
 func (w *docWriter) writeNeutralBox(b *strings.Builder, text string, indentTwips int) {

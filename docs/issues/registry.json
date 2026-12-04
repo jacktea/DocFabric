@@ -4367,11 +4367,17 @@
       "phase": 2,
       "epic": "P2-E27",
       "title": "画板导出导入（PDF/DOCX/EPUB/MD ZIP 往返）、搜索索引、AI 保护与孤儿版本清理",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P2-T123", "P2-T124"],
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/drawing-board-block@52ff9c38",
+      "started_at": "2026-12-04",
+      "completed_at": "2026-12-04",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P2-T125.md"],
       "path": "phase-2/P2-T125.md",
-      "handoff": "handoffs/P2-T125-next-session.md"
+      "handoff": "handoffs/P2-T126-next-session.md"
     },
     {
       "id": "P2-T126",

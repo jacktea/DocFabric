@@ -378,3 +378,25 @@ func TestConvertAuthoringOutputToKDoc_StepsSplitsImplicitListsAndPreservesExplic
 		t.Fatalf("expected step 1 to keep heading + paragraph + bulletList + callout + paragraph, got %+v", s0Blocks)
 	}
 }
+
+func TestDrawingBlockDegradedSafelyWithoutLeakingCoordinates(t *testing.T) {
+	input := `{"type":"document","content":[{"type":"drawingBlock","id":"b1","attrs":{"drawingId":"drw_forged","version":9,"title":"Forged Canvas","elements":[{"x":120,"y":340,"w":200}]}},{"type":"drawingBlock","id":"b2","attrs":{"drawingId":"drw_empty_title","version":1,"elements":[{"x":55,"y":88}]}}]}`
+	res, err := ConvertAuthoringOutputToKDoc(input, ConvertOptions{IDPrefix: "drw_test"})
+	if err != nil {
+		t.Fatalf("ConvertAuthoringOutputToKDoc: %v", err)
+	}
+	assertValidKDoc(t, res.Document)
+	if res.DegradedCount < 2 {
+		t.Fatalf("expected DegradedCount >= 2, got %d", res.DegradedCount)
+	}
+	raw, _ := json.Marshal(res.Document)
+	s := string(raw)
+	for _, forbidden := range []string{"drawingBlock", "drw_forged", "drw_empty_title", `"elements"`, `"x":120`, `"y":340`} {
+		if strings.Contains(s, forbidden) {
+			t.Fatalf("forged drawing metadata %q leaked into degraded KDoc: %s", forbidden, s)
+		}
+	}
+	if !strings.Contains(s, "Forged Canvas") {
+		t.Fatalf("expected safe title degraded as plain text, got %s", s)
+	}
+}

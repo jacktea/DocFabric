@@ -104,6 +104,7 @@ type ParsedArchive struct {
 	ImageCount     int
 	Images         []coreapi.ImportImageRef
 	ImageBytes     map[string][]byte // PlaceholderAssetId -> raw bytes
+	Drawings       []ImportedDrawing
 	LinkStats      coreapi.ImportLinkStats
 	Warnings       []coreapi.ImportWarning
 	BlockingErrors []coreapi.ImportBlockingError
@@ -213,6 +214,8 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 	mdEntries := make(map[string]rawMDEntry)
 	imageEntries := make(map[string]rawImageEntry)
 	imageLower := make(map[string]string)
+	drawingSchemaEntries := make(map[string][]byte)
+	drawingSchemaLower := make(map[string]string)
 	explicitDirs := make(map[string]bool)
 
 	var totalUncompressed int64
@@ -321,6 +324,19 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 			}
 			mdEntries[cleanPath] = rawMDEntry{path: cleanPath, data: data}
 		default:
+			if strings.HasSuffix(strings.ToLower(cleanPath), ".drawing.json") {
+				if len(data) > transfer.MaxDrawingSchemaBytes {
+					archive.addWarning(
+						coreapi.ImportWarningImageUnavailable,
+						fmt.Sprintf("drawing schema %q exceeds 4 MiB limit and was ignored", cleanPath),
+						cleanPath,
+					)
+				} else {
+					drawingSchemaEntries[cleanPath] = data
+					drawingSchemaLower[strings.ToLower(cleanPath)] = cleanPath
+				}
+				continue
+			}
 			if mt, ok := transfer.SniffImportImageMediaType(data, cleanPath); ok {
 				imageEntries[cleanPath] = rawImageEntry{path: cleanPath, mediaType: mt, data: data}
 				imageLower[strings.ToLower(cleanPath)] = cleanPath
@@ -397,14 +413,24 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 	for dirPath := range explicitDirs {
 		ensureDir(dirPath)
 	}
+	markAssetsAncestors := func(entryPath string) {
+		dir := path.Dir(entryPath)
+		for dir != "" && dir != "." {
+			if d := findDir(rootDir, dir); d != nil {
+				d.hasImages = true
+			}
+			next := path.Dir(dir)
+			if next == dir {
+				break
+			}
+			dir = next
+		}
+	}
 	for imgPath := range imageEntries {
-		dir := path.Dir(imgPath)
-		if dir == "." {
-			dir = ""
-		}
-		if d := findDir(rootDir, dir); d != nil {
-			d.hasImages = true
-		}
+		markAssetsAncestors(imgPath)
+	}
+	for schemaPath := range drawingSchemaEntries {
+		markAssetsAncestors(schemaPath)
 	}
 
 	// Phase 1: parse all Markdown documents so we have titles + heading anchors.
@@ -425,6 +451,49 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 			FileName:   path.Base(entryPath),
 			EntryPath:  entryPath,
 			DeferLinks: true,
+			ResolveLocalDrawing: func(rawDest string) (ResolvedLocalDrawing, bool) {
+				targetPath, escapes := resolveRelativeZipPath(entryDir, rawDest)
+				if escapes || targetPath == "" || !strings.HasSuffix(strings.ToLower(targetPath), ".svg") {
+					return ResolvedLocalDrawing{}, false
+				}
+				schemaCandidate := targetPath[:len(targetPath)-4] + ".drawing.json"
+				schemaPath := ""
+				if _, ok := drawingSchemaEntries[schemaCandidate]; ok {
+					schemaPath = schemaCandidate
+				} else if canon, ok := drawingSchemaLower[strings.ToLower(schemaCandidate)]; ok {
+					schemaPath = canon
+				}
+				if schemaPath == "" {
+					return ResolvedLocalDrawing{}, false
+				}
+				svgEntry, hasSvg := imageEntries[targetPath]
+				if !hasSvg {
+					if canon, ok := imageLower[strings.ToLower(targetPath)]; ok {
+						svgEntry, hasSvg = imageEntries[canon]
+						targetPath = canon
+					}
+				}
+				if !hasSvg || len(svgEntry.data) == 0 {
+					return ResolvedLocalDrawing{Valid: false, Reason: fmt.Sprintf("paired drawing SVG %q is missing for schema %q", targetPath, schemaPath)}, true
+				}
+				if err := transfer.ValidateDrawingSVG(svgEntry.data); err != nil {
+					return ResolvedLocalDrawing{Valid: false, Reason: fmt.Sprintf("paired drawing SVG %q failed security validation", targetPath)}, true
+				}
+				schemaBytes := drawingSchemaEntries[schemaPath]
+				if _, err := transfer.ValidateDrawingSchema(string(schemaBytes)); err != nil {
+					return ResolvedLocalDrawing{Valid: false, Reason: fmt.Sprintf("paired drawing schema %q failed ViewSchema validation", schemaPath)}, true
+				}
+				w, h := transfer.ExtractSVGDimensions(svgEntry.data)
+				return ResolvedLocalDrawing{
+					Valid:            true,
+					SourceSvgPath:    targetPath,
+					SourceSchemaPath: schemaPath,
+					SvgBytes:         svgEntry.data,
+					SchemaBytes:      schemaBytes,
+					WidthPx:          w,
+					HeightPx:         h,
+				}, true
+			},
 			ResolveLocalImage: func(rawDest string) (string, []byte, string, bool) {
 				targetPath, escapes := resolveRelativeZipPath(entryDir, rawDest)
 				if escapes || targetPath == "" {
@@ -611,8 +680,9 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 
 	archive.Tree = buildChildren(rootDir, opts.ParentDepth, "")
 
-	// Aggregate images & Phase-1 warnings.
+	// Aggregate images, paired drawings & Phase-1 warnings.
 	seenImg := make(map[string]bool)
+	seenDrawing := make(map[string]bool)
 	for _, archDoc := range archive.OrderedDocs {
 		pdoc := archDoc.Parsed
 		archive.LinkStats.External += pdoc.LinkStats.External
@@ -631,6 +701,13 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 			if raw, ok := pdoc.ImageBytes[img.PlaceholderAssetId]; ok {
 				archive.ImageBytes[img.PlaceholderAssetId] = raw
 			}
+		}
+		for _, drw := range pdoc.Drawings {
+			if seenDrawing[drw.PlaceholderDrawingID] {
+				continue
+			}
+			seenDrawing[drw.PlaceholderDrawingID] = true
+			archive.Drawings = append(archive.Drawings, drw)
 		}
 	}
 	archive.ImageCount = len(archive.Images)

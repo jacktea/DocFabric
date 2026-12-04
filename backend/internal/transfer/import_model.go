@@ -105,6 +105,13 @@ func DeterministicPlaceholderAssetID(kind coreapi.ImportImageKind, sourceRef str
 	return "imp_img_" + hex.EncodeToString(sum[:10])
 }
 
+// DeterministicPlaceholderDrawingID generates a stable placeholder KDoc ID for
+// a paired drawing resource inside a Markdown ZIP archive.
+func DeterministicPlaceholderDrawingID(sourceSvgPath string) string {
+	sum := sha256.Sum256([]byte("drawing:" + sourceSvgPath))
+	return "imp_drw_" + hex.EncodeToString(sum[:10])
+}
+
 // DeterministicDocPlaceholderID generates a stable placeholder documentId for
 // two-phase ZIP link resolution.
 func DeterministicDocPlaceholderID(entryPath string, seq int) string {

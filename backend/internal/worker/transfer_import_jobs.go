@@ -179,11 +179,28 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 		pipeline.Rollback()
 		return output, err
 	}
+	drawingSpecs := make([]core.ImportDrawingSpec, 0, len(archive.Drawings))
+	for _, drw := range archive.Drawings {
+		drawingSpecs = append(drawingSpecs, core.ImportDrawingSpec{
+			PlaceholderDrawingID: drw.PlaceholderDrawingID,
+			SourceSvgPath:        drw.SourceSvgPath,
+			Title:                drw.Title,
+			WidthPx:              drw.WidthPx,
+			HeightPx:             drw.HeightPx,
+			SvgBytes:             drw.SvgBytes,
+			SchemaBytes:          drw.SchemaBytes,
+		})
+	}
+	drawingsOut, err := pipeline.ResolveDrawings(project, derefOrEmpty(job.createdBy), drawingSpecs)
+	if err != nil {
+		pipeline.Rollback()
+		return output, err
+	}
 	output.AssetsUploaded = images.Uploaded
 	output.AssetsReused = images.Reused
 	output.LinksResolved = archive.LinkStats.Resolved
 	output.LinksUnresolved = archive.LinkStats.Unresolved
-	output.Warnings = core.MergeImportWarnings(archive.Warnings, images.Warnings)
+	output.Warnings = core.MergeImportWarnings(archive.Warnings, images.Warnings, drawingsOut.Warnings)
 
 	var parentNode *string
 	if input.ParentNodeID != "" {
@@ -199,7 +216,7 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 	// rewritten to the final identities in the very same pass.
 	docIDs := make(map[string]string, archive.DocumentCount)
 	bodyByDoc := make(map[string]map[string]any, archive.DocumentCount)
-	if err := allocateImportDocumentIDs(archive, docIDs, images.AssetIDs, bodyByDoc); err != nil {
+	if err := allocateImportDocumentIDs(archive, docIDs, images.AssetIDs, drawingsOut.DrawingIDs, bodyByDoc); err != nil {
 		pipeline.Rollback()
 		return output, err
 	}
@@ -238,14 +255,18 @@ var (
 )
 
 // allocateImportDocumentIDs assigns a real Document id per prospective document
-// and prepares its final body: images resolved, same-archive links rewritten and
-// the whole KDoc re-validated before any row is written.
-func allocateImportDocumentIDs(archive *markdown.ParsedArchive, docIDs map[string]string, assetIDs map[string]string, bodyByDoc map[string]map[string]any) error {
+// and prepares its final body: images and paired drawings resolved, same-archive
+// links rewritten and the whole KDoc re-validated before any row is written.
+func allocateImportDocumentIDs(archive *markdown.ParsedArchive, docIDs map[string]string, assetIDs map[string]string, drawingIDs map[string]string, bodyByDoc map[string]map[string]any) error {
 	for _, target := range archive.OrderedDocs {
 		docIDs[target.PlaceholderDocID] = core.NewImportEntityID("d")
 	}
 	for _, target := range archive.OrderedDocs {
 		body, err := core.ReplaceImportImagePlaceholders(target.Parsed.Body, assetIDs, archive.Images)
+		if err != nil {
+			return errImportBodyInvalid
+		}
+		body, err = core.ReplaceImportDrawingPlaceholders(body, drawingIDs)
 		if err != nil {
 			return errImportBodyInvalid
 		}

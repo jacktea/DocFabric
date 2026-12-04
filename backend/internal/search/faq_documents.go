@@ -87,6 +87,12 @@ type AdminFaqTruthRow struct {
 // WorkingCopy question and answer, so an unsubmitted draft is findable by
 // editors; the projection still carries no Space, route or publication binding.
 func BuildAdminFaqDocument(row AdminFaqTruthRow) (AdminFaqDocument, error) {
+	return BuildAdminFaqDocumentWithDrawings(row, nil)
+}
+
+// BuildAdminFaqDocumentWithDrawings projects one FAQ truth row while enriching
+// drawingBlock nodes with preloaded drawing_revisions.extracted_text.
+func BuildAdminFaqDocumentWithDrawings(row AdminFaqTruthRow, drawingTexts map[string]string) (AdminFaqDocument, error) {
 	categories := []string{}
 	if len(row.CategoryIDs) > 0 {
 		if err := json.Unmarshal(row.CategoryIDs, &categories); err != nil {
@@ -117,7 +123,7 @@ func BuildAdminFaqDocument(row AdminFaqTruthRow) (AdminFaqDocument, error) {
 		ApprovedRevision:   row.Approved,
 		ReviewRevision:     row.Review,
 		Title:              row.Title,
-		BodyText:           PlainText(answer),
+		BodyText:           PlainTextWithDrawings(answer, drawingTexts),
 		Audience:           row.Audience,
 		OwnerUserID:        nil,
 		FaqCategoryIDs:     categories,
@@ -202,6 +208,7 @@ func LoadTargetFaqs(ctx context.Context, q Queryer, targets []FaqTarget) (docume
 	seenFamilies := map[string]bool{}
 	seenVariants := map[string]bool{}
 
+	var collected []AdminFaqTruthRow
 	scanRows := func(rows pgx.Rows) (bool, error) {
 		found := false
 		for rows.Next() {
@@ -213,15 +220,7 @@ func LoadTargetFaqs(ctx context.Context, q Queryer, targets []FaqTarget) (docume
 				rows.Close()
 				return false, fmt.Errorf("load admin FAQ projection truth: %w", e)
 			}
-			document, e := BuildAdminFaqDocument(truth)
-			if e != nil {
-				rows.Close()
-				return false, fmt.Errorf("build admin FAQ projection: %w", e)
-			}
-			if !seenDocs[document.DocumentKey] {
-				seenDocs[document.DocumentKey] = true
-				documents = append(documents, document)
-			}
+			collected = append(collected, truth)
 			found = true
 		}
 		if e := rows.Err(); e != nil {
@@ -272,7 +271,46 @@ func LoadTargetFaqs(ctx context.Context, q Queryer, targets []FaqTarget) (docume
 			missingFamilies = append(missingFamilies, target.FaqID)
 		}
 	}
+
+	drawingTextsByProject, e := loadDrawingTextsByProjectForFaqs(ctx, q, collected)
+	if e != nil {
+		return nil, nil, nil, e
+	}
+	for _, truth := range collected {
+		document, e := BuildAdminFaqDocumentWithDrawings(truth, drawingTextsByProject[truth.ProjectID])
+		if e != nil {
+			return nil, nil, nil, fmt.Errorf("build admin FAQ projection: %w", e)
+		}
+		if !seenDocs[document.DocumentKey] {
+			seenDocs[document.DocumentKey] = true
+			documents = append(documents, document)
+		}
+	}
 	return documents, missingFamilies, missingVariants, nil
+}
+
+func loadDrawingTextsByProjectForFaqs(ctx context.Context, q Queryer, rows []AdminFaqTruthRow) (map[string]map[string]string, error) {
+	byProject := map[string][][]byte{}
+	for _, r := range rows {
+		if len(r.Answer) > 0 {
+			byProject[r.ProjectID] = append(byProject[r.ProjectID], r.Answer)
+		}
+	}
+	out := make(map[string]map[string]string, len(byProject))
+	for projectID, answers := range byProject {
+		refs := CollectDrawingRefsFromRaw(answers...)
+		if len(refs) == 0 {
+			continue
+		}
+		loaded, err := LoadDrawingTexts(ctx, q, projectID, refs)
+		if err != nil {
+			return nil, err
+		}
+		if len(loaded) > 0 {
+			out[projectID] = loaded
+		}
+	}
+	return out, nil
 }
 
 // LoadProjectFaqs is the rebuild path: every active variant of every active
@@ -283,7 +321,8 @@ func LoadProjectFaqs(ctx context.Context, q Queryer, projectID string) ([]AdminF
 		return nil, fmt.Errorf("load admin FAQ projection project truth: %w", err)
 	}
 	defer rows.Close()
-	documents := []AdminFaqDocument{}
+	var truthRows []AdminFaqTruthRow
+	var rawAnswers [][]byte
 	for rows.Next() {
 		var truth AdminFaqTruthRow
 		if err := rows.Scan(&truth.FaqID, &truth.ProjectID,
@@ -292,13 +331,25 @@ func LoadProjectFaqs(ctx context.Context, q Queryer, projectID string) ([]AdminF
 			&truth.Answer, &truth.UpdatedAt, &truth.CategoryIDs); err != nil {
 			return nil, fmt.Errorf("load admin FAQ projection project truth: %w", err)
 		}
-		document, err := BuildAdminFaqDocument(truth)
+		truthRows = append(truthRows, truth)
+		rawAnswers = append(rawAnswers, truth.Answer)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	drawingTexts, err := LoadDrawingTexts(ctx, q, projectID, CollectDrawingRefsFromRaw(rawAnswers...))
+	if err != nil {
+		return nil, err
+	}
+	documents := make([]AdminFaqDocument, 0, len(truthRows))
+	for _, truth := range truthRows {
+		document, err := BuildAdminFaqDocumentWithDrawings(truth, drawingTexts)
 		if err != nil {
 			return nil, fmt.Errorf("build admin FAQ projection: %w", err)
 		}
 		documents = append(documents, document)
 	}
-	return documents, rows.Err()
+	return documents, nil
 }
 
 // ReaderFaqDocument is one reader index FAQ document. Field names are the
@@ -413,6 +464,12 @@ func FaqCategoryFilterKey(categoryID string) string {
 // ids, every payload is digest-verified and identity-checked before parsing,
 // and category ids are reduced to opaque filter keys.
 func BuildReaderFaqDocuments(siteID, publicationID string, manifestBytes []byte, payloads map[string][]byte) ([]ReaderFaqDocument, error) {
+	return BuildReaderFaqDocumentsWithDrawings(siteID, publicationID, manifestBytes, payloads, nil)
+}
+
+// BuildReaderFaqDocumentsWithDrawings projects manifest FAQ entries while
+// enriching drawingBlock nodes with preloaded drawing_revisions.extracted_text.
+func BuildReaderFaqDocumentsWithDrawings(siteID, publicationID string, manifestBytes []byte, payloads map[string][]byte, drawingTexts map[string]string) ([]ReaderFaqDocument, error) {
 	manifest, err := parseReaderPublicationManifest(siteID, publicationID, manifestBytes)
 	if err != nil {
 		return nil, err
@@ -481,7 +538,7 @@ func BuildReaderFaqDocuments(siteID, publicationID string, manifestBytes []byte,
 			ActualLocale:    entry.Locale.Actual,
 			LocaleFallback:  entry.Locale.Fallback,
 			Title:           entry.Title,
-			BodyText:        PlainText(answer),
+			BodyText:        PlainTextWithDrawings(answer, drawingTexts),
 			Route:           entry.Route,
 			Audience:        entry.Audience,
 			FaqCategoryKeys: categoryKeys,
@@ -519,9 +576,21 @@ func LoadPublicationFaqPayloads(ctx context.Context, q Queryer, publicationID st
 // BuildReaderFaqsForServing is the shared worker/rebuild path: load the
 // publication's frozen payloads and project the manifest FAQ entries.
 func BuildReaderFaqsForServing(ctx context.Context, q Queryer, siteID, publicationID string, manifestBytes []byte) ([]ReaderFaqDocument, error) {
+	manifest, err := parseReaderPublicationManifest(siteID, publicationID, manifestBytes)
+	if err != nil {
+		return nil, err
+	}
 	payloads, err := LoadPublicationFaqPayloads(ctx, q, publicationID)
 	if err != nil {
 		return nil, err
 	}
-	return BuildReaderFaqDocuments(siteID, publicationID, manifestBytes, payloads)
+	rawPayloads := make([][]byte, 0, len(payloads))
+	for _, raw := range payloads {
+		rawPayloads = append(rawPayloads, raw)
+	}
+	drawingTexts, err := LoadDrawingTexts(ctx, q, manifest.Site.ProjectID, CollectDrawingRefsFromRaw(rawPayloads...))
+	if err != nil {
+		return nil, err
+	}
+	return BuildReaderFaqDocumentsWithDrawings(siteID, publicationID, manifestBytes, payloads, drawingTexts)
 }

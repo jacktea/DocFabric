@@ -7,19 +7,18 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"image/png"
 	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
 )
 
 const (
@@ -243,228 +242,24 @@ func parseStrictJSONInt(raw json.RawMessage, minVal, maxVal int) (int, bool) {
 }
 
 func validateDrawingSchema(raw string) (map[string]any, *projectResponse) {
-	dec := json.NewDecoder(strings.NewReader(raw))
-	dec.UseNumber()
-	var parsed any
-	if err := dec.Decode(&parsed); err != nil {
-		return nil, problem("DRAWING_SCHEMA_INVALID")
-	}
-	var extra any
-	if err := dec.Decode(&extra); err != io.EOF {
-		return nil, problem("DRAWING_SCHEMA_INVALID")
-	}
-	obj, ok := parsed.(map[string]any)
-	if !ok || obj == nil {
-		return nil, problem("DRAWING_SCHEMA_INVALID")
-	}
-	versionNum, ok := obj["schemaVersion"].(json.Number)
-	if !ok {
-		return nil, problem("DRAWING_SCHEMA_INVALID")
-	}
-	version, err := versionNum.Int64()
-	if err != nil || version != 1 {
-		return nil, problem("DRAWING_SCHEMA_INVALID")
-	}
-	if _, ok := obj["elements"].([]any); !ok {
-		return nil, problem("DRAWING_SCHEMA_INVALID")
-	}
-	if _, ok := obj["edges"].([]any); !ok {
+	obj, err := transfer.ValidateDrawingSchema(raw)
+	if err != nil {
 		return nil, problem("DRAWING_SCHEMA_INVALID")
 	}
 	return obj, nil
 }
 
-func stripASCIIWhitespaceAndControl(s string) string {
-	var b strings.Builder
-	b.Grow(len(s))
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c <= 0x20 || c == 0x7f {
-			continue
-		}
-		b.WriteByte(c)
-	}
-	return b.String()
-}
-
-func containsDangerousURI(compactLower string) bool {
-	return strings.Contains(compactLower, "javascript:") ||
-		strings.Contains(compactLower, "vbscript:") ||
-		strings.Contains(compactLower, "data:text/html")
-}
-
-func containsExternalHTTP(compactLower string) bool {
-	return strings.Contains(compactLower, "http://") ||
-		strings.Contains(compactLower, "https://")
-}
-
-func containsCSSImport(raw string) bool {
-	lower := strings.ToLower(raw)
-	if strings.Contains(lower, "@import") {
-		return true
-	}
-	compact := stripASCIIWhitespaceAndControl(lower)
-	return strings.Contains(compact, "@import")
-}
-
-func isEventHandlerAttr(name string) bool {
-	return name == "on" || (len(name) > 2 && strings.HasPrefix(name, "on") && name[2] >= 'a' && name[2] <= 'z')
-}
-
 // validateDrawingSVG enforces complete XML root <svg> validation via
-// svgDetected and blocks XSS vectors, event handlers, dangerous URIs,
-// external http(s):// references, <foreignObject>, and CSS @import.
+// transfer.ValidateDrawingSVG and maps unsafe/malformed SVGs to 422.
 func validateDrawingSVG(data []byte) *projectResponse {
-	if !svgDetected(data) {
+	if err := transfer.ValidateDrawingSVG(data); err != nil {
 		return problem("DRAWING_SVG_UNSAFE")
 	}
-	body := bytes.TrimSpace(data)
-	body = bytes.TrimPrefix(body, []byte("\xef\xbb\xbf"))
-	decoder := xml.NewDecoder(bytes.NewReader(body))
-	styleDepth := 0
-	for {
-		token, err := decoder.Token()
-		if err == io.EOF {
-			return nil
-		}
-		if err != nil {
-			return problem("DRAWING_SVG_UNSAFE")
-		}
-		switch tok := token.(type) {
-		case xml.StartElement:
-			local := strings.ToLower(tok.Name.Local)
-			if local == "script" || local == "foreignobject" {
-				return problem("DRAWING_SVG_UNSAFE")
-			}
-			if local == "style" {
-				styleDepth++
-			}
-			for _, attr := range tok.Attr {
-				attrName := strings.ToLower(attr.Name.Local)
-				attrSpace := strings.ToLower(attr.Name.Space)
-				if isEventHandlerAttr(attrName) {
-					return problem("DRAWING_SVG_UNSAFE")
-				}
-				compact := stripASCIIWhitespaceAndControl(strings.ToLower(attr.Value))
-				if containsDangerousURI(compact) {
-					return problem("DRAWING_SVG_UNSAFE")
-				}
-				isXMLNS := attrName == "xmlns" || attrSpace == "xmlns"
-				if !isXMLNS && containsExternalHTTP(compact) {
-					return problem("DRAWING_SVG_UNSAFE")
-				}
-				if attrName == "style" && containsCSSImport(attr.Value) {
-					return problem("DRAWING_SVG_UNSAFE")
-				}
-			}
-		case xml.EndElement:
-			if strings.EqualFold(tok.Name.Local, "style") && styleDepth > 0 {
-				styleDepth--
-			}
-		case xml.CharData:
-			raw := string(tok)
-			compact := stripASCIIWhitespaceAndControl(strings.ToLower(raw))
-			if containsDangerousURI(compact) {
-				return problem("DRAWING_SVG_UNSAFE")
-			}
-			if styleDepth > 0 && (containsCSSImport(raw) || containsExternalHTTP(compact)) {
-				return problem("DRAWING_SVG_UNSAFE")
-			}
-		case xml.ProcInst:
-			if !strings.EqualFold(tok.Target, "xml") {
-				compact := stripASCIIWhitespaceAndControl(strings.ToLower(string(tok.Inst)))
-				if containsDangerousURI(compact) || containsExternalHTTP(compact) || containsCSSImport(string(tok.Inst)) {
-					return problem("DRAWING_SVG_UNSAFE")
-				}
-			}
-		case xml.Directive:
-			compact := stripASCIIWhitespaceAndControl(strings.ToLower(string(tok)))
-			if containsExternalHTTP(compact) || strings.Contains(compact, "<!entity") {
-				return problem("DRAWING_SVG_UNSAFE")
-			}
-		}
-	}
-}
-
-func extractTextValue(val any) string {
-	return extractTextValueDepth(val, 0)
-}
-
-func extractTextValueDepth(val any, depth int) string {
-	if depth > 4 {
-		return ""
-	}
-	switch typed := val.(type) {
-	case string:
-		return typed
-	case map[string]any:
-		for _, key := range []string{"value", "text", "label", "content", "title"} {
-			if raw, ok := typed[key]; ok {
-				if s := extractTextValueDepth(raw, depth+1); strings.TrimSpace(s) != "" {
-					return s
-				}
-			}
-		}
-	}
-	return ""
+	return nil
 }
 
 func extractDrawingText(schema map[string]any) string {
-	if schema == nil {
-		return ""
-	}
-	seen := map[string]bool{}
-	tokens := []string{}
-	add := func(raw any) {
-		text := strings.Join(strings.Fields(extractTextValue(raw)), " ")
-		if text == "" || seen[text] {
-			return
-		}
-		seen[text] = true
-		tokens = append(tokens, text)
-	}
-	if elements, ok := schema["elements"].([]any); ok {
-		for _, item := range elements {
-			el, ok := item.(map[string]any)
-			if !ok {
-				continue
-			}
-			add(el["text"])
-			add(el["label"])
-			add(el["title"])
-			if table, ok := el["table"].(map[string]any); ok {
-				if cells, ok := table["cells"].([]any); ok {
-					for _, cellItem := range cells {
-						if cell, ok := cellItem.(map[string]any); ok {
-							add(cell["text"])
-							add(cell["label"])
-						}
-					}
-				}
-			}
-		}
-	}
-	if edges, ok := schema["edges"].([]any); ok {
-		for _, item := range edges {
-			edge, ok := item.(map[string]any)
-			if !ok {
-				continue
-			}
-			add(edge["text"])
-			add(edge["label"])
-			if labels, ok := edge["labels"].([]any); ok {
-				for _, labelItem := range labels {
-					add(labelItem)
-				}
-			}
-		}
-	}
-	joined := strings.Join(tokens, " ")
-	if utf8.RuneCountInString(joined) <= maxDrawingExtractedTextRunes {
-		return joined
-	}
-	runes := []rune(joined)
-	return string(runes[:maxDrawingExtractedTextRunes])
+	return transfer.ExtractDrawingText(schema)
 }
 
 func drawingObjectKeys(projectID, drawingID string, version int, hasPng bool) (schemaKey, svgKey, pngKey string) {

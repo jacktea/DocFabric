@@ -87,6 +87,7 @@ func LoadTargetDocuments(ctx context.Context, q Queryer, targets []ProjectionTar
 	seenFamilies := map[string]bool{}
 	seenVariants := map[string]bool{}
 
+	var collectedRows []TruthRow
 	scanRows := func(rows pgx.Rows) (bool, error) {
 		found := false
 		for rows.Next() {
@@ -97,15 +98,7 @@ func LoadTargetDocuments(ctx context.Context, q Queryer, targets []ProjectionTar
 				rows.Close()
 				return false, fmt.Errorf("load admin projection truth: %w", e)
 			}
-			document, e := BuildAdminDocument(truth)
-			if e != nil {
-				rows.Close()
-				return false, fmt.Errorf("build admin projection: %w", e)
-			}
-			if !seenDocs[document.DocumentKey] {
-				seenDocs[document.DocumentKey] = true
-				documents = append(documents, document)
-			}
+			collectedRows = append(collectedRows, truth)
 			found = true
 		}
 		if e := rows.Err(); e != nil {
@@ -159,7 +152,46 @@ func LoadTargetDocuments(ctx context.Context, q Queryer, targets []ProjectionTar
 			missingFamilies = append(missingFamilies, target.DocumentID)
 		}
 	}
+
+	drawingTextsByProject, e := loadDrawingTextsByProjectForTruth(ctx, q, collectedRows)
+	if e != nil {
+		return nil, nil, nil, e
+	}
+	for _, truth := range collectedRows {
+		document, e := BuildAdminDocumentWithDrawings(truth, drawingTextsByProject[truth.ProjectID])
+		if e != nil {
+			return nil, nil, nil, fmt.Errorf("build admin projection: %w", e)
+		}
+		if !seenDocs[document.DocumentKey] {
+			seenDocs[document.DocumentKey] = true
+			documents = append(documents, document)
+		}
+	}
 	return documents, missingFamilies, missingVariants, nil
+}
+
+func loadDrawingTextsByProjectForTruth(ctx context.Context, q Queryer, rows []TruthRow) (map[string]map[string]string, error) {
+	byProject := map[string][][]byte{}
+	for _, r := range rows {
+		if len(r.Body) > 0 {
+			byProject[r.ProjectID] = append(byProject[r.ProjectID], r.Body)
+		}
+	}
+	out := make(map[string]map[string]string, len(byProject))
+	for projectID, bodies := range byProject {
+		refs := CollectDrawingRefsFromRaw(bodies...)
+		if len(refs) == 0 {
+			continue
+		}
+		loaded, err := LoadDrawingTexts(ctx, q, projectID, refs)
+		if err != nil {
+			return nil, err
+		}
+		if len(loaded) > 0 {
+			out[projectID] = loaded
+		}
+	}
+	return out, nil
 }
 
 // LoadProjectDocuments is the rebuild path: every active variant of every
@@ -172,7 +204,8 @@ func LoadProjectDocuments(ctx context.Context, q Queryer, projectID string) ([]A
 		return nil, fmt.Errorf("load admin projection project truth: %w", err)
 	}
 	defer rows.Close()
-	documents := []AdminDocument{}
+	var truthRows []TruthRow
+	var rawBodies [][]byte
 	for rows.Next() {
 		var truth TruthRow
 		if err := rows.Scan(&truth.DocumentID, &truth.ProjectID, &truth.SpaceID, &truth.OwnerUserID,
@@ -180,13 +213,25 @@ func LoadProjectDocuments(ctx context.Context, q Queryer, projectID string) ([]A
 			&truth.WCVersion, &truth.Title, &truth.Audience, &truth.Body, &truth.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("load admin projection project truth: %w", err)
 		}
-		document, err := BuildAdminDocument(truth)
+		truthRows = append(truthRows, truth)
+		rawBodies = append(rawBodies, truth.Body)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	drawingTexts, err := LoadDrawingTexts(ctx, q, projectID, CollectDrawingRefsFromRaw(rawBodies...))
+	if err != nil {
+		return nil, err
+	}
+	documents := make([]AdminDocument, 0, len(truthRows))
+	for _, truth := range truthRows {
+		document, err := BuildAdminDocumentWithDrawings(truth, drawingTexts)
 		if err != nil {
 			return nil, fmt.Errorf("build admin projection: %w", err)
 		}
 		documents = append(documents, document)
 	}
-	return documents, rows.Err()
+	return documents, nil
 }
 
 // ResolveTargets maps one admitted admin trigger to the documents whose

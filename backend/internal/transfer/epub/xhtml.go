@@ -28,6 +28,7 @@ type chapterContext struct {
 	doc          *transfer.ExportNode
 	chapterFiles map[string]string // documentID -> "doc-001.xhtml"
 	assetPaths   map[string]string // assetID -> "assets/..." (relative to OEBPS)
+	drawingPaths map[string]string // drawingKey -> "assets/drawings/..." (relative to OEBPS)
 	mermaidPaths map[string]string // sha256 -> "assets/mermaid-..." (relative to OEBPS)
 	directBlocks map[string]map[string]bool
 	usedIDs      map[string]bool
@@ -42,6 +43,7 @@ func renderChapterXHTML(
 	headingDepth int,
 	chapterFiles map[string]string,
 	assetPaths map[string]string,
+	drawingPaths map[string]string,
 	mermaidPaths map[string]string,
 	directBlocks map[string]map[string]bool,
 	locale string,
@@ -51,6 +53,7 @@ func renderChapterXHTML(
 		doc:          doc,
 		chapterFiles: chapterFiles,
 		assetPaths:   assetPaths,
+		drawingPaths: drawingPaths,
 		mermaidPaths: mermaidPaths,
 		directBlocks: directBlocks,
 		usedIDs:      make(map[string]bool),
@@ -289,6 +292,9 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		}
 		b.WriteString("</ul>\n")
 
+	case "drawingBlock":
+		c.writeDrawingBlock(b, blk, allowIDs)
+
 	case "image":
 		c.writeImage(b, blk, allowIDs)
 
@@ -479,6 +485,45 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 			c.writeBlocks(b, blk.Content, headingOffset, allowIDs)
 		}
 	}
+}
+
+func (c *chapterContext) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedBlock, allowIDs bool) {
+	idStr := c.idAttr(blk.ID, allowIDs)
+	title := transfer.EffectiveDrawingTitle(blk)
+	var rel string
+	if !blk.Unavailable && blk.Drawing != nil {
+		key := transfer.DrawingKey(blk.Drawing.DrawingID, blk.Drawing.Version)
+		rel = c.drawingPaths[key]
+	}
+	if rel == "" {
+		if c.bundle != nil && c.doc != nil {
+			c.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block unavailable during EPUB export", c.doc.DocumentID)
+		}
+		label := strings.TrimSpace(title)
+		if label == "" {
+			label = c.t("画板不可用", "Drawing unavailable")
+		} else {
+			label = c.t("画板不可用: ", "Drawing unavailable: ") + label
+		}
+		fmt.Fprintf(b, "<div class=\"df-card\"%s><div class=\"df-card-title\">%s</div><p>%s</p></div>\n",
+			idStr, xmlEscapeText(c.t("画板", "Drawing")), xmlEscapeText(label))
+		return
+	}
+	alignClass := figureAlignClass(blk.Attrs)
+	styleAttr := ""
+	if w := intAttr(blk.Attrs, "width", 0); w > 0 {
+		styleAttr = fmt.Sprintf(` style="%s"`, xmlEscapeAttr(fmt.Sprintf("width: min(%dpx, 100%%)", w)))
+	}
+	alt := title
+	if alt == "" {
+		alt = c.t("画板", "Drawing")
+	}
+	fmt.Fprintf(b, "<figure class=\"df-figure%s\"%s>\n", alignClass, idStr)
+	fmt.Fprintf(b, "  <img src=\"../%s\" alt=\"%s\"%s/>\n", xmlEscapeAttr(rel), xmlEscapeAttr(alt), styleAttr)
+	if title != "" {
+		fmt.Fprintf(b, "  <figcaption>%s</figcaption>\n", xmlEscapeText(title))
+	}
+	b.WriteString("</figure>\n")
 }
 
 func (c *chapterContext) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, allowIDs bool) {

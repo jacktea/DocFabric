@@ -1290,6 +1290,13 @@ func extractKDocBlocksText(b *strings.Builder, blocks []any) {
 			}
 		case "blockquote", "callout", "steps", "step", "tabs":
 			extractKDocBlocksText(b, asAnySlice(blk["content"]))
+		case "drawingBlock":
+			// Surface only sanitized single-line title; never expose drawingId, version, or primitive coordinates.
+			if attrs, ok := blk["attrs"].(map[string]any); ok {
+				if title := normalizeSingleLineText(stringValue(attrs["title"])); title != "" {
+					fmt.Fprintf(b, "[Drawing: %s]\n", title)
+				}
+			}
 		default:
 			// Ignore pure entity references (snippetRef, documentRef, apiRef, embed,
 			// attachment, divider, mermaidBlock) so no raw IDs leak as prose.

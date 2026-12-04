@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -412,5 +413,146 @@ func TestSearchReaderRequestShape(t *testing.T) {
 	}
 	if result.TotalHits != 1 || result.FacetDistribution["kind"]["document"] != 1 {
 		t.Fatalf("unexpected reader totals/facets: %d %v", result.TotalHits, result.FacetDistribution)
+	}
+}
+
+func TestPlainTextWithDrawingsAndProjectors(t *testing.T) {
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":    "paragraph",
+				"id":      "p1",
+				"content": []any{map[string]any{"type": "text", "text": "Service Overview"}},
+			},
+			map[string]any{
+				"type": "drawingBlock",
+				"id":   "blk_drw_1",
+				"attrs": map[string]any{
+					"drawingId": "drw_topo",
+					"version":   float64(2),
+					"title":     "Edge Topology",
+				},
+			},
+			map[string]any{
+				"type": "callout",
+				"id":   "c1",
+				"attrs": map[string]any{
+					"tone": "info",
+				},
+				"content": []any{
+					map[string]any{
+						"type": "drawingBlock",
+						"id":   "blk_drw_2",
+						"attrs": map[string]any{
+							"drawingId": "drw_flow",
+							"version":   float64(1),
+							"title":     "",
+						},
+					},
+				},
+			},
+		},
+	}
+
+	refs := CollectDrawingRefs(body)
+	if len(refs) != 2 {
+		t.Fatalf("CollectDrawingRefs len = %d, want 2 (%+v)", len(refs), refs)
+	}
+
+	texts := map[string]string{
+		DrawingTextKey("drw_topo", 2): "API Gateway Kafka Broker",
+		DrawingTextKey("drw_flow", 1): "Auth Check JWT Issue",
+	}
+
+	plain := PlainTextWithDrawings(body, texts)
+	for _, want := range []string{"Service Overview", "Edge Topology", "API Gateway", "Kafka Broker", "Auth Check", "JWT Issue"} {
+		if !strings.Contains(plain, want) {
+			t.Fatalf("PlainTextWithDrawings missing %q in %q", want, plain)
+		}
+	}
+	if strings.Contains(plain, "drw_topo") || strings.Contains(plain, "drw_flow") {
+		t.Fatalf("PlainTextWithDrawings leaked internal drawingId: %q", plain)
+	}
+
+	rawBody, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(CollectDrawingRefsFromRaw(rawBody)) != 2 {
+		t.Fatalf("CollectDrawingRefsFromRaw did not detect both drawing refs")
+	}
+	if len(CollectDrawingRefsFromRaw([]byte(`{"type":"document","content":[]}`))) != 0 {
+		t.Fatalf("expected empty refs when drawingBlock absent")
+	}
+
+	truth := TruthRow{
+		DocumentID:     "doc_arch",
+		ProjectID:      "proj_1",
+		SpaceID:        "sp_1",
+		Locale:         "en",
+		EditorialState: "draft",
+		WCVersion:      "v1",
+		Title:          "Architecture",
+		Audience:       "Public",
+		Body:           rawBody,
+		UpdatedAt:      time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC),
+	}
+	adminDoc, err := BuildAdminDocumentWithDrawings(truth, texts)
+	if err != nil {
+		t.Fatalf("BuildAdminDocumentWithDrawings: %v", err)
+	}
+	if !strings.Contains(adminDoc.BodyText, "Kafka Broker") || !strings.Contains(adminDoc.BodyText, "Edge Topology") {
+		t.Fatalf("admin BodyText missing drawing text: %q", adminDoc.BodyText)
+	}
+
+	manifestBytes, err := json.Marshal(map[string]any{
+		"schema":        "publication",
+		"version":       3,
+		"publicationId": "pub_1",
+		"site": map[string]any{
+			"siteId":    "site_1",
+			"projectId": "proj_1",
+		},
+		"documents": []any{
+			map[string]any{
+				"documentId": "doc_arch",
+				"spaceId":    "sp_1",
+				"revision":   1,
+				"locale": map[string]any{
+					"target":   "en",
+					"actual":   "en",
+					"fallback": false,
+				},
+				"title":    "Architecture",
+				"route":    "/architecture",
+				"audience": "Public",
+				"body":     body,
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	readerDocs, err := BuildReaderDocumentsWithDrawings("site_1", "pub_1", manifestBytes, texts)
+	if err != nil || len(readerDocs) != 1 {
+		t.Fatalf("BuildReaderDocumentsWithDrawings err=%v docs=%d", err, len(readerDocs))
+	}
+	if !strings.Contains(readerDocs[0].BodyText, "Kafka Broker") || !strings.Contains(readerDocs[0].BodyText, "JWT Issue") {
+		t.Fatalf("reader BodyText missing drawing text: %q", readerDocs[0].BodyText)
+	}
+
+	chunks, err := BuildAdminDocumentChunks(truth, "text-embedding-3-small:1536", ChunkOptions{DrawingTexts: texts})
+	if err != nil || len(chunks) == 0 {
+		t.Fatalf("BuildAdminDocumentChunks err=%v chunks=%d", err, len(chunks))
+	}
+	joinedChunks := ""
+	for _, c := range chunks {
+		joinedChunks += c.BodyText + "\n"
+	}
+	if !strings.Contains(joinedChunks, "Kafka Broker") || !strings.Contains(joinedChunks, "Edge Topology") {
+		t.Fatalf("chunks missing drawing text: %q", joinedChunks)
 	}
 }

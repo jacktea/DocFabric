@@ -558,6 +558,19 @@ func (c *kdocConverter) sanitizeBlock(m map[string]any) map[string]any {
 		}
 		return nil
 
+	case "drawingBlock":
+		// Strictly degrade drawingBlock in AI rewrite/authoring conversion without leaking
+		// drawingId, version, or primitive coordinates.
+		c.degraded++
+		if attrs, ok := m["attrs"].(map[string]any); ok {
+			if title, ok := attrs["title"].(string); ok {
+				if trimmed := strings.TrimSpace(title); trimmed != "" {
+					return c.makeTextParagraph(trimmed)
+				}
+			}
+		}
+		return nil
+
 	default:
 		// Strictly degrade forbidden entities (image, attachment, snippetRef, documentRef,
 		// apiRef, embed), raw html/script blocks, or any unknown node into safe plain text.

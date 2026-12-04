@@ -104,6 +104,7 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 		ro:           ro,
 		usedLabels:   make(map[string]bool),
 		assetFiles:   make(map[string]string),
+		drawingFiles: make(map[string]string),
 		mermaidFiles: make(map[string]string),
 		directBlock:  make(map[string]map[string]bool),
 	}
@@ -141,6 +142,33 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 		rel := path.Join("assets", "mermaid-"+short+".png")
 		g.mermaidFiles[sha] = rel
 		files = append(files, SourceFile{RelPath: rel, Data: mr.Data})
+	}
+	for _, drKey := range bundle.DrawingOrder {
+		dr := bundle.Drawings[drKey]
+		if dr == nil {
+			continue
+		}
+		svgPath := dr.ZipSvgPath
+		if svgPath == "" {
+			svgPath = transfer.DrawingZipSvgPath(dr.DrawingID, dr.Version)
+		}
+		if len(dr.SvgData) > 0 && transfer.ValidateDrawingSVG(dr.SvgData) == nil {
+			cleanRel, data := prepareSandboxAsset(svgPath, "image/svg+xml", dr.SvgData)
+			g.drawingFiles[drKey] = cleanRel
+			files = append(files, SourceFile{RelPath: cleanRel, Data: data})
+			continue
+		}
+		if len(dr.PngData) > 0 {
+			if cfg, err := png.DecodeConfig(bytes.NewReader(dr.PngData)); err == nil && cfg.Width > 0 && cfg.Height > 0 {
+				pngPath := strings.TrimSuffix(svgPath, ".svg") + ".png"
+				if pngPath == svgPath {
+					pngPath = svgPath + ".png"
+				}
+				cleanRel, data := prepareSandboxAsset(pngPath, "image/png", dr.PngData)
+				g.drawingFiles[drKey] = cleanRel
+				files = append(files, SourceFile{RelPath: cleanRel, Data: data})
+			}
+		}
 	}
 	stageCoverAsset := func(asset *transfer.ExportAsset, namePrefix string) string {
 		if asset == nil || len(asset.Data) == 0 {
@@ -352,6 +380,7 @@ type generator struct {
 	inFreshFolderGroup bool
 	usedLabels         map[string]bool
 	assetFiles         map[string]string
+	drawingFiles       map[string]string
 	mermaidFiles       map[string]string
 	directBlock        map[string]map[string]bool
 }
@@ -522,6 +551,10 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
 		g.writeTaskList(b, doc, blk, headingOffset, allowLabels)
 		b.WriteByte('\n')
+
+	case "drawingBlock":
+		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.writeDrawingBlock(b, doc, blk)
 
 	case "image":
 		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
@@ -810,6 +843,65 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock) {
 		return
 	}
 	fmt.Fprintf(b, "#block(above: 0.85em, below: 0.95em, width: 100%%, align(%s, %s))\n\n", typAlign, imgExpr)
+}
+
+func (g *generator) writeDrawingBlock(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock) {
+	title := transfer.EffectiveDrawingTitle(blk)
+	align, _ := blk.Attrs["align"].(string)
+	typAlign := "center"
+	switch align {
+	case "left", "center", "right":
+		typAlign = align
+	}
+
+	var relPath string
+	if !blk.Unavailable && blk.Drawing != nil {
+		key := transfer.DrawingKey(blk.Drawing.DrawingID, blk.Drawing.Version)
+		relPath = g.drawingFiles[key]
+	}
+	if relPath == "" {
+		if g.bundle != nil && doc != nil {
+			g.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block unavailable during PDF export", doc.DocumentID)
+		}
+		label := strings.TrimSpace(title)
+		if label == "" {
+			label = g.t("画板不可用", "Drawing unavailable")
+		} else {
+			label = g.t("画板不可用: ", "Drawing unavailable: ") + label
+		}
+		fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("画板", "Drawing")), escapeTypstMarkup(label))
+		return
+	}
+
+	reqW := intAttr(blk.Attrs, "width", 0)
+	natW, natH := blk.Drawing.WidthPx, blk.Drawing.HeightPx
+	var sizeArgs string
+	switch {
+	case reqW > 0:
+		wPt := min(460, max(24, reqW*3/4))
+		if natW > 0 && natH > 0 && wPt*natH/natW > 620 {
+			sizeArgs = `, height: 620pt, fit: "contain"`
+		} else {
+			sizeArgs = fmt.Sprintf(", width: %dpt", wPt)
+		}
+	case natW > 0 && natH > 0:
+		wPt := min(460, max(48, natW*3/4))
+		if wPt*natH/natW > 620 {
+			sizeArgs = `, height: 620pt, fit: "contain"`
+		} else {
+			sizeArgs = fmt.Sprintf(", width: %dpt", wPt)
+		}
+	default:
+		sizeArgs = `, fit: "contain"`
+	}
+
+	imgExpr := fmt.Sprintf("box(width: auto, image(%s%s))", typstString(relPath), sizeArgs)
+	if title != "" {
+		fmt.Fprintf(b, "#figure(\n  align(%s, block(breakable: false, %s)),\n  caption: [%s],\n)\n\n",
+			typAlign, imgExpr, escapeTypstMarkup(title))
+		return
+	}
+	fmt.Fprintf(b, "#block(above: 0.85em, below: 0.95em, width: 100%%, breakable: false, align(%s, %s))\n\n", typAlign, imgExpr)
 }
 
 func (g *generator) writeMermaidImage(b *strings.Builder, blk transfer.ResolvedBlock, relPath string) {
@@ -1233,7 +1325,8 @@ func isLabelledBlockType(blockType string) bool {
 		"apiRef",
 		"embed",
 		"mathBlock",
-		"mermaidBlock":
+		"mermaidBlock",
+		"drawingBlock":
 		return true
 	default:
 		return false

@@ -18,6 +18,7 @@ const DefaultMaxChunkRunes = 1200
 // ChunkOptions configures semantic KDoc chunking.
 type ChunkOptions struct {
 	MaxChunkRunes int
+	DrawingTexts  map[string]string
 }
 
 // SemanticChunk is one coherent KDoc segment ready for embedding and projection.
@@ -60,7 +61,7 @@ func ChunkKDocBody(body any, opts ChunkOptions) []SemanticChunk {
 			}
 			nodeType, _ := block["type"].(string)
 			blockID, _ := block["id"].(string)
-			text := renderSingleBlockText(block)
+			text := renderSingleBlockText(block, opts.DrawingTexts)
 			level := 0
 			if nodeType == "heading" {
 				if attrs, ok := block["attrs"].(map[string]any); ok {
@@ -187,13 +188,13 @@ func ChunkKDocBody(body any, opts ChunkOptions) []SemanticChunk {
 	return chunks
 }
 
-func renderSingleBlockText(block map[string]any) string {
-	var builder textBuilder
+func renderSingleBlockText(block map[string]any, drawingTexts map[string]string) string {
+	builder := textBuilder{drawingTexts: drawingTexts}
 	builder.blocks([]any{block})
 	return strings.TrimRight(builder.text.String(), "\n")
 }
 
-func extractKDocTopBlockIDs(body any) []string {
+func extractKDocTopBlockIDs(body any, drawingTexts map[string]string) []string {
 	doc, ok := body.(map[string]any)
 	if !ok {
 		return []string{}
@@ -205,7 +206,7 @@ func extractKDocTopBlockIDs(body any) []string {
 		if !ok {
 			continue
 		}
-		if strings.TrimSpace(renderSingleBlockText(block)) == "" {
+		if strings.TrimSpace(renderSingleBlockText(block, drawingTexts)) == "" {
 			continue
 		}
 		if id, ok := block["id"].(string); ok && id != "" && !seen[id] {
@@ -300,6 +301,12 @@ func BuildAdminDocumentChunks(row TruthRow, modelKey string, opts ChunkOptions) 
 
 // BuildAdminFaqChunks projects one active FAQ variant into a single Q&A admin chunk.
 func BuildAdminFaqChunks(row AdminFaqTruthRow, modelKey string) ([]AdminChunkDocument, error) {
+	return BuildAdminFaqChunksWithDrawings(row, modelKey, nil)
+}
+
+// BuildAdminFaqChunksWithDrawings projects one active FAQ variant into a single
+// Q&A admin chunk while enriching drawingBlock nodes with extracted_text.
+func BuildAdminFaqChunksWithDrawings(row AdminFaqTruthRow, modelKey string, drawingTexts map[string]string) ([]AdminChunkDocument, error) {
 	categories := []string{}
 	if len(row.CategoryIDs) > 0 {
 		if err := json.Unmarshal(row.CategoryIDs, &categories); err != nil {
@@ -315,8 +322,8 @@ func BuildAdminFaqChunks(row AdminFaqTruthRow, modelKey string) ([]AdminChunkDoc
 			return nil, fmt.Errorf("faq working copy answer: %w", err)
 		}
 	}
-	bodyText := PlainText(answer)
-	blockIDs := extractKDocTopBlockIDs(answer)
+	bodyText := PlainTextWithDrawings(answer, drawingTexts)
+	blockIDs := extractKDocTopBlockIDs(answer, drawingTexts)
 	var startID *string
 	if len(blockIDs) > 0 {
 		first := blockIDs[0]
@@ -391,6 +398,8 @@ func LoadAdminProjectChunks(ctx context.Context, q Queryer, projectID, modelKey 
 	if err != nil {
 		return nil, fmt.Errorf("load admin chunk document truth: %w", err)
 	}
+	var docTruthRows []TruthRow
+	var rawBodies [][]byte
 	for docRows.Next() {
 		var truth TruthRow
 		if e := docRows.Scan(&truth.DocumentID, &truth.ProjectID, &truth.SpaceID, &truth.OwnerUserID,
@@ -399,12 +408,8 @@ func LoadAdminProjectChunks(ctx context.Context, q Queryer, projectID, modelKey 
 			docRows.Close()
 			return nil, fmt.Errorf("scan admin chunk document truth: %w", e)
 		}
-		docChunks, e := BuildAdminDocumentChunks(truth, modelKey, opts)
-		if e != nil {
-			docRows.Close()
-			return nil, e
-		}
-		chunks = append(chunks, docChunks...)
+		docTruthRows = append(docTruthRows, truth)
+		rawBodies = append(rawBodies, truth.Body)
 	}
 	if err := docRows.Err(); err != nil {
 		docRows.Close()
@@ -416,6 +421,7 @@ func LoadAdminProjectChunks(ctx context.Context, q Queryer, projectID, modelKey 
 	if err != nil {
 		return nil, fmt.Errorf("load admin chunk faq truth: %w", err)
 	}
+	var faqTruthRows []AdminFaqTruthRow
 	for faqRows.Next() {
 		var truth AdminFaqTruthRow
 		if e := faqRows.Scan(&truth.FaqID, &truth.ProjectID,
@@ -425,18 +431,37 @@ func LoadAdminProjectChunks(ctx context.Context, q Queryer, projectID, modelKey 
 			faqRows.Close()
 			return nil, fmt.Errorf("scan admin chunk faq truth: %w", e)
 		}
-		faqChunks, e := BuildAdminFaqChunks(truth, modelKey)
-		if e != nil {
-			faqRows.Close()
-			return nil, e
-		}
-		chunks = append(chunks, faqChunks...)
+		faqTruthRows = append(faqTruthRows, truth)
+		rawBodies = append(rawBodies, truth.Answer)
 	}
 	if err := faqRows.Err(); err != nil {
 		faqRows.Close()
 		return nil, err
 	}
 	faqRows.Close()
+
+	drawingTexts, err := LoadDrawingTexts(ctx, q, projectID, CollectDrawingRefsFromRaw(rawBodies...))
+	if err != nil {
+		return nil, err
+	}
+	docOpts := opts
+	if len(drawingTexts) > 0 && len(docOpts.DrawingTexts) == 0 {
+		docOpts.DrawingTexts = drawingTexts
+	}
+	for _, truth := range docTruthRows {
+		docChunks, e := BuildAdminDocumentChunks(truth, modelKey, docOpts)
+		if e != nil {
+			return nil, e
+		}
+		chunks = append(chunks, docChunks...)
+	}
+	for _, truth := range faqTruthRows {
+		faqChunks, e := BuildAdminFaqChunksWithDrawings(truth, modelKey, docOpts.DrawingTexts)
+		if e != nil {
+			return nil, e
+		}
+		chunks = append(chunks, faqChunks...)
+	}
 
 	apiRows, err := q.Query(ctx, apiTruthSelect+` WHERE d.project_id=$1 AND d.deleted_at IS NULL ORDER BY d.id`, projectID)
 	if err != nil {
@@ -519,6 +544,12 @@ func BuildReaderDocumentChunks(siteID, publicationID string, manifestBytes []byt
 
 // BuildReaderFaqChunks projects every active-publication FAQ entry into a single Q&A reader chunk.
 func BuildReaderFaqChunks(siteID, publicationID string, manifestBytes []byte, payloads map[string][]byte, modelKey string) ([]ReaderChunkDocument, error) {
+	return BuildReaderFaqChunksWithDrawings(siteID, publicationID, manifestBytes, payloads, modelKey, nil)
+}
+
+// BuildReaderFaqChunksWithDrawings projects every active-publication FAQ entry
+// while enriching drawingBlock nodes with preloaded drawing_revisions.extracted_text.
+func BuildReaderFaqChunksWithDrawings(siteID, publicationID string, manifestBytes []byte, payloads map[string][]byte, modelKey string, drawingTexts map[string]string) ([]ReaderChunkDocument, error) {
 	manifest, err := parseReaderPublicationManifest(siteID, publicationID, manifestBytes)
 	if err != nil {
 		return nil, err
@@ -569,8 +600,8 @@ func BuildReaderFaqChunks(siteID, publicationID string, manifestBytes []byte, pa
 		}
 		sort.Strings(categoryKeys)
 
-		bodyText := PlainText(answer)
-		blockIDs := extractKDocTopBlockIDs(answer)
+		bodyText := PlainTextWithDrawings(answer, drawingTexts)
+		blockIDs := extractKDocTopBlockIDs(answer, drawingTexts)
 		var startID *string
 		if len(blockIDs) > 0 {
 			first := blockIDs[0]
@@ -693,15 +724,28 @@ func BuildReaderChunksForServing(ctx context.Context, q Queryer, siteID string, 
 	if serving == nil {
 		return nil, nil
 	}
-	docChunks, err := BuildReaderDocumentChunks(siteID, serving.PublicationID, serving.Manifest, modelKey, opts)
-	if err != nil {
-		return nil, err
-	}
 	faqPayloads, err := LoadPublicationFaqPayloads(ctx, q, serving.PublicationID)
 	if err != nil {
 		return nil, err
 	}
-	faqChunks, err := BuildReaderFaqChunks(siteID, serving.PublicationID, serving.Manifest, faqPayloads, modelKey)
+	rawBodies := make([][]byte, 0, 1+len(faqPayloads))
+	rawBodies = append(rawBodies, serving.Manifest)
+	for _, raw := range faqPayloads {
+		rawBodies = append(rawBodies, raw)
+	}
+	drawingTexts, err := LoadDrawingTexts(ctx, q, serving.ProjectID, CollectDrawingRefsFromRaw(rawBodies...))
+	if err != nil {
+		return nil, err
+	}
+	docOpts := opts
+	if len(drawingTexts) > 0 && len(docOpts.DrawingTexts) == 0 {
+		docOpts.DrawingTexts = drawingTexts
+	}
+	docChunks, err := BuildReaderDocumentChunks(siteID, serving.PublicationID, serving.Manifest, modelKey, docOpts)
+	if err != nil {
+		return nil, err
+	}
+	faqChunks, err := BuildReaderFaqChunksWithDrawings(siteID, serving.PublicationID, serving.Manifest, faqPayloads, modelKey, docOpts.DrawingTexts)
 	if err != nil {
 		return nil, err
 	}
@@ -766,6 +810,7 @@ func LoadAdminTargetChunks(ctx context.Context, q Queryer, envelope ChangeEnvelo
 		seenDocs := map[string]bool{}
 		seenFam := map[string]bool{}
 		seenVar := map[string]bool{}
+		var collectedFaqs []AdminFaqTruthRow
 		scanFaq := func(rows interface {
 			Next() bool
 			Scan(...any) error
@@ -782,17 +827,7 @@ func LoadAdminTargetChunks(ctx context.Context, q Queryer, envelope ChangeEnvelo
 					rows.Close()
 					return false, e
 				}
-				built, e := BuildAdminFaqChunks(truth, modelKey)
-				if e != nil {
-					rows.Close()
-					return false, e
-				}
-				for _, c := range built {
-					if !seenDocs[c.ChunkKey] {
-						seenDocs[c.ChunkKey] = true
-						chunks = append(chunks, c)
-					}
-				}
+				collectedFaqs = append(collectedFaqs, truth)
 				found = true
 			}
 			err := rows.Err()
@@ -837,6 +872,22 @@ func LoadAdminTargetChunks(ctx context.Context, q Queryer, envelope ChangeEnvelo
 				missingFamilies = append(missingFamilies, target.FaqID)
 			}
 		}
+		drawingTextsByProject, e := loadDrawingTextsByProjectForFaqs(ctx, q, collectedFaqs)
+		if e != nil {
+			return nil, "", nil, nil, e
+		}
+		for _, truth := range collectedFaqs {
+			built, e := BuildAdminFaqChunksWithDrawings(truth, modelKey, drawingTextsByProject[truth.ProjectID])
+			if e != nil {
+				return nil, "", nil, nil, e
+			}
+			for _, c := range built {
+				if !seenDocs[c.ChunkKey] {
+					seenDocs[c.ChunkKey] = true
+					chunks = append(chunks, c)
+				}
+			}
+		}
 		return chunks, missingKind, missingFamilies, missingVariants, nil
 
 	default:
@@ -848,6 +899,7 @@ func LoadAdminTargetChunks(ctx context.Context, q Queryer, envelope ChangeEnvelo
 		seenDocs := map[string]bool{}
 		seenFam := map[string]bool{}
 		seenVar := map[string]bool{}
+		var collectedDocs []TruthRow
 		scanDoc := func(rows interface {
 			Next() bool
 			Scan(...any) error
@@ -863,17 +915,7 @@ func LoadAdminTargetChunks(ctx context.Context, q Queryer, envelope ChangeEnvelo
 					rows.Close()
 					return false, e
 				}
-				built, e := BuildAdminDocumentChunks(truth, modelKey, opts)
-				if e != nil {
-					rows.Close()
-					return false, e
-				}
-				for _, c := range built {
-					if !seenDocs[c.ChunkKey] {
-						seenDocs[c.ChunkKey] = true
-						chunks = append(chunks, c)
-					}
-				}
+				collectedDocs = append(collectedDocs, truth)
 				found = true
 			}
 			err := rows.Err()
@@ -916,6 +958,26 @@ func LoadAdminTargetChunks(ctx context.Context, q Queryer, envelope ChangeEnvelo
 			} else if !seenFam[target.DocumentID] {
 				seenFam[target.DocumentID] = true
 				missingFamilies = append(missingFamilies, target.DocumentID)
+			}
+		}
+		drawingTextsByProject, e := loadDrawingTextsByProjectForTruth(ctx, q, collectedDocs)
+		if e != nil {
+			return nil, "", nil, nil, e
+		}
+		for _, truth := range collectedDocs {
+			docOpts := opts
+			if loaded := drawingTextsByProject[truth.ProjectID]; len(loaded) > 0 && len(docOpts.DrawingTexts) == 0 {
+				docOpts.DrawingTexts = loaded
+			}
+			built, e := BuildAdminDocumentChunks(truth, modelKey, docOpts)
+			if e != nil {
+				return nil, "", nil, nil, e
+			}
+			for _, c := range built {
+				if !seenDocs[c.ChunkKey] {
+					seenDocs[c.ChunkKey] = true
+					chunks = append(chunks, c)
+				}
 			}
 		}
 		return chunks, missingKind, missingFamilies, missingVariants, nil

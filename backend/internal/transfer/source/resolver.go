@@ -2,6 +2,8 @@ package source
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -215,6 +217,83 @@ func (l *Loader) ResolveAsset(ctx context.Context, assetID string) (*transfer.Ex
 		ByteSize:       size,
 		Data:           data,
 		DefaultAltText: defaultAlt,
+	}, nil
+}
+
+// ResolveDrawing reads one immutable drawing revision (SVG, optional PNG,
+// and ViewSchema JSON) belonging to this Project. Drawings from another Project
+// are masked exactly like missing ones.
+func (l *Loader) ResolveDrawing(ctx context.Context, drawingID string, version int64) (*transfer.ExportDrawing, error) {
+	if strings.TrimSpace(drawingID) == "" || version < 1 {
+		return nil, errors.New("drawing reference is invalid")
+	}
+	var (
+		title, schemaKey, schemaSha, svgKey, svgSha string
+		schemaSize, svgSize                         int64
+		pngKey, pngSha                              *string
+		pngSize                                     *int64
+		widthPx, heightPx                           int
+	)
+	err := l.Q.QueryRow(ctx, `SELECT d.title,
+ dr.schema_object_key, dr.schema_sha256, dr.schema_byte_size,
+ dr.svg_object_key, dr.svg_sha256, dr.svg_byte_size,
+ dr.png_object_key, dr.png_sha256, dr.png_byte_size,
+ dr.width_px, dr.height_px
+ FROM drawing_revisions dr
+ JOIN drawings d ON d.id=dr.drawing_id AND d.project_id=dr.project_id
+ WHERE dr.drawing_id=$1 AND dr.version=$2 AND dr.project_id=$3`,
+		drawingID, version, l.ProjectID).
+		Scan(&title, &schemaKey, &schemaSha, &schemaSize,
+			&svgKey, &svgSha, &svgSize,
+			&pngKey, &pngSha, &pngSize,
+			&widthPx, &heightPx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, errors.New("drawing revision is absent or foreign")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if l.Store == nil {
+		return nil, errors.New("object storage unavailable")
+	}
+
+	verifyBytes := func(key, wantSha string, wantSize int64) []byte {
+		if key == "" {
+			return nil
+		}
+		raw, getErr := l.Store.Get(ctx, key)
+		if getErr != nil || int64(len(raw)) != wantSize {
+			return nil
+		}
+		if wantSha != "" {
+			sum := sha256.Sum256(raw)
+			if hex.EncodeToString(sum[:]) != wantSha {
+				return nil
+			}
+		}
+		return raw
+	}
+
+	svgData := verifyBytes(svgKey, svgSha, svgSize)
+	var pngData []byte
+	if pngKey != nil && pngSha != nil && pngSize != nil {
+		pngData = verifyBytes(*pngKey, *pngSha, *pngSize)
+	}
+	schemaData := verifyBytes(schemaKey, schemaSha, schemaSize)
+	if len(svgData) == 0 && len(pngData) == 0 {
+		return nil, fmt.Errorf("drawing %s v%d objects unavailable or corrupt", drawingID, version)
+	}
+
+	return &transfer.ExportDrawing{
+		DrawingID:  drawingID,
+		Version:    version,
+		Title:      title,
+		WidthPx:    widthPx,
+		HeightPx:   heightPx,
+		SvgData:    svgData,
+		PngData:    pngData,
+		SchemaData: schemaData,
+		ZipSvgPath: transfer.DrawingZipSvgPath(drawingID, version),
 	}, nil
 }
 

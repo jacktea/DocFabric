@@ -143,6 +143,7 @@ func ExportSpace(bundle *transfer.ExportBundle, opts Options) (*Result, error) {
 	//    and pre-rendered Mermaid PNGs.
 	assetPaths := make(map[string]string, len(bundle.Assets))
 	assetManifestIdx := make(map[string]int, len(bundle.Assets))
+	drawingPaths := make(map[string]string, len(bundle.Drawings))
 	mermaidPaths := make(map[string]string, len(bundle.MermaidRenders))
 	var mediaManifest []manifestItem
 	usedAssetHrefs := make(map[string]bool)
@@ -222,6 +223,44 @@ func ExportSpace(bundle *transfer.ExportBundle, opts Options) (*Result, error) {
 			Data:      mr.Data,
 		})
 	}
+	drawingSeq := 0
+	for _, drKey := range bundle.DrawingOrder {
+		dr := bundle.Drawings[drKey]
+		if dr == nil {
+			continue
+		}
+		svgPath := dr.ZipSvgPath
+		if svgPath == "" {
+			svgPath = transfer.DrawingZipSvgPath(dr.DrawingID, dr.Version)
+		}
+		if len(dr.SvgData) > 0 && transfer.ValidateDrawingSVG(dr.SvgData) == nil {
+			drawingSeq++
+			rel := uniqueAssetHref(svgPath, usedAssetHrefs)
+			drawingPaths[drKey] = rel
+			mediaManifest = append(mediaManifest, manifestItem{
+				ID:        fmt.Sprintf("drawing-%03d", drawingSeq),
+				Href:      rel,
+				MediaType: "image/svg+xml",
+				Data:      dr.SvgData,
+			})
+			continue
+		}
+		if len(dr.PngData) > 0 {
+			drawingSeq++
+			pngPath := strings.TrimSuffix(svgPath, ".svg") + ".png"
+			if pngPath == svgPath {
+				pngPath = svgPath + ".png"
+			}
+			rel := uniqueAssetHref(pngPath, usedAssetHrefs)
+			drawingPaths[drKey] = rel
+			mediaManifest = append(mediaManifest, manifestItem{
+				ID:        fmt.Sprintf("drawing-%03d", drawingSeq),
+				Href:      rel,
+				MediaType: "image/png",
+				Data:      dr.PngData,
+			})
+		}
+	}
 
 	// 3. Assign deterministic chapter/section file paths across the Space tree
 	//    so cross-document documentLink resolution knows every target path upfront.
@@ -294,6 +333,7 @@ func ExportSpace(bundle *transfer.ExportBundle, opts Options) (*Result, error) {
 				max(0, depth-1),
 				chapterRelFromChapters,
 				assetPaths,
+				drawingPaths,
 				mermaidPaths,
 				directBlocks,
 				lang,
@@ -732,7 +772,7 @@ func isLabelledBlockType(blockType string) bool {
 	case "heading", "paragraph", "blockquote", "codeBlock", "divider",
 		"bulletList", "orderedList", "taskList", "image", "attachment",
 		"table", "callout", "steps", "tabs", "details", "snippetRef",
-		"documentRef", "apiRef", "embed", "mathBlock", "mermaidBlock":
+		"documentRef", "apiRef", "embed", "mathBlock", "mermaidBlock", "drawingBlock":
 		return true
 	default:
 		return false

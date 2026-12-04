@@ -717,6 +717,21 @@ func (b *streamPlanBuilder) buildBlockSegments(node map[string]any, opts blockEm
 			return []StreamSegment{{Kind: StreamSegStandalone, Text: fmt.Sprintf("[外部嵌入 · %s]", label)}}
 		}
 		return []StreamSegment{{Kind: StreamSegStandalone, Text: fmt.Sprintf("> [外部嵌入 · %s] 保留原嵌入内容", label)}}
+
+	case "drawingBlock":
+		attrs, _ := node["attrs"].(map[string]any)
+		title, _ := attrs["title"].(string)
+		title = strings.Join(strings.Fields(strings.TrimSpace(title)), " ")
+		if opts.inTableCell {
+			if title != "" {
+				return []StreamSegment{{Kind: StreamSegStandalone, Text: fmt.Sprintf("[画板: %s]", title)}}
+			}
+			return []StreamSegment{{Kind: StreamSegStandalone, Text: "[画板]"}}
+		}
+		if title != "" {
+			return []StreamSegment{{Kind: StreamSegStandalone, Text: fmt.Sprintf("> [画板] %s", title)}}
+		}
+		return []StreamSegment{{Kind: StreamSegStandalone, Text: "> [画板] 保留原画板引用"}}
 	}
 	return nil
 }

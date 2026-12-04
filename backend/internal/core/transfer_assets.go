@@ -545,3 +545,211 @@ func NewImportEntityID(prefix string) string { return newEntityID(prefix) }
 
 // NewImportVersionToken returns a Core-shaped opaque version token.
 func NewImportVersionToken() string { return randomSecretToken() }
+
+// ImportDrawingSpec describes one paired .svg + .drawing.json drawing
+// extracted from a Space Markdown ZIP archive for atomic Project creation.
+type ImportDrawingSpec struct {
+	PlaceholderDrawingID string
+	SourceSvgPath        string
+	Title                string
+	WidthPx              int
+	HeightPx             int
+	SvgBytes             []byte
+	SchemaBytes          []byte
+}
+
+// ImportDrawingOutcome holds placeholderDrawingId -> real drawingId mappings
+// and any degradation warnings produced while persisting drawings.
+type ImportDrawingOutcome struct {
+	DrawingIDs map[string]string
+	Warnings   []coreapi.ImportWarning
+}
+
+// ResolveDrawings validates and atomically stores every paired drawing from a
+// Space Markdown ZIP archive as a brand-new Project drawing (version: 1).
+// Objects are written to object storage before metadata rows; Rollback removes
+// written objects if the surrounding transaction does not commit.
+func (p *ImportImagePipeline) ResolveDrawings(project, actorID string, drawings []ImportDrawingSpec) (ImportDrawingOutcome, error) {
+	out := ImportDrawingOutcome{
+		DrawingIDs: make(map[string]string, len(drawings)),
+		Warnings:   []coreapi.ImportWarning{},
+	}
+	if len(drawings) == 0 {
+		return out, nil
+	}
+	var createdBy *string
+	if strings.TrimSpace(actorID) != "" {
+		v := strings.TrimSpace(actorID)
+		createdBy = &v
+	}
+	for _, drw := range drawings {
+		placeholder := drw.PlaceholderDrawingID
+		if placeholder == "" {
+			continue
+		}
+		if len(drw.SchemaBytes) == 0 || len(drw.SchemaBytes) > maxDrawingSchemaBytes {
+			out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+				coreapi.ImportWarningImageUnavailable,
+				fmt.Sprintf("drawing schema for %q exceeded size limit or was empty and degraded", drw.SourceSvgPath),
+				drw.SourceSvgPath,
+			))
+			continue
+		}
+		schemaObj, schemaErr := transfer.ValidateDrawingSchema(string(drw.SchemaBytes))
+		if schemaErr != nil {
+			out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+				coreapi.ImportWarningImageUnavailable,
+				fmt.Sprintf("drawing schema for %q failed validation and degraded", drw.SourceSvgPath),
+				drw.SourceSvgPath,
+			))
+			continue
+		}
+		if len(drw.SvgBytes) == 0 || len(drw.SvgBytes) > maxDrawingSvgBytes || transfer.ValidateDrawingSVG(drw.SvgBytes) != nil {
+			out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+				coreapi.ImportWarningImageUnavailable,
+				fmt.Sprintf("drawing SVG %q failed security validation and degraded", drw.SourceSvgPath),
+				drw.SourceSvgPath,
+			))
+			continue
+		}
+		if p.store == nil {
+			out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+				coreapi.ImportWarningImageUnavailable,
+				fmt.Sprintf("drawing %q could not be stored because object storage is unavailable", drw.SourceSvgPath),
+				drw.SourceSvgPath,
+			))
+			continue
+		}
+
+		widthPx, heightPx := drw.WidthPx, drw.HeightPx
+		if widthPx < 1 || heightPx < 1 {
+			widthPx, heightPx = transfer.ExtractSVGDimensions(drw.SvgBytes)
+		}
+		if widthPx > maxDrawingDimensionPx {
+			widthPx = maxDrawingDimensionPx
+		}
+		if heightPx > maxDrawingDimensionPx {
+			heightPx = maxDrawingDimensionPx
+		}
+		title := strings.TrimSpace(drw.Title)
+		if utf8.RuneCountInString(title) > maxDrawingTitleRunes {
+			runes := []rune(title)
+			title = strings.TrimSpace(string(runes[:maxDrawingTitleRunes]))
+		}
+		extractedText := transfer.ExtractDrawingText(schemaObj)
+		schemaSha := transfer.SHA256Hex(drw.SchemaBytes)
+		svgSha := transfer.SHA256Hex(drw.SvgBytes)
+
+		drawingID := newEntityID("drw")
+		relSchema, relSvg, _ := drawingObjectKeys(project, drawingID, 1, false)
+		schemaKey := p.store.Key(relSchema)
+		svgKey := p.store.Key(relSvg)
+
+		if err := p.storeObject(schemaKey, assetUpload{mediaType: "application/json", body: drw.SchemaBytes}); err != nil {
+			if errors.Is(err, ErrImportImageStorage) {
+				out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+					coreapi.ImportWarningImageUnavailable,
+					fmt.Sprintf("drawing %q could not be stored because object storage is unavailable", drw.SourceSvgPath),
+					drw.SourceSvgPath,
+				))
+				continue
+			}
+			return out, err
+		}
+		if err := p.storeObject(svgKey, assetUpload{mediaType: "image/svg+xml", body: drw.SvgBytes}); err != nil {
+			if errors.Is(err, ErrImportImageStorage) {
+				out.Warnings = append(out.Warnings, transfer.NewImportWarning(
+					coreapi.ImportWarningImageUnavailable,
+					fmt.Sprintf("drawing %q could not be stored because object storage is unavailable", drw.SourceSvgPath),
+					drw.SourceSvgPath,
+				))
+				continue
+			}
+			return out, err
+		}
+
+		if _, err := p.tx.Exec(p.ctx, `INSERT INTO drawings(id, project_id, title, current_version, created_by_user_id)
+ VALUES($1, $2, $3, 1, $4)`, drawingID, project, title, createdBy); err != nil {
+			return out, err
+		}
+		if _, err := p.tx.Exec(p.ctx, `INSERT INTO drawing_revisions(
+ drawing_id, version, project_id,
+ schema_object_key, schema_sha256, schema_byte_size,
+ svg_object_key, svg_sha256, svg_byte_size,
+ width_px, height_px, extracted_text, created_by_user_id)
+ VALUES($1, 1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+			drawingID, project,
+			schemaKey, schemaSha, len(drw.SchemaBytes),
+			svgKey, svgSha, len(drw.SvgBytes),
+			widthPx, heightPx, extractedText, createdBy); err != nil {
+			return out, err
+		}
+		out.DrawingIDs[placeholder] = drawingID
+	}
+	return out, nil
+}
+
+// ReplaceImportDrawingPlaceholders rewrites every drawingBlock placeholder
+// drawingId to its newly created Project drawingId (version 1). Any unresolved
+// placeholder degrades safely to a text paragraph preserving the block id.
+func ReplaceImportDrawingPlaceholders(body map[string]any, resolved map[string]string) (map[string]any, error) {
+	clone, err := cloneKDocMap(body)
+	if err != nil {
+		return nil, err
+	}
+	if clone == nil {
+		return nil, errImportBodyShape
+	}
+	var transform func(value any) any
+	transform = func(value any) any {
+		switch node := value.(type) {
+		case []any:
+			out := make([]any, 0, len(node))
+			for _, item := range node {
+				out = append(out, transform(item))
+			}
+			return out
+		case map[string]any:
+			if node["type"] == "drawingBlock" {
+				attrs, _ := node["attrs"].(map[string]any)
+				placeholder, _ := attrs["drawingId"].(string)
+				if real, hit := resolved[placeholder]; hit && real != "" {
+					if attrs == nil {
+						attrs = map[string]any{}
+						node["attrs"] = attrs
+					}
+					attrs["drawingId"] = real
+					attrs["version"] = float64(1)
+					return node
+				}
+				id, _ := node["id"].(string)
+				title, _ := attrs["title"].(string)
+				label := strings.TrimSpace(title)
+				if label == "" {
+					label = "画板不可用"
+				} else {
+					label = "画板不可用: " + label
+				}
+				return map[string]any{
+					"type":    "paragraph",
+					"id":      id,
+					"content": []any{map[string]any{"type": "text", "text": "[" + label + "]"}},
+				}
+			}
+			for key, item := range node {
+				if key == "attrs" {
+					continue
+				}
+				node[key] = transform(item)
+			}
+			return node
+		default:
+			return value
+		}
+	}
+	updated, ok := transform(clone).(map[string]any)
+	if !ok {
+		return nil, errImportBodyShape
+	}
+	return updated, nil
+}

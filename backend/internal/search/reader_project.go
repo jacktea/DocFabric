@@ -127,7 +127,11 @@ func ApplyServingPublication(ctx context.Context, q Queryer, engine *Meili, site
 	if serving == nil {
 		return 0, engine.DeleteReaderSiteFamily(ctx, siteID)
 	}
-	documents, err := BuildReaderDocuments(siteID, serving.PublicationID, serving.Manifest)
+	docDrawingTexts, err := loadDrawingTextsForManifest(ctx, q, serving.ProjectID, serving.Manifest)
+	if err != nil {
+		return 0, err
+	}
+	documents, err := BuildReaderDocumentsWithDrawings(siteID, serving.PublicationID, serving.Manifest, docDrawingTexts)
 	if err != nil {
 		return 0, err
 	}
@@ -183,7 +187,11 @@ func ReconcileSite(ctx context.Context, q Queryer, engine *Meili, siteID string)
 		}
 		return "", nil, keys, nil
 	}
-	documents, err := BuildReaderDocuments(siteID, serving.PublicationID, serving.Manifest)
+	docDrawingTexts, err := loadDrawingTextsForManifest(ctx, q, serving.ProjectID, serving.Manifest)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	documents, err := BuildReaderDocumentsWithDrawings(siteID, serving.PublicationID, serving.Manifest, docDrawingTexts)
 	if err != nil {
 		return "", nil, nil, err
 	}
@@ -229,4 +237,12 @@ func ReconcileSite(ctx context.Context, q Queryer, engine *Meili, siteID string)
 		deleted = append(deleted, key)
 	}
 	return serving.PublicationID, written, deleted, nil
+}
+
+func loadDrawingTextsForManifest(ctx context.Context, q Queryer, projectID string, manifestBytes []byte) (map[string]string, error) {
+	refs := CollectDrawingRefsFromRaw(manifestBytes)
+	if len(refs) == 0 {
+		return nil, nil
+	}
+	return LoadDrawingTexts(ctx, q, projectID, refs)
 }

@@ -112,6 +112,34 @@ type ExportAsset struct {
 	ZipPath string
 }
 
+// ExportDrawing holds one immutable drawing revision resolved for export
+// (sanitized SVG, optional PNG raster, and ViewSchema JSON).
+type ExportDrawing struct {
+	DrawingID  string
+	Version    int64
+	Title      string
+	WidthPx    int
+	HeightPx   int
+	SvgData    []byte
+	PngData    []byte
+	SchemaData []byte
+	ZipSvgPath string
+}
+
+// ZipSchemaPath returns the paired .drawing.json ZIP path beside ZipSvgPath.
+func (d *ExportDrawing) ZipSchemaPath() string {
+	if d == nil {
+		return ""
+	}
+	if d.ZipSvgPath != "" {
+		if strings.HasSuffix(strings.ToLower(d.ZipSvgPath), ".svg") {
+			return d.ZipSvgPath[:len(d.ZipSvgPath)-4] + ".drawing.json"
+		}
+		return d.ZipSvgPath + ".drawing.json"
+	}
+	return DrawingZipSchemaPath(d.DrawingID, d.Version)
+}
+
 // MermaidRender holds one deduplicated browser-rendered PNG diagram keyed by
 // canonical Mermaid source SHA-256.
 type MermaidRender struct {
@@ -162,6 +190,12 @@ type MermaidResolver interface {
 	ResolveMermaid(ctx context.Context, codeSha256 string) (*MermaidRender, error)
 }
 
+// DrawingResolver optionally resolves immutable drawing revision artifacts
+// (SVG, optional PNG, and ViewSchema JSON) by (drawingId, version).
+type DrawingResolver interface {
+	ResolveDrawing(ctx context.Context, drawingID string, version int64) (*ExportDrawing, error)
+}
+
 // FuncResolver is a convenient struct implementation of Resolver for tests and
 // lightweight callers.
 type FuncResolver struct {
@@ -171,6 +205,7 @@ type FuncResolver struct {
 	User        func(ctx context.Context, userID string) (string, bool)
 	API         func(ctx context.Context, apiDefinitionID, operationID string) (*APIRefInfo, bool)
 	Mermaid     func(ctx context.Context, codeSha256 string) (*MermaidRender, error)
+	Drawing     func(ctx context.Context, drawingID string, version int64) (*ExportDrawing, error)
 }
 
 func (f FuncResolver) ResolveSnippet(ctx context.Context, snippetID string, revision int64) (*SnippetContent, error) {
@@ -215,6 +250,13 @@ func (f FuncResolver) ResolveMermaid(ctx context.Context, codeSha256 string) (*M
 	return f.Mermaid(ctx, codeSha256)
 }
 
+func (f FuncResolver) ResolveDrawing(ctx context.Context, drawingID string, version int64) (*ExportDrawing, error) {
+	if f.Drawing == nil {
+		return nil, errors.New("drawing resolver unavailable")
+	}
+	return f.Drawing(ctx, drawingID, version)
+}
+
 // ExportNode is a pruned, permission-trimmed node ready for format serialization.
 type ExportNode struct {
 	ID             string
@@ -237,6 +279,8 @@ type ExportNode struct {
 	LinkTargets map[string]LinkTarget
 	// ReferencedAssets lists assetIds referenced by image blocks in this doc.
 	ReferencedAssets []string
+	// ReferencedDrawings lists drawing keys (<drawingId>#<version>) referenced by drawingBlock in this doc.
+	ReferencedDrawings []string
 
 	Children []*ExportNode
 }
@@ -278,6 +322,8 @@ type ExportBundle struct {
 	OrderedDocs            []*ExportNode
 	Assets                 map[string]*ExportAsset
 	AssetOrder             []string
+	Drawings               map[string]*ExportDrawing
+	DrawingOrder           []string
 	MermaidRenders         map[string]*MermaidRender
 	MermaidRenderOrder     []string
 	Warnings               []coreapi.ExportWarning
@@ -298,6 +344,7 @@ func NewExportBundle(spaceID, spaceName, projectName, rootNodeID, locale string,
 		ContentMode:    mode,
 		Documents:      make(map[string]*ExportNode),
 		Assets:         make(map[string]*ExportAsset),
+		Drawings:       make(map[string]*ExportDrawing),
 		MermaidRenders: make(map[string]*MermaidRender),
 		assetDedup:     NewNameDeduplicator(),
 		warnIndex:      make(map[coreapi.ExportWarningCode]int),

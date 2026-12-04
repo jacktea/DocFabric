@@ -98,6 +98,12 @@ type TruthRow struct {
 // is the stored nonce, not the principal-bound ETag digest, so the index
 // never bakes a per-user token into shared content.
 func BuildAdminDocument(row TruthRow) (AdminDocument, error) {
+	return BuildAdminDocumentWithDrawings(row, nil)
+}
+
+// BuildAdminDocumentWithDrawings projects one truth row while enriching any
+// drawingBlock nodes with preloaded drawing_revisions.extracted_text.
+func BuildAdminDocumentWithDrawings(row TruthRow, drawingTexts map[string]string) (AdminDocument, error) {
 	var body any
 	if len(row.Body) > 0 {
 		if err := json.Unmarshal(row.Body, &body); err != nil {
@@ -120,7 +126,7 @@ func BuildAdminDocument(row TruthRow) (AdminDocument, error) {
 		ApprovedRevision:   row.Approved,
 		ReviewRevision:     row.Review,
 		Title:              row.Title,
-		BodyText:           PlainText(body),
+		BodyText:           PlainTextWithDrawings(body, drawingTexts),
 		Audience:           row.Audience,
 		OwnerUserID:        row.OwnerUserID,
 		UpdatedAt:          FormatTime(row.UpdatedAt),

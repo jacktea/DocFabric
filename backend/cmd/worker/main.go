@@ -158,6 +158,11 @@ func main() {
 		defer close(transferCleanupDone)
 		worker.RunTransferCleanup(cleanupCtx, pool, store, logger, cfg.TransferCleanupInterval)
 	}()
+	drawingCleanupDone := make(chan struct{})
+	go func() {
+		defer close(drawingCleanupDone)
+		worker.RunDrawingCleanup(cleanupCtx, pool, store, logger, cfg.TransferCleanupInterval)
+	}()
 	cleanupDone := make(chan struct{})
 	go func() {
 		defer close(cleanupDone)
@@ -228,6 +233,7 @@ func main() {
 	<-aiJobsDone
 	<-transferJobsDone
 	<-transferCleanupDone
+	<-drawingCleanupDone
 	<-cleanupDone
 	<-previewDone
 	<-retentionDone

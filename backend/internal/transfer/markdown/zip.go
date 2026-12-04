@@ -31,7 +31,7 @@ func ExportSingleDocument(bundle *transfer.ExportBundle, opts Options) (*ExportR
 	}
 	doc := bundle.OrderedDocs[0]
 	md := RenderDocument(bundle, doc, opts)
-	if len(doc.ReferencedAssets) == 0 {
+	if len(doc.ReferencedAssets) == 0 && len(doc.ReferencedDrawings) == 0 {
 		return &ExportResult{
 			Data:      []byte(md),
 			MediaType: "text/markdown; charset=utf-8",
@@ -54,6 +54,15 @@ func ExportSingleDocument(bundle *transfer.ExportBundle, opts Options) (*ExportR
 			return nil, err
 		}
 	}
+	for _, drKey := range bundle.DrawingOrder {
+		dr := bundle.Drawings[drKey]
+		if dr == nil || len(dr.SvgData) == 0 {
+			continue
+		}
+		if err := writeZipFile(zw, dr.ZipSvgPath, dr.SvgData); err != nil {
+			return nil, err
+		}
+	}
 	if err := zw.Close(); err != nil {
 		return nil, err
 	}
@@ -67,16 +76,20 @@ func ExportSingleDocument(bundle *transfer.ExportBundle, opts Options) (*ExportR
 
 // ExportSpaceZip serializes an entire pruned Space/subtree ExportBundle into a
 // deterministic symmetric ZIP archive containing all visible documents,
-// container-doc directories (<name>/<name>.md), and deduplicated assets/.
+// container-doc directories (<name>/<name>.md), deduplicated assets/, and
+// paired drawing .svg + .drawing.json artifacts.
 func ExportSpaceZip(bundle *transfer.ExportBundle, opts Options) (*ExportResult, error) {
 	if bundle == nil || len(bundle.OrderedDocs) == 0 {
 		return nil, transfer.ErrEmptyScope
 	}
+	spaceOpts := opts
+	spaceOpts.IncludeDrawingMetadata = true
+
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 
 	for _, doc := range bundle.OrderedDocs {
-		md := RenderDocument(bundle, doc, opts)
+		md := RenderDocument(bundle, doc, spaceOpts)
 		if err := writeZipFile(zw, doc.FilePath(".md"), []byte(md)); err != nil {
 			return nil, err
 		}
@@ -88,6 +101,22 @@ func ExportSpaceZip(bundle *transfer.ExportBundle, opts Options) (*ExportResult,
 		}
 		if err := writeZipFile(zw, asset.ZipPath, asset.Data); err != nil {
 			return nil, err
+		}
+	}
+	for _, drKey := range bundle.DrawingOrder {
+		dr := bundle.Drawings[drKey]
+		if dr == nil {
+			continue
+		}
+		if len(dr.SvgData) > 0 {
+			if err := writeZipFile(zw, dr.ZipSvgPath, dr.SvgData); err != nil {
+				return nil, err
+			}
+		}
+		if len(dr.SchemaData) > 0 {
+			if err := writeZipFile(zw, dr.ZipSchemaPath(), dr.SchemaData); err != nil {
+				return nil, err
+			}
 		}
 	}
 	if err := zw.Close(); err != nil {

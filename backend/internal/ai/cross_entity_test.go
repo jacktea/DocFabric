@@ -649,3 +649,30 @@ func TestSanitizeApiGuideKDocAndMalformedGuideJSON(t *testing.T) {
 		}
 	}
 }
+
+func TestExtractKDocBlocksText_DrawingBlockOnlySafeTitle(t *testing.T) {
+	doc := map[string]any{
+		"type": "document",
+		"content": []any{
+			map[string]any{
+				"type": "drawingBlock",
+				"id":   "blk_d1",
+				"attrs": map[string]any{
+					"drawingId": "drw_secret_id",
+					"version":   float64(4),
+					"title":     "Payment\n  Gateway",
+					"elements":  []any{map[string]any{"x": 100, "y": 200}},
+				},
+			},
+		},
+	}
+	summary := summarizeKDocPlainText(doc, 200)
+	if summary != "[Drawing: Payment Gateway]" {
+		t.Fatalf("unexpected drawing summary: %q", summary)
+	}
+	for _, forbidden := range []string{"drw_secret_id", "elements", "100", "200"} {
+		if strings.Contains(summary, forbidden) {
+			t.Fatalf("summary leaked %q: %q", forbidden, summary)
+		}
+	}
+}

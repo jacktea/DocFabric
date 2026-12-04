@@ -2,6 +2,7 @@ package transfer
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"path"
 	"strings"
@@ -28,6 +29,7 @@ type ResolvedBlock struct {
 	APIDisplayTitle   string
 	APIInfo           *APIRefInfo
 	Asset             *ExportAsset
+	Drawing           *ExportDrawing
 	MermaidRender     *MermaidRender
 }
 
@@ -73,12 +75,13 @@ func resolveDocumentNode(ctx context.Context, bundle *ExportBundle, docNode *Exp
 
 	rawBlocks, _ := body["content"].([]any)
 	state := &resolveState{
-		ctx:            ctx,
-		bundle:         bundle,
-		docNode:        docNode,
-		resolver:       resolver,
-		snippetStack:   make(map[string]bool),
-		seenAssetInDoc: make(map[string]bool),
+		ctx:              ctx,
+		bundle:           bundle,
+		docNode:          docNode,
+		resolver:         resolver,
+		snippetStack:     make(map[string]bool),
+		seenAssetInDoc:   make(map[string]bool),
+		seenDrawingInDoc: make(map[string]bool),
 	}
 
 	resolved, err := state.resolveBlocks(rawBlocks, 0, 0)
@@ -90,12 +93,13 @@ func resolveDocumentNode(ctx context.Context, bundle *ExportBundle, docNode *Exp
 }
 
 type resolveState struct {
-	ctx            context.Context
-	bundle         *ExportBundle
-	docNode        *ExportNode
-	resolver       Resolver
-	snippetStack   map[string]bool
-	seenAssetInDoc map[string]bool
+	ctx              context.Context
+	bundle           *ExportBundle
+	docNode          *ExportNode
+	resolver         Resolver
+	snippetStack     map[string]bool
+	seenAssetInDoc   map[string]bool
+	seenDrawingInDoc map[string]bool
 }
 
 func (s *resolveState) resolveBlocks(rawBlocks []any, snippetDepth, docRefDepth int) ([]ResolvedBlock, error) {
@@ -177,6 +181,31 @@ func (s *resolveState) resolveBlock(raw map[string]any, snippetDepth, docRefDept
 			s.bundle.MermaidRenderOrder = append(s.bundle.MermaidRenderOrder, sha)
 		}
 		blk.MermaidRender = rendered
+		return blk, nil
+
+	case "drawingBlock":
+		drawingID, _ := attrs["drawingId"].(string)
+		version := int64FromAny(attrs["version"])
+		dr, hasDrawingResolver := s.resolver.(DrawingResolver)
+		if drawingID == "" || version < 1 || s.resolver == nil || !hasDrawingResolver {
+			blk.Unavailable = true
+			blk.PlaceholderText = unavailableDrawingText(attrs)
+			s.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block unavailable during export", s.docNode.DocumentID)
+			return blk, nil
+		}
+		drawing, err := s.ensureDrawing(drawingID, version, dr)
+		if err != nil || drawing == nil || (len(drawing.SvgData) == 0 && len(drawing.PngData) == 0) {
+			blk.Unavailable = true
+			blk.PlaceholderText = unavailableDrawingText(attrs)
+			s.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("drawing %q version %d unavailable", drawingID, version), s.docNode.DocumentID)
+			return blk, nil
+		}
+		blk.Drawing = drawing
+		key := DrawingKey(drawingID, version)
+		if !s.seenDrawingInDoc[key] {
+			s.seenDrawingInDoc[key] = true
+			s.docNode.ReferencedDrawings = append(s.docNode.ReferencedDrawings, key)
+		}
 		return blk, nil
 
 	case "image":
@@ -432,6 +461,44 @@ func (n *ExportNode) LookupLinkTarget(attrs map[string]any) (LinkTarget, bool) {
 	return t, ok
 }
 
+func (s *resolveState) ensureDrawing(drawingID string, version int64, dr DrawingResolver) (*ExportDrawing, error) {
+	key := DrawingKey(drawingID, version)
+	if s.bundle != nil && s.bundle.Drawings != nil {
+		if existing, ok := s.bundle.Drawings[key]; ok {
+			return existing, nil
+		}
+	}
+	resolved, err := dr.ResolveDrawing(s.ctx, drawingID, version)
+	if err != nil || resolved == nil {
+		return nil, err
+	}
+	copyDrawing := *resolved
+	if copyDrawing.DrawingID == "" {
+		copyDrawing.DrawingID = drawingID
+	}
+	if copyDrawing.Version < 1 {
+		copyDrawing.Version = version
+	}
+	if copyDrawing.ZipSvgPath == "" {
+		copyDrawing.ZipSvgPath = DrawingZipSvgPath(copyDrawing.DrawingID, copyDrawing.Version)
+	}
+	if s.bundle != nil {
+		if s.bundle.Drawings == nil {
+			s.bundle.Drawings = make(map[string]*ExportDrawing)
+		}
+		s.bundle.Drawings[key] = &copyDrawing
+		s.bundle.DrawingOrder = append(s.bundle.DrawingOrder, key)
+	}
+	return &copyDrawing, nil
+}
+
+func unavailableDrawingText(attrs map[string]any) string {
+	if title, ok := attrs["title"].(string); ok && strings.TrimSpace(title) != "" {
+		return strings.TrimSpace(title)
+	}
+	return "画板不可用"
+}
+
 func (s *resolveState) ensureAsset(assetID string) (*ExportAsset, error) {
 	if existing, ok := s.bundle.Assets[assetID]; ok {
 		return existing, nil
@@ -553,6 +620,11 @@ func int64FromAny(v any) int64 {
 		return x
 	case float64:
 		return int64(x)
+	case json.Number:
+		if val, err := x.Int64(); err == nil {
+			return val
+		}
+		return 0
 	default:
 		return 0
 	}

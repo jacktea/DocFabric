@@ -3,6 +3,7 @@
 package markdown
 
 import (
+	"encoding/json"
 	"fmt"
 	"path"
 	"regexp"
@@ -22,6 +23,9 @@ type Options struct {
 	// IncludeFrontMatter prepends a minimal title heading when the document does
 	// not already begin with an H1 heading.
 	PrependTitleIfMissing bool
+	// IncludeDrawingMetadata emits a reversible <!-- docfabric:drawing ... -->
+	// comment above exported drawingBlock links (enabled automatically in Space ZIP).
+	IncludeDrawingMetadata bool
 }
 
 var calloutAlertKinds = map[string]struct {
@@ -176,6 +180,41 @@ func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
 			lines = append(lines, indentContinuationLines(body, marker, "  "))
 		}
 		return strings.Join(lines, "\n")
+
+	case "drawingBlock":
+		title := transfer.EffectiveDrawingTitle(blk)
+		if blk.Unavailable || blk.Drawing == nil || len(blk.Drawing.SvgData) == 0 {
+			if c.bundle != nil && c.doc != nil {
+				c.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block unavailable during markdown export", c.doc.DocumentID)
+			}
+			if strings.TrimSpace(title) != "" {
+				return fmt.Sprintf("[画板不可用: %s]", escapeBracketText(title))
+			}
+			return "[画板不可用]"
+		}
+		relSVG := c.relativeZipPath(blk.Drawing.ZipSvgPath)
+		imgLine := fmt.Sprintf("![%s](%s)", escapeBracketText(title), relSVG)
+		if !c.opts.IncludeDrawingMetadata {
+			return imgLine
+		}
+		meta := map[string]any{
+			"drawingId": blk.Drawing.DrawingID,
+			"version":   blk.Drawing.Version,
+		}
+		if title != "" {
+			meta["title"] = title
+		}
+		if w := intAttr(blk.Attrs, "width", 0); w > 0 {
+			meta["width"] = w
+		}
+		if align, _ := blk.Attrs["align"].(string); align == "left" || align == "center" || align == "right" {
+			meta["align"] = align
+		}
+		encoded, err := json.Marshal(meta)
+		if err != nil {
+			return imgLine
+		}
+		return fmt.Sprintf("<!-- docfabric:drawing %s -->\n%s", string(encoded), imgLine)
 
 	case "image":
 		alt := transfer.EffectiveImageAltText(blk)

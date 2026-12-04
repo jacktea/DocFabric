@@ -1019,3 +1019,69 @@ func TestStreamEmitterTableEscapingCodeFenceAndBatchFlushEdgeCases(t *testing.T)
 		t.Fatalf("expected out-of-order units to flush in document order %q, got:\n%s", wantOrder, oooOut.String())
 	}
 }
+
+func TestExtractAndApplyKDocDrawingBlockProtected(t *testing.T) {
+	drawingAttrs := map[string]any{
+		"drawingId": "drw_protected_1",
+		"version":   float64(7),
+		"title":     "Service Architecture Canvas",
+	}
+	source := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":    "paragraph",
+				"id":      "p_intro",
+				"content": []any{map[string]any{"type": "text", "text": "System overview."}},
+			},
+			map[string]any{
+				"type":  "drawingBlock",
+				"id":    "blk_drawing",
+				"attrs": drawingAttrs,
+			},
+		},
+	}
+
+	plan, err := ExtractKDocTranslationPlan(source)
+	if err != nil {
+		t.Fatalf("ExtractKDocTranslationPlan: %v", err)
+	}
+	for _, u := range plan.Units() {
+		if u.BlockID == "blk_drawing" || strings.Contains(u.Text, "drw_protected_1") || strings.Contains(u.Text, "Service Architecture Canvas") {
+			t.Fatalf("drawingBlock leaked into translation units: %+v", u)
+		}
+	}
+
+	translations := map[string]string{"__title__": "系统架构"}
+	for _, u := range plan.Units() {
+		translations[u.ID] = "系统概览。"
+	}
+	_, translatedBody, err := plan.Apply("System Architecture", translations)
+	if err != nil {
+		t.Fatalf("plan.Apply: %v", err)
+	}
+
+	srcRaw, _ := json.Marshal(source["content"].([]any)[1])
+	dstRaw, _ := json.Marshal(translatedBody["content"].([]any)[1])
+	if string(srcRaw) != string(dstRaw) {
+		t.Fatalf("drawingBlock was modified during translation:\ngot:  %s\nwant: %s", dstRaw, srcRaw)
+	}
+
+	// Streaming Markdown preview must expose only safe title placeholder and never raw IDs/coordinates.
+	emitter := plan.NewStreamEmitter()
+	var streamOut strings.Builder
+	for _, u := range plan.Units() {
+		streamOut.WriteString(emitter.EmitUnitDelta(u.ID, translations[u.ID]))
+	}
+	streamOut.WriteString(emitter.FinishBatch(plan.Units(), translations))
+	streamOut.WriteString(emitter.FlushRemaining())
+	rendered := streamOut.String()
+	if !strings.Contains(rendered, "[画板]") || !strings.Contains(rendered, "Service Architecture Canvas") {
+		t.Fatalf("stream rendering missing safe drawing placeholder: %q", rendered)
+	}
+	if strings.Contains(rendered, "drw_protected_1") {
+		t.Fatalf("stream rendering leaked drawingId: %q", rendered)
+	}
+}

@@ -337,7 +337,7 @@ func (p *TranslationPlan) walkBlock(node map[string]any) {
 		content, _ := node["content"].([]any)
 		p.walkBlocks(content)
 
-	case "codeBlock", "divider", "attachment", "snippetRef", "documentRef", "apiRef", "embed", "mathBlock", "mermaidBlock":
+	case "codeBlock", "divider", "attachment", "snippetRef", "documentRef", "apiRef", "embed", "mathBlock", "mermaidBlock", "drawingBlock":
 		// Strictly protected: byte-for-byte untouched.
 	}
 }

@@ -124,6 +124,12 @@ type ManifestDocument struct {
 // snapshot can never be written under the serving publication id. Output is
 // sorted by logical key for deterministic writes and evidence.
 func BuildReaderDocuments(siteID, publicationID string, manifestBytes []byte) ([]ReaderDocument, error) {
+	return BuildReaderDocumentsWithDrawings(siteID, publicationID, manifestBytes, nil)
+}
+
+// BuildReaderDocumentsWithDrawings projects Manifest documents while enriching
+// drawingBlock nodes with preloaded drawing_revisions.extracted_text.
+func BuildReaderDocumentsWithDrawings(siteID, publicationID string, manifestBytes []byte, drawingTexts map[string]string) ([]ReaderDocument, error) {
 	manifest, err := parseReaderPublicationManifest(siteID, publicationID, manifestBytes)
 	if err != nil {
 		return nil, err
@@ -152,7 +158,7 @@ func BuildReaderDocuments(siteID, publicationID string, manifestBytes []byte) ([
 			ActualLocale:   entry.Locale.Actual,
 			LocaleFallback: entry.Locale.Fallback,
 			Title:          entry.Title,
-			BodyText:       PlainText(body),
+			BodyText:       PlainTextWithDrawings(body, drawingTexts),
 			Route:          entry.Route,
 			Audience:       entry.Audience,
 		}

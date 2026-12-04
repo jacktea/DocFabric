@@ -2,6 +2,7 @@ package markdown
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -22,6 +23,34 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// ResolvedLocalDrawing describes one paired .svg + .drawing.json resource
+// matched inside a Markdown ZIP archive.
+type ResolvedLocalDrawing struct {
+	Valid            bool
+	Reason           string
+	SourceSvgPath    string
+	SourceSchemaPath string
+	Title            string
+	WidthPx          int
+	HeightPx         int
+	SvgBytes         []byte
+	SchemaBytes      []byte
+}
+
+// ImportedDrawing holds one paired drawing artifact collected during parsing,
+// keyed by its deterministic placeholder drawingId until Worker/Core persists
+// a real project drawingId (version: 1).
+type ImportedDrawing struct {
+	PlaceholderDrawingID string
+	SourceSvgPath        string
+	SourceSchemaPath     string
+	Title                string
+	WidthPx              int
+	HeightPx             int
+	SvgBytes             []byte
+	SchemaBytes          []byte
+}
+
 // ParseOptions configures single-document or archive-member Markdown parsing.
 type ParseOptions struct {
 	// FileName is used as a fallback for suggestedTitle if frontmatter and headings
@@ -29,6 +58,9 @@ type ParseOptions struct {
 	FileName string
 	// EntryPath is recorded on ImportWarning.path (e.g. "Guide/Guide.md").
 	EntryPath string
+	// ResolveLocalDrawing optionally resolves paired .svg + .drawing.json
+	// drawing resources before falling back to ResolveLocalImage.
+	ResolveLocalDrawing func(rawDest string) (ResolvedLocalDrawing, bool)
 	// ResolveLocalImage resolves relative image references (used by ZIP archive
 	// parser). When nil, local relative images are recorded as unresolved-bytes
 	// placeholders with an image_unavailable warning.
@@ -45,6 +77,7 @@ type ParsedDocument struct {
 	Body               map[string]any
 	Images             []coreapi.ImportImageRef
 	ImageBytes         map[string][]byte // placeholderAssetId -> raw image bytes (when available)
+	Drawings           []ImportedDrawing
 	Warnings           []coreapi.ImportWarning
 	LinkStats          coreapi.ImportLinkStats
 	HeadingSlugToBlock map[string]string // github slug (and blockId) -> blockId
@@ -90,12 +123,13 @@ func Parse(raw []byte, opts ParseOptions) (*ParsedDocument, error) {
 	docNode := mdParser.Parse(text.NewReader(source))
 
 	builder := &kdocBuilder{
-		source:          source,
-		opts:            opts,
-		doc:             res,
-		ids:             transfer.NewBlockIDAllocator(),
-		seenImgByKey:    make(map[string]int),
-		headingSlugSeen: make(map[string]int),
+		source:           source,
+		opts:             opts,
+		doc:              res,
+		ids:              transfer.NewBlockIDAllocator(),
+		seenImgByKey:     make(map[string]int),
+		seenDrawingByKey: make(map[string]bool),
+		headingSlugSeen:  make(map[string]int),
 	}
 
 	blocks := builder.convertContainerBlocks(docNode)
@@ -348,14 +382,38 @@ func (p *highlightInlineParser) Parse(parent ast.Node, block text.Reader, pc par
 
 // --- AST -> KDoc V1 Converter ---
 
+type drawingCommentMeta struct {
+	DrawingID string `json:"drawingId"`
+	Version   int64  `json:"version"`
+	Title     string `json:"title"`
+	Width     int    `json:"width"`
+	Align     string `json:"align"`
+}
+
+var drawingCommentRe = regexp.MustCompile(`(?s)^\s*<!--\s*docfabric:drawing\s+(\{.*\})\s*-->\s*$`)
+
+func parseDocFabricDrawingComment(raw string) (drawingCommentMeta, bool) {
+	var meta drawingCommentMeta
+	m := drawingCommentRe.FindStringSubmatch(raw)
+	if len(m) != 2 {
+		return meta, false
+	}
+	if err := json.Unmarshal([]byte(m[1]), &meta); err != nil {
+		return meta, false
+	}
+	return meta, true
+}
+
 type kdocBuilder struct {
-	source            []byte
-	opts              ParseOptions
-	doc               *ParsedDocument
-	ids               *transfer.BlockIDAllocator
-	seenImgByKey      map[string]int
-	headingSlugSeen   map[string]int
-	firstHeadingTitle string
+	source             []byte
+	opts               ParseOptions
+	doc                *ParsedDocument
+	ids                *transfer.BlockIDAllocator
+	seenImgByKey       map[string]int
+	seenDrawingByKey   map[string]bool
+	headingSlugSeen    map[string]int
+	firstHeadingTitle  string
+	pendingDrawingMeta *drawingCommentMeta
 }
 
 type inlineMark struct {
@@ -378,6 +436,11 @@ func (b *kdocBuilder) convertContainerBlocks(parent ast.Node) []any {
 }
 
 func (b *kdocBuilder) convertBlock(node ast.Node) []any {
+	switch node.(type) {
+	case *ast.HTMLBlock, *ast.Paragraph, *ast.TextBlock:
+	default:
+		b.pendingDrawingMeta = nil
+	}
 	switch n := node.(type) {
 	case *ast.Heading:
 		level := n.Level
@@ -504,6 +567,7 @@ func (b *kdocBuilder) buildMermaidBlock(code string) map[string]any {
 
 func (b *kdocBuilder) convertParagraphOrTextBlock(n ast.Node) []any {
 	pieces := b.collectFlowPieces(n, nil)
+	b.pendingDrawingMeta = nil
 	if len(pieces) == 0 {
 		return nil
 	}
@@ -763,6 +827,11 @@ func (b *kdocBuilder) convertTable(tbl *extast.Table) []any {
 }
 
 func (b *kdocBuilder) handleHTMLBlock(rawHTML string) []any {
+	if meta, ok := parseDocFabricDrawingComment(rawHTML); ok {
+		b.pendingDrawingMeta = &meta
+		return nil
+	}
+	b.pendingDrawingMeta = nil
 	// Always strip HTML comments and dangerous elements completely; emit html_stripped.
 	b.doc.addWarning(
 		coreapi.ImportWarningHTMLStripped,
@@ -907,6 +976,10 @@ func (b *kdocBuilder) collectFlowPieces(parent ast.Node, marks []inlineMark) []f
 
 		case *ast.RawHTML:
 			raw := string(n.Segments.Value(b.source))
+			if meta, ok := parseDocFabricDrawingComment(raw); ok {
+				b.pendingDrawingMeta = &meta
+				continue
+			}
 			if brTagRe.MatchString(strings.TrimSpace(raw)) {
 				out = append(out, flowPiece{inline: map[string]any{"type": "hardBreak"}})
 				continue
@@ -931,6 +1004,15 @@ func (b *kdocBuilder) collectFlowPieces(parent ast.Node, marks []inlineMark) []f
 }
 
 func (b *kdocBuilder) handleImage(dest, alt string) map[string]any {
+	meta := b.pendingDrawingMeta
+	b.pendingDrawingMeta = nil
+
+	if b.opts.ResolveLocalDrawing != nil {
+		if drw, matched := b.opts.ResolveLocalDrawing(dest); matched {
+			return b.handleResolvedDrawing(drw, alt, meta)
+		}
+	}
+
 	lower := strings.ToLower(dest)
 	if dest == "" || strings.HasPrefix(lower, "javascript:") || strings.HasPrefix(lower, "data:") {
 		b.doc.addWarning(coreapi.ImportWarningImageUnavailable, "unsupported or empty image source degraded to text", b.opts.EntryPath)
@@ -969,6 +1051,80 @@ func (b *kdocBuilder) handleImage(dest, alt string) map[string]any {
 	)
 	placeholder := b.recordImageRef(coreapi.ImportImageKindLocal, dest, alt, "", 0, nil)
 	return b.makeImageBlock(placeholder, alt)
+}
+
+func (b *kdocBuilder) handleResolvedDrawing(drw ResolvedLocalDrawing, alt string, meta *drawingCommentMeta) map[string]any {
+	if !drw.Valid {
+		reason := strings.TrimSpace(drw.Reason)
+		if reason == "" {
+			reason = "paired drawing resource failed validation and was degraded"
+		}
+		b.doc.addWarning(coreapi.ImportWarningImageUnavailable, reason, b.opts.EntryPath)
+		label := strings.TrimSpace(alt)
+		if label == "" && meta != nil {
+			label = strings.TrimSpace(meta.Title)
+		}
+		if label == "" {
+			label = "画板不可用"
+		} else {
+			label = "画板不可用: " + label
+		}
+		return map[string]any{
+			"type": "paragraph",
+			"id":   b.ids.NextBlockID(),
+			"content": []any{
+				map[string]any{"type": "text", "text": "[" + label + "]"},
+			},
+		}
+	}
+
+	title := strings.TrimSpace(alt)
+	if title == "" && meta != nil {
+		title = strings.TrimSpace(meta.Title)
+	}
+	if title == "" {
+		title = strings.TrimSpace(drw.Title)
+	}
+	if utf8.RuneCountInString(title) > transfer.MaxDrawingTitleRunes {
+		runes := []rune(title)
+		title = strings.TrimSpace(string(runes[:transfer.MaxDrawingTitleRunes]))
+	}
+
+	placeholderID := transfer.DeterministicPlaceholderDrawingID(drw.SourceSvgPath)
+	if !b.seenDrawingByKey[placeholderID] {
+		b.seenDrawingByKey[placeholderID] = true
+		b.doc.Drawings = append(b.doc.Drawings, ImportedDrawing{
+			PlaceholderDrawingID: placeholderID,
+			SourceSvgPath:        drw.SourceSvgPath,
+			SourceSchemaPath:     drw.SourceSchemaPath,
+			Title:                title,
+			WidthPx:              drw.WidthPx,
+			HeightPx:             drw.HeightPx,
+			SvgBytes:             drw.SvgBytes,
+			SchemaBytes:          drw.SchemaBytes,
+		})
+	}
+
+	attrs := map[string]any{
+		"drawingId": placeholderID,
+		"version":   float64(1),
+	}
+	if title != "" {
+		attrs["title"] = title
+	}
+	if meta != nil {
+		if meta.Width >= 1 && meta.Width <= 2000 {
+			attrs["width"] = float64(meta.Width)
+		}
+		if meta.Align == "left" || meta.Align == "center" || meta.Align == "right" {
+			attrs["align"] = meta.Align
+		}
+	}
+	return map[string]any{
+		"type":  "drawingBlock",
+		"id":    b.ids.NextBlockID(),
+		"attrs": attrs,
+	}
 }
 
 func (b *kdocBuilder) recordImageRef(
