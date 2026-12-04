@@ -312,6 +312,13 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetPreview := len(segment) == 6 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "previews" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
+		// P2-T123 (ADR-064) Project-scoped Drawing Board routes.
+		projectDrawings := len(segment) == 3 && segment[0] == "projects" && segment[2] == "drawings" && r.Method == "POST"
+		drawingRevisions := len(segment) == 5 && segment[0] == "projects" && segment[2] == "drawings" && segment[4] == "revisions" && r.Method == "POST"
+		drawingRevision := len(segment) == 6 && segment[0] == "projects" && segment[2] == "drawings" && segment[4] == "revisions" && r.Method == "GET"
+		drawingRevisionSvg := len(segment) == 7 && segment[0] == "projects" && segment[2] == "drawings" && segment[4] == "revisions" && segment[6] == "svg" && r.Method == "GET"
+		drawingRevisionSchema := len(segment) == 7 && segment[0] == "projects" && segment[2] == "drawings" && segment[4] == "revisions" && segment[6] == "schema" && r.Method == "GET"
+		drawingRoute := projectDrawings || drawingRevisions || drawingRevision || drawingRevisionSvg || drawingRevisionSchema
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
 		// P9-T002 AI foundation routes (ADR-059 / OpenAPI 0.82.0).
 		orgAiSettings := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "ai" && segment[3] == "settings" && (r.Method == "GET" || r.Method == "PUT")
@@ -348,6 +355,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			spaceTree || spaceTrash || spaceTrashEmpty || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDeletePreflight || documentRestore || documentPurge || documentDuplicate || documentVariants || documentVariantSingle || documentVariantRestore || documentVariantPurge || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetImportUrl || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
+			drawingRoute ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
 			organizationProfile || organizationMembers || organizationMember || organizationMemberReset ||
@@ -422,6 +430,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				}
 				if mermaidCachePut {
 					limit = 16 << 20
+				}
+				if (projectDrawings || drawingRevisions) && r.Method == "POST" {
+					limit = 24 << 20
 				}
 				body, ok := readJSONObject(w, r, limit)
 				if !ok {
@@ -1080,6 +1091,36 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			err = e
 			if err == nil {
 				err = result.VisitGetAssetVersionContentResponse(w)
+			}
+		case projectDrawings:
+			result, e := a.CreateProjectDrawing(ctx, coreapi.CreateProjectDrawingRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateProjectDrawingResponse(w)
+			}
+		case drawingRevisions:
+			result, e := a.CreateDrawingRevision(ctx, coreapi.CreateDrawingRevisionRequestObject{ProjectId: segment[1], DrawingId: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateDrawingRevisionResponse(w)
+			}
+		case drawingRevision:
+			result, e := a.GetDrawingRevision(ctx, coreapi.GetDrawingRevisionRequestObject{ProjectId: segment[1], DrawingId: segment[3], Version: assetVersionNumber(segment[5])})
+			err = e
+			if err == nil {
+				err = result.VisitGetDrawingRevisionResponse(w)
+			}
+		case drawingRevisionSvg:
+			result, e := a.GetDrawingRevisionSvg(ctx, coreapi.GetDrawingRevisionSvgRequestObject{ProjectId: segment[1], DrawingId: segment[3], Version: assetVersionNumber(segment[5])})
+			err = e
+			if err == nil {
+				err = result.VisitGetDrawingRevisionSvgResponse(w)
+			}
+		case drawingRevisionSchema:
+			result, e := a.GetDrawingRevisionSchema(ctx, coreapi.GetDrawingRevisionSchemaRequestObject{ProjectId: segment[1], DrawingId: segment[3], Version: assetVersionNumber(segment[5])})
+			err = e
+			if err == nil {
+				err = result.VisitGetDrawingRevisionSchemaResponse(w)
 			}
 		case revision || editorial:
 			var response *projectResponse
@@ -1745,6 +1786,21 @@ func (p *projectResponse) VisitGetAssetVersionPreviewResponse(w http.ResponseWri
 func (p *projectResponse) VisitGetAssetVersionContentResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
+func (p *projectResponse) VisitCreateProjectDrawingResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateDrawingRevisionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetDrawingRevisionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetDrawingRevisionSvgResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetDrawingRevisionSchemaResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 
 // P2-T106 transfer responses: the binary visitors stream already-built bytes
 // with the exact declared media type; the JSON visitors reuse write().
@@ -2013,6 +2069,9 @@ func problem(code string) *projectResponse {
 		// P2-T115/P2-T116 document inline annotations & @mention problems (ADR-062).
 		"ANNOTATION_ROOT_COMMENT_UNDELETABLE": {409, "Root annotation comment cannot be deleted directly", "annotation-root-comment-undeletable"},
 		"ANNOTATION_MENTION_FORBIDDEN":        {422, "One or more mentioned users cannot access this document", "annotation-mention-forbidden"},
+		// P2-T123 drawing board validation problems (ADR-064).
+		"DRAWING_SCHEMA_INVALID": {422, "Drawing schema is invalid", "drawing-schema-invalid"},
+		"DRAWING_SVG_UNSAFE":     {422, "Drawing SVG failed safety validation", "drawing-svg-unsafe"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": newTraceID()}}

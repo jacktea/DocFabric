@@ -392,13 +392,13 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 
 ## 2026-12-04 P2-E27 画板内容块与私有组件集成（`drawingBlock` / Vendored Tarball）
 
-`P2-T121`～`P2-T126` 于 2026-12-04 完成立项规划落盘，并已在特性分支 `codex/drawing-board-block` 完成 [`P2-T121`](phase-2/P2-T121.md)（Done / `self_review_passed`，[证据](evidence/P2-T121.md)）与 [`P2-T122`](phase-2/P2-T122.md)（Done / `self_review_passed`，[证据](evidence/P2-T122.md)）：OpenAPI 升级至 `0.95.0`（266 操作）、基于 v1.0 squashed 基线 `0001_core.sql` 新增前向迁移 `0002_drawings.sql`（2 迁移 / 140 表 / 42 `z_core_change`）。当前 `P2-T123` 设为 `Ready`（待用户授权开工，交接 [P2-T123-next-session.md](handoffs/P2-T123-next-session.md)），`P2-T124`～`P2-T126` 设为 `Planned`。[ADR-064](../adr/ADR-064-drawing-board-block.md) · [Spec](../design/drawing-board-block-spec.md) · [实施计划](../plans/drawing-board-block-plan.md)
+`P2-T121`～`P2-T126` 于 2026-12-04 完成立项规划落盘，并已在特性分支 `codex/drawing-board-block` 完成 [`P2-T121`](phase-2/P2-T121.md)（Done / `self_review_passed`，[证据](evidence/P2-T121.md)）、[`P2-T122`](phase-2/P2-T122.md)（Done / `self_review_passed`，[证据](evidence/P2-T122.md)）与 [`P2-T123`](phase-2/P2-T123.md)（Done / `self_review_passed`，[证据](evidence/P2-T123.md)）：OpenAPI `0.95.0`（266 操作，全量 `core:integration` 0 豁免）、前向迁移 `0002_drawings.sql`（2 迁移 / 140 表 / 42 `z_core_change`）、Core 画板运行时与 RustFS 三产物落盘及 Publication V3 / Worker SVG 冻结构建。当前 `P2-T124` 设为 `Ready`（待用户授权开工，交接 [P2-T124-next-session.md](handoffs/P2-T124-next-session.md)），`P2-T125`～`P2-T126` 设为 `Planned`。[ADR-064](../adr/ADR-064-drawing-board-block.md) · [Spec](../design/drawing-board-block-spec.md) · [实施计划](../plans/drawing-board-block-plan.md)
 
 | Issue | Depends on |
 | --- | --- |
 | [P2-T121](phase-2/P2-T121.md) | P2-T120（Done）, P9-T016（Done）→ **Done** |
 | [P2-T122](phase-2/P2-T122.md) | P2-T121（Done）→ **Done** |
-| [P2-T123](phase-2/P2-T123.md) | P2-T122（Done）→ **Ready** |
-| [P2-T124](phase-2/P2-T124.md) | P2-T121, P2-T123 |
-| [P2-T125](phase-2/P2-T125.md) | P2-T123, P2-T124 |
+| [P2-T123](phase-2/P2-T123.md) | P2-T122（Done）→ **Done** |
+| [P2-T124](phase-2/P2-T124.md) | P2-T121（Done）, P2-T123（Done）→ **Ready** |
+| [P2-T125](phase-2/P2-T125.md) | P2-T123（Done）, P2-T124 |
 | [P2-T126](phase-2/P2-T126.md) | P2-T125 |

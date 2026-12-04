@@ -26,7 +26,7 @@ import (
 // content. Their presence anywhere in the target subtree fails the excerpt.
 var excerptBindingBlockTypes = map[string]bool{
 	"image": true, "attachment": true, "snippetRef": true,
-	"documentRef": true, "apiRef": true, "embed": true,
+	"documentRef": true, "apiRef": true, "embed": true, "drawingBlock": true,
 }
 
 type sourceMode int

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -476,6 +477,19 @@ func assetResourcePath(asset string, version int64, mediaType string) string {
 	return "assets/" + asset + "/v" + strconv.FormatInt(version, 10) + "." + ext
 }
 
+// PublicationDrawingPath returns the frozen V3 archive path for one exact
+// (drawingId, version) SVG resource.
+func PublicationDrawingPath(drawingID string, version int64) string {
+	return "assets/drawings/" + drawingID + "-v" + strconv.FormatInt(version, 10) + ".svg"
+}
+
+type drawingPin struct {
+	drawingID string
+	version   int64
+	sha256    string
+	title     string
+}
+
 // manifestRoute joins the Site base path, the target locale and the remaining
 // segments; the locale segment keeps same-identity targets distinct per the
 // manifest's snapshot-unique route rule.
@@ -903,6 +917,8 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	// Bindings, assets and the snippet closure fix every reference block to an
 	// exact dependency inside this snapshot (Renderer never re-resolves).
 	assets := map[string]*assetPin{}
+	drawings := map[string]*drawingPin{}
+	missingDrawings := map[string]bool{}
 	snippets := map[string]map[string]any{}
 	// Each queued snippet carries the block pointer that referenced it, so a
 	// failed exact-revision lookup reports the offending reference block.
@@ -916,14 +932,15 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	// fixedBindings covers the exact-version dependency families; document
 	// bindings come from the P3-T033 resolution pass and are merged per source.
 	type fixedBindings struct {
-		assets, snippets, apis []map[string]any
+		assets, drawings, snippets, apis []map[string]any
 	}
-	bindingsFor := func(pointerPrefix string, body map[string]any, localeForBinding, targetLabel string) (fixedBindings, *[2]string) {
+	bindingsFor := func(pointerPrefix string, body map[string]any, localeForBinding, targetLabel string) (fixedBindings, *[2]string, error) {
 		bindAssets := []map[string]any{}
+		bindDrawings := []map[string]any{}
 		bindSnippets := []map[string]any{}
 		bindApis := []map[string]any{}
-		var walk func(blocks []map[string]any) *[2]string
-		walk = func(blocks []map[string]any) *[2]string {
+		var walk func(blocks []map[string]any) (*[2]string, error)
+		walk = func(blocks []map[string]any) (*[2]string, error) {
 			for _, block := range blocks {
 				blockId, _ := block["id"].(string)
 				pointer := pointerPrefix + "/blocks/" + blockId
@@ -938,7 +955,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 						 JOIN asset_versions v ON v.asset_id=a.id
 						 WHERE a.id=$1 AND a.project_id=$2 ORDER BY v.version DESC LIMIT 1`, assetId, project).Scan(&alt, &version, &mediaType, &sha)
 						if err != nil {
-							return &[2]string{pointer, "inconsistent"}
+							return &[2]string{pointer, "inconsistent"}, nil
 						}
 						assets[assetId] = &assetPin{version: version, mediaType: mediaType, sha256: sha, altDefault: alt}
 					}
@@ -953,6 +970,52 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 						}
 					}
 					bindAssets = append(bindAssets, map[string]any{"blockId": blockId, "assetId": assetId, "version": assets[assetId].version, "altText": altText})
+				case "drawingBlock":
+					attrs, _ := block["attrs"].(map[string]any)
+					drawingId, _ := attrs["drawingId"].(string)
+					versionFloat, _ := attrs["version"].(float64)
+					version := int64(versionFloat)
+					if !idPattern.MatchString(drawingId) || version < 1 {
+						slog.Default().Warn("omitting malformed drawing reference from publication snapshot",
+							"site_id", id, "project_id", project, "pointer", pointer, "drawing_id", drawingId, "version", version)
+						break
+					}
+					drawingKey := drawingId + "/" + strconv.FormatInt(version, 10)
+					pin := drawings[drawingKey]
+					if pin == nil && !missingDrawings[drawingKey] {
+						var svgSha, drawingTitle string
+						err := s.tx.QueryRow(s.ctx, `SELECT dr.svg_sha256, d.title
+ FROM drawing_revisions dr
+ JOIN drawings d ON d.id=dr.drawing_id AND d.project_id=dr.project_id
+ WHERE dr.drawing_id=$1 AND dr.version=$2 AND dr.project_id=$3`, drawingId, version, project).Scan(&svgSha, &drawingTitle)
+						if errors.Is(err, pgx.ErrNoRows) {
+							missingDrawings[drawingKey] = true
+							slog.Default().Warn("omitting missing or cross-project drawing from publication snapshot",
+								"site_id", id, "project_id", project, "pointer", pointer, "drawing_id", drawingId, "version", version)
+							break
+						}
+						if err != nil {
+							return nil, err
+						}
+						pin = &drawingPin{drawingID: drawingId, version: version, sha256: svgSha, title: drawingTitle}
+						drawings[drawingKey] = pin
+					}
+					if pin == nil {
+						slog.Default().Warn("omitting missing or cross-project drawing from publication snapshot",
+							"site_id", id, "project_id", project, "pointer", pointer, "drawing_id", drawingId, "version", version)
+						break
+					}
+					effectiveTitle := pin.title
+					if rawTitle, present := attrs["title"]; present {
+						if t, isString := rawTitle.(string); isString {
+							effectiveTitle = t
+						}
+					}
+					binding := map[string]any{"blockId": blockId, "drawingId": drawingId, "version": version}
+					if effectiveTitle != "" && utf8.RuneCountInString(effectiveTitle) <= maxDrawingTitleRunes {
+						binding["title"] = effectiveTitle
+					}
+					bindDrawings = append(bindDrawings, binding)
 				case "snippetRef":
 					attrs, _ := block["attrs"].(map[string]any)
 					snippetId, _ := attrs["snippetId"].(string)
@@ -979,7 +1042,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 						}
 					}
 					if !fixed {
-						return &[2]string{pointer, "inconsistent"}
+						return &[2]string{pointer, "inconsistent"}, nil
 					}
 					bindApis = append(bindApis, map[string]any{"blockId": blockId, "apiDefinitionId": apiDefinitionId, "definitionRevision": definitionRevision, "targetLocale": targetLabel})
 				}
@@ -990,26 +1053,27 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 							nested = append(nested, node)
 						}
 					}
-					if reject := walk(nested); reject != nil {
-						return reject
+					if reject, err := walk(nested); reject != nil || err != nil {
+						return reject, err
 					}
 				}
 			}
-			return nil
+			return nil, nil
 		}
-		if reject := walk(kdocBlocks(body)); reject != nil {
-			return fixedBindings{}, reject
+		if reject, err := walk(kdocBlocks(body)); reject != nil || err != nil {
+			return fixedBindings{}, reject, err
 		}
 		sortByBlock := func(list []map[string]any) {
 			sort.Slice(list, func(i, j int) bool { return list[i]["blockId"].(string) < list[j]["blockId"].(string) })
 		}
 		sortByBlock(bindAssets)
+		sortByBlock(bindDrawings)
 		sortByBlock(bindSnippets)
 		sortByBlock(bindApis)
-		return fixedBindings{assets: bindAssets, snippets: bindSnippets, apis: bindApis}, nil
+		return fixedBindings{assets: bindAssets, drawings: bindDrawings, snippets: bindSnippets, apis: bindApis}, nil, nil
 	}
 	// mergeBindings joins one source resolution's document bindings with the
-	// exact asset/snippet/API pins. Deterministic order keeps manifest bytes
+	// exact asset/drawing/snippet/API pins. Deterministic order keeps manifest bytes
 	// stable for the same snapshot input.
 	mergeBindings := func(fixed fixedBindings, documents []map[string]any) map[string]any {
 		sorted := make([]map[string]any, len(documents))
@@ -1019,7 +1083,11 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 			rightOccurrence, _ := sorted[j]["occurrenceId"].(string)
 			return sorted[i]["blockId"].(string)+"\x00"+leftOccurrence < sorted[j]["blockId"].(string)+"\x00"+rightOccurrence
 		})
-		return map[string]any{"assets": fixed.assets, "snippets": fixed.snippets, "documents": sorted, "apis": fixed.apis}
+		out := map[string]any{"assets": fixed.assets, "snippets": fixed.snippets, "documents": sorted, "apis": fixed.apis}
+		if len(fixed.drawings) > 0 {
+			out["drawings"] = fixed.drawings
+		}
+		return out
 	}
 
 	manifestDocuments := []map[string]any{}
@@ -1032,7 +1100,10 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		sort.Strings(names)
 		for _, document := range names {
 			pin := pinned[key][document]
-			fixed, reject := bindingsFor("/documents/"+document, pin.body, pin.actual, pin.target)
+			fixed, reject, err := bindingsFor("/documents/"+document, pin.body, pin.actual, pin.target)
+			if err != nil {
+				return nil, err
+			}
 			if reject != nil {
 				return snapshotIssues(*reject), nil
 			}
@@ -1099,7 +1170,10 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					return nil, e
 				}
 				pin.answer = answerBody
-				fixed, reject := bindingsFor("/faqs/"+faq, answerBody, pin.actual, pin.target)
+				fixed, reject, err := bindingsFor("/faqs/"+faq, answerBody, pin.actual, pin.target)
+				if err != nil {
+					return nil, err
+				}
 				if reject != nil {
 					return snapshotIssues(*reject), nil
 				}
@@ -1232,7 +1306,10 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		if e := json.Unmarshal(body, &snippetBody); e != nil {
 			return nil, e
 		}
-		fixed, reject := bindingsFor("/snippets/"+snippetID, snippetBody, locale, locale)
+		fixed, reject, err := bindingsFor("/snippets/"+snippetID, snippetBody, locale, locale)
+		if err != nil {
+			return nil, err
+		}
 		if reject != nil {
 			return snapshotIssues(*reject), nil
 		}
@@ -1313,6 +1390,32 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 			"defaultAltText": pin.altDefault,
 		})
 	}
+	manifestDrawings := []map[string]any{}
+	if len(drawings) > 0 {
+		drawingKeys := make([]string, 0, len(drawings))
+		for k := range drawings {
+			drawingKeys = append(drawingKeys, k)
+		}
+		sort.Slice(drawingKeys, func(i, j int) bool {
+			left, right := drawings[drawingKeys[i]], drawings[drawingKeys[j]]
+			if left.drawingID != right.drawingID {
+				return left.drawingID < right.drawingID
+			}
+			return left.version < right.version
+		})
+		for _, k := range drawingKeys {
+			pin := drawings[k]
+			manifestDrawings = append(manifestDrawings, map[string]any{
+				"drawingId": pin.drawingID,
+				"version":   pin.version,
+				"resource": map[string]any{
+					"path":      PublicationDrawingPath(pin.drawingID, pin.version),
+					"sha256":    pin.sha256,
+					"mediaType": "image/svg+xml",
+				},
+			})
+		}
+	}
 	hiddenList := []map[string]any{}
 	for _, target := range targets {
 		key := normalizeLocale(target)
@@ -1364,6 +1467,9 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		"assets":     manifestAssets,
 		"resolution": map[string]any{"hidden": hiddenList, "archivedSpaces": archivedOrder},
 		"excerpts":   excerpts,
+	}
+	if len(manifestDrawings) > 0 {
+		manifest["drawings"] = manifestDrawings
 	}
 	manifestJSON, err := json.Marshal(manifest)
 	if err != nil {

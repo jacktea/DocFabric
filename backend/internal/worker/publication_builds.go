@@ -25,6 +25,7 @@ const CoreChangeEventType = "core.change.v1"
 const buildConsumer = "publication-builder-v1"
 
 var resourcePath = regexp.MustCompile(`^assets/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/v[1-9][0-9]*\.[a-z0-9]+$`)
+var drawingResourcePath = regexp.MustCompile(`^assets/drawings/[A-Za-z0-9][A-Za-z0-9_-]{0,127}-v[1-9][0-9]*\.svg$`)
 var faqResourcePath = regexp.MustCompile(`^faqs/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/r[1-9][0-9]*-[A-Za-z0-9-]+\.json$`)
 var apiResourcePath = regexp.MustCompile(`^apis/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/r[1-9][0-9]*-[A-Za-z0-9-]+\.json$`)
 var resourceHash = regexp.MustCompile(`^[a-f0-9]{64}$`)
@@ -59,6 +60,15 @@ type buildManifest struct {
 			MediaType string `json:"mediaType"`
 		} `json:"resource"`
 	} `json:"assets"`
+	Drawings []struct {
+		DrawingID string `json:"drawingId"`
+		Version   int    `json:"version"`
+		Resource  struct {
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
+		} `json:"resource"`
+	} `json:"drawings"`
 	APIs []struct {
 		ApiDefinitionID    string `json:"apiDefinitionId"`
 		DefinitionRevision int64  `json:"definitionRevision"`
@@ -254,6 +264,40 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			}
 			files[r.Path] = body
 			stagedMedia[r.Path] = media
+			total += len(body)
+		}
+		for _, d := range m.Drawings {
+			r := d.Resource
+			if d.Version < 1 || r.Path != core.PublicationDrawingPath(d.DrawingID, int64(d.Version)) || !drawingResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "image/svg+xml" || files[r.Path] != nil {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
+			var key, sha string
+			var size int64
+			err = conn.QueryRow(ctx, `SELECT dr.svg_object_key,dr.svg_sha256,dr.svg_byte_size
+ FROM drawing_revisions dr
+ JOIN drawings d ON d.id=dr.drawing_id AND d.project_id=dr.project_id
+ WHERE dr.drawing_id=$1 AND dr.version=$2 AND dr.project_id=$3`, d.DrawingID, d.Version, project).Scan(&key, &sha, &size)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			}
+			if err != nil {
+				return err
+			}
+			if sha != r.SHA || size < 1 || size > 4<<20 || total+int(size) > 128<<20 {
+				return finish("RESOURCE_INTEGRITY", "", "", 0)
+			}
+			if store == nil {
+				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			}
+			body, e := store.Get(ctx, key)
+			if e != nil {
+				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			}
+			if int64(len(body)) != size || buildDigest(body) != sha {
+				return finish("RESOURCE_INTEGRITY", "", "", 0)
+			}
+			files[r.Path] = body
+			stagedMedia[r.Path] = "image/svg+xml"
 			total += len(body)
 		}
 		for _, f := range m.FAQs {

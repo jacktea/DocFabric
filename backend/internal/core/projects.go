@@ -553,6 +553,19 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.assetPreview(id, r.Version, r.Variant)
 	case "asset-version-content":
 		response, err = s.assetVersion(id, request.(coreapi.GetAssetVersionContentRequestObject).Version, true)
+	case opDrawingCreate:
+		response, err = s.createProjectDrawing(id)
+	case opDrawingRevisionCreate:
+		response, err = s.createDrawingRevision(request.(coreapi.CreateDrawingRevisionRequestObject))
+	case opDrawingRevisionGet:
+		r := request.(coreapi.GetDrawingRevisionRequestObject)
+		response, err = s.getDrawingRevision(r.ProjectId, r.DrawingId, r.Version)
+	case opDrawingRevisionSvg:
+		r := request.(coreapi.GetDrawingRevisionSvgRequestObject)
+		response, err = s.getDrawingRevisionSvg(r.ProjectId, r.DrawingId, r.Version)
+	case opDrawingRevisionSchema:
+		r := request.(coreapi.GetDrawingRevisionSchemaRequestObject)
+		response, err = s.getDrawingRevisionSchema(r.ProjectId, r.DrawingId, r.Version)
 	case "document-export":
 		response, err = s.exportDocument(id)
 	case "document-export-job-create":
