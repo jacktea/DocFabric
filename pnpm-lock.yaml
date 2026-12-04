@@ -270,6 +270,9 @@ importers:
       "@docfabric/ui":
         specifier: workspace:*
         version: link:../../packages/ui
+      "@drawing-board/designer":
+        specifier: file:../../vendor/packages/drawing-board-designer-0.2.0.tgz
+        version: file:vendor/packages/drawing-board-designer-0.2.0.tgz
       "@fontsource/inter":
         specifier: 5.3.0
         version: 5.3.0
@@ -482,6 +485,13 @@ packages:
       {
         integrity: sha512-sdg9NxU3zR4Mnawfbc/x6GB5Wf17WYud5qOuEuxXjaKpYpMkISSJEjItGebXJ2bQ4DIcly4NYH23mtkGJjvKUw==,
       }
+
+  "@antv/x6@3.1.8":
+    resolution:
+      {
+        integrity: sha512-JVGxBRmjnqDr7W7Ql5XWc6FUtFcy+QlFaV31cv0pHIeVIJmyYnB5rHmdzz93CY5lCS/XcNBtOnNIIq6JVgfZ5w==,
+      }
+    engines: { node: ">=20.0.0" }
 
   "@apidevtools/json-schema-ref-parser@16.0.5":
     resolution:
@@ -966,6 +976,14 @@ packages:
       {
         integrity: sha512-VYJy0uhFm9zTJ1TxBaW/pA8bjbOM/OttaNMwZ1RHG4JKyRG7DhSdiqD1ipQoAyoD22olUtxbP78W9xY3Wd11bg==,
       }
+
+  "@drawing-board/designer@file:vendor/packages/drawing-board-designer-0.2.0.tgz":
+    resolution:
+      {
+        integrity: sha512-SYMvbnV6uWmUyIK1M5OQ6bTsiZSh5grufIkaaJecCnzrKcrVj2TkD1Wc26Ul26A0Bzsdse73bRtyqpd3o5XU+Q==,
+        tarball: file:vendor/packages/drawing-board-designer-0.2.0.tgz,
+      }
+    version: 0.2.0
 
   "@emnapi/core@1.11.3":
     resolution:
@@ -4429,6 +4447,12 @@ packages:
         integrity: sha512-+HlytyjlPKnIG8XuRG8WvmBP8xs8P71y+SKKS6ZXWoEgLuePxtDoUEiH7WkdePWrQ5JBpE6aoVqfZfJUQkjXwA==,
       }
 
+  dom-align@1.12.4:
+    resolution:
+      {
+        integrity: sha512-R8LUSEay/68zE5c8/3BDxiTEvgb4xZTF0RKmAHfiEVN3klfIpXfi2/QCoiWPccVQ0J/ZGdz9OjzL4uJEP/MRAw==,
+      }
+
   dompurify@3.5.0:
     resolution:
       {
@@ -5820,6 +5844,12 @@ packages:
     resolution:
       {
         integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==,
+      }
+
+  mousetrap@1.6.5:
+    resolution:
+      {
+        integrity: sha512-QNo4kEepaIBwiT8CDhP98umTetp+JNfQYBWvC1pc6/OAibuXtRcxZ58Qz8skvEHYvURne/7R8T5VoOI7rDsEUA==,
       }
 
   mrmime@2.0.1:
@@ -7277,6 +7307,13 @@ packages:
         integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==,
       }
 
+  utility-types@3.11.0:
+    resolution:
+      {
+        integrity: sha512-6Z7Ma2aVEWisaL6TvBCy7P8rm2LQoPv6dJ7ecIaIixHcwfbJ0x7mWdbcwlIM5IGQxPZSFYeqRCqlOOeKoJYMkw==,
+      }
+    engines: { node: ">= 4" }
+
   validate-npm-package-name@7.0.2:
     resolution:
       {
@@ -7588,6 +7625,13 @@ snapshots:
     dependencies:
       package-manager-detector: 1.9.0
       tinyexec: 1.4.0
+
+  "@antv/x6@3.1.8":
+    dependencies:
+      dom-align: 1.12.4
+      lodash-es: 4.18.1
+      mousetrap: 1.6.5
+      utility-types: 3.11.0
 
   "@apidevtools/json-schema-ref-parser@16.0.5(@types/json-schema@7.0.15)":
     dependencies:
@@ -7958,6 +8002,11 @@ snapshots:
       yocto-spinner: 1.2.2
 
   "@dotenvx/primitives@0.8.0": {}
+
+  "@drawing-board/designer@file:vendor/packages/drawing-board-designer-0.2.0.tgz":
+    dependencies:
+      "@antv/x6": 3.1.8
+      tslib: 2.8.1
 
   "@emnapi/core@1.11.3":
     dependencies:
@@ -10150,6 +10199,8 @@ snapshots:
 
   dlv@1.1.3: {}
 
+  dom-align@1.12.4: {}
+
   dompurify@3.5.0:
     optionalDependencies:
       "@types/trusted-types": 2.0.7
@@ -11104,6 +11155,8 @@ snapshots:
       brace-expansion: 2.1.7
 
   minimist@1.2.8: {}
+
+  mousetrap@1.6.5: {}
 
   mrmime@2.0.1: {}
 
@@ -12084,6 +12137,8 @@ snapshots:
       react: 19.3.1
 
   util-deprecate@1.0.2: {}
+
+  utility-types@3.11.0: {}
 
   validate-npm-package-name@7.0.2: {}
 

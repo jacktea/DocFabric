@@ -279,3 +279,14 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T118 — Admin-Web 文档批注侧栏、草稿/审阅双态集成、批准提示与 `@提及` UI](P2-T118.md)
 - [P2-T119 — Admin-Web 顶栏未读角标、站内「批注收件箱」抽屉与深链定位](P2-T119.md)
 - [P2-T120 — 文档批注全闭环真实栈联合验收、`0067→0068` 升级演练与导出/发布零污染验证](P2-T120.md)
+
+## P2-E27
+
+画板内容块与私有设计器集成（`codex/drawing-board-block` 执行中：2026-12-04 `P2-T121` Done / `self_review_passed`）。已冻结 [ADR-064](../../adr/ADR-064-drawing-board-block.md) · [Spec](../../design/drawing-board-block-spec.md) · [实施计划](../../plans/drawing-board-block-plan.md) 与三项产品决策：私有包 `@drawing-board/designer` 采用编译后 Vendored Tarball 仅由 `apps/admin-web` 动态懒加载（`kdoc-*`/`site-renderer` 零依赖）；`drawingBlock` 作为 KDoc 通用基础块统一开放 Document / Snippet / FAQ，源数据与图形三产物（`schema.json` + 净化 `svg` + 可选导出 `png`）存入项目级 `drawings` / `drawing_revisions` / `drawing_content_references`（规划 OpenAPI `0.95.0` / 前向迁移 `0002_drawings.sql`）；一期不集成 `@drawing-board/ai-plugin`。当前 [`P2-T121`](P2-T121.md) 已完成（[证据](../evidence/P2-T121.md)），[`P2-T122`](P2-T122.md) 为 `Ready` 待用户授权开工（交接 [P2-T122-next-session.md](../handoffs/P2-T122-next-session.md)），`P2-T123`～`P2-T126` 为 `Planned`；不重开既有历史 Gate。
+
+- [P2-T121 — Vendored 私有包接入、Vite 8 / `/admin/` DedicatedWorker 冒烟与 Docker 接线](P2-T121.md)
+- [P2-T122 — 画板契约与数据库前向迁移底座（KDoc `drawingBlock` / Publication V3 / OpenAPI `0.95.0` / 迁移 `0002`）](P2-T122.md)
+- [P2-T123 — Core 画板运行时 API、RustFS 三产物原子落盘与 Publication 冻结构建](P2-T123.md)
+- [P2-T124 — 共享渲染、`kdoc-editor` 画板节点与 Admin/Reader 全链路集成（Document / Snippet / FAQ）](P2-T124.md)
+- [P2-T125 — 画板导出导入（PDF / DOCX / EPUB / MD ZIP 往返）、搜索索引、AI 保护与孤儿版本清理](P2-T125.md)
+- [P2-T126 — 画板内容块全闭环真实隔离栈联合验收、`0001→0002` 无损升级与容器构建验证](P2-T126.md)

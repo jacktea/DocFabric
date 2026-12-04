@@ -26,6 +26,7 @@ WORKDIR /src
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./
 COPY apps ./apps
 COPY packages ./packages
+COPY vendor ./vendor
 RUN pnpm install --frozen-lockfile
 COPY scripts ./scripts
 COPY backend ./backend

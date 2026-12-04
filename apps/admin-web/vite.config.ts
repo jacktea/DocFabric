@@ -11,6 +11,9 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   base: process.env.DOCFABRIC_ADMIN_BASE || "/",
   plugins: [tailwindcss(), react()],
+  optimizeDeps: {
+    exclude: ["@drawing-board/designer"],
+  },
   server: {
     port: 5173,
     // Bind all interfaces so the dev console is reachable from LAN addresses.
