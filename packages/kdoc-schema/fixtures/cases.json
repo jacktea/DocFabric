@@ -1180,6 +1180,76 @@
     {
       "file": "cases/valid-code-block-wrap-and-lang.json",
       "expect": "valid"
+    },
+    {
+      "file": "cases/valid-drawing-blocks.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-drawing-block-missing-version.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs",
+          "code": "schema",
+          "message": "must have required property 'version'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-drawing-block-version-zero.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/version",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-drawing-block-extra-attr.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/viewSchema",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-drawing-block-title-too-long.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/title",
+          "code": "schema",
+          "message": "must have at most 200 characters"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-drawing-block-align-value.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/align",
+          "code": "schema",
+          "message": "must be one of the allowed values"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-drawing-block-width-range.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/width",
+          "code": "schema",
+          "message": "must be <= 2000"
+        }
+      ]
     }
   ]
 }

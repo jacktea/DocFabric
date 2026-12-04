@@ -441,6 +441,17 @@
       }
     },
     {
+      "type": "drawingBlock",
+      "id": "rich-drawing-block",
+      "attrs": {
+        "drawingId": "drw_arch_01",
+        "version": 1,
+        "title": "System Architecture",
+        "width": 720,
+        "align": "center"
+      }
+    },
+    {
       "type": "paragraph",
       "id": "rich-inline-math-para",
       "content": [

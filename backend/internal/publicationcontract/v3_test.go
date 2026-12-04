@@ -126,6 +126,8 @@ func TestValidateV3ValidAndFixtures(t *testing.T) {
 		"invalid-appearance-missing-dark-token.json",
 		"invalid-appearance-unknown-field.json",
 		"invalid-appearance-dangling-asset.json",
+		"invalid-drawing-dangling-binding.json",
+		"invalid-drawing-media-type.json",
 	} {
 		var bad map[string]any
 		if err := json.Unmarshal(readFixture("fixtures", "v3", name), &bad); err != nil {
@@ -135,6 +137,51 @@ func TestValidateV3ValidAndFixtures(t *testing.T) {
 		if err := ValidateV3(encodeManifest(t, bad), appearanceFiles); err == nil {
 			t.Fatalf("fixture %s was accepted by ValidateV3", name)
 		}
+	}
+
+	var validDrawings map[string]any
+	if err := json.Unmarshal(readFixture("fixtures", "v3", "valid-drawings.json"), &validDrawings); err != nil {
+		t.Fatal(err)
+	}
+	validDrawings["faqs"].([]any)[0].(map[string]any)["payload"].(map[string]any)["sha256"] = sha256Hex(fixtureFaq)
+	if err := ValidateV3(encodeManifest(t, validDrawings), appearanceFiles); err != nil {
+		t.Fatalf("schema-v3 fixture valid-drawings.json rejected: %v", err)
+	}
+
+	faqWithDrawings := v3FaqPayload(t)
+	faqWithDrawings["answer"].(map[string]any)["content"] = append(
+		faqWithDrawings["answer"].(map[string]any)["content"].([]any),
+		map[string]any{
+			"type": "drawingBlock",
+			"id":   "faq-drw-1",
+			"attrs": map[string]any{
+				"drawingId": "drw_faq_1",
+				"version":   1,
+				"title":     "FAQ Flow",
+			},
+		},
+	)
+	faqWithDrawings["bindings"].(map[string]any)["drawings"] = []any{
+		map[string]any{"blockId": "faq-drw-1", "drawingId": "drw_faq_1", "version": 1, "title": "FAQ Flow"},
+	}
+	faqDrawingsBytes := encodeManifest(t, faqWithDrawings)
+	manifestWithFaqDrawing := v3Manifest(t, faqDrawingsBytes)
+	manifestWithFaqDrawing["drawings"] = []any{
+		map[string]any{
+			"drawingId": "drw_faq_1",
+			"version":   1,
+			"resource": map[string]any{
+				"path":      "assets/drawings/drw_faq_1-v1.svg",
+				"sha256":    sha256Hex([]byte("<svg/>")),
+				"mediaType": "image/svg+xml",
+			},
+		},
+	}
+	if err := ValidateV3(encodeManifest(t, manifestWithFaqDrawing), map[string][]byte{
+		"faqs/faq-1/r1-en.json":            faqDrawingsBytes,
+		"assets/drawings/drw_faq_1-v1.svg": []byte("<svg/>"),
+	}); err != nil {
+		t.Fatalf("V3 manifest with FAQ drawing binding rejected: %v", err)
 	}
 }
 

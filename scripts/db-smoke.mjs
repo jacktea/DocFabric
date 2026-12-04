@@ -74,8 +74,17 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "137");
+  assert.equal(tableCount, "140");
+  assert.equal(
+    query(
+      "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
+    ),
+    "42",
+  );
   const expectedTables = [
+    "drawings",
+    "drawing_revisions",
+    "drawing_content_references",
     "document_annotation_threads",
     "document_annotation_comments",
     "document_annotation_mentions",
@@ -459,7 +468,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     /search_query_metrics_reader_filters/,
   );
 
-  // Forward incremental upgrade probe on top of the v1.0 baseline.
+  // Forward incremental upgrade probe: 0001 baseline -> 0002 drawings -> synthetic 0003.
   const forwardDB = "docfabric_forward_upgrade_probe";
   docker(["exec", container, "createdb", "-U", "postgres", forwardDB]);
   const forwardQuery = (/** @type {string} */ sql) =>
@@ -497,13 +506,37 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     );
     assert.equal(result.status, 0, result.stderr);
   };
-  applyForward(migrations);
+  applyForward(migrations.slice(0, 1));
+  assert.equal(
+    forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
+    "137",
+  );
   forwardQuery(`
     INSERT INTO organizations(id,name) VALUES ('fwd_org','Forward Org');
     INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
       VALUES ('fwd_proj','fwd_org','Forward Project','en-US','fpm1');
   `);
   const outboxBeforeFwd = forwardQuery("SELECT count(*) FROM outbox_events;");
+  applyForward(migrations);
+  applyForward(migrations);
+  assert.equal(
+    forwardQuery("SELECT max(version) FROM schema_migrations;"),
+    String(migrations.length),
+  );
+  assert.equal(
+    forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
+    "140",
+  );
+  assert.equal(
+    forwardQuery(
+      "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
+    ),
+    "42",
+  );
+  assert.equal(
+    forwardQuery("SELECT count(*) FROM outbox_events;"),
+    outboxBeforeFwd,
+  );
   const nextMigration = [
     ...migrations,
     {

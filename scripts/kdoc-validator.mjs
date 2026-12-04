@@ -156,6 +156,11 @@ function toIssue(error) {
         error.instancePath,
         `must have at least ${params.limit} characters`,
       );
+    case "maxLength":
+      return issue(
+        error.instancePath,
+        `must have at most ${params.limit} characters`,
+      );
     default:
       throw new Error(
         `Unhandled Ajv keyword '${error.keyword}' at '${error.instancePath}'`,

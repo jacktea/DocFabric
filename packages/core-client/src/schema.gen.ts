@@ -4325,6 +4325,130 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/drawings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create a Project drawing identity and its immutable version 1
+     * @description Persists a new Project-scoped drawing identity (`drw_...`) with its append-only version 1 (`ViewSchema` JSON <= 4 MiB, sanitized SVG <= 4 MiB, optional PNG <= 8 MiB). Requires `Idempotency-Key` with 24-hour exact replay. Requires `editor`, `reviewer` or `administrator` Project role; non-members are masked `404`, `viewer` is `403`, and an archived Project returns `409 ARCHIVED`.
+     */
+    post: operations["createProjectDrawing"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/drawings/{drawingId}/revisions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        /** @description Project-scoped drawing identity (`drw_...`) */
+        drawingId: components["parameters"]["DrawingId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Append an immutable drawing revision (`currentVersion + 1`)
+     * @description Appends the next immutable revision to an existing Project drawing (`currentVersion + 1`), optionally updating the drawing title. Requires `Idempotency-Key` with 24-hour exact replay, Project write role (`editor+`/`reviewer`), and an active Project (`409 ARCHIVED` when archived).
+     */
+    post: operations["createDrawingRevision"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/drawings/{drawingId}/revisions/{version}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        /** @description Project-scoped drawing identity (`drw_...`) */
+        drawingId: components["parameters"]["DrawingId"];
+        /** @description Exact immutable drawing revision number (>= 1) */
+        version: components["parameters"]["DrawingVersion"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read immutable metadata of one drawing revision
+     * @description Returns immutable metadata for an exact `(drawingId, version)` in `projectId`. Accessible to any active Project member (including `viewer`) and readable when the Project is archived; non-members or cross-Project IDs receive the masked `404 NOT_FOUND`.
+     */
+    get: operations["getDrawingRevision"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/drawings/{drawingId}/revisions/{version}/svg": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        /** @description Project-scoped drawing identity (`drw_...`) */
+        drawingId: components["parameters"]["DrawingId"];
+        /** @description Exact immutable drawing revision number (>= 1) */
+        version: components["parameters"]["DrawingVersion"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Stream the sanitized immutable SVG for one drawing revision
+     * @description Streams the sanitized SVG bytes for `(drawingId, version)` under Project read authorization with strict `Content-Security-Policy: sandbox`, `X-Content-Type-Options: nosniff`, and immutable private caching.
+     */
+    get: operations["getDrawingRevisionSvg"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/drawings/{drawingId}/revisions/{version}/schema": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        /** @description Project-scoped drawing identity (`drw_...`) */
+        drawingId: components["parameters"]["DrawingId"];
+        /** @description Exact immutable drawing revision number (>= 1) */
+        version: components["parameters"]["DrawingVersion"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read the immutable ViewSchema JSON for one drawing revision
+     * @description Returns the persisted `ViewSchema` JSON envelope for `(drawingId, version)` under Project read authorization so the editor workbench can reopen and edit historical drawings.
+     */
+    get: operations["getDrawingRevisionSchema"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9408,6 +9532,84 @@ export interface components {
     AnnotationMentionInvalidProblem:
       | components["schemas"]["InvalidProblem"]
       | components["schemas"]["AnnotationMentionForbiddenProblem"];
+    CreateProjectDrawingRequest: {
+      title?: string;
+      schemaJson: string;
+      svgContent: string;
+      pngBase64?: string | null;
+      widthPx: number;
+      heightPx: number;
+    };
+    CreateDrawingRevisionRequest: {
+      title?: string;
+      schemaJson: string;
+      svgContent: string;
+      pngBase64?: string | null;
+      widthPx: number;
+      heightPx: number;
+    };
+    DrawingRevision: {
+      drawingId: components["schemas"]["Id"];
+      version: components["schemas"]["RevisionNumber"];
+      title: string;
+      widthPx: number;
+      heightPx: number;
+      svgSha256: components["schemas"]["Sha256"];
+      hasPng: boolean;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    DrawingRevisionSchema: {
+      drawingId: components["schemas"]["Id"];
+      version: components["schemas"]["RevisionNumber"];
+      title: string;
+      schemaJson: string;
+      schemaSha256: components["schemas"]["Sha256"];
+    };
+    DrawingSchemaInvalidProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:drawing-schema-invalid";
+      /** @constant */
+      title: "Drawing schema is invalid";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "DRAWING_SCHEMA_INVALID";
+      traceId: components["schemas"]["Id"];
+    };
+    DrawingSvgUnsafeProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:drawing-svg-unsafe";
+      /** @constant */
+      title: "Drawing SVG failed safety validation";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "DRAWING_SVG_UNSAFE";
+      traceId: components["schemas"]["Id"];
+    };
+    DrawingPayloadTooLargeProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:drawing-payload-too-large";
+      /** @constant */
+      title: "Drawing payload too large";
+      /** @constant */
+      status: 413;
+      /** @constant */
+      code: "DRAWING_PAYLOAD_TOO_LARGE";
+      traceId: components["schemas"]["Id"];
+      /** @enum {string} */
+      part: "schema_json" | "svg_content" | "png_base64";
+      limitBytes: number;
+    };
+    DrawingWriteConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"];
+    DrawingRejectedProblem:
+      | components["schemas"]["DrawingSchemaInvalidProblem"]
+      | components["schemas"]["DrawingSvgUnsafeProblem"]
+      | components["schemas"]["InvalidProblem"];
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -9431,7 +9633,8 @@ export interface components {
       | components["schemas"]["KDoc_apiRef"]
       | components["schemas"]["KDoc_embed"]
       | components["schemas"]["KDoc_mathBlock"]
-      | components["schemas"]["KDoc_mermaidBlock"];
+      | components["schemas"]["KDoc_mermaidBlock"]
+      | components["schemas"]["KDoc_drawingBlock"];
     KDoc_inline:
       | components["schemas"]["KDoc_text"]
       | components["schemas"]["KDoc_hardBreak"]
@@ -9747,6 +9950,23 @@ export interface components {
         code: string;
         /**
          * @description Horizontal placement inside the mermaid block; omitted means center.
+         * @enum {unknown}
+         */
+        align?: "left" | "center" | "right";
+      };
+    };
+    KDoc_drawingBlock: {
+      /** @constant */
+      type: "drawingBlock";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        drawingId: components["schemas"]["KDoc_id"];
+        version: number;
+        title?: string;
+        /** @description Display width in whole CSS px (1..2000); presentation-only. */
+        width?: number;
+        /**
+         * @description Horizontal placement inside the drawing block; omitted means center.
          * @enum {unknown}
          */
         align?: "left" | "center" | "right";
@@ -10390,6 +10610,36 @@ export interface components {
         "application/problem+json": components["schemas"]["AnnotationMentionInvalidProblem"];
       };
     };
+    /** @description Drawing write conflict: owning Project is archived (`ARCHIVED`) or the `Idempotency-Key` was already used with a different payload or is still in progress. */
+    DrawingWriteConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["DrawingWriteConflictProblem"];
+      };
+    };
+    /** @description Submitted drawing `schemaJson` (> 4 MiB), `svgContent` (> 4 MiB), or decoded `pngBase64` (> 8 MiB) exceeds the declared size ceiling. */
+    DrawingPayloadTooLarge: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["DrawingPayloadTooLargeProblem"];
+      };
+    };
+    /** @description Drawing validation failure: invalid `ViewSchema` JSON (`DRAWING_SCHEMA_INVALID`), unsafe/malformed SVG (`DRAWING_SVG_UNSAFE`), or invalid semantic fields (`VALIDATION_FAILED`). */
+    DrawingRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["DrawingRejectedProblem"];
+      };
+    };
   };
   parameters: {
     SnippetId: components["schemas"]["Id"];
@@ -10433,6 +10683,10 @@ export interface components {
     AnnotationCommentId: components["schemas"]["Id"];
     /** @description Optional strong ETag from the target annotation thread or comment representation. No wildcard, weak tag or list. Malformed syntax is 400; a stale tag is 412. */
     IfMatchOptionalAnnotation: components["schemas"]["StrongETag"];
+    /** @description Project-scoped drawing identity (`drw_...`) */
+    DrawingId: components["schemas"]["Id"];
+    /** @description Exact immutable drawing revision number (>= 1) */
+    DrawingVersion: components["schemas"]["RevisionNumber"];
   };
   requestBodies: never;
   headers: {
@@ -10458,6 +10712,12 @@ export interface components {
     ContentDisposition: string;
     /** @description JSON array of export degradation codes; `[]` means the export was lossless. Always present on a synchronous export because a binary body cannot carry a warning summary of its own. It stays a header string rather than a second body format so the download remains one byte stream. */
     ExportWarnings: string;
+    /** @description Immutable private cache directive for exact drawing revision SVGs */
+    DrawingSvgCacheControl: "private, max-age=31536000, immutable";
+    /** @description Prevent browser MIME sniffing on SVG streams */
+    XContentTypeOptionsNosniff: "nosniff";
+    /** @description Sandbox CSP applied to streamed SVG documents */
+    ContentSecurityPolicySandbox: "sandbox";
   };
   pathItems: never;
 }
@@ -19981,6 +20241,181 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  createProjectDrawing: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateProjectDrawingRequest"];
+      };
+    };
+    responses: {
+      /** @description Drawing identity and immutable version 1 created */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DrawingRevision"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["DrawingWriteConflict"];
+      413: components["responses"]["DrawingPayloadTooLarge"];
+      422: components["responses"]["DrawingRejected"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  createDrawingRevision: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        /** @description Project-scoped drawing identity (`drw_...`) */
+        drawingId: components["parameters"]["DrawingId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateDrawingRevisionRequest"];
+      };
+    };
+    responses: {
+      /** @description Immutable drawing revision appended */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DrawingRevision"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["DrawingWriteConflict"];
+      413: components["responses"]["DrawingPayloadTooLarge"];
+      422: components["responses"]["DrawingRejected"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getDrawingRevision: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        /** @description Project-scoped drawing identity (`drw_...`) */
+        drawingId: components["parameters"]["DrawingId"];
+        /** @description Exact immutable drawing revision number (>= 1) */
+        version: components["parameters"]["DrawingVersion"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Immutable drawing revision metadata */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DrawingRevision"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getDrawingRevisionSvg: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        /** @description Project-scoped drawing identity (`drw_...`) */
+        drawingId: components["parameters"]["DrawingId"];
+        /** @description Exact immutable drawing revision number (>= 1) */
+        version: components["parameters"]["DrawingVersion"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sanitized SVG bytes */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["DrawingSvgCacheControl"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          "Content-Security-Policy": components["headers"]["ContentSecurityPolicySandbox"];
+          [name: string]: unknown;
+        };
+        content: {
+          "image/svg+xml": string;
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getDrawingRevisionSchema: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        /** @description Project-scoped drawing identity (`drw_...`) */
+        drawingId: components["parameters"]["DrawingId"];
+        /** @description Exact immutable drawing revision number (>= 1) */
+        version: components["parameters"]["DrawingVersion"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Immutable drawing revision ViewSchema payload */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DrawingRevisionSchema"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["StorageUnavailable"];
     };
   };
 }

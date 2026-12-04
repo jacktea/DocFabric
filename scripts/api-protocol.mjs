@@ -497,6 +497,11 @@ export function checkResponseSemantics(operation, status, input) {
         "deleteTransferJob",
         // 0.91.0 putMermaidRenderCache writes rendered PNG bytes to object storage.
         "putMermaidRenderCache",
+        // 0.95.0 drawing operations read/write ViewSchema JSON, SVG, and PNG in object storage.
+        "createProjectDrawing",
+        "createDrawingRevision",
+        "getDrawingRevisionSvg",
+        "getDrawingRevisionSchema",
       ].includes(operation),
       "storage error on an operation that never touches object storage",
     );

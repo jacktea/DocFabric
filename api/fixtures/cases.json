@@ -23422,6 +23422,339 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "createProjectDrawing-request",
+      "operationId": "createProjectDrawing",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-create-key-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-response",
+      "operationId": "createProjectDrawing",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "drawingId": "drw_01JARCH",
+          "version": 1,
+          "title": "System Architecture",
+          "widthPx": 200,
+          "heightPx": 120,
+          "svgSha256": "5a7484127b63c7e5c59e501186fb3a3173244af0a66873003832929f45529e0c",
+          "hasPng": true,
+          "createdAt": "2026-12-04T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-invalid-missing-idempotency-key",
+      "operationId": "createProjectDrawing",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createProjectDrawing-invalid-width-zero",
+      "operationId": "createProjectDrawing",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-create-key-02"
+        },
+        "body": {
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "widthPx": 0,
+          "heightPx": 120
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createProjectDrawing-invalid-extra-field",
+      "operationId": "createProjectDrawing",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-create-key-03"
+        },
+        "body": {
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "widthPx": 200,
+          "heightPx": 120,
+          "extra": true
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createDrawingRevision-request",
+      "operationId": "createDrawingRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-rev-key-01"
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": null,
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-response",
+      "operationId": "createDrawingRevision",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "drawingId": "drw_01JARCH",
+          "version": 2,
+          "title": "System Architecture v2",
+          "widthPx": 200,
+          "heightPx": 120,
+          "svgSha256": "5a7484127b63c7e5c59e501186fb3a3173244af0a66873003832929f45529e0c",
+          "hasPng": false,
+          "createdAt": "2026-12-04T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-invalid-title-too-long",
+      "operationId": "createDrawingRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-rev-key-02"
+        },
+        "body": {
+          "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getDrawingRevision-request",
+      "operationId": "getDrawingRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevision-response",
+      "operationId": "getDrawingRevision",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "drawingId": "drw_01JARCH",
+          "version": 1,
+          "title": "System Architecture",
+          "widthPx": 200,
+          "heightPx": 120,
+          "svgSha256": "5a7484127b63c7e5c59e501186fb3a3173244af0a66873003832929f45529e0c",
+          "hasPng": true,
+          "createdAt": "2026-12-04T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevision-invalid-version-zero",
+      "operationId": "getDrawingRevision",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 0
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getDrawingRevisionSvg-request",
+      "operationId": "getDrawingRevisionSvg",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSvg-response",
+      "operationId": "getDrawingRevisionSvg",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "image/svg+xml",
+          "cache-control": "private, max-age=31536000, immutable",
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "sandbox"
+        },
+        "body": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMjAwIDEyMCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4="
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSvg-invalid-missing-csp",
+      "operationId": "getDrawingRevisionSvg",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "image/svg+xml",
+          "cache-control": "private, max-age=31536000, immutable",
+          "x-content-type-options": "nosniff"
+        },
+        "body": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMjAwIDEyMCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4="
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getDrawingRevisionSvg-invalid-cache-control",
+      "operationId": "getDrawingRevisionSvg",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "image/svg+xml",
+          "cache-control": "public, max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "sandbox"
+        },
+        "body": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMjAwIDEyMCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4="
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getDrawingRevisionSchema-request",
+      "operationId": "getDrawingRevisionSchema",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSchema-response",
+      "operationId": "getDrawingRevisionSchema",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "drawingId": "drw_01JARCH",
+          "version": 1,
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "schemaSha256": "652464c6dd3c055f77c611d6cc5e344bbda5da8e3c5b67de8380c396c087cb22"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSchema-invalid-sha256",
+      "operationId": "getDrawingRevisionSchema",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "drawingId": "drw_01JARCH",
+          "version": 1,
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "schemaSha256": "not-hex"
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

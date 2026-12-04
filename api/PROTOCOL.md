@@ -1,5 +1,20 @@
 # Core HTTP protocol — P0-T010
 
+## 画板内容块契约（0.95.0）
+
+OpenAPI `0.95.0`（266 操作 / 874 contract cases / 1961 protocol cases / 52 protocol sequences）在 `Drawings` Tag 下增量引入 5 个项目级画板操作（`ADR-064`），并交付数据库前向迁移 `0002_drawings.sql`（2 迁移 / 140 表 / 42 `z_core_change` 触发器）：
+
+- **`createProjectDrawing`（`POST /projects/{projectId}/drawings`，必填 `Idempotency-Key`）**：提交 `{ title?, schemaJson, svgContent, pngBase64?, widthPx, heightPx }`，创建项目级画板身份 `drw_...` 与不可变 `version: 1`；返回 `201 DrawingRevision`。
+- **`createDrawingRevision`（`POST /projects/{projectId}/drawings/{drawingId}/revisions`，必填 `Idempotency-Key`）**：为既有画板追加单调递增不可变新版本 `currentVersion + 1`（可选更新 `title`）；返回 `201 DrawingRevision`。
+- **`getDrawingRevision`（`GET /projects/{projectId}/drawings/{drawingId}/revisions/{version}`）**：返回不可变版本元数据（`drawingId`、`version`、`title`、`widthPx`、`heightPx`、`svgSha256`、`hasPng`、`createdAt`）。
+- **`getDrawingRevisionSvg`（`GET /projects/{projectId}/drawings/{drawingId}/revisions/{version}/svg`）**：流式返回净化后的独立 SVG 字节流；响应强制携带 `Content-Type: image/svg+xml`、`X-Content-Type-Options: nosniff`、`Content-Security-Policy: sandbox`、`Cache-Control: private, max-age=31536000, immutable`。
+- **`getDrawingRevisionSchema`（`GET /projects/{projectId}/drawings/{drawingId}/revisions/{version}/schema`）**：返回 `DrawingRevisionSchema`（`drawingId`、`version`、`title`、`schemaJson`、`schemaSha256`）供工作台二次编辑。
+- **封闭安全错误码与权限**：
+  - `422 DRAWING_SCHEMA_INVALID`：提交的 `ViewSchema` 非法 JSON 或不符合基本结构预算；
+  - `422 DRAWING_SVG_UNSAFE`：提交的 SVG 截断、非 `<svg>` 根元素或包含 `<script>`、`on*=`、`javascript:`/`vbscript:`/`data:text/html`、外部 `http(s)://` 引用、`<foreignObject>` 或 CSS `@import`；
+  - `413 DRAWING_PAYLOAD_TOO_LARGE`：`schemaJson`（> 4 MiB）、`svgContent`（> 4 MiB）或解码后 `pngBase64`（> 8 MiB）超出预算（附 `part` 与 `limitBytes`）；
+  - 复用 Project 权限（`editor`/`reviewer`/`administrator` 可写，`viewer`/全成员可读，非成员或跨项目掩码 `404`，归档 Project `409 ARCHIVED`，对象存储故障 `503 STORAGE_UNAVAILABLE`）。`P2-T122` 仅交付契约、迁移、codegen 与诚实 `501` 路由存根；完整运行时归 `P2-T123`。
+
 ## 知识库 EPUB 导出契约（0.94.0）
 
 OpenAPI `0.94.0`（261 操作 / 850 contract cases / 1922 protocol cases / 51 protocol sequences）在 `Transfers` Tag 既有异步整库导出接口 `createSpaceExportJob`（`POST /spaces/{spaceId}/export-jobs`）中增量支持 `epub` 格式，并交付前向迁移 `0069_transfer_job_epub.sql`（69 迁移 / 137 表 / 42 `z_core_change` 触发器）：
@@ -714,29 +729,32 @@ HTTP status), `code` and opaque `traceId`. No stack, arbitrary detail, rejected
 value, resource name, count or internal path is returned. 422 diagnostics use
 JSON Pointer input positions and fixed codes only. All error schemas are closed.
 
-| Status | Code                                             | Meaning                                                                                   |
-| ------ | ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| 400    | MALFORMED_REQUEST / INVALID_CURSOR               | Invalid syntax, missing POST key, unsupported condition, invalid/expired cursor           |
-| 401    | UNAUTHENTICATED                                  | Missing/invalid identity; `WWW-Authenticate: Bearer`                                      |
-| 403    | FORBIDDEN                                        | Caller may see target, but lacks the requested action                                     |
-| 404    | NOT_FOUND                                        | Absent or invisible target/Locale; identical body for both                                |
-| 409    | ARCHIVED                                         | Authorized write blocked by Project/Space/Document archive                                |
-| 409    | DOCUMENT_CONFLICT                                | Approval comparison context changed, or Revision POST saved version stale                 |
-| 409    | IDEMPOTENCY_KEY_REUSED / IDEMPOTENCY_IN_PROGRESS | Different intent under key / original still running                                       |
-| 409    | TRANSFER_JOB_NOT_CANCELLABLE                     | Transfer job already succeeded, failed, cancelled or expired                              |
-| 409    | TRANSFER_ARTIFACT_UNAVAILABLE                    | Transfer job produced no downloadable bytes yet; nothing streamed                         |
-| 410    | TRANSFER_ARTIFACT_EXPIRED                        | Artifact retention elapsed and the object was reclaimed; re-run the export                |
-| 412    | DOCUMENT_CONFLICT / RESOURCE_CONFLICT            | False If-Match on draft / metadata representation                                         |
-| 422    | VALIDATION_FAILED                                | Invalid semantic input; safe positional errors                                            |
-| 422    | EXPORT_EMPTY_SCOPE                               | Trimmed export scope contains no exportable Document; no empty book/archive               |
-| 410    | IMPORT_PREVIEW_EXPIRED                           | Staged archive preview unknown/foreign/committed or older than one hour; re-upload        |
-| 413    | IMPORT_PAYLOAD_TOO_LARGE                         | Declared import size ceiling exceeded (`scope` + `limitBytes`); nothing parsed or written |
-| 422    | IMPORT_UNSUPPORTED_FORMAT                        | Upload is not `.md`/`.docx`/`.zip`, or that entry point refuses the format                |
-| 422    | IMPORT_ARCHIVE_UNSAFE                            | Archive traversal, absolute path, expansion ratio or entry ceiling; never committable     |
-| 422    | IMPORT_TREE_DEPTH_EXCEEDED                       | Archive tree would exceed the Space maximum depth of 10 (`maxDepth` + `depth`)            |
-| 428    | PRECONDITION_REQUIRED                            | Required If-Match missing                                                                 |
-| 503    | STORAGE_UNAVAILABLE                              | Object storage write/read failed after authorization; no metadata committed, key reusable |
-| 503    | EXPORT_RENDERER_UNAVAILABLE                      | Offline Typst toolchain absent; nothing queued, key reusable                              |
+| Status | Code                                             | Meaning                                                                                               |
+| ------ | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| 400    | MALFORMED_REQUEST / INVALID_CURSOR               | Invalid syntax, missing POST key, unsupported condition, invalid/expired cursor                       |
+| 401    | UNAUTHENTICATED                                  | Missing/invalid identity; `WWW-Authenticate: Bearer`                                                  |
+| 403    | FORBIDDEN                                        | Caller may see target, but lacks the requested action                                                 |
+| 404    | NOT_FOUND                                        | Absent or invisible target/Locale; identical body for both                                            |
+| 409    | ARCHIVED                                         | Authorized write blocked by Project/Space/Document archive                                            |
+| 409    | DOCUMENT_CONFLICT                                | Approval comparison context changed, or Revision POST saved version stale                             |
+| 409    | IDEMPOTENCY_KEY_REUSED / IDEMPOTENCY_IN_PROGRESS | Different intent under key / original still running                                                   |
+| 409    | TRANSFER_JOB_NOT_CANCELLABLE                     | Transfer job already succeeded, failed, cancelled or expired                                          |
+| 409    | TRANSFER_ARTIFACT_UNAVAILABLE                    | Transfer job produced no downloadable bytes yet; nothing streamed                                     |
+| 410    | TRANSFER_ARTIFACT_EXPIRED                        | Artifact retention elapsed and the object was reclaimed; re-run the export                            |
+| 412    | DOCUMENT_CONFLICT / RESOURCE_CONFLICT            | False If-Match on draft / metadata representation                                                     |
+| 422    | VALIDATION_FAILED                                | Invalid semantic input; safe positional errors                                                        |
+| 422    | EXPORT_EMPTY_SCOPE                               | Trimmed export scope contains no exportable Document; no empty book/archive                           |
+| 410    | IMPORT_PREVIEW_EXPIRED                           | Staged archive preview unknown/foreign/committed or older than one hour; re-upload                    |
+| 413    | IMPORT_PAYLOAD_TOO_LARGE                         | Declared import size ceiling exceeded (`scope` + `limitBytes`); nothing parsed or written             |
+| 413    | DRAWING_PAYLOAD_TOO_LARGE                        | Drawing `schemaJson`/`svgContent` (> 4 MiB) or `pngBase64` (> 8 MiB) exceeded (`part` + `limitBytes`) |
+| 422    | DRAWING_SCHEMA_INVALID                           | Submitted drawing `ViewSchema` JSON is malformed or violates structural budget                        |
+| 422    | DRAWING_SVG_UNSAFE                               | Submitted drawing SVG failed XML root or static XSS/external-reference safety scan                    |
+| 422    | IMPORT_UNSUPPORTED_FORMAT                        | Upload is not `.md`/`.docx`/`.zip`, or that entry point refuses the format                            |
+| 422    | IMPORT_ARCHIVE_UNSAFE                            | Archive traversal, absolute path, expansion ratio or entry ceiling; never committable                 |
+| 422    | IMPORT_TREE_DEPTH_EXCEEDED                       | Archive tree would exceed the Space maximum depth of 10 (`maxDepth` + `depth`)                        |
+| 428    | PRECONDITION_REQUIRED                            | Required If-Match missing                                                                             |
+| 503    | STORAGE_UNAVAILABLE                              | Object storage write/read failed after authorization; no metadata committed, key reusable             |
+| 503    | EXPORT_RENDERER_UNAVAILABLE                      | Offline Typst toolchain absent; nothing queued, key reusable                                          |
 
 Normal write evaluation: authenticate; resolve effective permissions and mask
 invisible/absent target as 404; deny an action on a visible target as 403; reject

@@ -1,5 +1,5 @@
 {
   "postgresVersion": "17.2",
   "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
-  "files": ["0001_core.sql"]
+  "files": ["0001_core.sql", "0002_drawings.sql"]
 }

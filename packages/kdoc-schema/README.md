@@ -8,7 +8,7 @@
 
 所有对象均封闭（`additionalProperties: false`）；不支持的节点、属性和结构直接失败，不静默删除或降级。所有块（包括容器项、表格行/单元格）必须有 `type`、`id`。根和 inline 节点无块 ID。ID 是 1～128 个 ASCII 字符，首字符为字母/数字，其余为字母/数字/`_`/`-`，作为不透明标识，不限定 UUID 或绑定数据库主键方案。
 
-以下 `block` 专指可独立放入正文流的 21 类节点：heading、paragraph、blockquote、codeBlock、divider、bulletList、orderedList、taskList、image、attachment、table、callout、steps、tabs、details、snippetRef、documentRef、apiRef、embed、mathBlock、mermaidBlock。容器项只能出现在对应父节点下。`inline` 为 text / hardBreak / mention / inlineMath。
+以下 `block` 专指可独立放入正文流的 22 类节点：heading、paragraph、blockquote、codeBlock、divider、bulletList、orderedList、taskList、image、attachment、table、callout、steps、tabs、details、snippetRef、documentRef、apiRef、embed、mathBlock、mermaidBlock、drawingBlock。容器项只能出现在对应父节点下。`inline` 为 text / hardBreak / mention / inlineMath。
 
 | 节点                    | content                       | attrs                                                                                                                                                                                                                                     |
 | ----------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -40,6 +40,7 @@
 | embed                   | 不允许                        | 必填 `provider`、`resourceId`，见白名单                                                                                                                                                                                                   |
 | mathBlock               | 不允许                        | 必填字符串 `latex`；可选 `align`（left/center/right，省略表示 center）                                                                                                                                                                    |
 | mermaidBlock            | 不允许                        | 必填字符串 `code`；可选 `align`（left/center/right，省略表示 center）                                                                                                                                                                     |
+| drawingBlock            | 不允许                        | 必填 `drawingId`（ID）、正整数 `version`（>= 1）；可选 `title`（<= 200 字符）、`width`（整数 px 1..2000）、`align`（left/center/right，省略表示 center）                                                                                  |
 | text                    | 不允许；必填非空字符串 `text` | 不允许；可选 `marks` 数组                                                                                                                                                                                                                 |
 | hardBreak               | 不允许                        | 不允许                                                                                                                                                                                                                                    |
 | mention                 | 不允许                        | 必填 `userId`（ID 形式，目标存在性/可见性另检）                                                                                                                                                                                           |

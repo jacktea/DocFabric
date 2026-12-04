@@ -63,7 +63,7 @@ func TestMigrationAllValidatorFixtures(t *testing.T) {
 	if err := json.Unmarshal(data, &manifest); err != nil {
 		t.Fatal(err)
 	}
-	if len(manifest.Entries) != 112 {
+	if len(manifest.Entries) != 119 {
 		t.Fatal("validator fixture inventory changed")
 	}
 	migrator := newTestMigrator(t)

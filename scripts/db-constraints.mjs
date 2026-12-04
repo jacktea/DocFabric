@@ -71,6 +71,9 @@ const guards = [
   "space_node_hierarchy",
   "organization_ai_settings_shape",
   "publication_api_payloads_target_guard",
+  "drawings_project_immutable",
+  "drawing_revisions_monotonic_insert",
+  "drawing_revisions_immutable",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -1703,7 +1706,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b137\b/, // 0060 retires 3 to 125; 0062 adds 5 AI tables to 130; 0064 adds 2 chunk tables to 132; 0066 adds document_transfer_jobs to 133; 0067 adds mermaid_render_cache to 134; 0068 adds 3 annotation tables to 137.
+      /\b140\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 tables (drawings, drawing_revisions, drawing_content_references) to 140.
     );
     assert.equal(
       query(
@@ -3150,6 +3153,197 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     );
     console.log(
       "PASS: 0068 document_annotation_{threads,comments,mentions} enforces status/resolved_at pairing, anchor_kind/JSONB shapes, single root comment per thread, 1..4000 body length, variant cascade and zero z_core_change triggers.",
+    );
+
+    // 0002_drawings: drawings, drawing_revisions, drawing_content_references, archive guards, and core_drawing_references(jsonb).
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM pg_trigger
+          WHERE tgname = 'z_core_change'
+            AND tgrelid IN (
+              'public.drawings'::regclass,
+              'public.drawing_revisions'::regclass,
+              'public.drawing_content_references'::regclass
+            );`,
+      ),
+      "0",
+    );
+    query(
+      db,
+      `INSERT INTO projects(id,organization_id,name,default_locale,lifecycle,metadata_version)
+       VALUES ('proj_drw_2','org','Active Drawing Project 2','en-US','active','meta_drw_2');
+       INSERT INTO drawings(id, project_id, title, current_version, created_by_user_id)
+       VALUES ('drw_c1', 'project', 'Architecture Diagram', 1, 'user');
+       INSERT INTO drawing_revisions(
+         drawing_id, version, project_id,
+         schema_object_key, schema_sha256, schema_byte_size,
+         svg_object_key, svg_sha256, svg_byte_size,
+         png_object_key, png_sha256, png_byte_size,
+         width_px, height_px, extracted_text, created_by_user_id
+       ) VALUES (
+         'drw_c1', 1, 'project',
+         'drawings/project/drw_c1/v1.schema.json', repeat('a', 64), 128,
+         'drawings/project/drw_c1/v1.svg', repeat('b', 64), 256,
+         'drawings/project/drw_c1/v1.png', repeat('c', 64), 512,
+         800, 600, 'API Gateway Auth Service', 'user'
+       );
+       INSERT INTO drawing_revisions(
+         drawing_id, version, project_id,
+         schema_object_key, schema_sha256, schema_byte_size,
+         svg_object_key, svg_sha256, svg_byte_size,
+         width_px, height_px, extracted_text, created_by_user_id
+       ) VALUES (
+         'drw_c1', 2, 'project',
+         'drawings/project/drw_c1/v2.schema.json', repeat('d', 64), 140,
+         'drawings/project/drw_c1/v2.svg', repeat('e', 64), 300,
+         800, 600, 'API Gateway v2', 'user'
+       );
+       UPDATE drawings SET current_version = 2 WHERE id = 'drw_c1';`,
+    );
+    for (const [sql, err] of /** @type {const} */ ([
+      [
+        `INSERT INTO drawings(id, project_id, title, current_version) VALUES ('drw_bad_ver', 'project', 'Bad', 0)`,
+        /core_revision_check/,
+      ],
+      [
+        `INSERT INTO drawings(id, project_id, title, current_version) VALUES ('drw_bad_title', 'project', repeat('x', 201), 1)`,
+        /drawings_title_check/,
+      ],
+      [
+        `UPDATE drawings SET project_id = 'proj_drw_2' WHERE id = 'drw_c1'`,
+        /Drawing identity and Project are immutable/,
+      ],
+      [
+        `INSERT INTO drawing_revisions(drawing_id, version, project_id, schema_object_key, schema_sha256, schema_byte_size, svg_object_key, svg_sha256, svg_byte_size, width_px, height_px)
+         VALUES ('drw_c1', 5, 'project', 'k/s5', repeat('a', 64), 10, 'k/v5', repeat('b', 64), 10, 100, 100)`,
+        /drawing revision version must be exactly the current maximum plus one/,
+      ],
+      [
+        `INSERT INTO drawing_revisions(drawing_id, version, project_id, schema_object_key, schema_sha256, schema_byte_size, svg_object_key, svg_sha256, svg_byte_size, width_px, height_px)
+         VALUES ('drw_c1', 3, 'project', 'k/s3', 'NOT-HEX', 10, 'k/v3', repeat('b', 64), 10, 100, 100)`,
+        /drawing_revisions_schema_sha256_check/,
+      ],
+      [
+        `INSERT INTO drawing_revisions(drawing_id, version, project_id, schema_object_key, schema_sha256, schema_byte_size, svg_object_key, svg_sha256, svg_byte_size, width_px, height_px)
+         VALUES ('drw_c1', 3, 'project', 'k/s3', repeat('a', 64), 4194305, 'k/v3', repeat('b', 64), 10, 100, 100)`,
+        /drawing_revisions_schema_byte_size_check/,
+      ],
+      [
+        `INSERT INTO drawing_revisions(drawing_id, version, project_id, schema_object_key, schema_sha256, schema_byte_size, svg_object_key, svg_sha256, svg_byte_size, width_px, height_px)
+         VALUES ('drw_c1', 3, 'project', 'k/s3', repeat('a', 64), 10, 'k/v3', repeat('b', 64), 4194305, 100, 100)`,
+        /drawing_revisions_svg_byte_size_check/,
+      ],
+      [
+        `INSERT INTO drawing_revisions(drawing_id, version, project_id, schema_object_key, schema_sha256, schema_byte_size, svg_object_key, svg_sha256, svg_byte_size, png_object_key, png_sha256, png_byte_size, width_px, height_px)
+         VALUES ('drw_c1', 3, 'project', 'k/s3', repeat('a', 64), 10, 'k/v3', repeat('b', 64), 10, 'k/p3', repeat('c', 64), 8388609, 100, 100)`,
+        /drawing_revisions_png_byte_size_check/,
+      ],
+      [
+        `INSERT INTO drawing_revisions(drawing_id, version, project_id, schema_object_key, schema_sha256, schema_byte_size, svg_object_key, svg_sha256, svg_byte_size, png_object_key, width_px, height_px)
+         VALUES ('drw_c1', 3, 'project', 'k/s3', repeat('a', 64), 10, 'k/v3', repeat('b', 64), 10, 'k/p3', 100, 100)`,
+        /drawing_revisions_png_tuple_check/,
+      ],
+      [
+        `INSERT INTO drawing_revisions(drawing_id, version, project_id, schema_object_key, schema_sha256, schema_byte_size, svg_object_key, svg_sha256, svg_byte_size, width_px, height_px)
+         VALUES ('drw_c1', 3, 'project', 'k/s3', repeat('a', 64), 10, 'k/v3', repeat('b', 64), 10, 0, 100)`,
+        /drawing_revisions_width_px_check/,
+      ],
+      [
+        `INSERT INTO drawing_revisions(drawing_id, version, project_id, schema_object_key, schema_sha256, schema_byte_size, svg_object_key, svg_sha256, svg_byte_size, width_px, height_px)
+         VALUES ('drw_c1', 3, 'project', 'k/s3', repeat('a', 64), 10, 'k/v3', repeat('b', 64), 10, 100, 16385)`,
+        /drawing_revisions_height_px_check/,
+      ],
+      [
+        `INSERT INTO drawing_revisions(drawing_id, version, project_id, schema_object_key, schema_sha256, schema_byte_size, svg_object_key, svg_sha256, svg_byte_size, width_px, height_px, extracted_text)
+         VALUES ('drw_c1', 3, 'project', 'k/s3', repeat('a', 64), 10, 'k/v3', repeat('b', 64), 10, 100, 100, repeat('x', 32769))`,
+        /drawing_revisions_extracted_text_check/,
+      ],
+      [
+        `UPDATE drawing_revisions SET width_px = 900 WHERE drawing_id = 'drw_c1' AND version = 1`,
+        /drawing_revisions rows are immutable/,
+      ],
+      [
+        `DELETE FROM drawing_revisions WHERE drawing_id = 'drw_c1' AND version = 1`,
+        /drawing_revisions rows are immutable/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+
+    // KDoc working-copy trigger tracks (drawing_id, version) in drawing_content_references and blocks cleanup while referenced.
+    query(
+      db,
+      `UPDATE document_working_copies
+          SET body = '{"schema":"kdoc","version":1,"type":"document","content":[{"type":"drawingBlock","id":"drw-blk-1","attrs":{"drawingId":"drw_c1","version":1,"title":"Arch"}}]}'::jsonb
+        WHERE document_id = 'doc' AND locale = 'en-US';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) || ':' || coalesce(max(source_id), '') FROM drawing_content_references WHERE project_id='project' AND drawing_id='drw_c1' AND version=1 AND source_kind='document_working_copies';`,
+      ),
+      '1:["doc", "en-US"]',
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO drawing_content_references(project_id, drawing_id, version, source_kind, source_id)
+         VALUES ('project', 'drw_c1', 1, 'document_working_copies', '["doc", "en-US"]');`,
+        false,
+      ),
+      /drawing_content_references_pkey/,
+    );
+    assert.match(
+      query(
+        db,
+        `BEGIN; SELECT set_config('docfabric.drawing_cleanup', 'true', true); DELETE FROM drawing_revisions WHERE drawing_id='drw_c1' AND version=1; COMMIT;`,
+        false,
+      ),
+      /drawing_revisions rows are immutable/,
+    );
+    // Moving draft to version 2 drops v1 reference so cleanup can reclaim v1.
+    query(
+      db,
+      `UPDATE document_working_copies
+          SET body = '{"schema":"kdoc","version":1,"type":"document","content":[{"type":"drawingBlock","id":"drw-blk-1","attrs":{"drawingId":"drw_c1","version":2,"title":"Arch v2"}}]}'::jsonb
+        WHERE document_id = 'doc' AND locale = 'en-US';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT coalesce(string_agg(version::text, ',' ORDER BY version), '') FROM drawing_content_references WHERE project_id='project' AND drawing_id='drw_c1' AND source_kind='document_working_copies';`,
+      ),
+      "2",
+    );
+    query(
+      db,
+      `BEGIN; SELECT set_config('docfabric.drawing_cleanup', 'true', true); DELETE FROM drawing_revisions WHERE drawing_id='drw_c1' AND version=1; COMMIT;`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM drawing_revisions WHERE drawing_id='drw_c1' AND version=1;`,
+      ),
+      "0",
+    );
+
+    // Archived Project blocks drawing writes and new revisions.
+    query(
+      db,
+      `INSERT INTO projects(id,organization_id,name,default_locale,lifecycle,metadata_version)
+       VALUES ('proj_drw_arch','org','Archived Drawing Project','en-US','archived','meta_drw_arch');`,
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO drawings(id, project_id, title, current_version) VALUES ('drw_arch_block', 'proj_drw_arch', 'Frozen', 1)`,
+        false,
+      ),
+      /Archived Project freezes drawings/,
+    );
+    console.log(
+      "PASS: 0002_drawings enforces monotonic revisions, 4/8 MiB & sha256/dimension bounds, immutability, archive guard, and core_drawing_references tracking.",
     );
 
     console.log(

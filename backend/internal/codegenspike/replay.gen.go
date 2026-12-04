@@ -7820,3 +7820,153 @@ func (s *Server) MarkProjectAnnotationInboxRead(ctx context.Context, request cor
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) CreateProjectDrawing(ctx context.Context, request coreapi.CreateProjectDrawingRequestObject) (coreapi.CreateProjectDrawingResponseObject, error) {
+	e, err := prepare(ctx, "createProjectDrawing", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateProjectDrawing201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateProjectDrawing400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateProjectDrawing401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateProjectDrawing403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateProjectDrawing404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateProjectDrawing409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 413:
+		var response coreapi.CreateProjectDrawing413ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateProjectDrawing422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.CreateProjectDrawing503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) CreateDrawingRevision(ctx context.Context, request coreapi.CreateDrawingRevisionRequestObject) (coreapi.CreateDrawingRevisionResponseObject, error) {
+	e, err := prepare(ctx, "createDrawingRevision", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateDrawingRevision201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateDrawingRevision400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateDrawingRevision401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateDrawingRevision403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateDrawingRevision404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateDrawingRevision409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 413:
+		var response coreapi.CreateDrawingRevision413ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateDrawingRevision422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.CreateDrawingRevision503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetDrawingRevision(ctx context.Context, request coreapi.GetDrawingRevisionRequestObject) (coreapi.GetDrawingRevisionResponseObject, error) {
+	e, err := prepare(ctx, "getDrawingRevision", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetDrawingRevision200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetDrawingRevision400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetDrawingRevision401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetDrawingRevision403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetDrawingRevision404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetDrawingRevisionSvg(ctx context.Context, request coreapi.GetDrawingRevisionSvgRequestObject) (coreapi.GetDrawingRevisionSvgResponseObject, error) {
+	e, err := prepare(ctx, "getDrawingRevisionSvg", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetDrawingRevisionSvg200ImagesvgXmlResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetDrawingRevisionSvg400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetDrawingRevisionSvg401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetDrawingRevisionSvg403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetDrawingRevisionSvg404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetDrawingRevisionSvg503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetDrawingRevisionSchema(ctx context.Context, request coreapi.GetDrawingRevisionSchemaRequestObject) (coreapi.GetDrawingRevisionSchemaResponseObject, error) {
+	e, err := prepare(ctx, "getDrawingRevisionSchema", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetDrawingRevisionSchema200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetDrawingRevisionSchema400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetDrawingRevisionSchema401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetDrawingRevisionSchema403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetDrawingRevisionSchema404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetDrawingRevisionSchema503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

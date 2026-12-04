@@ -85,7 +85,23 @@ if (fileURLToPath(import.meta.url) === process.argv[1]) {
     console.error("FAIL: FAQ payload V3 must reject retired version 2.");
     process.exit(1);
   }
+  const withDrawings = structuredClone(exampleV3);
+  /** @type {any} */ (withDrawings).bindings.drawings = [
+    { blockId: "drw-b1", drawingId: "drw_1", version: 1, title: "Diagram" },
+  ];
+  if (!validateV3(withDrawings)) {
+    console.error(JSON.stringify(validateV3.errors, null, 2));
+    process.exit(1);
+  }
+  const withInvalidDrawings = structuredClone(exampleV3);
+  /** @type {any} */ (withInvalidDrawings).bindings.drawings = [
+    { blockId: "drw-b1", drawingId: "drw_1", version: 0 },
+  ];
+  if (validateV3(withInvalidDrawings)) {
+    console.error("FAIL: FAQ payload V3 must reject drawing version < 1.");
+    process.exit(1);
+  }
   console.log(
-    "PASS: FAQ payload V1 & V3 examples validate against closed envelopes and KDoc V1 (V3 rejects applicableProductVersionIds and version 2).",
+    "PASS: FAQ payload V1 & V3 examples validate against closed envelopes and KDoc V1 (V3 rejects applicableProductVersionIds and version 2, accepts optional bindings.drawings[]).",
   );
 }

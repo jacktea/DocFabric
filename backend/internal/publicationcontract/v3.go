@@ -20,10 +20,11 @@ var v3ManifestKeys = []string{
 }
 
 var v3ManifestKeySet = func() map[string]bool {
-	set := make(map[string]bool, len(v3ManifestKeys))
+	set := make(map[string]bool, len(v3ManifestKeys)+1)
 	for _, k := range v3ManifestKeys {
 		set[k] = true
 	}
+	set["drawings"] = true
 	return set
 }()
 
@@ -60,6 +61,20 @@ func ValidateV3(raw []byte, files map[string][]byte) error {
 	faqs := objects(manifest["faqs"])
 	apis := objects(manifest["apis"])
 	assets := objects(manifest["assets"])
+	var drawings []map[string]any
+	if rawDrawings, hasDrawings := manifest["drawings"]; hasDrawings {
+		items, ok := rawDrawings.([]any)
+		if !ok {
+			return fmt.Errorf("publication V3 manifest field \"drawings\" is not an array")
+		}
+		for i, item := range items {
+			entry, ok := item.(map[string]any)
+			if !ok {
+				return fmt.Errorf("drawing %d must be an object", i)
+			}
+			drawings = append(drawings, entry)
+		}
+	}
 
 	documentLocales := map[string]map[string]bool{}
 	documentBodies := map[string]map[string]map[string]any{}
@@ -98,8 +113,24 @@ func ValidateV3(raw []byte, files map[string][]byte) error {
 	for _, entry := range apis {
 		apiKeys[text(entry["apiDefinitionId"])+"/"+strconv.FormatInt(number(entry["definitionRevision"]), 10)+"/"+text(object(entry["locale"])["target"])] = true
 	}
+	drawingKeys := map[string]bool{}
+	for i, entry := range drawings {
+		if err := validateV3ClosedKeys(entry, map[string]bool{"drawingId": true, "version": true, "resource": true}, fmt.Sprintf("drawings[%d]", i)); err != nil {
+			return err
+		}
+		drawingID := text(entry["drawingId"])
+		ver := number(entry["version"])
+		if !v3IDPattern.MatchString(drawingID) || ver < 1 {
+			return fmt.Errorf("drawing %d has invalid identity or version", i)
+		}
+		key := drawingID + "/" + strconv.FormatInt(ver, 10)
+		if drawingKeys[key] {
+			return fmt.Errorf("duplicate drawing snapshot identity %q", key)
+		}
+		drawingKeys[key] = true
+	}
 
-	if err := validateV3Resources(assets, faqs, apis, files); err != nil {
+	if err := validateV3Resources(assets, drawings, faqs, apis, files); err != nil {
 		return err
 	}
 
@@ -113,17 +144,17 @@ func ValidateV3(raw []byte, files map[string][]byte) error {
 
 	for _, entry := range documents {
 		locale := text(object(entry["locale"])["target"])
-		if err := validateEntryBindings(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys); err != nil {
+		if err := validateEntryBindings(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys); err != nil {
 			return fmt.Errorf("document %q: %w", text(entry["documentId"]), err)
 		}
 	}
 	for _, entry := range snippets {
 		locale := text(entry["locale"])
-		if err := validateEntryBindings(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys); err != nil {
+		if err := validateEntryBindings(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys); err != nil {
 			return fmt.Errorf("snippet %q: %w", text(entry["snippetId"]), err)
 		}
 	}
-	return validateV3Faqs(faqs, projectID, files, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys)
+	return validateV3Faqs(faqs, projectID, files, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys)
 }
 
 func validateV3Envelope(manifest map[string]any) (map[string]bool, string, error) {
@@ -181,16 +212,19 @@ func validateV3Envelope(manifest map[string]any) (map[string]bool, string, error
 	return targets, projectID, nil
 }
 
-func validateV3Resources(assets, faqs, apis []map[string]any, files map[string][]byte) error {
+func validateV3Resources(assets, drawings, faqs, apis []map[string]any, files map[string][]byte) error {
 	seen := map[string][2]string{}
 	record := func(kind string, resource map[string]any, verifyFile bool) error {
 		if resource == nil {
 			return fmt.Errorf("%s entry missing resource metadata", kind)
 		}
+		if err := validateV3ClosedKeys(resource, map[string]bool{"path": true, "sha256": true, "mediaType": true}, kind+" resource"); err != nil {
+			return err
+		}
 		path := text(resource["path"])
 		sha := text(resource["sha256"])
 		mediaType := text(resource["mediaType"])
-		if path == "" || !isSHA256Hex(sha) || mediaType == "" {
+		if !v3ResourcePathPattern.MatchString(path) || !isSHA256Hex(sha) || mediaType == "" {
 			return fmt.Errorf("%s resource %q has malformed path, sha256 or mediaType", kind, path)
 		}
 		if prev, exists := seen[path]; exists && (prev[0] != sha || prev[1] != mediaType) {
@@ -207,6 +241,15 @@ func validateV3Resources(assets, faqs, apis []map[string]any, files map[string][
 	for _, entry := range assets {
 		if err := record("asset", object(entry["resource"]), true); err != nil {
 			return err
+		}
+	}
+	for _, entry := range drawings {
+		res := object(entry["resource"])
+		if err := record("drawing", res, true); err != nil {
+			return err
+		}
+		if text(res["mediaType"]) != "image/svg+xml" {
+			return fmt.Errorf("drawing resource %q must use image/svg+xml mediaType", text(res["path"]))
 		}
 	}
 	for _, entry := range apis {
@@ -362,7 +405,7 @@ func validateV3Faqs(
 	files map[string][]byte,
 	documentLocales map[string]map[string]bool,
 	documentBodies map[string]map[string]map[string]any,
-	snippetKeys, assetKeys, apiKeys map[string]bool,
+	snippetKeys, assetKeys, apiKeys, drawingKeys map[string]bool,
 ) error {
 	for _, entry := range faqs {
 		faqID := text(entry["faqId"])
@@ -425,7 +468,7 @@ func validateV3Faqs(
 		if bindings == nil {
 			return fmt.Errorf("FAQ %q payload has no bindings object", faqID)
 		}
-		if err := validateEntryBindings(answer, bindings, locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys); err != nil {
+		if err := validateEntryBindings(answer, bindings, locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys, drawingKeys); err != nil {
 			return fmt.Errorf("FAQ %q: %w", faqID, err)
 		}
 	}

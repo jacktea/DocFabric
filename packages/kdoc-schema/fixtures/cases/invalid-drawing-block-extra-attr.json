@@ -1,0 +1,16 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "drawingBlock",
+      "id": "drw-extra-attr",
+      "attrs": {
+        "drawingId": "drw_01JABC",
+        "version": 1,
+        "viewSchema": {}
+      }
+    }
+  ]
+}

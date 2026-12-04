@@ -1,0 +1,26 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "drawingBlock",
+      "id": "drw-block-min",
+      "attrs": {
+        "drawingId": "drw_01JABC",
+        "version": 1
+      }
+    },
+    {
+      "type": "drawingBlock",
+      "id": "drw-block-full",
+      "attrs": {
+        "drawingId": "drw_01JDEF",
+        "version": 9007199254740991,
+        "title": "Architecture Overview",
+        "width": 2000,
+        "align": "right"
+      }
+    }
+  ]
+}

@@ -2730,6 +2730,207 @@ func (e DocumentPreconditionType) Valid() bool {
 	}
 }
 
+// Defines values for DrawingPayloadTooLargeProblemCode.
+const (
+	DRAWINGPAYLOADTOOLARGE DrawingPayloadTooLargeProblemCode = "DRAWING_PAYLOAD_TOO_LARGE"
+)
+
+// Valid indicates whether the value is a known member of the DrawingPayloadTooLargeProblemCode enum.
+func (e DrawingPayloadTooLargeProblemCode) Valid() bool {
+	switch e {
+	case DRAWINGPAYLOADTOOLARGE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingPayloadTooLargeProblemPart.
+const (
+	PngBase64  DrawingPayloadTooLargeProblemPart = "png_base64"
+	SchemaJson DrawingPayloadTooLargeProblemPart = "schema_json"
+	SvgContent DrawingPayloadTooLargeProblemPart = "svg_content"
+)
+
+// Valid indicates whether the value is a known member of the DrawingPayloadTooLargeProblemPart enum.
+func (e DrawingPayloadTooLargeProblemPart) Valid() bool {
+	switch e {
+	case PngBase64:
+		return true
+	case SchemaJson:
+		return true
+	case SvgContent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingPayloadTooLargeProblemStatus.
+const (
+	DrawingPayloadTooLargeProblemStatusN413 DrawingPayloadTooLargeProblemStatus = 413
+)
+
+// Valid indicates whether the value is a known member of the DrawingPayloadTooLargeProblemStatus enum.
+func (e DrawingPayloadTooLargeProblemStatus) Valid() bool {
+	switch e {
+	case DrawingPayloadTooLargeProblemStatusN413:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingPayloadTooLargeProblemTitle.
+const (
+	DrawingPayloadTooLargeProblemTitleDrawingPayloadTooLarge DrawingPayloadTooLargeProblemTitle = "Drawing payload too large"
+)
+
+// Valid indicates whether the value is a known member of the DrawingPayloadTooLargeProblemTitle enum.
+func (e DrawingPayloadTooLargeProblemTitle) Valid() bool {
+	switch e {
+	case DrawingPayloadTooLargeProblemTitleDrawingPayloadTooLarge:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingPayloadTooLargeProblemType.
+const (
+	UrnDocfabricProblemDrawingPayloadTooLarge DrawingPayloadTooLargeProblemType = "urn:docfabric:problem:drawing-payload-too-large"
+)
+
+// Valid indicates whether the value is a known member of the DrawingPayloadTooLargeProblemType enum.
+func (e DrawingPayloadTooLargeProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemDrawingPayloadTooLarge:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingSchemaInvalidProblemCode.
+const (
+	DRAWINGSCHEMAINVALID DrawingSchemaInvalidProblemCode = "DRAWING_SCHEMA_INVALID"
+)
+
+// Valid indicates whether the value is a known member of the DrawingSchemaInvalidProblemCode enum.
+func (e DrawingSchemaInvalidProblemCode) Valid() bool {
+	switch e {
+	case DRAWINGSCHEMAINVALID:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingSchemaInvalidProblemStatus.
+const (
+	DrawingSchemaInvalidProblemStatusN422 DrawingSchemaInvalidProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the DrawingSchemaInvalidProblemStatus enum.
+func (e DrawingSchemaInvalidProblemStatus) Valid() bool {
+	switch e {
+	case DrawingSchemaInvalidProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingSchemaInvalidProblemTitle.
+const (
+	DrawingSchemaIsInvalid DrawingSchemaInvalidProblemTitle = "Drawing schema is invalid"
+)
+
+// Valid indicates whether the value is a known member of the DrawingSchemaInvalidProblemTitle enum.
+func (e DrawingSchemaInvalidProblemTitle) Valid() bool {
+	switch e {
+	case DrawingSchemaIsInvalid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingSchemaInvalidProblemType.
+const (
+	UrnDocfabricProblemDrawingSchemaInvalid DrawingSchemaInvalidProblemType = "urn:docfabric:problem:drawing-schema-invalid"
+)
+
+// Valid indicates whether the value is a known member of the DrawingSchemaInvalidProblemType enum.
+func (e DrawingSchemaInvalidProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemDrawingSchemaInvalid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingSvgUnsafeProblemCode.
+const (
+	DRAWINGSVGUNSAFE DrawingSvgUnsafeProblemCode = "DRAWING_SVG_UNSAFE"
+)
+
+// Valid indicates whether the value is a known member of the DrawingSvgUnsafeProblemCode enum.
+func (e DrawingSvgUnsafeProblemCode) Valid() bool {
+	switch e {
+	case DRAWINGSVGUNSAFE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingSvgUnsafeProblemStatus.
+const (
+	DrawingSvgUnsafeProblemStatusN422 DrawingSvgUnsafeProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the DrawingSvgUnsafeProblemStatus enum.
+func (e DrawingSvgUnsafeProblemStatus) Valid() bool {
+	switch e {
+	case DrawingSvgUnsafeProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingSvgUnsafeProblemTitle.
+const (
+	DrawingSVGFailedSafetyValidation DrawingSvgUnsafeProblemTitle = "Drawing SVG failed safety validation"
+)
+
+// Valid indicates whether the value is a known member of the DrawingSvgUnsafeProblemTitle enum.
+func (e DrawingSvgUnsafeProblemTitle) Valid() bool {
+	switch e {
+	case DrawingSVGFailedSafetyValidation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DrawingSvgUnsafeProblemType.
+const (
+	UrnDocfabricProblemDrawingSvgUnsafe DrawingSvgUnsafeProblemType = "urn:docfabric:problem:drawing-svg-unsafe"
+)
+
+// Valid indicates whether the value is a known member of the DrawingSvgUnsafeProblemType enum.
+func (e DrawingSvgUnsafeProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemDrawingSvgUnsafe:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DuplicateDocumentLocaleMode.
 const (
 	DuplicateDocumentLocaleModeAll    DuplicateDocumentLocaleMode = "all"
@@ -4361,13 +4562,13 @@ func (e ImportPayloadTooLargeProblemScope) Valid() bool {
 
 // Defines values for ImportPayloadTooLargeProblemStatus.
 const (
-	N413 ImportPayloadTooLargeProblemStatus = 413
+	ImportPayloadTooLargeProblemStatusN413 ImportPayloadTooLargeProblemStatus = 413
 )
 
 // Valid indicates whether the value is a known member of the ImportPayloadTooLargeProblemStatus enum.
 func (e ImportPayloadTooLargeProblemStatus) Valid() bool {
 	switch e {
-	case N413:
+	case ImportPayloadTooLargeProblemStatusN413:
 		return true
 	default:
 		return false
@@ -10391,6 +10592,16 @@ type CreateDocumentVariant struct {
 // CreateDocumentVariantCopyBasis Source snapshot when copyFromLocale is set (defaults to working_copy)
 type CreateDocumentVariantCopyBasis string
 
+// CreateDrawingRevisionRequest defines model for CreateDrawingRevisionRequest.
+type CreateDrawingRevisionRequest struct {
+	HeightPx   int                       `json:"heightPx"`
+	PngBase64  nullable.Nullable[string] `json:"pngBase64,omitempty"`
+	SchemaJson string                    `json:"schemaJson"`
+	SvgContent string                    `json:"svgContent"`
+	Title      *string                   `json:"title,omitempty"`
+	WidthPx    int                       `json:"widthPx"`
+}
+
 // CreateFaq defines model for CreateFaq.
 type CreateFaq struct {
 	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
@@ -10484,6 +10695,16 @@ type CreateProject struct {
 
 // CreateProjectTemplate One-time initialization of an empty Project; omission means blank. No permanent Project type or Site template. Other templates require separately specified defaults.
 type CreateProjectTemplate string
+
+// CreateProjectDrawingRequest defines model for CreateProjectDrawingRequest.
+type CreateProjectDrawingRequest struct {
+	HeightPx   int                       `json:"heightPx"`
+	PngBase64  nullable.Nullable[string] `json:"pngBase64,omitempty"`
+	SchemaJson string                    `json:"schemaJson"`
+	SvgContent string                    `json:"svgContent"`
+	Title      *string                   `json:"title,omitempty"`
+	WidthPx    int                       `json:"widthPx"`
+}
 
 // CreatePublicationBuild defines model for CreatePublicationBuild.
 type CreatePublicationBuild struct {
@@ -11036,6 +11257,109 @@ type DocumentVariantCreateProblem struct {
 
 // DocumentWriteProblem defines model for DocumentWriteProblem.
 type DocumentWriteProblem struct {
+	union json.RawMessage
+}
+
+// DrawingPayloadTooLargeProblem defines model for DrawingPayloadTooLargeProblem.
+type DrawingPayloadTooLargeProblem struct {
+	Code       DrawingPayloadTooLargeProblemCode   `json:"code"`
+	LimitBytes int                                 `json:"limitBytes"`
+	Part       DrawingPayloadTooLargeProblemPart   `json:"part"`
+	Status     DrawingPayloadTooLargeProblemStatus `json:"status"`
+	Title      DrawingPayloadTooLargeProblemTitle  `json:"title"`
+	TraceId    Id                                  `json:"traceId"`
+	Type       DrawingPayloadTooLargeProblemType   `json:"type"`
+}
+
+// DrawingPayloadTooLargeProblemCode defines model for DrawingPayloadTooLargeProblem.Code.
+type DrawingPayloadTooLargeProblemCode string
+
+// DrawingPayloadTooLargeProblemPart defines model for DrawingPayloadTooLargeProblem.Part.
+type DrawingPayloadTooLargeProblemPart string
+
+// DrawingPayloadTooLargeProblemStatus defines model for DrawingPayloadTooLargeProblem.Status.
+type DrawingPayloadTooLargeProblemStatus int
+
+// DrawingPayloadTooLargeProblemTitle defines model for DrawingPayloadTooLargeProblem.Title.
+type DrawingPayloadTooLargeProblemTitle string
+
+// DrawingPayloadTooLargeProblemType defines model for DrawingPayloadTooLargeProblem.Type.
+type DrawingPayloadTooLargeProblemType string
+
+// DrawingRejectedProblem defines model for DrawingRejectedProblem.
+type DrawingRejectedProblem struct {
+	union json.RawMessage
+}
+
+// DrawingRevision defines model for DrawingRevision.
+type DrawingRevision struct {
+	CreatedAt time.Time `json:"createdAt"`
+	DrawingId Id        `json:"drawingId"`
+	HasPng    bool      `json:"hasPng"`
+	HeightPx  int       `json:"heightPx"`
+
+	// SvgSha256 Lowercase hex SHA-256 of the exact stored bytes
+	SvgSha256 Sha256         `json:"svgSha256"`
+	Title     string         `json:"title"`
+	Version   RevisionNumber `json:"version"`
+	WidthPx   int            `json:"widthPx"`
+}
+
+// DrawingRevisionSchema defines model for DrawingRevisionSchema.
+type DrawingRevisionSchema struct {
+	DrawingId  Id     `json:"drawingId"`
+	SchemaJson string `json:"schemaJson"`
+
+	// SchemaSha256 Lowercase hex SHA-256 of the exact stored bytes
+	SchemaSha256 Sha256         `json:"schemaSha256"`
+	Title        string         `json:"title"`
+	Version      RevisionNumber `json:"version"`
+}
+
+// DrawingSchemaInvalidProblem defines model for DrawingSchemaInvalidProblem.
+type DrawingSchemaInvalidProblem struct {
+	Code    DrawingSchemaInvalidProblemCode   `json:"code"`
+	Status  DrawingSchemaInvalidProblemStatus `json:"status"`
+	Title   DrawingSchemaInvalidProblemTitle  `json:"title"`
+	TraceId Id                                `json:"traceId"`
+	Type    DrawingSchemaInvalidProblemType   `json:"type"`
+}
+
+// DrawingSchemaInvalidProblemCode defines model for DrawingSchemaInvalidProblem.Code.
+type DrawingSchemaInvalidProblemCode string
+
+// DrawingSchemaInvalidProblemStatus defines model for DrawingSchemaInvalidProblem.Status.
+type DrawingSchemaInvalidProblemStatus int
+
+// DrawingSchemaInvalidProblemTitle defines model for DrawingSchemaInvalidProblem.Title.
+type DrawingSchemaInvalidProblemTitle string
+
+// DrawingSchemaInvalidProblemType defines model for DrawingSchemaInvalidProblem.Type.
+type DrawingSchemaInvalidProblemType string
+
+// DrawingSvgUnsafeProblem defines model for DrawingSvgUnsafeProblem.
+type DrawingSvgUnsafeProblem struct {
+	Code    DrawingSvgUnsafeProblemCode   `json:"code"`
+	Status  DrawingSvgUnsafeProblemStatus `json:"status"`
+	Title   DrawingSvgUnsafeProblemTitle  `json:"title"`
+	TraceId Id                            `json:"traceId"`
+	Type    DrawingSvgUnsafeProblemType   `json:"type"`
+}
+
+// DrawingSvgUnsafeProblemCode defines model for DrawingSvgUnsafeProblem.Code.
+type DrawingSvgUnsafeProblemCode string
+
+// DrawingSvgUnsafeProblemStatus defines model for DrawingSvgUnsafeProblem.Status.
+type DrawingSvgUnsafeProblemStatus int
+
+// DrawingSvgUnsafeProblemTitle defines model for DrawingSvgUnsafeProblem.Title.
+type DrawingSvgUnsafeProblemTitle string
+
+// DrawingSvgUnsafeProblemType defines model for DrawingSvgUnsafeProblem.Type.
+type DrawingSvgUnsafeProblemType string
+
+// DrawingWriteConflictProblem defines model for DrawingWriteConflictProblem.
+type DrawingWriteConflictProblem struct {
 	union json.RawMessage
 }
 
@@ -12366,6 +12690,26 @@ type KDocDocumentRef struct {
 
 		// DocumentId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
 		DocumentId KDocId `json:"documentId"`
+	} `json:"attrs"`
+
+	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+	Id   KDocId      `json:"id"`
+	Type interface{} `json:"type"`
+}
+
+// KDocDrawingBlock defines model for KDoc_drawingBlock.
+type KDocDrawingBlock struct {
+	Attrs struct {
+		// Align Horizontal placement inside the drawing block; omitted means center.
+		Align interface{} `json:"align,omitempty"`
+
+		// DrawingId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+		DrawingId KDocId  `json:"drawingId"`
+		Title     *string `json:"title,omitempty"`
+		Version   int     `json:"version"`
+
+		// Width Display width in whole CSS px (1..2000); presentation-only.
+		Width *int `json:"width,omitempty"`
 	} `json:"attrs"`
 
 	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
@@ -16051,6 +16395,12 @@ type Cursor = CursorToken
 // DocumentId defines model for DocumentId.
 type DocumentId = Id
 
+// DrawingId defines model for DrawingId.
+type DrawingId = Id
+
+// DrawingVersion defines model for DrawingVersion.
+type DrawingVersion = RevisionNumber
+
 // EntrypointId defines model for EntrypointId.
 type EntrypointId = Id
 
@@ -16164,6 +16514,15 @@ type DocumentVariantCreateRejected = DocumentVariantCreateProblem
 
 // DraftPreconditionFailed defines model for DraftPreconditionFailed.
 type DraftPreconditionFailed = DocumentPrecondition
+
+// DrawingPayloadTooLarge defines model for DrawingPayloadTooLarge.
+type DrawingPayloadTooLarge = DrawingPayloadTooLargeProblem
+
+// DrawingRejected defines model for DrawingRejected.
+type DrawingRejected = DrawingRejectedProblem
+
+// DrawingWriteConflict defines model for DrawingWriteConflict.
+type DrawingWriteConflict = DrawingWriteConflictProblem
 
 // ExportRendererUnavailable defines model for ExportRendererUnavailable.
 type ExportRendererUnavailable = ExportRendererUnavailableProblem
@@ -17148,6 +17507,18 @@ type ListProjectDocumentsParams struct {
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// CreateProjectDrawingParams defines parameters for CreateProjectDrawing.
+type CreateProjectDrawingParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateDrawingRevisionParams defines parameters for CreateDrawingRevision.
+type CreateDrawingRevisionParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // ListFaqCategoriesParams defines parameters for ListFaqCategories.
 type ListFaqCategoriesParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
@@ -17903,6 +18274,12 @@ type ImportAssetFromUrlJSONRequestBody = ImportAssetFromUrl
 
 // MoveAssetsJSONRequestBody defines body for MoveAssets for application/json ContentType.
 type MoveAssetsJSONRequestBody = MoveAssets
+
+// CreateProjectDrawingJSONRequestBody defines body for CreateProjectDrawing for application/json ContentType.
+type CreateProjectDrawingJSONRequestBody = CreateProjectDrawingRequest
+
+// CreateDrawingRevisionJSONRequestBody defines body for CreateDrawingRevision for application/json ContentType.
+type CreateDrawingRevisionJSONRequestBody = CreateDrawingRevisionRequest
 
 // CreateFaqCategoryJSONRequestBody defines body for CreateFaqCategory for application/json ContentType.
 type CreateFaqCategoryJSONRequestBody = CreateFaqCategory
@@ -19378,6 +19755,182 @@ func (t *DocumentWriteProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsDrawingSchemaInvalidProblem returns the union data inside the DrawingRejectedProblem as a DrawingSchemaInvalidProblem
+func (t DrawingRejectedProblem) AsDrawingSchemaInvalidProblem() (DrawingSchemaInvalidProblem, error) {
+	var body DrawingSchemaInvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDrawingSchemaInvalidProblem overwrites any union data inside the DrawingRejectedProblem as the provided DrawingSchemaInvalidProblem
+func (t *DrawingRejectedProblem) FromDrawingSchemaInvalidProblem(v DrawingSchemaInvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeDrawingSchemaInvalidProblem performs a merge with any union data inside the DrawingRejectedProblem, using the provided DrawingSchemaInvalidProblem
+func (t *DrawingRejectedProblem) MergeDrawingSchemaInvalidProblem(v DrawingSchemaInvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDrawingSvgUnsafeProblem returns the union data inside the DrawingRejectedProblem as a DrawingSvgUnsafeProblem
+func (t DrawingRejectedProblem) AsDrawingSvgUnsafeProblem() (DrawingSvgUnsafeProblem, error) {
+	var body DrawingSvgUnsafeProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDrawingSvgUnsafeProblem overwrites any union data inside the DrawingRejectedProblem as the provided DrawingSvgUnsafeProblem
+func (t *DrawingRejectedProblem) FromDrawingSvgUnsafeProblem(v DrawingSvgUnsafeProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeDrawingSvgUnsafeProblem performs a merge with any union data inside the DrawingRejectedProblem, using the provided DrawingSvgUnsafeProblem
+func (t *DrawingRejectedProblem) MergeDrawingSvgUnsafeProblem(v DrawingSvgUnsafeProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInvalidProblem returns the union data inside the DrawingRejectedProblem as a InvalidProblem
+func (t DrawingRejectedProblem) AsInvalidProblem() (InvalidProblem, error) {
+	var body InvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidProblem overwrites any union data inside the DrawingRejectedProblem as the provided InvalidProblem
+func (t *DrawingRejectedProblem) FromInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidProblem performs a merge with any union data inside the DrawingRejectedProblem, using the provided InvalidProblem
+func (t *DrawingRejectedProblem) MergeInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DrawingRejectedProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DrawingRejectedProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the DrawingWriteConflictProblem as a ArchivedProblem
+func (t DrawingWriteConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the DrawingWriteConflictProblem as the provided ArchivedProblem
+func (t *DrawingWriteConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the DrawingWriteConflictProblem, using the provided ArchivedProblem
+func (t *DrawingWriteConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the DrawingWriteConflictProblem as a KeyReusedProblem
+func (t DrawingWriteConflictProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the DrawingWriteConflictProblem as the provided KeyReusedProblem
+func (t *DrawingWriteConflictProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the DrawingWriteConflictProblem, using the provided KeyReusedProblem
+func (t *DrawingWriteConflictProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the DrawingWriteConflictProblem as a KeyPendingProblem
+func (t DrawingWriteConflictProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the DrawingWriteConflictProblem as the provided KeyPendingProblem
+func (t *DrawingWriteConflictProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the DrawingWriteConflictProblem, using the provided KeyPendingProblem
+func (t *DrawingWriteConflictProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DrawingWriteConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DrawingWriteConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsExportEmptyScopeProblem returns the union data inside the ExportScopeProblem as a ExportEmptyScopeProblem
 func (t ExportScopeProblem) AsExportEmptyScopeProblem() (ExportEmptyScopeProblem, error) {
 	var body ExportEmptyScopeProblem
@@ -20442,6 +20995,32 @@ func (t *KDocBlock) FromKDocMermaidBlock(v KDocMermaidBlock) error {
 
 // MergeKDocMermaidBlock performs a merge with any union data inside the KDocBlock, using the provided KDocMermaidBlock
 func (t *KDocBlock) MergeKDocMermaidBlock(v KDocMermaidBlock) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocDrawingBlock returns the union data inside the KDocBlock as a KDocDrawingBlock
+func (t KDocBlock) AsKDocDrawingBlock() (KDocDrawingBlock, error) {
+	var body KDocDrawingBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocDrawingBlock overwrites any union data inside the KDocBlock as the provided KDocDrawingBlock
+func (t *KDocBlock) FromKDocDrawingBlock(v KDocDrawingBlock) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocDrawingBlock performs a merge with any union data inside the KDocBlock, using the provided KDocDrawingBlock
+func (t *KDocBlock) MergeKDocDrawingBlock(v KDocDrawingBlock) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -26607,6 +27186,21 @@ type ServerInterface interface {
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectDocumentsParams)
+	// CreateProjectDrawing Create a Project drawing identity and its immutable version 1
+	// (POST /projects/{projectId}/drawings)
+	CreateProjectDrawing(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateProjectDrawingParams)
+	// CreateDrawingRevision Append an immutable drawing revision (`currentVersion + 1`)
+	// (POST /projects/{projectId}/drawings/{drawingId}/revisions)
+	CreateDrawingRevision(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, params CreateDrawingRevisionParams)
+	// GetDrawingRevision Read immutable metadata of one drawing revision
+	// (GET /projects/{projectId}/drawings/{drawingId}/revisions/{version})
+	GetDrawingRevision(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion)
+	// GetDrawingRevisionSchema Read the immutable ViewSchema JSON for one drawing revision
+	// (GET /projects/{projectId}/drawings/{drawingId}/revisions/{version}/schema)
+	GetDrawingRevisionSchema(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion)
+	// GetDrawingRevisionSvg Stream the sanitized immutable SVG for one drawing revision
+	// (GET /projects/{projectId}/drawings/{drawingId}/revisions/{version}/svg)
+	GetDrawingRevisionSvg(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion)
 	// ListFaqCategories List Project FAQ categories
 	// (GET /projects/{projectId}/faq-categories)
 	ListFaqCategories(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListFaqCategoriesParams)
@@ -34338,6 +34932,255 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// CreateProjectDrawing operation middleware
+func (siw *ServerInterfaceWrapper) CreateProjectDrawing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateProjectDrawingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProjectDrawing(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDrawingRevision operation middleware
+func (siw *ServerInterfaceWrapper) CreateDrawingRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "drawingId" -------------
+	var drawingId DrawingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "drawingId", r.PathValue("drawingId"), &drawingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "drawingId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateDrawingRevisionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDrawingRevision(w, r, projectId, drawingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDrawingRevision operation middleware
+func (siw *ServerInterfaceWrapper) GetDrawingRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "drawingId" -------------
+	var drawingId DrawingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "drawingId", r.PathValue("drawingId"), &drawingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "drawingId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version DrawingVersion
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDrawingRevision(w, r, projectId, drawingId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDrawingRevisionSchema operation middleware
+func (siw *ServerInterfaceWrapper) GetDrawingRevisionSchema(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "drawingId" -------------
+	var drawingId DrawingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "drawingId", r.PathValue("drawingId"), &drawingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "drawingId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version DrawingVersion
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDrawingRevisionSchema(w, r, projectId, drawingId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDrawingRevisionSvg operation middleware
+func (siw *ServerInterfaceWrapper) GetDrawingRevisionSvg(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "drawingId" -------------
+	var drawingId DrawingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "drawingId", r.PathValue("drawingId"), &drawingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "drawingId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version DrawingVersion
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDrawingRevisionSvg(w, r, projectId, drawingId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListFaqCategories operation middleware
 func (siw *ServerInterfaceWrapper) ListFaqCategories(w http.ResponseWriter, r *http.Request) {
 
@@ -39901,6 +40744,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/move", wrapper.MoveAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets/query", wrapper.QueryAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/drawings", wrapper.CreateProjectDrawing)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/drawings/{drawingId}/revisions", wrapper.CreateDrawingRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/drawings/{drawingId}/revisions/{version}", wrapper.GetDrawingRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/drawings/{drawingId}/revisions/{version}/schema", wrapper.GetDrawingRevisionSchema)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/drawings/{drawingId}/revisions/{version}/svg", wrapper.GetDrawingRevisionSvg)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.ListFaqCategories)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.CreateFaqCategory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faqs", wrapper.ListFaqs)
@@ -40178,6 +41026,33 @@ type DraftPreconditionFailedApplicationProblemPlusJSONResponse struct {
 	Body DocumentPrecondition
 
 	Headers DraftPreconditionFailedResponseHeaders
+}
+
+type DrawingPayloadTooLargeResponseHeaders struct {
+	CacheControl string
+}
+type DrawingPayloadTooLargeApplicationProblemPlusJSONResponse struct {
+	Body DrawingPayloadTooLargeProblem
+
+	Headers DrawingPayloadTooLargeResponseHeaders
+}
+
+type DrawingRejectedResponseHeaders struct {
+	CacheControl string
+}
+type DrawingRejectedApplicationProblemPlusJSONResponse struct {
+	Body DrawingRejectedProblem
+
+	Headers DrawingRejectedResponseHeaders
+}
+
+type DrawingWriteConflictResponseHeaders struct {
+	CacheControl string
+}
+type DrawingWriteConflictApplicationProblemPlusJSONResponse struct {
+	Body DrawingWriteConflictProblem
+
+	Headers DrawingWriteConflictResponseHeaders
 }
 
 type ExportRendererUnavailableResponseHeaders struct {
@@ -61126,6 +62001,690 @@ func (response ListProjectDocuments422ApplicationProblemPlusJSONResponse) VisitL
 	return err
 }
 
+type CreateProjectDrawingRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    CreateProjectDrawingParams
+	Body      *CreateProjectDrawingJSONRequestBody
+}
+
+type CreateProjectDrawingResponseObject interface {
+	VisitCreateProjectDrawingResponse(w http.ResponseWriter) error
+}
+
+type CreateProjectDrawing201ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateProjectDrawing201JSONResponse struct {
+	Body    DrawingRevision
+	Headers CreateProjectDrawing201ResponseHeaders
+}
+
+func (response CreateProjectDrawing201JSONResponse) VisitCreateProjectDrawingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectDrawing400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectDrawing400ApplicationProblemPlusJSONResponse) VisitCreateProjectDrawingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectDrawing401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectDrawing401ApplicationProblemPlusJSONResponse) VisitCreateProjectDrawingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectDrawing403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectDrawing403ApplicationProblemPlusJSONResponse) VisitCreateProjectDrawingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectDrawing404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectDrawing404ApplicationProblemPlusJSONResponse) VisitCreateProjectDrawingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectDrawing409ApplicationProblemPlusJSONResponse struct {
+	DrawingWriteConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectDrawing409ApplicationProblemPlusJSONResponse) VisitCreateProjectDrawingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectDrawing413ApplicationProblemPlusJSONResponse struct {
+	DrawingPayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectDrawing413ApplicationProblemPlusJSONResponse) VisitCreateProjectDrawingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectDrawing422ApplicationProblemPlusJSONResponse struct {
+	DrawingRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectDrawing422ApplicationProblemPlusJSONResponse) VisitCreateProjectDrawingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectDrawing503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectDrawing503ApplicationProblemPlusJSONResponse) VisitCreateProjectDrawingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDrawingRevisionRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	DrawingId DrawingId `json:"drawingId"`
+	Params    CreateDrawingRevisionParams
+	Body      *CreateDrawingRevisionJSONRequestBody
+}
+
+type CreateDrawingRevisionResponseObject interface {
+	VisitCreateDrawingRevisionResponse(w http.ResponseWriter) error
+}
+
+type CreateDrawingRevision201ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateDrawingRevision201JSONResponse struct {
+	Body    DrawingRevision
+	Headers CreateDrawingRevision201ResponseHeaders
+}
+
+func (response CreateDrawingRevision201JSONResponse) VisitCreateDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDrawingRevision400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDrawingRevision400ApplicationProblemPlusJSONResponse) VisitCreateDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDrawingRevision401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDrawingRevision401ApplicationProblemPlusJSONResponse) VisitCreateDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDrawingRevision403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDrawingRevision403ApplicationProblemPlusJSONResponse) VisitCreateDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDrawingRevision404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDrawingRevision404ApplicationProblemPlusJSONResponse) VisitCreateDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDrawingRevision409ApplicationProblemPlusJSONResponse struct {
+	DrawingWriteConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDrawingRevision409ApplicationProblemPlusJSONResponse) VisitCreateDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDrawingRevision413ApplicationProblemPlusJSONResponse struct {
+	DrawingPayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDrawingRevision413ApplicationProblemPlusJSONResponse) VisitCreateDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDrawingRevision422ApplicationProblemPlusJSONResponse struct {
+	DrawingRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDrawingRevision422ApplicationProblemPlusJSONResponse) VisitCreateDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDrawingRevision503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDrawingRevision503ApplicationProblemPlusJSONResponse) VisitCreateDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionRequestObject struct {
+	ProjectId ProjectId      `json:"projectId"`
+	DrawingId DrawingId      `json:"drawingId"`
+	Version   DrawingVersion `json:"version"`
+}
+
+type GetDrawingRevisionResponseObject interface {
+	VisitGetDrawingRevisionResponse(w http.ResponseWriter) error
+}
+
+type GetDrawingRevision200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetDrawingRevision200JSONResponse struct {
+	Body    DrawingRevision
+	Headers GetDrawingRevision200ResponseHeaders
+}
+
+func (response GetDrawingRevision200JSONResponse) VisitGetDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevision400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevision400ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevision401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevision401ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevision403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevision403ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevision404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevision404ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionSchemaRequestObject struct {
+	ProjectId ProjectId      `json:"projectId"`
+	DrawingId DrawingId      `json:"drawingId"`
+	Version   DrawingVersion `json:"version"`
+}
+
+type GetDrawingRevisionSchemaResponseObject interface {
+	VisitGetDrawingRevisionSchemaResponse(w http.ResponseWriter) error
+}
+
+type GetDrawingRevisionSchema200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetDrawingRevisionSchema200JSONResponse struct {
+	Body    DrawingRevisionSchema
+	Headers GetDrawingRevisionSchema200ResponseHeaders
+}
+
+func (response GetDrawingRevisionSchema200JSONResponse) VisitGetDrawingRevisionSchemaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionSchema400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevisionSchema400ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionSchemaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionSchema401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevisionSchema401ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionSchemaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionSchema403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevisionSchema403ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionSchemaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionSchema404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevisionSchema404ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionSchemaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionSchema503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevisionSchema503ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionSchemaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionSvgRequestObject struct {
+	ProjectId ProjectId      `json:"projectId"`
+	DrawingId DrawingId      `json:"drawingId"`
+	Version   DrawingVersion `json:"version"`
+}
+
+type GetDrawingRevisionSvgResponseObject interface {
+	VisitGetDrawingRevisionSvgResponse(w http.ResponseWriter) error
+}
+
+type GetDrawingRevisionSvg200ResponseHeaders struct {
+	CacheControl          string
+	ContentSecurityPolicy string
+	XContentTypeOptions   string
+}
+
+type GetDrawingRevisionSvg200ImagesvgXmlResponse struct {
+	Body          io.Reader
+	Headers       GetDrawingRevisionSvg200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetDrawingRevisionSvg200ImagesvgXmlResponse) VisitGetDrawingRevisionSvgResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/svg+xml")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDrawingRevisionSvg400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevisionSvg400ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionSvgResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionSvg401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevisionSvg401ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionSvgResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionSvg403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevisionSvg403ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionSvgResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionSvg404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevisionSvg404ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionSvgResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDrawingRevisionSvg503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetDrawingRevisionSvg503ApplicationProblemPlusJSONResponse) VisitGetDrawingRevisionSvgResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListFaqCategoriesRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    ListFaqCategoriesParams
@@ -76396,6 +77955,21 @@ type StrictServerInterface interface {
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
+	// CreateProjectDrawing Create a Project drawing identity and its immutable version 1
+	// (POST /projects/{projectId}/drawings)
+	CreateProjectDrawing(ctx context.Context, request CreateProjectDrawingRequestObject) (CreateProjectDrawingResponseObject, error)
+	// CreateDrawingRevision Append an immutable drawing revision (`currentVersion + 1`)
+	// (POST /projects/{projectId}/drawings/{drawingId}/revisions)
+	CreateDrawingRevision(ctx context.Context, request CreateDrawingRevisionRequestObject) (CreateDrawingRevisionResponseObject, error)
+	// GetDrawingRevision Read immutable metadata of one drawing revision
+	// (GET /projects/{projectId}/drawings/{drawingId}/revisions/{version})
+	GetDrawingRevision(ctx context.Context, request GetDrawingRevisionRequestObject) (GetDrawingRevisionResponseObject, error)
+	// GetDrawingRevisionSchema Read the immutable ViewSchema JSON for one drawing revision
+	// (GET /projects/{projectId}/drawings/{drawingId}/revisions/{version}/schema)
+	GetDrawingRevisionSchema(ctx context.Context, request GetDrawingRevisionSchemaRequestObject) (GetDrawingRevisionSchemaResponseObject, error)
+	// GetDrawingRevisionSvg Stream the sanitized immutable SVG for one drawing revision
+	// (GET /projects/{projectId}/drawings/{drawingId}/revisions/{version}/svg)
+	GetDrawingRevisionSvg(ctx context.Context, request GetDrawingRevisionSvgRequestObject) (GetDrawingRevisionSvgResponseObject, error)
 	// ListFaqCategories List Project FAQ categories
 	// (GET /projects/{projectId}/faq-categories)
 	ListFaqCategories(ctx context.Context, request ListFaqCategoriesRequestObject) (ListFaqCategoriesResponseObject, error)
@@ -81325,6 +82899,159 @@ func (sh *strictHandler) ListProjectDocuments(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListProjectDocumentsResponseObject); ok {
 		if err := validResponse.VisitListProjectDocumentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateProjectDrawing operation middleware
+func (sh *strictHandler) CreateProjectDrawing(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateProjectDrawingParams) {
+	var request CreateProjectDrawingRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body CreateProjectDrawingJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateProjectDrawing(ctx, request.(CreateProjectDrawingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateProjectDrawing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateProjectDrawingResponseObject); ok {
+		if err := validResponse.VisitCreateProjectDrawingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDrawingRevision operation middleware
+func (sh *strictHandler) CreateDrawingRevision(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, params CreateDrawingRevisionParams) {
+	var request CreateDrawingRevisionRequestObject
+
+	request.ProjectId = projectId
+	request.DrawingId = drawingId
+	request.Params = params
+
+	var body CreateDrawingRevisionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateDrawingRevision(ctx, request.(CreateDrawingRevisionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDrawingRevision")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDrawingRevisionResponseObject); ok {
+		if err := validResponse.VisitCreateDrawingRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDrawingRevision operation middleware
+func (sh *strictHandler) GetDrawingRevision(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion) {
+	var request GetDrawingRevisionRequestObject
+
+	request.ProjectId = projectId
+	request.DrawingId = drawingId
+	request.Version = version
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDrawingRevision(ctx, request.(GetDrawingRevisionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDrawingRevision")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDrawingRevisionResponseObject); ok {
+		if err := validResponse.VisitGetDrawingRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDrawingRevisionSchema operation middleware
+func (sh *strictHandler) GetDrawingRevisionSchema(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion) {
+	var request GetDrawingRevisionSchemaRequestObject
+
+	request.ProjectId = projectId
+	request.DrawingId = drawingId
+	request.Version = version
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDrawingRevisionSchema(ctx, request.(GetDrawingRevisionSchemaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDrawingRevisionSchema")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDrawingRevisionSchemaResponseObject); ok {
+		if err := validResponse.VisitGetDrawingRevisionSchemaResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDrawingRevisionSvg operation middleware
+func (sh *strictHandler) GetDrawingRevisionSvg(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion) {
+	var request GetDrawingRevisionSvgRequestObject
+
+	request.ProjectId = projectId
+	request.DrawingId = drawingId
+	request.Version = version
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDrawingRevisionSvg(ctx, request.(GetDrawingRevisionSvgRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDrawingRevisionSvg")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDrawingRevisionSvgResponseObject); ok {
+		if err := validResponse.VisitGetDrawingRevisionSvgResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -4316,21 +4316,28 @@
       "phase": 2,
       "epic": "P2-E27",
       "title": "画板契约与数据库前向迁移底座（KDoc drawingBlock / Publication V3 / OpenAPI 0.95.0 / 迁移 0002）",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T121"],
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/drawing-board-block@aae42d52",
+      "started_at": "2026-12-04",
+      "completed_at": "2026-12-04",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P2-T122.md"],
       "path": "phase-2/P2-T122.md",
-      "handoff": "handoffs/P2-T122-next-session.md"
+      "handoff": "handoffs/P2-T123-next-session.md"
     },
     {
       "id": "P2-T123",
       "phase": 2,
       "epic": "P2-E27",
       "title": "Core 画板运行时 API、RustFS 三产物原子落盘与 Publication 冻结构建",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": ["P2-T122"],
-      "path": "phase-2/P2-T123.md"
+      "path": "phase-2/P2-T123.md",
+      "handoff": "handoffs/P2-T123-next-session.md"
     },
     {
       "id": "P2-T124",

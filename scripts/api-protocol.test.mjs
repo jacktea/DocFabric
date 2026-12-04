@@ -91,8 +91,9 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // 0.93.0 (P9-T011) adds 28 cross-entity generation exchanges (4 operations x
   // success + 400/401/403/404/409/422).
   // 0.94.0 adds export_space_epub and EpubOptions cover mode exchanges.
-  assert.equal(report.cases, 1924);
-  assert.equal(report.sequences, 51);
+  // 0.95.0 (P2-T122) adds 37 Drawings exchanges and 1 idempotency sequence.
+  assert.equal(report.cases, 1961);
+  assert.equal(report.sequences, 52);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
   // An apparently successful review response cannot redirect the selected

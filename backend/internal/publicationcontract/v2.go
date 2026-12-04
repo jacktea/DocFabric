@@ -17,7 +17,7 @@ var formal = kdoc.NewFormal()
 
 var bindingBlockTypes = map[string]bool{
 	"image": true, "attachment": true, "snippetRef": true,
-	"documentRef": true, "apiRef": true, "embed": true,
+	"documentRef": true, "apiRef": true, "embed": true, "drawingBlock": true,
 }
 
 type documentRef struct {
@@ -223,13 +223,13 @@ func ValidateV2(raw []byte, files map[string][]byte) error {
 	for _, entry := range documents {
 		locale := text(object(entry["locale"])["target"])
 		body := object(entry["body"])
-		if err := validateEntryBindings(body, object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys); err != nil {
+		if err := validateEntryBindings(body, object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys, nil); err != nil {
 			return fmt.Errorf("document %q: %w", text(entry["documentId"]), err)
 		}
 	}
 	for _, entry := range snippets {
 		locale := text(entry["locale"])
-		if err := validateEntryBindings(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys); err != nil {
+		if err := validateEntryBindings(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys, nil); err != nil {
 			return fmt.Errorf("snippet %q: %w", text(entry["snippetId"]), err)
 		}
 	}
@@ -255,7 +255,7 @@ func ValidateV2(raw []byte, files map[string][]byte) error {
 		if verdict, issues := formal.ValidateIntegrity(answer); verdict != kdoc.VerdictValid {
 			return fmt.Errorf("FAQ %q answer is not valid KDoc: %v", text(entry["faqId"]), issues)
 		}
-		if err := validateEntryBindings(answer, object(payload["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys); err != nil {
+		if err := validateEntryBindings(answer, object(payload["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys, nil); err != nil {
 			return fmt.Errorf("FAQ %q: %w", text(entry["faqId"]), err)
 		}
 	}
@@ -264,7 +264,7 @@ func ValidateV2(raw []byte, files map[string][]byte) error {
 
 // validateEntryBindings verifies that every existing binding resolves an exact
 // frozen dependency. References without bindings are valid in V2.
-func validateEntryBindings(body, bindings map[string]any, locale string, documentLocales map[string]map[string]bool, documentBodies map[string]map[string]map[string]any, snippetKeys, assetKeys, apiKeys map[string]bool) error {
+func validateEntryBindings(body, bindings map[string]any, locale string, documentLocales map[string]map[string]bool, documentBodies map[string]map[string]map[string]any, snippetKeys, assetKeys, apiKeys, drawingKeys map[string]bool) error {
 	if bindings == nil {
 		return nil
 	}
@@ -341,6 +341,51 @@ func validateEntryBindings(body, bindings map[string]any, locale string, documen
 			return fmt.Errorf("API binding %d does not resolve an exact frozen revision", i)
 		}
 	}
+	if rawDrawings, hasDrawings := bindings["drawings"]; hasDrawings {
+		drawingItems, ok := rawDrawings.([]any)
+		if !ok {
+			return fmt.Errorf("drawing bindings must be an array")
+		}
+		drawingBlocks := map[string]map[string]any{}
+		for _, node := range walkDrawingBlocks(body) {
+			drawingBlocks[text(node["id"])] = node
+		}
+		for i, rawItem := range drawingItems {
+			binding, ok := rawItem.(map[string]any)
+			if !ok {
+				return fmt.Errorf("drawing binding %d must be an object", i)
+			}
+			for key := range binding {
+				if key != "blockId" && key != "drawingId" && key != "version" && key != "title" {
+					return fmt.Errorf("drawing binding %d contains unexpected field %q", i, key)
+				}
+			}
+			blockID := text(binding["blockId"])
+			drawingID := text(binding["drawingId"])
+			version := number(binding["version"])
+			if !v3IDPattern.MatchString(blockID) || !v3IDPattern.MatchString(drawingID) || version < 1 {
+				return fmt.Errorf("drawing binding %d is malformed", i)
+			}
+			if rawTitle, hasTitle := binding["title"]; hasTitle {
+				titleStr, ok := rawTitle.(string)
+				if !ok || len([]rune(titleStr)) > 200 {
+					return fmt.Errorf("drawing binding %d title is invalid", i)
+				}
+			}
+			block := drawingBlocks[blockID]
+			if block == nil {
+				return fmt.Errorf("drawing binding %d does not match a drawingBlock", i)
+			}
+			attrs := object(block["attrs"])
+			if text(attrs["drawingId"]) != drawingID || number(attrs["version"]) != version {
+				return fmt.Errorf("drawing binding %d does not match its drawingBlock attrs", i)
+			}
+			key := drawingID + "/" + strconv.FormatInt(version, 10)
+			if !drawingKeys[key] {
+				return fmt.Errorf("drawing binding %d does not resolve an exact frozen version", i)
+			}
+		}
+	}
 	return nil
 }
 
@@ -376,10 +421,18 @@ func containsBindingBlock(node map[string]any) bool {
 }
 
 func walkDocumentRefs(body map[string]any) []map[string]any {
+	return walkBlocksByType(body, "documentRef")
+}
+
+func walkDrawingBlocks(body map[string]any) []map[string]any {
+	return walkBlocksByType(body, "drawingBlock")
+}
+
+func walkBlocksByType(body map[string]any, blockType string) []map[string]any {
 	out := []map[string]any{}
 	var walk func(node map[string]any)
 	walk = func(node map[string]any) {
-		if text(node["type"]) == "documentRef" {
+		if text(node["type"]) == blockType {
 			out = append(out, node)
 		}
 		for _, child := range array(node["content"]) {

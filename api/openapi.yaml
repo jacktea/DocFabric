@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.94.0
+  version: 0.95.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -149,6 +149,12 @@ info:
     Document annotations. Source-scope failures use the masked
     `422 AI_SOURCE_SCOPE_INVALID`; a second commit of one job returns
     `409 AI_JOB_ALREADY_APPLIED`. Vision asset AltText stays deferred.
+    P2-T122 (ADR-064) additively introduces the project-scoped Drawing Board
+    contract (`Drawings` tag, 5 operations): append-only immutable drawing
+    revisions with separate ViewSchema JSON, sanitized SVG, and optional PNG
+    artifacts, closed `DRAWING_SCHEMA_INVALID` (422), `DRAWING_SVG_UNSAFE`
+    (422), and `DRAWING_PAYLOAD_TOO_LARGE` (413) problems, and sandboxed SVG
+    delivery headers.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -168,6 +174,7 @@ tags:
   - name: AI
   - name: Transfers
   - name: Annotations
+  - name: Drawings
 paths:
   /sites/{siteId}/history:
     {
@@ -10755,6 +10762,164 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/drawings:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [Drawings]
+      operationId: createProjectDrawing
+      summary: Create a Project drawing identity and its immutable version 1
+      description: >-
+        Persists a new Project-scoped drawing identity (`drw_...`) with its
+        append-only version 1 (`ViewSchema` JSON <= 4 MiB, sanitized SVG <= 4 MiB,
+        optional PNG <= 8 MiB). Requires `Idempotency-Key` with 24-hour exact
+        replay. Requires `editor`, `reviewer` or `administrator` Project role;
+        non-members are masked `404`, `viewer` is `403`, and an archived Project
+        returns `409 ARCHIVED`.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateProjectDrawingRequest" }
+      responses:
+        "201":
+          description: Drawing identity and immutable version 1 created
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DrawingRevision" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/DrawingWriteConflict" }
+        "413": { $ref: "#/components/responses/DrawingPayloadTooLarge" }
+        "422": { $ref: "#/components/responses/DrawingRejected" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
+  /projects/{projectId}/drawings/{drawingId}/revisions:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - { $ref: "#/components/parameters/DrawingId" }
+    post:
+      tags: [Drawings]
+      operationId: createDrawingRevision
+      summary: Append an immutable drawing revision (`currentVersion + 1`)
+      description: >-
+        Appends the next immutable revision to an existing Project drawing
+        (`currentVersion + 1`), optionally updating the drawing title. Requires
+        `Idempotency-Key` with 24-hour exact replay, Project write role
+        (`editor+`/`reviewer`), and an active Project (`409 ARCHIVED` when
+        archived).
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/CreateDrawingRevisionRequest" }
+      responses:
+        "201":
+          description: Immutable drawing revision appended
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DrawingRevision" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/DrawingWriteConflict" }
+        "413": { $ref: "#/components/responses/DrawingPayloadTooLarge" }
+        "422": { $ref: "#/components/responses/DrawingRejected" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
+  /projects/{projectId}/drawings/{drawingId}/revisions/{version}:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - { $ref: "#/components/parameters/DrawingId" }
+      - { $ref: "#/components/parameters/DrawingVersion" }
+    get:
+      tags: [Drawings]
+      operationId: getDrawingRevision
+      summary: Read immutable metadata of one drawing revision
+      description: >-
+        Returns immutable metadata for an exact `(drawingId, version)` in
+        `projectId`. Accessible to any active Project member (including `viewer`)
+        and readable when the Project is archived; non-members or cross-Project
+        IDs receive the masked `404 NOT_FOUND`.
+      responses:
+        "200":
+          description: Immutable drawing revision metadata
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DrawingRevision" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{projectId}/drawings/{drawingId}/revisions/{version}/svg:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - { $ref: "#/components/parameters/DrawingId" }
+      - { $ref: "#/components/parameters/DrawingVersion" }
+    get:
+      tags: [Drawings]
+      operationId: getDrawingRevisionSvg
+      summary: Stream the sanitized immutable SVG for one drawing revision
+      description: >-
+        Streams the sanitized SVG bytes for `(drawingId, version)` under
+        Project read authorization with strict `Content-Security-Policy: sandbox`,
+        `X-Content-Type-Options: nosniff`, and immutable private caching.
+      responses:
+        "200":
+          description: Sanitized SVG bytes
+          headers:
+            Cache-Control:
+              { $ref: "#/components/headers/DrawingSvgCacheControl" }
+            X-Content-Type-Options:
+              { $ref: "#/components/headers/XContentTypeOptionsNosniff" }
+            Content-Security-Policy:
+              { $ref: "#/components/headers/ContentSecurityPolicySandbox" }
+          content:
+            image/svg+xml:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
+  /projects/{projectId}/drawings/{drawingId}/revisions/{version}/schema:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - { $ref: "#/components/parameters/DrawingId" }
+      - { $ref: "#/components/parameters/DrawingVersion" }
+    get:
+      tags: [Drawings]
+      operationId: getDrawingRevisionSchema
+      summary: Read the immutable ViewSchema JSON for one drawing revision
+      description: >-
+        Returns the persisted `ViewSchema` JSON envelope for `(drawingId,
+        version)` under Project read authorization so the editor workbench can
+        reopen and edit historical drawings.
+      responses:
+        "200":
+          description: Immutable drawing revision ViewSchema payload
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DrawingRevisionSchema" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
 components:
   securitySchemes:
     bearerAuth:
@@ -10954,6 +11119,18 @@ components:
         representation. No wildcard, weak tag or list. Malformed syntax is 400;
         a stale tag is 412.
       schema: { $ref: "#/components/schemas/StrongETag" }
+    DrawingId:
+      name: drawingId
+      in: path
+      required: true
+      description: Project-scoped drawing identity (`drw_...`)
+      schema: { $ref: "#/components/schemas/Id" }
+    DrawingVersion:
+      name: version
+      in: path
+      required: true
+      description: Exact immutable drawing revision number (>= 1)
+      schema: { $ref: "#/components/schemas/RevisionNumber" }
   headers:
     CacheControl:
       description: Never cache authorized content, errors or replay results
@@ -11017,6 +11194,18 @@ components:
           maxLength: 1024,
           pattern: '^\[("(missing_locale|no_approved_revision|snippet_unavailable|document_ref_unavailable|image_unavailable|table_merged_cells_flattened|math_degraded|mermaid_degraded|link_target_outside_scope|attachment_metadata_only|filename_normalized)"(,"(missing_locale|no_approved_revision|snippet_unavailable|document_ref_unavailable|image_unavailable|table_merged_cells_flattened|math_degraded|mermaid_degraded|link_target_outside_scope|attachment_metadata_only|filename_normalized)")*)?\]$',
         }
+    DrawingSvgCacheControl:
+      description: Immutable private cache directive for exact drawing revision SVGs
+      required: true
+      schema: { type: string, const: "private, max-age=31536000, immutable" }
+    XContentTypeOptionsNosniff:
+      description: Prevent browser MIME sniffing on SVG streams
+      required: true
+      schema: { type: string, const: nosniff }
+    ContentSecurityPolicySandbox:
+      description: Sandbox CSP applied to streamed SVG documents
+      required: true
+      schema: { type: string, const: sandbox }
   responses:
     OrganizationProfileResult:
       description: Organization profile and its current representation validator
@@ -11476,6 +11665,35 @@ components:
         application/problem+json:
           schema:
             { $ref: "#/components/schemas/AnnotationMentionInvalidProblem" }
+    DrawingWriteConflict:
+      description: >-
+        Drawing write conflict: owning Project is archived (`ARCHIVED`) or the
+        `Idempotency-Key` was already used with a different payload or is still
+        in progress.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/DrawingWriteConflictProblem" }
+    DrawingPayloadTooLarge:
+      description: >-
+        Submitted drawing `schemaJson` (> 4 MiB), `svgContent` (> 4 MiB), or
+        decoded `pngBase64` (> 8 MiB) exceeds the declared size ceiling.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/DrawingPayloadTooLargeProblem" }
+    DrawingRejected:
+      description: >-
+        Drawing validation failure: invalid `ViewSchema` JSON
+        (`DRAWING_SCHEMA_INVALID`), unsafe/malformed SVG (`DRAWING_SVG_UNSAFE`),
+        or invalid semantic fields (`VALIDATION_FAILED`).
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/DrawingRejectedProblem" }
   schemas:
     TransferJobDirection:
       type: string
@@ -23300,3 +23518,120 @@ components:
       oneOf:
         - { $ref: "#/components/schemas/InvalidProblem" }
         - { $ref: "#/components/schemas/AnnotationMentionForbiddenProblem" }
+    CreateProjectDrawingRequest:
+      type: object
+      additionalProperties: false
+      required: [schemaJson, svgContent, widthPx, heightPx]
+      properties:
+        title: { type: string, maxLength: 200 }
+        schemaJson: { type: string, minLength: 1 }
+        svgContent: { type: string, minLength: 1 }
+        pngBase64:
+          anyOf:
+            - { type: string, minLength: 1 }
+            - { type: "null" }
+        widthPx: { type: integer, minimum: 1, maximum: 16384 }
+        heightPx: { type: integer, minimum: 1, maximum: 16384 }
+    CreateDrawingRevisionRequest:
+      type: object
+      additionalProperties: false
+      required: [schemaJson, svgContent, widthPx, heightPx]
+      properties:
+        title: { type: string, maxLength: 200 }
+        schemaJson: { type: string, minLength: 1 }
+        svgContent: { type: string, minLength: 1 }
+        pngBase64:
+          anyOf:
+            - { type: string, minLength: 1 }
+            - { type: "null" }
+        widthPx: { type: integer, minimum: 1, maximum: 16384 }
+        heightPx: { type: integer, minimum: 1, maximum: 16384 }
+    DrawingRevision:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          drawingId,
+          version,
+          title,
+          widthPx,
+          heightPx,
+          svgSha256,
+          hasPng,
+          createdAt,
+        ]
+      properties:
+        drawingId: { $ref: "#/components/schemas/Id" }
+        version: { $ref: "#/components/schemas/RevisionNumber" }
+        title: { type: string, maxLength: 200 }
+        widthPx: { type: integer, minimum: 1, maximum: 16384 }
+        heightPx: { type: integer, minimum: 1, maximum: 16384 }
+        svgSha256: { $ref: "#/components/schemas/Sha256" }
+        hasPng: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    DrawingRevisionSchema:
+      type: object
+      additionalProperties: false
+      required: [drawingId, version, title, schemaJson, schemaSha256]
+      properties:
+        drawingId: { $ref: "#/components/schemas/Id" }
+        version: { $ref: "#/components/schemas/RevisionNumber" }
+        title: { type: string, maxLength: 200 }
+        schemaJson: { type: string, minLength: 1 }
+        schemaSha256: { $ref: "#/components/schemas/Sha256" }
+    DrawingSchemaInvalidProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:drawing-schema-invalid",
+          }
+        title: { type: string, const: "Drawing schema is invalid" }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "DRAWING_SCHEMA_INVALID" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    DrawingSvgUnsafeProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          { type: string, const: "urn:docfabric:problem:drawing-svg-unsafe" }
+        title: { type: string, const: "Drawing SVG failed safety validation" }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "DRAWING_SVG_UNSAFE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    DrawingPayloadTooLargeProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId, part, limitBytes]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:drawing-payload-too-large",
+          }
+        title: { type: string, const: "Drawing payload too large" }
+        status: { type: integer, const: 413 }
+        code: { type: string, const: "DRAWING_PAYLOAD_TOO_LARGE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+        part:
+          type: string
+          enum: [schema_json, svg_content, png_base64]
+        limitBytes:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+    DrawingWriteConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/KeyReusedProblem" }
+        - { $ref: "#/components/schemas/KeyPendingProblem" }
+    DrawingRejectedProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/DrawingSchemaInvalidProblem" }
+        - { $ref: "#/components/schemas/DrawingSvgUnsafeProblem" }
+        - { $ref: "#/components/schemas/InvalidProblem" }

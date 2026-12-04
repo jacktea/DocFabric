@@ -69067,6 +69067,1246 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-201",
+      "operationId": "createProjectDrawing",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-create-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "drawingId": "drw_01JARCH",
+            "version": 1,
+            "title": "System Architecture",
+            "widthPx": 200,
+            "heightPx": 120,
+            "svgSha256": "5a7484127b63c7e5c59e501186fb3a3173244af0a66873003832929f45529e0c",
+            "hasPng": true,
+            "createdAt": "2026-12-04T10:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-400",
+      "operationId": "createProjectDrawing",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-create-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-401",
+      "operationId": "createProjectDrawing",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-create-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-403",
+      "operationId": "createProjectDrawing",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-create-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-404",
+      "operationId": "createProjectDrawing",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-create-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-409",
+      "operationId": "createProjectDrawing",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-create-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-413",
+      "operationId": "createProjectDrawing",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-create-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 413,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-payload-too-large",
+            "title": "Drawing payload too large",
+            "status": 413,
+            "code": "DRAWING_PAYLOAD_TOO_LARGE",
+            "traceId": "trace-1",
+            "part": "schema_json",
+            "limitBytes": 4194304
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-422-schema-invalid",
+      "operationId": "createProjectDrawing",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-create-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-schema-invalid",
+            "title": "Drawing schema is invalid",
+            "status": 422,
+            "code": "DRAWING_SCHEMA_INVALID",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-422-svg-unsafe",
+      "operationId": "createProjectDrawing",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-create-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-svg-unsafe",
+            "title": "Drawing SVG failed safety validation",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-503",
+      "operationId": "createProjectDrawing",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-create-01"
+        },
+        "body": {
+          "title": "System Architecture",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-201",
+      "operationId": "createDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-rev-01"
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": null,
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "drawingId": "drw_01JARCH",
+            "version": 2,
+            "title": "System Architecture v2",
+            "widthPx": 200,
+            "heightPx": 120,
+            "svgSha256": "5a7484127b63c7e5c59e501186fb3a3173244af0a66873003832929f45529e0c",
+            "hasPng": false,
+            "createdAt": "2026-12-04T10:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-400",
+      "operationId": "createDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-rev-01"
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": null,
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-401",
+      "operationId": "createDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-rev-01"
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": null,
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-403",
+      "operationId": "createDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-rev-01"
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": null,
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-404",
+      "operationId": "createDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-rev-01"
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": null,
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-409",
+      "operationId": "createDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-rev-01"
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": null,
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-413",
+      "operationId": "createDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-rev-01"
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": null,
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 413,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-payload-too-large",
+            "title": "Drawing payload too large",
+            "status": 413,
+            "code": "DRAWING_PAYLOAD_TOO_LARGE",
+            "traceId": "trace-1",
+            "part": "schema_json",
+            "limitBytes": 4194304
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-422-schema-invalid",
+      "operationId": "createDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-rev-01"
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": null,
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-schema-invalid",
+            "title": "Drawing schema is invalid",
+            "status": 422,
+            "code": "DRAWING_SCHEMA_INVALID",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-422-svg-unsafe",
+      "operationId": "createDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-rev-01"
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": null,
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:drawing-svg-unsafe",
+            "title": "Drawing SVG failed safety validation",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDrawingRevision-503",
+      "operationId": "createDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH"
+        },
+        "headers": {
+          "idempotency-key": "drawing-proto-rev-01"
+        },
+        "body": {
+          "title": "System Architecture v2",
+          "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+          "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+          "pngBase64": null,
+          "widthPx": 200,
+          "heightPx": 120
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevision-200",
+      "operationId": "getDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "drawingId": "drw_01JARCH",
+            "version": 1,
+            "title": "System Architecture",
+            "widthPx": 200,
+            "heightPx": 120,
+            "svgSha256": "5a7484127b63c7e5c59e501186fb3a3173244af0a66873003832929f45529e0c",
+            "hasPng": true,
+            "createdAt": "2026-12-04T10:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevision-400",
+      "operationId": "getDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevision-401",
+      "operationId": "getDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevision-403",
+      "operationId": "getDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevision-404",
+      "operationId": "getDrawingRevision",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSvg-200",
+      "operationId": "getDrawingRevisionSvg",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "image/svg+xml",
+            "cache-control": "private, max-age=31536000, immutable",
+            "x-content-type-options": "nosniff",
+            "content-security-policy": "sandbox"
+          },
+          "body": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMjAwIDEyMCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4="
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSvg-400",
+      "operationId": "getDrawingRevisionSvg",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSvg-401",
+      "operationId": "getDrawingRevisionSvg",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSvg-403",
+      "operationId": "getDrawingRevisionSvg",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSvg-404",
+      "operationId": "getDrawingRevisionSvg",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSvg-503",
+      "operationId": "getDrawingRevisionSvg",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSchema-200",
+      "operationId": "getDrawingRevisionSchema",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "drawingId": "drw_01JARCH",
+            "version": 1,
+            "title": "System Architecture",
+            "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+            "schemaSha256": "652464c6dd3c055f77c611d6cc5e344bbda5da8e3c5b67de8380c396c087cb22"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSchema-400",
+      "operationId": "getDrawingRevisionSchema",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSchema-401",
+      "operationId": "getDrawingRevisionSchema",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSchema-403",
+      "operationId": "getDrawingRevisionSchema",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSchema-404",
+      "operationId": "getDrawingRevisionSchema",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSchema-503",
+      "operationId": "getDrawingRevisionSchema",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [
@@ -74379,6 +75619,89 @@
             }
           },
           "expect": "valid"
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectDrawing-same-key-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "createProjectDrawing",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "headers": {
+              "idempotency-key": "drawing-proto-create-01"
+            },
+            "body": {
+              "title": "System Architecture",
+              "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+              "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+              "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+              "widthPx": 200,
+              "heightPx": 120
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "drawingId": "drw_01JARCH",
+                "version": 1,
+                "title": "System Architecture",
+                "widthPx": 200,
+                "heightPx": 120,
+                "svgSha256": "5a7484127b63c7e5c59e501186fb3a3173244af0a66873003832929f45529e0c",
+                "hasPng": true,
+                "createdAt": "2026-12-04T10:00:00Z"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "createProjectDrawing",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "headers": {
+              "idempotency-key": "drawing-proto-create-01"
+            },
+            "body": {
+              "title": "System Architecture",
+              "schemaJson": "{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}",
+              "svgContent": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"120\" viewBox=\"0 0 200 120\"><rect width=\"200\" height=\"120\" fill=\"#ffffff\"/></svg>",
+              "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=",
+              "widthPx": 200,
+              "heightPx": 120
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "drawingId": "drw_01JARCH",
+                "version": 1,
+                "title": "System Architecture",
+                "widthPx": 200,
+                "heightPx": 120,
+                "svgSha256": "5a7484127b63c7e5c59e501186fb3a3173244af0a66873003832929f45529e0c",
+                "hasPng": true,
+                "createdAt": "2026-12-04T10:00:00Z"
+              }
+            }
+          }
         }
       ],
       "expect": "valid"

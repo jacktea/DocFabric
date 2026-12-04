@@ -1,0 +1,15 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "drawingBlock",
+      "id": "drw-version-zero",
+      "attrs": {
+        "drawingId": "drw_01JABC",
+        "version": 0
+      }
+    }
+  ]
+}

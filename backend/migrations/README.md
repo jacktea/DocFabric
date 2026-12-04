@@ -8,6 +8,14 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0002 — Drawing Board tables and reference ledger (`0002_drawings.sql`)
+
+Forward `0002_drawings.sql` (P2-T122 / ADR-064) preserves `0001_core.sql` byte-for-byte and brings the manifest to **2 migrations / 140 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no new `z_core_change` triggers). It adds:
+
+- `public.drawings`: project-scoped drawing identity (`drw_...`), `title` (<= 200 chars), `current_version`, immutable `(id, project_id)` identity guard and archived-Project write guard.
+- `public.drawing_revisions`: append-only immutable version snapshots `(drawing_id, version)` with monotonic version trigger, 64-hex SHA-256 and byte-size bounds for `schema.json` (1..4 MiB), `svg` (1..4 MiB) and optional `png` (1..8 MiB), dimensions (1..16384), `extracted_text` (<= 32 KiB), archive guard and cleanup-gated immutability.
+- `public.drawing_content_references`, `public.core_drawing_references(jsonb)` and `drawing_references` triggers across Document/Snippet/FAQ WorkingCopies & Revisions, `publications` and `publication_faq_payloads`.
+
 ---
 
 ### Pre-Release Historical Migration Notes (0001–0070, Archived Reference)

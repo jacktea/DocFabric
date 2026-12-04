@@ -47,6 +47,7 @@ const schema31 = {
         { $ref: "#/$defs/embed" },
         { $ref: "#/$defs/mathBlock" },
         { $ref: "#/$defs/mermaidBlock" },
+        { $ref: "#/$defs/drawingBlock" },
       ],
       type: "object",
       discriminator: { propertyName: "type" },
@@ -752,6 +753,37 @@ const schema31 = {
       required: ["type", "id", "attrs"],
       additionalProperties: false,
     },
+    drawingBlock: {
+      type: "object",
+      properties: {
+        type: { const: "drawingBlock" },
+        id: { $ref: "#/$defs/id" },
+        attrs: {
+          type: "object",
+          properties: {
+            drawingId: { $ref: "#/$defs/id" },
+            version: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+            title: { type: "string", maxLength: 200 },
+            width: {
+              type: "integer",
+              minimum: 1,
+              maximum: 2000,
+              description:
+                "Display width in whole CSS px (1..2000); presentation-only.",
+            },
+            align: {
+              enum: ["left", "center", "right"],
+              description:
+                "Horizontal placement inside the drawing block; omitted means center.",
+            },
+          },
+          required: ["drawingId", "version"],
+          additionalProperties: false,
+        },
+      },
+      required: ["type", "id", "attrs"],
+      additionalProperties: false,
+    },
     text: {
       type: "object",
       properties: {
@@ -956,6 +988,7 @@ const schema32 = {
     { $ref: "#/$defs/embed" },
     { $ref: "#/$defs/mathBlock" },
     { $ref: "#/$defs/mermaidBlock" },
+    { $ref: "#/$defs/drawingBlock" },
   ],
   type: "object",
   discriminator: { propertyName: "type" },
@@ -12932,6 +12965,469 @@ validate68.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
+const schema115 = {
+  type: "object",
+  properties: {
+    type: { const: "drawingBlock" },
+    id: { $ref: "#/$defs/id" },
+    attrs: {
+      type: "object",
+      properties: {
+        drawingId: { $ref: "#/$defs/id" },
+        version: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+        title: { type: "string", maxLength: 200 },
+        width: {
+          type: "integer",
+          minimum: 1,
+          maximum: 2000,
+          description:
+            "Display width in whole CSS px (1..2000); presentation-only.",
+        },
+        align: {
+          enum: ["left", "center", "right"],
+          description:
+            "Horizontal placement inside the drawing block; omitted means center.",
+        },
+      },
+      required: ["drawingId", "version"],
+      additionalProperties: false,
+    },
+  },
+  required: ["type", "id", "attrs"],
+  additionalProperties: false,
+};
+function validate69(
+  data,
+  {
+    instancePath = "",
+    parentData,
+    parentDataProperty,
+    rootData = data,
+    dynamicAnchors = {},
+  } = {},
+) {
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate69.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = undefined;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = undefined;
+  }
+  if (data && typeof data == "object" && !Array.isArray(data)) {
+    if (data.type === undefined || !func0.call(data, "type")) {
+      const err0 = {
+        instancePath,
+        schemaPath: "#/required",
+        keyword: "required",
+        params: { missingProperty: "type" },
+        message: "must have required property '" + "type" + "'",
+      };
+      if (vErrors === null) {
+        vErrors = [err0];
+      } else {
+        vErrors.push(err0);
+      }
+      errors++;
+    }
+    if (data.id === undefined || !func0.call(data, "id")) {
+      const err1 = {
+        instancePath,
+        schemaPath: "#/required",
+        keyword: "required",
+        params: { missingProperty: "id" },
+        message: "must have required property '" + "id" + "'",
+      };
+      if (vErrors === null) {
+        vErrors = [err1];
+      } else {
+        vErrors.push(err1);
+      }
+      errors++;
+    }
+    if (data.attrs === undefined || !func0.call(data, "attrs")) {
+      const err2 = {
+        instancePath,
+        schemaPath: "#/required",
+        keyword: "required",
+        params: { missingProperty: "attrs" },
+        message: "must have required property '" + "attrs" + "'",
+      };
+      if (vErrors === null) {
+        vErrors = [err2];
+      } else {
+        vErrors.push(err2);
+      }
+      errors++;
+    }
+    for (const key0 of Object.keys(data)) {
+      if (!(key0 === "type" || key0 === "id" || key0 === "attrs")) {
+        const err3 = {
+          instancePath,
+          schemaPath: "#/additionalProperties",
+          keyword: "additionalProperties",
+          params: { additionalProperty: key0 },
+          message: "must NOT have additional properties",
+        };
+        if (vErrors === null) {
+          vErrors = [err3];
+        } else {
+          vErrors.push(err3);
+        }
+        errors++;
+      }
+    }
+    if (data.type !== undefined && func0.call(data, "type")) {
+      if ("drawingBlock" !== data.type) {
+        const err4 = {
+          instancePath: instancePath + "/type",
+          schemaPath: "#/properties/type/const",
+          keyword: "const",
+          params: { allowedValue: "drawingBlock" },
+          message: "must be equal to constant",
+        };
+        if (vErrors === null) {
+          vErrors = [err4];
+        } else {
+          vErrors.push(err4);
+        }
+        errors++;
+      }
+    }
+    if (data.id !== undefined && func0.call(data, "id")) {
+      let data1 = data.id;
+      if (typeof data1 === "string") {
+        if (!pattern4.test(data1)) {
+          const err5 = {
+            instancePath: instancePath + "/id",
+            schemaPath: "#/$defs/id/pattern",
+            keyword: "pattern",
+            params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" },
+            message:
+              'must match pattern "' +
+              "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" +
+              '"',
+          };
+          if (vErrors === null) {
+            vErrors = [err5];
+          } else {
+            vErrors.push(err5);
+          }
+          errors++;
+        }
+      } else {
+        const err6 = {
+          instancePath: instancePath + "/id",
+          schemaPath: "#/$defs/id/type",
+          keyword: "type",
+          params: { type: "string" },
+          message: "must be string",
+        };
+        if (vErrors === null) {
+          vErrors = [err6];
+        } else {
+          vErrors.push(err6);
+        }
+        errors++;
+      }
+    }
+    if (data.attrs !== undefined && func0.call(data, "attrs")) {
+      let data2 = data.attrs;
+      if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
+        if (data2.drawingId === undefined || !func0.call(data2, "drawingId")) {
+          const err7 = {
+            instancePath: instancePath + "/attrs",
+            schemaPath: "#/properties/attrs/required",
+            keyword: "required",
+            params: { missingProperty: "drawingId" },
+            message: "must have required property '" + "drawingId" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err7];
+          } else {
+            vErrors.push(err7);
+          }
+          errors++;
+        }
+        if (data2.version === undefined || !func0.call(data2, "version")) {
+          const err8 = {
+            instancePath: instancePath + "/attrs",
+            schemaPath: "#/properties/attrs/required",
+            keyword: "required",
+            params: { missingProperty: "version" },
+            message: "must have required property '" + "version" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err8];
+          } else {
+            vErrors.push(err8);
+          }
+          errors++;
+        }
+        for (const key1 of Object.keys(data2)) {
+          if (!(
+            key1 === "drawingId" ||
+            key1 === "version" ||
+            key1 === "title" ||
+            key1 === "width" ||
+            key1 === "align"
+          )) {
+            const err9 = {
+              instancePath: instancePath + "/attrs",
+              schemaPath: "#/properties/attrs/additionalProperties",
+              keyword: "additionalProperties",
+              params: { additionalProperty: key1 },
+              message: "must NOT have additional properties",
+            };
+            if (vErrors === null) {
+              vErrors = [err9];
+            } else {
+              vErrors.push(err9);
+            }
+            errors++;
+          }
+        }
+        if (data2.drawingId !== undefined && func0.call(data2, "drawingId")) {
+          let data3 = data2.drawingId;
+          if (typeof data3 === "string") {
+            if (!pattern4.test(data3)) {
+              const err10 = {
+                instancePath: instancePath + "/attrs/drawingId",
+                schemaPath: "#/$defs/id/pattern",
+                keyword: "pattern",
+                params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" },
+                message:
+                  'must match pattern "' +
+                  "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" +
+                  '"',
+              };
+              if (vErrors === null) {
+                vErrors = [err10];
+              } else {
+                vErrors.push(err10);
+              }
+              errors++;
+            }
+          } else {
+            const err11 = {
+              instancePath: instancePath + "/attrs/drawingId",
+              schemaPath: "#/$defs/id/type",
+              keyword: "type",
+              params: { type: "string" },
+              message: "must be string",
+            };
+            if (vErrors === null) {
+              vErrors = [err11];
+            } else {
+              vErrors.push(err11);
+            }
+            errors++;
+          }
+        }
+        if (data2.version !== undefined && func0.call(data2, "version")) {
+          let data4 = data2.version;
+          if (!(
+            typeof data4 == "number" &&
+            !(data4 % 1) &&
+            !isNaN(data4) &&
+            isFinite(data4)
+          )) {
+            const err12 = {
+              instancePath: instancePath + "/attrs/version",
+              schemaPath: "#/properties/attrs/properties/version/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err12];
+            } else {
+              vErrors.push(err12);
+            }
+            errors++;
+          }
+          if (typeof data4 == "number" && isFinite(data4)) {
+            if (data4 > 9007199254740991 || isNaN(data4)) {
+              const err13 = {
+                instancePath: instancePath + "/attrs/version",
+                schemaPath: "#/properties/attrs/properties/version/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 9007199254740991 },
+                message: "must be <= 9007199254740991",
+              };
+              if (vErrors === null) {
+                vErrors = [err13];
+              } else {
+                vErrors.push(err13);
+              }
+              errors++;
+            }
+            if (data4 < 1 || isNaN(data4)) {
+              const err14 = {
+                instancePath: instancePath + "/attrs/version",
+                schemaPath: "#/properties/attrs/properties/version/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err14];
+              } else {
+                vErrors.push(err14);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data2.title !== undefined && func0.call(data2, "title")) {
+          let data5 = data2.title;
+          if (typeof data5 === "string") {
+            if (func84(data5) > 200) {
+              const err15 = {
+                instancePath: instancePath + "/attrs/title",
+                schemaPath: "#/properties/attrs/properties/title/maxLength",
+                keyword: "maxLength",
+                params: { limit: 200 },
+                message: "must NOT have more than 200 characters",
+              };
+              if (vErrors === null) {
+                vErrors = [err15];
+              } else {
+                vErrors.push(err15);
+              }
+              errors++;
+            }
+          } else {
+            const err16 = {
+              instancePath: instancePath + "/attrs/title",
+              schemaPath: "#/properties/attrs/properties/title/type",
+              keyword: "type",
+              params: { type: "string" },
+              message: "must be string",
+            };
+            if (vErrors === null) {
+              vErrors = [err16];
+            } else {
+              vErrors.push(err16);
+            }
+            errors++;
+          }
+        }
+        if (data2.width !== undefined && func0.call(data2, "width")) {
+          let data6 = data2.width;
+          if (!(
+            typeof data6 == "number" &&
+            !(data6 % 1) &&
+            !isNaN(data6) &&
+            isFinite(data6)
+          )) {
+            const err17 = {
+              instancePath: instancePath + "/attrs/width",
+              schemaPath: "#/properties/attrs/properties/width/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err17];
+            } else {
+              vErrors.push(err17);
+            }
+            errors++;
+          }
+          if (typeof data6 == "number" && isFinite(data6)) {
+            if (data6 > 2000 || isNaN(data6)) {
+              const err18 = {
+                instancePath: instancePath + "/attrs/width",
+                schemaPath: "#/properties/attrs/properties/width/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 2000 },
+                message: "must be <= 2000",
+              };
+              if (vErrors === null) {
+                vErrors = [err18];
+              } else {
+                vErrors.push(err18);
+              }
+              errors++;
+            }
+            if (data6 < 1 || isNaN(data6)) {
+              const err19 = {
+                instancePath: instancePath + "/attrs/width",
+                schemaPath: "#/properties/attrs/properties/width/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err19];
+              } else {
+                vErrors.push(err19);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data2.align !== undefined && func0.call(data2, "align")) {
+          let data7 = data2.align;
+          if (!(data7 === "left" || data7 === "center" || data7 === "right")) {
+            const err20 = {
+              instancePath: instancePath + "/attrs/align",
+              schemaPath: "#/properties/attrs/properties/align/enum",
+              keyword: "enum",
+              params: {
+                allowedValues: schema115.properties.attrs.properties.align.enum,
+              },
+              message: "must be equal to one of the allowed values",
+            };
+            if (vErrors === null) {
+              vErrors = [err20];
+            } else {
+              vErrors.push(err20);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err21 = {
+          instancePath: instancePath + "/attrs",
+          schemaPath: "#/properties/attrs/type",
+          keyword: "type",
+          params: { type: "object" },
+          message: "must be object",
+        };
+        if (vErrors === null) {
+          vErrors = [err21];
+        } else {
+          vErrors.push(err21);
+        }
+        errors++;
+      }
+    }
+  } else {
+    const err22 = {
+      instancePath,
+      schemaPath: "#/type",
+      keyword: "type",
+      params: { type: "object" },
+      message: "must be object",
+    };
+    if (vErrors === null) {
+      vErrors = [err22];
+    } else {
+      vErrors.push(err22);
+    }
+    errors++;
+  }
+  validate69.errors = vErrors;
+  return errors === 0;
+}
+validate69.evaluated = {
+  props: true,
+  dynamicProps: false,
+  dynamicItems: false,
+};
 function validate21(
   data,
   {
@@ -13346,6 +13842,25 @@ function validate21(
             vErrors === null
               ? validate68.errors
               : vErrors.concat(validate68.errors);
+          errors = vErrors.length;
+        }
+        if (props0 !== true) {
+          props0 = true;
+        }
+      } else if (tag0 === "drawingBlock") {
+        if (
+          !validate69(data, {
+            instancePath,
+            parentData,
+            parentDataProperty,
+            rootData,
+            dynamicAnchors,
+          })
+        ) {
+          vErrors =
+            vErrors === null
+              ? validate69.errors
+              : vErrors.concat(validate69.errors);
           errors = vErrors.length;
         }
         if (props0 !== true) {

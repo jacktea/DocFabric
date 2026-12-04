@@ -529,6 +529,24 @@ export const routes = {
     "/projects/{projectId}/annotations/inbox/mark-read",
     "post",
   ],
+  // 0.95.0 (P2-T122 / ADR-064) project-scoped Drawing Board operations.
+  createProjectDrawing: ["/projects/{projectId}/drawings", "post"],
+  createDrawingRevision: [
+    "/projects/{projectId}/drawings/{drawingId}/revisions",
+    "post",
+  ],
+  getDrawingRevision: [
+    "/projects/{projectId}/drawings/{drawingId}/revisions/{version}",
+    "get",
+  ],
+  getDrawingRevisionSvg: [
+    "/projects/{projectId}/drawings/{drawingId}/revisions/{version}/svg",
+    "get",
+  ],
+  getDrawingRevisionSchema: [
+    "/projects/{projectId}/drawings/{drawingId}/revisions/{version}/schema",
+    "get",
+  ],
 };
 
 // Anonymous login/session operations and the management operations that may

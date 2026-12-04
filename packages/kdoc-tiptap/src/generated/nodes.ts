@@ -196,6 +196,13 @@ export const nodeSpecs = {
     attrs: true,
     attrsRequired: true,
   },
+  drawingBlock: {
+    block: true,
+    content: false,
+    emptyContent: false,
+    attrs: true,
+    attrsRequired: true,
+  },
   text: {
     block: false,
     content: false,

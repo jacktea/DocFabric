@@ -1,0 +1,378 @@
+{
+  "schema": "publication",
+  "version": 3,
+  "publicationId": "publication-1",
+  "site": {
+    "siteId": "site-1",
+    "projectId": "project-1",
+    "name": "Contract example",
+    "access": {
+      "mode": "public"
+    }
+  },
+  "theme": {
+    "name": "Default",
+    "tokens": {
+      "primaryColor": "#2563eb",
+      "backgroundColor": "#ffffff",
+      "textColor": "#111827",
+      "fontFamily": "system-sans"
+    }
+  },
+  "locales": {
+    "default": "en",
+    "targets": ["en", "zh-CN"],
+    "missingTranslation": "hide"
+  },
+  "navigation": [
+    {
+      "targetLocale": "en",
+      "items": [
+        {
+          "kind": "group",
+          "id": "group-1",
+          "label": "Docs",
+          "children": [
+            {
+              "kind": "page",
+              "id": "page-1",
+              "label": "Guide",
+              "target": {
+                "kind": "document",
+                "documentId": "doc-1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "targetLocale": "zh-CN",
+      "items": []
+    }
+  ],
+  "documents": [
+    {
+      "documentId": "doc-1",
+      "spaceId": "space-1",
+      "revision": 3,
+      "locale": {
+        "target": "en",
+        "actual": "en",
+        "fallback": false
+      },
+      "audience": "Public",
+      "title": "Guide",
+      "route": "/en/guide",
+      "body": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p-1",
+            "content": [
+              {
+                "type": "text",
+                "text": "Fixed snapshot"
+              }
+            ]
+          },
+          {
+            "type": "image",
+            "id": "img-1",
+            "attrs": {
+              "assetId": "asset-1",
+              "altText": "Context override"
+            }
+          },
+          {
+            "type": "snippetRef",
+            "id": "snip-1",
+            "attrs": {
+              "snippetId": "snippet-1",
+              "revision": 2
+            }
+          },
+          {
+            "type": "documentRef",
+            "id": "related-1",
+            "attrs": {
+              "documentId": "doc-1",
+              "blockId": "p-1"
+            }
+          },
+          {
+            "type": "apiRef",
+            "id": "api-1",
+            "attrs": {
+              "apiDefinitionId": "api-1",
+              "operationId": "listUsers"
+            }
+          },
+          {
+            "type": "paragraph",
+            "id": "p-link",
+            "content": [
+              {
+                "type": "text",
+                "text": "visible target",
+                "marks": [
+                  {
+                    "type": "documentLink",
+                    "attrs": {
+                      "occurrenceId": "link-visible",
+                      "documentId": "doc-1",
+                      "blockId": "p-1"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "id": "p-dangling",
+            "content": [
+              {
+                "type": "text",
+                "text": "outside target",
+                "marks": [
+                  {
+                    "type": "documentLink",
+                    "attrs": {
+                      "occurrenceId": "link-dangling",
+                      "documentId": "doc-outside",
+                      "blockId": "p-1"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "documentRef",
+            "id": "related-hidden",
+            "attrs": {
+              "documentId": "doc-hidden",
+              "blockId": "p-1"
+            }
+          },
+          {
+            "type": "drawingBlock",
+            "id": "drw-block-1",
+            "attrs": {
+              "drawingId": "drw_arch_1",
+              "version": 2,
+              "title": "System Map",
+              "width": 720,
+              "align": "center"
+            }
+          }
+        ]
+      },
+      "bindings": {
+        "assets": [
+          {
+            "blockId": "img-1",
+            "assetId": "asset-1",
+            "version": 4,
+            "altText": "Context override"
+          }
+        ],
+        "snippets": [
+          {
+            "blockId": "snip-1",
+            "snippetId": "snippet-1",
+            "revision": 2,
+            "locale": "en"
+          }
+        ],
+        "documents": [
+          {
+            "blockId": "related-1",
+            "documentId": "doc-1",
+            "targetLocale": "en"
+          },
+          {
+            "blockId": "p-link",
+            "occurrenceId": "link-visible",
+            "documentId": "doc-1",
+            "targetLocale": "en"
+          }
+        ],
+        "apis": [
+          {
+            "blockId": "api-1",
+            "apiDefinitionId": "api-1",
+            "definitionRevision": 5,
+            "targetLocale": "en"
+          }
+        ],
+        "drawings": [
+          {
+            "blockId": "drw-block-1",
+            "drawingId": "drw_arch_1",
+            "version": 2,
+            "title": "System Map"
+          }
+        ]
+      }
+    }
+  ],
+  "snippets": [
+    {
+      "snippetId": "snippet-1",
+      "revision": 2,
+      "locale": "en",
+      "body": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "sp-1",
+            "content": [
+              {
+                "type": "text",
+                "text": "Pinned snippet revision"
+              }
+            ]
+          },
+          {
+            "type": "drawingBlock",
+            "id": "sp-drw-1",
+            "attrs": {
+              "drawingId": "drw_arch_1",
+              "version": 2
+            }
+          }
+        ]
+      },
+      "bindings": {
+        "assets": [],
+        "snippets": [],
+        "documents": [],
+        "apis": [],
+        "drawings": [
+          {
+            "blockId": "sp-drw-1",
+            "drawingId": "drw_arch_1",
+            "version": 2
+          }
+        ]
+      }
+    }
+  ],
+  "faqs": [
+    {
+      "scope": "project",
+      "projectId": "project-1",
+      "faqId": "faq-1",
+      "revision": 7,
+      "locale": {
+        "target": "en",
+        "actual": "en",
+        "fallback": false
+      },
+      "audience": "Customer",
+      "title": "Question placeholder",
+      "route": "/en/faq",
+      "payload": {
+        "path": "faq/faq-1-r7.json",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "mediaType": "application/json"
+      }
+    }
+  ],
+  "apis": [
+    {
+      "scope": "project",
+      "projectId": "project-1",
+      "apiDefinitionId": "api-1",
+      "definitionRevision": 5,
+      "apiVersion": "2026-01",
+      "locale": {
+        "target": "en",
+        "actual": "en",
+        "fallback": false
+      },
+      "audience": "Public",
+      "title": "API placeholder",
+      "route": "/en/api",
+      "payload": {
+        "path": "api/api-1-r5.json",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "mediaType": "application/json"
+      }
+    }
+  ],
+  "assets": [
+    {
+      "assetId": "asset-1",
+      "version": 4,
+      "resource": {
+        "path": "assets/asset-1-v4.png",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "mediaType": "image/png"
+      },
+      "defaultAltText": "Default text"
+    }
+  ],
+  "resolution": {
+    "hidden": [
+      {
+        "kind": "document",
+        "documentId": "doc-1",
+        "spaceId": "space-1",
+        "targetLocale": "zh-CN",
+        "reason": "missing_approved_translation"
+      },
+      {
+        "kind": "faq",
+        "scope": "project",
+        "projectId": "project-1",
+        "faqId": "faq-1",
+        "targetLocale": "zh-CN",
+        "reason": "missing_approved_translation"
+      }
+    ],
+    "archivedSpaces": []
+  },
+  "excerpts": [
+    {
+      "sourceBlockId": "related-1",
+      "available": true,
+      "target": {
+        "documentId": "doc-1",
+        "revision": 3,
+        "locale": {
+          "target": "en",
+          "actual": "en",
+          "fallback": false
+        },
+        "title": "Guide",
+        "blockId": "p-1",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "p-1",
+            "content": [
+              {
+                "type": "text",
+                "text": "Fixed snapshot"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sourceBlockId": "related-hidden",
+      "available": false
+    }
+  ],
+  "drawings": []
+}

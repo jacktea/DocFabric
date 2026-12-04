@@ -472,3 +472,65 @@ func TestAnnotationRoutesReportBusinessGap(t *testing.T) {
 		}
 	}
 }
+
+// P2-T122 declares the 5 Project Drawing Board operations in OpenAPI 0.95.0
+// while their runtime handlers belong to P2-T123. All 5 routes must bind
+// cleanly and report an honest 501 business gap.
+func TestDrawingRoutesReportBusinessGap(t *testing.T) {
+	router := NewRouter(stubPinger{}, core.New())
+	requests := []struct {
+		method string
+		path   string
+		body   string
+		header map[string]string
+	}{
+		{
+			http.MethodPost,
+			"/api/v1/projects/p-1/drawings",
+			`{"title":"Arch","schemaJson":"{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}","svgContent":"<svg/>","widthPx":200,"heightPx":120}`,
+			map[string]string{"Idempotency-Key": "drawing-route-key-01"},
+		},
+		{
+			http.MethodPost,
+			"/api/v1/projects/p-1/drawings/drw_1/revisions",
+			`{"title":"Arch v2","schemaJson":"{\"schemaVersion\":1,\"elements\":[],\"edges\":[]}","svgContent":"<svg/>","widthPx":200,"heightPx":120}`,
+			map[string]string{"Idempotency-Key": "drawing-route-key-02"},
+		},
+		{
+			http.MethodGet,
+			"/api/v1/projects/p-1/drawings/drw_1/revisions/1",
+			"",
+			nil,
+		},
+		{
+			http.MethodGet,
+			"/api/v1/projects/p-1/drawings/drw_1/revisions/1/svg",
+			"",
+			nil,
+		},
+		{
+			http.MethodGet,
+			"/api/v1/projects/p-1/drawings/drw_1/revisions/1/schema",
+			"",
+			nil,
+		},
+	}
+	for _, request := range requests {
+		recorder := httptest.NewRecorder()
+		httpRequest := httptest.NewRequest(
+			request.method, request.path, strings.NewReader(request.body))
+		for name, value := range request.header {
+			httpRequest.Header.Set(name, value)
+		}
+		if request.body != "" {
+			httpRequest.Header.Set("Content-Type", "application/json")
+		}
+		router.ServeHTTP(recorder, httpRequest)
+		if recorder.Code != http.StatusNotImplemented {
+			t.Fatalf("%s %s = %d, want 501 (body=%q)", request.method, request.path, recorder.Code, recorder.Body.String())
+		}
+		if body := recorder.Body.String(); !strings.Contains(body, "not implemented") {
+			t.Errorf("%s %s body %q does not state the gap", request.method, request.path, body)
+		}
+	}
+}

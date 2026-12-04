@@ -1,0 +1,16 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "drawingBlock",
+      "id": "drw-align-bad",
+      "attrs": {
+        "drawingId": "drw_01JABC",
+        "version": 1,
+        "align": "justify"
+      }
+    }
+  ]
+}
