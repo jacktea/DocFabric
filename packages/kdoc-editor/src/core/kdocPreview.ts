@@ -49,9 +49,11 @@ async function buildContext(
   host: KdocPreviewHost,
   depth: number,
   acquired: string[],
+  drawingCleanups: Array<() => void>,
 ): Promise<KdocRenderContext> {
   const refs = collectBlockRefs(nodes);
   const images = new Map<string, { src: string; alt: string }>();
+  const drawings = new Map<string, { src: string; title?: string }>();
   const attachments = new Map<
     string,
     { href: string; name?: string; mediaType?: string }
@@ -84,6 +86,34 @@ async function buildContext(
       if (state.kind === "image") {
         acquired.push(`${assetId}:${state.version}`);
         images.set(blockId, { src: state.url, alt: state.alt });
+      }
+    }),
+    ...refs.drawings.map(async (node) => {
+      const blockId = node.id ?? "";
+      const drawingId = attrString(node.attrs, "drawingId");
+      const version = attrNumber(node.attrs, "version");
+      if (!blockId || !drawingId || version === null || !host.drawings) return;
+      try {
+        if (host.drawings.getDrawingPreview) {
+          const preview = await host.drawings.getDrawingPreview(
+            drawingId,
+            version,
+          );
+          if (preview?.src) {
+            if (preview.release) drawingCleanups.push(preview.release);
+            drawings.set(blockId, {
+              src: preview.src,
+              ...(preview.title ? { title: preview.title } : {}),
+            });
+          }
+          return;
+        }
+        const url = host.drawings.getRevisionSvgUrl(drawingId, version);
+        if (url) {
+          drawings.set(blockId, { src: url });
+        }
+      } catch {
+        // Missing or inaccessible drawing renders the neutral placeholder.
       }
     }),
     ...refs.attachments.map(async (node) => {
@@ -121,7 +151,13 @@ async function buildContext(
       );
       if (!snippet) return;
       const content = snippet.body.content as KDocNode[];
-      const context = await buildContext(content, host, depth + 1, acquired);
+      const context = await buildContext(
+        content,
+        host,
+        depth + 1,
+        acquired,
+        drawingCleanups,
+      );
       snippets.set(blockId, { content, context });
     }),
     ...refs.documents.map(async (node) => {
@@ -144,6 +180,7 @@ async function buildContext(
 
   return {
     resolveImage: (blockId) => images.get(blockId) ?? null,
+    resolveDrawing: (blockId) => drawings.get(blockId) ?? null,
     resolveAttachment: (blockId) => attachments.get(blockId) ?? null,
     resolveSnippet: (blockId) => snippets.get(blockId) ?? null,
     resolveDocument: (blockId) => documents.get(blockId) ?? null,
@@ -155,7 +192,8 @@ export async function prepareKdocPreview(
   host: KdocPreviewHost,
 ): Promise<PreparedKdocPreview> {
   const acquired: string[] = [];
-  const context = await buildContext(nodes, host, 0, acquired);
+  const drawingCleanups: Array<() => void> = [];
+  const context = await buildContext(nodes, host, 0, acquired, drawingCleanups);
   const html = renderKdocHtml(nodes, { context });
   let released = false;
   return {
@@ -164,6 +202,13 @@ export async function prepareKdocPreview(
       if (released) return;
       released = true;
       for (const key of acquired) assetPreviews.release(key);
+      for (const fn of drawingCleanups) {
+        try {
+          fn();
+        } catch {
+          // ignore
+        }
+      }
     },
   };
 }

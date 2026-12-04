@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   canonicalMermaidCode,
+  collectBlockRefs,
   hashMermaidCodeSha256,
+  kdocUiLabels,
   renderKdocHtml,
   renderMermaidToPng,
   type KDocNode,
@@ -817,4 +819,56 @@ test("fully sized tables emit explicit table width and data-table-sized while le
   ]);
   assert.ok(!legacyHtml.includes("data-table-sized"));
   assert.ok(legacyHtml.includes('class="kdoc-table">'));
+});
+
+test("drawingBlock renders isolated <img> inside .kdoc-drawing-surface, supports width/align/title, and degrades neutrally when missing", () => {
+  const nodes = [
+    {
+      type: "drawingBlock",
+      id: "drw_blk_1",
+      attrs: {
+        drawingId: "drw_arch_1",
+        version: 2,
+        title: '系统拓扑 <script>alert("x")</script>',
+        width: 640,
+        align: "right",
+      },
+    },
+  ];
+  const refs = collectBlockRefs(nodes);
+  assert.equal(refs.drawings.length, 1);
+
+  const html = renderKdocHtml(nodes, {
+    context: {
+      resolveDrawing: (_blockId, attrs) => ({
+        src: `/assets/drawings/${String(attrs.drawingId)}-v${String(attrs.version)}.svg`,
+      }),
+    },
+  });
+  assert.match(
+    html,
+    /<figure id="drw_blk_1" data-block-id="drw_blk_1" class="kdoc-drawing" data-node="drawingBlock" data-drawing-align="right">/,
+  );
+  assert.match(
+    html,
+    /<div class="kdoc-drawing-surface"><img class="kdoc-drawing-img" src="\/assets\/drawings\/drw_arch_1-v2\.svg" alt="系统拓扑 &lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt;" loading="lazy" style="width: 640px"><\/div>/,
+  );
+  assert.match(
+    html,
+    /<figcaption class="kdoc-drawing-caption">系统拓扑 &lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt;<\/figcaption>/,
+  );
+  assert.ok(!html.includes("<script>"));
+
+  const missingZh = renderKdocHtml(nodes);
+  assert.equal(
+    missingZh,
+    '<div id="drw_blk_1" data-block-id="drw_blk_1" class="kdoc-missing">画板内容不可用</div>',
+  );
+  const missingEn = renderKdocHtml(nodes, {
+    labels: kdocUiLabels("en-US"),
+  });
+  assert.equal(
+    missingEn,
+    '<div id="drw_blk_1" data-block-id="drw_blk_1" class="kdoc-missing">Drawing content is unavailable.</div>',
+  );
 });

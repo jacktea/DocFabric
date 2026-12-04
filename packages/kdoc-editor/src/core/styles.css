@@ -971,6 +971,10 @@
   border-radius: 8px;
   background: var(--kdoc-editor-surface);
 }
+.image-lightbox-img-surface {
+  background: #ffffff;
+  padding: 12px;
+}
 .image-lightbox-fallback {
   padding: 32px 40px;
   background: var(--kdoc-editor-surface);
@@ -3387,7 +3391,110 @@
   color: var(--kdoc-editor-accent-strong);
 }
 
-/* 宿主未启用批注回调时，隐藏代码块工具条内的「添加批注」按钮。 */
-[data-kdoc-editor]:not([data-can-annotate="true"]) .kdoc-code-annotate {
+/* 宿主未启用批注回调时，隐藏代码块与画板工具条内的「添加批注」按钮。 */
+[data-kdoc-editor]:not([data-can-annotate="true"]) .kdoc-code-annotate,
+[data-kdoc-editor]:not([data-can-annotate="true"]) .kdoc-drawing-annotate {
   display: none;
+}
+
+/* 画板内容块编辑器视图（drawingBlock） */
+.kdoc-drawing-editor {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 0.35rem;
+  transition: border-color 140ms ease;
+}
+
+.kdoc-drawing-editor:hover,
+.kdoc-drawing-editor.ProseMirror-selectednode,
+.kdoc-drawing-editor:focus-within {
+  border-color: var(--kdoc-editor-control-border);
+}
+
+.kdoc-drawing-editor.ProseMirror-selectednode {
+  border-color: var(--kdoc-editor-accent);
+}
+
+.kdoc-drawing-toolbar {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  box-shadow: var(--kdoc-editor-shadow-popover);
+}
+
+.kdoc-drawing-editor:hover .kdoc-drawing-toolbar,
+.kdoc-drawing-editor.ProseMirror-selectednode .kdoc-drawing-toolbar,
+.kdoc-drawing-editor:focus-within .kdoc-drawing-toolbar {
+  display: inline-flex;
+}
+
+.kdoc-drawing-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline: 2px;
+  border-inline-start: 1px solid var(--kdoc-editor-control-border);
+}
+
+.kdoc-drawing-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--kdoc-editor-text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kdoc-drawing-btn:hover {
+  background: var(--kdoc-editor-hover);
+}
+
+.kdoc-drawing-btn.is-active {
+  background: var(--kdoc-editor-hover);
+  border-color: var(--kdoc-editor-accent);
+  color: var(--kdoc-editor-accent-strong);
+}
+
+.kdoc-drawing-btn-primary {
+  background: var(--kdoc-editor-accent);
+  color: #ffffff;
+}
+
+.kdoc-drawing-btn-primary:hover {
+  background: var(--kdoc-editor-accent-strong);
+  color: #ffffff;
+}
+
+.kdoc-drawing-skeleton,
+.kdoc-drawing-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: 240px;
+  min-height: 140px;
+  padding: 1rem 1.25rem;
+  font-size: 0.875rem;
+  color: var(--kdoc-editor-muted);
+  line-height: 1.4;
+}
+
+.kdoc-drawing-retry {
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
 }

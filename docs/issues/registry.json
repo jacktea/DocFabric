@@ -4350,11 +4350,17 @@
       "phase": 2,
       "epic": "P2-E27",
       "title": "共享渲染、kdoc-editor 画板节点与 Admin/Reader 全链路集成（Document / Snippet / FAQ）",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T121", "P2-T123"],
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/drawing-board-block@b6772f12",
+      "started_at": "2026-12-04",
+      "completed_at": "2026-12-04",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P2-T124.md"],
       "path": "phase-2/P2-T124.md",
-      "handoff": "handoffs/P2-T124-next-session.md"
+      "handoff": "handoffs/P2-T125-next-session.md"
     },
     {
       "id": "P2-T125",
@@ -4364,7 +4370,8 @@
       "status": "Planned",
       "specification": "outline",
       "depends_on": ["P2-T123", "P2-T124"],
-      "path": "phase-2/P2-T125.md"
+      "path": "phase-2/P2-T125.md",
+      "handoff": "handoffs/P2-T125-next-session.md"
     },
     {
       "id": "P2-T126",

@@ -38,6 +38,7 @@ export type BlockMenuIconName =
   | "details"
   | "sigma"
   | "mermaid"
+  | "drawing"
   | "plus";
 
 export type InsertItemTone = "emerald" | "amber" | "sky" | "indigo" | "slate";
@@ -126,6 +127,8 @@ export function blockTypeIcon(
       return "sigma";
     case "mermaidBlock":
       return "mermaid";
+    case "drawingBlock":
+      return "drawing";
     default:
       return "text-type";
   }
@@ -177,6 +180,7 @@ const INSERT_META: Record<
   inlineMath: { icon: "sigma", tone: "indigo" },
   mathBlock: { icon: "sigma", tone: "indigo" },
   mermaidBlock: { icon: "mermaid", tone: "indigo" },
+  drawingBlock: { icon: "drawing", tone: "indigo" },
 };
 
 const COMMON_ORDER: readonly string[] = [
@@ -187,6 +191,7 @@ const COMMON_ORDER: readonly string[] = [
   "inlineMath",
   "mathBlock",
   "mermaidBlock",
+  "drawingBlock",
   "steps",
   "tabs",
   "details",

@@ -55,6 +55,7 @@ import {
   type KdocEditorHandle,
 } from "@docfabric/kdoc-editor";
 import { useInlineDocumentLinks } from "../editor/useInlineDocumentLinks.tsx";
+import { useDrawingEditorHost } from "../editor/useDrawingEditorHost.tsx";
 import {
   createPreviewHost,
   openSnippetInNewTab,
@@ -273,6 +274,10 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         : new FixtureEditorService(),
     [contractMode],
   );
+  const drawingHost = useDrawingEditorHost({
+    projectId,
+    demo: service.demo,
+  });
   const previewHost = useMemo<KdocPreviewHostRef>(
     () => ({ current: null }),
     [],
@@ -490,6 +495,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     locale,
     projectId,
     assetService,
+    drawings: drawingHost.kdocDrawingService,
     editorService,
     snippetService: service,
     onOpenSnippet: (targetSnippetId, targetLocale) => {
@@ -2043,6 +2049,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           })();
         }}
       />
+      {drawingHost.drawingModal}
     </div>
   );
 };

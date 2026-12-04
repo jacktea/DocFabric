@@ -40,6 +40,7 @@ import {
   type KdocDiffResolvedAssets,
   type KdocDiffResolvedAttachment,
   type KdocDiffResolvedDocument,
+  type KdocDiffResolvedDrawing,
   type KdocDiffResolvedImage,
   type KdocDiffResolvedSnippet,
 } from "../../core/diffRender.ts";
@@ -156,6 +157,7 @@ function mergeResolvedAssets(
   };
   return {
     images: toMap(base.images, extra.images),
+    drawings: toMap(base.drawings, extra.drawings),
     attachments: toMap(base.attachments, extra.attachments),
     snippets: toMap(base.snippets, extra.snippets),
     snippetDiffs: toMap(base.snippetDiffs, extra.snippetDiffs),
@@ -314,6 +316,7 @@ export function KdocDiffView({
     const refs = collectKdocDiffAssetRefs(left.blocks, right.blocks);
     const hasRefs =
       refs.imageAssetIds.length > 0 ||
+      refs.drawings.length > 0 ||
       refs.attachmentAssetIds.length > 0 ||
       refs.snippets.length > 0 ||
       refs.documentIds.length > 0;
@@ -324,6 +327,7 @@ export function KdocDiffView({
 
     let cancelled = false;
     const acquiredKeys: string[] = [];
+    const drawingCleanups: Array<() => void> = [];
 
     const run = async () => {
       let customAssets: KdocDiffResolvedAssets | undefined;
@@ -338,6 +342,7 @@ export function KdocDiffView({
       let hostAssets: KdocDiffResolvedAssets | undefined;
       if (hostInstance) {
         const images = new Map<string, KdocDiffResolvedImage>();
+        const drawings = new Map<string, KdocDiffResolvedDrawing>();
         const attachments = new Map<string, KdocDiffResolvedAttachment>();
         const snippets = new Map<string, KdocDiffResolvedSnippet>();
         const snippetDiffs = new Map<string, readonly KdocBlockDiff[]>();
@@ -374,6 +379,34 @@ export function KdocDiffView({
               });
             } catch {
               // 不可用素材保持 honest placeholder
+            }
+          }),
+          ...refs.drawings.map(async ({ drawingId, version }) => {
+            const drawingSvc = hostInstance.drawings;
+            if (!drawingSvc) return;
+            const key = `${drawingId}:${version}`;
+            try {
+              if (drawingSvc.getDrawingPreview) {
+                const preview = await drawingSvc.getDrawingPreview(
+                  drawingId,
+                  version,
+                );
+                if (!preview?.src) return;
+                if (cancelled) {
+                  preview.release?.();
+                  return;
+                }
+                if (preview.release) drawingCleanups.push(preview.release);
+                drawings.set(key, {
+                  src: preview.src,
+                  ...(preview.title ? { title: preview.title } : {}),
+                });
+                return;
+              }
+              const url = drawingSvc.getRevisionSvgUrl(drawingId, version);
+              if (url) drawings.set(key, { src: url });
+            } catch {
+              // 不可用画板保持 honest placeholder
             }
           }),
           ...refs.attachmentAssetIds.map(async (assetId) => {
@@ -464,6 +497,7 @@ export function KdocDiffView({
 
         hostAssets = {
           images,
+          drawings,
           attachments,
           snippets,
           snippetDiffs,
@@ -481,6 +515,13 @@ export function KdocDiffView({
       cancelled = true;
       for (const key of acquiredKeys) {
         assetPreviews.release(key);
+      }
+      for (const fn of drawingCleanups) {
+        try {
+          fn();
+        } catch {
+          // ignore
+        }
       }
     };
   }, [hostInstance, left.blocks, resolveAssets, right.blocks]);

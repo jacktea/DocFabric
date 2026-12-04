@@ -21,6 +21,13 @@ export interface AssetBinding {
   altText?: string;
 }
 
+export interface DrawingBinding {
+  blockId: string;
+  drawingId: string;
+  version: number;
+  title?: string;
+}
+
 export interface SnippetBinding {
   blockId: string;
   snippetId: string;
@@ -44,6 +51,7 @@ export interface ApiBinding {
 
 export interface Bindings {
   assets: AssetBinding[];
+  drawings?: DrawingBinding[];
   snippets: SnippetBinding[];
   documents: DocumentBinding[];
   apis: ApiBinding[];
@@ -521,12 +529,23 @@ export interface PublicationManifestV2 extends Omit<
   excerpts: PublicationExcerpt[];
 }
 
+export interface PublicationDrawing {
+  drawingId: string;
+  version: number;
+  resource: {
+    path: string;
+    sha256: string;
+    mediaType: string;
+  };
+}
+
 export interface PublicationManifestV3 extends Omit<
   PublicationManifestV1,
   "version" | "productVersion"
 > {
   version: 3;
   excerpts: PublicationExcerpt[];
+  drawings?: PublicationDrawing[];
 }
 
 /** Publication V1/V2 stay readable; new snapshots are V3 without productVersion (ADR-057). */

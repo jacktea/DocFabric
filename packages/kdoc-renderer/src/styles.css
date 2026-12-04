@@ -1251,6 +1251,64 @@
   color: var(--kdoc-math-error, #b91c1c);
 }
 
+/* ---------------------------------------------------------- drawing block */
+
+.kdoc-body .kdoc-drawing {
+  margin: var(--kdoc-gap-block) 0;
+  text-align: center;
+}
+
+.kdoc-body .kdoc-drawing[data-drawing-align="left"] {
+  text-align: left;
+}
+
+.kdoc-body .kdoc-drawing[data-drawing-align="center"] {
+  text-align: center;
+}
+
+.kdoc-body .kdoc-drawing[data-drawing-align="right"] {
+  text-align: right;
+}
+
+.kdoc-body .kdoc-drawing-surface {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--kdoc-border);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  line-height: 0;
+}
+
+[data-mode="dark"] .kdoc-body .kdoc-drawing-surface,
+.dark .kdoc-body .kdoc-drawing-surface {
+  background: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.32);
+}
+
+.kdoc-body .kdoc-drawing-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.kdoc-body .kdoc-drawing-caption {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--kdoc-muted);
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+.kdoc-body .kdoc-drawing[data-drawing-align="left"] .kdoc-drawing-caption {
+  text-align: left;
+}
+
+.kdoc-body .kdoc-drawing[data-drawing-align="right"] .kdoc-drawing-caption {
+  text-align: right;
+}
+
 /* Read-only surfaces keep interactive code-bar affordances (copy / wrap) clickable. */
 .kdoc-body[contenteditable="false"] .kdoc-copy,
 .kdoc-body[contenteditable="false"] .kdoc-wrap {

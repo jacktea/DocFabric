@@ -330,6 +330,10 @@ function excerptPreviewText(nodes: KDocNode[] | undefined): string {
     } else if (node.type === "mermaidBlock") {
       const code = typeof node.attrs?.code === "string" ? node.attrs.code : "";
       if (code) text += `[Mermaid] ${code}`;
+    } else if (node.type === "drawingBlock") {
+      const title =
+        typeof node.attrs?.title === "string" ? node.attrs.title.trim() : "";
+      text += title ? `[画板] ${title}` : "[画板]";
     }
     if (node.content?.length) text += excerptPreviewText(node.content);
   }
@@ -834,6 +838,34 @@ function renderBlock(
       )}"${isPending ? ' data-mermaid-pending="true"' : ""}${
         hasSyncError ? ' data-mermaid-error="true"' : ""
       }><div class="kdoc-mermaid-render">${inner}</div></div>`;
+    }
+
+    case "drawingBlock": {
+      const blockId = node.id ?? "";
+      const resolved = blockId
+        ? (context.resolveDrawing?.(blockId, attrs) ?? null)
+        : null;
+      if (!resolved || !resolved.src) {
+        return missing(node, options, labelsOf(options).missingDrawing);
+      }
+      const title =
+        typeof attrs.title === "string"
+          ? attrs.title.trim()
+          : (resolved.title?.trim() ?? "");
+      const alt = title || labelsOf(options).drawingLabel;
+      const width = imageSize(attrs.width);
+      const align =
+        attrs.align === "left" || attrs.align === "right"
+          ? attrs.align
+          : "center";
+      const imgStyle = width !== null ? ` style="width: ${width}px"` : "";
+      return `<figure${idAttr(node, options)} class="kdoc-drawing" data-node="drawingBlock" data-drawing-align="${align}"><div class="kdoc-drawing-surface"><img class="kdoc-drawing-img" src="${escapeHtml(
+        resolved.src,
+      )}" alt="${escapeHtml(alt)}" loading="lazy"${imgStyle}></div>${
+        title
+          ? `<figcaption class="kdoc-drawing-caption">${escapeHtml(title)}</figcaption>`
+          : ""
+      }</figure>`;
     }
 
     default:

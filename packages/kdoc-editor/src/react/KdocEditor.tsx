@@ -538,6 +538,15 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const requestBlockAnnotationRef = useRef<(blockId: string) => void>(
       () => {},
     );
+    const previewDrawingRef = useRef<
+      (target: {
+        blockId: string;
+        drawingId: string;
+        version: number;
+        title?: string;
+        src?: string;
+      }) => void
+    >(() => {});
     const [lightbox, setLightbox] = useState<ImageLightboxTarget | null>(null);
     const [cropTarget, setCropTarget] = useState<ImageCropTarget | null>(null);
     const [notice, setNotice] = useState("");
@@ -652,7 +661,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   keywords:
                     "mermaid diagram chart flowchart sequence class er state gantt tubiao liuchengtu",
                 }
-              : {}),
+              : kind === "drawingBlock"
+                ? {
+                    keywords:
+                      "drawing board huaban diagram flowchart architecture sketch 绘图 画板",
+                  }
+                : {}),
       }));
       return aiEnabled
         ? [{ kind: "ai", label: "AI 写作 · 起草 / 续写 / 结构化" }, ...base]
@@ -943,6 +957,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           documentLinkProject,
           onRequestBlockAnnotation: (blockId: string) =>
             requestBlockAnnotationRef.current(blockId),
+          onPreviewDrawing: (target) => previewDrawingRef.current(target),
           onSelectAnnotationThreads: (hits, context) =>
             callbacksRef.current.onSelectAnnotationThreads?.(hits, context),
         },
@@ -2276,6 +2291,35 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         );
         return;
       }
+      if (kind === "drawingBlock") {
+        const targetPos = insertAnchorPos(anchor);
+        const targetBlockId = blockIdAt(targetPos);
+        closeMenu();
+        const openEditor =
+          effectivePreviewHostRef.current?.drawings?.openDrawingEditor;
+        if (!openEditor) return;
+        void openEditor({
+          mode: "create",
+          blockId: targetBlockId,
+        }).then((saved) => {
+          if (!saved || editor.isDestroyed) return;
+          const clampedPos = Math.min(targetPos, editor.state.doc.content.size);
+          insertBlockAt(
+            clampedPos,
+            {
+              type: "drawingBlock",
+              attrs: {
+                id: newBlockId(),
+                drawingId: saved.drawingId,
+                version: saved.version,
+                ...(saved.title?.trim() ? { title: saved.title.trim() } : {}),
+              },
+            },
+            forceAfter,
+          );
+        });
+        return;
+      }
       if (kind === "table") {
         const menuEl = menuRef.current;
         const pageEl = stageOf(rootRef.current);
@@ -3030,6 +3074,24 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
 
     requestBlockAnnotationRef.current = (blockId: string) => {
       triggerBlockAnnotation(blockId, "code_block_bar");
+    };
+
+    previewDrawingRef.current = (target) => {
+      const directSrc =
+        target.src ||
+        effectivePreviewHostRef.current?.drawings?.getRevisionSvgUrl(
+          target.drawingId,
+          target.version,
+        );
+      if (!directSrc) return;
+      setLightbox({
+        assetId: target.drawingId,
+        blockId: target.blockId,
+        altText: target.title ?? "",
+        directSrc,
+        caliberLabel: `画板版本 v${target.version}`,
+        lightSurface: true,
+      });
     };
 
     const documentLinkRange = onRequestDocumentLink

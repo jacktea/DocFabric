@@ -17,6 +17,7 @@ import {
   type PublicationBuild,
 } from "../../services/siteService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { createDrawingService } from "../../services/drawingService.ts";
 import { useAuth } from "../../auth/AuthProvider.tsx";
 import { PublicationReferenceDiagnostics } from "./PublicationReferenceDiagnostics.tsx";
 import { PreviewReader } from "./PreviewReader.tsx";
@@ -31,6 +32,7 @@ import {
   previewManifest,
   previewResourceDataUrl,
   staleReasonLabels,
+  svgTextToDataUrl,
 } from "./sitePreview.ts";
 import {
   formatBuildPrefix,
@@ -233,9 +235,12 @@ function SitePreviewSession({
     setResourceError(false);
     if (!previewId || !previewRef.current) return;
     let active = true;
-    const assets = previewManifest(previewRef.current).assets;
-    void Promise.all(
-      assets.map(async (asset) => {
+    const manifest = previewManifest(previewRef.current);
+    const assets = manifest.assets;
+    const drawings = manifest.drawings ?? [];
+    const drawingService = createDrawingService(false);
+    void Promise.all([
+      ...assets.map(async (asset) => {
         const result = await client.previewAsset(id, previewId, asset.assetId);
         // Rendering uses only verified bytes of the exact resource set.
         const v = result.value;
@@ -253,7 +258,21 @@ function SitePreviewSession({
           previewResourceDataUrl(v.mediaType, v.content),
         ] as const;
       }),
-    )
+      ...drawings.map(async (drawing) => {
+        if (drawing.resource.mediaType !== "image/svg+xml") {
+          throw new Error("画板资源类型不匹配");
+        }
+        const svgText = await drawingService.getRevisionSvgText(
+          projectId,
+          drawing.drawingId,
+          drawing.version,
+        );
+        return [
+          `drawing:${drawing.drawingId}:${drawing.version}`,
+          svgTextToDataUrl(svgText),
+        ] as const;
+      }),
+    ])
       .then((entries) => {
         if (active) setResources(Object.fromEntries(entries));
       })
@@ -267,7 +286,7 @@ function SitePreviewSession({
     return () => {
       active = false;
     };
-  }, [client, id, previewId, fail]);
+  }, [client, id, previewId, projectId, fail]);
   const executeCreatePreview = async () => {
     creating.current = true;
     const n = ++seq.current;

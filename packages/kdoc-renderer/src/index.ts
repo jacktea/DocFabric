@@ -47,6 +47,7 @@ export type {
   KdocAttachmentResolution,
   KdocBlockRefs,
   KdocDocumentResolution,
+  KdocDrawingResolution,
   KdocEmbedResolution,
   KdocExcerptResolution,
   KdocExcerptTarget,

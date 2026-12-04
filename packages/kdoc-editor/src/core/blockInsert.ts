@@ -63,7 +63,11 @@ export function planBlockInsert(
       state.schema.nodes.paragraph.create({ id: paragraphId() }),
     );
   }
-  if (last.type.name === "mathBlock" || last.type.name === "mermaidBlock") {
+  if (
+    last.type.name === "mathBlock" ||
+    last.type.name === "mermaidBlock" ||
+    last.type.name === "drawingBlock"
+  ) {
     tr.setSelection(NodeSelection.create(tr.doc, insertedEnd - last.nodeSize));
     return tr;
   }

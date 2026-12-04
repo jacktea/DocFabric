@@ -493,6 +493,25 @@ export interface KdocImageDiffDetail {
   right?: KdocImageSideInfo;
 }
 
+export interface KdocDrawingSideInfo {
+  drawingId: string;
+  version: number;
+  title?: string;
+  width?: number;
+  align: "left" | "center" | "right";
+}
+
+export interface KdocDrawingDiffDetail {
+  kind: "drawingBlock";
+  drawingIdChanged: boolean;
+  versionChanged: boolean;
+  titleChanged: boolean;
+  widthChanged: boolean;
+  alignChanged: boolean;
+  left?: KdocDrawingSideInfo;
+  right?: KdocDrawingSideInfo;
+}
+
 export interface KdocResourceDiffDetail {
   kind:
     | "attachment"
@@ -517,6 +536,7 @@ export type KdocBlockDiffDetail =
   | KdocContainerDiffDetail
   | KdocTabsDiffDetail
   | KdocImageDiffDetail
+  | KdocDrawingDiffDetail
   | KdocResourceDiffDetail;
 
 export interface KdocBlockDiff {
@@ -813,6 +833,15 @@ function nodeReadableText(node: JSONContent | undefined): string {
       return typeof node.attrs?.latex === "string" ? node.attrs.latex : "";
     case "mermaidBlock":
       return typeof node.attrs?.code === "string" ? node.attrs.code : "";
+    case "drawingBlock": {
+      const title =
+        typeof node.attrs?.title === "string" ? node.attrs.title : "";
+      const drawingId =
+        typeof node.attrs?.drawingId === "string" ? node.attrs.drawingId : "";
+      const version =
+        typeof node.attrs?.version === "number" ? `v${node.attrs.version}` : "";
+      return [title, drawingId, version].filter(Boolean).join(" ");
+    }
     case "inlineMath":
       return typeof node.attrs?.latex === "string"
         ? `$${node.attrs.latex}$`
@@ -2500,6 +2529,105 @@ function formatImageSize(info: KdocImageSideInfo): string {
   return `${info.width ?? "auto"} × ${info.height ?? "auto"}px`;
 }
 
+function extractDrawingSide(node: JSONContent): KdocDrawingSideInfo {
+  const attrs = (node.attrs ?? {}) as Record<string, unknown>;
+  const drawingId = typeof attrs.drawingId === "string" ? attrs.drawingId : "";
+  const version =
+    typeof attrs.version === "number" && Number.isInteger(attrs.version)
+      ? attrs.version
+      : 1;
+  const title =
+    typeof attrs.title === "string" && attrs.title.trim()
+      ? attrs.title.trim()
+      : undefined;
+  const width = typeof attrs.width === "number" ? attrs.width : undefined;
+  const align =
+    attrs.align === "left" || attrs.align === "right" ? attrs.align : "center";
+  return { drawingId, version, title, width, align };
+}
+
+function buildDrawingBlockDiffDetail(
+  leftNode: JSONContent | undefined,
+  rightNode: JSONContent | undefined,
+): { detail: KdocDrawingDiffDetail; badges: KdocSemanticBadge[] } {
+  const left = leftNode ? extractDrawingSide(leftNode) : undefined;
+  const right = rightNode ? extractDrawingSide(rightNode) : undefined;
+  const badges: KdocSemanticBadge[] = [];
+
+  const drawingIdChanged = Boolean(
+    left && right && left.drawingId !== right.drawingId,
+  );
+  const versionChanged = Boolean(
+    left && right && left.version !== right.version,
+  );
+  const titleChanged = Boolean(
+    left && right && (left.title ?? "") !== (right.title ?? ""),
+  );
+  const widthChanged = Boolean(left && right && left.width !== right.width);
+  const alignChanged = Boolean(left && right && left.align !== right.align);
+
+  if (left && right) {
+    if (drawingIdChanged) {
+      badges.push({
+        category: "attribute",
+        label: `画板更换：${left.drawingId} → ${right.drawingId}`,
+        before: left.drawingId,
+        after: right.drawingId,
+      });
+    }
+    if (versionChanged) {
+      badges.push({
+        category: "attribute",
+        label: `版本：v${left.version} → v${right.version}`,
+        before: `v${left.version}`,
+        after: `v${right.version}`,
+      });
+    }
+    if (titleChanged) {
+      badges.push({
+        category: "attribute",
+        label: `标题：${left.title ?? "无"} → ${right.title ?? "无"}`,
+        before: left.title ?? "无",
+        after: right.title ?? "无",
+      });
+    }
+    if (widthChanged) {
+      const before = left.width ? `${left.width}px` : "自适应";
+      const after = right.width ? `${right.width}px` : "自适应";
+      badges.push({
+        category: "layout",
+        label: `宽幅：${before} → ${after}`,
+        before,
+        after,
+      });
+    }
+    if (alignChanged) {
+      const before = ALIGN_LABELS[left.align] ?? left.align;
+      const after = ALIGN_LABELS[right.align] ?? right.align;
+      badges.push({
+        category: "layout",
+        label: `对齐：${before} → ${after}`,
+        before,
+        after,
+      });
+    }
+  }
+
+  return {
+    detail: {
+      kind: "drawingBlock",
+      drawingIdChanged,
+      versionChanged,
+      titleChanged,
+      widthChanged,
+      alignChanged,
+      left,
+      right,
+    },
+    badges,
+  };
+}
+
 function buildParagraphDiffDetail(
   leftNode: JSONContent | undefined,
   rightNode: JSONContent | undefined,
@@ -2908,6 +3036,9 @@ function buildBlockDetail(
 
     case "mermaidBlock":
       return buildMermaidBlockDiffDetail(leftNode, rightNode, options);
+
+    case "drawingBlock":
+      return buildDrawingBlockDiffDetail(leftNode, rightNode);
 
     case "bulletList":
     case "orderedList":
@@ -3458,6 +3589,16 @@ function isDetailChanged(detail: KdocBlockDiffDetail): boolean {
           detail.left.width !== detail.right.width ||
           detail.left.height !== detail.right.height ||
           detail.left.align !== detail.right.align),
+      );
+    case "drawingBlock":
+      return Boolean(
+        detail.left &&
+        detail.right &&
+        (detail.drawingIdChanged ||
+          detail.versionChanged ||
+          detail.titleChanged ||
+          detail.widthChanged ||
+          detail.alignChanged),
       );
     default:
       return false;

@@ -35,6 +35,8 @@ export interface KdocUiLabels {
   emptyMermaid: string;
   mermaidLabel: string;
   mermaidSyntaxError: string;
+  drawingLabel: string;
+  missingDrawing: string;
   missingImage: string;
   missingAttachment: string;
   missingSnippet: string;
@@ -72,6 +74,8 @@ export const KDOC_ZH_LABELS: KdocUiLabels = {
   emptyMermaid: "空 Mermaid 图表",
   mermaidLabel: "Mermaid 图表",
   mermaidSyntaxError: "Mermaid 语法有误，已保留源码",
+  drawingLabel: "画板",
+  missingDrawing: "画板内容不可用",
   missingImage: "此图片引用不可用。",
   missingAttachment: "此附件引用不可用。",
   missingSnippet: "固定引用不可用。",
@@ -114,6 +118,8 @@ export const KDOC_EN_LABELS: KdocUiLabels = {
   emptyMermaid: "Empty Mermaid diagram",
   mermaidLabel: "Mermaid diagram",
   mermaidSyntaxError: "Mermaid syntax error; source preserved",
+  drawingLabel: "Drawing",
+  missingDrawing: "Drawing content is unavailable.",
   missingImage: "This image reference is unavailable.",
   missingAttachment: "This attachment reference is unavailable.",
   missingSnippet: "This fixed reference is unavailable.",

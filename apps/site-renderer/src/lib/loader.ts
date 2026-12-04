@@ -11,11 +11,13 @@ import type {
   PublicationExcerpt,
   KDocNode,
   AssetBinding,
+  DrawingBinding,
   SnippetBinding,
   DocumentBinding,
   ApiBinding,
   PublicationSnippet,
   PublicationAsset,
+  PublicationDrawing,
   PublicationApi,
   PublicationFaq,
   FaqPayload,
@@ -211,6 +213,24 @@ export function publicationManifestProblem(
   ) {
     return "missing documents/assets/faqs/apis/snippets arrays";
   }
+  if (manifest.version === 3 && manifest.drawings !== undefined) {
+    if (!Array.isArray(manifest.drawings)) {
+      return "malformed drawings array";
+    }
+    for (const drawing of manifest.drawings) {
+      if (
+        !drawing ||
+        typeof drawing.drawingId !== "string" ||
+        typeof drawing.version !== "number" ||
+        !drawing.resource ||
+        typeof drawing.resource.path !== "string" ||
+        typeof drawing.resource.sha256 !== "string" ||
+        drawing.resource.mediaType !== "image/svg+xml"
+      ) {
+        return "malformed drawing entry";
+      }
+    }
+  }
   return manifest.version === 2 || manifest.version === 3
     ? excerptClosureProblem(manifest)
     : null;
@@ -259,6 +279,40 @@ export function syncVerifiedAssets(
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, buffer);
   }
+
+  // Sync V3 drawings when present
+  if (manifest.version === 3 && Array.isArray(manifest.drawings)) {
+    for (const drawing of manifest.drawings) {
+      const buffer = verifyAndReadResource(
+        drawing.resource.path,
+        drawing.resource.sha256,
+      );
+      const dest = path.join(publicDir, drawing.resource.path);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, buffer);
+    }
+  }
+}
+
+export function resolveDrawing(
+  manifest: PublicationManifest,
+  binding: DrawingBinding,
+): { drawing: PublicationDrawing; src: string } | null {
+  if (manifest.version !== 3 || !Array.isArray(manifest.drawings)) {
+    return null;
+  }
+  const drawing = manifest.drawings.find(
+    (entry) =>
+      entry.drawingId === binding.drawingId &&
+      entry.version === binding.version,
+  );
+  if (!drawing || drawing.resource.mediaType !== "image/svg+xml") {
+    return null;
+  }
+  return {
+    drawing,
+    src: `/${drawing.resource.path}`,
+  };
 }
 
 export function resolveAsset(
@@ -539,6 +593,35 @@ export async function syncRemoteReader(
     const destination = path.join(syncRoot, expected.path);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.writeFileSync(destination, bytes);
+  }
+  if (
+    envelope.manifest.version === 3 &&
+    Array.isArray(envelope.manifest.drawings)
+  ) {
+    for (const drawing of envelope.manifest.drawings) {
+      const expected = drawing.resource;
+      const resourceResponse = await fetchImpl(
+        `${base}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(expected.path)}`,
+        { headers: { accept: "application/json" } },
+      );
+      if (!resourceResponse.ok) {
+        throw new Error(
+          `public drawing read failed: HTTP ${resourceResponse.status} for ${expected.path}`,
+        );
+      }
+      const content = (await resourceResponse.json()) as {
+        sha256: string;
+        content: string;
+      };
+      const bytes = Buffer.from(content.content, "base64");
+      const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+      if (actual !== expected.sha256 || actual !== content.sha256) {
+        throw new Error(`drawing digest mismatch for ${expected.path}`);
+      }
+      const destination = path.join(syncRoot, expected.path);
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.writeFileSync(destination, bytes);
+    }
   }
   fs.writeFileSync(remoteCachePath(config), JSON.stringify(envelope));
 }

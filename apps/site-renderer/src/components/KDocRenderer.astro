@@ -16,6 +16,7 @@ import {
   readerAssetUrl,
   resolveAsset,
   resolveDocumentRef,
+  resolveDrawing,
   resolveSnippet,
 } from "../lib/loader";
 import { findExcerpt, reachableBlockIds } from "../lib/kdoc";
@@ -64,6 +65,16 @@ const contextFor = (scope: Bindings, locale: string): KdocRenderContext => ({
     return {
       href: readerAssetUrl(source, asset.resource.path),
       mediaType: asset.resource.mediaType,
+    };
+  },
+  resolveDrawing(blockId) {
+    const binding = scope.drawings?.find((b) => b.blockId === blockId);
+    if (!binding) return null;
+    const resolved = resolveDrawing(manifest, binding);
+    if (!resolved) return null;
+    return {
+      src: readerAssetUrl(source, resolved.drawing.resource.path),
+      ...(binding.title ? { title: binding.title } : {}),
     };
   },
   resolveSnippet(blockId) {

@@ -20,6 +20,7 @@ import type { DOMOutputSpec, TagParseRule } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import type { StyleParseRule } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
+import { DrawingBlockNodeView } from "./drawingNodeView.ts";
 import { MathBlockNodeView, InlineMathNodeView } from "./mathNodeView.ts";
 import { MermaidBlockNodeView } from "./mermaidNodeView.ts";
 import { CodeBlockNodeView } from "./codeBlockNodeView.ts";
@@ -105,6 +106,7 @@ export const leaves: Record<string, string[]> = {
   embed: ["provider", "resourceId"],
   mathBlock: ["latex", "align"],
   mermaidBlock: ["code", "align"],
+  drawingBlock: ["drawingId", "version", "title", "width", "align"],
 };
 // P2-T024: prosemirror-tables 1.8.5 的 computeMap/findWidth 直接读取
 // cellNode.attrs.colspan/rowspan（缺省时 TableMap 全零，所有命令失灵），故
@@ -448,8 +450,16 @@ export interface EditorHostHooks {
   onExternalImages?: (items: PastedExternalImage[]) => void;
   /** 编辑或操作文档末尾非空块时自动在末尾生成下一个空段落块。 */
   ensureTrailingBlock?: boolean;
-  /** 代码块工具条「添加批注」回调。 */
+  /** 代码块/画板等块级工具条「添加批注」回调。 */
   onRequestBlockAnnotation?: (blockId: string) => void;
+  /** 点击只读画板或「放大查看」时打开 Lightbox 预览。 */
+  onPreviewDrawing?: (target: {
+    blockId: string;
+    drawingId: string;
+    version: number;
+    title?: string;
+    src?: string;
+  }) => void;
   /** 点击正文批注高亮区间/整块时回调（支持多条重叠候选）。 */
   onSelectAnnotationThreads?: (
     hits: readonly AnnotationClickHit[],
@@ -1134,7 +1144,16 @@ export const createEditorExtensions = (
               ? { id: null, latex: "", align: null }
               : name === "mermaidBlock"
                 ? { id: null, code: "", align: null }
-                : { id: null },
+                : name === "drawingBlock"
+                  ? {
+                      id: null,
+                      drawingId: "",
+                      version: 1,
+                      title: null,
+                      width: null,
+                      align: null,
+                    }
+                  : { id: null },
           ),
         ...(name === "mathBlock"
           ? {
@@ -1175,6 +1194,53 @@ export const createEditorExtensions = (
                 },
               ],
               addNodeView: () => (props) => new MathBlockNodeView(props),
+            }
+          : {}),
+        ...(name === "drawingBlock"
+          ? {
+              parseHTML: () => [
+                {
+                  tag: "figure[data-node='drawingBlock'][data-drawing-id]",
+                  getAttrs: (element) => {
+                    const el = element as HTMLElement;
+                    const drawingId = el.getAttribute("data-drawing-id") ?? "";
+                    const version = Number.parseInt(
+                      el.getAttribute("data-drawing-version") ?? "",
+                      10,
+                    );
+                    if (
+                      !KDOC_ID.test(drawingId) ||
+                      !Number.isSafeInteger(version) ||
+                      version < 1
+                    ) {
+                      return false;
+                    }
+                    const title = el.getAttribute("data-drawing-title");
+                    const width = Number.parseInt(
+                      el.getAttribute("data-drawing-width") ?? "",
+                      10,
+                    );
+                    const align = el.getAttribute("data-drawing-align");
+                    return {
+                      drawingId,
+                      version,
+                      ...(title ? { title: title.slice(0, 200) } : {}),
+                      ...(Number.isSafeInteger(width) &&
+                      width >= 1 &&
+                      width <= 2000
+                        ? { width }
+                        : {}),
+                      ...(align === "left" ||
+                      align === "center" ||
+                      align === "right"
+                        ? { align }
+                        : {}),
+                    };
+                  },
+                },
+              ],
+              addNodeView: () => (props) =>
+                new DrawingBlockNodeView(props, previewHost, hostHooks),
             }
           : {}),
         ...(name === "mermaidBlock"
@@ -1350,6 +1416,41 @@ export const createEditorExtensions = (
                 contenteditable: "false",
               },
               latex || "空公式",
+            ];
+          }
+          if (name === "drawingBlock") {
+            const drawingId =
+              typeof node.attrs.drawingId === "string"
+                ? node.attrs.drawingId
+                : "";
+            const version =
+              typeof node.attrs.version === "number" ? node.attrs.version : 1;
+            const title =
+              typeof node.attrs.title === "string" ? node.attrs.title : "";
+            const width =
+              typeof node.attrs.width === "number" ? node.attrs.width : null;
+            const align =
+              node.attrs.align === "left" ||
+              node.attrs.align === "center" ||
+              node.attrs.align === "right"
+                ? node.attrs.align
+                : "center";
+            return [
+              "figure",
+              {
+                class: "kdoc-drawing",
+                "data-block-id": blockId,
+                "data-node": name,
+                "data-drawing-id": drawingId,
+                "data-drawing-version": String(version),
+                "data-drawing-align": align,
+                ...(title ? { "data-drawing-title": title } : {}),
+                ...(width !== null
+                  ? { "data-drawing-width": String(width) }
+                  : {}),
+                contenteditable: "false",
+              },
+              ["div", { class: "kdoc-missing" }, "画板内容不可用"],
             ];
           }
           if (name === "mermaidBlock") {
@@ -1679,7 +1780,14 @@ export const FAQ_ANSWER_RESTRICTION: EditorBlockRestriction = {
     "tabs",
     "tab",
   ],
-  leaves: ["image", "documentRef", "attachment", "mathBlock", "mermaidBlock"],
+  leaves: [
+    "image",
+    "documentRef",
+    "attachment",
+    "mathBlock",
+    "mermaidBlock",
+    "drawingBlock",
+  ],
   allowHorizontalRule: true,
   allowMention: false,
   allowTables: true,
@@ -1891,6 +1999,14 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
     if (typeof attrs.code !== "string") attrs.code = "";
     value.attrs = attrs;
   }
+  if (value.type === "drawingBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    for (const key of ["title", "width", "align"] as const) {
+      if (attrs[key] === null || attrs[key] === undefined) delete attrs[key];
+    }
+    if (attrs.title === "") delete attrs.title;
+    value.attrs = attrs;
+  }
   if (value.type === "codeBlock" && value.attrs) {
     const attrs: Record<string, unknown> = { ...value.attrs };
     if (
@@ -1940,6 +2056,7 @@ export const insertKinds = [
   ["inlineMath", "行内公式 (LaTeX)"],
   ["mathBlock", "块级公式 (LaTeX)"],
   ["mermaidBlock", "Mermaid 图表"],
+  ["drawingBlock", "画板"],
   ["image", "图片引用 (Asset)"],
   // P2-T025: 编辑器内直传入口（基线扩展，用户 2026-11-02 授权；素材库
   // 选取项保留）。由 DocumentEditor.insert 拦截打开文件选择器。

@@ -15,6 +15,13 @@ export interface KdocImageResolution {
   alt: string;
 }
 
+export interface KdocDrawingResolution {
+  /** URL the host is allowed to display (API SVG URL, Blob URL, data URL or static site path). */
+  src: string;
+  /** Accessible title fallback when block attrs.title is absent. */
+  title?: string;
+}
+
 export interface KdocAttachmentResolution {
   /** Download URL the host is allowed to expose. */
   href: string;
@@ -89,6 +96,10 @@ export interface KdocRenderContext {
     blockId: string,
     attrs: Record<string, unknown>,
   ): KdocImageResolution | null;
+  resolveDrawing?(
+    blockId: string,
+    attrs: Record<string, unknown>,
+  ): KdocDrawingResolution | null;
   resolveAttachment?(
     blockId: string,
     attrs: Record<string, unknown>,
@@ -156,6 +167,7 @@ export interface KdocRenderOptions {
 /** The reference blocks a host may need to resolve before rendering. */
 export interface KdocBlockRefs {
   images: KDocNode[];
+  drawings: KDocNode[];
   attachments: KDocNode[];
   snippets: KDocNode[];
   documents: KDocNode[];
@@ -166,6 +178,7 @@ export interface KdocBlockRefs {
 export function collectBlockRefs(nodes: KDocNode[]): KdocBlockRefs {
   const refs: KdocBlockRefs = {
     images: [],
+    drawings: [],
     attachments: [],
     snippets: [],
     documents: [],
@@ -174,6 +187,7 @@ export function collectBlockRefs(nodes: KDocNode[]): KdocBlockRefs {
   const walk = (list: KDocNode[]) => {
     for (const node of list) {
       if (node.type === "image") refs.images.push(node);
+      else if (node.type === "drawingBlock") refs.drawings.push(node);
       else if (node.type === "attachment") refs.attachments.push(node);
       else if (node.type === "snippetRef") refs.snippets.push(node);
       else if (node.type === "documentRef") refs.documents.push(node);

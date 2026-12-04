@@ -128,6 +128,7 @@ import {
   createPreviewHost,
   openSnippetInNewTab,
 } from "../../editor/previewHost.ts";
+import { useDrawingEditorHost } from "./useDrawingEditorHost.tsx";
 import {
   extractBodyBlockIds,
   extractDocumentPreviewExcerpt,
@@ -971,6 +972,10 @@ function EditorWorkspace({
     [],
   );
   attachmentDisplay.current.assetService = assetService;
+  const drawingHost = useDrawingEditorHost({
+    projectId: s.snapshot.document.projectId,
+    demo: s.service.demo,
+  });
   // P2-T034：snippetRef/documentRef 的显示期解析上下文（与 imageDisplay
   // 同款稳定 ref：扩展工厂闭包始终读最新连接，不随渲染重建）。
   const previewHost = useMemo<KdocPreviewHostRef>(
@@ -2944,6 +2949,7 @@ function EditorWorkspace({
       locale: d.locale,
       projectId,
       assetService,
+      drawings: drawingHost.kdocDrawingService,
       editorService: s.service,
       snippetService,
       onOpenSnippet: (snippetId, targetLocale) => {
@@ -6352,6 +6358,7 @@ function EditorWorkspace({
           }
         }}
       />
+      {drawingHost.drawingModal}
     </div>
   );
 }

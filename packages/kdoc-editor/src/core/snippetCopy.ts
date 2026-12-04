@@ -151,6 +151,12 @@ function describeUnsupportedLeaf(node: JSONContent): string | null {
       const code = typeof attrs.code === "string" ? attrs.code.trim() : "";
       return code ? `\`\`\`mermaid\n${code}\n\`\`\`` : "[Mermaid 图表]";
     }
+    case "drawingBlock": {
+      const title = typeof attrs.title === "string" ? attrs.title.trim() : "";
+      const drawingId =
+        typeof attrs.drawingId === "string" ? attrs.drawingId : "";
+      return title || drawingId ? `[画板: ${title || drawingId}]` : "[画板]";
+    }
     case "image": {
       const alt = typeof attrs.altText === "string" ? attrs.altText.trim() : "";
       const assetId = typeof attrs.assetId === "string" ? attrs.assetId : "";

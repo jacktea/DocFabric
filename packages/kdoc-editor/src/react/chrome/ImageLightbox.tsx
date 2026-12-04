@@ -18,6 +18,12 @@ export interface ImageLightboxTarget {
   assetId: string;
   altText?: string;
   blockId: string;
+  /** 可选直出预览 URL（用于画板等非 Asset 资源的 Lightbox 放大查看）。 */
+  directSrc?: string;
+  /** 可选版本口径文案（覆盖默认素材版本文案）。 */
+  caliberLabel?: string;
+  /** 浅色画布托底（暗黑模式下保证画板 SVG 清晰可读）。 */
+  lightSurface?: boolean;
 }
 
 interface ImageLightboxProps {
@@ -41,6 +47,14 @@ export function ImageLightbox({
   const [acquired, setAcquired] = useState<string | null>(null);
 
   useEffect(() => {
+    if (target.directSrc) {
+      setAcquired(null);
+      setState({
+        url: target.directSrc,
+        alt: target.altText ?? "",
+      });
+      return;
+    }
     let generation = 0;
     void (async () => {
       const resolved = await resolveImageDisplay(
@@ -78,7 +92,13 @@ export function ImageLightbox({
       generation += 1;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target.assetId, target.blockId, imageDisplay]);
+  }, [
+    target.assetId,
+    target.blockId,
+    target.directSrc,
+    target.altText,
+    imageDisplay,
+  ]);
 
   // 关闭即释放共享引用（引用计数归零后缓存可回收）。
   useEffect(() => {
@@ -114,7 +134,11 @@ export function ImageLightbox({
             <img
               src={state.url}
               alt={state.alt ?? ""}
-              className="image-lightbox-img"
+              className={
+                target.lightSurface
+                  ? "image-lightbox-img image-lightbox-img-surface"
+                  : "image-lightbox-img"
+              }
               data-image-lightbox-version={state.version}
             />
           ) : (
@@ -123,11 +147,14 @@ export function ImageLightbox({
             </div>
           )}
           <figcaption className="image-lightbox-caption">
-            <span>{state.alt || "(无 AltText)"}</span>
+            <span>
+              {state.alt || (target.directSrc ? "画板" : "(无 AltText)")}
+            </span>
             <span className="image-lightbox-caliber">
-              {state.version !== undefined
-                ? `素材版本 v${state.version}${state.pinned ? "（本次所选）" : "（最新版本口径）"}`
-                : ""}
+              {target.caliberLabel ??
+                (state.version !== undefined
+                  ? `素材版本 v${state.version}${state.pinned ? "（本次所选）" : "（最新版本口径）"}`
+                  : "")}
             </span>
             <Button
               type="button"

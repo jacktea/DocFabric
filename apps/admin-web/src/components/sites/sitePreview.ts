@@ -10,6 +10,12 @@ export interface PreviewBindings {
     version: number;
     altText?: string;
   }[];
+  drawings?: {
+    blockId: string;
+    drawingId: string;
+    version: number;
+    title?: string;
+  }[];
   snippets: {
     blockId: string;
     snippetId: string;
@@ -85,6 +91,11 @@ export interface PreviewManifest {
     resource: { mediaType: string; sha256: string };
     defaultAltText: string;
   }[];
+  drawings?: {
+    drawingId: string;
+    version: number;
+    resource: { path?: string; mediaType: string; sha256: string };
+  }[];
   navigation: { targetLocale: string; items: PreviewNavigation[] }[];
 }
 export const previewManifest = (preview: SitePreview) =>
@@ -115,6 +126,16 @@ export function previewResourceDataUrl(
     ? mediaType
     : "application/octet-stream";
   return `data:${type};base64,${content}`;
+}
+
+/** 将净化后的 UTF-8 SVG 文本转为 data URL，供 PreviewReader 在惰性 `<img>` 中安全渲染。 */
+export function svgTextToDataUrl(svgText: string): string {
+  const bytes = new TextEncoder().encode(svgText);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]!);
+  }
+  return `data:image/svg+xml;base64,${btoa(binary)}`;
 }
 
 type FrozenFaqPayload = {

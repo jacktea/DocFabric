@@ -366,6 +366,10 @@ const CONTENTEDITABLE_WHITELIST = new Map([
     "ProseMirror mermaidBlock NodeView (contenteditable=false; SVG diagram render + controlled source editor).",
   ],
   [
+    "packages/kdoc-editor/src/core/drawingNodeView.ts",
+    "ProseMirror drawingBlock NodeView (contenteditable=false; isolated <img> SVG card + action toolbar).",
+  ],
+  [
     "packages/kdoc-editor/src/core/codeBlockNodeView.ts",
     "ProseMirror codeBlock NodeView header bar (contenteditable=false; code contentDOM stays editable).",
   ],

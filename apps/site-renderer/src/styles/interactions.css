@@ -242,6 +242,11 @@ html:not([data-os="mac"]) .search-kbd-mac {
   object-fit: contain;
 }
 
+.reader-lightbox-image--drawing {
+  background: #f8fafc;
+  padding: 0.75rem;
+}
+
 .reader-lightbox-caption {
   flex-shrink: 0;
   padding: 0.6rem 0.9rem 0.75rem;

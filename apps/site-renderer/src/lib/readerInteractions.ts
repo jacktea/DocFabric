@@ -736,13 +736,16 @@ export function mountLightbox(doc: Document, locale?: string | null): void {
   if (!view || !main || !dialog) return;
   const t = readerMessages(locale ?? uiLocaleOf(doc.documentElement));
   for (const figure of main.querySelectorAll<HTMLElement>(
-    "figure.kdoc-image",
+    "figure.kdoc-image, figure.kdoc-drawing",
   )) {
     if (figure.closest(".kdoc-ref-popover-body")) continue;
-    const image = figure.querySelector<HTMLImageElement>("img.kdoc-image-img");
+    const image = figure.querySelector<HTMLImageElement>(
+      "img.kdoc-image-img, img.kdoc-drawing-img",
+    );
     if (!image || figure.querySelector("[data-lightbox-open]")) continue;
     if (image.getAttribute("role") === "presentation" || isIconSized(image))
       continue;
+    const isDrawing = figure.classList.contains("kdoc-drawing");
     const alt = (
       image.alt ||
       figure.querySelector("figcaption")?.textContent ||
@@ -755,14 +758,15 @@ export function mountLightbox(doc: Document, locale?: string | null): void {
     trigger.setAttribute("aria-haspopup", "dialog");
     trigger.setAttribute(
       "aria-label",
-      t.common.zoomImageAria(alt || t.common.image),
+      t.common.zoomImageAria(alt || (isDrawing ? "画板" : t.common.image)),
     );
     const hint = doc.createElement("span");
     hint.className = "reader-figure-zoom-hint";
     hint.setAttribute("aria-hidden", "true");
     hint.appendChild(zoomIcon(doc));
     hint.appendChild(doc.createTextNode(t.common.zoomHint));
-    figure.insertBefore(trigger, image);
+    const imageHost = image.parentElement ?? figure;
+    imageHost.insertBefore(trigger, image);
     trigger.appendChild(image);
     trigger.appendChild(hint);
   }
@@ -794,7 +798,9 @@ export function mountLightbox(doc: Document, locale?: string | null): void {
     }
     const trigger = target.closest<HTMLElement>("[data-lightbox-open]");
     if (!trigger) return;
-    const image = trigger.querySelector<HTMLImageElement>("img.kdoc-image-img");
+    const image = trigger.querySelector<HTMLImageElement>(
+      "img.kdoc-image-img, img.kdoc-drawing-img",
+    );
     if (!image) return;
     const alt = (
       image.alt ||
@@ -809,7 +815,9 @@ export function mountLightbox(doc: Document, locale?: string | null): void {
       else caption.setAttribute("hidden", "");
     }
     const enlarged = doc.createElement("img");
-    enlarged.className = "reader-lightbox-image";
+    enlarged.className = image.classList.contains("kdoc-drawing-img")
+      ? "reader-lightbox-image reader-lightbox-image--drawing"
+      : "reader-lightbox-image";
     enlarged.alt = alt;
     enlarged.src = image.currentSrc || image.src;
     stage.replaceChildren(enlarged);

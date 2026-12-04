@@ -1,7 +1,15 @@
 // 宿主适配器：把 admin-web 的具体服务收窄为引擎的 KdocPreviewHost 契约。
 // 引擎不认识 EditorService / SnippetService / AssetService 类型。
-import type { KdocPreviewHost } from "@docfabric/kdoc-editor/core";
+import type {
+  KdocDrawingService,
+  KdocPreviewHost,
+} from "@docfabric/kdoc-editor/core";
 import type { AssetService } from "../services/assetService.ts";
+import {
+  createDrawingService,
+  createKdocDrawingService,
+  type DrawingService,
+} from "../services/drawingService.ts";
 import type { EditorService } from "../services/editorService.ts";
 import type { SnippetService } from "../services/snippetService.ts";
 import { buildTargetResourceHash } from "./documentReferencesPanel.ts";
@@ -48,6 +56,8 @@ export function createPreviewHost(input: {
   locale: string;
   projectId?: string;
   assetService: AssetService;
+  drawingService?: DrawingService;
+  drawings?: KdocDrawingService;
   editorService?: EditorService;
   snippetService: SnippetService;
   onDetachSnippetRef?: KdocPreviewHost["onDetachSnippetRef"];
@@ -56,15 +66,26 @@ export function createPreviewHost(input: {
   const {
     locale,
     assetService,
+    drawingService,
+    drawings,
     editorService,
     snippetService,
     onDetachSnippetRef,
     onOpenSnippet,
   } = input;
   const snippetNameCache = new Map<string, Promise<string | null>>();
+  const resolvedDrawings =
+    drawings ??
+    (input.projectId
+      ? createKdocDrawingService(
+          drawingService ?? createDrawingService(assetService.demo),
+          input.projectId,
+        )
+      : undefined);
   return {
     locale,
     assetService,
+    ...(resolvedDrawings ? { drawings: resolvedDrawings } : {}),
     documentTitles: {
       async getDocumentTitle(documentId, targetLocale) {
         if (!editorService) return null;

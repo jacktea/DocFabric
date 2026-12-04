@@ -29,6 +29,8 @@ import {
   type KdocBlockDiffStatus,
   type KdocCodeBlockDiffDetail,
   type KdocContainerDiffDetail,
+  type KdocDrawingDiffDetail,
+  type KdocDrawingSideInfo,
   type KdocImageDiffDetail,
   type KdocImageSideInfo,
   type KdocInlineRun,
@@ -55,6 +57,11 @@ export interface KdocDiffResolvedImage {
   name?: string;
 }
 
+export interface KdocDiffResolvedDrawing {
+  src: string;
+  title?: string;
+}
+
 export interface KdocDiffResolvedAttachment {
   name?: string;
   mediaType?: string;
@@ -76,6 +83,9 @@ export interface KdocDiffResolvedAssets {
   images?:
     | ReadonlyMap<string, KdocDiffResolvedImage>
     | Record<string, KdocDiffResolvedImage>;
+  drawings?:
+    | ReadonlyMap<string, KdocDiffResolvedDrawing>
+    | Record<string, KdocDiffResolvedDrawing>;
   attachments?:
     | ReadonlyMap<string, KdocDiffResolvedAttachment>
     | Record<string, KdocDiffResolvedAttachment>;
@@ -92,6 +102,7 @@ export interface KdocDiffResolvedAssets {
 
 export interface KdocDiffAssetRefs {
   imageAssetIds: string[];
+  drawings: Array<{ drawingId: string; version: number }>;
   attachmentAssetIds: string[];
   snippets: Array<{ snippetId: string; revision: number }>;
   documentIds: string[];
@@ -142,6 +153,7 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   embed: "嵌入内容",
   mathBlock: "数学公式",
   mermaidBlock: "Mermaid 图表",
+  drawingBlock: "画板",
   divider: "分隔线",
 };
 
@@ -194,12 +206,27 @@ export function safeImageSrc(value: unknown): string | null {
   return null;
 }
 
-/** 从两侧 KDoc 块树中递归收集需要异步解析的图片、附件、片段与文档引用。 */
+export function safeDrawingSrc(value: unknown): string | null {
+  const base = safeImageSrc(value);
+  if (base) return base;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (/^data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^data:image\/svg\+xml;charset=utf-8,[^<>"\\\s]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
+}
+
+/** 从两侧 KDoc 块树中递归收集需要异步解析的图片、画板、附件、片段与文档引用。 */
 export function collectKdocDiffAssetRefs(
   leftBlocks: readonly JSONContent[],
   rightBlocks: readonly JSONContent[],
 ): KdocDiffAssetRefs {
   const imageIds = new Set<string>();
+  const drawingMap = new Map<string, { drawingId: string; version: number }>();
   const attachmentIds = new Set<string>();
   const snippetMap = new Map<string, { snippetId: string; revision: number }>();
   const documentIds = new Set<string>();
@@ -214,6 +241,21 @@ export function collectKdocDiffAssetRefs(
         attrs.assetId
       ) {
         imageIds.add(attrs.assetId);
+      } else if (
+        node.type === "drawingBlock" &&
+        typeof attrs.drawingId === "string" &&
+        attrs.drawingId
+      ) {
+        const ver =
+          typeof attrs.version === "number" &&
+          Number.isInteger(attrs.version) &&
+          attrs.version >= 1
+            ? attrs.version
+            : 1;
+        drawingMap.set(`${attrs.drawingId}:${ver}`, {
+          drawingId: attrs.drawingId,
+          version: ver,
+        });
       } else if (
         node.type === "attachment" &&
         typeof attrs.assetId === "string" &&
@@ -251,6 +293,7 @@ export function collectKdocDiffAssetRefs(
 
   return {
     imageAssetIds: [...imageIds],
+    drawings: [...drawingMap.values()],
     attachmentAssetIds: [...attachmentIds],
     snippets: [...snippetMap.values()],
     documentIds: [...documentIds],
@@ -1230,6 +1273,96 @@ function renderImageDiffHtml(
   return renderSingleImagePane(active, null, tone, options);
 }
 
+/* ---------------------------------------------------------------- drawing */
+
+function renderSingleDrawingPane(
+  info: KdocDrawingSideInfo,
+  roleLabel: string | null,
+  tone: "removed" | "added" | "neutral",
+  options: KdocDiffRenderOptions,
+): string {
+  const key = `${info.drawingId}:${info.version}`;
+  const resolved = lookupAsset(options.resolvedAssets?.drawings, key);
+  const src = safeDrawingSrc(resolved?.src);
+  const title = info.title ?? resolved?.title ?? "";
+  const alt = title || `画板 ${info.drawingId} v${info.version}`;
+  const align =
+    info.align === "left" || info.align === "right" ? info.align : "center";
+  const imgStyle =
+    typeof info.width === "number" ? ` style="width: ${info.width}px"` : "";
+  const mediaHtml = src
+    ? `<div class="kdoc-drawing-surface"><img class="kdoc-drawing-img" src="${escapeHtml(
+        src,
+      )}" alt="${escapeHtml(alt)}" loading="lazy"${imgStyle} /></div>`
+    : `<div class="kdoc-diff-asset-placeholder">画板 · ${escapeHtml(
+        title || `${info.drawingId} v${info.version}`,
+      )}</div>`;
+  const captionText = title
+    ? `${title} (v${info.version})`
+    : `v${info.version}`;
+
+  return `<figure class="kdoc-drawing kdoc-diff-image-card kdoc-diff-image-${tone}" data-node="drawingBlock" data-drawing-align="${escapeHtml(
+    align,
+  )}">${
+    roleLabel
+      ? `<div class="kdoc-diff-image-role">${escapeHtml(roleLabel)}</div>`
+      : ""
+  }${mediaHtml}<figcaption class="kdoc-drawing-caption">${escapeHtml(
+    captionText,
+  )}</figcaption></figure>`;
+}
+
+function renderDrawingDiffHtml(
+  _block: KdocBlockDiff,
+  detail: KdocDrawingDiffDetail,
+  side: KdocDiffRenderSide,
+  options: KdocDiffRenderOptions,
+): string {
+  const changedMedia = detail.drawingIdChanged || detail.versionChanged;
+  if (side === "left") {
+    return detail.left
+      ? renderSingleDrawingPane(
+          detail.left,
+          null,
+          changedMedia ? "removed" : "neutral",
+          options,
+        )
+      : "";
+  }
+  if (side === "right") {
+    return detail.right
+      ? renderSingleDrawingPane(
+          detail.right,
+          null,
+          changedMedia ? "added" : "neutral",
+          options,
+        )
+      : "";
+  }
+
+  if (changedMedia && detail.left && detail.right) {
+    return `<div class="kdoc-diff-image-pair">
+      ${renderSingleDrawingPane(
+        detail.left,
+        `- 原画板 v${detail.left.version}`,
+        "removed",
+        options,
+      )}
+      ${renderSingleDrawingPane(
+        detail.right,
+        `+ 新画板 v${detail.right.version}`,
+        "added",
+        options,
+      )}
+    </div>`;
+  }
+  const active = detail.right ?? detail.left;
+  if (!active)
+    return `<div class="kdoc-diff-empty-note">（画板引用为空）</div>`;
+  const tone = !detail.left ? "added" : !detail.right ? "removed" : "neutral";
+  return renderSingleDrawingPane(active, null, tone, options);
+}
+
 /* --------------------------------------------------------------- resource */
 
 function renderResourceDiffHtml(
@@ -1428,6 +1561,8 @@ function renderBlockContentHtml(
       return renderTabsDiffHtml(block, block.detail, side, options);
     case "image":
       return renderImageDiffHtml(block, block.detail, side, options);
+    case "drawingBlock":
+      return renderDrawingDiffHtml(block, block.detail, side, options);
     default:
       return renderResourceDiffHtml(block, block.detail, side, options);
   }

@@ -678,6 +678,26 @@ export function kdocNodeToMarkdown(
       return suffix ? `${block}\n${suffix.trimStart()}` : block;
     }
 
+    case "drawingBlock": {
+      const drawingId =
+        typeof attrs.drawingId === "string" ? attrs.drawingId : "";
+      const version =
+        typeof attrs.version === "number" && Number.isInteger(attrs.version)
+          ? attrs.version
+          : 1;
+      const title = typeof attrs.title === "string" ? attrs.title.trim() : "";
+      const escapedTitle = (title || drawingId || "画板")
+        .replace(/\[/g, "\\[")
+        .replace(/\]/g, "\\]");
+      const meta: string[] = [];
+      if (typeof attrs.width === "number") meta.push(`width=${attrs.width}px`);
+      if (typeof attrs.align === "string" && attrs.align !== "center") {
+        meta.push(`align=${attrs.align}`);
+      }
+      const suffix = formatBlockMetaSuffix(node, options, meta);
+      return `![${escapedTitle}](kdoc://drawing/${drawingId}@v${version})${suffix}`;
+    }
+
     default: {
       const typeName = typeof node.type === "string" ? node.type : "unknown";
       const inner = node.content?.length

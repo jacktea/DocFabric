@@ -97,6 +97,7 @@ const ATOM_OR_WHOLE_BLOCK_TYPES = new Set([
   "table",
   "mathBlock",
   "mermaidBlock",
+  "drawingBlock",
   "embed",
   "snippetRef",
   "documentRef",
@@ -355,6 +356,19 @@ export function extractBlockExcerpt(node: ProseMirrorNode): string {
         .map((line) => line.trim())
         .find((line) => line.length > 0);
       raw = firstLine || "Mermaid 图表";
+      break;
+    }
+    case "drawingBlock": {
+      const title = typeof attrs.title === "string" ? attrs.title.trim() : "";
+      const drawingId =
+        typeof attrs.drawingId === "string" ? attrs.drawingId : "";
+      const version =
+        typeof attrs.version === "number" ? ` v${attrs.version}` : "";
+      raw = title
+        ? `画板：${title}`
+        : drawingId
+          ? `画板 ${drawingId}${version}`
+          : "画板";
       break;
     }
     case "snippetRef":

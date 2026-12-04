@@ -2,6 +2,7 @@ import {
   EditorProperties,
   useEditorProperties,
 } from "../editor/EditorProperties.tsx";
+import { useDrawingEditorHost } from "../editor/useDrawingEditorHost.tsx";
 import {
   ContentEditorActionBar,
   ContentEditorPreviewBanner,
@@ -176,6 +177,7 @@ const FAQ_INSERT_KINDS = [
   ["inlineMath", "行内公式 (LaTeX)"],
   ["mathBlock", "块级公式 (LaTeX)"],
   ["mermaidBlock", "Mermaid 图表"],
+  ["drawingBlock", "画板"],
   ["steps", "步骤条 Steps"],
   ["tabs", "标签页 Tabs"],
   ["image", "图片引用 (Asset)"],
@@ -338,6 +340,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
+  const drawingHost = useDrawingEditorHost({
+    projectId,
+    demo: service.demo,
+  });
   const previewHost = useMemo<KdocPreviewHostRef>(
     () => ({ current: null }),
     [],
@@ -358,10 +364,18 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         locale,
         projectId,
         assetService,
+        drawings: drawingHost.kdocDrawingService,
         editorService,
         snippetService,
       }),
-    [assetService, editorService, locale, projectId, snippetService],
+    [
+      assetService,
+      drawingHost.kdocDrawingService,
+      editorService,
+      locale,
+      projectId,
+      snippetService,
+    ],
   );
   const [faq, setFaq] = useState<CoreFaq | null>(null);
   const [faqEtag, setFaqEtag] = useState("");
@@ -582,6 +596,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         locale,
         projectId,
         assetService,
+        drawings: drawingHost.kdocDrawingService,
         editorService,
         snippetService,
       });
@@ -603,6 +618,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     }
   }, [
     assetService,
+    drawingHost.kdocDrawingService,
     editorService,
     faqId,
     locale,
@@ -3097,6 +3113,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           })();
         }}
       />
+      {drawingHost.drawingModal}
     </div>
   );
 };

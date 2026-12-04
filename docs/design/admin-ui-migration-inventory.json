@@ -341,7 +341,22 @@
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t065_note": "Conflict/recovery banners migrated to Alert + StatusBadge, 4 native confirm/window.confirm prompts replaced with ConfirmAction AlertDialog, history dialog migrated to ModalDialog/AsyncState/StatusBadge, and preview Esc ignores open dialogs.",
-      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066.",
+      "p2_t124_note": "Wired useDrawingEditorHost so DocumentEditor shares the lazy DrawingBoardModal workbench and KdocDrawingService via previewHost."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/DrawingBoardModal.tsx",
+      "issue": "P2-T124",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T124.md",
+      "p2_t124_note": "Created lazy-loaded @drawing-board/designer modal on ModalDialog/ConfirmAction/OverlayFocusRestorer with dynamic PNG export scale clamping, dirty close confirmation, and Esc focus restoration."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/useDrawingEditorHost.tsx",
+      "issue": "P2-T124",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T124.md",
+      "p2_t124_note": "Created shared drawing editor host hook reused across DocumentEditor, SnippetEditorView, and FaqEditorView."
     },
     {
       "path": "apps/admin-web/src/components/editor/DocumentReferencePicker.tsx",

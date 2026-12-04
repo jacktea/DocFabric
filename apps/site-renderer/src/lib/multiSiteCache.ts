@@ -338,7 +338,9 @@ function assertPublicEnvelope(
   }
 }
 
-function pinnedResources(manifest: PublicationManifest): PinnedResource[] {
+export function pinnedResources(
+  manifest: PublicationManifest,
+): PinnedResource[] {
   const pinned = new Map<string, PinnedResource>();
   const add = (
     candidate: { path: string; sha256: string; mediaType: string } | undefined,
@@ -370,6 +372,9 @@ function pinnedResources(manifest: PublicationManifest): PinnedResource[] {
     });
   };
   for (const asset of manifest.assets) add(asset?.resource);
+  if (manifest.version === 3 && Array.isArray(manifest.drawings)) {
+    for (const drawing of manifest.drawings) add(drawing?.resource);
+  }
   for (const faq of manifest.faqs as PublicationFaq[]) add(faq?.payload);
   for (const api of manifest.apis as PublicationApi[]) add(api?.payload);
   return [...pinned.values()];

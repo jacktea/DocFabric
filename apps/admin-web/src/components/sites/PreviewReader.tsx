@@ -195,6 +195,22 @@ export function PreviewReader({
         if (!asset || !href) return null;
         return { href, mediaType: asset.resource.mediaType };
       },
+      resolveDrawing(blockId) {
+        const pin = bindings.drawings?.find((b) => b.blockId === blockId);
+        if (!pin) return null;
+        if (Array.isArray(manifest.drawings)) {
+          const entry = manifest.drawings.find(
+            (d) => d.drawingId === pin.drawingId && d.version === pin.version,
+          );
+          if (!entry) return null;
+        }
+        const src = resources[`drawing:${pin.drawingId}:${pin.version}`];
+        if (!src) return null;
+        return {
+          src,
+          ...(pin.title ? { title: pin.title } : {}),
+        };
+      },
       resolveSnippet(blockId) {
         const pin = bindings.snippets.find((b) => b.blockId === blockId);
         const snippet = manifest.snippets.find(

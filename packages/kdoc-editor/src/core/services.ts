@@ -87,12 +87,47 @@ export interface KdocApiRefResolver {
   ): KdocApiRefResolution | null | Promise<KdocApiRefResolution | null>;
 }
 
+export interface KdocDrawingEditorRequest {
+  mode: "create" | "edit";
+  blockId?: string | null;
+  drawingId?: string;
+  version?: number;
+  title?: string;
+}
+
+export interface KdocDrawingEditorResult {
+  drawingId: string;
+  version: number;
+  title?: string;
+}
+
+export interface KdocDrawingPreview {
+  src: string;
+  title?: string;
+  widthPx?: number;
+  heightPx?: number;
+  release?: () => void;
+}
+
+export interface KdocDrawingService {
+  getRevisionSvgUrl(drawingId: string, version: number): string;
+  openDrawingEditor?(
+    request: KdocDrawingEditorRequest,
+  ): Promise<KdocDrawingEditorResult | null>;
+  getDrawingPreview?(
+    drawingId: string,
+    version: number,
+    signal?: AbortSignal,
+  ): Promise<KdocDrawingPreview | null>;
+}
+
 export interface KdocPreviewHost {
   locale: string;
   assetService: KdocAssetService;
   documentTitles: KdocDocumentTitleResolver;
   snippets: KdocSnippetResolver;
   apiRefs?: KdocApiRefResolver;
+  drawings?: KdocDrawingService;
   /** 编辑态点击「转为可编辑内容」时将指定 snippetRef 替换为展开后的普通块。 */
   onDetachSnippetRef?: (
     blockId: string,
