@@ -131,10 +131,65 @@ export const KDOC_EN_LABELS: KdocUiLabels = {
   unsupportedContent: "This content type is not rendered for readers.",
 };
 
-/** Labels for a shell Locale: Chinese variants read Chinese, the rest English. */
-export function kdocUiLabels(locale: string | null | undefined): KdocUiLabels {
+/**
+ * Localized callout kind titles keyed by primary language subtag.
+ * Chinese (`zh*`) maps to `KDOC_ZH_LABELS.callouts`; English (`en*`) and any
+ * unrecognized language fall back to `KDOC_EN_LABELS.callouts`.
+ */
+const CALLOUT_LABELS_BY_LANGUAGE: Record<string, Record<string, string>> = {
+  zh: KDOC_ZH_LABELS.callouts,
+  en: KDOC_EN_LABELS.callouts,
+  ja: { info: "注記", tip: "ヒント", warning: "警告", danger: "重要" },
+  ko: { info: "참고", tip: "팁", warning: "경고", danger: "중요" },
+  fr: {
+    info: "Note",
+    tip: "Astuce",
+    warning: "Avertissement",
+    danger: "Important",
+  },
+  de: {
+    info: "Hinweis",
+    tip: "Tipp",
+    warning: "Warnung",
+    danger: "Wichtig",
+  },
+  es: {
+    info: "Nota",
+    tip: "Consejo",
+    warning: "Advertencia",
+    danger: "Importante",
+  },
+};
+
+function primarySubtag(locale: string | null | undefined): string {
   const value = (locale ?? "").trim().toLowerCase();
-  return value === "zh" || value.startsWith("zh-")
-    ? KDOC_ZH_LABELS
-    : KDOC_EN_LABELS;
+  if (!value) return "";
+  const sep = value.search(/[-_]/);
+  return sep >= 0 ? value.slice(0, sep) : value;
+}
+
+/**
+ * Callout kind titles for a document/shell Locale.
+ * Chinese variants read Chinese; major preset languages read localized labels;
+ * other/empty locales fall back to English.
+ */
+export function calloutLabels(
+  locale: string | null | undefined,
+): Record<string, string> {
+  const lang = primarySubtag(locale);
+  return CALLOUT_LABELS_BY_LANGUAGE[lang] ?? KDOC_EN_LABELS.callouts;
+}
+
+/**
+ * Labels for a shell or document Locale: Chinese variants read Chinese,
+ * preset languages localize callout titles, and the rest fall back to English.
+ */
+export function kdocUiLabels(locale: string | null | undefined): KdocUiLabels {
+  const lang = primarySubtag(locale);
+  if (lang === "zh") return KDOC_ZH_LABELS;
+  const callouts = CALLOUT_LABELS_BY_LANGUAGE[lang];
+  if (callouts && lang !== "en") {
+    return { ...KDOC_EN_LABELS, callouts };
+  }
+  return KDOC_EN_LABELS;
 }

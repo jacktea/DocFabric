@@ -318,17 +318,12 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 
 	case "callout":
 		kind, _ := blk.Attrs["kind"].(string)
-		title := c.t("信息", "Info")
 		switch kind {
-		case "tip":
-			title = c.t("提示", "Tip")
-		case "warning":
-			title = c.t("警告", "Warning")
-		case "danger":
-			title = c.t("危险", "Danger")
+		case "info", "tip", "warning", "danger":
 		default:
 			kind = "info"
 		}
+		title := transfer.CalloutLabel(kind, c.locale)
 		fmt.Fprintf(b, "<div class=\"df-callout df-callout-%s\"%s>\n", kind, c.idAttr(blk.ID, allowIDs))
 		fmt.Fprintf(b, "  <div class=\"df-callout-title\">%s</div>\n", xmlEscapeText(title))
 		c.writeBlocks(b, blk.Content, headingOffset, allowIDs)

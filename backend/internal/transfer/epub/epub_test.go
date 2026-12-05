@@ -722,3 +722,62 @@ func TestExportSpaceCoverInheritOverrideNoneAndDisabled(t *testing.T) {
 	}
 	assertValidXML(t, "OEBPS/nav.xhtml", contentsNoCover["OEBPS/nav.xhtml"])
 }
+
+func TestEpubCalloutLabelsAlignAcrossLocales(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema": "kdoc", "version": float64(1), "type": "document",
+		"content": []any{
+			map[string]any{"type": "callout", "id": "c-1", "attrs": map[string]any{"kind": "info"}, "content": []any{
+				map[string]any{"type": "paragraph", "id": "p-1", "content": []any{map[string]any{"type": "text", "text": "Body 1"}}},
+			}},
+			map[string]any{"type": "callout", "id": "c-2", "attrs": map[string]any{"kind": "tip"}, "content": []any{
+				map[string]any{"type": "paragraph", "id": "p-2", "content": []any{map[string]any{"type": "text", "text": "Body 2"}}},
+			}},
+			map[string]any{"type": "callout", "id": "c-3", "attrs": map[string]any{"kind": "danger"}, "content": []any{
+				map[string]any{"type": "paragraph", "id": "p-3", "content": []any{map[string]any{"type": "text", "text": "Body 3"}}},
+			}},
+		},
+	}
+
+	exportChapter := func(locale string) string {
+		bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+			DocumentID: "doc-epub-" + locale, Locale: locale, Title: "EPUB " + locale, Slug: "epub", Body: body,
+		}, nil)
+		if err != nil {
+			t.Fatalf("BuildSingleDocumentBundle(%s): %v", locale, err)
+		}
+		res, err := ExportSpace(bundle, Options{})
+		if err != nil {
+			t.Fatalf("ExportSpace(%s): %v", locale, err)
+		}
+		_, contents := readZipEntries(t, res.Data)
+		for name, b := range contents {
+			if strings.HasPrefix(name, "OEBPS/chapters/") && strings.HasSuffix(name, ".xhtml") {
+				return string(b)
+			}
+		}
+		t.Fatalf("no chapter xhtml found for %s", locale)
+		return ""
+	}
+
+	zhXHTML := exportChapter("zh-CN")
+	for _, want := range []string{`<div class="df-callout-title">说明</div>`, `<div class="df-callout-title">提示</div>`, `<div class="df-callout-title">重要</div>`} {
+		if !strings.Contains(zhXHTML, want) {
+			t.Fatalf("zh-CN epub missing %s:\n%s", want, zhXHTML)
+		}
+	}
+
+	enXHTML := exportChapter("en-US")
+	for _, want := range []string{`<div class="df-callout-title">Note</div>`, `<div class="df-callout-title">Tip</div>`, `<div class="df-callout-title">Important</div>`} {
+		if !strings.Contains(enXHTML, want) {
+			t.Fatalf("en-US epub missing %s:\n%s", want, enXHTML)
+		}
+	}
+
+	frXHTML := exportChapter("fr-FR")
+	if !strings.Contains(frXHTML, `<div class="df-callout-title">Astuce</div>`) {
+		t.Fatalf("fr-FR epub missing Astuce:\n%s", frXHTML)
+	}
+}

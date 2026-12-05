@@ -236,10 +236,13 @@ export function AiAuthoringPanel({
     return converted.value.content as JSONContent[];
   }, [kdocPreview]);
 
+  const previewLocale =
+    action === "translate_selection" ? targetLocale : assistant.locale;
+
   const renderedPreviewHtml = useMemo(() => {
     if (!kdocPreview) return null;
-    return renderKdocPreviewHtml(kdocPreview);
-  }, [kdocPreview]);
+    return renderKdocPreviewHtml(kdocPreview, { locale: previewLocale });
+  }, [kdocPreview, previewLocale]);
 
   const streamingPreviewHtml = useMemo(() => {
     if (status !== "streaming" || isDirectInsertMode) return "";

@@ -4,12 +4,15 @@ import type { JSONContent } from "@tiptap/core";
 import {
   CALLOUT_LABELS,
   EMBED_PROVIDER_LABELS,
+  calloutLabels,
 } from "@docfabric/kdoc-renderer";
 import { inlineTextDiff, type InlineDiffSpan } from "./diff.ts";
 
 export interface KdocToMarkdownOptions {
   /** 是否在块注释中附带稳定块 ID（默认 false，保持源码可读）。 */
   includeBlockIds?: boolean;
+  /** 可选文档语言；提供时用于渲染 Callout 等块级内置标题（缺省沿用中文）。 */
+  locale?: string;
 }
 
 export interface KdocSourceDiffOptions extends KdocToMarkdownOptions {
@@ -566,7 +569,10 @@ export function kdocNodeToMarkdown(
         typeof attrs.kind === "string" && CALLOUT_LABELS[attrs.kind]
           ? attrs.kind
           : "info";
-      const label = CALLOUT_LABELS[kind] ?? kind;
+      const labels = options.locale
+        ? calloutLabels(options.locale)
+        : CALLOUT_LABELS;
+      const label = labels[kind] ?? CALLOUT_LABELS[kind] ?? kind;
       const inner = kdocBlocksToMarkdown(node.content ?? [], options);
       const header = `> [!${kind.toUpperCase()}] ${label}`;
       const body = inner ? `${header}\n${prefixLines(inner, "> ")}` : header;

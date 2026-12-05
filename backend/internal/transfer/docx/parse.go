@@ -1402,12 +1402,12 @@ func (p *docxParser) tryParseSpecialSingleCellTable(tbl *xmlNode) map[string]any
 				}
 				if kind != "" {
 					inner := p.parseContainerNodes(cell.Children)
-					// Strip the leading label paragraph ("信息"/"提示"/"警告"/"危险") emitted by writer.go.
+					// Strip the leading label paragraph emitted by writer.go (including localized & legacy titles).
 					if len(inner) > 1 {
 						if fp, ok := inner[0].(map[string]any); ok && fp["type"] == "paragraph" {
 							inls, _ := fp["content"].([]any)
 							txt := strings.TrimSpace(plainTextFromKDocInlines(inls))
-							if txt == "信息" || txt == "提示" || txt == "警告" || txt == "危险" {
+							if transfer.IsKnownCalloutLabel(txt) {
 								inner = inner[1:]
 							}
 						}

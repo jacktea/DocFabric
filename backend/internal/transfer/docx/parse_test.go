@@ -622,3 +622,47 @@ func TestDocxEmptyHeadingAndParagraphEmitJSONArrays(t *testing.T) {
 		t.Fatalf("expected two empty headings preserved, got %d (blocks=%s)", emptyHeadings, rawJSON)
 	}
 }
+
+func TestDocxRoundTripStripsLocalizedCalloutLabels(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema": "kdoc", "version": float64(1), "type": "document",
+		"content": []any{
+			map[string]any{"type": "callout", "id": "c-1", "attrs": map[string]any{"kind": "info"}, "content": []any{
+				map[string]any{"type": "paragraph", "id": "p-1", "content": []any{map[string]any{"type": "text", "text": "Keep only body one"}}},
+			}},
+			map[string]any{"type": "callout", "id": "c-2", "attrs": map[string]any{"kind": "danger"}, "content": []any{
+				map[string]any{"type": "paragraph", "id": "p-2", "content": []any{map[string]any{"type": "text", "text": "Keep only body two"}}},
+			}},
+		},
+	}
+
+	for _, locale := range []string{"zh-CN", "en-US", "fr-FR"} {
+		bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+			DocumentID: "doc-rt-" + locale, Locale: locale, Title: "RT", Body: body,
+		}, nil)
+		if err != nil {
+			t.Fatalf("BuildSingleDocumentBundle(%s): %v", locale, err)
+		}
+		exp, err := docx.ExportSingleDocument(bundle, docx.Options{})
+		if err != nil {
+			t.Fatalf("ExportSingleDocument(%s): %v", locale, err)
+		}
+		parsed, err := docx.Parse(exp.Data, docx.ParseOptions{FileName: "rt.docx"})
+		if err != nil {
+			t.Fatalf("docx.Parse(%s): %v", locale, err)
+		}
+		assertDocxValidKDoc(t, parsed.Body)
+		raw, _ := json.Marshal(parsed.Body)
+		s := string(raw)
+		for _, leaked := range []string{`"Note"`, `"Important"`, `"说明"`, `"重要"`, `"Avertissement"`} {
+			if strings.Contains(s, leaked) {
+				t.Fatalf("locale %s round-trip leaked callout title %s into body: %s", locale, leaked, s)
+			}
+		}
+		if !strings.Contains(s, "Keep only body one") || !strings.Contains(s, "Keep only body two") {
+			t.Fatalf("locale %s round-trip lost callout body: %s", locale, s)
+		}
+	}
+}

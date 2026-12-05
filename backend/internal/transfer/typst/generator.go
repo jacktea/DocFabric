@@ -317,15 +317,20 @@ func resolvePDFOptions(bundle *transfer.ExportBundle, opts Options) resolvedOpti
 }
 
 func typstLangCode(locale string) string {
-	lower := strings.ToLower(strings.TrimSpace(locale))
-	switch {
-	case strings.HasPrefix(lower, "zh"):
+	switch transfer.PrimaryLanguageSubtag(locale) {
+	case "zh":
 		return "zh"
-	case strings.HasPrefix(lower, "ja"):
+	case "ja":
 		return "ja"
-	case strings.HasPrefix(lower, "ko"):
+	case "ko":
 		return "ko"
-	case strings.HasPrefix(lower, "en"):
+	case "fr":
+		return "fr"
+	case "de":
+		return "de"
+	case "es":
+		return "es"
+	case "en":
 		return "en"
 	default:
 		return "en"
@@ -586,7 +591,12 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		}
 		var inner strings.Builder
 		g.writeBlocks(&inner, doc, blk.Content, headingOffset, allowLabels)
-		fmt.Fprintf(b, "#df-callout(%s, [\n%s\n])\n\n", typstString(k), strings.TrimSpace(inner.String()))
+		docLocale := strings.TrimSpace(doc.Locale)
+		if docLocale != "" && typstLangCode(docLocale) != g.ro.locale {
+			fmt.Fprintf(b, "#df-callout(%s, title: %s, [\n%s\n])\n\n", typstString(k), typstString(transfer.CalloutLabel(k, docLocale)), strings.TrimSpace(inner.String()))
+		} else {
+			fmt.Fprintf(b, "#df-callout(%s, [\n%s\n])\n\n", typstString(k), strings.TrimSpace(inner.String()))
+		}
 
 	case "steps":
 		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)

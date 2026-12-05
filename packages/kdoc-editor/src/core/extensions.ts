@@ -33,6 +33,7 @@ import { codeHighlightPlugin } from "./codeHighlight.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
 import { DetailsNodeView } from "./detailsNodeView.ts";
 import { TabsNodeView } from "./tabsNodeView.ts";
+import { CalloutNodeView } from "./calloutNodeView.ts";
 import { aiAnchorHighlightPlugin, aiLiveStreamPlugin } from "./aiAuthoring.ts";
 import {
   annotationHighlightPlugin,
@@ -81,7 +82,12 @@ import {
 import { borderCss } from "./border.ts";
 import { highlightBackgroundStyle } from "./color.ts";
 import { createMarkdownInputExtension } from "./markdownInput.ts";
-import { CALLOUT_LABELS } from "@docfabric/kdoc-renderer";
+import {
+  CALLOUT_LABELS,
+  KDOC_ZH_LABELS,
+  kdocUiLabels,
+  type KdocUiLabels,
+} from "@docfabric/kdoc-renderer";
 
 const KDOC_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
@@ -761,6 +767,10 @@ export interface EditorExtensionOptions {
   previewHost?: KdocPreviewHostRef;
   /** P5-T003：FAQ 受限块集合（缺省 = 全量文档/片段编辑器）。 */
   restriction?: EditorBlockRestriction;
+  /** 文档语言标识（缺省沿用中文兜底；传入非中文时按对应国际化标签渲染块壳文案）。 */
+  locale?: string;
+  /** 共享 UI 标签容器（供宿主切换 locale 时就地刷新，无需重建编辑器）。 */
+  uiLabelsRef?: { current: KdocUiLabels };
 }
 
 export const createEditorExtensions = (
@@ -773,7 +783,12 @@ export const createEditorExtensions = (
     hostHooks,
     previewHost,
     restriction,
+    locale,
+    uiLabelsRef,
   } = options;
+  const effectiveLabelsRef: { current: KdocUiLabels } = uiLabelsRef ?? {
+    current: locale ? kdocUiLabels(locale) : KDOC_ZH_LABELS,
+  };
   const containerEntries = Object.entries(containers).filter(
     ([name]) =>
       !restriction?.containers || restriction.containers.includes(name),
@@ -910,6 +925,15 @@ export const createEditorExtensions = (
                   new DetailsNodeView(props),
             }
           : {}),
+        ...(name === "callout"
+          ? {
+              addNodeView: () => (props: { node: ProseMirrorNode }) =>
+                new CalloutNodeView({
+                  node: props.node,
+                  labelsRef: effectiveLabelsRef,
+                }),
+            }
+          : {}),
         ...(name === "codeBlock"
           ? {
               addNodeView:
@@ -1031,6 +1055,7 @@ export const createEditorExtensions = (
           // 一致；0 是 ProseMirror 的内容洞。
           if (name === "taskItem") {
             const checked = node.attrs.checked === true;
+            const uiLabels = effectiveLabelsRef.current;
             return [
               "li",
               { ...html, "data-checked": checked ? "true" : "false" },
@@ -1041,7 +1066,7 @@ export const createEditorExtensions = (
                   class: "kdoc-task-checkbox",
                   disabled: "",
                   ...(checked ? { checked: "" } : {}),
-                  "aria-label": checked ? "已完成" : "未完成",
+                  "aria-label": checked ? uiLabels.taskDone : uiLabels.taskOpen,
                 },
               ],
               ["div", { class: "kdoc-task-body" }, 0],
@@ -1053,6 +1078,7 @@ export const createEditorExtensions = (
                 ? node.attrs.language
                 : "";
             const wrap = node.attrs.wrap === true;
+            const uiLabels = effectiveLabelsRef.current;
             return [
               "figure",
               {
@@ -1063,7 +1089,11 @@ export const createEditorExtensions = (
               [
                 "figcaption",
                 { class: "kdoc-code-bar", contenteditable: "false" },
-                ["span", { class: "kdoc-code-lang" }, language || "代码"],
+                [
+                  "span",
+                  { class: "kdoc-code-lang" },
+                  language || uiLabels.codeFallback,
+                ],
                 [
                   "div",
                   { class: "kdoc-code-actions" },
@@ -1074,7 +1104,9 @@ export const createEditorExtensions = (
                       class: "kdoc-code-btn kdoc-wrap",
                       "data-wrap-code": "",
                       "aria-pressed": wrap ? "true" : "false",
-                      "aria-label": wrap ? "取消自动换行" : "自动换行",
+                      "aria-label": wrap
+                        ? uiLabels.unwrapCode
+                        : uiLabels.wrapCode,
                     },
                   ],
                   [
@@ -1083,7 +1115,7 @@ export const createEditorExtensions = (
                       type: "button",
                       class: "kdoc-code-btn kdoc-copy",
                       "data-copy-code": "",
-                      "aria-label": "复制代码",
+                      "aria-label": uiLabels.copyCodeAria,
                     },
                   ],
                 ],
@@ -1101,13 +1133,16 @@ export const createEditorExtensions = (
               CALLOUT_LABELS[node.attrs.kind]
                 ? node.attrs.kind
                 : "info";
+            const uiLabels = effectiveLabelsRef.current;
+            const calloutTitle =
+              uiLabels.callouts[kind] ?? CALLOUT_LABELS[kind];
             return [
               "aside",
               { ...html, "data-kind": kind },
               [
                 "div",
                 { class: "kdoc-callout-title", contenteditable: "false" },
-                CALLOUT_LABELS[kind],
+                calloutTitle,
               ],
               ["div", { class: "kdoc-callout-body" }, 0],
             ];
@@ -1167,7 +1202,7 @@ export const createEditorExtensions = (
             const summary =
               typeof node.attrs.summary === "string"
                 ? node.attrs.summary
-                : "详情";
+                : effectiveLabelsRef.current.detailsFallback;
             return [
               "details",
               html,
@@ -1431,10 +1466,10 @@ export const createEditorExtensions = (
             },
             text,
           ];
-          if (name === "image") return missing("此图片引用不可用。");
-          if (name === "attachment") return missing("此附件引用不可用。");
-          if (name === "apiRef")
-            return missing("API 引用阅读将在 Developer Portal 阶段开放。");
+          const uiLabels = effectiveLabelsRef.current;
+          if (name === "image") return missing(uiLabels.missingImage);
+          if (name === "attachment") return missing(uiLabels.missingAttachment);
+          if (name === "apiRef") return missing(uiLabels.apiRefUnavailable);
           if (name === "snippetRef")
             return [
               "div",
@@ -1444,11 +1479,11 @@ export const createEditorExtensions = (
                 "data-node": name,
                 contenteditable: "false",
               },
-              ["div", { class: "kdoc-snippet-label" }, "引用内容"],
+              ["div", { class: "kdoc-snippet-label" }, uiLabels.snippetLabel],
               [
                 "div",
                 { class: "kdoc-snippet-body" },
-                missing("固定引用不可用。"),
+                missing(uiLabels.missingSnippet),
               ],
             ];
           if (name === "documentRef") {
@@ -1462,8 +1497,12 @@ export const createEditorExtensions = (
                 href: "#",
                 contenteditable: "false",
               },
-              ["span", { class: "kdoc-ref-badge" }, "相关文档"],
-              ["span", { class: "kdoc-ref-title" }, title || "相关文档"],
+              ["span", { class: "kdoc-ref-badge" }, uiLabels.relatedDocument],
+              [
+                "span",
+                { class: "kdoc-ref-title" },
+                title || uiLabels.relatedDocument,
+              ],
               ["span", { class: "kdoc-ref-arrow", "aria-hidden": "true" }, "→"],
             ];
           }
@@ -1486,7 +1525,7 @@ export const createEditorExtensions = (
                 "data-latex": latex,
                 contenteditable: "false",
               },
-              latex || "空公式",
+              latex || uiLabels.emptyFormula,
             ];
           }
           if (name === "drawingBlock") {
@@ -1521,7 +1560,7 @@ export const createEditorExtensions = (
                   : {}),
                 contenteditable: "false",
               },
-              ["div", { class: "kdoc-missing" }, "画板内容不可用"],
+              ["div", { class: "kdoc-missing" }, uiLabels.missingDrawing],
             ];
           }
           if (name === "mermaidBlock") {

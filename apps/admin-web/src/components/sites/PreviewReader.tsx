@@ -4,6 +4,7 @@ import {
   attachExcerptPopovers,
   attachKdocMermaid,
   attachKdocTabs,
+  kdocUiLabels,
   renderKdocHtml,
   revealKdocAnchor,
   type KDocNode,
@@ -282,6 +283,7 @@ export function PreviewReader({
     return renderKdocHtml(document.body.content as KDocNode[], {
       context: contextFor(document.bindings),
       idPrefix: "preview-block-",
+      labels: kdocUiLabels(document.locale.target),
       blockHref: (blockId) => hrefFor(document.route + "#" + blockId),
     });
   }, [document, manifest, resources, hrefFor]);

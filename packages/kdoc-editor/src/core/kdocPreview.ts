@@ -8,7 +8,9 @@
 // asset preview store (Blob URLs); nothing here writes the document.
 
 import {
+  KDOC_ZH_LABELS,
   collectBlockRefs,
+  kdocUiLabels,
   renderKdocHtml,
   type KDocNode,
   type KdocRenderContext,
@@ -194,7 +196,8 @@ export async function prepareKdocPreview(
   const acquired: string[] = [];
   const drawingCleanups: Array<() => void> = [];
   const context = await buildContext(nodes, host, 0, acquired, drawingCleanups);
-  const html = renderKdocHtml(nodes, { context });
+  const labels = host.locale ? kdocUiLabels(host.locale) : KDOC_ZH_LABELS;
+  const html = renderKdocHtml(nodes, { context, labels });
   let released = false;
   return {
     html,

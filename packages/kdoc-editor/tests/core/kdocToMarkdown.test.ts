@@ -435,3 +435,30 @@ test("buildKdocSourceDiff produces dual line numbers, word highlights, and Git c
   assert.equal(unfolded.stats.collapsed, 0);
   assert.ok(unfolded.segments.every((s) => s.kind === "line"));
 });
+
+test("kdocNodeToMarkdown localizes callout labels when locale option is provided", () => {
+  const callout: JSONContent = {
+    type: "callout",
+    attrs: { id: "c-en", kind: "warning" },
+    content: [
+      {
+        type: "paragraph",
+        attrs: { id: "c-en-p" },
+        content: [{ type: "text", text: "Check rate limits" }],
+      },
+    ],
+  };
+
+  assert.equal(
+    kdocNodeToMarkdown(callout, { locale: "en-US" }),
+    "> [!WARNING] Warning\n> Check rate limits",
+  );
+  assert.equal(
+    kdocNodeToMarkdown(callout, { locale: "de-DE" }),
+    "> [!WARNING] Warnung\n> Check rate limits",
+  );
+  assert.equal(
+    kdocNodeToMarkdown(callout),
+    "> [!WARNING] 警告\n> Check rate limits",
+  );
+});

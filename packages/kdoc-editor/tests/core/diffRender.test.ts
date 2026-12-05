@@ -642,3 +642,43 @@ test("diff HTML keeps axe structure: tablist owns only tabs and scroll regions a
     "diff table scroll wrapper is keyboard focusable",
   );
 });
+
+test("renderBlockDiffHtml localizes callout titles when locale option is provided", () => {
+  const left: JSONContent[] = [
+    {
+      type: "callout",
+      attrs: { id: "co-i18n", kind: "info" },
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "co-p" },
+          content: [{ type: "text", text: "Details" }],
+        },
+      ],
+    },
+  ];
+  const right: JSONContent[] = [
+    {
+      type: "callout",
+      attrs: { id: "co-i18n", kind: "danger" },
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "co-p" },
+          content: [{ type: "text", text: "Details" }],
+        },
+      ],
+    },
+  ];
+  const diff = buildKdocDocumentDiff(left, right, { collapseUnchanged: false });
+  const enHtml = renderBlockDiffHtml(diff.blocks[0], "unified", {
+    locale: "en-US",
+  });
+  assert.match(
+    enHtml,
+    /<div class="kdoc-callout-title">Note → Important<\/div>/,
+  );
+
+  const zhHtml = renderBlockDiffHtml(diff.blocks[0], "unified");
+  assert.match(zhHtml, /<div class="kdoc-callout-title">说明 → 重要<\/div>/);
+});

@@ -8,6 +8,7 @@ import {
   EMBED_PROVIDER_LABELS,
   alignStyle,
   borderCss,
+  calloutLabels,
   cellBackgroundStyle,
   escapeHtml,
   highlightBackgroundStyle,
@@ -118,6 +119,8 @@ export interface KdocDiffRenderOptions {
   includeMetaBar?: boolean;
   /** 仅用于内部嵌套渲染时隐藏外层多余壳层。 */
   nested?: boolean;
+  /** 可选文档语言；提供时用于渲染 Callout 等块级静态壳标题（缺省沿用中文）。 */
+  locale?: string;
 }
 
 const STATUS_META: Record<
@@ -1054,13 +1057,16 @@ function renderContainerDiffHtml(
         ? (detail.leftCalloutKind ?? detail.rightCalloutKind ?? "info")
         : (detail.rightCalloutKind ?? detail.leftCalloutKind ?? "info");
     const safeKind = CALLOUT_LABELS[kind] ? kind : "info";
+    const labels = options.locale
+      ? calloutLabels(options.locale)
+      : CALLOUT_LABELS;
     const kindLabel =
       side === "unified" &&
       detail.leftCalloutKind &&
       detail.rightCalloutKind &&
       detail.leftCalloutKind !== detail.rightCalloutKind
-        ? `${CALLOUT_LABELS[detail.leftCalloutKind] ?? detail.leftCalloutKind} → ${CALLOUT_LABELS[detail.rightCalloutKind] ?? detail.rightCalloutKind}`
-        : (CALLOUT_LABELS[safeKind] ?? safeKind);
+        ? `${labels[detail.leftCalloutKind] ?? detail.leftCalloutKind} → ${labels[detail.rightCalloutKind] ?? detail.rightCalloutKind}`
+        : (labels[safeKind] ?? safeKind);
     return `<aside class="kdoc-callout kdoc-diff-container" data-kind="${escapeHtml(
       safeKind,
     )}"><div class="kdoc-callout-title">${escapeHtml(

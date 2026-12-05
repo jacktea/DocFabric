@@ -358,6 +358,10 @@ const CONTENTEDITABLE_WHITELIST = new Map([
     "ProseMirror details NodeView summary (contenteditable=false; body stays editable).",
   ],
   [
+    "packages/kdoc-editor/src/core/calloutNodeView.ts",
+    "ProseMirror callout NodeView title (contenteditable=false; body stays editable).",
+  ],
+  [
     "packages/kdoc-editor/src/core/mathNodeView.ts",
     "ProseMirror mathBlock & inlineMath NodeViews (contenteditable=false; KaTeX render + controlled source editor).",
   ],

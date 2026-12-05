@@ -15,6 +15,8 @@ import {
 } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import {
+  KDOC_ZH_LABELS,
+  kdocUiLabels,
   renderBlocks,
   renderKdocHtml,
   type KDocMark,
@@ -1552,7 +1554,10 @@ export function renderStreamingMarkdownToHtml(
  * 将已校验的 KDoc V1 `kdocPreview` 文档渲染为与编辑器/读者同源的只读 HTML 预览，
  * 用于在用户确认「替换选区 / 插入下方」前直观查看最终排版效果。
  */
-export function renderKdocPreviewHtml(kdocPreview: unknown): string | null {
+export function renderKdocPreviewHtml(
+  kdocPreview: unknown,
+  options?: { locale?: string },
+): string | null {
   const converted = kdocToTiptap(kdocPreview);
   if (!converted.ok || !Array.isArray(converted.value.content)) {
     return null;
@@ -1564,6 +1569,7 @@ export function renderKdocPreviewHtml(kdocPreview: unknown): string | null {
   const html = renderKdocHtml(rawContent as KDocNode[], {
     emitIds: false,
     emitBlockIds: false,
+    labels: options?.locale ? kdocUiLabels(options.locale) : KDOC_ZH_LABELS,
   });
   return html.replace(
     /<details class="kdoc-details"/g,

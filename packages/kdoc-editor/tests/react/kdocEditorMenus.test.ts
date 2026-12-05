@@ -109,6 +109,7 @@ function makeDisplayRefs() {
 
 function mount(element: React.ReactElement): {
   container: HTMLElement;
+  rerender: (nextElement: React.ReactElement) => void;
   unmount: () => void;
 } {
   const container = document.createElement("div");
@@ -120,6 +121,11 @@ function mount(element: React.ReactElement): {
   });
   return {
     container,
+    rerender: (nextElement: React.ReactElement) => {
+      act(() => {
+        root.render(nextElement);
+      });
+    },
     unmount: () => {
       act(() => {
         root.unmount();
@@ -559,6 +565,98 @@ describe("KdocEditor menu UX regressions", () => {
       assert.ok(
         toolbar.textContent?.includes("提示类型"),
         "callout block toolbar must show kind selector",
+      );
+    } finally {
+      mounted.unmount();
+    }
+  });
+
+  test("callout block title and toolbar options follow document locale and update live", async () => {
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const docValue = {
+      type: "doc",
+      content: [
+        {
+          type: "callout",
+          attrs: { id: "c_i18n", kind: "warning" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "c_i18n_p" },
+              content: [{ type: "text", text: "Check configuration" }],
+            },
+          ],
+        },
+      ],
+    };
+    const renderEditor = (locale?: string) =>
+      React.createElement(KdocEditor, {
+        value: docValue,
+        editable: true,
+        mode: "edit",
+        locale,
+        imageDisplay,
+        attachmentDisplay,
+        previewHost,
+      });
+
+    const mounted = mount(renderEditor("en-US"));
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const titleEl = mounted.container.querySelector<HTMLElement>(
+        ".kdoc-callout-title",
+      );
+      assert.ok(titleEl);
+      assert.equal(titleEl.textContent, "Warning");
+
+      await act(async () => {
+        titleEl.dispatchEvent(
+          new MouseEvent("mousedown", {
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+          }),
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const toolbar = mounted.container.querySelector(".block-toolbar");
+      assert.ok(toolbar, "expected callout toolbar");
+      assert.ok(
+        toolbar.textContent?.includes("Warning"),
+        "callout kind selector must reflect English locale",
+      );
+
+      await act(async () => {
+        mounted.rerender(renderEditor("fr-FR"));
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(
+        mounted.container.querySelector(".kdoc-callout-title")?.textContent,
+        "Avertissement",
+      );
+      assert.ok(
+        mounted.container
+          .querySelector(".block-toolbar")
+          ?.textContent?.includes("Avertissement"),
+      );
+
+      await act(async () => {
+        mounted.rerender(renderEditor("zh-CN"));
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(
+        mounted.container.querySelector(".kdoc-callout-title")?.textContent,
+        "警告",
       );
     } finally {
       mounted.unmount();

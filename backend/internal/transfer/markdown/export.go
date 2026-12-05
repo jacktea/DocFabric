@@ -32,10 +32,10 @@ var calloutAlertKinds = map[string]struct {
 	tag   string
 	label string
 }{
-	"info":    {tag: "NOTE", label: "信息"},
+	"info":    {tag: "NOTE", label: "说明"},
 	"tip":     {tag: "TIP", label: "提示"},
 	"warning": {tag: "WARNING", label: "警告"},
-	"danger":  {tag: "CAUTION", label: "危险"},
+	"danger":  {tag: "CAUTION", label: "重要"},
 }
 
 var markOrder = map[string]int{

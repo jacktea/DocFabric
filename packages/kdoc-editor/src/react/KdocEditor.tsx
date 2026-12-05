@@ -23,6 +23,11 @@ import {
   SelectValue,
 } from "@docfabric/ui/components/select";
 import type { Editor, JSONContent } from "@tiptap/core";
+import {
+  KDOC_ZH_LABELS,
+  kdocUiLabels,
+  type KdocUiLabels,
+} from "@docfabric/kdoc-renderer";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
@@ -107,6 +112,7 @@ import {
   slashContextAtCursor,
   slashInsertTarget,
   supportsBlockAiMenu,
+  syncCalloutTitlesInRoot,
   revealTabSection,
   tableMetrics,
   toggleTableHeaderColumn,
@@ -249,7 +255,7 @@ export interface KdocEditorProps {
   mode?: KdocEditorMode;
   restriction?: EditorBlockRestriction;
   ariaLabel?: string;
-  /** 空文档提示文案的 i18n 兜底；缺省按 locale 使用中文。 */
+  /** 文档语言标识：驱动空文档提示与 Callout 等块级内置标签的 i18n 渲染；缺省使用中文。 */
   locale?: string;
 
   imageDisplay: ImageDisplayRef;
@@ -460,6 +466,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const disabled = preview || !editable;
     const aiEnabled = Boolean(aiAssistant?.enabled && !disabled);
     const canAnnotate = Boolean(onRequestCreateAnnotation);
+    const uiLabels = useMemo<KdocUiLabels>(
+      () => (locale ? kdocUiLabels(locale) : KDOC_ZH_LABELS),
+      [locale],
+    );
+    const uiLabelsRef = useRef<KdocUiLabels>(uiLabels);
+    uiLabelsRef.current = uiLabels;
 
     const callbacksRef = useRef({
       onChange,
@@ -954,6 +966,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       content: initialContent,
       editable: editable && !preview,
       extensionOptions: {
+        locale,
+        uiLabelsRef,
         imageDisplay,
         attachmentDisplay,
         attachmentActions,
@@ -1058,6 +1072,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     useEffect(() => {
       editor?.setEditable(editable && !preview);
     }, [editor, editable, preview]);
+
+    useEffect(() => {
+      uiLabelsRef.current = uiLabels;
+      if (!editor || editor.isDestroyed) return;
+      syncCalloutTitlesInRoot(editor.view.dom, uiLabels);
+    }, [editor, uiLabels]);
 
     useEffect(() => {
       if (!disabled) return;
@@ -3279,10 +3299,18 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="info">信息</SelectItem>
-                        <SelectItem value="tip">建议</SelectItem>
-                        <SelectItem value="warning">警告</SelectItem>
-                        <SelectItem value="danger">危险</SelectItem>
+                        <SelectItem value="info">
+                          {uiLabels.callouts.info}
+                        </SelectItem>
+                        <SelectItem value="tip">
+                          {uiLabels.callouts.tip}
+                        </SelectItem>
+                        <SelectItem value="warning">
+                          {uiLabels.callouts.warning}
+                        </SelectItem>
+                        <SelectItem value="danger">
+                          {uiLabels.callouts.danger}
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </label>

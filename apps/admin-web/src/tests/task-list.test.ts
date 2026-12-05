@@ -406,12 +406,14 @@ test("TaskList: only taskItem and tabs among containers register NodeViews", () 
     "details",
   ];
   // 2026-11-26：tabs / details 加入 NodeView 名单；2026-12-01：codeBlock 顶部语言栏与
-  // 自动换行/复制按钮交由 CodeBlockNodeView 托管，正文仍由 ProseMirror contentDOM 负责。
+  // 自动换行/复制按钮交由 CodeBlockNodeView 托管；2026-12-05：callout 静态标题栏交由
+  // CalloutNodeView 按文档 locale 渲染并就地同步，正文仍由 ProseMirror contentDOM 负责。
   const nodeViewContainers = new Set([
     "taskItem",
     "tabs",
     "details",
     "codeBlock",
+    "callout",
   ]);
   const extensions = createEditorExtensions();
   for (const name of containers) {

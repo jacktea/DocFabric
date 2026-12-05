@@ -84,6 +84,8 @@ export interface KdocDiffViewProps {
   resolveAssets?: (refs: KdocDiffAssetRefs) => Promise<KdocDiffResolvedAssets>;
   /** 外部深链高亮块 ID。 */
   highlightedBlockId?: string | null;
+  /** 可选文档语言（缺省沿用 previewHost.locale 或中文兜底）。 */
+  locale?: string;
   className?: string;
 }
 
@@ -195,6 +197,7 @@ export function KdocDiffView({
   previewHost,
   resolveAssets,
   highlightedBlockId,
+  locale,
   className,
 }: KdocDiffViewProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -311,6 +314,7 @@ export function KdocDiffView({
     {},
   );
   const hostInstance = unwrapPreviewHost(previewHost);
+  const effectiveLocale = locale ?? hostInstance?.locale;
 
   useEffect(() => {
     const refs = collectKdocDiffAssetRefs(left.blocks, right.blocks);
@@ -541,8 +545,15 @@ export function KdocDiffView({
     if (activeViewId !== "source") return null;
     return buildKdocSourceDiff(left.blocks, right.blocks, {
       collapseUnchanged: !expandAllContext,
+      locale: effectiveLocale,
     });
-  }, [activeViewId, expandAllContext, left.blocks, right.blocks]);
+  }, [
+    activeViewId,
+    effectiveLocale,
+    expandAllContext,
+    left.blocks,
+    right.blocks,
+  ]);
 
   // 同步外部深链高亮块
   useEffect(() => {
@@ -722,8 +733,10 @@ export function KdocDiffView({
       expandedAllTabs,
       expandedSnippets,
       resolvedAssets,
+      locale: effectiveLocale,
     }),
     [
+      effectiveLocale,
       expandedAllTabs,
       expandedCodeLineGroups,
       expandedSnippets,

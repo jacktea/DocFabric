@@ -1983,3 +1983,75 @@ func TestTypstCoverImageModeInheritCustomNone(t *testing.T) {
 		t.Fatalf("expected zero warnings when custom cover overrides missing space cover, got %+v", resCustom.Warnings)
 	}
 }
+
+func TestTypstCalloutLabelsAlignAcrossLocalesAndCompile(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	templateSrc, err := os.ReadFile("template.typ")
+	if err != nil {
+		t.Fatalf("read template.typ: %v", err)
+	}
+	tpl := string(templateSrc)
+	for _, want := range []string{
+		`zh: "说明"`, `zh: "提示"`, `zh: "警告"`, `zh: "重要"`,
+		`en: "Note"`, `en: "Tip"`, `en: "Warning"`, `en: "Important"`,
+		`ja: "注記"`, `fr: "Astuce"`, `de: "Warnung"`, `es: "Importante"`,
+	} {
+		if !strings.Contains(tpl, want) {
+			t.Fatalf("template.typ missing aligned callout label %s", want)
+		}
+	}
+
+	body := map[string]any{
+		"schema": "kdoc", "version": float64(1), "type": "document",
+		"content": []any{
+			map[string]any{"type": "callout", "id": "c-1", "attrs": map[string]any{"kind": "info"}, "content": []any{
+				map[string]any{"type": "paragraph", "id": "p-1", "content": []any{map[string]any{"type": "text", "text": "Body info"}}},
+			}},
+			map[string]any{"type": "callout", "id": "c-2", "attrs": map[string]any{"kind": "danger"}, "content": []any{
+				map[string]any{"type": "paragraph", "id": "p-2", "content": []any{map[string]any{"type": "text", "text": "Body danger"}}},
+			}},
+		},
+	}
+
+	// Single-doc generation for French emits lang "fr" so template picks fr callout labels.
+	frBundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+		DocumentID: "doc-fr", Locale: "fr-FR", Title: "Guide FR", Body: body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	frPkg, err := typst.Generate(frBundle, typst.Options{SingleDocument: true, CoverDate: "2026-12-05"})
+	if err != nil {
+		t.Fatalf("typst.Generate(fr-FR): %v", err)
+	}
+	if !strings.Contains(frPkg.MainTypst, `locale: "fr"`) {
+		t.Fatalf("expected locale: \"fr\" in MainTypst:\n%s", frPkg.MainTypst)
+	}
+
+	// Real typst compile smoke check across en-US and fr-FR when typst is installed.
+	if binPath, err := exec.LookPath("typst"); err == nil {
+		compiler := typst.NewCompiler(typst.CompilerConfig{
+			BinPath:         binPath,
+			FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+			PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+			Timeout:         60 * time.Second,
+		})
+		for _, loc := range []string{"zh-CN", "en-US", "fr-FR"} {
+			b, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+				DocumentID: "doc-" + loc, Locale: loc, Title: "PDF " + loc, Body: body,
+			}, nil)
+			if err != nil {
+				t.Fatalf("bundle(%s): %v", loc, err)
+			}
+			res, err := typst.ExportPDF(ctx, b, typst.Options{SingleDocument: true, CoverDate: "2026-12-05"}, nil, compiler)
+			if err != nil {
+				t.Fatalf("ExportPDF(%s): %v", loc, err)
+			}
+			if !bytes.HasPrefix(res.PDF, []byte("%PDF-")) {
+				t.Fatalf("ExportPDF(%s) did not return a PDF", loc)
+			}
+		}
+	}
+}

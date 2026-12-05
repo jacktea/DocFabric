@@ -832,3 +832,85 @@ func TestDocxTableWidthMatchesNarrowTablesAndPreservesWideOrUnsetTables(t *testi
 		t.Fatalf("unset table should not emit fixed tblLayout:\n%s", unsetXML)
 	}
 }
+
+func TestDocxCalloutAndBlockLabelsFollowLocale(t *testing.T) {
+	t.Parallel()
+
+	mkBody := func() map[string]any {
+		return map[string]any{
+			"schema": "kdoc", "version": float64(1), "type": "document",
+			"content": []any{
+				map[string]any{"type": "callout", "id": "c-info", "attrs": map[string]any{"kind": "info"}, "content": []any{
+					map[string]any{"type": "paragraph", "id": "p-1", "content": []any{map[string]any{"type": "text", "text": "Info body"}}},
+				}},
+				map[string]any{"type": "callout", "id": "c-tip", "attrs": map[string]any{"kind": "tip"}, "content": []any{
+					map[string]any{"type": "paragraph", "id": "p-2", "content": []any{map[string]any{"type": "text", "text": "Tip body"}}},
+				}},
+				map[string]any{"type": "callout", "id": "c-warn", "attrs": map[string]any{"kind": "warning"}, "content": []any{
+					map[string]any{"type": "paragraph", "id": "p-3", "content": []any{map[string]any{"type": "text", "text": "Warn body"}}},
+				}},
+				map[string]any{"type": "callout", "id": "c-danger", "attrs": map[string]any{"kind": "danger"}, "content": []any{
+					map[string]any{"type": "paragraph", "id": "p-4", "content": []any{map[string]any{"type": "text", "text": "Danger body"}}},
+				}},
+				map[string]any{"type": "steps", "id": "st-1", "content": []any{
+					map[string]any{"type": "step", "id": "st-s1", "content": []any{
+						map[string]any{"type": "paragraph", "id": "st-p1", "content": []any{map[string]any{"type": "text", "text": "Do A"}}},
+					}},
+				}},
+				map[string]any{"type": "attachment", "id": "att-1", "attrs": map[string]any{"assetId": "missing-att"}},
+				map[string]any{"type": "details", "id": "dt-1", "attrs": map[string]any{"summary": "FAQ"}, "content": []any{
+					map[string]any{"type": "paragraph", "id": "dt-p1", "content": []any{map[string]any{"type": "text", "text": "Hidden"}}},
+				}},
+			},
+		}
+	}
+
+	exportFor := func(locale string) string {
+		bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+			DocumentID: "doc-" + locale,
+			Locale:     locale,
+			Title:      "Callout Locale " + locale,
+			Body:       mkBody(),
+		}, nil)
+		if err != nil {
+			t.Fatalf("BuildSingleDocumentBundle(%s): %v", locale, err)
+		}
+		res, err := docx.ExportSingleDocument(bundle, docx.Options{})
+		if err != nil {
+			t.Fatalf("ExportSingleDocument(%s): %v", locale, err)
+		}
+		entries := validateAllXMLParts(t, res.Data)
+		return string(entries["word/document.xml"])
+	}
+
+	zhXML := exportFor("zh-CN")
+	for _, want := range []string{`>说明</w:t>`, `>提示</w:t>`, `>警告</w:t>`, `>重要</w:t>`, `>步骤 1</w:t>`, `>附件不可用</w:t>`} {
+		if !strings.Contains(zhXML, want) {
+			t.Fatalf("zh-CN docx missing %s:\n%s", want, zhXML)
+		}
+	}
+	for _, legacy := range []string{`>信息</w:t>`, `>危险</w:t>`} {
+		if strings.Contains(zhXML, legacy) {
+			t.Fatalf("zh-CN docx must align with editor/preview instead of legacy %s", legacy)
+		}
+	}
+
+	enXML := exportFor("en-US")
+	for _, want := range []string{`>Note</w:t>`, `>Tip</w:t>`, `>Warning</w:t>`, `>Important</w:t>`, `>Step 1</w:t>`, `>Attachment unavailable</w:t>`} {
+		if !strings.Contains(enXML, want) {
+			t.Fatalf("en-US docx missing %s:\n%s", want, enXML)
+		}
+	}
+	for _, zh := range []string{`>说明</w:t>`, `>提示</w:t>`, `>警告</w:t>`, `>重要</w:t>`, `>步骤 1</w:t>`} {
+		if strings.Contains(enXML, zh) {
+			t.Fatalf("en-US docx leaked Chinese label %s", zh)
+		}
+	}
+
+	jaXML := exportFor("ja-JP")
+	for _, want := range []string{`>注記</w:t>`, `>ヒント</w:t>`, `>警告</w:t>`, `>重要</w:t>`} {
+		if !strings.Contains(jaXML, want) {
+			t.Fatalf("ja-JP docx missing %s:\n%s", want, jaXML)
+		}
+	}
+}

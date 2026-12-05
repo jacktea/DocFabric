@@ -12,7 +12,9 @@ import {
 } from "@docfabric/kdoc-editor/core";
 import { KdocDiffView } from "@docfabric/kdoc-editor/react";
 import {
+  KDOC_ZH_LABELS,
   attachKdocMermaid,
+  kdocUiLabels,
   renderKdocHtml,
   type KDocNode,
 } from "@docfabric/kdoc-renderer";
@@ -664,7 +666,9 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
     }
     if (!resolvedPreviewHost) {
       setFullPreview({
-        html: renderKdocHtml(activeTargetBody.content as KDocNode[]),
+        html: renderKdocHtml(activeTargetBody.content as KDocNode[], {
+          labels: locale ? kdocUiLabels(locale) : KDOC_ZH_LABELS,
+        }),
         release: () => undefined,
       });
       setFullPreviewError("");
@@ -697,7 +701,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
       canceled = true;
       release?.();
     };
-  }, [activeTargetBody, resolvedPreviewHost]);
+  }, [activeTargetBody, locale, resolvedPreviewHost]);
 
   const targetTitle =
     (isDraftTarget ? draftTarget.title : targetRev?.title) || titleFallback;
@@ -1069,6 +1073,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
       isFullscreen={zenMode}
       onFullscreenChange={setZenMode}
       previewHost={previewHost}
+      locale={locale}
       highlightedBlockId={highlightBlockId}
       emptyCopy={
         emptyDiffCopy ??

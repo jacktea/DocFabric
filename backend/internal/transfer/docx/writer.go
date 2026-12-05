@@ -32,14 +32,13 @@ type Options struct {
 var deterministicModTime = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 
 var calloutPalette = map[string]struct {
-	label  string
 	accent string
 	fill   string
 }{
-	"info":    {label: "信息", accent: "3B82F6", fill: "EFF6FF"},
-	"tip":     {label: "提示", accent: "10B981", fill: "ECFDF5"},
-	"warning": {label: "警告", accent: "F59E0B", fill: "FFFBEB"},
-	"danger":  {label: "危险", accent: "EF4444", fill: "FEF2F2"},
+	"info":    {accent: "3B82F6", fill: "EFF6FF"},
+	"tip":     {accent: "10B981", fill: "ECFDF5"},
+	"warning": {accent: "F59E0B", fill: "FFFBEB"},
+	"danger":  {accent: "EF4444", fill: "FEF2F2"},
 }
 
 type mediaEntry struct {
@@ -247,14 +246,14 @@ func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, i
 
 	case "snippetRef":
 		if blk.Unavailable {
-			w.writeNeutralBox(b, "引用片段不可用", indentTwips)
+			w.writeNeutralBox(b, w.t("引用片段不可用", "Snippet unavailable"), indentTwips)
 		} else {
 			w.writeBlocks(b, blk.SnippetBlocks, indentTwips)
 		}
 
 	case "documentRef":
 		if blk.Unavailable || len(blk.DocumentRefBlocks) == 0 {
-			w.writeNeutralBox(b, "引用内容不可用", indentTwips)
+			w.writeNeutralBox(b, w.t("引用内容不可用", "Referenced content unavailable"), indentTwips)
 		} else {
 			w.writeDocumentRefBox(b, blk, indentTwips)
 		}
@@ -642,12 +641,31 @@ func rowHasHeaderCell(row transfer.ResolvedBlock) bool {
 	return false
 }
 
+func (w *docWriter) locale() string {
+	if w.doc != nil && strings.TrimSpace(w.doc.Locale) != "" {
+		return w.doc.Locale
+	}
+	if w.bundle != nil && strings.TrimSpace(w.bundle.Locale) != "" {
+		return w.bundle.Locale
+	}
+	return "zh-CN"
+}
+
+func (w *docWriter) t(zh, en string) string {
+	if transfer.IsChineseLocale(w.locale()) {
+		return zh
+	}
+	return en
+}
+
 func (w *docWriter) writeCallout(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
 	kind, _ := blk.Attrs["kind"].(string)
 	pal, ok := calloutPalette[kind]
 	if !ok {
+		kind = "info"
 		pal = calloutPalette["info"]
 	}
+	label := transfer.CalloutLabel(kind, w.locale())
 	cellWidth := maxContentWidthTwips - indentTwips
 	if cellWidth < 2000 {
 		cellWidth = 2000
@@ -661,7 +679,7 @@ func (w *docWriter) writeCallout(b *strings.Builder, blk transfer.ResolvedBlock,
 	fmt.Fprintf(b, `<w:tblBorders><w:top w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:left w:val="single" w:sz="24" w:space="0" w:color="%s"/></w:tblBorders>`, pal.accent)
 	b.WriteString(`<w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar>`)
 	fmt.Fprintf(b, `</w:tblPr><w:tblGrid><w:gridCol w:w="%d"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="%s"/></w:tcPr>`, cellWidth, cellWidth, pal.fill)
-	fmt.Fprintf(b, `<w:p><w:pPr><w:spacing w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="%s"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`, pal.accent, xmlEscapeText(pal.label))
+	fmt.Fprintf(b, `<w:p><w:pPr><w:spacing w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="%s"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`, pal.accent, xmlEscapeText(label))
 	if len(blk.Content) > 0 {
 		w.writeBlocks(b, blk.Content, 0)
 	}
@@ -670,7 +688,7 @@ func (w *docWriter) writeCallout(b *strings.Builder, blk transfer.ResolvedBlock,
 
 func (w *docWriter) writeSteps(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
 	for idx, step := range blk.Content {
-		fmt.Fprintf(b, `<w:p><w:pPr><w:ind w:left="%d"/><w:spacing w:before="80" w:after="40"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="1D4ED8"/></w:rPr><w:t xml:space="preserve">步骤 %d</w:t></w:r></w:p>`,
+		fmt.Fprintf(b, `<w:p><w:pPr><w:ind w:left="%d"/><w:spacing w:before="80" w:after="40"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="1D4ED8"/></w:rPr><w:t xml:space="preserve">`+w.t("步骤 %d", "Step %d")+`</w:t></w:r></w:p>`,
 			indentTwips, idx+1)
 		w.writeBlocks(b, step.Content, indentTwips+360)
 	}
@@ -691,7 +709,7 @@ func (w *docWriter) writeTabs(b *strings.Builder, blk transfer.ResolvedBlock, in
 func (w *docWriter) writeDetails(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
 	summary, _ := blk.Attrs["summary"].(string)
 	if strings.TrimSpace(summary) == "" {
-		summary = "详情"
+		summary = w.t("详情", "Details")
 	}
 	fmt.Fprintf(b, `<w:p><w:pPr><w:ind w:left="%d"/><w:spacing w:before="80" w:after="40"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">▸ %s</w:t></w:r></w:p>`,
 		indentTwips, xmlEscapeText(summary))
@@ -706,9 +724,9 @@ func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, i
 	if blk.Unavailable || blk.Asset == nil || len(blk.Asset.Data) == 0 {
 		label := caption
 		if label == "" {
-			label = "图片不可用"
+			label = w.t("图片不可用", "Image unavailable")
 		}
-		w.writeNeutralBox(b, "[图片不可用: "+label+"]", indentTwips)
+		w.writeNeutralBox(b, "["+w.t("图片不可用", "Image unavailable")+": "+label+"]", indentTwips)
 		return
 	}
 
@@ -716,9 +734,9 @@ func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, i
 	if !ok {
 		w.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("unsupported or corrupt image %q", blk.Asset.AssetID), w.doc.DocumentID)
 		if caption != "" {
-			w.writeNeutralBox(b, "[图片不可用: "+caption+"]", indentTwips)
+			w.writeNeutralBox(b, "["+w.t("图片不可用", "Image unavailable")+": "+caption+"]", indentTwips)
 		} else {
-			w.writeNeutralBox(b, "[图片不可用]", indentTwips)
+			w.writeNeutralBox(b, "["+w.t("图片不可用", "Image unavailable")+"]", indentTwips)
 		}
 		return
 	}
@@ -878,10 +896,10 @@ func scaleEMU(natW, natH, reqW, reqH int) (int64, int64) {
 
 func (w *docWriter) writeAttachment(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
 	if blk.Unavailable || blk.Asset == nil {
-		w.writeNeutralBox(b, "附件不可用", indentTwips)
+		w.writeNeutralBox(b, w.t("附件不可用", "Attachment unavailable"), indentTwips)
 		return
 	}
-	msg := fmt.Sprintf("附件: %s (%s, %d bytes)", blk.Asset.Filename, blk.Asset.MediaType, blk.Asset.ByteSize)
+	msg := fmt.Sprintf(w.t("附件: %s (%s, %d bytes)", "Attachment: %s (%s, %d bytes)"), blk.Asset.Filename, blk.Asset.MediaType, blk.Asset.ByteSize)
 	w.writeNeutralBox(b, msg, indentTwips)
 }
 
@@ -896,7 +914,7 @@ func (w *docWriter) writeDocumentRefBox(b *strings.Builder, blk transfer.Resolve
 	b.WriteString(`<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar>`)
 	fmt.Fprintf(b, `</w:tblPr><w:tblGrid><w:gridCol w:w="%d"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="F8FAFC"/></w:tcPr>`, cellWidth, cellWidth)
 	if blk.DocumentRefTitle != "" {
-		fmt.Fprintf(b, `<w:p><w:pPr><w:spacing w:after="40"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="475569"/></w:rPr><w:t xml:space="preserve">引用: %s</w:t></w:r></w:p>`, xmlEscapeText(blk.DocumentRefTitle))
+		fmt.Fprintf(b, `<w:p><w:pPr><w:spacing w:after="40"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="475569"/></w:rPr><w:t xml:space="preserve">`+w.t("引用: %s", "Reference: %s")+`</w:t></w:r></w:p>`, xmlEscapeText(blk.DocumentRefTitle))
 	}
 	w.writeBlocks(b, blk.DocumentRefBlocks, 0)
 	b.WriteString(`</w:tc></w:tr></w:tbl><w:p><w:pPr><w:spacing w:after="80"/></w:pPr></w:p>`)
@@ -905,19 +923,20 @@ func (w *docWriter) writeDocumentRefBox(b *strings.Builder, blk transfer.Resolve
 func (w *docWriter) writeAPIRefBox(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
 	apiID, _ := blk.Attrs["apiDefinitionId"].(string)
 	opID, _ := blk.Attrs["operationId"].(string)
-	label := "API 引用: " + apiID
+	prefix := w.t("API 引用: ", "API Reference: ")
+	label := prefix + apiID
 	if blk.APIInfo != nil {
 		title := blk.APIInfo.Title
 		if title == "" {
 			title = apiID
 		}
 		if blk.APIInfo.Method != "" && blk.APIInfo.Path != "" {
-			label = fmt.Sprintf("API 引用: %s (%s %s)", title, blk.APIInfo.Method, blk.APIInfo.Path)
+			label = fmt.Sprintf("%s%s (%s %s)", prefix, title, blk.APIInfo.Method, blk.APIInfo.Path)
 		} else {
-			label = "API 引用: " + title
+			label = prefix + title
 		}
 	} else if opID != "" {
-		label = fmt.Sprintf("API 引用: %s#%s", apiID, opID)
+		label = fmt.Sprintf("%s%s#%s", prefix, apiID, opID)
 	}
 	w.writeNeutralBox(b, label, indentTwips)
 }
@@ -928,13 +947,13 @@ func (w *docWriter) writeEmbedBox(b *strings.Builder, blk transfer.ResolvedBlock
 	var label, href string
 	switch provider {
 	case "youtube":
-		label = "YouTube 视频"
+		label = w.t("YouTube 视频", "YouTube Video")
 		href = "https://www.youtube.com/watch?v=" + resID
 	case "vimeo":
-		label = "Vimeo 视频"
+		label = w.t("Vimeo 视频", "Vimeo Video")
 		href = "https://vimeo.com/" + resID
 	default:
-		w.writeNeutralBox(b, "嵌入内容不可用", indentTwips)
+		w.writeNeutralBox(b, w.t("嵌入内容不可用", "Embed unavailable"), indentTwips)
 		return
 	}
 	rID := w.registerExternalLink(href)
@@ -1023,10 +1042,10 @@ func (w *docWriter) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedB
 			w.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block has no PNG preview for .docx export", w.doc.DocumentID)
 		}
 		if title != "" {
-			w.writeNeutralBox(b, "[画板] "+title, indentTwips)
+			w.writeNeutralBox(b, w.t("[画板] ", "[Drawing] ")+title, indentTwips)
 			return
 		}
-		w.writeNeutralBox(b, "[画板不可用]", indentTwips)
+		w.writeNeutralBox(b, w.t("[画板不可用]", "[Drawing unavailable]"), indentTwips)
 	}
 
 	if blk.Unavailable || blk.Drawing == nil || len(blk.Drawing.PngData) == 0 {

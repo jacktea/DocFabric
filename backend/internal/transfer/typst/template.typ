@@ -20,10 +20,26 @@
 ))
 
 #let df-callout-palette = (
-  info: (zh: "信息", en: "Info", accent: rgb("#2563EB"), fill: rgb("#EFF6FF")),
-  tip: (zh: "提示", en: "Tip", accent: rgb("#059669"), fill: rgb("#ECFDF5")),
-  warning: (zh: "警告", en: "Warning", accent: rgb("#D97706"), fill: rgb("#FFFBEB")),
-  danger: (zh: "危险", en: "Danger", accent: rgb("#DC2626"), fill: rgb("#FEF2F2")),
+  info: (
+    labels: (zh: "说明", en: "Note", ja: "注記", ko: "참고", fr: "Note", de: "Hinweis", es: "Nota"),
+    accent: rgb("#2563EB"),
+    fill: rgb("#EFF6FF"),
+  ),
+  tip: (
+    labels: (zh: "提示", en: "Tip", ja: "ヒント", ko: "팁", fr: "Astuce", de: "Tipp", es: "Consejo"),
+    accent: rgb("#059669"),
+    fill: rgb("#ECFDF5"),
+  ),
+  warning: (
+    labels: (zh: "警告", en: "Warning", ja: "警告", ko: "경고", fr: "Avertissement", de: "Warnung", es: "Advertencia"),
+    accent: rgb("#D97706"),
+    fill: rgb("#FFFBEB"),
+  ),
+  danger: (
+    labels: (zh: "重要", en: "Important", ja: "重要", ko: "중요", fr: "Important", de: "Wichtig", es: "Importante"),
+    accent: rgb("#DC2626"),
+    fill: rgb("#FEF2F2"),
+  ),
 )
 
 #let df-quote(body) = {
@@ -40,12 +56,12 @@
   }
 }
 
-#let df-callout(kind, body) = {
+#let df-callout(kind, body, title: none) = {
   let pal = df-callout-palette.at(kind, default: df-callout-palette.info)
   context {
     let th = df-theme.get()
     let is-compact = th.template == "compact_print"
-    let lbl = if text.lang == "zh" { pal.zh } else { pal.en }
+    let lbl = if title != none { title } else { pal.labels.at(text.lang, default: pal.labels.en) }
     block(
       width: 100%,
       breakable: true,

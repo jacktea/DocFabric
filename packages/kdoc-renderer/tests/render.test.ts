@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  calloutLabels,
   canonicalMermaidCode,
   collectBlockRefs,
   hashMermaidCodeSha256,
@@ -871,4 +872,62 @@ test("drawingBlock renders isolated <img> inside .kdoc-drawing-surface, supports
     missingEn,
     '<div id="drw_blk_1" data-block-id="drw_blk_1" class="kdoc-missing">Drawing content is unavailable.</div>',
   );
+});
+
+test("callout titles localize across document locales (zh, en, ja, ko, fr, de, es, fallback)", () => {
+  const calloutNode = (kind: string): KDocNode => ({
+    type: "callout",
+    id: `c-${kind}`,
+    attrs: { kind },
+    content: [paragraph(text("Body"))],
+  });
+
+  const cases: Array<[string, Record<string, string>]> = [
+    ["zh-CN", { info: "说明", tip: "提示", warning: "警告", danger: "重要" }],
+    [
+      "en-US",
+      { info: "Note", tip: "Tip", warning: "Warning", danger: "Important" },
+    ],
+    ["ja-JP", { info: "注記", tip: "ヒント", warning: "警告", danger: "重要" }],
+    ["ko-KR", { info: "참고", tip: "팁", warning: "경고", danger: "중요" }],
+    [
+      "fr-FR",
+      {
+        info: "Note",
+        tip: "Astuce",
+        warning: "Avertissement",
+        danger: "Important",
+      },
+    ],
+    [
+      "de-DE",
+      { info: "Hinweis", tip: "Tipp", warning: "Warnung", danger: "Wichtig" },
+    ],
+    [
+      "es-ES",
+      {
+        info: "Nota",
+        tip: "Consejo",
+        warning: "Advertencia",
+        danger: "Importante",
+      },
+    ],
+    [
+      "pt-BR",
+      { info: "Note", tip: "Tip", warning: "Warning", danger: "Important" },
+    ],
+  ];
+
+  for (const [locale, expected] of cases) {
+    assert.deepEqual(calloutLabels(locale), expected, locale);
+    const labels = kdocUiLabels(locale);
+    for (const [kind, title] of Object.entries(expected)) {
+      const html = renderKdocHtml([calloutNode(kind)], { labels });
+      assert.match(
+        html,
+        new RegExp(`<div class="kdoc-callout-title">${title}</div>`),
+        `${locale}/${kind}`,
+      );
+    }
+  }
 });

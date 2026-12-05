@@ -709,6 +709,31 @@ test("renderKdocPreviewHtml renders validated KDoc preview safely without intern
   assert.match(html, /<strong>内聚规则<\/strong>/);
   assert.doesNotMatch(html, /ai_blk_1|ai_blk_2/);
   assert.equal(renderKdocPreviewHtml({ invalid: true }), null);
+
+  const enHtml = renderKdocPreviewHtml(
+    {
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "callout",
+          id: "ai_blk_en",
+          attrs: { kind: "tip" },
+          content: [
+            {
+              type: "paragraph",
+              id: "ai_blk_en_p",
+              content: [{ type: "text", text: "Use HTTPS." }],
+            },
+          ],
+        },
+      ],
+    },
+    { locale: "en-US" },
+  );
+  assert.ok(enHtml);
+  assert.match(enHtml, /<div class="kdoc-callout-title">Tip<\/div>/);
 });
 
 test("applyWholeDocumentKdocToEditor replaces or appends whole document in one undoable transaction and setDocumentLiveStream anchors cleanly", () => {

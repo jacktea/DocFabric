@@ -106,6 +106,7 @@ export { CALLOUT_LABELS, EMBED_PROVIDER_LABELS } from "./types.ts";
 export {
   KDOC_EN_LABELS,
   KDOC_ZH_LABELS,
+  calloutLabels,
   kdocUiLabels,
   type KdocUiLabels,
 } from "./labels.ts";

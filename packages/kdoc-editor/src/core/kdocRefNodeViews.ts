@@ -8,7 +8,9 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import {
+  KDOC_ZH_LABELS,
   isInsideKdocPopover,
+  kdocUiLabels,
   positionKdocPopover,
   renderKdocHtml,
   repositionOpenKdocPopovers,
@@ -101,8 +103,10 @@ export class SnippetRefNodeView {
   private syncHeader() {
     const editable = this.isEditable();
     if (!editable) {
+      const hostLocale = this.hostRef.current?.locale;
+      const labels = hostLocale ? kdocUiLabels(hostLocale) : KDOC_ZH_LABELS;
       this.header.className = "kdoc-snippet-label";
-      this.header.textContent = "引用内容";
+      this.header.textContent = labels.snippetLabel;
       this.titleEl = null;
       this.revisionEl = null;
       this.detachBtn = null;
@@ -667,8 +671,12 @@ export class DocumentRefNodeView {
           this.popoverBody.textContent = "";
           if (excerpt) {
             const template = document.createElement("template");
+            const excerptLocale = excerpt.locale || host.locale;
             template.innerHTML = renderKdocHtml(excerpt.content, {
               emitIds: false,
+              labels: excerptLocale
+                ? kdocUiLabels(excerptLocale)
+                : KDOC_ZH_LABELS,
             });
             // The popover is a nested preview: its blocks must not join the
             // editor's global [data-block-id] lookup space.
