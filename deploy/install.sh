@@ -9,7 +9,10 @@ set -euo pipefail
 # `migrate` service before starting `server` and `worker`, and optionally
 # bootstraps the initial Organization administrator.
 
-DEFAULT_REGISTRY="ghcr.io/jacktea"
+# Default pull source is Aliyun ACR (the mirror the Release workflow copies the
+# GHCR images into). GHCR stays private; switch back with --registry or
+# DOCFABRIC_IMAGE_REGISTRY=ghcr.io/jacktea after `docker login ghcr.io`.
+DEFAULT_REGISTRY="crpi-nk8vizl21pqdobsu.cn-hangzhou.personal.cr.aliyuncs.com/jacktea"
 DEFAULT_VERSION="latest"
 DEFAULT_REF="main"
 DEFAULT_DIR="./docfabric"
@@ -61,7 +64,9 @@ Commands:
 Options:
   --dir <path>            Target deployment directory (default: ./docfabric, or . if compose.yaml exists)
   --version <tag>         Container image tag (default: latest)
-  --registry <url>        Container registry prefix (default: ghcr.io/jacktea)
+  --registry <url>        Container registry prefix (default:
+                          crpi-nk8vizl21pqdobsu.cn-hangzhou.personal.cr.aliyuncs.com/jacktea;
+                          ghcr.io/jacktea also works after docker login)
   --public-url <url>      Browser-visible renderer origin (default: http://localhost:4321)
   --server-port <port>    Host port for docfabric-server (default: 8080)
   --renderer-port <port>  Host port for site-renderer (default: 4321)

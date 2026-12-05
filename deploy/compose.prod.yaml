@@ -67,7 +67,7 @@ services:
       start_period: 5s
 
   migrate:
-    image: ${DOCFABRIC_IMAGE_REGISTRY:-ghcr.io/jacktea}/docfabric-server:${DOCFABRIC_VERSION:-latest}
+    image: ${DOCFABRIC_IMAGE_REGISTRY:-crpi-nk8vizl21pqdobsu.cn-hangzhou.personal.cr.aliyuncs.com/jacktea}/docfabric-server:${DOCFABRIC_VERSION:-latest}
     command: ["migrate", "--ensure-app-role"]
     restart: "no"
     environment:
@@ -83,7 +83,7 @@ services:
         condition: service_healthy
 
   server:
-    image: ${DOCFABRIC_IMAGE_REGISTRY:-ghcr.io/jacktea}/docfabric-server:${DOCFABRIC_VERSION:-latest}
+    image: ${DOCFABRIC_IMAGE_REGISTRY:-crpi-nk8vizl21pqdobsu.cn-hangzhou.personal.cr.aliyuncs.com/jacktea}/docfabric-server:${DOCFABRIC_VERSION:-latest}
     restart: unless-stopped
     environment:
       DOCFABRIC_SERVER_ADDR: 0.0.0.0:8080
@@ -137,7 +137,7 @@ services:
     stop_grace_period: 20s
 
   worker:
-    image: ${DOCFABRIC_IMAGE_REGISTRY:-ghcr.io/jacktea}/docfabric-worker:${DOCFABRIC_VERSION:-latest}
+    image: ${DOCFABRIC_IMAGE_REGISTRY:-crpi-nk8vizl21pqdobsu.cn-hangzhou.personal.cr.aliyuncs.com/jacktea}/docfabric-worker:${DOCFABRIC_VERSION:-latest}
     restart: unless-stopped
     environment:
       DOCFABRIC_LOG_LEVEL: ${DOCFABRIC_LOG_LEVEL:-info}
@@ -184,7 +184,7 @@ services:
     stop_grace_period: 20s
 
   renderer:
-    image: ${DOCFABRIC_IMAGE_REGISTRY:-ghcr.io/jacktea}/docfabric-site-renderer:${DOCFABRIC_VERSION:-latest}
+    image: ${DOCFABRIC_IMAGE_REGISTRY:-crpi-nk8vizl21pqdobsu.cn-hangzhou.personal.cr.aliyuncs.com/jacktea}/docfabric-site-renderer:${DOCFABRIC_VERSION:-latest}
     restart: unless-stopped
     environment:
       HOST: 0.0.0.0

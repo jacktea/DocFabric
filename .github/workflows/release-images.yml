@@ -84,17 +84,16 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
-  # Mirror the published GHCR images to Aliyun ACR. The job stays disabled
-  # until the repository defines the ACR_REGISTRY and ACR_NAMESPACE variables,
-  # so releases to GHCR alone keep working without any Aliyun configuration.
+  # Mirror the published GHCR images to Aliyun ACR. Required, not optional:
+  # deploy/install.sh and compose.prod.yaml pull from ACR by default, so a
+  # skipped mirror would leave that default pointing at empty repositories.
   # Required repository settings (Settings -> Secrets and variables -> Actions):
-  #   variables: ACR_REGISTRY (e.g. registry.cn-hangzhou.aliyuncs.com)
+  #   variables: ACR_REGISTRY (the ACR host, e.g. crpi-....personal.cr.aliyuncs.com)
   #              ACR_NAMESPACE (the ACR namespace created in the Aliyun console)
   #   secrets:   ACR_USERNAME / ACR_PASSWORD (ACR registry login credentials)
   mirror-aliyun:
     name: Mirror image to Aliyun ACR (${{ matrix.name }})
     needs: images
-    if: ${{ vars.ACR_REGISTRY != '' && vars.ACR_NAMESPACE != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -107,6 +106,16 @@ jobs:
           - name: docfabric-worker
           - name: docfabric-site-renderer
     steps:
+      - name: Require ACR configuration
+        env:
+          ACR_REGISTRY: ${{ vars.ACR_REGISTRY }}
+          ACR_NAMESPACE: ${{ vars.ACR_NAMESPACE }}
+        run: |
+          if [ -z "$ACR_REGISTRY" ] || [ -z "$ACR_NAMESPACE" ]; then
+            echo "::error::Repository variables ACR_REGISTRY / ACR_NAMESPACE are required: the installer pulls from ACR by default."
+            exit 1
+          fi
+
       # skopeo reads its own auth store, so log in with skopeo rather than
       # docker login (a credential helper would make the docker credentials
       # invisible to skopeo). The GHCR packages are private, hence the source
@@ -173,14 +182,26 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
+          ACR_REGISTRY: ${{ vars.ACR_REGISTRY }}
+          ACR_NAMESPACE: ${{ vars.ACR_NAMESPACE }}
         run: |
           set -euo pipefail
           VERSION="${TAG_NAME#v}"
           OWNER_LOWER="$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          ACR_SECTION=""
+          if [ -n "$ACR_REGISTRY" ] && [ -n "$ACR_NAMESPACE" ]; then
+            ACR_SECTION="Pull from Aliyun ACR (default for \`deploy/install.sh\` and \`compose.prod.yaml\`):
+
+          - \`$ACR_REGISTRY/$ACR_NAMESPACE/docfabric-server:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
+          - \`$ACR_REGISTRY/$ACR_NAMESPACE/docfabric-worker:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
+          - \`$ACR_REGISTRY/$ACR_NAMESPACE/docfabric-site-renderer:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
+
+          "
+          fi
           NOTES="$(cat <<EOF
           ## Container Images
 
-          Multi-arch (\`linux/amd64\`, \`linux/arm64\`) images published to GitHub Container Registry:
+          ${ACR_SECTION}Multi-arch (\`linux/amd64\`, \`linux/arm64\`) images built by this workflow and mirrored to ACR above; the GitHub Container Registry copies are private and need a \`read:packages\` token:
 
           - \`ghcr.io/${OWNER_LOWER}/docfabric-server:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
           - \`ghcr.io/${OWNER_LOWER}/docfabric-worker:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
