@@ -6,6 +6,7 @@ Last updated: 2026-12-05
 
 ## Current Stage
 
+- **首个 Release `v1.0.0` 已发布（2026-12-05）**：`origin` 上存在附注标签 `v1.0.0`（指向 `dbf52344`，与 `HEAD`/`origin/main` 一致）。GitHub Actions `Release`（run [`47495589946`](https://github.com/jacktea/DocFabric/actions/runs/47495589946)，第 2 次尝试）全绿：`docfabric-server`/`docfabric-worker`/`docfabric-site-renderer` 三个多架构（`linux/amd64,linux/arm64`）镜像均推送 `1.0.0`/`v1.0.0`/`1.0`/`latest` 四个标签到 `ghcr.io/jacktea/*`，`Create GitHub Release` 作业创建 [`v1.0.0` Release](https://github.com/jacktea/DocFabric/releases/tag/v1.0.0)（Latest，非 draft/prerelease），附件 `compose.prod.yaml`/`install.sh` 与标签提交逐字节一致。首次尝试在 `docfabric-site-renderer:latest` 推送时遇到 GHCR 瞬时 `403 Forbidden`（前三个标签已成功），`--failed` 重跑后通过。仓库与镜像包仍为 **private**：拉取镜像需 `read:packages` 令牌，raw/附件匿名访问返回 404，Release 说明已记录该前置条件。
 - **V1 八个阶段（Phase 0～8）全部完成**：164/164 Issue 与 9/9 Gate（P0-EXIT～P8-EXIT）均为 Done / self_review_passed（自审，非独立审查）。V1 发布准备为单独评估：候选 `fdd941b` 复判结果 **not_ready**（证据 [P8-EXIT-release-readiness-r2](./docs/issues/evidence/P8-EXIT-release-readiness-r2.md)）。
 - **主线**：2026-11-17 经用户授权快进合并并推送 `origin/main@3b1b1b9`。Phase 9（协同/AI）保持 Deferred。
 - **主线已更新（2026-11-19）**：经用户授权，`codex/admin-ui-shadcn`（管理端 shadcn/ui 统一改造批次 P2-E16：P2-T053～T067；实体短 ID/可读性治理批次 P2-E17：P2-T068～T073，收口契约 OpenAPI **0.69.0 / 175 操作**、迁移 **0050（50 迁移 / 127 表）**，[ADR-052](./docs/adr/ADR-052-entity-id-readability-slugs.md) Accepted）与文档治理分支 `codex/docs-reorg`（文档地图/重组、时效与规划-实现分歧修正）一并快进合并并推送 `origin/main`；合并提交通过根六项 + codegen:check（全 exit 0）。此前 main@3b1b1b9（2026-11-17）。
