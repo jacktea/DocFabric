@@ -4,9 +4,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { getRepositoryRoot } from "../lib/loader.ts";
+import { ensureSiteRendererBuild } from "./_build-cache.ts";
 import {
   RUNTIME_RESOLVE_TTL_DEFAULT_MS,
   RUNTIME_RESOLVE_TTL_MAX_MS,
@@ -19,9 +19,6 @@ import {
   rendererMode,
   runtimeResolveTtlMs,
 } from "../lib/runtime.ts";
-
-const siteRendererDir = path.join(getRepositoryRoot(), "apps/site-renderer");
-const distDir = path.join(siteRendererDir, "dist");
 
 test("renderer mode resolution: explicit mode wins, Core+secret is multi-site", () => {
   assert.equal(rendererMode({}), "fixture");
@@ -197,37 +194,30 @@ test("explicit export requires Site + Core", () => {
 // The explicit fixture build is the offline regression path: static output,
 // no server entry, the AirPLM demo pages intact.
 test("explicit DOCFABRIC_RENDERER_MODE=fixture still builds the static demo", () => {
-  fs.rmSync(distDir, { recursive: true, force: true });
-  execFileSync("pnpm", ["exec", "astro", "build"], {
-    cwd: siteRendererDir,
-    env: {
-      ...process.env,
-      DOCFABRIC_RENDERER_MODE: "fixture",
-      DOCFABRIC_FIXTURE: "normal",
-    },
+  const fixtureDistDir = ensureSiteRendererBuild({
+    mode: "fixture",
+    fixture: "normal",
   });
-  const indexHtml = fs.readFileSync(path.join(distDir, "index.html"), "utf8");
+  const indexHtml = fs.readFileSync(
+    path.join(fixtureDistDir, "index.html"),
+    "utf8",
+  );
   assert.ok(indexHtml.includes("/en/v1/getting-started"));
-  assert.equal(fs.existsSync(path.join(distDir, "server/entry.mjs")), false);
+  assert.equal(
+    fs.existsSync(path.join(fixtureDistDir, "server/entry.mjs")),
+    false,
+  );
 });
 
 // The default multi-site shape builds a server entry with no Core traffic.
 test("multi-site mode builds a server entry without a Site id", () => {
-  fs.rmSync(distDir, { recursive: true, force: true });
-  execFileSync("pnpm", ["exec", "astro", "build"], {
-    cwd: siteRendererDir,
-    env: {
-      ...process.env,
-      DOCFABRIC_RENDERER_MODE: "multi-site",
-      DOCFABRIC_CORE_URL: "http://127.0.0.1:9/api/v1",
-      DOCFABRIC_RENDERER_SECRET: "0123456789abcdef",
-      DOCFABRIC_RENDERER_CACHE_DIR: path.join(
-        siteRendererDir,
-        ".cache",
-        "build-only",
-      ),
-    },
-  });
-  assert.equal(fs.existsSync(path.join(distDir, "server/entry.mjs")), true);
-  assert.equal(fs.existsSync(path.join(distDir, "client/index.html")), false);
+  const serverDistDir = ensureSiteRendererBuild({ mode: "multi-site" });
+  assert.equal(
+    fs.existsSync(path.join(serverDistDir, "server/entry.mjs")),
+    true,
+  );
+  assert.equal(
+    fs.existsSync(path.join(serverDistDir, "client/index.html")),
+    false,
+  );
 });

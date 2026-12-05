@@ -1519,9 +1519,8 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
   return { valid: errors.length === 0, errors };
 }
 
-/** @param {any} api @param {any} matrix */
-export function checkProtocolCases(api, matrix) {
-  const validator = compileAPI(api);
+/** @param {any} api @param {any} matrix @param {ReturnType<typeof compileAPI>} [validator] */
+export function checkProtocolCases(api, matrix, validator = compileAPI(api)) {
   assert.deepEqual(Object.keys(matrix).sort(), [
     "entries",
     "sequences",
@@ -1550,6 +1549,7 @@ export function checkProtocolCases(api, matrix) {
       ["valid", "invalid"].includes(entry.expect),
       "unknown protocol expectation",
     );
+    /** @type {{valid: boolean, errors: string[]}} */
     const result = entry.kind
       ? validateSequence(api, entry, validator)
       : validateExchange(api, entry, validator);

@@ -11,7 +11,14 @@ import {
 const manifest = JSON.parse(
   readFileSync(`${migrationDirectory}/manifest.json`, "utf8"),
 );
-const container = `docfabric-p0-t012-${process.pid}`;
+const externalContainer = process.env.DOCFABRIC_PG_CONTAINER?.trim() || "";
+const ownsContainer = !externalContainer;
+const container = externalContainer || `docfabric-p0-t012-${process.pid}`;
+const database =
+  process.env.DOCFABRIC_PG_DATABASE?.trim() || "docfabric_migration_smoke";
+const forwardDB = ownsContainer
+  ? "docfabric_forward_upgrade_probe"
+  : `${database}_fwd`;
 /** @param {string[]} args */
 function docker(args) {
   const r = spawnSync("docker", args, { encoding: "utf8" });
@@ -20,41 +27,55 @@ function docker(args) {
 }
 /** @param {string} sql @param {boolean} [success] */
 function query(sql, success = true) {
-  const r = psql(sql, container);
+  const r = psql(sql, container, database);
   assert.equal(r.status === 0, success, r.stderr || r.stdout);
   return (success ? r.stdout : r.stderr).trim();
 }
 try {
   console.log(
-    `Database preparation: container=${container}; database=docfabric_migration_smoke; network=none; no host ports/mounts; cwd=${process.cwd()}`,
+    `Database preparation: container=${container} (${ownsContainer ? "owned" : "shared"}); database=${database}; cwd=${process.cwd()}`,
   );
-  docker([
-    "run",
-    "--detach",
-    "--name",
-    container,
-    "--network",
-    "none",
-    "--env",
-    "POSTGRES_HOST_AUTH_METHOD=trust",
-    "--env",
-    "POSTGRES_DB=docfabric_migration_smoke",
-    manifest.image,
-  ]);
-  let ready = false;
-  for (let i = 0; i < 60; i++) {
-    const r = spawnSync(
-      "docker",
-      ["exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"],
-      { encoding: "utf8" },
-    );
-    if (r.status === 0) {
-      ready = true;
-      break;
+  if (ownsContainer) {
+    docker([
+      "run",
+      "--detach",
+      "--name",
+      container,
+      "--network",
+      "none",
+      "--env",
+      "POSTGRES_HOST_AUTH_METHOD=trust",
+      "--env",
+      `POSTGRES_DB=${database}`,
+      manifest.image,
+    ]);
+    let ready = false;
+    for (let i = 0; i < 60; i++) {
+      const r = spawnSync(
+        "docker",
+        ["exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"],
+        { encoding: "utf8" },
+      );
+      if (r.status === 0) {
+        ready = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
     }
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    assert(ready, "PostgreSQL readiness timeout");
+  } else {
+    docker([
+      "exec",
+      container,
+      "psql",
+      "-U",
+      "postgres",
+      "-XAt",
+      "-c",
+      `DROP DATABASE IF EXISTS "${database}" WITH (FORCE);`,
+    ]);
+    docker(["exec", container, "createdb", "-U", "postgres", database]);
   }
-  assert(ready, "PostgreSQL readiness timeout");
   console.log(
     "PostgreSQL",
     docker(["exec", container, "psql", "--version"]),
@@ -469,7 +490,18 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
 
   // Forward incremental upgrade probe: 0001 baseline -> 0002 drawings -> synthetic 0003.
-  const forwardDB = "docfabric_forward_upgrade_probe";
+  if (!ownsContainer) {
+    docker([
+      "exec",
+      container,
+      "psql",
+      "-U",
+      "postgres",
+      "-XAt",
+      "-c",
+      `DROP DATABASE IF EXISTS "${forwardDB}" WITH (FORCE);`,
+    ]);
+  }
   docker(["exec", container, "createdb", "-U", "postgres", forwardDB]);
   const forwardQuery = (/** @type {string} */ sql) =>
     docker([
@@ -573,6 +605,28 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     "LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.",
   );
 } finally {
-  docker(["rm", "--force", "--volumes", container]);
-  console.log("Disposable PostgreSQL container/anonymous volume removed.");
+  if (ownsContainer) {
+    docker(["rm", "--force", "--volumes", container]);
+    console.log("Disposable PostgreSQL container/anonymous volume removed.");
+  } else {
+    for (const db of [database, forwardDB]) {
+      spawnSync(
+        "docker",
+        [
+          "exec",
+          container,
+          "psql",
+          "-U",
+          "postgres",
+          "-XAt",
+          "-c",
+          `DROP DATABASE IF EXISTS "${db}" WITH (FORCE);`,
+        ],
+        { stdio: "ignore" },
+      );
+    }
+    console.log(
+      `Isolated databases (${database}, ${forwardDB}) removed from shared container ${container}.`,
+    );
+  }
 }

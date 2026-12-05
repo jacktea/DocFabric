@@ -3,18 +3,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { getRepositoryRoot } from "../lib/loader.ts";
+import { ensureSiteRendererBuild } from "./_build-cache.ts";
 
-const distDir = path.join(getRepositoryRoot(), "apps/site-renderer/dist");
-const siteRendererDir = path.join(getRepositoryRoot(), "apps/site-renderer");
+let distDir = "";
 
 before(() => {
-  // A fresh checkout has no dist; always build the normal fixture before assertions.
-  execFileSync("pnpm", ["exec", "astro", "build"], {
-    cwd: siteRendererDir,
-    env: { ...process.env, DOCFABRIC_FIXTURE: "normal" },
-  });
+  distDir = ensureSiteRendererBuild({ mode: "fixture", fixture: "normal" });
 });
 
 test("Static Site Generation (SSG) Output Verification", () => {
@@ -308,14 +302,14 @@ test("Reader Search Page: honest offline shell in fixture mode", () => {
 });
 
 test("Fallback and Hide Fixture SSG Verification", () => {
-  // Test fallback fixture rendering
-  execFileSync("pnpm", ["exec", "astro", "build"], {
-    cwd: siteRendererDir,
-    env: { ...process.env, DOCFABRIC_FIXTURE: "fallback" },
+  // Test fallback fixture rendering in an isolated cached outDir
+  const fallbackDistDir = ensureSiteRendererBuild({
+    mode: "fixture",
+    fixture: "fallback",
   });
 
   const fbCuHtml = fs.readFileSync(
-    path.join(distDir, "zh-CN/v1/create-user/index.html"),
+    path.join(fallbackDistDir, "zh-CN/v1/create-user/index.html"),
     "utf8",
   );
   assert.ok(
@@ -331,39 +325,30 @@ test("Fallback and Hide Fixture SSG Verification", () => {
     "Fallback page renders actual en r3 content under zh-CN target route",
   );
 
-  // Test hide fixture rendering
-  // Clear dist before testing hide
-  fs.rmSync(distDir, { recursive: true, force: true });
-  execFileSync("pnpm", ["exec", "astro", "build"], {
-    cwd: siteRendererDir,
-    env: { ...process.env, DOCFABRIC_FIXTURE: "hide" },
+  // Test hide fixture rendering in an isolated cached outDir
+  const hideDistDir = ensureSiteRendererBuild({
+    mode: "fixture",
+    fixture: "hide",
   });
 
   assert.ok(
-    !fs.existsSync(path.join(distDir, "zh-CN/v1/create-user/index.html")),
+    !fs.existsSync(path.join(hideDistDir, "zh-CN/v1/create-user/index.html")),
     "Hidden document must NOT be rendered in static output",
   );
   assert.ok(
-    fs.existsSync(path.join(distDir, "en/v1/create-user/index.html")),
+    fs.existsSync(path.join(hideDistDir, "en/v1/create-user/index.html")),
     "English document must still be rendered when only zh-CN is hidden",
   );
-
-  // Re-build normal fixture so dist stays in standard state
-  execFileSync("pnpm", ["exec", "astro", "build"], {
-    cwd: siteRendererDir,
-    env: { ...process.env, DOCFABRIC_FIXTURE: "normal" },
-  });
 });
 
 test("P2-T084: Publication V3 & FAQ V3 SSG Verification", () => {
-  fs.rmSync(distDir, { recursive: true, force: true });
-  execFileSync("pnpm", ["exec", "astro", "build"], {
-    cwd: siteRendererDir,
-    env: { ...process.env, DOCFABRIC_FIXTURE: "reader-v3" },
+  const v3DistDir = ensureSiteRendererBuild({
+    mode: "fixture",
+    fixture: "reader-v3",
   });
 
   const guideHtml = fs.readFileSync(
-    path.join(distDir, "en/v1/guide/index.html"),
+    path.join(v3DistDir, "en/v1/guide/index.html"),
     "utf8",
   );
   assert.ok(guideHtml.includes("Guide body"), "V3 document body must render");
@@ -379,7 +364,7 @@ test("P2-T084: Publication V3 & FAQ V3 SSG Verification", () => {
   );
 
   const faqHtml = fs.readFileSync(
-    path.join(distDir, "en/faq/sign-in/index.html"),
+    path.join(v3DistDir, "en/faq/sign-in/index.html"),
     "utf8",
   );
   assert.ok(faqHtml.includes("How do I sign in?"), "V3 FAQ title must render");
@@ -392,10 +377,4 @@ test("P2-T084: Publication V3 & FAQ V3 SSG Verification", () => {
     !faqHtml.includes("适用版本") && !faqHtml.includes("version-badge"),
     "V3 FAQ page must not render retired product version markers",
   );
-
-  // Re-build normal fixture so dist stays in standard state
-  execFileSync("pnpm", ["exec", "astro", "build"], {
-    cwd: siteRendererDir,
-    env: { ...process.env, DOCFABRIC_FIXTURE: "normal" },
-  });
 });

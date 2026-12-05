@@ -11,9 +11,14 @@ import {
 const manifest = JSON.parse(
   readFileSync(`${migrationDirectory}/manifest.json`, "utf8"),
 );
-const container = `docfabric-p0-t013-${process.pid}`;
-const FRESH = "docfabric_migration_smoke";
-const UPGRADE = "docfabric_upgrade_probe";
+const externalContainer = process.env.DOCFABRIC_PG_CONTAINER?.trim() || "";
+const ownsContainer = !externalContainer;
+const container = externalContainer || `docfabric-p0-t013-${process.pid}`;
+const FRESH =
+  process.env.DOCFABRIC_PG_DATABASE?.trim() || "docfabric_migration_smoke";
+const UPGRADE =
+  process.env.DOCFABRIC_PG_UPGRADE_DATABASE?.trim() ||
+  (ownsContainer ? "docfabric_upgrade_probe" : `${FRESH}_upgrade`);
 const guards = [
   "publication_rollbacks_immutable",
   "publication_rollback_scope",
@@ -1586,35 +1591,41 @@ INSERT INTO organization_memberships(organization_id,user_id,role) VALUES ('org_
 }
 try {
   console.log(
-    `Database preparation: container=${container}; databases=${FRESH}(fresh full set) + ${UPGRADE}(T012 delivered prefix first); network=none; no host ports/mounts; cwd=${process.cwd()}`,
+    `Database preparation: container=${container} (${ownsContainer ? "owned" : "shared"}); databases=${FRESH}(fresh full set) + ${UPGRADE}(T012 delivered prefix first); cwd=${process.cwd()}`,
   );
-  docker([
-    "run",
-    "--detach",
-    "--name",
-    container,
-    "--network",
-    "none",
-    "--env",
-    "POSTGRES_HOST_AUTH_METHOD=trust",
-    "--env",
-    `POSTGRES_DB=${FRESH}`,
-    manifest.image,
-  ]);
-  let ready = false;
-  for (let i = 0; i < 60; i++) {
-    const r = spawnSync(
-      "docker",
-      ["exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"],
-      { encoding: "utf8" },
-    );
-    if (r.status === 0) {
-      ready = true;
-      break;
+  if (ownsContainer) {
+    docker([
+      "run",
+      "--detach",
+      "--name",
+      container,
+      "--network",
+      "none",
+      "--env",
+      "POSTGRES_HOST_AUTH_METHOD=trust",
+      "--env",
+      `POSTGRES_DB=${FRESH}`,
+      manifest.image,
+    ]);
+    let ready = false;
+    for (let i = 0; i < 60; i++) {
+      const r = spawnSync(
+        "docker",
+        ["exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"],
+        { encoding: "utf8" },
+      );
+      if (r.status === 0) {
+        ready = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
     }
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    assert(ready, "PostgreSQL readiness timeout");
+  } else {
+    query("postgres", `DROP DATABASE IF EXISTS "${FRESH}" WITH (FORCE);`);
+    query("postgres", `DROP DATABASE IF EXISTS "${UPGRADE}" WITH (FORCE);`);
+    query("postgres", `CREATE DATABASE "${FRESH}";`);
   }
-  assert(ready, "PostgreSQL readiness timeout");
   const serverVersion = docker(["exec", container, "psql", "--version"]);
   assert.match(
     query(FRESH, "SHOW server_version;"),
@@ -1634,7 +1645,7 @@ try {
     "--dbname",
     "postgres",
     "-c",
-    `CREATE DATABASE ${UPGRADE};`,
+    `CREATE DATABASE "${UPGRADE}";`,
   ]);
   const migrations = loadMigrations();
   console.log("PostgreSQL", serverVersion, "image", manifest.image);
@@ -3354,6 +3365,28 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     "LIMIT: effective ACL/inheritance, archive write rejection, runtime transaction concurrency, durable idempotency and publication atomicity remain service/Phase 1+ obligations.",
   );
 } finally {
-  docker(["rm", "--force", "--volumes", container]);
-  console.log("Disposable PostgreSQL container/anonymous volume removed.");
+  if (ownsContainer) {
+    docker(["rm", "--force", "--volumes", container]);
+    console.log("Disposable PostgreSQL container/anonymous volume removed.");
+  } else {
+    for (const db of [FRESH, UPGRADE]) {
+      spawnSync(
+        "docker",
+        [
+          "exec",
+          container,
+          "psql",
+          "-U",
+          "postgres",
+          "-XAt",
+          "-c",
+          `DROP DATABASE IF EXISTS "${db}" WITH (FORCE);`,
+        ],
+        { stdio: "ignore" },
+      );
+    }
+    console.log(
+      `Isolated databases (${FRESH}, ${UPGRADE}) removed from shared container ${container}.`,
+    );
+  }
 }

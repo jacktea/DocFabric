@@ -87,8 +87,12 @@ COMMIT;
 SELECT version, name, checksum FROM public.schema_migrations ORDER BY version;
 `;
 }
-/** @param {string} sql @param {string | undefined} [container] */
-export function psql(sql, container = process.env.DOCFABRIC_DB_CONTAINER) {
+/** @param {string} sql @param {string | undefined} [container] @param {string | undefined} [database] */
+export function psql(
+  sql,
+  container = process.env.DOCFABRIC_DB_CONTAINER,
+  database = process.env.PGDATABASE || "docfabric_migration_smoke",
+) {
   const args = [
     "-X",
     "-A",
@@ -96,7 +100,7 @@ export function psql(sql, container = process.env.DOCFABRIC_DB_CONTAINER) {
     "--set",
     "ON_ERROR_STOP=on",
     "--dbname",
-    process.env.PGDATABASE || "docfabric_migration_smoke",
+    database,
   ];
   const result = container
     ? spawnSync(

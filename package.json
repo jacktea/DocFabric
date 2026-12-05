@@ -20,6 +20,9 @@
     "format": "node scripts/toolchain.mjs format",
     "test": "node scripts/toolchain.mjs test",
     "build": "node scripts/toolchain.mjs build",
+    "verify": "node scripts/toolchain.mjs verify",
+    "verify:stack": "node scripts/db-stack-verify.mjs",
+    "verify:changed": "node scripts/verify-changed.mjs",
     "console:embed": "node scripts/console-embed.mjs",
     "validate-contracts": "node scripts/toolchain.mjs validate-contracts"
   },

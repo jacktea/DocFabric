@@ -26,8 +26,11 @@ const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = JSON.parse(
   readFileSync(join(migrationDirectory, "manifest.json"), "utf8"),
 );
-const container = `docfabric-p0-t015-${process.pid}`;
-const database = "docfabric_worker_smoke";
+const externalContainer = process.env.DOCFABRIC_PG_CONTAINER?.trim() || "";
+const ownsContainer = !externalContainer;
+const container = externalContainer || `docfabric-p0-t015-${process.pid}`;
+const database =
+  process.env.DOCFABRIC_PG_DATABASE?.trim() || "docfabric_worker_smoke";
 const buildDir = mkdtempSync(join(tmpdir(), "docfabric-worker-smoke-"));
 const binary = join(buildDir, "docfabric-worker");
 /** @type {import("node:child_process").ChildProcess[]} */
@@ -56,7 +59,7 @@ function workerEnv(/** @type {{[name: string]: string}} */ overrides = {}) {
 }
 /** SQL through the container's psql, failing loudly. @param {string} statement */
 function sql(statement) {
-  const result = psql(statement, container);
+  const result = psql(statement, container, database);
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();
 }
@@ -248,41 +251,64 @@ try {
     `PASS: unset database variables rejected with exit ${missing.status} and a named-variable diagnostic`,
   );
 
-  // Start the disposable migrated database.
-  mustRun([
-    "docker",
-    "run",
-    "--detach",
-    "--name",
-    container,
-    "--publish",
-    "127.0.0.1::5432",
-    "--env",
-    "POSTGRES_HOST_AUTH_METHOD=trust",
-    "--env",
-    `POSTGRES_DB=${database}`,
-    manifest.image,
-  ]);
-  let ready = false;
-  for (let i = 0; i < 60; i++) {
-    if (
-      run([
-        "docker",
-        "exec",
-        container,
-        "pg_isready",
-        "-h",
-        "127.0.0.1",
-        "-U",
-        "postgres",
-      ]).status === 0
-    ) {
-      ready = true;
-      break;
+  // Start the disposable migrated database (or isolate a fresh db in shared container).
+  if (ownsContainer) {
+    mustRun([
+      "docker",
+      "run",
+      "--detach",
+      "--name",
+      container,
+      "--publish",
+      "127.0.0.1::5432",
+      "--env",
+      "POSTGRES_HOST_AUTH_METHOD=trust",
+      "--env",
+      `POSTGRES_DB=${database}`,
+      manifest.image,
+    ]);
+    let ready = false;
+    for (let i = 0; i < 60; i++) {
+      if (
+        run([
+          "docker",
+          "exec",
+          container,
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "postgres",
+        ]).status === 0
+      ) {
+        ready = true;
+        break;
+      }
+      await new Promise((resolveReady) => setTimeout(resolveReady, 250));
     }
-    await new Promise((resolveReady) => setTimeout(resolveReady, 250));
+    assert(ready, "PostgreSQL readiness timeout");
+  } else {
+    mustRun([
+      "docker",
+      "exec",
+      container,
+      "psql",
+      "-U",
+      "postgres",
+      "-XAt",
+      "-c",
+      `DROP DATABASE IF EXISTS "${database}" WITH (FORCE);`,
+    ]);
+    mustRun([
+      "docker",
+      "exec",
+      container,
+      "createdb",
+      "-U",
+      "postgres",
+      database,
+    ]);
   }
-  assert(ready, "PostgreSQL readiness timeout");
   const published = mustRun(["docker", "port", container, "5432/tcp"]).split(
     "\n",
   )[0];
@@ -312,7 +338,7 @@ try {
 
   process.env.PGDATABASE = database;
   const migrations = loadMigrations();
-  const migrated = psql(migrationSQL(migrations), container);
+  const migrated = psql(migrationSQL(migrations), container, database);
   assert.equal(migrated.status, 0, migrated.stderr);
   assert.match(migrated.stdout, new RegExp(`\\b${migrations.length}\\b`));
   console.log(
@@ -327,7 +353,9 @@ try {
   assert.notEqual(unreachable.status, 0);
   assert.match(
     unreachable.stdout,
-    /connect to PostgreSQL postgres@127\.0\.0\.1:1\/docfabric_worker_smoke/,
+    new RegExp(
+      `connect to PostgreSQL postgres@127\\.0\\.0\\.1:1/${database.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+    ),
   );
   console.log(
     `PASS: unreachable database rejected with exit ${unreachable.status} naming the target`,
@@ -556,9 +584,29 @@ try {
 } finally {
   for (const child of running)
     if (child.exitCode === null) child.kill("SIGKILL");
-  spawnSync("docker", ["rm", "--force", "--volumes", container]);
+  if (ownsContainer) {
+    spawnSync("docker", ["rm", "--force", "--volumes", container]);
+    console.log(
+      "Disposable PostgreSQL container and worker build directory removed.",
+    );
+  } else {
+    spawnSync(
+      "docker",
+      [
+        "exec",
+        container,
+        "psql",
+        "-U",
+        "postgres",
+        "-XAt",
+        "-c",
+        `DROP DATABASE IF EXISTS "${database}" WITH (FORCE);`,
+      ],
+      { stdio: "ignore" },
+    );
+    console.log(
+      `Isolated database ${database} removed from shared container ${container} and worker build directory removed.`,
+    );
+  }
   rmSync(buildDir, { recursive: true, force: true });
-  console.log(
-    "Disposable PostgreSQL container and worker build directory removed.",
-  );
 }

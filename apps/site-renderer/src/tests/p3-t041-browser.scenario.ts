@@ -12,11 +12,11 @@
 // Screenshots and the JSON report stay local (both directories are ignored):
 // docs/issues/evidence/screenshots/P3-T041/ and docs/issues/evidence/logs/.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { ensureSiteRendererBuild } from "./_build-cache.ts";
 import {
   chromium,
   type Browser,
@@ -36,7 +36,6 @@ import {
 } from "./p3-t041-harness.ts";
 
 const repoRoot = getRepositoryRoot();
-const siteRendererDir = path.join(repoRoot, "apps/site-renderer");
 const screenshotDir = path.join(
   repoRoot,
   "docs/issues/evidence/screenshots/P3-T041",
@@ -278,15 +277,10 @@ async function main(): Promise<void> {
   fs.mkdirSync(screenshotDir, { recursive: true });
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
 
-  // The static fixture build goes to a temporary directory, so the server
-  // build of the stack keeps its own dist/.
-  const staticRoot = fs.mkdtempSync(
-    path.join(os.tmpdir(), "docfabric-t041-static-"),
-  );
-  execFileSync("pnpm", ["exec", "astro", "build", "--outDir", staticRoot], {
-    cwd: siteRendererDir,
-    env: { ...process.env, DOCFABRIC_RENDERER_MODE: "fixture" },
-    stdio: ["ignore", "ignore", "inherit"],
+  // Reuse the cached static fixture build in its own isolated outDir.
+  const staticRoot = ensureSiteRendererBuild({
+    mode: "fixture",
+    fixture: "normal",
   });
   const staticSite = await serveStatic(staticRoot);
 
@@ -1721,7 +1715,6 @@ async function main(): Promise<void> {
     await browser.close();
     await stack?.stop();
     await staticSite.close();
-    fs.rmSync(staticRoot, { recursive: true, force: true });
     fs.writeFileSync(
       reportPath,
       `${JSON.stringify({ date: new Date().toISOString(), results }, null, 2)}\n`,

@@ -1,6 +1,6 @@
 // P0-T009 offline contract validation. No HTTP service, ACL or workflow implementation.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import SwaggerParser from "@apidevtools/swagger-parser";
@@ -601,14 +601,33 @@ function walk(value, visit) {
   for (const child of Object.values(value)) walk(child, visit);
 }
 
+const defaultOpenApiPath = resolve(repoRoot, "api/openapi.yaml");
+const defaultKDocSchemaPath = resolve(
+  repoRoot,
+  "packages/kdoc-schema/schema.json",
+);
+/** @type {Map<string, { apiMtimeMs: number, apiSize: number, kdocMtimeMs: number, kdocSize: number, api: any }>} */
+const openApiCache = new Map();
+
 /** Validate OAS schema and local references using the real pinned parser.
  * @param {string} [path] @returns {Promise<any>} */
-export async function loadOpenAPI(
-  path = resolve(repoRoot, "api/openapi.yaml"),
-) {
-  const raw = /** @type {any} */ (await SwaggerParser.parse(path));
+export async function loadOpenAPI(path = defaultOpenApiPath) {
+  const resolvedPath = resolve(path);
+  const apiStat = statSync(resolvedPath);
+  const kdocStat = statSync(defaultKDocSchemaPath);
+  const cached = openApiCache.get(resolvedPath);
+  if (
+    cached &&
+    cached.apiMtimeMs === apiStat.mtimeMs &&
+    cached.apiSize === apiStat.size &&
+    cached.kdocMtimeMs === kdocStat.mtimeMs &&
+    cached.kdocSize === kdocStat.size
+  ) {
+    return structuredClone(cached.api);
+  }
+  const raw = /** @type {any} */ (await SwaggerParser.parse(resolvedPath));
   // Network resolution is intentionally disabled: formal contracts are local.
-  await SwaggerParser.validate(path, { resolve: { http: false } });
+  await SwaggerParser.validate(resolvedPath, { resolve: { http: false } });
   assert.equal(raw.openapi, "3.1.0");
   assert.deepEqual(raw.servers, [
     {
@@ -764,6 +783,13 @@ export async function loadOpenAPI(
         "Unowned external reference",
       );
   });
+  openApiCache.set(resolvedPath, {
+    apiMtimeMs: apiStat.mtimeMs,
+    apiSize: apiStat.size,
+    kdocMtimeMs: kdocStat.mtimeMs,
+    kdocSize: kdocStat.size,
+    api: structuredClone(raw),
+  });
   return raw;
 }
 
@@ -837,9 +863,10 @@ export function compileAPI(api) {
   for (const name of Object.keys(api.components.schemas))
     ajv.getSchema("urn:docfabric:api:" + name);
   const kdoc = createKDocValidator();
-  /** @param {any} schema @param {unknown} input @param {"authoring"|"integrity"} [mode] */
-  function validate(schema, input, mode = "authoring") {
-    const check = ajv.compile(rebase(schema));
+  /** @type {Map<string, import("ajv").ValidateFunction>} */
+  const operationValidators = new Map();
+  /** @param {import("ajv").ValidateFunction} check @param {unknown} input @param {"authoring"|"integrity"} [mode] */
+  function validateCompiled(check, input, mode = "authoring") {
     const ok = check(input);
     const errors = (check.errors ?? []).map(
       (e) => `${e.instancePath}: ${e.message}`,
@@ -858,6 +885,10 @@ export function compileAPI(api) {
         }
       });
     return { valid: Boolean(ok) && errors.length === 0, errors };
+  }
+  /** @param {any} schema @param {unknown} input @param {"authoring"|"integrity"} [mode] */
+  function validate(schema, input, mode = "authoring") {
+    return validateCompiled(ajv.compile(rebase(schema)), input, mode);
   }
   /** @param {any} ref @returns {any} */
   const deref = (ref) =>
@@ -928,60 +959,64 @@ export function compileAPI(api) {
         !hasContent || media !== null,
         `Undeclared response media type "${recorded}" for ${operationId}`,
       );
-      const properties = {
-        ...(hasContent
-          ? {
-              // SSE keeps its optional charset parameter; every other declared
-              // representation is matched by its bare media type.
-              "content-type":
-                media === "text/event-stream"
-                  ? {
-                      type: "string",
-                      enum: [
-                        "text/event-stream",
-                        "text/event-stream; charset=utf-8",
-                      ],
-                    }
-                  : { type: "string", const: media },
-            }
-          : {}),
-        "cache-control": { type: "string", const: "no-store" },
-        ...Object.fromEntries(
-          Object.entries(response.headers ?? {}).map(([key, value]) => [
-            key.toLowerCase(),
-            deref(value).schema,
-          ]),
-        ),
-      };
-      const result = validate(
-        {
-          type: "object",
-          additionalProperties: false,
-          required: ["headers", "body"],
-          properties: {
-            headers: {
-              type: "object",
-              additionalProperties: false,
-              // Password login is the one operation whose 200 response has
-              // two shapes: a session cookie on success, or no cookie when an
-              // Organization must be selected. Every other declared response
-              // header remains mandatory.
-              required: Object.keys(properties).filter(
-                (name) =>
-                  !(
-                    operationId === "loginWithPassword" &&
-                    Number(status) === 200 &&
-                    name === "set-cookie"
-                  ),
-              ),
-              properties,
+      const cacheKey = `response:${operationId}:${status}:${media ?? ""}`;
+      let check = operationValidators.get(cacheKey);
+      if (!check) {
+        const properties = {
+          ...(hasContent
+            ? {
+                // SSE keeps its optional charset parameter; every other declared
+                // representation is matched by its bare media type.
+                "content-type":
+                  media === "text/event-stream"
+                    ? {
+                        type: "string",
+                        enum: [
+                          "text/event-stream",
+                          "text/event-stream; charset=utf-8",
+                        ],
+                      }
+                    : { type: "string", const: media },
+              }
+            : {}),
+          "cache-control": { type: "string", const: "no-store" },
+          ...Object.fromEntries(
+            Object.entries(response.headers ?? {}).map(([key, value]) => [
+              key.toLowerCase(),
+              deref(value).schema,
+            ]),
+          ),
+        };
+        check = ajv.compile(
+          rebase({
+            type: "object",
+            additionalProperties: false,
+            required: ["headers", "body"],
+            properties: {
+              headers: {
+                type: "object",
+                additionalProperties: false,
+                // Password login is the one operation whose 200 response has
+                // two shapes: a session cookie on success, or no cookie when an
+                // Organization must be selected. Every other declared response
+                // header remains mandatory.
+                required: Object.keys(properties).filter(
+                  (name) =>
+                    !(
+                      operationId === "loginWithPassword" &&
+                      Number(status) === 200 &&
+                      name === "set-cookie"
+                    ),
+                ),
+                properties,
+              },
+              body: media ? response.content[media].schema : { type: "null" },
             },
-            body: media ? response.content[media].schema : { type: "null" },
-          },
-        },
-        input,
-        "integrity",
-      );
+          }),
+        );
+        operationValidators.set(cacheKey, check);
+      }
+      const result = validateCompiled(check, input, "integrity");
       if (result.valid)
         result.errors.push(
           ...checkResponseSemantics(operationId, Number(status), input),
@@ -989,57 +1024,68 @@ export function compileAPI(api) {
       result.valid = result.valid && result.errors.length === 0;
       return result;
     }
-    /** @type {Record<string, any>} */
-    const properties = {};
-    const required = [];
-    const parameters = [
-      ...(item.parameters ?? []),
-      ...(op.parameters ?? []),
-    ].map(deref);
-    for (const location of ["path", "query", "headers"]) {
-      const params = parameters
-        .filter((p) => p.in === (location === "headers" ? "header" : location))
-        .map((p) =>
-          location === "headers" ? { ...p, name: p.name.toLowerCase() } : p,
-        );
-      if (!params.length) continue;
-      properties[location] = {
-        type: "object",
-        additionalProperties: false,
-        required: params.filter((p) => p.required).map((p) => p.name),
-        properties: Object.fromEntries(params.map((p) => [p.name, p.schema])),
-      };
-      if (params.some((p) => p.required)) required.push(location);
+    const cacheKey = `request:${operationId}`;
+    let check = operationValidators.get(cacheKey);
+    if (!check) {
+      /** @type {Record<string, any>} */
+      const properties = {};
+      const required = [];
+      const parameters = [
+        ...(item.parameters ?? []),
+        ...(op.parameters ?? []),
+      ].map(deref);
+      for (const location of ["path", "query", "headers"]) {
+        const params = parameters
+          .filter(
+            (p) => p.in === (location === "headers" ? "header" : location),
+          )
+          .map((p) =>
+            location === "headers" ? { ...p, name: p.name.toLowerCase() } : p,
+          );
+        if (!params.length) continue;
+        properties[location] = {
+          type: "object",
+          additionalProperties: false,
+          required: params.filter((p) => p.required).map((p) => p.name),
+          properties: Object.fromEntries(params.map((p) => [p.name, p.schema])),
+        };
+        if (params.some((p) => p.required)) required.push(location);
+      }
+      if (op.requestBody) {
+        // P2-T109 adds the four import operations. A multipart upload is recorded
+        // as one JSON object of its declared parts (a binary part is its exact
+        // UTF-8 fixture text), so the same Ajv pass still judges every declared
+        // field, `additionalProperties: false` and the if/then shape rules.
+        const body = deref(op.requestBody).content;
+        const media = body["application/json"]
+          ? "application/json"
+          : body["multipart/form-data"]
+            ? "multipart/form-data"
+            : null;
+        assert(media, `Undeclared request media type for ${operationId}`);
+        properties.body = body[media].schema;
+        if (op.requestBody.required) required.push("body");
+      }
+      check = ajv.compile(
+        rebase({
+          type: "object",
+          additionalProperties: false,
+          required,
+          properties,
+        }),
+      );
+      operationValidators.set(cacheKey, check);
     }
-    if (op.requestBody) {
-      // P2-T109 adds the four import operations. A multipart upload is recorded
-      // as one JSON object of its declared parts (a binary part is its exact
-      // UTF-8 fixture text), so the same Ajv pass still judges every declared
-      // field, `additionalProperties: false` and the if/then shape rules.
-      const body = deref(op.requestBody).content;
-      const media = body["application/json"]
-        ? "application/json"
-        : body["multipart/form-data"]
-          ? "multipart/form-data"
-          : null;
-      assert(media, `Undeclared request media type for ${operationId}`);
-      properties.body = body[media].schema;
-      if (op.requestBody.required) required.push("body");
-    }
-    return validate(
-      { type: "object", additionalProperties: false, required, properties },
-      input,
-    );
+    return validateCompiled(check, input);
   }
   return { validate, validateOperation };
 }
 
-/** @param {any} api @param {any} matrix */
-export function checkCases(api, matrix) {
+/** @param {any} api @param {any} matrix @param {ReturnType<typeof compileAPI>} [validator] */
+export function checkCases(api, matrix, validator = compileAPI(api)) {
   assert.deepEqual(Object.keys(matrix).sort(), ["entries", "version"]);
   assert.equal(matrix.version, 1);
   assert(Array.isArray(matrix.entries) && matrix.entries.length > 0);
-  const validator = compileAPI(api);
   const ids = new Set(),
     covered = new Set();
   const results = matrix.entries.map((/** @type {any} */ entry) => {
@@ -1100,28 +1146,27 @@ export async function checkOpenAPI() {
     "protocol.json",
   ]);
   const api = await loadOpenAPI();
-  const report = checkCases(
-    api,
-    JSON.parse(
-      readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
-    ),
-  );
+  const validator = compileAPI(api);
   const matrix = JSON.parse(
     readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
   );
+  const report = checkCases(api, matrix, validator);
+  const entriesById = new Map(
+    matrix.entries.map((/** @type {any} */ e) => [e.id, e]),
+  );
   for (const operationId of Object.keys(routes)) {
-    const request = matrix.entries.find(
-      (/** @type {any} */ e) => e.id === operationId + "-request",
-    );
-    const response = matrix.entries.find(
-      (/** @type {any} */ e) => e.id === operationId + "-response",
-    );
+    const request = entriesById.get(operationId + "-request");
+    const response = entriesById.get(operationId + "-response");
     assert(request && response, `Missing paired example ${operationId}`);
-    const result = validateExchange(api, {
-      operationId,
-      request: request.input,
-      response: { status: response.status, input: response.input },
-    });
+    const result = validateExchange(
+      api,
+      {
+        operationId,
+        request: request.input,
+        response: { status: response.status, input: response.input },
+      },
+      validator,
+    );
     assert(result.valid, `${operationId}: ${result.errors.join("; ")}`);
   }
   const protocol = checkProtocolCases(
@@ -1129,9 +1174,9 @@ export async function checkOpenAPI() {
     JSON.parse(
       readFileSync(resolve(repoRoot, "api/fixtures/protocol.json"), "utf8"),
     ),
+    validator,
   );
   // Validate any examples embedded later in formal Schema Objects too.
-  const validator = compileAPI(api);
   walk(api.components.schemas, (schema) => {
     for (const example of [
       ...(schema.examples ?? []),

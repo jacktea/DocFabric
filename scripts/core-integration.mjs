@@ -26,7 +26,14 @@ const meiliImage = (() => {
   assert(match, "deploy/compose.yaml must pin the Meilisearch image by digest");
   return match[1];
 })();
-const container = `docfabric-p1-t001-${process.pid}`;
+const externalContainer = process.env.DOCFABRIC_PG_CONTAINER?.trim() || "";
+const ownsContainer = !externalContainer;
+const container = externalContainer || `docfabric-p1-t001-${process.pid}`;
+const database =
+  process.env.DOCFABRIC_PG_DATABASE?.trim() || "docfabric_core_integration";
+const previewDatabase = ownsContainer
+  ? "docfabric_asset_preview_integration"
+  : `${database}_preview`;
 const objectContainer = `docfabric-p1-t007-${process.pid}`;
 const meiliContainer = `docfabric-p4-t008-${process.pid}`;
 const meiliKey = "core-integration-" + crypto.randomBytes(12).toString("hex");
@@ -36,8 +43,8 @@ function docker(args, options = { encoding: "utf8" }) {
   assert.equal(r.status, 0, r.stderr || String(r.error));
   return r.stdout.trim();
 }
-/** @param {string} sql */
-function query(sql, database = "docfabric_core_integration") {
+/** @param {string} sql @param {string} [db] */
+function query(sql, db = database) {
   return docker(
     [
       "exec",
@@ -51,52 +58,61 @@ function query(sql, database = "docfabric_core_integration") {
       "-v",
       "ON_ERROR_STOP=on",
       "-d",
-      database,
+      db,
     ],
     { encoding: "utf8", input: sql },
   );
 }
 try {
-  docker([
-    "run",
-    "-d",
-    "--name",
-    container,
-    "-e",
-    "POSTGRES_HOST_AUTH_METHOD=trust",
-    "-e",
-    "POSTGRES_DB=docfabric_core_integration",
-    "-p",
-    "127.0.0.1::5432",
-    manifest.image,
-  ]);
-  let ready = false;
-  for (let i = 0; i < 100; i++) {
-    if (
-      spawnSync(
-        "docker",
-        [
-          "exec",
-          container,
-          "psql",
-          "-h",
-          "127.0.0.1",
-          "-U",
-          "postgres",
-          "-d",
-          "docfabric_core_integration",
-          "-c",
-          "SELECT 1",
-        ],
-        { stdio: "ignore" },
-      ).status === 0
-    ) {
-      ready = true;
-      break;
+  if (ownsContainer) {
+    docker([
+      "run",
+      "-d",
+      "--name",
+      container,
+      "-e",
+      "POSTGRES_HOST_AUTH_METHOD=trust",
+      "-e",
+      `POSTGRES_DB=${database}`,
+      "-p",
+      "127.0.0.1::5432",
+      manifest.image,
+    ]);
+    let ready = false;
+    for (let i = 0; i < 100; i++) {
+      if (
+        spawnSync(
+          "docker",
+          [
+            "exec",
+            container,
+            "psql",
+            "-h",
+            "127.0.0.1",
+            "-U",
+            "postgres",
+            "-d",
+            database,
+            "-c",
+            "SELECT 1",
+          ],
+          { stdio: "ignore" },
+        ).status === 0
+      ) {
+        ready = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert(ready, "PostgreSQL did not become ready");
+  } else {
+    query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE);`, "postgres");
+    query(
+      `DROP DATABASE IF EXISTS "${previewDatabase}" WITH (FORCE);`,
+      "postgres",
+    );
+    query(`CREATE DATABASE "${database}";`, "postgres");
   }
-  assert(ready, "PostgreSQL did not become ready");
   const migrations = loadMigrations();
   query(migrationSQL(migrations));
   query(migrationSQL(migrations));
@@ -221,7 +237,7 @@ try {
     PGHOST: "127.0.0.1",
     PGPORT: port,
     PGUSER: "postgres",
-    PGDATABASE: "docfabric_core_integration",
+    PGDATABASE: database,
     PGSSLMODE: "disable",
     DOCFABRIC_CORE_INTEGRATION: "1",
     DOCFABRIC_MEILISEARCH_URL: meiliBase,
@@ -296,8 +312,7 @@ try {
       .filter((line) => !line.includes("LIVE_CONTRACT "))
       .join("\n") || tests.stderr,
   );
-  const previewDatabase = "docfabric_asset_preview_integration";
-  query(`CREATE DATABASE ${previewDatabase};`);
+  query(`CREATE DATABASE "${previewDatabase}";`, "postgres");
   // Apply the baseline schema, seed legacy un-previewed assets, then clear
   // asset_preview_jobs so TestAssetPreviewIntegration exercises backfill queuing.
   query(migrationSQL(migrations), previewDatabase);
@@ -649,7 +664,26 @@ try {
     `PASS: ${payloads.length} live Core events and paired audits validate against formal V1 schemas; all ${kinds.size} source kinds and ${operations.size} mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.`,
   );
 } finally {
-  spawnSync("docker", ["rm", "-fv", container], { stdio: "ignore" });
+  if (ownsContainer) {
+    spawnSync("docker", ["rm", "-fv", container], { stdio: "ignore" });
+  } else {
+    for (const db of [database, previewDatabase]) {
+      spawnSync(
+        "docker",
+        [
+          "exec",
+          container,
+          "psql",
+          "-U",
+          "postgres",
+          "-XAt",
+          "-c",
+          `DROP DATABASE IF EXISTS "${db}" WITH (FORCE);`,
+        ],
+        { stdio: "ignore" },
+      );
+    }
+  }
   spawnSync("docker", ["rm", "-fv", objectContainer], { stdio: "ignore" });
   spawnSync("docker", ["rm", "-fv", meiliContainer], { stdio: "ignore" });
 }

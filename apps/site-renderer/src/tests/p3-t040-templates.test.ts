@@ -3,13 +3,14 @@
 // zero-empty degradation, homeMode="first-doc", upgraded FAQ page, and
 // restricted zero-leakage invariants.
 import assert from "node:assert/strict";
-import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
+import { ensureSiteRendererBuild } from "./_build-cache.ts";
 import type { PublicationManifest, PublicationManifestV3 } from "../types.ts";
 import { getRepositoryRoot } from "../lib/loader.ts";
 import {
@@ -731,14 +732,7 @@ let cacheRoot = "";
 before(async () => {
   const repoRoot = getRepositoryRoot();
   const siteRendererDir = path.join(repoRoot, "apps/site-renderer");
-  execFileSync("pnpm", ["exec", "astro", "build"], {
-    cwd: siteRendererDir,
-    env: {
-      ...process.env,
-      DOCFABRIC_CORE_URL: "http://127.0.0.1:1/api/v1",
-      DOCFABRIC_RENDERER_SECRET: "t040-renderer-secret-value",
-    },
-  });
+  const outDir = ensureSiteRendererBuild({ mode: "multi-site" });
 
   core = http.createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
@@ -843,23 +837,19 @@ before(async () => {
   rendererPort = (portProbe.address() as { port: number }).port;
   await new Promise<void>((resolve) => portProbe.close(() => resolve()));
 
-  renderer = spawn(
-    process.execPath,
-    [path.join(siteRendererDir, "dist/server/entry.mjs")],
-    {
-      cwd: siteRendererDir,
-      env: {
-        ...process.env,
-        HOST: "127.0.0.1",
-        PORT: String(rendererPort),
-        DOCFABRIC_CORE_URL: `http://127.0.0.1:${corePort}/api/v1`,
-        DOCFABRIC_RENDERER_SECRET: "t040-renderer-secret-value",
-        DOCFABRIC_RENDERER_CACHE_DIR: cacheRoot,
-        DOCFABRIC_RESOLVE_TTL_MS: "2000",
-      },
-      stdio: ["ignore", "pipe", "inherit"],
+  renderer = spawn(process.execPath, [path.join(outDir, "server/entry.mjs")], {
+    cwd: siteRendererDir,
+    env: {
+      ...process.env,
+      HOST: "127.0.0.1",
+      PORT: String(rendererPort),
+      DOCFABRIC_CORE_URL: `http://127.0.0.1:${corePort}/api/v1`,
+      DOCFABRIC_RENDERER_SECRET: "t040-renderer-secret-value",
+      DOCFABRIC_RENDERER_CACHE_DIR: cacheRoot,
+      DOCFABRIC_RESOLVE_TTL_MS: "2000",
     },
-  );
+    stdio: ["ignore", "pipe", "inherit"],
+  });
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
     try {

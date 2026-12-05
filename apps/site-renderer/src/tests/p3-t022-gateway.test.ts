@@ -5,13 +5,14 @@
 // by a behaviour-real local mock Core; nothing touches a real database, object
 // storage or the search engine.
 import assert from "node:assert/strict";
-import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
+import { ensureSiteRendererBuild } from "./_build-cache.ts";
 import {
   AUTH_LOGIN_ORGANIZATION_PATH,
   AUTH_LOGIN_PATH,
@@ -22,7 +23,7 @@ import {
   safeReaderReturnTo,
   sameOriginAuthRequest,
 } from "../lib/authGateway.ts";
-import { getRepositoryRoot } from "../lib/loader.ts";
+import { getFixtureDirectory, getRepositoryRoot } from "../lib/loader.ts";
 import {
   analyticsGatewaySuffix,
   gatewayAnalyticsEndpoint,
@@ -49,10 +50,7 @@ const PUBLIC_PUBLICATION_ID = "pub_pub";
 const RESTRICTED_PUBLICATION_ID = "pub_sec";
 
 const API_BYTES = fs.readFileSync(
-  path.join(
-    getRepositoryRoot(),
-    "apps/site-renderer/public/api/airplm-users-r9-en.json",
-  ),
+  path.join(getFixtureDirectory(), "api/airplm-users-r9-en.json"),
 );
 const API_SHA = crypto.createHash("sha256").update(API_BYTES).digest("hex");
 
@@ -496,8 +494,8 @@ before(async () => {
     DOCFABRIC_RENDERER_RESOLVE_TTL_MS: "2000",
     DOCFABRIC_RENDERER_CACHE_DIR: cacheRoot,
   };
-  execFileSync("pnpm", ["exec", "astro", "build"], { cwd: appDir, env });
-  renderer = spawn(process.execPath, ["dist/server/entry.mjs"], {
+  const outDir = ensureSiteRendererBuild({ mode: "multi-site" });
+  renderer = spawn(process.execPath, [path.join(outDir, "server/entry.mjs")], {
     cwd: appDir,
     env: {
       ...env,

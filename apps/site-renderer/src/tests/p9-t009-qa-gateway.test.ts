@@ -2,13 +2,14 @@
 // gating (zero AI entry when disabled or in offline/static modes), Cmd/Ctrl+K
 // fusion, `#blockId` citations, and the right-hand multi-turn QA drawer.
 import assert from "node:assert/strict";
-import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { Window } from "happy-dom";
+import { ensureSiteRendererBuild } from "./_build-cache.ts";
 import { getRepositoryRoot, loadReaderSource } from "../lib/loader.ts";
 import {
   itemsFromSearchResponse,
@@ -488,8 +489,8 @@ before(async () => {
     DOCFABRIC_RENDERER_RESOLVE_TTL_MS: "2000",
     DOCFABRIC_RENDERER_CACHE_DIR: cacheRoot,
   };
-  execFileSync("pnpm", ["exec", "astro", "build"], { cwd: appDir, env });
-  renderer = spawn(process.execPath, ["dist/server/entry.mjs"], {
+  const outDir = ensureSiteRendererBuild({ mode: "multi-site" });
+  renderer = spawn(process.execPath, [path.join(outDir, "server/entry.mjs")], {
     cwd: appDir,
     env: {
       ...env,

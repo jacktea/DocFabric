@@ -16,6 +16,7 @@ const matrix = () =>
 
 test("Document filters cannot certify a success outside the selected Space or subtree", async () => {
   const api = await loadOpenAPI();
+  const validator = compileAPI(api);
   const fixture = matrix().sequences.find(
     (/** @type {any} */ s) => s.id === "createDocument-same-key-replay",
   ).exchanges[0];
@@ -37,24 +38,25 @@ test("Document filters cannot certify a success outside the selected Space or su
       },
     },
   };
-  assert.equal(validateExchange(api, exchange).valid, false);
+  assert.equal(validateExchange(api, exchange, validator).valid, false);
   exchange.request.query.subtreeRootNodeId = document.documentId;
-  assert.equal(validateExchange(api, exchange).valid, true);
+  assert.equal(validateExchange(api, exchange, validator).valid, true);
   document.parentNodeId = "f_parent1";
   document.ancestorPath = [
     { nodeId: "f_parent1", kind: "folder", title: "Guides", slug: "guides" },
   ];
   exchange.request.query.subtreeRootNodeId = "f_parent1";
-  assert.equal(validateExchange(api, exchange).valid, true);
+  assert.equal(validateExchange(api, exchange, validator).valid, true);
   exchange.request.query.spaceId = "another-space";
-  assert.equal(validateExchange(api, exchange).valid, false);
+  assert.equal(validateExchange(api, exchange, validator).valid, false);
 });
 
 test("complete protocol exchanges and sequences preserve inputs and reject unsafe output", async () => {
   const api = await loadOpenAPI(),
+    validator = compileAPI(api),
     m = matrix(),
     before = structuredClone(m);
-  const report = checkProtocolCases(api, m);
+  const report = checkProtocolCases(api, m, validator);
   // P4-T005 adds the three searchSite denial exchanges.
   // P6-T002 adds twelve import/preflight error exchanges.
   // P6-T004 adds five contract error exchanges.
@@ -104,15 +106,15 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
     ),
   );
   submitted.response.input.body.reviewRevision = 2;
-  assert.equal(validateExchange(api, submitted).valid, false);
+  assert.equal(validateExchange(api, submitted, validator).valid, false);
   submitted.response.input.body.reviewRevision = 1;
   submitted.response.input.body.decisions[0].createdAt = "not-a-timestamp";
-  assert.equal(validateExchange(api, submitted).valid, false);
+  assert.equal(validateExchange(api, submitted, validator).valid, false);
   const reversed = structuredClone(m.sequences[0]);
   reversed.exchanges[0].response.input.body.items[0].projectId = "project-2";
   reversed.exchanges[1].response.input.body.items[0].projectId = "project-1";
   assert.equal(
-    validateSequence(api, reversed).valid,
+    validateSequence(api, reversed, validator).valid,
     false,
     "cursor ordering cannot reverse across pages",
   );
@@ -137,16 +139,17 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
     if (operationId === "createRevision")
       exchange.response.input.body.sourceWorkingCopyVersion = "wrong-version";
     else exchange.response.input.body.title = "different saved input";
-    assert.equal(validateExchange(api, exchange).valid, false);
+    assert.equal(validateExchange(api, exchange, validator).valid, false);
   }
 });
 
 test("protocol unknown expectations, missing failures, duplicate IDs and extra input cannot bypass validation", async () => {
-  const api = await loadOpenAPI();
+  const api = await loadOpenAPI(),
+    validator = compileAPI(api);
   const unknown = matrix();
   unknown.entries[0].expect = "skip";
   assert.throws(
-    () => checkProtocolCases(api, unknown),
+    () => checkProtocolCases(api, unknown, validator),
     /unknown protocol expectation/,
   );
   const missing = matrix();
@@ -154,29 +157,35 @@ test("protocol unknown expectations, missing failures, duplicate IDs and extra i
     (/** @type {any} */ e) => e.id !== "updateSpaceNode-412",
   );
   assert.throws(
-    () => checkProtocolCases(api, missing),
+    () => checkProtocolCases(api, missing, validator),
     /Missing protocol error fixture updateSpaceNode:412/,
   );
   const duplicate = matrix();
   duplicate.entries.push(duplicate.entries[0]);
   assert.throws(
-    () => checkProtocolCases(api, duplicate),
+    () => checkProtocolCases(api, duplicate, validator),
     /duplicate\/invalid protocol id/,
   );
   const wrong = matrix();
   wrong.entries.find(
     (/** @type {any} */ e) => e.id === "listProjects-400",
   ).expect = "invalid";
-  assert.throws(() => checkProtocolCases(api, wrong), /listProjects-400/);
+  assert.throws(
+    () => checkProtocolCases(api, wrong, validator),
+    /listProjects-400/,
+  );
   const extra = matrix().entries[0];
   extra.response.secret = "unowned";
   assert.throws(
-    () => validateExchange(api, extra),
+    () => validateExchange(api, extra, validator),
     /Unknown response envelope/,
   );
   const sequence = matrix().sequences[0];
   sequence.kind = "skip";
-  assert.throws(() => validateSequence(api, sequence), /Unknown sequence kind/);
+  assert.throws(
+    () => validateSequence(api, sequence, validator),
+    /Unknown sequence kind/,
+  );
 });
 
 test("one write version, case-insensitive header fields, strict conditions and cursor limits", async () => {
@@ -189,7 +198,7 @@ test("one write version, case-insensitive header fields, strict conditions and c
     before = structuredClone(entry.request);
   request.headers = { "If-Match": request.headers["if-match"] };
   assert(v.validateOperation("saveWorkingCopy", "request", request).valid);
-  assert(validateExchange(api, { ...entry, request }).valid);
+  assert(validateExchange(api, { ...entry, request }, v).valid);
   assert.deepEqual(entry.request, before);
   request.headers["if-match"] = '"another"';
   assert.equal(
@@ -242,34 +251,36 @@ test("one write version, case-insensitive header fields, strict conditions and c
     ),
   );
   delete masked404.request.headers;
-  assert.equal(validateExchange(api, masked404).valid, true);
+  assert.equal(validateExchange(api, masked404, v).valid, true);
 });
 
 test("activation comparisons reject mixed or unsuccessful candidates and missing active theme", async () => {
-  const api = await loadOpenAPI();
+  const api = await loadOpenAPI(),
+    validator = compileAPI(api);
   const entry = structuredClone(
     matrix().entries.find(
       (/** @type {any} */ e) => e.id === "getSiteActivationComparison-success",
     ),
   );
-  assert.equal(validateExchange(api, entry).valid, true);
+  assert.equal(validateExchange(api, entry, validator).valid, true);
   entry.response.input.body.targetBuild.publicationId = "foreign";
-  assert.equal(validateExchange(api, entry).valid, false);
+  assert.equal(validateExchange(api, entry, validator).valid, false);
   entry.response.input.body.targetBuild.publicationId =
     entry.response.input.body.target.publicationId;
   entry.response.input.body.targetBuild.state = "queued";
-  assert.equal(validateExchange(api, entry).valid, false);
+  assert.equal(validateExchange(api, entry, validator).valid, false);
   const theme = structuredClone(
     matrix().entries.find(
       (/** @type {any} */ e) => e.id === "resolveSiteThemeV2-success",
     ),
   );
   theme.response.input.body.activePublicationId = "published";
-  assert.equal(validateExchange(api, theme).valid, false);
+  assert.equal(validateExchange(api, theme, validator).valid, false);
 });
 
 test("rollback protocol rejects a rebound target, hidden policy delta and unavailable history eligibility", async () => {
   const api = await loadOpenAPI(),
+    validator = compileAPI(api),
     m = matrix();
   const target = structuredClone(
     m.entries.find(
@@ -277,19 +288,19 @@ test("rollback protocol rejects a rebound target, hidden policy delta and unavai
     ),
   );
   target.response.input.body.targetBuild.buildId = "different-build";
-  assert.equal(validateExchange(api, target).valid, false);
+  assert.equal(validateExchange(api, target, validator).valid, false);
   const policy = structuredClone(
     m.entries.find(
       (/** @type {any} */ e) => e.id === "getSiteRollbackComparison-success",
     ),
   );
   policy.response.input.body.targetPolicy.audiences = ["Customer"];
-  assert.equal(validateExchange(api, policy).valid, false);
+  assert.equal(validateExchange(api, policy, validator).valid, false);
   const history = structuredClone(
     m.entries.find(
       (/** @type {any} */ e) => e.id === "listSitePublicationHistory-success",
     ),
   );
   history.response.input.body.items[0].artifactStatus = "unavailable";
-  assert.equal(validateExchange(api, history).valid, false);
+  assert.equal(validateExchange(api, history, validator).valid, false);
 });

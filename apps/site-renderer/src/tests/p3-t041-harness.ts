@@ -6,13 +6,14 @@
 // parent document or the scrollspy. Everything here is built in memory: the
 // mock Core speaks the four endpoints the runtime consumes (resolve, the
 // publication envelope, pinned resources and the reader search).
-import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
+import { ensureSiteRendererBuild } from "./_build-cache.ts";
 import type {
   ApiPayload,
   FaqPayloadV3,
@@ -754,15 +755,7 @@ export function httpJson(
 export async function startStack(): Promise<Stack> {
   const repoRoot = getRepositoryRoot();
   const siteRendererDir = path.join(repoRoot, "apps/site-renderer");
-  execFileSync("pnpm", ["exec", "astro", "build"], {
-    cwd: siteRendererDir,
-    env: {
-      ...process.env,
-      DOCFABRIC_CORE_URL: "http://127.0.0.1:1/api/v1",
-      DOCFABRIC_RENDERER_SECRET: RENDERER_SECRET,
-    },
-    stdio: ["ignore", "ignore", "inherit"],
-  });
+  const outDir = ensureSiteRendererBuild({ mode: "multi-site" });
 
   const sites = [
     {
@@ -900,7 +893,7 @@ export async function startStack(): Promise<Stack> {
 
   const renderer: ChildProcess = spawn(
     process.execPath,
-    [path.join(siteRendererDir, "dist/server/entry.mjs")],
+    [path.join(outDir, "server/entry.mjs")],
     {
       cwd: siteRendererDir,
       env: {

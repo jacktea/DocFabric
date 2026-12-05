@@ -1,7 +1,15 @@
-import { readdirSync, readFileSync, existsSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { createHash } from "node:crypto";
+import { availableParallelism } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   documentLinkBindingFixture,
   excerptFixtureFiles,
@@ -229,8 +237,17 @@ export function plan(root, action) {
         "No formal Schema/OpenAPI or fixtures delivered; contract validation NOT_APPLICABLE.",
     };
   }
-  if (!["lint", "format", "test", "build"].includes(action))
+  if (!["lint", "format", "test", "build", "verify"].includes(action))
     throw new Error(`Unknown action: ${action}`);
+  if (action === "verify") {
+    const phases = planPhases(root, "verify");
+    return {
+      steps: phases.flatMap((phase) => phase.steps),
+      reason: phases.some((phase) => phase.steps.length > 0)
+        ? undefined
+        : "No verifiable targets found.",
+    };
+  }
   if (action === "lint" || action === "format") {
     const formatting = [
       "package.json",
@@ -349,10 +366,379 @@ export function plan(root, action) {
   };
 }
 
-/** @param {{cmd: string, args: string[], cwd: string}[]} steps */
+/** @typedef {{cmd: string, args: string[], cwd: string}} Step */
+/** @typedef {{name: string, parallel: boolean, steps: Step[]}} Phase */
+
+/**
+ * Compute an input fingerprint for workspace package prerequisite builds
+ * (`pnpm -r --filter {./apps/*}^... --filter {./packages/*}^... run build`)
+ * so consecutive `pnpm lint` -> `pnpm test` runs skip redundant rebuilds when
+ * package sources and built `dist/` outputs are unchanged.
+ * @param {string} root
+ * @returns {string}
+ */
+function prereqBuildFingerprint(root) {
+  const hasher = createHash("sha256");
+  for (const rel of ["package.json", "pnpm-lock.yaml", "tsconfig.json"]) {
+    const abs = join(root, rel);
+    if (!existsSync(abs)) continue;
+    hasher.update(rel).update("\0").update(readFileSync(abs)).update("\0");
+  }
+  const packagesDir = join(root, "packages");
+  if (existsSync(packagesDir)) {
+    for (const entry of readdirSync(packagesDir, {
+      withFileTypes: true,
+    }).sort((a, b) => a.name.localeCompare(b.name, "en"))) {
+      if (!entry.isDirectory()) continue;
+      const pkgDir = join(packagesDir, entry.name);
+      for (const file of files(pkgDir)) {
+        const rel = relative(root, file);
+        hasher.update(rel).update("\0").update(readFileSync(file)).update("\0");
+      }
+    }
+  }
+  return hasher.digest("hex");
+}
+
+/** @param {string} root */
+function allPrereqOutputsExist(root) {
+  const packagesDir = join(root, "packages");
+  if (!existsSync(packagesDir)) return false;
+  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const manifestPath = join(packagesDir, entry.name, "package.json");
+    if (!existsSync(manifestPath)) continue;
+    const pkg = json(manifestPath);
+    if (!pkg.scripts?.build) continue;
+    const distDir = join(packagesDir, entry.name, "dist");
+    if (!existsSync(distDir) || files(distDir).length === 0) return false;
+  }
+  return true;
+}
+
+/** @param {Step} step */
+function isPrereqBuildStep(step) {
+  return (
+    step.cmd === "pnpm" &&
+    step.args[0] === "-r" &&
+    step.args.includes("{./apps/*}^...") &&
+    step.args.includes("build")
+  );
+}
+
+/** @param {Step} step */
+function prereqCachePath(step) {
+  return join(step.cwd, ".cache", "toolchain-prereq-build.json");
+}
+
+/** @param {Step} step */
+function canSkipPrereqBuild(step) {
+  if (process.env.DOCFABRIC_NO_BUILD_CACHE === "1") return false;
+  if (!isPrereqBuildStep(step)) return false;
+  // Only cache for workspaces that have packages/ and a lockfile (real repo).
+  if (!existsSync(join(step.cwd, "pnpm-lock.yaml"))) return false;
+  const cacheFile = prereqCachePath(step);
+  if (!existsSync(cacheFile) || !allPrereqOutputsExist(step.cwd)) return false;
+  try {
+    const cached = json(cacheFile);
+    return cached.fingerprint === prereqBuildFingerprint(step.cwd);
+  } catch {
+    return false;
+  }
+}
+
+/** @param {Step} step */
+function writePrereqCache(step) {
+  if (!isPrereqBuildStep(step)) return;
+  if (!existsSync(join(step.cwd, "pnpm-lock.yaml"))) return;
+  const cacheFile = prereqCachePath(step);
+  mkdirSync(dirname(cacheFile), { recursive: true });
+  writeFileSync(
+    cacheFile,
+    JSON.stringify({
+      fingerprint: prereqBuildFingerprint(step.cwd),
+      updatedAt: new Date().toISOString(),
+    }) + "\n",
+  );
+}
+
+/**
+ * Partition an action's steps into dependency-ordered execution phases so
+ * independent checks run concurrently within each phase.
+ * @param {string} root
+ * @param {string} action
+ * @returns {Phase[]}
+ */
+export function planPhases(root, action) {
+  if (action === "verify") {
+    const contracts = plan(root, "validate-contracts");
+    const lintPlan = plan(root, "lint");
+    const testPlan = plan(root, "test");
+    const buildPlan = plan(root, "build");
+
+    const isRootLint = (/** @type {Step} */ s) =>
+      (s.cmd === "pnpm" && s.args[0] === "exec") ||
+      (s.cmd === "go" && (s.args[0] === "work" || s.args[0] === "list")) ||
+      s.cmd === "gofmt";
+    const isPrereq = isPrereqBuildStep;
+    const isWorkspaceLint = (/** @type {Step} */ s) =>
+      s.cmd === "pnpm" && s.args[0] === "--dir" && s.args.at(-1) === "lint";
+    const isGoVet = (/** @type {Step} */ s) =>
+      s.cmd === "go" && s.args[0] === "vet";
+    const isScriptsTest = (/** @type {Step} */ s) =>
+      s.cmd === "node" && s.args[0] === "--test";
+    const isGoTest = (/** @type {Step} */ s) =>
+      s.cmd === "go" && s.args[0] === "test";
+    const isPackageTest = (/** @type {Step} */ s) =>
+      s.cmd === "pnpm" &&
+      s.args[0] === "--dir" &&
+      s.args.at(-1) === "test" &&
+      relative(root, s.args[1]).startsWith("packages");
+    const isAppTest = (/** @type {Step} */ s) =>
+      s.cmd === "pnpm" &&
+      s.args[0] === "--dir" &&
+      s.args.at(-1) === "test" &&
+      relative(root, s.args[1]).startsWith("apps");
+
+    const prereqStep = lintPlan.steps.find(isPrereq);
+    /** @type {Phase[]} */
+    const phases = [
+      {
+        name: "contracts-and-prerequisites",
+        parallel: true,
+        steps: [
+          ...contracts.steps,
+          ...lintPlan.steps.filter((s) => isRootLint(s) || isGoVet(s)),
+          ...(prereqStep ? [prereqStep] : []),
+        ],
+      },
+      {
+        name: "workspace-lint-scripts-and-go-tests",
+        parallel: true,
+        steps: [
+          ...lintPlan.steps.filter(isWorkspaceLint),
+          ...testPlan.steps.filter((s) => isScriptsTest(s) || isGoTest(s)),
+        ],
+      },
+      {
+        name: "package-tests",
+        parallel: true,
+        steps: testPlan.steps.filter(isPackageTest),
+      },
+      {
+        name: "app-tests-and-go-build",
+        parallel: true,
+        steps: [
+          ...testPlan.steps.filter(isAppTest),
+          ...buildPlan.steps.filter((s) => s.cmd === "go"),
+        ],
+      },
+      {
+        name: "workspace-build",
+        parallel: false,
+        steps: buildPlan.steps.filter((s) => s.cmd === "pnpm"),
+      },
+    ];
+    return phases.filter((phase) => phase.steps.length > 0);
+  }
+
+  const result = plan(root, action);
+  if (result.reason) return [];
+
+  if (action === "validate-contracts") {
+    return [{ name: "contracts", parallel: true, steps: result.steps }];
+  }
+  if (action === "format") {
+    return [{ name: "format", parallel: true, steps: result.steps }];
+  }
+  if (action === "build") {
+    return [{ name: "build", parallel: true, steps: result.steps }];
+  }
+  if (action === "lint") {
+    const prereq = result.steps.filter(isPrereqBuildStep);
+    const independent = result.steps.filter(
+      (s) =>
+        !isPrereqBuildStep(s) && !(s.cmd === "pnpm" && s.args[0] === "--dir"),
+    );
+    const workspaceLints = result.steps.filter(
+      (s) => s.cmd === "pnpm" && s.args[0] === "--dir",
+    );
+    return [
+      {
+        name: "lint-prerequisites",
+        parallel: true,
+        steps: [...independent, ...prereq],
+      },
+      { name: "workspace-lints", parallel: true, steps: workspaceLints },
+    ].filter((phase) => phase.steps.length > 0);
+  }
+  if (action === "test") {
+    const prereq = result.steps.filter(isPrereqBuildStep);
+    const independent = result.steps.filter(
+      (s) =>
+        (s.cmd === "node" && s.args[0] === "--test") ||
+        (s.cmd === "go" && s.args[0] === "test"),
+    );
+    const packageTests = result.steps.filter(
+      (s) =>
+        s.cmd === "pnpm" &&
+        s.args[0] === "--dir" &&
+        relative(root, s.args[1]).startsWith("packages"),
+    );
+    const appTests = result.steps.filter(
+      (s) =>
+        s.cmd === "pnpm" &&
+        s.args[0] === "--dir" &&
+        relative(root, s.args[1]).startsWith("apps"),
+    );
+    const otherTests = result.steps.filter(
+      (s) =>
+        !prereq.includes(s) &&
+        !independent.includes(s) &&
+        !packageTests.includes(s) &&
+        !appTests.includes(s),
+    );
+    return [
+      {
+        name: "test-prerequisites",
+        parallel: true,
+        steps: [...prereq, ...independent],
+      },
+      { name: "package-tests", parallel: true, steps: packageTests },
+      {
+        name: "app-tests",
+        parallel: true,
+        steps: [...appTests, ...otherTests],
+      },
+    ].filter((phase) => phase.steps.length > 0);
+  }
+  return [{ name: action, parallel: false, steps: result.steps }];
+}
+
+/** @param {Step} step */
+function stepLabel(step) {
+  return `${step.cmd} ${step.args.join(" ")} (cwd=${step.cwd})`;
+}
+
+/**
+ * Run one step asynchronously, capturing stdout/stderr so parallel steps do
+ * not interleave output.
+ * @param {Step} step
+ * @returns {Promise<{status: number, stdout: string, stderr: string, durationMs: number, skipped: boolean}>}
+ */
+function runStepAsync(step) {
+  if (canSkipPrereqBuild(step)) {
+    return Promise.resolve({
+      status: 0,
+      stdout: "",
+      stderr: "",
+      durationMs: 0,
+      skipped: true,
+    });
+  }
+  const start = Date.now();
+  return new Promise((resolveStep, rejectStep) => {
+    const child = spawn(step.cmd, step.args, {
+      cwd: step.cwd,
+      env: { ...process.env, GOTOOLCHAIN: "local" },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    /** @type {string[]} */
+    const stdoutChunks = [];
+    /** @type {string[]} */
+    const stderrChunks = [];
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => stdoutChunks.push(chunk));
+    child.stderr.on("data", (chunk) => stderrChunks.push(chunk));
+    child.on("error", (err) => rejectStep(err));
+    child.on("close", (code) => {
+      const stdout = stdoutChunks.join("");
+      const stderr = stderrChunks.join("");
+      let status = code ?? 1;
+      if (
+        status === 0 &&
+        step.cmd === "gofmt" &&
+        step.args[0] === "-l" &&
+        stdout.trim()
+      ) {
+        status = 1;
+      }
+      if (status === 0) writePrereqCache(step);
+      resolveStep({
+        status,
+        stdout,
+        stderr,
+        durationMs: Date.now() - start,
+        skipped: false,
+      });
+    });
+  });
+}
+
+/**
+ * Execute dependency-ordered phases concurrently while capping concurrency to
+ * prevent CPU/memory thrashing during heavy Astro/Vite/Go builds.
+ * @param {Phase[]} phases
+ * @param {{concurrency?: number}} [options]
+ * @returns {Promise<number>}
+ */
+export async function executePhases(phases, options = {}) {
+  const envConcurrency = Number(process.env.DOCFABRIC_TOOLCHAIN_CONCURRENCY);
+  const defaultConcurrency = Math.max(2, Math.min(4, availableParallelism()));
+  const concurrency =
+    options.concurrency ??
+    (Number.isInteger(envConcurrency) && envConcurrency >= 1
+      ? envConcurrency
+      : defaultConcurrency);
+
+  for (const phase of phases) {
+    if (!phase.steps.length) continue;
+    const limit = phase.parallel ? Math.max(1, concurrency) : 1;
+    let nextIndex = 0;
+    let failureStatus = 0;
+    /** @type {unknown} */
+    let thrownError = null;
+
+    const worker = async () => {
+      while (failureStatus === 0 && thrownError === null) {
+        const index = nextIndex++;
+        if (index >= phase.steps.length) return;
+        const step = phase.steps[index];
+        console.log(`RUN ${stepLabel(step)}`);
+        try {
+          const result = await runStepAsync(step);
+          if (result.skipped) {
+            console.log(`CACHE HIT ${stepLabel(step)}`);
+            continue;
+          }
+          if (result.stdout) process.stdout.write(result.stdout);
+          if (result.stderr) process.stderr.write(result.stderr);
+          if (result.status !== 0 && failureStatus === 0) {
+            failureStatus = result.status;
+          }
+        } catch (err) {
+          if (thrownError === null) thrownError = err;
+        }
+      }
+    };
+
+    const workerCount = Math.min(limit, phase.steps.length);
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+    if (thrownError !== null) throw thrownError;
+    if (failureStatus !== 0) return failureStatus;
+  }
+  return 0;
+}
+
+/** @param {Step[]} steps */
 export function execute(steps) {
   for (const step of steps) {
-    console.log(`RUN ${step.cmd} ${step.args.join(" ")} (cwd=${step.cwd})`);
+    console.log(`RUN ${stepLabel(step)}`);
+    if (canSkipPrereqBuild(step)) {
+      console.log(`CACHE HIT ${stepLabel(step)}`);
+      continue;
+    }
     const result = spawnSync(step.cmd, step.args, {
       cwd: step.cwd,
       encoding: "utf8",
@@ -364,6 +750,7 @@ export function execute(steps) {
     if (result.status !== 0) return result.status ?? 1;
     if (step.cmd === "gofmt" && step.args[0] === "-l" && result.stdout.trim())
       return 1;
+    writePrereqCache(step);
   }
   return 0;
 }
@@ -417,11 +804,24 @@ if (
     versions(repository);
     const action = process.argv[2];
     if (action !== "versions") {
-      const result = plan(repository, action);
-      if (result.reason) {
-        console.log(result.reason);
-        process.exitCode = 2;
-      } else process.exitCode = execute(result.steps);
+      if (action === "verify") {
+        const phases = planPhases(repository, action);
+        if (!phases.length) {
+          console.log("No verifiable targets found.");
+          process.exitCode = 2;
+        } else {
+          process.exitCode = await executePhases(phases);
+        }
+      } else {
+        const result = plan(repository, action);
+        if (result.reason) {
+          console.log(result.reason);
+          process.exitCode = 2;
+        } else {
+          const phases = planPhases(repository, action);
+          process.exitCode = await executePhases(phases);
+        }
+      }
     }
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);

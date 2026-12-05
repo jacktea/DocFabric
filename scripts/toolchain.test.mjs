@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { plan, execute, versions } from "./toolchain.mjs";
+import {
+  plan,
+  planPhases,
+  execute,
+  executePhases,
+  versions,
+} from "./toolchain.mjs";
 import {
   documentLinkBindingFixture,
   excerptFixtureFiles,
@@ -374,4 +380,95 @@ test("missing toolchain tests and unknown actions cannot succeed", (t) => {
   const { root } = fixture(t);
   assert.throws(() => plan(root, "test"), /regression tests are missing/);
   assert.throws(() => plan(root, "typo"), /Unknown action/);
+});
+
+test("planPhases orders dependency phases before consumers and executePhases short-circuits on failure", async (t) => {
+  const { root, put } = fixture(t);
+  put("scripts/check.test.mjs", "// fixture discovery only");
+  put(
+    "packages/shared/package.json",
+    JSON.stringify({
+      name: "@docfabric/shared",
+      scripts: { lint: "lint", test: "test", build: "build" },
+    }),
+  );
+  put(
+    "apps/web/package.json",
+    JSON.stringify({
+      name: "@docfabric/web",
+      scripts: { lint: "lint", test: "test", build: "build" },
+    }),
+  );
+  const testPhases = planPhases(root, "test");
+  assert.equal(testPhases[0].name, "test-prerequisites");
+  assert.equal(testPhases[1].name, "package-tests");
+  assert.equal(testPhases[2].name, "app-tests");
+  assert.ok(testPhases[0].steps.some((s) => s.args.includes("{./apps/*}^...")));
+  assert.ok(
+    testPhases[1].steps.some((s) => s.args[1].endsWith("packages/shared")),
+  );
+  assert.ok(testPhases[2].steps.some((s) => s.args[1].endsWith("apps/web")));
+
+  const verifyPhases = planPhases(root, "verify");
+  assert.ok(verifyPhases.length >= 4);
+  assert.equal(
+    verifyPhases
+      .flatMap((p) => p.steps)
+      .filter((s) => s.args.includes("{./apps/*}^...")).length,
+    1,
+    "verify must run prerequisite package build at most once",
+  );
+
+  const marker = join(root, "phase2-ran");
+  const status = await executePhases(
+    [
+      {
+        name: "phase-1",
+        parallel: true,
+        steps: [
+          { cmd: process.execPath, args: ["-e", "process.exit(0)"], cwd: root },
+          { cmd: process.execPath, args: ["-e", "process.exit(9)"], cwd: root },
+        ],
+      },
+      {
+        name: "phase-2",
+        parallel: true,
+        steps: [
+          {
+            cmd: process.execPath,
+            args: [
+              "-e",
+              `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "bad")`,
+            ],
+            cwd: root,
+          },
+        ],
+      },
+    ],
+    { concurrency: 2 },
+  );
+  assert.equal(status, 9);
+  await assert.rejects(
+    () =>
+      executePhases([
+        {
+          name: "missing",
+          parallel: false,
+          steps: [
+            { cmd: join(root, "missing-executable"), args: [], cwd: root },
+          ],
+        },
+      ]),
+    /ENOENT/,
+  );
+  assert.equal(
+    await executePhases([{ name: "empty", parallel: true, steps: [] }]),
+    0,
+  );
+  const fs = await import("node:fs");
+  assert.equal(
+    fs.existsSync(marker),
+    false,
+    "failed phase must block later phases",
+  );
 });
