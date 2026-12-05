@@ -1,4 +1,4 @@
-name: Release Container Images
+name: Release
 
 on:
   push:
@@ -13,12 +13,14 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   images:
     name: Build and push multi-arch images (${{ matrix.name }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -58,6 +60,7 @@ jobs:
           images: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
           tags: |
             type=semver,pattern={{version}}
+            type=semver,pattern=v{{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=raw,value=${{ github.event.inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' }}
@@ -74,3 +77,55 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  release:
+    name: Create GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG_NAME#v}"
+          OWNER_LOWER="$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          NOTES="$(cat <<EOF
+          ## Container Images
+
+          Multi-arch (\`linux/amd64\`, \`linux/arm64\`) images published to GitHub Container Registry:
+
+          - \`ghcr.io/${OWNER_LOWER}/docfabric-server:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
+          - \`ghcr.io/${OWNER_LOWER}/docfabric-worker:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
+          - \`ghcr.io/${OWNER_LOWER}/docfabric-site-renderer:${VERSION}\` (also \`${TAG_NAME}\`, \`latest\`)
+
+          ## Quick Start (Sourceless Deployment)
+
+          \`\`\`sh
+          curl -fsSL https://raw.githubusercontent.com/${REPO}/${TAG_NAME}/deploy/install.sh | bash
+          \`\`\`
+          EOF
+          )"
+          if gh release view "$TAG_NAME" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $TAG_NAME already exists, skipping creation."
+          else
+            gh release create "$TAG_NAME" \
+              --repo "$REPO" \
+              --verify-tag \
+              --title "$TAG_NAME" \
+              --notes "$NOTES" \
+              --generate-notes \
+              "deploy/compose.prod.yaml#compose.prod.yaml" \
+              "deploy/install.sh#install.sh"
+          fi
