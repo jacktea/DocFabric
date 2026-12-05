@@ -3279,9 +3279,14 @@ function EditorWorkspace({
             variant={annotationSidebarOpen ? "secondary" : "ghost"}
             size="xs"
             aria-expanded={annotationSidebarOpen}
+            // Keep the accessible name aligned with the visible
+            // "批注 {count}" content: axe NFKD-normalizes full-width
+            // parentheses to ASCII and then strips the parenthetical, which
+            // used to leave "批注" against visible text "批注1"
+            // (label-content-name-mismatch).
             aria-label={
               openAnnotationCount > 0
-                ? `批注（${openAnnotationCount} 条未解决）`
+                ? `批注 ${openAnnotationCount} 条未解决`
                 : "批注"
             }
             title="文档批注"

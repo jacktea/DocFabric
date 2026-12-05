@@ -1,6 +1,6 @@
 # 画板内容块（`drawingBlock`）与私有设计器集成 — 功能规格（Spec）
 
-- 状态：**Proposed / Ready for Authorization（2026-12-04 立项规划落盘，尚未实现）**——已冻结 [ADR-064](../adr/ADR-064-drawing-board-block.md) 与三项产品决策（Vendored Compiled Tarball 私有包分发、Document + Snippet + FAQ 统一作为 KDoc 通用基础块开放、一期不集成 `@drawing-board/ai-plugin`）；待用户审核并授权启动首项任务 [`P2-T121`](../issues/phase-2/P2-T121.md)。
+- 状态：**Implemented / Acceptance Passed（2026-12-05，`P2-E27` 全批次收口）**——[ADR-064](../adr/ADR-064-drawing-board-block.md) 与三项产品决策已落地；`P2-T121`～`P2-T126` 全部 Done / `self_review_passed`，连续两轮真实隔离栈验收各 `58 checks / 0 fail / 0 unverified / 0 pageerror / axe 0 critical·serious`（[联合证据](../issues/evidence/P2-T126.md)）。
 - 关联决策：[ADR-064](../adr/ADR-064-drawing-board-block.md)
 - 实施计划：[drawing-board-block-plan.md](../plans/drawing-board-block-plan.md)
 - 所属批次：`P2-E27`（[Phase 2 目录](../issues/phase-2/README.md#p2-e27)）

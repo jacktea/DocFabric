@@ -980,7 +980,7 @@ packages:
   "@drawing-board/designer@file:vendor/packages/drawing-board-designer-0.2.0.tgz":
     resolution:
       {
-        integrity: sha512-SYMvbnV6uWmUyIK1M5OQ6bTsiZSh5grufIkaaJecCnzrKcrVj2TkD1Wc26Ul26A0Bzsdse73bRtyqpd3o5XU+Q==,
+        integrity: sha512-Za5HH8YKp1mMAY8j465KIpQH4I50ZgrHkMDIcUnSzMSEuh3YoqTvPeWrBxM1NpjndDDvMvd7qNpFVG+PpMLl5g==,
         tarball: file:vendor/packages/drawing-board-designer-0.2.0.tgz,
       }
     version: 0.2.0

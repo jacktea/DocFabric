@@ -488,6 +488,39 @@ func TestPlainTextWithDrawingsAndProjectors(t *testing.T) {
 		t.Fatalf("expected empty refs when drawingBlock absent")
 	}
 
+	// A Publication Manifest nests the KDoc bodies under documents[*].body.
+	// Scanning the manifest envelope directly used to find no refs, which left
+	// the reader index without any drawing extracted text (P2-T126).
+	manifest, err := json.Marshal(map[string]any{
+		"schema":  "publication",
+		"version": 3,
+		"documents": []any{
+			map[string]any{"documentId": "doc_arch", "body": body},
+			map[string]any{
+				"documentId": "doc_empty",
+				"body": map[string]any{
+					"schema":  "kdoc",
+					"version": float64(1),
+					"type":    "document",
+					"content": []any{},
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifestRefs, err := CollectDrawingRefsFromPublicationManifest(manifest)
+	if err != nil {
+		t.Fatalf("CollectDrawingRefsFromPublicationManifest: %v", err)
+	}
+	if len(manifestRefs) != 2 {
+		t.Fatalf("manifest refs len = %d, want 2 (%+v)", len(manifestRefs), manifestRefs)
+	}
+	if _, err := CollectDrawingRefsFromPublicationManifest([]byte(`{"documents":"broken"}`)); err == nil {
+		t.Fatalf("expected a parse error for a malformed manifest")
+	}
+
 	truth := TruthRow{
 		DocumentID:     "doc_arch",
 		ProjectID:      "proj_1",

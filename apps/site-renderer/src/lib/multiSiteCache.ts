@@ -786,7 +786,19 @@ export async function servePublicResource(
         activePublicationId,
         activeBuildId,
       );
-    } catch {
+    } catch (error) {
+      // ADR-053 fail-closed: never serve a partially materialized head. The
+      // concrete reason is logged server-side so an operator can distinguish a
+      // Core outage from a snapshot/archive mismatch.
+      console.error(
+        "publication materialization failed",
+        JSON.stringify({
+          siteId: entrypoint.siteId,
+          publicationId: activePublicationId,
+          buildId: activeBuildId,
+          reason: error instanceof Error ? error.message : String(error),
+        }),
+      );
       return genericStatusResponse(503);
     }
   } else {

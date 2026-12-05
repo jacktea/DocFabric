@@ -761,6 +761,15 @@ test("P2-T118 UI & integration contracts: safe rendering, Viewer/archive gating,
   const docEditorSrc = readAdminSrc("components/editor/DocumentEditor.tsx");
   assert.match(docEditorSrc, /listThreads\(d\.documentId,\s*d\.locale/);
   assert.match(docEditorSrc, /data-testid="editor-annotations-toggle"/);
+  // P2-T126: axe NFKD-normalizes full-width parentheses to ASCII and strips
+  // parentheticals from the accessible name, so the old
+  // "批注（N 条未解决）" label failed label-content-name-mismatch against the
+  // visible "批注 N" text.
+  assert.match(docEditorSrc, /`批注 \$\{openAnnotationCount\} 条未解决`/);
+  assert.doesNotMatch(
+    docEditorSrc,
+    /`批注（\$\{openAnnotationCount\} 条未解决）`/,
+  );
   assert.match(docEditorSrc, /annotations=\{editorAnnotationsInput\}/);
   // 起草中的批注锚点回传给编辑器，保证侧栏聚焦后正文临时高亮不丢失。
   assert.match(
@@ -785,6 +794,11 @@ test("P2-T118 UI & integration contracts: safe rendering, Viewer/archive gating,
     "components/editor/ContentReviewWorkbench.tsx",
   );
   assert.match(workbenchSrc, /data-testid="review-open-annotations-banner"/);
+  assert.match(workbenchSrc, /`批注 \$\{openAnnotationCount\} 条未解决`/);
+  assert.doesNotMatch(
+    workbenchSrc,
+    /`批注（\$\{openAnnotationCount\} 条未解决）`/,
+  );
   assert.match(workbenchSrc, /仍可直接批准修订/);
   assert.match(workbenchSrc, /data-testid="review-approve-confirm-dialog"/);
   assert.match(workbenchSrc, /批准操作不会自动解决或关闭这些批注/);

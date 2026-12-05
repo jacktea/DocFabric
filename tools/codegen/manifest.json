@@ -20,7 +20,7 @@
     "tools/codegen/go.sum": "a7d735a736538478c64c990e3d15e11115654b0e5fb0f022f29e37c78e14996a",
     "package.json": "b260cec9de867c5f3c3b88c8b02bce15324d59d3fa97a8f2d88e973480d294dd",
     "packages/core-client/package.json": "6d767ef7f0db419ad05b963c1c74cc86a5613a04260c22aaf4f6f1d34a510961",
-    "pnpm-lock.yaml": "77bb6bc4f44f42dec18b1e3d097d87b9138317ee35d7b124b24d5b2b96b92062",
+    "pnpm-lock.yaml": "935203f48dfcc431575d7d04430a421fd8516357be48e7a667bcb4c4eaabf3d2",
     "scripts/api-codegen.mjs": "75ccfbd9303fd78293f8f26d4f754be2c7f175780c2f4a232f9e61c8edc2c018"
   }
 }

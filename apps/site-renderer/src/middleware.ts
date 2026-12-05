@@ -567,7 +567,18 @@ async function multiSiteRequest(
       activePublicationId,
       activeBuildId,
     );
-  } catch {
+  } catch (error) {
+    // Fail closed, but never silently: an operator must be able to tell a Core
+    // outage from a snapshot/archive mismatch instead of seeing only a 503.
+    console.error(
+      "public head materialization failed",
+      JSON.stringify({
+        siteId: entrypoint.siteId,
+        publicationId: activePublicationId,
+        buildId: activeBuildId,
+        reason: error instanceof Error ? error.message : String(error),
+      }),
+    );
     return genericStatusResponse(503);
   }
   const source = materializedReaderSource(publication, entrypoint);

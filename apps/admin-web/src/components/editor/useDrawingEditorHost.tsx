@@ -46,11 +46,32 @@ export function useDrawingEditorHost({
         pendingResolveRef.current(null);
         pendingResolveRef.current = null;
       }
-      triggerElementRef.current =
+      const active =
         typeof document !== "undefined" &&
         document.activeElement instanceof HTMLElement
           ? document.activeElement
           : null;
+      // Prefer the drawing card over the toolbar trigger: the toolbar button
+      // is display:none once the pointer leaves the card (and its mousedown
+      // preventDefault means a click never focuses it either), so focusing it
+      // after close silently drops focus onto <body>. The card carries the
+      // stable KDoc block id, which lets us resolve it even when activeElement
+      // is already <body>.
+      const escapedBlockId =
+        request.blockId && typeof CSS !== "undefined" && CSS.escape
+          ? CSS.escape(request.blockId)
+          : request.blockId;
+      const card = escapedBlockId
+        ? document.querySelector<HTMLElement>(
+            `figure[data-node="drawingBlock"][data-block-id="${escapedBlockId}"]`,
+          )
+        : null;
+      triggerElementRef.current =
+        (active?.closest(
+          'figure[data-node="drawingBlock"]',
+        ) as HTMLElement | null) ??
+        card ??
+        (active && active !== document.body ? active : null);
       setActiveRequest(request);
       return new Promise<KdocDrawingEditorResult | null>((resolve) => {
         pendingResolveRef.current = resolve;
@@ -65,19 +86,41 @@ export function useDrawingEditorHost({
     [drawingService, projectId, openDrawingEditor],
   );
 
-  const handleSuccess = useCallback((result: KdocDrawingEditorResult) => {
-    setActiveRequest(null);
-    const resolve = pendingResolveRef.current;
-    pendingResolveRef.current = null;
-    resolve?.(result);
+  // Radix's dialog teardown restores focus to its own (now unmounted) opener
+  // after React commits, which used to land on <body>. Re-apply the card focus
+  // on the next frame, once the dialog and its nested discard-confirmation
+  // dialog are completely gone.
+  const restoreTriggerFocus = useCallback(() => {
+    const target = triggerElementRef.current;
+    if (!target) return;
+    const focus = () => {
+      if (target.isConnected) target.focus({ preventScroll: true });
+    };
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(focus);
+    } else {
+      setTimeout(focus, 0);
+    }
   }, []);
+
+  const handleSuccess = useCallback(
+    (result: KdocDrawingEditorResult) => {
+      setActiveRequest(null);
+      const resolve = pendingResolveRef.current;
+      pendingResolveRef.current = null;
+      resolve?.(result);
+      restoreTriggerFocus();
+    },
+    [restoreTriggerFocus],
+  );
 
   const handleCancel = useCallback(() => {
     setActiveRequest(null);
     const resolve = pendingResolveRef.current;
     pendingResolveRef.current = null;
     resolve?.(null);
-  }, []);
+    restoreTriggerFocus();
+  }, [restoreTriggerFocus]);
 
   const drawingModal = activeRequest ? (
     <DrawingBoardModal

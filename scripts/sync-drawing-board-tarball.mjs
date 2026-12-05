@@ -247,21 +247,55 @@ function checkWorkspaceBoundaries(expectedVersion) {
     );
   }
 
+  // The install step may carry BuildKit cache mounts, so locate the pnpm
+  // invocation itself rather than requiring a literal "RUN pnpm install" line.
+  // Only non-comment lines count: the vendor comment legitimately mentions the
+  // install command before the COPY it describes.
+  /**
+   * @param {string} source
+   * @param {string} needle
+   * @returns {number}
+   */
+  const lineIndexOf = (source, needle) =>
+    source
+      .split("\n")
+      .findIndex(
+        (line) => !line.trimStart().startsWith("#") && line.includes(needle),
+      );
   const backendDockerfile = readFileSync(backendDockerfilePath, "utf8");
-  const copyVendorIdx = backendDockerfile.indexOf("COPY vendor ./vendor");
-  const installIdx = backendDockerfile.indexOf(
-    "RUN pnpm install --frozen-lockfile",
+  const copyVendorLine = lineIndexOf(backendDockerfile, "COPY vendor ./vendor");
+  const installLine = lineIndexOf(
+    backendDockerfile,
+    "pnpm install --frozen-lockfile",
   );
-  if (copyVendorIdx === -1 || installIdx === -1 || copyVendorIdx > installIdx) {
+  if (
+    copyVendorLine === -1 ||
+    installLine === -1 ||
+    copyVendorLine > installLine
+  ) {
     fail(
-      "deploy/docker/backend.Dockerfile must COPY vendor ./vendor before RUN pnpm install --frozen-lockfile",
+      "deploy/docker/backend.Dockerfile must COPY vendor ./vendor before pnpm install --frozen-lockfile",
     );
   }
 
+  // The workspace lockfile pins the vendored tarball, so every pnpm
+  // workspace-consuming image needs it present before install. The renderer
+  // still never imports or ships @drawing-board/designer.
   if (existsSync(siteRendererDockerfilePath)) {
     const siteDockerfile = readFileSync(siteRendererDockerfilePath, "utf8");
-    if (siteDockerfile.includes("vendor")) {
-      fail("deploy/docker/site-renderer.Dockerfile must not copy vendor/");
+    const siteCopyLine = lineIndexOf(siteDockerfile, "COPY vendor ./vendor");
+    const siteInstallLine = lineIndexOf(
+      siteDockerfile,
+      "pnpm install --frozen-lockfile",
+    );
+    if (
+      siteCopyLine === -1 ||
+      siteInstallLine === -1 ||
+      siteCopyLine > siteInstallLine
+    ) {
+      fail(
+        "deploy/docker/site-renderer.Dockerfile must COPY vendor ./vendor before pnpm install --frozen-lockfile (the workspace lockfile pins the vendored tarball)",
+      );
     }
   }
 }

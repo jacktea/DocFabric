@@ -21,12 +21,21 @@ RUN corepack enable && corepack prepare pnpm@12.21.0 --activate
 # entry bakes `dist/client/` as an absolute file URL at build time, so the
 # runtime layer below must expose the same /app/apps/site-renderer tree.
 WORKDIR /app
-# Copy the workspace sources before installing so dependency installation is
-# cached independently of documentation/script edits.
+# Dependency installation is its own layer: only the manifests, the lockfile and
+# the vendored tarball it pins are copied first, so a renderer source edit never
+# re-fetches the dependency graph.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./
+COPY --parents apps/*/package.json packages/*/package.json ./
+# P2-T126: the lockfile pins the private @drawing-board/designer to the vendored
+# tarball (a workspaces-wide `file:` link, ADR-064 D3), so the tarball must be
+# present even though this image never ships or imports the package. Copying it
+# keeps `pnpm install --frozen-lockfile` deterministic while the renderer stays
+# free of any @drawing-board/designer code.
+COPY vendor ./vendor
+RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked \
+    pnpm install --frozen-lockfile
 COPY apps ./apps
 COPY packages ./packages
-RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @docfabric/kdoc-renderer build
 # multi-site is forced explicitly: without a Core URL at build time the
 # renderer would fall back to the static fixture output.

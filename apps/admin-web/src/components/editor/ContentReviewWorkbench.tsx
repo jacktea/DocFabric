@@ -1327,7 +1327,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                       aria-expanded={annotationSidebarOpen}
                       aria-label={
                         openAnnotationCount > 0
-                          ? `批注（${openAnnotationCount} 条未解决）`
+                          ? `批注 ${openAnnotationCount} 条未解决`
                           : "批注"
                       }
                       onClick={() => setAnnotationSidebarOpen((v) => !v)}

@@ -107,6 +107,15 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 				SHA  string `json:"sha256"`
 			} `json:"resource"`
 		} `json:"assets"`
+		Drawings []struct {
+			DrawingID string `json:"drawingId"`
+			Version   int    `json:"version"`
+			Resource  struct {
+				Path      string `json:"path"`
+				SHA       string `json:"sha256"`
+				MediaType string `json:"mediaType"`
+			} `json:"resource"`
+		} `json:"drawings"`
 		Faqs []struct {
 			Payload struct {
 				Path string `json:"path"`
@@ -175,26 +184,15 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 	if !jsonEqual(files["manifest.json"], manifest) {
 		return nil, publicStorageProblem()
 	}
-	if !jsonEqual(files["effective-theme.json"], theme) || len(files) != len(m.Assets)+len(m.Faqs)+len(m.Apis)+2 {
+	// Same admission rule as activation/rollback: the frozen archive must be exactly
+	// the manifest's declared resources. A public head that no longer matches its
+	// snapshot is never served.
+	var resources frozenPublicationResources
+	if json.Unmarshal(manifest, &resources) != nil {
 		return nil, publicStorageProblem()
 	}
-	for _, pin := range m.Assets {
-		b, ok := files[pin.Resource.Path]
-		if !ok || digest(string(b)) != pin.Resource.SHA {
-			return nil, publicStorageProblem()
-		}
-	}
-	for _, pin := range m.Faqs {
-		b, ok := files[pin.Payload.Path]
-		if !ok || digest(string(b)) != pin.Payload.SHA {
-			return nil, publicStorageProblem()
-		}
-	}
-	for _, pin := range m.Apis {
-		b, ok := files[pin.Payload.Path]
-		if !ok || digest(string(b)) != pin.Payload.SHA {
-			return nil, publicStorageProblem()
-		}
+	if !archiveMatchesManifest(resources, manifest, theme, files) {
+		return nil, publicStorageProblem()
 	}
 	return &publicHead{site: site, publication: *publication, build: *build, manifest: manifest, theme: theme, files: files}, nil
 }
@@ -278,6 +276,15 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 				MediaType string `json:"mediaType"`
 			} `json:"resource"`
 		} `json:"assets"`
+		Drawings []struct {
+			DrawingID string `json:"drawingId"`
+			Version   int    `json:"version"`
+			Resource  struct {
+				Path      string `json:"path"`
+				SHA       string `json:"sha256"`
+				MediaType string `json:"mediaType"`
+			} `json:"resource"`
+		} `json:"drawings"`
 		Faqs []struct {
 			Payload struct {
 				Path      string `json:"path"`
@@ -298,6 +305,12 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 	}
 	published := []resourcePin{}
 	for _, pin := range pins.Assets {
+		published = append(published, resourcePin{pin.Resource.Path, pin.Resource.SHA, pin.Resource.MediaType})
+	}
+	// Publication V3 frozen drawings are reader resources exactly like assets:
+	// the site-renderer fetches them through this endpoint, so omitting them here
+	// left every drawing 404 to readers even though the manifest pinned it.
+	for _, pin := range pins.Drawings {
 		published = append(published, resourcePin{pin.Resource.Path, pin.Resource.SHA, pin.Resource.MediaType})
 	}
 	for _, pin := range pins.Faqs {

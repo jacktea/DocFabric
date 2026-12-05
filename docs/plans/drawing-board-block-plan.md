@@ -1,7 +1,7 @@
 # 画板内容块（`drawingBlock`）与私有设计器集成 — 实施计划
 
 - 日期：2026-12-04
-- 状态：**Planned / 立项规划完成（2026-12-04，`P2-T121` 设为 `Ready` 待用户授权开工，`P2-T122`～`P2-T126` 设为 `Planned`）**
+- 状态：**Done / Completed（2026-12-05，`P2-T121`～`P2-T126` 全部 Done / `self_review_passed`，`P2-E27` 批次收口）**
 - 关联文档：[ADR-064](../adr/ADR-064-drawing-board-block.md) · [功能规格](../design/drawing-board-block-spec.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e27) · [首项交接](../issues/handoffs/P2-T121-next-session.md)
 - 拟定批次：**`P2-E27`（`P2-T121`～`P2-T126`，共 6 个 Issue）**
 

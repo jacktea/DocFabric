@@ -298,6 +298,17 @@ test("DrawingBoardModal lazy-loads designer, guards dirty close, restores focus,
   assert.match(modalSrc, /<ConfirmAction/);
   assert.match(modalSrc, /onEscapeKeyDown/);
 
+  // P2-T126: after the workbench closes, the hover-only toolbar button is not
+  // focusable, so the host must fall back to the focusable drawing card.
+  const hostSrc = readSrc("components/editor/useDrawingEditorHost.tsx");
+  assert.match(hostSrc, /\.closest\(/);
+  assert.match(hostSrc, /figure\[data-node="drawingBlock"\]/);
+  const drawingNodeViewSrc = fs.readFileSync(
+    path.join(repoRoot, "packages/kdoc-editor/src/core/drawingNodeView.ts"),
+    "utf8",
+  );
+  assert.match(drawingNodeViewSrc, /this\.dom\.tabIndex = -1/);
+
   for (const rel of [
     "components/editor/DocumentEditor.tsx",
     "components/snippets/SnippetEditorView.tsx",

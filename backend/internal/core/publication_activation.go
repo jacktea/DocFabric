@@ -133,52 +133,8 @@ func (s *projectSession) activationCandidate(site, id string) (publicationRow, m
 		}
 		files[f.Name] = b
 	}
-	if !jsonEqual(files["manifest.json"], row.manifest) {
+	if !activationArchiveMatches(row.manifest, row.theme, files) {
 		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
-	}
-	if !jsonEqual(files["effective-theme.json"], row.theme) {
-		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
-	}
-	var m struct {
-		Assets []struct {
-			Resource struct {
-				Path string `json:"path"`
-				SHA  string `json:"sha256"`
-			} `json:"resource"`
-		} `json:"assets"`
-		Faqs []struct {
-			Payload struct {
-				Path string `json:"path"`
-				SHA  string `json:"sha256"`
-			} `json:"payload"`
-		} `json:"faqs"`
-		Apis []struct {
-			Payload struct {
-				Path string `json:"path"`
-				SHA  string `json:"sha256"`
-			} `json:"payload"`
-		} `json:"apis"`
-	}
-	if json.Unmarshal(row.manifest, &m) != nil || len(files) != len(m.Assets)+len(m.Faqs)+len(m.Apis)+2 {
-		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
-	}
-	for _, a := range m.Assets {
-		b, ok := files[a.Resource.Path]
-		if !ok || digest(string(b)) != a.Resource.SHA {
-			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
-		}
-	}
-	for _, f := range m.Faqs {
-		b, ok := files[f.Payload.Path]
-		if !ok || digest(string(b)) != f.Payload.SHA {
-			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
-		}
-	}
-	for _, a := range m.Apis {
-		b, ok := files[a.Payload.Path]
-		if !ok || digest(string(b)) != a.Payload.SHA {
-			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
-		}
 	}
 	return row, v, nil, nil
 }
@@ -575,4 +531,96 @@ func (s *projectSession) siteThemeResolutionV2(site string) (*projectResponse, e
 	}
 	response.body = v
 	return response, nil
+}
+
+// frozenPublicationResources is the closed resource set a frozen Publication
+// archive may declare. ADR-064 D5 adds drawings; V1/V2 manifests simply have an
+// empty drawings slice, so one type serves every Publication version.
+type frozenPublicationResources struct {
+	Assets []struct {
+		Resource struct {
+			Path string `json:"path"`
+			SHA  string `json:"sha256"`
+		} `json:"resource"`
+	} `json:"assets"`
+	Drawings []struct {
+		DrawingID string `json:"drawingId"`
+		Version   int    `json:"version"`
+		Resource  struct {
+			Path      string `json:"path"`
+			SHA       string `json:"sha256"`
+			MediaType string `json:"mediaType"`
+		} `json:"resource"`
+	} `json:"drawings"`
+	Faqs []struct {
+		Payload struct {
+			Path string `json:"path"`
+			SHA  string `json:"sha256"`
+		} `json:"payload"`
+	} `json:"faqs"`
+	Apis []struct {
+		Payload struct {
+			Path string `json:"path"`
+			SHA  string `json:"sha256"`
+		} `json:"payload"`
+	} `json:"apis"`
+}
+
+// archiveMatchesManifest is the single admission rule shared by activation,
+// rollback comparison and the public reader endpoint: the frozen archive must
+// hold exactly the manifest's declared resources plus manifest.json and
+// effective-theme.json, each resource digest-intact, and every drawing pinned to
+// its canonical assets/drawings/<drawingId>-v<version>.svg path. Keeping one
+// rule in one place is what prevents an activation path and a public path from
+// disagreeing about a new Publication version.
+func archiveMatchesManifest(m frozenPublicationResources, manifest, theme json.RawMessage, files map[string][]byte) bool {
+	if !jsonEqual(files["manifest.json"], manifest) {
+		return false
+	}
+	if !jsonEqual(files["effective-theme.json"], theme) {
+		return false
+	}
+	if len(files) != len(m.Assets)+len(m.Drawings)+len(m.Faqs)+len(m.Apis)+2 {
+		return false
+	}
+	for _, a := range m.Assets {
+		b, ok := files[a.Resource.Path]
+		if !ok || digest(string(b)) != a.Resource.SHA {
+			return false
+		}
+	}
+	for _, d := range m.Drawings {
+		if d.Resource.MediaType != "image/svg+xml" || d.Version < 1 ||
+			d.Resource.Path != PublicationDrawingPath(d.DrawingID, int64(d.Version)) ||
+			!sha256Pattern.MatchString(d.Resource.SHA) {
+			return false
+		}
+		b, ok := files[d.Resource.Path]
+		if !ok || digest(string(b)) != d.Resource.SHA {
+			return false
+		}
+	}
+	for _, f := range m.Faqs {
+		b, ok := files[f.Payload.Path]
+		if !ok || digest(string(b)) != f.Payload.SHA {
+			return false
+		}
+	}
+	for _, a := range m.Apis {
+		b, ok := files[a.Payload.Path]
+		if !ok || digest(string(b)) != a.Payload.SHA {
+			return false
+		}
+	}
+	return true
+}
+
+// activationArchiveMatches is the activation/rollback entry point: it parses the
+// snapshot manifest and applies archiveMatchesManifest.
+func activationArchiveMatches(manifest, theme json.RawMessage, files map[string][]byte) bool {
+	var m frozenPublicationResources
+	if json.Unmarshal(manifest, &m) != nil {
+		return false
+	}
+	return archiveMatchesManifest(m, manifest, theme, files)
 }

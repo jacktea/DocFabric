@@ -21,13 +21,19 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable && corepack prepare pnpm@12.21.0 --activate
 
 WORKDIR /src
-# Layer the workspace sources before the scripts/backend copy so an edit to a
-# deployment script does not invalidate the dependency installation.
+# Dependency installation is its own layer: only the manifests, the lockfile and
+# the vendored tarball it pins are copied first. Copying full sources here would
+# invalidate the layer on every code edit and make each rebuild re-fetch the
+# dependency graph even though the lockfile never changed.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./
+# --parents keeps apps/<name>/package.json and packages/<name>/package.json at
+# their workspace paths, which is what pnpm's workspace resolver needs.
+COPY --parents apps/*/package.json packages/*/package.json ./
+COPY vendor ./vendor
+RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked \
+    pnpm install --frozen-lockfile
 COPY apps ./apps
 COPY packages ./packages
-COPY vendor ./vendor
-RUN pnpm install --frozen-lockfile
 COPY scripts ./scripts
 COPY backend ./backend
 # Workspace imports resolve to built JS/declarations (gitignored dist/), so the
@@ -46,11 +52,13 @@ ENV GOTOOLCHAIN=local \
 
 WORKDIR /src
 COPY backend/go.mod backend/go.sum ./
-RUN go mod download
+RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod \
+    go mod download
 COPY backend/ ./
 # Replace the tracked placeholder marker with the real admin-web build.
 COPY --from=console /src/backend/internal/console/dist ./internal/console/dist
-RUN go build -trimpath -ldflags="-s -w" -o /out/docfabric-server ./cmd/server \
+RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked \
+    go build -trimpath -ldflags="-s -w" -o /out/docfabric-server ./cmd/server \
  && go build -trimpath -ldflags="-s -w" -o /out/docfabric-worker ./cmd/worker
 
 # ------------------------------------------------------------------- server

@@ -105,6 +105,29 @@ func CollectDrawingRefsFromRaw(rawBodies ...[]byte) []DrawingTextRef {
 	return out
 }
 
+// CollectDrawingRefsFromPublicationManifest returns every distinct
+// (drawingId, version) referenced by drawingBlock nodes inside the inline KDoc
+// bodies of a Publication Manifest (V1/V2/V3). The manifest envelope itself has
+// no top-level "content", so CollectDrawingRefsFromRaw cannot be applied to it
+// directly; each documents[*].body is walked instead.
+func CollectDrawingRefsFromPublicationManifest(manifestBytes []byte) ([]DrawingTextRef, error) {
+	var manifest struct {
+		Documents []struct {
+			Body json.RawMessage `json:"body"`
+		} `json:"documents"`
+	}
+	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
+		return nil, fmt.Errorf("parse publication manifest for drawing refs: %w", err)
+	}
+	bodies := make([][]byte, 0, len(manifest.Documents))
+	for _, document := range manifest.Documents {
+		if len(document.Body) > 0 {
+			bodies = append(bodies, document.Body)
+		}
+	}
+	return CollectDrawingRefsFromRaw(bodies...), nil
+}
+
 // LoadDrawingTexts batch-loads drawing_revisions.extracted_text for the given
 // project-scoped (drawingId, version) references. When refs is empty, no query
 // is issued.

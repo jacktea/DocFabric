@@ -240,7 +240,10 @@ func ReconcileSite(ctx context.Context, q Queryer, engine *Meili, siteID string)
 }
 
 func loadDrawingTextsForManifest(ctx context.Context, q Queryer, projectID string, manifestBytes []byte) (map[string]string, error) {
-	refs := CollectDrawingRefsFromRaw(manifestBytes)
+	refs, err := CollectDrawingRefsFromPublicationManifest(manifestBytes)
+	if err != nil {
+		return nil, err
+	}
 	if len(refs) == 0 {
 		return nil, nil
 	}

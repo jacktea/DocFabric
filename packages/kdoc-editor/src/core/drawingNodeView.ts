@@ -98,6 +98,11 @@ export class DrawingBlockNodeView {
     this.dom.className = "kdoc-drawing kdoc-drawing-editor";
     this.dom.setAttribute("contenteditable", "false");
     this.dom.setAttribute("data-node", "drawingBlock");
+    // The toolbar only exists visually on hover/selection, so focusing the
+    // (hidden) toolbar button after closing the workbench silently leaves
+    // focus on <body>. The card itself is programmatically focusable and
+    // :focus-within reveals its toolbar (P2-T126 S6 focus restoration).
+    this.dom.tabIndex = -1;
 
     this.toolbar = document.createElement("div");
     this.toolbar.className = "kdoc-drawing-toolbar";

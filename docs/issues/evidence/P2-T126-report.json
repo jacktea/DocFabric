@@ -1,0 +1,3084 @@
+{
+  "task": "P2-T126",
+  "epic": "P2-E27",
+  "generatedAt": "2026-12-05T01:17:36.474Z",
+  "baseline": "8241cfc47c702891a7cd3a974ee4a54aa5d5a3b1",
+  "environment": {
+    "startedAt": "2026-12-05T01:16:25.943Z",
+    "postgres": {
+      "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+      "port": 37716
+    },
+    "rustfs": {
+      "container": "docfabric-p2t126-81476-storage",
+      "bucket": "docfabric-p2t126"
+    },
+    "meilisearch": {
+      "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+      "port": 37718
+    }
+  },
+  "runs": [
+    {
+      "startedAtMs": 1796433254940,
+      "label": "round-1",
+      "startedAt": "2026-12-05T01:14:14.940Z",
+      "finishedAt": "2026-12-05T01:15:28.579Z",
+      "result": "pass",
+      "baseline": "8241cfc47c702891a7cd3a974ee4a54aa5d5a3b1",
+      "environment": {
+        "startedAt": "2026-12-05T01:14:14.940Z",
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 37713
+        },
+        "rustfs": {
+          "container": "docfabric-p2t126-73703-storage",
+          "bucket": "docfabric-p2t126"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 37715
+        }
+      },
+      "images": {
+        "server": {
+          "label": "server",
+          "exitCode": 0,
+          "seconds": 5,
+          "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from backend.Dockerfile\n#1 transferring dockerfile: 6.80kB done\n#1 DONE 0.0s\n\n#2 [auth] docker/dockerfile:pull token for registry-1.docker.io\n#2 DONE 0.0s\n\n#3 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#3 DONE 2.3s\n\n#4 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#4 CACHED\n\n#5 [internal] load metadata for docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#5 ...\n\n#6 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#6 DONE 0.0s\n\n#7 [internal] load metadata for gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#7 DONE 0.9s\n\n#8 [auth] library/golang:pull token for registry-1.docker.io\n#8 DONE 0.0s\n\n#5 [internal] load metadata for docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#5 DONE 1.6s\n\n#9 [internal] load .dockerignore\n#9 transferring context: 916B done\n#9 DONE 0.0s\n\n#10 [console  1/13] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#10 DONE 0.0s\n\n#11 [server 1/2] FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#11 DONE 0.0s\n\n#12 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#12 DONE 0.0s\n\n#13 [internal] load build context\n#13 transferring context: 13.97MB 0.1s done\n#13 DONE 0.1s\n\n#14 [console 11/13] COPY backend ./backend\n#14 CACHED\n\n#15 [console  6/13] COPY vendor ./vendor\n#15 CACHED\n\n#16 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#16 CACHED\n\n#17 [build 2/7] WORKDIR /src\n#17 CACHED\n\n#18 [console  3/13] WORKDIR /src\n#18 CACHED\n\n#19 [console  8/13] COPY apps ./apps\n#19 CACHED\n\n#20 [build 5/7] COPY backend/ ./\n#20 CACHED\n\n#21 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#21 CACHED\n\n#22 [console 13/13] RUN pnpm console:embed --skip-go\n#22 CACHED\n\n#23 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#23 CACHED\n\n#24 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#24 CACHED\n\n#25 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#25 CACHED\n\n#26 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#26 CACHED\n\n#27 [console  9/13] COPY packages ./packages\n#27 CACHED\n\n#28 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#28 CACHED\n\n#29 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#29 CACHED\n\n#30 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#30 CACHED\n\n#31 [console 10/13] COPY scripts ./scripts\n#31 CACHED\n\n#32 [server 2/2] COPY --from=build /out/docfabric-server /usr/local/bin/docfabric-server\n#32 CACHED\n\n#33 exporting to image\n#33 exporting layers done\n#33 writing image sha256:64486d6936f292a6b5140aaf9f8196a6a69b71bfe6d6b05e804d5d1ca3b735a8 done\n#33 naming to docker.io/library/docfabric-server:p2t126 done\n#33 DONE 0.0s\n"
+        },
+        "worker": {
+          "label": "worker",
+          "exitCode": 0,
+          "seconds": 1,
+          "tail": "bian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 104.52kB 0.0s done\n#11 DONE 0.0s\n\n#12 [worker 3/5] COPY --from=build /out/docfabric-worker /usr/local/bin/docfabric-worker\n#12 CACHED\n\n#13 [console 11/13] COPY backend ./backend\n#13 CACHED\n\n#14 [console  8/13] COPY apps ./apps\n#14 CACHED\n\n#15 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#15 CACHED\n\n#16 [build 2/7] WORKDIR /src\n#16 CACHED\n\n#17 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#17 CACHED\n\n#18 [worker 4/5] COPY --from=worker-assets /out/typst /usr/local/bin/typst\n#18 CACHED\n\n#19 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#19 CACHED\n\n#20 [console  9/13] COPY packages ./packages\n#20 CACHED\n\n#21 [console 10/13] COPY scripts ./scripts\n#21 CACHED\n\n#22 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#24 CACHED\n\n#25 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#25 CACHED\n\n#26 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#26 CACHED\n\n#27 [console  3/13] WORKDIR /src\n#27 CACHED\n\n#28 [worker-assets 2/2] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       curl       xz-utils     && rm -rf /var/lib/apt/lists/*     && case \"arm64\" in          amd64) TYPST_TARGET=\"x86_64-unknown-linux-musl\"; TYPST_SHA256=\"a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c\" ;;          arm64) TYPST_TARGET=\"aarch64-unknown-linux-musl\"; TYPST_SHA256=\"5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee\" ;;          *) echo \"unsupported TARGETARCH: arm64\" >&2; exit 1 ;;        esac     && mkdir -p /tmp/typst /out/packages/preview/mitex/0.2.7     && curl -fsSL \"https://github.com/typst/typst/releases/download/v0.15.1/typst-${TYPST_TARGET}.tar.xz\" -o /tmp/typst.tar.xz     && echo \"${TYPST_SHA256}  /tmp/typst.tar.xz\" | sha256sum -c -     && tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1     && install -m 0755 /tmp/typst/typst /out/typst     && curl -fsSL \"https://packages.typst.org/preview/mitex-0.2.7.tar.gz\" -o /tmp/mitex.tar.gz     && echo \"0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15  /tmp/mitex.tar.gz\" | sha256sum -c -     && tar -xzf /tmp/mitex.tar.gz -C /out/packages/preview/mitex/0.2.7     && rm -rf /tmp/typst /tmp/typst.tar.xz /tmp/mitex.tar.gz\n#28 CACHED\n\n#29 [console 13/13] RUN pnpm console:embed --skip-go\n#29 CACHED\n\n#30 [console  6/13] COPY vendor ./vendor\n#30 CACHED\n\n#31 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#31 CACHED\n\n#32 [worker 2/5] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       fonts-noto-cjk       fonts-jetbrains-mono       fonts-dejavu-core     && rm -rf /var/lib/apt/lists/*     && groupadd -g 65532 -r nonroot     && useradd -u 65532 -g 65532 -r -d /tmp -s /usr/sbin/nologin nonroot\n#32 CACHED\n\n#33 [build 5/7] COPY backend/ ./\n#33 CACHED\n\n#34 [worker 5/5] COPY --from=worker-assets /out/packages /usr/local/share/typst/packages\n#34 CACHED\n\n#35 exporting to image\n#35 exporting layers done\n#35 writing image sha256:b29fab61e2a900e376af66fdcbc9fbda02f482431c34aede162d84e4a4e3f93e done\n#35 naming to docker.io/library/docfabric-worker:p2t126 done\n#35 DONE 0.0s\n"
+        },
+        "renderer": {
+          "label": "renderer",
+          "exitCode": 0,
+          "seconds": 1,
+          "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from site-renderer.Dockerfile\n#1 transferring dockerfile: 3.22kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 0.4s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#4 DONE 0.0s\n\n#5 [internal] load .dockerignore\n#5 transferring context: 916B done\n#5 DONE 0.0s\n\n#6 [build  1/12] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#6 DONE 0.0s\n\n#7 [internal] load build context\n#7 transferring context: 74.31kB 0.0s done\n#7 DONE 0.0s\n\n#8 [runtime 2/5] WORKDIR /app/apps/site-renderer\n#8 CACHED\n\n#9 [build  7/12] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#9 CACHED\n\n#10 [build 12/12] RUN pnpm --filter @docfabric/site-renderer deploy --prod /deploy\n#10 CACHED\n\n#11 [build  4/12] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#11 CACHED\n\n#12 [build  8/12] COPY apps ./apps\n#12 CACHED\n\n#13 [build  9/12] COPY packages ./packages\n#13 CACHED\n\n#14 [build  5/12] COPY --parents apps/*/package.json packages/*/package.json ./\n#14 CACHED\n\n#15 [build  6/12] COPY vendor ./vendor\n#15 CACHED\n\n#16 [build 10/12] RUN pnpm --filter @docfabric/kdoc-renderer build\n#16 CACHED\n\n#17 [build 11/12] RUN DOCFABRIC_RENDERER_MODE=multi-site pnpm --dir apps/site-renderer build\n#17 CACHED\n\n#18 [build  3/12] WORKDIR /app\n#18 CACHED\n\n#19 [runtime 3/5] COPY --from=build --chown=node:node /deploy/node_modules ./node_modules\n#19 CACHED\n\n#20 [build  2/12] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#20 CACHED\n\n#21 [runtime 4/5] COPY --from=build --chown=node:node /deploy/package.json ./package.json\n#21 CACHED\n\n#22 [runtime 5/5] COPY --from=build --chown=node:node /app/apps/site-renderer/dist ./dist\n#22 CACHED\n\n#23 exporting to image\n#23 exporting layers done\n#23 writing image sha256:4210c019bfc217c7d71c3ba75991ccf77f7abdaa9d65b82bfb399130384f085c done\n#23 naming to docker.io/library/docfabric-renderer:p2t126 done\n#23 DONE 0.0s\n"
+        }
+      },
+      "migrations": {
+        "empty": {
+          "database": "p2t126_empty",
+          "migrations": 2,
+          "tables": 140,
+          "triggers": 42,
+          "drawingTables": 3,
+          "drawingReferenceTriggers": 8,
+          "idempotentReplay": true
+        }
+      },
+      "upgrade": {
+        "database": "p2t126_upgrade",
+        "from": 1,
+        "to": 2,
+        "tablesBefore": 136,
+        "tablesAfter": 140,
+        "contentDigestTables": 136,
+        "outboxEvents": 1,
+        "auditRows": 0,
+        "documents": 3,
+        "revisions": 3,
+        "historicalChecksumsUnchanged": true,
+        "idempotentReplay": true
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+          "mermaid": [
+            {
+              "name": "flowchart-auto",
+              "engine": "auto",
+              "ok": true,
+              "bytes": 1914
+            },
+            {
+              "name": "er-tiered-auto",
+              "engine": "auto",
+              "ok": true,
+              "bytes": 3727
+            },
+            {
+              "name": "sequence-auto",
+              "engine": "auto",
+              "ok": true,
+              "bytes": 2825
+            },
+            {
+              "name": "flowchart-legacy-v1",
+              "engine": "legacy-v1",
+              "ok": true,
+              "bytes": 1928
+            },
+            {
+              "name": "flowchart-elk",
+              "engine": "elk",
+              "ok": true,
+              "bytes": 1948
+            }
+          ],
+          "workers": [
+            {
+              "pattern": "flow-product-worker",
+              "hits": 1,
+              "statuses": [
+                200
+              ],
+              "contentType": "text/javascript; charset=utf-8"
+            },
+            {
+              "pattern": "tiered-product-worker",
+              "hits": 1,
+              "statuses": [
+                200
+              ],
+              "contentType": "text/javascript; charset=utf-8"
+            },
+            {
+              "pattern": "sequence-product-worker",
+              "hits": 1,
+              "statuses": [
+                200
+              ],
+              "contentType": "text/javascript; charset=utf-8"
+            },
+            {
+              "pattern": "legacy-product-worker",
+              "hits": 1,
+              "statuses": [
+                200
+              ],
+              "contentType": "text/javascript; charset=utf-8"
+            },
+            {
+              "pattern": "worker-entry",
+              "hits": 1,
+              "statuses": [
+                200
+              ],
+              "contentType": "text/javascript; charset=utf-8"
+            }
+          ],
+          "cancel": {
+            "dirtyBlocks": 0,
+            "focus": {
+              "label": "文档正文",
+              "tag": "DIV"
+            }
+          },
+          "documentDrawingId": "drw_06h47h5gjccdj899",
+          "undoRedo": {
+            "undoVersion": 1,
+            "redoVersion": 2,
+            "captionAfterUndo": "验收画板 v1"
+          },
+          "snippet": {
+            "snippetId": "sn_06h47h5sp2f68kx5",
+            "drawingId": "drw_06h47h5yjh1d889g",
+            "version": 1
+          },
+          "faq": {
+            "faqId": "faq_06h47h60aq600aya",
+            "drawingId": "drw_06h47h657n68p089",
+            "version": 1
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+          "diff": {
+            "images": 2,
+            "captions": "架构总览 (v1) | 架构总览 v3 (v3)",
+            "srcs": [
+              "blob:http://127.0.0.1:64508/da8c0949-3db3-431f-9765-46cb4be3eef5",
+              "blob:http://127.0.0.1:64508/772799aa-4fa4-4f1f-9052-7257a52593e7"
+            ]
+          },
+          "annotation": {
+            "threadId": "at_06h47h6ktmbq8195",
+            "kind": "block",
+            "blockType": "drawingBlock",
+            "excerpt": "画板：架构总览 v3"
+          },
+          "exports": {
+            "pdf": {
+              "bytes": 18070,
+              "pages": 1,
+              "vectorOperators": true,
+              "rasterImages": 0,
+              "cjkFont": true,
+              "textExtracted": 286
+            },
+            "docx": {
+              "bytes": 6239,
+              "entries": 2,
+              "drawingEntries": []
+            },
+            "epub": {
+              "bytes": 6929,
+              "entries": 10,
+              "drawingEntries": [
+                "OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+                "epub:OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg"
+              ]
+            },
+            "markdown": {
+              "bytes": 916,
+              "entries": 2,
+              "svgPair": "assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+              "schemaPair": null
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "Publication V3 冻结画板、公开/受限读者端 <img> 渲染、零 designer JS / 零 Core 画板请求、回滚即时恢复",
+          "siteId": "site_06h47h6sdfdk06b8",
+          "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
+          "publicReader": {
+            "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47h6sjsn8pqh3/assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+            "alt": "架构总览",
+            "naturalWidth": 480,
+            "naturalHeight": 152,
+            "complete": true
+          },
+          "darkSurface": "rgb(248, 250, 252)",
+          "restricted": {
+            "slug": "hua-ban-shou-xian-zhan-dian",
+            "anonymousStatus": 401,
+            "revokedStatus": 403,
+            "postRevocationReads": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "Space Markdown ZIP 往返重建可编辑画板、图元文字搜索命中、AI 结构化翻译保留 drawingBlock",
+          "search": {
+            "adminTotal": 5,
+            "readerTotal": 1,
+            "shapeMarkerIndexDocs": 5,
+            "coordinateLeak": false
+          },
+          "ai": {
+            "batches": 1,
+            "units": 3,
+            "drawingPreserved": {
+              "drawingId": "drw_06h47h4vzmjedasv",
+              "version": 3,
+              "blockId": "dw-fig"
+            },
+            "coordinateLeak": false
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
+          "security": {
+            "viewerWrite": [
+              403,
+              403
+            ],
+            "viewerToolbar": [
+              "放大",
+              "下载 SVG",
+              "批注"
+            ],
+            "viewerLightbox": true,
+            "masking": {
+              "otherProject": 404,
+              "nonMember": 404,
+              "crossSvg": 404
+            },
+            "archived": 409,
+            "unsafeSvg": [
+              {
+                "name": "script",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "event",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "javascript-uri",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "foreignObject",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "external-url",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "truncated",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "not-svg",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              }
+            ],
+            "badSchema": "DRAWING_SCHEMA_INVALID",
+            "svgHeaders": {
+              "contentType": "image/svg+xml",
+              "nosniff": "nosniff",
+              "csp": "sandbox",
+              "cacheControl": "private, max-age=31536000, immutable"
+            },
+            "schemaReadable": {
+              "version": 3,
+              "elements": 2
+            },
+            "idempotencyRequired": 400
+          },
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+          "probe": {
+            "combinations": 4
+          },
+          "status": "pass"
+        }
+      ],
+      "drawings": {
+        "baseline": {
+          "drawingId": "drw_06h47h4vzmjedasv",
+          "v1": 1,
+          "v2": 2,
+          "v3": 3,
+          "svgSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
+          "hasPng": true
+        },
+        "s2": {
+          "revision": 2,
+          "draftVersion": 3,
+          "thread": {
+            "threadId": "at_06h47h6ktmbq8195",
+            "kind": "block",
+            "blockType": "drawingBlock",
+            "excerpt": "画板：架构总览 v3"
+          },
+          "exports": {
+            "pdf": {
+              "bytes": 18070,
+              "pages": 1,
+              "vectorOperators": true,
+              "rasterImages": 0,
+              "cjkFont": true,
+              "textExtracted": 286
+            },
+            "docx": {
+              "bytes": 6239,
+              "entries": 2,
+              "drawingEntries": []
+            },
+            "epub": {
+              "bytes": 6929,
+              "entries": 10,
+              "drawingEntries": [
+                "OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+                "epub:OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg"
+              ]
+            },
+            "markdown": {
+              "bytes": 916,
+              "entries": 2,
+              "svgPair": "assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+              "schemaPair": null
+            }
+          }
+        },
+        "totals": {
+          "drawings": 6,
+          "revisions": 9,
+          "references": 14,
+          "orphanRefs": 0
+        }
+      },
+      "publication": {
+        "siteId": "site_06h47h6sdfdk06b8",
+        "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
+        "publicationId": "pub_06h47h6shv2wmb6k",
+        "buildId": "bld_06h47h6sjsn8pqh3",
+        "version": 3,
+        "bindings": 1,
+        "frozenPath": "assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+        "frozenSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
+        "rollback": {
+          "from": "bld_06h47h6yfe7yzqka",
+          "to": "bld_06h47h6sjsn8pqh3",
+          "servesV1": true
+        }
+      },
+      "exportRoundtrip": {
+        "sourceDrawingId": "drw_06h47h4vzmjedasv",
+        "svgPairs": 1,
+        "schemaPairs": 1,
+        "report": {
+          "projectDrawings": 4,
+          "projectRevisions": 7
+        },
+        "imported": {
+          "drawingId": "drw_06h47h7fqesgy55n",
+          "version": 1,
+          "elements": 2,
+          "extractedText": "ARCHSHAPEZQ DocFabric Core ARCHEDGEZQ",
+          "documentId": "d_06h47h7frs2gp902",
+          "documentsCreated": 2
+        }
+      },
+      "search": {
+        "adminTotal": 5,
+        "readerTotal": 1,
+        "shapeMarkerIndexDocs": 5,
+        "coordinateLeak": false
+      },
+      "ai": {
+        "batches": 1,
+        "units": 3,
+        "drawingPreserved": {
+          "drawingId": "drw_06h47h4vzmjedasv",
+          "version": 3,
+          "blockId": "dw-fig"
+        },
+        "coordinateLeak": false
+      },
+      "security": {
+        "viewerWrite": [
+          403,
+          403
+        ],
+        "viewerToolbar": [
+          "放大",
+          "下载 SVG",
+          "批注"
+        ],
+        "viewerLightbox": true,
+        "masking": {
+          "otherProject": 404,
+          "nonMember": 404,
+          "crossSvg": 404
+        },
+        "archived": 409,
+        "unsafeSvg": [
+          {
+            "name": "script",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "event",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "javascript-uri",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "foreignObject",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "external-url",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "truncated",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "not-svg",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          }
+        ],
+        "badSchema": "DRAWING_SCHEMA_INVALID",
+        "svgHeaders": {
+          "contentType": "image/svg+xml",
+          "nosniff": "nosniff",
+          "csp": "sandbox",
+          "cacheControl": "private, max-age=31536000, immutable"
+        },
+        "schemaReadable": {
+          "version": 3,
+          "elements": 2
+        },
+        "idempotencyRequired": 400
+      },
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "axe": {
+            "editor": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "workbench": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "editor": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "workbench": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "light",
+          "surfaceBackground": "rgb(255, 255, 255)",
+          "focusAfterEsc": {
+            "tag": "FIGURE",
+            "node": "drawingBlock",
+            "inFigure": true,
+            "label": null
+          }
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "axe": {
+            "editor": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "workbench": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "editor": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "workbench": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "dark",
+          "surfaceBackground": "rgb(255, 255, 255)",
+          "designerTheme": "dark",
+          "focusAfterEsc": {
+            "tag": "FIGURE",
+            "node": "drawingBlock",
+            "inFigure": true,
+            "label": null
+          }
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "axe": {
+            "editor": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "workbench": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "editor": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "workbench": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "light",
+          "surfaceBackground": "rgb(255, 255, 255)",
+          "focusAfterEsc": {
+            "tag": "FIGURE",
+            "node": "drawingBlock",
+            "inFigure": true,
+            "label": null
+          }
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "axe": {
+            "editor": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "workbench": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "editor": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "workbench": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "dark",
+          "surfaceBackground": "rgb(255, 255, 255)",
+          "designerTheme": "dark",
+          "focusAfterEsc": {
+            "tag": "FIGURE",
+            "node": "drawingBlock",
+            "inFigure": true,
+            "label": null
+          }
+        }
+      ],
+      "checks": [
+        {
+          "label": "空库 0001..0002：2 迁移 / 140 表 / 42 z_core_change / 3 画板表 + 8 引用触发器 + 17 列 / 幂等重放",
+          "status": "pass",
+          "detail": {
+            "database": "p2t126_empty",
+            "migrations": 2,
+            "tables": 140,
+            "triggers": 42,
+            "drawingTables": 3,
+            "drawingReferenceTriggers": 8,
+            "idempotentReplay": true
+          }
+        },
+        {
+          "label": "存量 0001→0002 无损升级：136 张既有表逐字节 md5 一致 / 0001 校验和不变 / 零 outbox 与审计写入 / 幂等重放 / 三张画板表空表落地",
+          "status": "pass",
+          "detail": {
+            "database": "p2t126_upgrade",
+            "from": 1,
+            "to": 2,
+            "tablesBefore": 136,
+            "tablesAfter": 140,
+            "contentDigestTables": 136,
+            "outboxEvents": 1,
+            "auditRows": 0,
+            "documents": 3,
+            "revisions": 3,
+            "historicalChecksumsUnchanged": true,
+            "idempotentReplay": true
+          }
+        },
+        {
+          "label": "三个生产镜像真实构建完成：docfabric-server:p2t126 / docfabric-worker:p2t126 / docfabric-renderer:p2t126",
+          "status": "pass",
+          "detail": {
+            "server": "5s",
+            "worker": "1s",
+            "renderer": "1s"
+          }
+        },
+        {
+          "label": "worker 镜像（docfabric-worker:p2t126）离线验真：typst 0.15.1 (9dfd3a08) / 5 Noto CJK 字体 / mitex 0.2.7 / 非 root 65532 / --network none",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "server 镜像（docfabric-server:p2t126）distroless 验真：无 sh、非 root 65532、内嵌 /admin/ 将在运行态验证",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "renderer 镜像（docfabric-renderer:p2t126）零 @drawing-board/designer（/app 全树 0 处引用），Astro multi-site server entry 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS + Meilisearch 就绪（bucket docfabric-p2t126，索引键仅服务端持有）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "server 镜像自带迁移器（sourceless ops）实测：appliedCount=2 / latest=0002_drawings.sql",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Organization / Project / Space 与四角色成员（administrator / editor / reviewer / viewer）落库；跨项目与归档项目基线就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Core 容器就绪于 http://127.0.0.1:64508；内嵌 /admin/ 返回真实生产构建（非占位页）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Worker 容器（docfabric-worker:p2t126）运行中，内嵌离线 typst 0.15.1 (9dfd3a08) 与 Noto CJK / mitex",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "多站点 site-renderer 容器就绪于 http://127.0.0.1:64509（mode=multi-site，无 DOCFABRIC_SITE_ID）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "administrator / editor / reviewer / viewer / outsider 真实密码会话建立",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "服务端画板基线：drw_06h47h4vzmjedasv 追加 v1→v2→v3（svgSha256 与上传字节一致、PNG 已落盘）",
+          "status": "pass",
+          "detail": {
+            "drawingId": "drw_06h47h4vzmjedasv",
+            "v1": 1,
+            "v2": 2,
+            "v3": 3,
+            "svgSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
+            "hasPng": true
+          }
+        },
+        {
+          "label": "Revision 2 冻结 drawingBlock (drw_06h47h4vzmjedasv, v1) 并完成提审/批准",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Document 工作台懒加载 + 5 个 Mermaid 导入用例（flowchart-auto(auto):1914B, er-tiered-auto(auto):3727B, sequence-auto(auto):2825B, flowchart-legacy-v1(legacy-v1):1928B, flowchart-elk(elk):1948B）全部成功，5 个 DedicatedWorker 均被请求且无 404",
+          "status": "pass",
+          "detail": {
+            "mermaid": [
+              {
+                "name": "flowchart-auto",
+                "engine": "auto",
+                "ok": true,
+                "bytes": 1914
+              },
+              {
+                "name": "er-tiered-auto",
+                "engine": "auto",
+                "ok": true,
+                "bytes": 3727
+              },
+              {
+                "name": "sequence-auto",
+                "engine": "auto",
+                "ok": true,
+                "bytes": 2825
+              },
+              {
+                "name": "flowchart-legacy-v1",
+                "engine": "legacy-v1",
+                "ok": true,
+                "bytes": 1928
+              },
+              {
+                "name": "flowchart-elk",
+                "engine": "elk",
+                "ok": true,
+                "bytes": 1948
+              }
+            ],
+            "workers": [
+              {
+                "pattern": "flow-product-worker",
+                "hits": 1,
+                "statuses": [
+                  200
+                ],
+                "contentType": "text/javascript; charset=utf-8"
+              },
+              {
+                "pattern": "tiered-product-worker",
+                "hits": 1,
+                "statuses": [
+                  200
+                ],
+                "contentType": "text/javascript; charset=utf-8"
+              },
+              {
+                "pattern": "sequence-product-worker",
+                "hits": 1,
+                "statuses": [
+                  200
+                ],
+                "contentType": "text/javascript; charset=utf-8"
+              },
+              {
+                "pattern": "legacy-product-worker",
+                "hits": 1,
+                "statuses": [
+                  200
+                ],
+                "contentType": "text/javascript; charset=utf-8"
+              },
+              {
+                "pattern": "worker-entry",
+                "hits": 1,
+                "statuses": [
+                  200
+                ],
+                "contentType": "text/javascript; charset=utf-8"
+              }
+            ]
+          }
+        },
+        {
+          "label": "未保存离开二次确认（继续编辑 / 放弃更改）生效；取消后草稿零 drawingBlock、焦点回到编辑器",
+          "status": "pass",
+          "detail": {
+            "cancelFocus": {
+              "label": "文档正文",
+              "tag": "DIV"
+            },
+            "dirtyBlocks": 0
+          }
+        },
+        {
+          "label": "Document 画板闭环：保存插入 v1 → 编辑 v2 → Cmd+Z 回退 v1 → Cmd+Shift+Z 重做 v2（单条事务，caption 同步）",
+          "status": "pass",
+          "detail": {
+            "undoVersion": 1,
+            "redoVersion": 2,
+            "captionAfterUndo": "验收画板 v1"
+          }
+        },
+        {
+          "label": "Snippet 编辑器画板闭环：/ 菜单 → 工作台 → 保存插入 v1（drw_06h47h5yjh1d889g）",
+          "status": "pass",
+          "detail": {
+            "snippetId": "sn_06h47h5sp2f68kx5",
+            "drawingId": "drw_06h47h5yjh1d889g",
+            "version": 1
+          }
+        },
+        {
+          "label": "FAQ 编辑器画板闭环：/ 菜单（受限块集合仍含 drawingBlock）→ 工作台 → 保存插入 v1（drw_06h47h657n68p089）",
+          "status": "pass",
+          "detail": {
+            "faqId": "faq_06h47h60aq600aya",
+            "drawingId": "drw_06h47h657n68p089",
+            "version": 1
+          }
+        },
+        {
+          "label": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Revision 2 精确锁版：草稿升到 v3 后，修订仍为 v1（数据库与 API 双向一致）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "KdocDiffView 并排显示画板 v1（修订）与 v3（草稿）两张 SVG，图注分别为 v1/v3，且标记为画板块变更",
+          "status": "pass",
+          "detail": {
+            "images": 2,
+            "captions": "架构总览 (v1) | 架构总览 v3 (v3)",
+            "srcs": [
+              "blob:http://127.0.0.1:64508/da8c0949-3db3-431f-9765-46cb4be3eef5",
+              "blob:http://127.0.0.1:64508/772799aa-4fa4-4f1f-9052-7257a52593e7"
+            ]
+          }
+        },
+        {
+          "label": "单篇 Typst PDF：真矢量画板（0 处位图，18070 B），内嵌 CJK 字体、中文可提取，0 处批注标记",
+          "status": "pass",
+          "detail": {
+            "bytes": 18070,
+            "pages": 1,
+            "vectorOperators": true,
+            "rasterImages": 0,
+            "cjkFont": true,
+            "textExtracted": 286
+          }
+        },
+        {
+          "label": "整库 DOCX 导出：画板资产 ，条目 2，0 处批注标记",
+          "status": "pass",
+          "detail": {
+            "bytes": 6239,
+            "entries": 2,
+            "drawingEntries": []
+          }
+        },
+        {
+          "label": "整库 EPUB 导出：画板资产 OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg,epub:OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg，条目 10，0 处批注标记",
+          "status": "pass",
+          "detail": {
+            "bytes": 6929,
+            "entries": 10,
+            "drawingEntries": [
+              "OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+              "epub:OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg"
+            ]
+          }
+        },
+        {
+          "label": "单篇 Markdown 导出：assets/drawings/drw_06h47h4vzmjedasv-v1.svg（单篇刻意不写 .drawing.json），正文以 ![](svg) 引用，0 处批注",
+          "status": "pass",
+          "detail": {
+            "bytes": 916,
+            "entries": 2,
+            "svgPair": "assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+            "schemaPair": null
+          }
+        },
+        {
+          "label": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Publication V3 冻结：bindings.drawings 锁定 (drw_06h47h4vzmjedasv, v1)，manifest/制品携带 assets/drawings/drw_06h47h4vzmjedasv-v1.svg 且 sha256 与上传字节一致",
+          "status": "pass",
+          "detail": {
+            "siteId": "site_06h47h6sdfdk06b8",
+            "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
+            "publicationId": "pub_06h47h6shv2wmb6k",
+            "buildId": "bld_06h47h6sjsn8pqh3",
+            "version": 3,
+            "bindings": 1,
+            "frozenPath": "assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+            "frozenSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
+            "rollback": {
+              "from": "bld_06h47h6yfe7yzqka",
+              "to": "bld_06h47h6sjsn8pqh3",
+              "servesV1": true
+            }
+          }
+        },
+        {
+          "label": "公开读者端：<img src=/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47h6sjsn8pqh3/assets/drawings/drw_06h47h4vzmjedasv-v1.svg>（natural 480×152，surface bg rgb(255, 255, 255)），0 条 Core 画板 API、0 条 designer JS，HTML 无内联 SVG",
+          "status": "pass",
+          "detail": {
+            "imageInfo": {
+              "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47h6sjsn8pqh3/assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+              "alt": "架构总览",
+              "naturalWidth": 480,
+              "naturalHeight": 152,
+              "complete": true
+            },
+            "surfaceBackground": "rgb(255, 255, 255)"
+          }
+        },
+        {
+          "label": "读者端暗黑模式浅色纸面托底生效（rgb(248, 250, 252)）且 axe 0 critical/serious",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "第二次 Publication 构建（bld_06h47h6yfe7yzqka）激活后读者端改用 drw_06h47h4vzmjedasv-v3.svg",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "回滚到首次构建（bld_06h47h6sjsn8pqh3）：读者端立即恢复 drw_06h47h4vzmjedasv-v1.svg，不再出现 v3",
+          "status": "pass",
+          "detail": {
+            "from": "bld_06h47h6yfe7yzqka",
+            "to": "bld_06h47h6sjsn8pqh3",
+            "servesV1": true
+          }
+        },
+        {
+          "label": "受限站匿名访问返回 401 且不泄露画板文字/资源路径（hua-ban-shou-xian-zhan-dian）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站登录后以 <img src=/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47h4vzmjedasv-v3.svg> 渲染冻结 SVG，0 条 designer JS / 0 条 Core 画板请求，axe 0",
+          "status": "pass",
+          "detail": {
+            "src": "/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47h4vzmjedasv-v3.svg",
+            "complete": true,
+            "naturalWidth": 480
+          }
+        },
+        {
+          "label": "撤权后受限站返回 403 且不泄露画板正文（零披露）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 Publication V3 冻结画板、公开/受限读者端 <img> 渲染、零 designer JS / 零 Core 画板请求、回滚即时恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Space Markdown ZIP 导出：1 对 .svg + .drawing.json（ViewSchema schemaVersion=1，含 elements）",
+          "status": "pass",
+          "detail": {
+            "svgPairs": 1,
+            "schemaPairs": 1
+          }
+        },
+        {
+          "label": "往返导入：导出 drw_06h47h4vzmjedasv → 新 Space 导入重建 drw_06h47h7fqesgy55n v1，drawingBlock 绑定新 ID，Schema 可读可二次编辑",
+          "status": "pass",
+          "detail": {
+            "imported": {
+              "version": 1,
+              "drawingId": "drw_06h47h7fqesgy55n",
+              "extracted": "ARCHSHAPEZQ DocFabric Core ARCHEDGEZQ",
+              "documentId": "d_06h47h7frs2gp902"
+            },
+            "documentsCreated": 2
+          }
+        },
+        {
+          "label": "搜索投影：管理端命中 5 条、读者端命中 1 条画板图元文字（ARCHSHAPEZQ），索引体零坐标 JSON、零批注标记",
+          "status": "pass",
+          "detail": {
+            "adminTotal": 5,
+            "readerTotal": 1,
+            "shapeMarkerIndexDocs": 5,
+            "coordinateLeak": false
+          }
+        },
+        {
+          "label": "AI 结构化翻译：1 批 / 3 单元，drawingBlock 原样保留 (drw_06h47h4vzmjedasv, v3, block dw-fig)；提示词零坐标 JSON",
+          "status": "pass",
+          "detail": {
+            "batches": 1,
+            "units": 3,
+            "drawingPreserved": {
+              "drawingId": "drw_06h47h4vzmjedasv",
+              "version": 3,
+              "blockId": "dw-fig"
+            },
+            "coordinateLeak": false
+          }
+        },
+        {
+          "label": "S4 Space Markdown ZIP 往返重建可编辑画板、图元文字搜索命中、AI 结构化翻译保留 drawingBlock",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "viewer 新建画板与追加版本均 403 FORBIDDEN（服务端强制，非仅 UI 隐藏）",
+          "status": "pass",
+          "detail": [
+            403,
+            403
+          ]
+        },
+        {
+          "label": "viewer 只读：节点视图非可编辑形态，工具条仅保留放大（放大,下载 SVG,批注），点击放大打开灯箱=true",
+          "status": "pass",
+          "detail": {
+            "buttons": [
+              "放大",
+              "下载 SVG",
+              "批注"
+            ],
+            "lightbox": true
+          }
+        },
+        {
+          "label": "跨项目与非成员读取画板元数据/SVG 均返回同一 404 NOT_FOUND（零存在性泄露）",
+          "status": "pass",
+          "detail": {
+            "otherProject": 404,
+            "nonMember": 404,
+            "crossSvg": 404
+          }
+        },
+        {
+          "label": "归档项目新建画板返回 409 ARCHIVED（数据库归档守卫 + Core 准入）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "恶意 SVG 全部 422 DRAWING_SVG_UNSAFE：script, event, javascript-uri, foreignObject, external-url, truncated, not-svg",
+          "status": "pass",
+          "detail": [
+            {
+              "name": "script",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "event",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "javascript-uri",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "foreignObject",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "external-url",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "truncated",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "not-svg",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            }
+          ]
+        },
+        {
+          "label": "SVG 内容端点响应头：image/svg+xml / nosniff / CSP: sandbox / private, max-age=31536000, immutable，字节与 v1 sha256 一致",
+          "status": "pass",
+          "detail": {
+            "contentType": "image/svg+xml",
+            "nosniff": "nosniff",
+            "csp": "sandbox",
+            "cacheControl": "private, max-age=31536000, immutable"
+          }
+        },
+        {
+          "label": "ViewSchema 端点返回 v3 源 JSON（2 图元，schemaSha256 自洽），供工作台二次编辑",
+          "status": "pass",
+          "detail": {
+            "version": 3,
+            "elements": 2
+          }
+        },
+        {
+          "label": "Idempotency-Key 缺失 428、相同键重放返回同一 drawingId 且只落一行",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "1440x900 × pine：画板卡片与工作台 0 横向溢出、axe 0 critical·serious、Esc 未保存确认后焦点回卡片、0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "1440x900 × midnight：画板卡片与工作台 0 横向溢出、axe 0 critical·serious、Esc 未保存确认后焦点回卡片、0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "390x844 × pine：画板卡片与工作台 0 横向溢出、axe 0 critical·serious、Esc 未保存确认后焦点回卡片、0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "390x844 × midnight：画板卡片与工作台 0 横向溢出、axe 0 critical·serious、Esc 未保存确认后焦点回卡片、0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 响应式与无障碍矩阵（4 组合）全部通过",
+          "status": "pass",
+          "detail": {
+            "combinations": 4
+          }
+        },
+        {
+          "label": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "零污染总账：drawings 6 / revisions 9 / references 14（0 悬空引用）；OpenAPI 0.95.0 与 2 迁移 / 140 表不变",
+          "status": "pass",
+          "detail": {
+            "drawings": 6,
+            "revisions": 9,
+            "references": 14,
+            "orphanRefs": 0
+          }
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "zeroCollision": {
+        "outboxEvents": 138,
+        "coreChangeAudit": 124,
+        "openapiVersion": "0.95.0",
+        "migrationCount": 2,
+        "tables": 140
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/ *",
+          "404 /\\/organizations\\/.+\\/identity-provider$/ *",
+          "403 /\\/organizations\\/.+\\/identity-provider$/ S5",
+          "404 /\\/snippets\\/.+\\/draft(\\?|$)/ S1",
+          "401 /\\/s\\/[a-z0-9-]+\\// S3"
+        ],
+        "occurrences": [
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 401,
+            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/snippets/sn_06h47h5sp2f68kx5/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+            "status": 401,
+            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 Publication V3 冻结画板、公开/受限读者端 <img> 渲染、零 designer JS / 零 Core 画板请求、回滚即时恢复",
+            "status": 401,
+            "source": "http://127.0.0.1:64509/s/hua-ban-shou-xian-zhan-dian/zh-CN/hua-ban-fa-bu-yan-shou-wen-dang",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
+            "status": 401,
+            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
+            "status": 403,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
+            "status": 403,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 401,
+            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 401,
+            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 401,
+            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 401,
+            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    },
+    {
+      "startedAtMs": 1796433385943,
+      "label": "round-2",
+      "startedAt": "2026-12-05T01:16:25.943Z",
+      "finishedAt": "2026-12-05T01:17:36.473Z",
+      "result": "pass",
+      "baseline": "8241cfc47c702891a7cd3a974ee4a54aa5d5a3b1",
+      "environment": {
+        "startedAt": "2026-12-05T01:16:25.943Z",
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 37716
+        },
+        "rustfs": {
+          "container": "docfabric-p2t126-81476-storage",
+          "bucket": "docfabric-p2t126"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 37718
+        }
+      },
+      "images": {
+        "server": {
+          "label": "server",
+          "exitCode": 0,
+          "seconds": 2,
+          "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from backend.Dockerfile\n#1 transferring dockerfile: 6.80kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 1.0s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#4 DONE 0.0s\n\n#5 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#5 DONE 0.0s\n\n#6 [internal] load metadata for docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#6 DONE 0.0s\n\n#7 [internal] load .dockerignore\n#7 transferring context: 916B done\n#7 DONE 0.0s\n\n#8 [console  1/13] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#8 DONE 0.0s\n\n#9 [server 1/2] FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 13.97MB 0.1s done\n#11 DONE 0.1s\n\n#12 [console  3/13] WORKDIR /src\n#12 CACHED\n\n#13 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#13 CACHED\n\n#14 [build 5/7] COPY backend/ ./\n#14 CACHED\n\n#15 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#15 CACHED\n\n#16 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#16 CACHED\n\n#17 [console 11/13] COPY backend ./backend\n#17 CACHED\n\n#18 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#18 CACHED\n\n#19 [console 10/13] COPY scripts ./scripts\n#19 CACHED\n\n#20 [build 2/7] WORKDIR /src\n#20 CACHED\n\n#21 [console 13/13] RUN pnpm console:embed --skip-go\n#21 CACHED\n\n#22 [console  9/13] COPY packages ./packages\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#24 CACHED\n\n#25 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#25 CACHED\n\n#26 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#26 CACHED\n\n#27 [console  6/13] COPY vendor ./vendor\n#27 CACHED\n\n#28 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#28 CACHED\n\n#29 [console  8/13] COPY apps ./apps\n#29 CACHED\n\n#30 [server 2/2] COPY --from=build /out/docfabric-server /usr/local/bin/docfabric-server\n#30 CACHED\n\n#31 exporting to image\n#31 exporting layers done\n#31 writing image sha256:64486d6936f292a6b5140aaf9f8196a6a69b71bfe6d6b05e804d5d1ca3b735a8 done\n#31 naming to docker.io/library/docfabric-server:p2t126 done\n#31 DONE 0.0s\n"
+        },
+        "worker": {
+          "label": "worker",
+          "exitCode": 0,
+          "seconds": 1,
+          "tail": "bian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 104.52kB 0.0s done\n#11 DONE 0.0s\n\n#12 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#12 CACHED\n\n#13 [build 5/7] COPY backend/ ./\n#13 CACHED\n\n#14 [console 11/13] COPY backend ./backend\n#14 CACHED\n\n#15 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#15 CACHED\n\n#16 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#16 CACHED\n\n#17 [worker 4/5] COPY --from=worker-assets /out/typst /usr/local/bin/typst\n#17 CACHED\n\n#18 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#18 CACHED\n\n#19 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#19 CACHED\n\n#20 [worker-assets 2/2] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       curl       xz-utils     && rm -rf /var/lib/apt/lists/*     && case \"arm64\" in          amd64) TYPST_TARGET=\"x86_64-unknown-linux-musl\"; TYPST_SHA256=\"a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c\" ;;          arm64) TYPST_TARGET=\"aarch64-unknown-linux-musl\"; TYPST_SHA256=\"5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee\" ;;          *) echo \"unsupported TARGETARCH: arm64\" >&2; exit 1 ;;        esac     && mkdir -p /tmp/typst /out/packages/preview/mitex/0.2.7     && curl -fsSL \"https://github.com/typst/typst/releases/download/v0.15.1/typst-${TYPST_TARGET}.tar.xz\" -o /tmp/typst.tar.xz     && echo \"${TYPST_SHA256}  /tmp/typst.tar.xz\" | sha256sum -c -     && tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1     && install -m 0755 /tmp/typst/typst /out/typst     && curl -fsSL \"https://packages.typst.org/preview/mitex-0.2.7.tar.gz\" -o /tmp/mitex.tar.gz     && echo \"0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15  /tmp/mitex.tar.gz\" | sha256sum -c -     && tar -xzf /tmp/mitex.tar.gz -C /out/packages/preview/mitex/0.2.7     && rm -rf /tmp/typst /tmp/typst.tar.xz /tmp/mitex.tar.gz\n#20 CACHED\n\n#21 [console  9/13] COPY packages ./packages\n#21 CACHED\n\n#22 [build 2/7] WORKDIR /src\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [console  6/13] COPY vendor ./vendor\n#24 CACHED\n\n#25 [console 10/13] COPY scripts ./scripts\n#25 CACHED\n\n#26 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#26 CACHED\n\n#27 [worker 2/5] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       fonts-noto-cjk       fonts-jetbrains-mono       fonts-dejavu-core     && rm -rf /var/lib/apt/lists/*     && groupadd -g 65532 -r nonroot     && useradd -u 65532 -g 65532 -r -d /tmp -s /usr/sbin/nologin nonroot\n#27 CACHED\n\n#28 [console  3/13] WORKDIR /src\n#28 CACHED\n\n#29 [worker 3/5] COPY --from=build /out/docfabric-worker /usr/local/bin/docfabric-worker\n#29 CACHED\n\n#30 [console 13/13] RUN pnpm console:embed --skip-go\n#30 CACHED\n\n#31 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#31 CACHED\n\n#32 [console  8/13] COPY apps ./apps\n#32 CACHED\n\n#33 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#33 CACHED\n\n#34 [worker 5/5] COPY --from=worker-assets /out/packages /usr/local/share/typst/packages\n#34 CACHED\n\n#35 exporting to image\n#35 exporting layers done\n#35 writing image sha256:b29fab61e2a900e376af66fdcbc9fbda02f482431c34aede162d84e4a4e3f93e done\n#35 naming to docker.io/library/docfabric-worker:p2t126 done\n#35 DONE 0.0s\n"
+        },
+        "renderer": {
+          "label": "renderer",
+          "exitCode": 0,
+          "seconds": 1,
+          "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from site-renderer.Dockerfile\n#1 transferring dockerfile: 3.22kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 0.4s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#4 DONE 0.0s\n\n#5 [internal] load .dockerignore\n#5 transferring context: 916B done\n#5 DONE 0.0s\n\n#6 [build  1/12] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#6 DONE 0.0s\n\n#7 [internal] load build context\n#7 transferring context: 74.31kB 0.0s done\n#7 DONE 0.0s\n\n#8 [runtime 3/5] COPY --from=build --chown=node:node /deploy/node_modules ./node_modules\n#8 CACHED\n\n#9 [build  6/12] COPY vendor ./vendor\n#9 CACHED\n\n#10 [build  4/12] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#10 CACHED\n\n#11 [build 11/12] RUN DOCFABRIC_RENDERER_MODE=multi-site pnpm --dir apps/site-renderer build\n#11 CACHED\n\n#12 [build 12/12] RUN pnpm --filter @docfabric/site-renderer deploy --prod /deploy\n#12 CACHED\n\n#13 [runtime 4/5] COPY --from=build --chown=node:node /deploy/package.json ./package.json\n#13 CACHED\n\n#14 [build  7/12] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#14 CACHED\n\n#15 [build  8/12] COPY apps ./apps\n#15 CACHED\n\n#16 [build  2/12] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#16 CACHED\n\n#17 [build  9/12] COPY packages ./packages\n#17 CACHED\n\n#18 [runtime 2/5] WORKDIR /app/apps/site-renderer\n#18 CACHED\n\n#19 [build 10/12] RUN pnpm --filter @docfabric/kdoc-renderer build\n#19 CACHED\n\n#20 [build  5/12] COPY --parents apps/*/package.json packages/*/package.json ./\n#20 CACHED\n\n#21 [build  3/12] WORKDIR /app\n#21 CACHED\n\n#22 [runtime 5/5] COPY --from=build --chown=node:node /app/apps/site-renderer/dist ./dist\n#22 CACHED\n\n#23 exporting to image\n#23 exporting layers done\n#23 writing image sha256:4210c019bfc217c7d71c3ba75991ccf77f7abdaa9d65b82bfb399130384f085c done\n#23 naming to docker.io/library/docfabric-renderer:p2t126 done\n#23 DONE 0.0s\n"
+        }
+      },
+      "migrations": {
+        "empty": {
+          "database": "p2t126_empty",
+          "migrations": 2,
+          "tables": 140,
+          "triggers": 42,
+          "drawingTables": 3,
+          "drawingReferenceTriggers": 8,
+          "idempotentReplay": true
+        }
+      },
+      "upgrade": {
+        "database": "p2t126_upgrade",
+        "from": 1,
+        "to": 2,
+        "tablesBefore": 136,
+        "tablesAfter": 140,
+        "contentDigestTables": 136,
+        "outboxEvents": 1,
+        "auditRows": 0,
+        "documents": 3,
+        "revisions": 3,
+        "historicalChecksumsUnchanged": true,
+        "idempotentReplay": true
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+          "mermaid": [
+            {
+              "name": "flowchart-auto",
+              "engine": "auto",
+              "ok": true,
+              "bytes": 1914
+            },
+            {
+              "name": "er-tiered-auto",
+              "engine": "auto",
+              "ok": true,
+              "bytes": 3727
+            },
+            {
+              "name": "sequence-auto",
+              "engine": "auto",
+              "ok": true,
+              "bytes": 2825
+            },
+            {
+              "name": "flowchart-legacy-v1",
+              "engine": "legacy-v1",
+              "ok": true,
+              "bytes": 1928
+            },
+            {
+              "name": "flowchart-elk",
+              "engine": "elk",
+              "ok": true,
+              "bytes": 1948
+            }
+          ],
+          "workers": [
+            {
+              "pattern": "flow-product-worker",
+              "hits": 1,
+              "statuses": [
+                200
+              ],
+              "contentType": "text/javascript; charset=utf-8"
+            },
+            {
+              "pattern": "tiered-product-worker",
+              "hits": 1,
+              "statuses": [
+                200
+              ],
+              "contentType": "text/javascript; charset=utf-8"
+            },
+            {
+              "pattern": "sequence-product-worker",
+              "hits": 1,
+              "statuses": [
+                200
+              ],
+              "contentType": "text/javascript; charset=utf-8"
+            },
+            {
+              "pattern": "legacy-product-worker",
+              "hits": 1,
+              "statuses": [
+                200
+              ],
+              "contentType": "text/javascript; charset=utf-8"
+            },
+            {
+              "pattern": "worker-entry",
+              "hits": 1,
+              "statuses": [
+                200
+              ],
+              "contentType": "text/javascript; charset=utf-8"
+            }
+          ],
+          "cancel": {
+            "dirtyBlocks": 0,
+            "focus": {
+              "label": "文档正文",
+              "tag": "DIV"
+            }
+          },
+          "documentDrawingId": "drw_06h47hn4at7anphm",
+          "undoRedo": {
+            "undoVersion": 1,
+            "redoVersion": 2,
+            "captionAfterUndo": "验收画板 v1"
+          },
+          "snippet": {
+            "snippetId": "sn_06h47hndaypwyzg8",
+            "drawingId": "drw_06h47hnjabt8663n",
+            "version": 1
+          },
+          "faq": {
+            "faqId": "faq_06h47hnm12bs5k9m",
+            "drawingId": "drw_06h47hnrvkqj79r1",
+            "version": 1
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+          "diff": {
+            "images": 2,
+            "captions": "架构总览 (v1) | 架构总览 v3 (v3)",
+            "srcs": [
+              "blob:http://127.0.0.1:65058/a6b1d5aa-9371-4a04-9922-3c877a4c84f8",
+              "blob:http://127.0.0.1:65058/b2cc507c-ed49-482d-ae4c-e9aeebbb6c26"
+            ]
+          },
+          "annotation": {
+            "threadId": "at_06h47hp7bxn9ewvb",
+            "kind": "block",
+            "blockType": "drawingBlock",
+            "excerpt": "画板：架构总览 v3"
+          },
+          "exports": {
+            "pdf": {
+              "bytes": 18070,
+              "pages": 1,
+              "vectorOperators": true,
+              "rasterImages": 0,
+              "cjkFont": true,
+              "textExtracted": 286
+            },
+            "docx": {
+              "bytes": 6239,
+              "entries": 2,
+              "drawingEntries": []
+            },
+            "epub": {
+              "bytes": 6930,
+              "entries": 10,
+              "drawingEntries": [
+                "OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+                "epub:OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg"
+              ]
+            },
+            "markdown": {
+              "bytes": 916,
+              "entries": 2,
+              "svgPair": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+              "schemaPair": null
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "Publication V3 冻结画板、公开/受限读者端 <img> 渲染、零 designer JS / 零 Core 画板请求、回滚即时恢复",
+          "siteId": "site_06h47hpd60rwby83",
+          "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
+          "publicReader": {
+            "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47hpdbp7bxzcn/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+            "alt": "架构总览",
+            "naturalWidth": 480,
+            "naturalHeight": 152,
+            "complete": true
+          },
+          "darkSurface": "rgb(248, 250, 252)",
+          "restricted": {
+            "slug": "hua-ban-shou-xian-zhan-dian",
+            "anonymousStatus": 401,
+            "revokedStatus": 403,
+            "postRevocationReads": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "Space Markdown ZIP 往返重建可编辑画板、图元文字搜索命中、AI 结构化翻译保留 drawingBlock",
+          "search": {
+            "adminTotal": 5,
+            "readerTotal": 1,
+            "shapeMarkerIndexDocs": 5,
+            "coordinateLeak": false
+          },
+          "ai": {
+            "batches": 1,
+            "units": 3,
+            "drawingPreserved": {
+              "drawingId": "drw_06h47hmfxagn4fc6",
+              "version": 3,
+              "blockId": "dw-fig"
+            },
+            "coordinateLeak": false
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
+          "security": {
+            "viewerWrite": [
+              403,
+              403
+            ],
+            "viewerToolbar": [
+              "放大",
+              "下载 SVG",
+              "批注"
+            ],
+            "viewerLightbox": true,
+            "masking": {
+              "otherProject": 404,
+              "nonMember": 404,
+              "crossSvg": 404
+            },
+            "archived": 409,
+            "unsafeSvg": [
+              {
+                "name": "script",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "event",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "javascript-uri",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "foreignObject",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "external-url",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "truncated",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              },
+              {
+                "name": "not-svg",
+                "status": 422,
+                "code": "DRAWING_SVG_UNSAFE"
+              }
+            ],
+            "badSchema": "DRAWING_SCHEMA_INVALID",
+            "svgHeaders": {
+              "contentType": "image/svg+xml",
+              "nosniff": "nosniff",
+              "csp": "sandbox",
+              "cacheControl": "private, max-age=31536000, immutable"
+            },
+            "schemaReadable": {
+              "version": 3,
+              "elements": 2
+            },
+            "idempotencyRequired": 400
+          },
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+          "probe": {
+            "combinations": 4
+          },
+          "status": "pass"
+        }
+      ],
+      "drawings": {
+        "baseline": {
+          "drawingId": "drw_06h47hmfxagn4fc6",
+          "v1": 1,
+          "v2": 2,
+          "v3": 3,
+          "svgSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
+          "hasPng": true
+        },
+        "s2": {
+          "revision": 2,
+          "draftVersion": 3,
+          "thread": {
+            "threadId": "at_06h47hp7bxn9ewvb",
+            "kind": "block",
+            "blockType": "drawingBlock",
+            "excerpt": "画板：架构总览 v3"
+          },
+          "exports": {
+            "pdf": {
+              "bytes": 18070,
+              "pages": 1,
+              "vectorOperators": true,
+              "rasterImages": 0,
+              "cjkFont": true,
+              "textExtracted": 286
+            },
+            "docx": {
+              "bytes": 6239,
+              "entries": 2,
+              "drawingEntries": []
+            },
+            "epub": {
+              "bytes": 6930,
+              "entries": 10,
+              "drawingEntries": [
+                "OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+                "epub:OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg"
+              ]
+            },
+            "markdown": {
+              "bytes": 916,
+              "entries": 2,
+              "svgPair": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+              "schemaPair": null
+            }
+          }
+        },
+        "totals": {
+          "drawings": 6,
+          "revisions": 9,
+          "references": 14,
+          "orphanRefs": 0
+        }
+      },
+      "publication": {
+        "siteId": "site_06h47hpd60rwby83",
+        "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
+        "publicationId": "pub_06h47hpdagdnah1f",
+        "buildId": "bld_06h47hpdbp7bxzcn",
+        "version": 3,
+        "bindings": 1,
+        "frozenPath": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+        "frozenSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
+        "rollback": {
+          "from": "bld_06h47hpjbh0x692h",
+          "to": "bld_06h47hpdbp7bxzcn",
+          "servesV1": true
+        }
+      },
+      "exportRoundtrip": {
+        "sourceDrawingId": "drw_06h47hmfxagn4fc6",
+        "svgPairs": 1,
+        "schemaPairs": 1,
+        "report": {
+          "projectDrawings": 4,
+          "projectRevisions": 7
+        },
+        "imported": {
+          "drawingId": "drw_06h47hq2g97qytg8",
+          "version": 1,
+          "elements": 2,
+          "extractedText": "ARCHSHAPEZQ DocFabric Core ARCHEDGEZQ",
+          "documentId": "d_06h47hq2j5p09wxb",
+          "documentsCreated": 2
+        }
+      },
+      "search": {
+        "adminTotal": 5,
+        "readerTotal": 1,
+        "shapeMarkerIndexDocs": 5,
+        "coordinateLeak": false
+      },
+      "ai": {
+        "batches": 1,
+        "units": 3,
+        "drawingPreserved": {
+          "drawingId": "drw_06h47hmfxagn4fc6",
+          "version": 3,
+          "blockId": "dw-fig"
+        },
+        "coordinateLeak": false
+      },
+      "security": {
+        "viewerWrite": [
+          403,
+          403
+        ],
+        "viewerToolbar": [
+          "放大",
+          "下载 SVG",
+          "批注"
+        ],
+        "viewerLightbox": true,
+        "masking": {
+          "otherProject": 404,
+          "nonMember": 404,
+          "crossSvg": 404
+        },
+        "archived": 409,
+        "unsafeSvg": [
+          {
+            "name": "script",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "event",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "javascript-uri",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "foreignObject",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "external-url",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "truncated",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          },
+          {
+            "name": "not-svg",
+            "status": 422,
+            "code": "DRAWING_SVG_UNSAFE"
+          }
+        ],
+        "badSchema": "DRAWING_SCHEMA_INVALID",
+        "svgHeaders": {
+          "contentType": "image/svg+xml",
+          "nosniff": "nosniff",
+          "csp": "sandbox",
+          "cacheControl": "private, max-age=31536000, immutable"
+        },
+        "schemaReadable": {
+          "version": 3,
+          "elements": 2
+        },
+        "idempotencyRequired": 400
+      },
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "axe": {
+            "editor": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "workbench": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "editor": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "workbench": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "light",
+          "surfaceBackground": "rgb(255, 255, 255)",
+          "focusAfterEsc": {
+            "tag": "FIGURE",
+            "node": "drawingBlock",
+            "inFigure": true,
+            "label": null
+          }
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "axe": {
+            "editor": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "workbench": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "editor": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "workbench": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "dark",
+          "surfaceBackground": "rgb(255, 255, 255)",
+          "designerTheme": "dark",
+          "focusAfterEsc": {
+            "tag": "FIGURE",
+            "node": "drawingBlock",
+            "inFigure": true,
+            "label": null
+          }
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "axe": {
+            "editor": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "workbench": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "editor": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "workbench": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "light",
+          "surfaceBackground": "rgb(255, 255, 255)",
+          "focusAfterEsc": {
+            "tag": "FIGURE",
+            "node": "drawingBlock",
+            "inFigure": true,
+            "label": null
+          }
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "axe": {
+            "editor": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "workbench": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "editor": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "workbench": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "dark",
+          "surfaceBackground": "rgb(255, 255, 255)",
+          "designerTheme": "dark",
+          "focusAfterEsc": {
+            "tag": "FIGURE",
+            "node": "drawingBlock",
+            "inFigure": true,
+            "label": null
+          }
+        }
+      ],
+      "checks": [
+        {
+          "label": "空库 0001..0002：2 迁移 / 140 表 / 42 z_core_change / 3 画板表 + 8 引用触发器 + 17 列 / 幂等重放",
+          "status": "pass",
+          "detail": {
+            "database": "p2t126_empty",
+            "migrations": 2,
+            "tables": 140,
+            "triggers": 42,
+            "drawingTables": 3,
+            "drawingReferenceTriggers": 8,
+            "idempotentReplay": true
+          }
+        },
+        {
+          "label": "存量 0001→0002 无损升级：136 张既有表逐字节 md5 一致 / 0001 校验和不变 / 零 outbox 与审计写入 / 幂等重放 / 三张画板表空表落地",
+          "status": "pass",
+          "detail": {
+            "database": "p2t126_upgrade",
+            "from": 1,
+            "to": 2,
+            "tablesBefore": 136,
+            "tablesAfter": 140,
+            "contentDigestTables": 136,
+            "outboxEvents": 1,
+            "auditRows": 0,
+            "documents": 3,
+            "revisions": 3,
+            "historicalChecksumsUnchanged": true,
+            "idempotentReplay": true
+          }
+        },
+        {
+          "label": "三个生产镜像真实构建完成：docfabric-server:p2t126 / docfabric-worker:p2t126 / docfabric-renderer:p2t126",
+          "status": "pass",
+          "detail": {
+            "server": "2s",
+            "worker": "1s",
+            "renderer": "1s"
+          }
+        },
+        {
+          "label": "worker 镜像（docfabric-worker:p2t126）离线验真：typst 0.15.1 (9dfd3a08) / 5 Noto CJK 字体 / mitex 0.2.7 / 非 root 65532 / --network none",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "server 镜像（docfabric-server:p2t126）distroless 验真：无 sh、非 root 65532、内嵌 /admin/ 将在运行态验证",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "renderer 镜像（docfabric-renderer:p2t126）零 @drawing-board/designer（/app 全树 0 处引用），Astro multi-site server entry 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS + Meilisearch 就绪（bucket docfabric-p2t126，索引键仅服务端持有）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "server 镜像自带迁移器（sourceless ops）实测：appliedCount=2 / latest=0002_drawings.sql",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Organization / Project / Space 与四角色成员（administrator / editor / reviewer / viewer）落库；跨项目与归档项目基线就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Core 容器就绪于 http://127.0.0.1:65058；内嵌 /admin/ 返回真实生产构建（非占位页）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Worker 容器（docfabric-worker:p2t126）运行中，内嵌离线 typst 0.15.1 (9dfd3a08) 与 Noto CJK / mitex",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "多站点 site-renderer 容器就绪于 http://127.0.0.1:65059（mode=multi-site，无 DOCFABRIC_SITE_ID）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "administrator / editor / reviewer / viewer / outsider 真实密码会话建立",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "服务端画板基线：drw_06h47hmfxagn4fc6 追加 v1→v2→v3（svgSha256 与上传字节一致、PNG 已落盘）",
+          "status": "pass",
+          "detail": {
+            "drawingId": "drw_06h47hmfxagn4fc6",
+            "v1": 1,
+            "v2": 2,
+            "v3": 3,
+            "svgSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
+            "hasPng": true
+          }
+        },
+        {
+          "label": "Revision 2 冻结 drawingBlock (drw_06h47hmfxagn4fc6, v1) 并完成提审/批准",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Document 工作台懒加载 + 5 个 Mermaid 导入用例（flowchart-auto(auto):1914B, er-tiered-auto(auto):3727B, sequence-auto(auto):2825B, flowchart-legacy-v1(legacy-v1):1928B, flowchart-elk(elk):1948B）全部成功，5 个 DedicatedWorker 均被请求且无 404",
+          "status": "pass",
+          "detail": {
+            "mermaid": [
+              {
+                "name": "flowchart-auto",
+                "engine": "auto",
+                "ok": true,
+                "bytes": 1914
+              },
+              {
+                "name": "er-tiered-auto",
+                "engine": "auto",
+                "ok": true,
+                "bytes": 3727
+              },
+              {
+                "name": "sequence-auto",
+                "engine": "auto",
+                "ok": true,
+                "bytes": 2825
+              },
+              {
+                "name": "flowchart-legacy-v1",
+                "engine": "legacy-v1",
+                "ok": true,
+                "bytes": 1928
+              },
+              {
+                "name": "flowchart-elk",
+                "engine": "elk",
+                "ok": true,
+                "bytes": 1948
+              }
+            ],
+            "workers": [
+              {
+                "pattern": "flow-product-worker",
+                "hits": 1,
+                "statuses": [
+                  200
+                ],
+                "contentType": "text/javascript; charset=utf-8"
+              },
+              {
+                "pattern": "tiered-product-worker",
+                "hits": 1,
+                "statuses": [
+                  200
+                ],
+                "contentType": "text/javascript; charset=utf-8"
+              },
+              {
+                "pattern": "sequence-product-worker",
+                "hits": 1,
+                "statuses": [
+                  200
+                ],
+                "contentType": "text/javascript; charset=utf-8"
+              },
+              {
+                "pattern": "legacy-product-worker",
+                "hits": 1,
+                "statuses": [
+                  200
+                ],
+                "contentType": "text/javascript; charset=utf-8"
+              },
+              {
+                "pattern": "worker-entry",
+                "hits": 1,
+                "statuses": [
+                  200
+                ],
+                "contentType": "text/javascript; charset=utf-8"
+              }
+            ]
+          }
+        },
+        {
+          "label": "未保存离开二次确认（继续编辑 / 放弃更改）生效；取消后草稿零 drawingBlock、焦点回到编辑器",
+          "status": "pass",
+          "detail": {
+            "cancelFocus": {
+              "label": "文档正文",
+              "tag": "DIV"
+            },
+            "dirtyBlocks": 0
+          }
+        },
+        {
+          "label": "Document 画板闭环：保存插入 v1 → 编辑 v2 → Cmd+Z 回退 v1 → Cmd+Shift+Z 重做 v2（单条事务，caption 同步）",
+          "status": "pass",
+          "detail": {
+            "undoVersion": 1,
+            "redoVersion": 2,
+            "captionAfterUndo": "验收画板 v1"
+          }
+        },
+        {
+          "label": "Snippet 编辑器画板闭环：/ 菜单 → 工作台 → 保存插入 v1（drw_06h47hnjabt8663n）",
+          "status": "pass",
+          "detail": {
+            "snippetId": "sn_06h47hndaypwyzg8",
+            "drawingId": "drw_06h47hnjabt8663n",
+            "version": 1
+          }
+        },
+        {
+          "label": "FAQ 编辑器画板闭环：/ 菜单（受限块集合仍含 drawingBlock）→ 工作台 → 保存插入 v1（drw_06h47hnrvkqj79r1）",
+          "status": "pass",
+          "detail": {
+            "faqId": "faq_06h47hnm12bs5k9m",
+            "drawingId": "drw_06h47hnrvkqj79r1",
+            "version": 1
+          }
+        },
+        {
+          "label": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Revision 2 精确锁版：草稿升到 v3 后，修订仍为 v1（数据库与 API 双向一致）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "KdocDiffView 并排显示画板 v1（修订）与 v3（草稿）两张 SVG，图注分别为 v1/v3，且标记为画板块变更",
+          "status": "pass",
+          "detail": {
+            "images": 2,
+            "captions": "架构总览 (v1) | 架构总览 v3 (v3)",
+            "srcs": [
+              "blob:http://127.0.0.1:65058/a6b1d5aa-9371-4a04-9922-3c877a4c84f8",
+              "blob:http://127.0.0.1:65058/b2cc507c-ed49-482d-ae4c-e9aeebbb6c26"
+            ]
+          }
+        },
+        {
+          "label": "单篇 Typst PDF：真矢量画板（0 处位图，18070 B），内嵌 CJK 字体、中文可提取，0 处批注标记",
+          "status": "pass",
+          "detail": {
+            "bytes": 18070,
+            "pages": 1,
+            "vectorOperators": true,
+            "rasterImages": 0,
+            "cjkFont": true,
+            "textExtracted": 286
+          }
+        },
+        {
+          "label": "整库 DOCX 导出：画板资产 ，条目 2，0 处批注标记",
+          "status": "pass",
+          "detail": {
+            "bytes": 6239,
+            "entries": 2,
+            "drawingEntries": []
+          }
+        },
+        {
+          "label": "整库 EPUB 导出：画板资产 OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg,epub:OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg，条目 10，0 处批注标记",
+          "status": "pass",
+          "detail": {
+            "bytes": 6930,
+            "entries": 10,
+            "drawingEntries": [
+              "OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+              "epub:OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg"
+            ]
+          }
+        },
+        {
+          "label": "单篇 Markdown 导出：assets/drawings/drw_06h47hmfxagn4fc6-v1.svg（单篇刻意不写 .drawing.json），正文以 ![](svg) 引用，0 处批注",
+          "status": "pass",
+          "detail": {
+            "bytes": 916,
+            "entries": 2,
+            "svgPair": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+            "schemaPair": null
+          }
+        },
+        {
+          "label": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Publication V3 冻结：bindings.drawings 锁定 (drw_06h47hmfxagn4fc6, v1)，manifest/制品携带 assets/drawings/drw_06h47hmfxagn4fc6-v1.svg 且 sha256 与上传字节一致",
+          "status": "pass",
+          "detail": {
+            "siteId": "site_06h47hpd60rwby83",
+            "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
+            "publicationId": "pub_06h47hpdagdnah1f",
+            "buildId": "bld_06h47hpdbp7bxzcn",
+            "version": 3,
+            "bindings": 1,
+            "frozenPath": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+            "frozenSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
+            "rollback": {
+              "from": "bld_06h47hpjbh0x692h",
+              "to": "bld_06h47hpdbp7bxzcn",
+              "servesV1": true
+            }
+          }
+        },
+        {
+          "label": "公开读者端：<img src=/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47hpdbp7bxzcn/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg>（natural 480×152，surface bg rgb(255, 255, 255)），0 条 Core 画板 API、0 条 designer JS，HTML 无内联 SVG",
+          "status": "pass",
+          "detail": {
+            "imageInfo": {
+              "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47hpdbp7bxzcn/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+              "alt": "架构总览",
+              "naturalWidth": 480,
+              "naturalHeight": 152,
+              "complete": true
+            },
+            "surfaceBackground": "rgb(255, 255, 255)"
+          }
+        },
+        {
+          "label": "读者端暗黑模式浅色纸面托底生效（rgb(248, 250, 252)）且 axe 0 critical/serious",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "第二次 Publication 构建（bld_06h47hpjbh0x692h）激活后读者端改用 drw_06h47hmfxagn4fc6-v3.svg",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "回滚到首次构建（bld_06h47hpdbp7bxzcn）：读者端立即恢复 drw_06h47hmfxagn4fc6-v1.svg，不再出现 v3",
+          "status": "pass",
+          "detail": {
+            "from": "bld_06h47hpjbh0x692h",
+            "to": "bld_06h47hpdbp7bxzcn",
+            "servesV1": true
+          }
+        },
+        {
+          "label": "受限站匿名访问返回 401 且不泄露画板文字/资源路径（hua-ban-shou-xian-zhan-dian）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站登录后以 <img src=/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47hmfxagn4fc6-v3.svg> 渲染冻结 SVG，0 条 designer JS / 0 条 Core 画板请求，axe 0",
+          "status": "pass",
+          "detail": {
+            "src": "/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47hmfxagn4fc6-v3.svg",
+            "complete": true,
+            "naturalWidth": 480
+          }
+        },
+        {
+          "label": "撤权后受限站返回 403 且不泄露画板正文（零披露）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 Publication V3 冻结画板、公开/受限读者端 <img> 渲染、零 designer JS / 零 Core 画板请求、回滚即时恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Space Markdown ZIP 导出：1 对 .svg + .drawing.json（ViewSchema schemaVersion=1，含 elements）",
+          "status": "pass",
+          "detail": {
+            "svgPairs": 1,
+            "schemaPairs": 1
+          }
+        },
+        {
+          "label": "往返导入：导出 drw_06h47hmfxagn4fc6 → 新 Space 导入重建 drw_06h47hq2g97qytg8 v1，drawingBlock 绑定新 ID，Schema 可读可二次编辑",
+          "status": "pass",
+          "detail": {
+            "imported": {
+              "version": 1,
+              "drawingId": "drw_06h47hq2g97qytg8",
+              "extracted": "ARCHSHAPEZQ DocFabric Core ARCHEDGEZQ",
+              "documentId": "d_06h47hq2j5p09wxb"
+            },
+            "documentsCreated": 2
+          }
+        },
+        {
+          "label": "搜索投影：管理端命中 5 条、读者端命中 1 条画板图元文字（ARCHSHAPEZQ），索引体零坐标 JSON、零批注标记",
+          "status": "pass",
+          "detail": {
+            "adminTotal": 5,
+            "readerTotal": 1,
+            "shapeMarkerIndexDocs": 5,
+            "coordinateLeak": false
+          }
+        },
+        {
+          "label": "AI 结构化翻译：1 批 / 3 单元，drawingBlock 原样保留 (drw_06h47hmfxagn4fc6, v3, block dw-fig)；提示词零坐标 JSON",
+          "status": "pass",
+          "detail": {
+            "batches": 1,
+            "units": 3,
+            "drawingPreserved": {
+              "drawingId": "drw_06h47hmfxagn4fc6",
+              "version": 3,
+              "blockId": "dw-fig"
+            },
+            "coordinateLeak": false
+          }
+        },
+        {
+          "label": "S4 Space Markdown ZIP 往返重建可编辑画板、图元文字搜索命中、AI 结构化翻译保留 drawingBlock",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "viewer 新建画板与追加版本均 403 FORBIDDEN（服务端强制，非仅 UI 隐藏）",
+          "status": "pass",
+          "detail": [
+            403,
+            403
+          ]
+        },
+        {
+          "label": "viewer 只读：节点视图非可编辑形态，工具条仅保留放大（放大,下载 SVG,批注），点击放大打开灯箱=true",
+          "status": "pass",
+          "detail": {
+            "buttons": [
+              "放大",
+              "下载 SVG",
+              "批注"
+            ],
+            "lightbox": true
+          }
+        },
+        {
+          "label": "跨项目与非成员读取画板元数据/SVG 均返回同一 404 NOT_FOUND（零存在性泄露）",
+          "status": "pass",
+          "detail": {
+            "otherProject": 404,
+            "nonMember": 404,
+            "crossSvg": 404
+          }
+        },
+        {
+          "label": "归档项目新建画板返回 409 ARCHIVED（数据库归档守卫 + Core 准入）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "恶意 SVG 全部 422 DRAWING_SVG_UNSAFE：script, event, javascript-uri, foreignObject, external-url, truncated, not-svg",
+          "status": "pass",
+          "detail": [
+            {
+              "name": "script",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "event",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "javascript-uri",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "foreignObject",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "external-url",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "truncated",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            },
+            {
+              "name": "not-svg",
+              "status": 422,
+              "code": "DRAWING_SVG_UNSAFE"
+            }
+          ]
+        },
+        {
+          "label": "SVG 内容端点响应头：image/svg+xml / nosniff / CSP: sandbox / private, max-age=31536000, immutable，字节与 v1 sha256 一致",
+          "status": "pass",
+          "detail": {
+            "contentType": "image/svg+xml",
+            "nosniff": "nosniff",
+            "csp": "sandbox",
+            "cacheControl": "private, max-age=31536000, immutable"
+          }
+        },
+        {
+          "label": "ViewSchema 端点返回 v3 源 JSON（2 图元，schemaSha256 自洽），供工作台二次编辑",
+          "status": "pass",
+          "detail": {
+            "version": 3,
+            "elements": 2
+          }
+        },
+        {
+          "label": "Idempotency-Key 缺失 428、相同键重放返回同一 drawingId 且只落一行",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "1440x900 × pine：画板卡片与工作台 0 横向溢出、axe 0 critical·serious、Esc 未保存确认后焦点回卡片、0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "1440x900 × midnight：画板卡片与工作台 0 横向溢出、axe 0 critical·serious、Esc 未保存确认后焦点回卡片、0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "390x844 × pine：画板卡片与工作台 0 横向溢出、axe 0 critical·serious、Esc 未保存确认后焦点回卡片、0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "390x844 × midnight：画板卡片与工作台 0 横向溢出、axe 0 critical·serious、Esc 未保存确认后焦点回卡片、0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 响应式与无障碍矩阵（4 组合）全部通过",
+          "status": "pass",
+          "detail": {
+            "combinations": 4
+          }
+        },
+        {
+          "label": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "零污染总账：drawings 6 / revisions 9 / references 14（0 悬空引用）；OpenAPI 0.95.0 与 2 迁移 / 140 表不变",
+          "status": "pass",
+          "detail": {
+            "drawings": 6,
+            "revisions": 9,
+            "references": 14,
+            "orphanRefs": 0
+          }
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "zeroCollision": {
+        "outboxEvents": 138,
+        "coreChangeAudit": 124,
+        "openapiVersion": "0.95.0",
+        "migrationCount": 2,
+        "tables": 140
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/ *",
+          "404 /\\/organizations\\/.+\\/identity-provider$/ *",
+          "403 /\\/organizations\\/.+\\/identity-provider$/ S5",
+          "404 /\\/snippets\\/.+\\/draft(\\?|$)/ S1",
+          "401 /\\/s\\/[a-z0-9-]+\\// S3"
+        ],
+        "occurrences": [
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 401,
+            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/snippets/sn_06h47hndaypwyzg8/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+            "status": 401,
+            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 Publication V3 冻结画板、公开/受限读者端 <img> 渲染、零 designer JS / 零 Core 画板请求、回滚即时恢复",
+            "status": 401,
+            "source": "http://127.0.0.1:65059/s/hua-ban-shou-xian-zhan-dian/zh-CN/hua-ban-fa-bu-yan-shou-wen-dang",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
+            "status": 401,
+            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
+            "status": 403,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
+            "status": 403,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 401,
+            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 401,
+            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 401,
+            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 401,
+            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
+            "status": 404,
+            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    }
+  ],
+  "totalChecks": 116,
+  "pageErrors": [],
+  "unverified": [],
+  "passed": true,
+  "rounds": 2,
+  "serviceImages": {
+    "serverImage": "docfabric-server:p2t126",
+    "workerImage": "docfabric-worker:p2t126",
+    "rendererImage": "docfabric-renderer:p2t126"
+  },
+  "images": {
+    "server": {
+      "label": "server",
+      "exitCode": 0,
+      "seconds": 2,
+      "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from backend.Dockerfile\n#1 transferring dockerfile: 6.80kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 1.0s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#4 DONE 0.0s\n\n#5 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#5 DONE 0.0s\n\n#6 [internal] load metadata for docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#6 DONE 0.0s\n\n#7 [internal] load .dockerignore\n#7 transferring context: 916B done\n#7 DONE 0.0s\n\n#8 [console  1/13] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#8 DONE 0.0s\n\n#9 [server 1/2] FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 13.97MB 0.1s done\n#11 DONE 0.1s\n\n#12 [console  3/13] WORKDIR /src\n#12 CACHED\n\n#13 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#13 CACHED\n\n#14 [build 5/7] COPY backend/ ./\n#14 CACHED\n\n#15 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#15 CACHED\n\n#16 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#16 CACHED\n\n#17 [console 11/13] COPY backend ./backend\n#17 CACHED\n\n#18 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#18 CACHED\n\n#19 [console 10/13] COPY scripts ./scripts\n#19 CACHED\n\n#20 [build 2/7] WORKDIR /src\n#20 CACHED\n\n#21 [console 13/13] RUN pnpm console:embed --skip-go\n#21 CACHED\n\n#22 [console  9/13] COPY packages ./packages\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#24 CACHED\n\n#25 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#25 CACHED\n\n#26 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#26 CACHED\n\n#27 [console  6/13] COPY vendor ./vendor\n#27 CACHED\n\n#28 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#28 CACHED\n\n#29 [console  8/13] COPY apps ./apps\n#29 CACHED\n\n#30 [server 2/2] COPY --from=build /out/docfabric-server /usr/local/bin/docfabric-server\n#30 CACHED\n\n#31 exporting to image\n#31 exporting layers done\n#31 writing image sha256:64486d6936f292a6b5140aaf9f8196a6a69b71bfe6d6b05e804d5d1ca3b735a8 done\n#31 naming to docker.io/library/docfabric-server:p2t126 done\n#31 DONE 0.0s\n"
+    },
+    "worker": {
+      "label": "worker",
+      "exitCode": 0,
+      "seconds": 1,
+      "tail": "bian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 104.52kB 0.0s done\n#11 DONE 0.0s\n\n#12 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#12 CACHED\n\n#13 [build 5/7] COPY backend/ ./\n#13 CACHED\n\n#14 [console 11/13] COPY backend ./backend\n#14 CACHED\n\n#15 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#15 CACHED\n\n#16 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#16 CACHED\n\n#17 [worker 4/5] COPY --from=worker-assets /out/typst /usr/local/bin/typst\n#17 CACHED\n\n#18 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#18 CACHED\n\n#19 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#19 CACHED\n\n#20 [worker-assets 2/2] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       curl       xz-utils     && rm -rf /var/lib/apt/lists/*     && case \"arm64\" in          amd64) TYPST_TARGET=\"x86_64-unknown-linux-musl\"; TYPST_SHA256=\"a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c\" ;;          arm64) TYPST_TARGET=\"aarch64-unknown-linux-musl\"; TYPST_SHA256=\"5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee\" ;;          *) echo \"unsupported TARGETARCH: arm64\" >&2; exit 1 ;;        esac     && mkdir -p /tmp/typst /out/packages/preview/mitex/0.2.7     && curl -fsSL \"https://github.com/typst/typst/releases/download/v0.15.1/typst-${TYPST_TARGET}.tar.xz\" -o /tmp/typst.tar.xz     && echo \"${TYPST_SHA256}  /tmp/typst.tar.xz\" | sha256sum -c -     && tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1     && install -m 0755 /tmp/typst/typst /out/typst     && curl -fsSL \"https://packages.typst.org/preview/mitex-0.2.7.tar.gz\" -o /tmp/mitex.tar.gz     && echo \"0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15  /tmp/mitex.tar.gz\" | sha256sum -c -     && tar -xzf /tmp/mitex.tar.gz -C /out/packages/preview/mitex/0.2.7     && rm -rf /tmp/typst /tmp/typst.tar.xz /tmp/mitex.tar.gz\n#20 CACHED\n\n#21 [console  9/13] COPY packages ./packages\n#21 CACHED\n\n#22 [build 2/7] WORKDIR /src\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [console  6/13] COPY vendor ./vendor\n#24 CACHED\n\n#25 [console 10/13] COPY scripts ./scripts\n#25 CACHED\n\n#26 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#26 CACHED\n\n#27 [worker 2/5] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       fonts-noto-cjk       fonts-jetbrains-mono       fonts-dejavu-core     && rm -rf /var/lib/apt/lists/*     && groupadd -g 65532 -r nonroot     && useradd -u 65532 -g 65532 -r -d /tmp -s /usr/sbin/nologin nonroot\n#27 CACHED\n\n#28 [console  3/13] WORKDIR /src\n#28 CACHED\n\n#29 [worker 3/5] COPY --from=build /out/docfabric-worker /usr/local/bin/docfabric-worker\n#29 CACHED\n\n#30 [console 13/13] RUN pnpm console:embed --skip-go\n#30 CACHED\n\n#31 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#31 CACHED\n\n#32 [console  8/13] COPY apps ./apps\n#32 CACHED\n\n#33 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#33 CACHED\n\n#34 [worker 5/5] COPY --from=worker-assets /out/packages /usr/local/share/typst/packages\n#34 CACHED\n\n#35 exporting to image\n#35 exporting layers done\n#35 writing image sha256:b29fab61e2a900e376af66fdcbc9fbda02f482431c34aede162d84e4a4e3f93e done\n#35 naming to docker.io/library/docfabric-worker:p2t126 done\n#35 DONE 0.0s\n"
+    },
+    "renderer": {
+      "label": "renderer",
+      "exitCode": 0,
+      "seconds": 1,
+      "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from site-renderer.Dockerfile\n#1 transferring dockerfile: 3.22kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 0.4s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#4 DONE 0.0s\n\n#5 [internal] load .dockerignore\n#5 transferring context: 916B done\n#5 DONE 0.0s\n\n#6 [build  1/12] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#6 DONE 0.0s\n\n#7 [internal] load build context\n#7 transferring context: 74.31kB 0.0s done\n#7 DONE 0.0s\n\n#8 [runtime 3/5] COPY --from=build --chown=node:node /deploy/node_modules ./node_modules\n#8 CACHED\n\n#9 [build  6/12] COPY vendor ./vendor\n#9 CACHED\n\n#10 [build  4/12] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#10 CACHED\n\n#11 [build 11/12] RUN DOCFABRIC_RENDERER_MODE=multi-site pnpm --dir apps/site-renderer build\n#11 CACHED\n\n#12 [build 12/12] RUN pnpm --filter @docfabric/site-renderer deploy --prod /deploy\n#12 CACHED\n\n#13 [runtime 4/5] COPY --from=build --chown=node:node /deploy/package.json ./package.json\n#13 CACHED\n\n#14 [build  7/12] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#14 CACHED\n\n#15 [build  8/12] COPY apps ./apps\n#15 CACHED\n\n#16 [build  2/12] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#16 CACHED\n\n#17 [build  9/12] COPY packages ./packages\n#17 CACHED\n\n#18 [runtime 2/5] WORKDIR /app/apps/site-renderer\n#18 CACHED\n\n#19 [build 10/12] RUN pnpm --filter @docfabric/kdoc-renderer build\n#19 CACHED\n\n#20 [build  5/12] COPY --parents apps/*/package.json packages/*/package.json ./\n#20 CACHED\n\n#21 [build  3/12] WORKDIR /app\n#21 CACHED\n\n#22 [runtime 5/5] COPY --from=build --chown=node:node /app/apps/site-renderer/dist ./dist\n#22 CACHED\n\n#23 exporting to image\n#23 exporting layers done\n#23 writing image sha256:4210c019bfc217c7d71c3ba75991ccf77f7abdaa9d65b82bfb399130384f085c done\n#23 naming to docker.io/library/docfabric-renderer:p2t126 done\n#23 DONE 0.0s\n"
+    }
+  },
+  "migrations": {
+    "empty": {
+      "database": "p2t126_empty",
+      "migrations": 2,
+      "tables": 140,
+      "triggers": 42,
+      "drawingTables": 3,
+      "drawingReferenceTriggers": 8,
+      "idempotentReplay": true
+    },
+    "lastRound": {
+      "database": "p2t126_empty",
+      "migrations": 2,
+      "tables": 140,
+      "triggers": 42,
+      "drawingTables": 3,
+      "drawingReferenceTriggers": 8,
+      "idempotentReplay": true
+    }
+  },
+  "upgrade": {
+    "database": "p2t126_upgrade",
+    "from": 1,
+    "to": 2,
+    "tablesBefore": 136,
+    "tablesAfter": 140,
+    "contentDigestTables": 136,
+    "outboxEvents": 1,
+    "auditRows": 0,
+    "documents": 3,
+    "revisions": 3,
+    "historicalChecksumsUnchanged": true,
+    "idempotentReplay": true
+  },
+  "drawings": {
+    "baseline": {
+      "drawingId": "drw_06h47hmfxagn4fc6",
+      "v1": 1,
+      "v2": 2,
+      "v3": 3,
+      "svgSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
+      "hasPng": true
+    },
+    "s2": {
+      "revision": 2,
+      "draftVersion": 3,
+      "thread": {
+        "threadId": "at_06h47hp7bxn9ewvb",
+        "kind": "block",
+        "blockType": "drawingBlock",
+        "excerpt": "画板：架构总览 v3"
+      },
+      "exports": {
+        "pdf": {
+          "bytes": 18070,
+          "pages": 1,
+          "vectorOperators": true,
+          "rasterImages": 0,
+          "cjkFont": true,
+          "textExtracted": 286
+        },
+        "docx": {
+          "bytes": 6239,
+          "entries": 2,
+          "drawingEntries": []
+        },
+        "epub": {
+          "bytes": 6930,
+          "entries": 10,
+          "drawingEntries": [
+            "OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+            "epub:OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg"
+          ]
+        },
+        "markdown": {
+          "bytes": 916,
+          "entries": 2,
+          "svgPair": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+          "schemaPair": null
+        }
+      }
+    },
+    "totals": {
+      "drawings": 6,
+      "revisions": 9,
+      "references": 14,
+      "orphanRefs": 0
+    }
+  },
+  "publication": {
+    "siteId": "site_06h47hpd60rwby83",
+    "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
+    "publicationId": "pub_06h47hpdagdnah1f",
+    "buildId": "bld_06h47hpdbp7bxzcn",
+    "version": 3,
+    "bindings": 1,
+    "frozenPath": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+    "frozenSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
+    "rollback": {
+      "from": "bld_06h47hpjbh0x692h",
+      "to": "bld_06h47hpdbp7bxzcn",
+      "servesV1": true
+    }
+  },
+  "exportRoundtrip": {
+    "sourceDrawingId": "drw_06h47hmfxagn4fc6",
+    "svgPairs": 1,
+    "schemaPairs": 1,
+    "report": {
+      "projectDrawings": 4,
+      "projectRevisions": 7
+    },
+    "imported": {
+      "drawingId": "drw_06h47hq2g97qytg8",
+      "version": 1,
+      "elements": 2,
+      "extractedText": "ARCHSHAPEZQ DocFabric Core ARCHEDGEZQ",
+      "documentId": "d_06h47hq2j5p09wxb",
+      "documentsCreated": 2
+    }
+  },
+  "search": {
+    "adminTotal": 5,
+    "readerTotal": 1,
+    "shapeMarkerIndexDocs": 5,
+    "coordinateLeak": false
+  },
+  "ai": {
+    "batches": 1,
+    "units": 3,
+    "drawingPreserved": {
+      "drawingId": "drw_06h47hmfxagn4fc6",
+      "version": 3,
+      "blockId": "dw-fig"
+    },
+    "coordinateLeak": false
+  },
+  "security": {
+    "viewerWrite": [
+      403,
+      403
+    ],
+    "viewerToolbar": [
+      "放大",
+      "下载 SVG",
+      "批注"
+    ],
+    "viewerLightbox": true,
+    "masking": {
+      "otherProject": 404,
+      "nonMember": 404,
+      "crossSvg": 404
+    },
+    "archived": 409,
+    "unsafeSvg": [
+      {
+        "name": "script",
+        "status": 422,
+        "code": "DRAWING_SVG_UNSAFE"
+      },
+      {
+        "name": "event",
+        "status": 422,
+        "code": "DRAWING_SVG_UNSAFE"
+      },
+      {
+        "name": "javascript-uri",
+        "status": 422,
+        "code": "DRAWING_SVG_UNSAFE"
+      },
+      {
+        "name": "foreignObject",
+        "status": 422,
+        "code": "DRAWING_SVG_UNSAFE"
+      },
+      {
+        "name": "external-url",
+        "status": 422,
+        "code": "DRAWING_SVG_UNSAFE"
+      },
+      {
+        "name": "truncated",
+        "status": 422,
+        "code": "DRAWING_SVG_UNSAFE"
+      },
+      {
+        "name": "not-svg",
+        "status": 422,
+        "code": "DRAWING_SVG_UNSAFE"
+      }
+    ],
+    "badSchema": "DRAWING_SCHEMA_INVALID",
+    "svgHeaders": {
+      "contentType": "image/svg+xml",
+      "nosniff": "nosniff",
+      "csp": "sandbox",
+      "cacheControl": "private, max-age=31536000, immutable"
+    },
+    "schemaReadable": {
+      "version": 3,
+      "elements": 2
+    },
+    "idempotencyRequired": 400
+  },
+  "zeroCollision": {
+    "outboxEvents": 138,
+    "coreChangeAudit": 124,
+    "openapiVersion": "0.95.0",
+    "migrationCount": 2,
+    "tables": 140
+  }
+}
