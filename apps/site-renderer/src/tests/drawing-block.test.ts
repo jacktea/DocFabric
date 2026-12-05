@@ -259,7 +259,7 @@ test("mountLightbox zooms figure.kdoc-drawing inside .kdoc-drawing-surface and r
   );
   dialog.close();
   assert.equal(dialog.open, false);
-  assert.equal(doc.activeElement, trigger);
+  assert.ok(doc.activeElement === trigger);
 });
 
 test("site-renderer contains zero @drawing-board/designer dependency", () => {

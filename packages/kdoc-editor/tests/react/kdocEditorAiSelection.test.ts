@@ -228,9 +228,8 @@ test("P9-T006 follow-up: closing the AI panel collapses the captured range so En
       cancel.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     await flushPendingTimers();
-    assert.equal(
-      container.querySelector('[data-testid="kdoc-ai-panel"]'),
-      null,
+    assert.ok(
+      container.querySelector('[data-testid="kdoc-ai-panel"]') === null,
       "AI panel must close",
     );
 

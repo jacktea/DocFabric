@@ -451,18 +451,15 @@ test("DrawingBlockNodeView renders isolated <img>, enforces editable vs read-onl
       },
       hostRef,
     );
-    assert.equal(roNv.dom.querySelector('[data-drawing-action="edit"]'), null);
-    assert.equal(
-      roNv.dom.querySelector('[data-drawing-action="caption"]'),
-      null,
+    assert.ok(roNv.dom.querySelector('[data-drawing-action="edit"]') === null);
+    assert.ok(
+      roNv.dom.querySelector('[data-drawing-action="caption"]') === null,
     );
-    assert.equal(
-      roNv.dom.querySelector('[data-drawing-align-btn="left"]'),
-      null,
+    assert.ok(
+      roNv.dom.querySelector('[data-drawing-align-btn="left"]') === null,
     );
-    assert.equal(
-      roNv.dom.querySelector('[data-drawing-resize-handle="se"]'),
-      null,
+    assert.ok(
+      roNv.dom.querySelector('[data-drawing-resize-handle="se"]') === null,
     );
     assert.ok(roNv.dom.querySelector('[data-drawing-action="zoom"]'));
     assert.ok(roNv.dom.querySelector('[data-drawing-action="zoom-in"]'));

@@ -322,14 +322,14 @@ test("MathBlockNodeView and InlineMathNodeView support KaTeX preview, live error
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
     assert.equal(editor.state.doc.child(1).child(1).attrs.latex, "z_2");
-    assert.equal(document.querySelector(".kdoc-math-inline-popover"), null);
+    assert.ok(document.querySelector(".kdoc-math-inline-popover") === null);
 
     // Read-only mode refuses opening editors
     editor.setEditable(false);
     preview.click();
     assert.equal(blockEl.classList.contains("is-editing"), false);
     inlineEl.click();
-    assert.equal(document.querySelector(".kdoc-math-inline-popover"), null);
+    assert.ok(document.querySelector(".kdoc-math-inline-popover") === null);
 
     editor.destroy();
     mount.remove();
@@ -570,7 +570,7 @@ test("insertKdocBlock keeps selection and textarea focus on empty mathBlock and 
       ".kdoc-math-textarea",
     );
     assert.ok(textarea);
-    assert.equal(document.activeElement, textarea);
+    assert.ok(document.activeElement === textarea);
 
     editor.commands.updateAttributes("mathBlock", { align: "left" });
     const blockEl = mount.querySelector<HTMLElement>(
@@ -767,7 +767,7 @@ test("openInlineMathCreationPopover inserts inlineMath into sentence and positio
     input.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
-    assert.equal(mount.querySelector(".kdoc-math-inline-popover"), null);
+    assert.ok(mount.querySelector(".kdoc-math-inline-popover") === null);
     const para = editor.state.doc.firstChild!;
     assert.equal(para.childCount, 3);
     assert.equal(para.child(0).text, "已知 ");

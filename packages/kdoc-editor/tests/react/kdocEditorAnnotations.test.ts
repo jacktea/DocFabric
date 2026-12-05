@@ -344,7 +344,7 @@ describe("KdocEditor annotations integration", () => {
       assert.ok(roBubble, "read-only selection bubble should mount");
       assert.equal(roBubble.getAttribute("data-bubble-context"), "annotation");
       assert.equal(roBubble.classList.contains("is-idle"), false);
-      assert.equal(roBubble.querySelector('[aria-label="加粗"]'), null);
+      assert.ok(roBubble.querySelector('[aria-label="加粗"]') === null);
 
       const roAnnotateBtn = roBubble.querySelector<HTMLButtonElement>(
         '[data-testid="bubble-annotation-btn"]',
@@ -553,9 +553,8 @@ describe("KdocEditor annotations integration", () => {
 
       // 取消或提交后清空锚点，临时高亮消失。
       await renderWithDraft(null);
-      assert.equal(
-        container.querySelector('[data-annotation-draft="true"]'),
-        null,
+      assert.ok(
+        container.querySelector('[data-annotation-draft="true"]') === null,
       );
 
       // 起草态刷新走 addToHistory:false，不产生脏标记或撤销步骤。

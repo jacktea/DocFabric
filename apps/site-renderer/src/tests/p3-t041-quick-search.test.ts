@@ -720,9 +720,8 @@ test("the trigger opens the palette instead of leaving the page and lists the su
   open(harness);
   assert.equal(dialog.open, true);
   assert.equal(trigger.getAttribute("aria-expanded"), "true");
-  assert.equal(
-    harness.document.activeElement,
-    harness.input,
+  assert.ok(
+    harness.document.activeElement === harness.input,
     "typing is ready at once",
   );
   assert.deepEqual(
@@ -890,9 +889,8 @@ test("a denied gateway answer (401/403) becomes a notice, never a row", async ()
   open(denied);
   type(denied, "guide");
   await denied.sleep();
-  assert.equal(
-    denied.list.querySelector('[role="option"]'),
-    null,
+  assert.ok(
+    denied.list.querySelector('[role="option"]') === null,
     "no option is rendered for a 401",
   );
   assert.equal(
@@ -937,7 +935,7 @@ test("a denied gateway answer (401/403) becomes a notice, never a row", async ()
   open(forbidden);
   type(forbidden, "guide");
   await forbidden.sleep();
-  assert.equal(forbidden.list.querySelector('[role="option"]'), null);
+  assert.ok(forbidden.list.querySelector('[role="option"]') === null);
   assert.equal(
     forbidden.list
       .querySelector("[data-quick-state]")
@@ -945,9 +943,8 @@ test("a denied gateway answer (401/403) becomes a notice, never a row", async ()
     "forbidden",
   );
   assert.match(forbidden.list.textContent ?? "", /当前账号无权搜索此站点/);
-  assert.equal(
-    forbidden.list.querySelector("[data-quick-action]"),
-    null,
+  assert.ok(
+    forbidden.list.querySelector("[data-quick-action]") === null,
     "403 offers no re-login",
   );
 });
@@ -1022,7 +1019,7 @@ test("Escape, the Esc button, the backdrop and Cmd/Ctrl+K close; a text field ke
     }),
   );
   assert.equal(dialog.open, true);
-  assert.equal(harness.document.activeElement, harness.input);
+  assert.ok(harness.document.activeElement === harness.input);
   // Escape (the dialog's cancel event) closes and hands focus back.
   dialog.dispatchEvent(
     mkEvent(harness.window, harness.window.Event, "cancel", {
@@ -1030,9 +1027,8 @@ test("Escape, the Esc button, the backdrop and Cmd/Ctrl+K close; a text field ke
     }),
   );
   assert.equal(dialog.open, false);
-  assert.equal(
-    harness.document.activeElement,
-    harness.document.body,
+  assert.ok(
+    harness.document.activeElement === harness.document.body,
     "focus returns to where it was",
   );
 
@@ -1083,7 +1079,7 @@ test("Escape, the Esc button, the backdrop and Cmd/Ctrl+K close; a text field ke
     }),
   );
   assert.equal(dialog.open, false);
-  assert.equal(harness.document.activeElement, trigger);
+  assert.ok(harness.document.activeElement === trigger);
   open(harness);
   dialog.dispatchEvent(
     mkEvent(harness.window, harness.window.MouseEvent, "click", {
@@ -1092,7 +1088,7 @@ test("Escape, the Esc button, the backdrop and Cmd/Ctrl+K close; a text field ke
     }),
   );
   assert.equal(dialog.open, false, "a click on the backdrop closes");
-  assert.equal(harness.document.activeElement, trigger);
+  assert.ok(harness.document.activeElement === trigger);
   assert.equal(
     harness.document.documentElement.style.overflow,
     "",
@@ -1159,9 +1155,8 @@ test("without the full-search link and without suggestions the palette still exp
     { ...LOCAL_CONFIG, suggestions: [], searchUrl: undefined },
     () => ({ status: 404, body: {} }),
   );
-  assert.equal(
-    harness.document.getElementById("full"),
-    null,
+  assert.ok(
+    harness.document.getElementById("full") === null,
     "no dead link to a page without a search service",
   );
   open(harness);
@@ -1180,5 +1175,5 @@ test("without the full-search link and without suggestions the palette still exp
     "unavailable",
     "a missing index is reported, never faked",
   );
-  assert.equal(harness.list.querySelector('[role="option"]'), null);
+  assert.ok(harness.list.querySelector('[role="option"]') === null);
 });

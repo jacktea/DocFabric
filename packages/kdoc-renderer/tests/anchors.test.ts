@@ -16,7 +16,7 @@ test("revealKdocAnchor focuses the block and applies a transient highlight", asy
     target.scrollIntoView = () => {};
 
   revealKdocAnchor(target as unknown as HTMLElement);
-  assert.equal(window.document.activeElement, target);
+  assert.ok(window.document.activeElement === target);
   assert.equal(target.classList.contains("kdoc-anchor-highlight"), true);
 
   await new Promise((resolve) => window.setTimeout(resolve, 2500));

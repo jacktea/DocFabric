@@ -491,9 +491,8 @@ describe("KdocDiffView (happy-dom)", () => {
     );
     assert.ok(mounted.container.querySelector("[data-diff-narrow-fallback]"));
     assert.ok(mounted.container.querySelector("[data-diff-unified-view]"));
-    assert.equal(
-      mounted.container.querySelector("[data-diff-split-view]"),
-      null,
+    assert.ok(
+      mounted.container.querySelector("[data-diff-split-view]") === null,
     );
     await mounted.cleanup();
   });
@@ -543,7 +542,7 @@ describe("KdocDiffView (happy-dom)", () => {
       await flush();
     });
     assert.equal(root?.getAttribute("data-fullscreen"), "false");
-    assert.equal(win.document.activeElement, fsBtn);
+    assert.ok(win.document.activeElement === fsBtn);
     await mounted.cleanup();
   });
 

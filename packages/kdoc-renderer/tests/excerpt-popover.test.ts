@@ -145,7 +145,7 @@ test("Escape closes the layer and returns focus to the marker", () => {
       }),
     );
     assert.equal(popover.hidden, true);
-    assert.equal(window.document.activeElement, marker);
+    assert.ok(window.document.activeElement === marker);
   } finally {
     cleanup();
   }
@@ -160,7 +160,7 @@ test("the close button closes the layer and restores marker focus", () => {
     )!;
     click(close);
     assert.equal(popover.hidden, true);
-    assert.equal(window.document.activeElement, marker);
+    assert.ok(window.document.activeElement === marker);
   } finally {
     cleanup();
   }

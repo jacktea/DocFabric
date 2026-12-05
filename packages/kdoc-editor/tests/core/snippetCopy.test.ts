@@ -638,10 +638,9 @@ test("SnippetRefNodeView renders edit actions in editable mode, disables detach 
     hostRef,
   );
   await new Promise((r) => setTimeout(r, 15));
-  assert.equal(readOnlyView.dom.querySelector('[data-action="detach"]'), null);
-  assert.equal(
-    readOnlyView.dom.querySelector('[data-action="open-source"]'),
-    null,
+  assert.ok(readOnlyView.dom.querySelector('[data-action="detach"]') === null);
+  assert.ok(
+    readOnlyView.dom.querySelector('[data-action="open-source"]') === null,
   );
   assert.equal(
     readOnlyView.dom.querySelector(".kdoc-snippet-label")?.textContent,

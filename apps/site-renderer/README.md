@@ -280,6 +280,8 @@ pnpm test
 
 ## 测试覆盖
 
+`pnpm test` 以单个 Node 进程串行执行下列文件，并带两个失控保护：`--max-old-space-size=4096`（同步死循环在 4GB 处硬失败，而不是把 CI runner 拖死）与 `--test-timeout=300000`（异步挂起按超时失败）。断言不要直接比较 DOM 节点（`assert.equal(a, b)` 失败时 node:assert 会对两棵子树做 Myers diff，可能耗尽内存）；比较同一性用 `assert.ok(a === b)`。
+
 - `src/tests/manifest-loader.test.ts`：测试普通、隐藏、回退包加载、素材 SHA-256 摘要强校验、AltText 覆写与缺省、片段/文档/API 绑定精确解析。
 - `src/tests/renderer-ssg.test.ts`：测试 `dist/` 真实静态产物、品牌与元数据、正文块与步骤、素材版本与多语言 AltText、API Payload 显示，以及回退告警与隐藏包隔离。
 - `src/tests/private.test.ts`：P7-T004 受限 SSR 辅助逻辑——凭证透传、401/403 通用拒绝、SSO 入口、`no-store`/`Vary`、payload 与资源摘要校验、资源路径约束。

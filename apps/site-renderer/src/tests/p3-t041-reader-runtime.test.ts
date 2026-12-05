@@ -181,9 +181,8 @@ test("a Folder button folds only its own subtree, in both trees, and never navig
     ["true", false],
     "other sections stay open",
   );
-  assert.equal(
-    page.document.activeElement,
-    button,
+  assert.ok(
+    page.document.activeElement === button,
     "the fold keeps the focus on its control",
   );
   assert.equal(
@@ -212,7 +211,7 @@ test("a Folder button folds only its own subtree, in both trees, and never navig
     ["true", false],
     "the parent Folder is untouched",
   );
-  assert.equal(page.document.activeElement, folder);
+  assert.ok(page.document.activeElement === folder);
 });
 
 test("a parent document's fold button folds its children; the link beside it still opens the page", async () => {
@@ -238,7 +237,7 @@ test("a parent document's fold button folds its children; the link beside it sti
     ["true", false],
     "a nested Folder inside keeps its own state",
   );
-  assert.equal(page.document.activeElement, fold);
+  assert.ok(page.document.activeElement === fold);
   assert.equal(
     page.window.sessionStorage.getItem(KEY),
     JSON.stringify(["guide"]),
@@ -527,13 +526,11 @@ test("every h2–h4 of the article gets a `#` control; h5 and excerpt popovers d
     anchors.map((button) => button.parentElement?.id),
     ["g-overview", "g-install", "g-requirements", "g-checks"],
   );
-  assert.equal(
-    page.document.querySelector("#g-notes [data-copy-anchor]"),
-    null,
+  assert.ok(
+    page.document.querySelector("#g-notes [data-copy-anchor]") === null,
   );
-  assert.equal(
-    page.document.querySelector("#pop-heading [data-copy-anchor]"),
-    null,
+  assert.ok(
+    page.document.querySelector("#pop-heading [data-copy-anchor]") === null,
   );
   for (const id of ["g-overview", "g-install", "g-requirements", "g-checks"]) {
     const heading = page.document.getElementById(id);
@@ -610,9 +607,8 @@ test("a refused clipboard is reported honestly instead of pretending to copy", a
   const button = page.document.querySelector("#g-overview [data-copy-anchor]");
   assert.equal(button?.classList.contains("copied"), false);
   assert.equal(button?.querySelector(".anchor-copy-glyph")?.textContent, "#");
-  assert.equal(
-    page.document.querySelector("textarea.reader-copy-fallback"),
-    null,
+  assert.ok(
+    page.document.querySelector("textarea.reader-copy-fallback") === null,
     "the fallback textarea is removed again",
   );
 });
@@ -642,14 +638,14 @@ test("body images become zoom triggers; an icon-sized image and excerpt popovers
     "放大图片：A caption stands in for the alt，点击放大",
     "the caption names an image without AltText",
   );
-  assert.equal(
-    page.document.querySelector("#g-icon [data-lightbox-open]"),
-    null,
+  assert.ok(
+    page.document.querySelector("#g-icon [data-lightbox-open]") === null,
     "an authored 24px icon is decoration",
   );
-  assert.equal(
-    page.document.querySelector(".kdoc-ref-popover-body [data-lightbox-open]"),
-    null,
+  assert.ok(
+    page.document.querySelector(
+      ".kdoc-ref-popover-body [data-lightbox-open]",
+    ) === null,
   );
   assert.equal(
     page.document
@@ -702,9 +698,8 @@ test("the lightbox shows the enlarged image with its AltText; Escape, backdrop a
   const caption = dialog.querySelector<HTMLElement>("[data-lightbox-caption]");
   assert.equal(caption?.textContent, "Three-tier deployment architecture");
   assert.equal(caption?.hasAttribute("hidden"), false);
-  assert.equal(
-    page.document.activeElement,
-    closeButton,
+  assert.ok(
+    page.document.activeElement === closeButton,
     "focus moves into the dialog",
   );
   assert.equal(
@@ -718,14 +713,12 @@ test("the lightbox shows the enlarged image with its AltText; Escape, backdrop a
     new page.window.Event("cancel", { cancelable: true }) as unknown as Event,
   );
   assert.equal(dialog.open, false);
-  assert.equal(
-    page.document.activeElement,
-    trigger,
+  assert.ok(
+    page.document.activeElement === trigger,
     "focus returns to the trigger",
   );
-  assert.equal(
-    dialog.querySelector("[data-lightbox-stage] img"),
-    null,
+  assert.ok(
+    dialog.querySelector("[data-lightbox-stage] img") === null,
     "the enlarged copy is dropped",
   );
   assert.equal(
@@ -743,12 +736,12 @@ test("the lightbox shows the enlarged image with its AltText; Escape, backdrop a
     }) as unknown as Event,
   );
   assert.equal(dialog.open, false, "a click on the backdrop closes");
-  assert.equal(page.document.activeElement, trigger);
+  assert.ok(page.document.activeElement === trigger);
 
   page.click("#g-diagram [data-lightbox-open]");
   page.click("[data-lightbox-close]");
   assert.equal(dialog.open, false, "the close button closes");
-  assert.equal(page.document.activeElement, trigger);
+  assert.ok(page.document.activeElement === trigger);
   assert.equal(page.document.documentElement.style.overflow, "");
 });
 

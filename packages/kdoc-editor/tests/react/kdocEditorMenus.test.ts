@@ -536,7 +536,7 @@ describe("KdocEditor menu UX regressions", () => {
       await act(async () => {
         await flushPendingTimers();
       });
-      assert.equal(mounted.container.querySelector(".block-toolbar"), null);
+      assert.ok(mounted.container.querySelector(".block-toolbar") === null);
 
       const titleEl = mounted.container.querySelector<HTMLElement>(
         ".kdoc-callout-title",

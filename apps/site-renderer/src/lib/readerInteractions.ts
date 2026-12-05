@@ -1279,11 +1279,18 @@ export function mountLightbox(
     wake();
   };
 
+  /** The trigger the gallery was opened from; the focus returns to it. A click
+   * does not move the focus by itself (synthetic clicks in tests, Safari's
+   * click on a button), so `activeElement` is not a reliable opener here. */
+  let galleryTrigger: HTMLElement | null = null;
+
   const openGallery = (images: GalleryEntry[], index: number): void => {
     if (!images.length) return;
     state.images = images;
     state.index = Math.min(Math.max(index, 0), images.length - 1);
+    galleryTrigger = focusable(state.images[state.index].trigger);
     openModal(doc, modal);
+    modal.opener = galleryTrigger ?? modal.opener;
     focusHandedBack = false;
     buildThumbs();
     renderImage();
@@ -1317,7 +1324,11 @@ export function mountLightbox(
     releaseModal(doc, modal, false);
     if (!focusHandedBack) {
       focusHandedBack = true;
-      restoreFocus(doc, opener, doc.querySelector("[data-lightbox-open]"));
+      restoreFocus(
+        doc,
+        opener,
+        galleryTrigger ?? doc.querySelector("[data-lightbox-open]"),
+      );
     }
   };
 
