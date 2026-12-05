@@ -1,64 +1,64 @@
 {
   "task": "P2-T126",
   "epic": "P2-E27",
-  "generatedAt": "2026-12-05T01:17:36.474Z",
-  "baseline": "8241cfc47c702891a7cd3a974ee4a54aa5d5a3b1",
+  "generatedAt": "2026-12-05T02:12:33.151Z",
+  "baseline": "ca0ad895549f5987e549485f65798a19de3cebbb",
   "environment": {
-    "startedAt": "2026-12-05T01:16:25.943Z",
+    "startedAt": "2026-12-05T02:11:25.764Z",
     "postgres": {
       "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
-      "port": 37716
+      "port": 37738
     },
     "rustfs": {
-      "container": "docfabric-p2t126-81476-storage",
+      "container": "docfabric-p2t126-26714-storage",
       "bucket": "docfabric-p2t126"
     },
     "meilisearch": {
       "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
-      "port": 37718
+      "port": 37741
     }
   },
   "runs": [
     {
-      "startedAtMs": 1796433254940,
+      "startedAtMs": 1796436484928,
       "label": "round-1",
-      "startedAt": "2026-12-05T01:14:14.940Z",
-      "finishedAt": "2026-12-05T01:15:28.579Z",
+      "startedAt": "2026-12-05T02:08:04.929Z",
+      "finishedAt": "2026-12-05T02:11:18.614Z",
       "result": "pass",
       "baseline": "8241cfc47c702891a7cd3a974ee4a54aa5d5a3b1",
       "environment": {
-        "startedAt": "2026-12-05T01:14:14.940Z",
+        "startedAt": "2026-12-05T02:08:04.929Z",
         "postgres": {
           "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
-          "port": 37713
+          "port": 37735
         },
         "rustfs": {
-          "container": "docfabric-p2t126-73703-storage",
+          "container": "docfabric-p2t126-17513-storage",
           "bucket": "docfabric-p2t126"
         },
         "meilisearch": {
           "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
-          "port": 37715
+          "port": 37737
         }
       },
       "images": {
         "server": {
           "label": "server",
           "exitCode": 0,
-          "seconds": 5,
-          "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from backend.Dockerfile\n#1 transferring dockerfile: 6.80kB done\n#1 DONE 0.0s\n\n#2 [auth] docker/dockerfile:pull token for registry-1.docker.io\n#2 DONE 0.0s\n\n#3 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#3 DONE 2.3s\n\n#4 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#4 CACHED\n\n#5 [internal] load metadata for docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#5 ...\n\n#6 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#6 DONE 0.0s\n\n#7 [internal] load metadata for gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#7 DONE 0.9s\n\n#8 [auth] library/golang:pull token for registry-1.docker.io\n#8 DONE 0.0s\n\n#5 [internal] load metadata for docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#5 DONE 1.6s\n\n#9 [internal] load .dockerignore\n#9 transferring context: 916B done\n#9 DONE 0.0s\n\n#10 [console  1/13] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#10 DONE 0.0s\n\n#11 [server 1/2] FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#11 DONE 0.0s\n\n#12 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#12 DONE 0.0s\n\n#13 [internal] load build context\n#13 transferring context: 13.97MB 0.1s done\n#13 DONE 0.1s\n\n#14 [console 11/13] COPY backend ./backend\n#14 CACHED\n\n#15 [console  6/13] COPY vendor ./vendor\n#15 CACHED\n\n#16 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#16 CACHED\n\n#17 [build 2/7] WORKDIR /src\n#17 CACHED\n\n#18 [console  3/13] WORKDIR /src\n#18 CACHED\n\n#19 [console  8/13] COPY apps ./apps\n#19 CACHED\n\n#20 [build 5/7] COPY backend/ ./\n#20 CACHED\n\n#21 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#21 CACHED\n\n#22 [console 13/13] RUN pnpm console:embed --skip-go\n#22 CACHED\n\n#23 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#23 CACHED\n\n#24 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#24 CACHED\n\n#25 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#25 CACHED\n\n#26 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#26 CACHED\n\n#27 [console  9/13] COPY packages ./packages\n#27 CACHED\n\n#28 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#28 CACHED\n\n#29 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#29 CACHED\n\n#30 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#30 CACHED\n\n#31 [console 10/13] COPY scripts ./scripts\n#31 CACHED\n\n#32 [server 2/2] COPY --from=build /out/docfabric-server /usr/local/bin/docfabric-server\n#32 CACHED\n\n#33 exporting to image\n#33 exporting layers done\n#33 writing image sha256:64486d6936f292a6b5140aaf9f8196a6a69b71bfe6d6b05e804d5d1ca3b735a8 done\n#33 naming to docker.io/library/docfabric-server:p2t126 done\n#33 DONE 0.0s\n"
+          "seconds": 41,
+          "tail": "erModal-DVxFe20t.js                  197.42 kB │ gzip:  56.76 kB\n#25 14.31 dist/assets/chunk-QDWOWVBQ-CDHrx_17.js                      245.17 kB │ gzip:  41.89 kB\n#25 14.31 dist/assets/katex-a6gDtQ-e.js                               258.91 kB │ gzip:  77.68 kB\n#25 14.31 dist/assets/SiteManagementView-C99OSqBB.js                  314.55 kB │ gzip:  81.53 kB\n#25 14.31 dist/assets/PageHeader-xG5jZFdP.js                          424.06 kB │ gzip: 125.28 kB\n#25 14.31 dist/assets/cytoscape.esm-nTrd5EVq.js                       441.71 kB │ gzip: 139.68 kB\n#25 14.31 dist/assets/x6-renderer-B_eUzzV4-BT0Zl2bT.js                627.58 kB │ gzip: 178.89 kB\n#25 14.31 dist/assets/chunk-NGNAAXSQ-DI_UYJZ4.js                      629.04 kB │ gzip: 127.32 kB\n#25 14.31 dist/assets/index-DHPLjTDw.js                             1,161.96 kB │ gzip: 323.03 kB\n#25 14.31 dist/assets/designer-B5ggZ56N.js                          1,434.07 kB │ gzip: 367.58 kB\n#25 14.31 dist/assets/elk-O5DQBFGD-DXL8HC6D.js                      1,503.47 kB │ gzip: 467.62 kB\n#25 14.31 dist/assets/core-D27wfvz7.js                              2,784.86 kB │ gzip: 806.49 kB\n#25 14.31 \n#25 14.31 [plugin builtin:vite-reporter] \n#25 14.31 (!) Some chunks are larger than 500 kB after minification. Consider:\n#25 14.31 - Using dynamic import() to code-split the application\n#25 14.31 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\n#25 14.31 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n#25 14.32 ✓ built in 1.74s\n#25 14.39 synced admin-web build -> backend/internal/console/dist (2 entries, base /admin/)\n#25 14.39 --skip-go: skipped the backend compile\n#25 DONE 14.7s\n\n#26 [build 2/7] WORKDIR /src\n#26 CACHED\n\n#27 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#27 CACHED\n\n#28 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#28 CACHED\n\n#29 [build 5/7] COPY backend/ ./\n#29 CACHED\n\n#30 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#30 DONE 0.1s\n\n#31 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#31 0.255 go: downloading github.com/jackc/pgx/v5 v5.11.0\n#31 0.264 go: downloading github.com/oapi-codegen/nullable v1.2.0\n#31 0.272 go: downloading github.com/oapi-codegen/runtime v1.6.0\n#31 0.283 go: downloading github.com/mozillazg/go-pinyin v0.21.0\n#31 0.283 go: downloading golang.org/x/image v0.34.0\n#31 0.284 go: downloading golang.org/x/text v0.32.0\n#31 0.294 go: downloading golang.org/x/crypto v0.46.0\n#31 0.304 go: downloading gopkg.in/yaml.v3 v3.0.1\n#31 0.304 go: downloading github.com/yuin/goldmark v1.7.8\n#31 5.442 go: downloading github.com/srwiley/oksvg v0.0.0-20221011165216-be6e8873101c\n#31 5.442 go: downloading github.com/srwiley/rasterx v0.0.0-20210519020934-456a8d69b780\n#31 5.458 go: downloading github.com/apapsch/go-jsonmerge/v2 v2.0.0\n#31 5.459 go: downloading github.com/google/uuid v1.6.0\n#31 5.583 go: downloading github.com/jackc/puddle/v2 v2.2.2\n#31 5.583 go: downloading github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761\n#31 5.587 go: downloading github.com/jackc/pgpassfile v1.0.0\n#31 6.357 go: downloading golang.org/x/sync v0.19.0\n#31 6.363 go: downloading golang.org/x/net v0.48.0\n#31 DONE 10.4s\n\n#11 [server 1/2] FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#11 CACHED\n\n#32 [server 2/2] COPY --from=build /out/docfabric-server /usr/local/bin/docfabric-server\n#32 DONE 0.1s\n\n#33 exporting to image\n#33 exporting layers 0.1s done\n#33 writing image sha256:deb79a2c6bd9be1b4cae43f62457c5a2c61bf75a1398300c4767930b83a0a474 done\n#33 naming to docker.io/library/docfabric-server:p2t126 done\n#33 DONE 0.1s\n"
         },
         "worker": {
           "label": "worker",
           "exitCode": 0,
-          "seconds": 1,
-          "tail": "bian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 104.52kB 0.0s done\n#11 DONE 0.0s\n\n#12 [worker 3/5] COPY --from=build /out/docfabric-worker /usr/local/bin/docfabric-worker\n#12 CACHED\n\n#13 [console 11/13] COPY backend ./backend\n#13 CACHED\n\n#14 [console  8/13] COPY apps ./apps\n#14 CACHED\n\n#15 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#15 CACHED\n\n#16 [build 2/7] WORKDIR /src\n#16 CACHED\n\n#17 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#17 CACHED\n\n#18 [worker 4/5] COPY --from=worker-assets /out/typst /usr/local/bin/typst\n#18 CACHED\n\n#19 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#19 CACHED\n\n#20 [console  9/13] COPY packages ./packages\n#20 CACHED\n\n#21 [console 10/13] COPY scripts ./scripts\n#21 CACHED\n\n#22 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#24 CACHED\n\n#25 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#25 CACHED\n\n#26 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#26 CACHED\n\n#27 [console  3/13] WORKDIR /src\n#27 CACHED\n\n#28 [worker-assets 2/2] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       curl       xz-utils     && rm -rf /var/lib/apt/lists/*     && case \"arm64\" in          amd64) TYPST_TARGET=\"x86_64-unknown-linux-musl\"; TYPST_SHA256=\"a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c\" ;;          arm64) TYPST_TARGET=\"aarch64-unknown-linux-musl\"; TYPST_SHA256=\"5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee\" ;;          *) echo \"unsupported TARGETARCH: arm64\" >&2; exit 1 ;;        esac     && mkdir -p /tmp/typst /out/packages/preview/mitex/0.2.7     && curl -fsSL \"https://github.com/typst/typst/releases/download/v0.15.1/typst-${TYPST_TARGET}.tar.xz\" -o /tmp/typst.tar.xz     && echo \"${TYPST_SHA256}  /tmp/typst.tar.xz\" | sha256sum -c -     && tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1     && install -m 0755 /tmp/typst/typst /out/typst     && curl -fsSL \"https://packages.typst.org/preview/mitex-0.2.7.tar.gz\" -o /tmp/mitex.tar.gz     && echo \"0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15  /tmp/mitex.tar.gz\" | sha256sum -c -     && tar -xzf /tmp/mitex.tar.gz -C /out/packages/preview/mitex/0.2.7     && rm -rf /tmp/typst /tmp/typst.tar.xz /tmp/mitex.tar.gz\n#28 CACHED\n\n#29 [console 13/13] RUN pnpm console:embed --skip-go\n#29 CACHED\n\n#30 [console  6/13] COPY vendor ./vendor\n#30 CACHED\n\n#31 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#31 CACHED\n\n#32 [worker 2/5] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       fonts-noto-cjk       fonts-jetbrains-mono       fonts-dejavu-core     && rm -rf /var/lib/apt/lists/*     && groupadd -g 65532 -r nonroot     && useradd -u 65532 -g 65532 -r -d /tmp -s /usr/sbin/nologin nonroot\n#32 CACHED\n\n#33 [build 5/7] COPY backend/ ./\n#33 CACHED\n\n#34 [worker 5/5] COPY --from=worker-assets /out/packages /usr/local/share/typst/packages\n#34 CACHED\n\n#35 exporting to image\n#35 exporting layers done\n#35 writing image sha256:b29fab61e2a900e376af66fdcbc9fbda02f482431c34aede162d84e4a4e3f93e done\n#35 naming to docker.io/library/docfabric-worker:p2t126 done\n#35 DONE 0.0s\n"
+          "seconds": 5,
+          "tail": "ian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e\n#11 DONE 0.0s\n\n#12 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#12 DONE 0.0s\n\n#13 [internal] load build context\n#13 transferring context: 104.52kB 0.0s done\n#13 DONE 0.0s\n\n#14 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#14 CACHED\n\n#15 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#15 CACHED\n\n#16 [console  9/13] COPY packages ./packages\n#16 CACHED\n\n#17 [console  6/13] COPY vendor ./vendor\n#17 CACHED\n\n#18 [build 5/7] COPY backend/ ./\n#18 CACHED\n\n#19 [console 11/13] COPY backend ./backend\n#19 CACHED\n\n#20 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#20 CACHED\n\n#21 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#21 CACHED\n\n#22 [console 10/13] COPY scripts ./scripts\n#22 CACHED\n\n#23 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#23 CACHED\n\n#24 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#24 CACHED\n\n#25 [console  8/13] COPY apps ./apps\n#25 CACHED\n\n#26 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#26 CACHED\n\n#27 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#27 CACHED\n\n#28 [console  3/13] WORKDIR /src\n#28 CACHED\n\n#29 [console 13/13] RUN pnpm console:embed --skip-go\n#29 CACHED\n\n#30 [build 2/7] WORKDIR /src\n#30 CACHED\n\n#31 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#31 CACHED\n\n#32 [worker 2/5] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       fonts-noto-cjk       fonts-jetbrains-mono       fonts-dejavu-core     && rm -rf /var/lib/apt/lists/*     && groupadd -g 65532 -r nonroot     && useradd -u 65532 -g 65532 -r -d /tmp -s /usr/sbin/nologin nonroot\n#32 CACHED\n\n#33 [worker-assets 2/2] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       curl       xz-utils     && rm -rf /var/lib/apt/lists/*     && case \"arm64\" in          amd64) TYPST_TARGET=\"x86_64-unknown-linux-musl\"; TYPST_SHA256=\"a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c\" ;;          arm64) TYPST_TARGET=\"aarch64-unknown-linux-musl\"; TYPST_SHA256=\"5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee\" ;;          *) echo \"unsupported TARGETARCH: arm64\" >&2; exit 1 ;;        esac     && mkdir -p /tmp/typst /out/packages/preview/mitex/0.2.7     && curl -fsSL \"https://github.com/typst/typst/releases/download/v0.15.1/typst-${TYPST_TARGET}.tar.xz\" -o /tmp/typst.tar.xz     && echo \"${TYPST_SHA256}  /tmp/typst.tar.xz\" | sha256sum -c -     && tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1     && install -m 0755 /tmp/typst/typst /out/typst     && curl -fsSL \"https://packages.typst.org/preview/mitex-0.2.7.tar.gz\" -o /tmp/mitex.tar.gz     && echo \"0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15  /tmp/mitex.tar.gz\" | sha256sum -c -     && tar -xzf /tmp/mitex.tar.gz -C /out/packages/preview/mitex/0.2.7     && rm -rf /tmp/typst /tmp/typst.tar.xz /tmp/mitex.tar.gz\n#33 CACHED\n\n#34 [worker 4/5] COPY --from=worker-assets /out/typst /usr/local/bin/typst\n#34 CACHED\n\n#35 [worker 3/5] COPY --from=build /out/docfabric-worker /usr/local/bin/docfabric-worker\n#35 CACHED\n\n#36 [worker 5/5] COPY --from=worker-assets /out/packages /usr/local/share/typst/packages\n#36 CACHED\n\n#37 exporting to image\n#37 exporting layers done\n#37 writing image sha256:b29fab61e2a900e376af66fdcbc9fbda02f482431c34aede162d84e4a4e3f93e done\n#37 naming to docker.io/library/docfabric-worker:p2t126 done\n#37 DONE 0.0s\n"
         },
         "renderer": {
           "label": "renderer",
           "exitCode": 0,
-          "seconds": 1,
-          "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from site-renderer.Dockerfile\n#1 transferring dockerfile: 3.22kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 0.4s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#4 DONE 0.0s\n\n#5 [internal] load .dockerignore\n#5 transferring context: 916B done\n#5 DONE 0.0s\n\n#6 [build  1/12] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#6 DONE 0.0s\n\n#7 [internal] load build context\n#7 transferring context: 74.31kB 0.0s done\n#7 DONE 0.0s\n\n#8 [runtime 2/5] WORKDIR /app/apps/site-renderer\n#8 CACHED\n\n#9 [build  7/12] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#9 CACHED\n\n#10 [build 12/12] RUN pnpm --filter @docfabric/site-renderer deploy --prod /deploy\n#10 CACHED\n\n#11 [build  4/12] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#11 CACHED\n\n#12 [build  8/12] COPY apps ./apps\n#12 CACHED\n\n#13 [build  9/12] COPY packages ./packages\n#13 CACHED\n\n#14 [build  5/12] COPY --parents apps/*/package.json packages/*/package.json ./\n#14 CACHED\n\n#15 [build  6/12] COPY vendor ./vendor\n#15 CACHED\n\n#16 [build 10/12] RUN pnpm --filter @docfabric/kdoc-renderer build\n#16 CACHED\n\n#17 [build 11/12] RUN DOCFABRIC_RENDERER_MODE=multi-site pnpm --dir apps/site-renderer build\n#17 CACHED\n\n#18 [build  3/12] WORKDIR /app\n#18 CACHED\n\n#19 [runtime 3/5] COPY --from=build --chown=node:node /deploy/node_modules ./node_modules\n#19 CACHED\n\n#20 [build  2/12] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#20 CACHED\n\n#21 [runtime 4/5] COPY --from=build --chown=node:node /deploy/package.json ./package.json\n#21 CACHED\n\n#22 [runtime 5/5] COPY --from=build --chown=node:node /app/apps/site-renderer/dist ./dist\n#22 CACHED\n\n#23 exporting to image\n#23 exporting layers done\n#23 writing image sha256:4210c019bfc217c7d71c3ba75991ccf77f7abdaa9d65b82bfb399130384f085c done\n#23 naming to docker.io/library/docfabric-renderer:p2t126 done\n#23 DONE 0.0s\n"
+          "seconds": 82,
+          "tail": "9:48 [build] Complete!\n#17 DONE 36.1s\n\n#18 [build 12/12] RUN pnpm --filter @docfabric/site-renderer deploy --prod /deploy\n#18 0.318 ? Verifying lockfile at ../deploy/pnpm-lock.yaml against supply-chain policies (505 entries)...\n#18 0.366 Packages are cloned from the content-addressable store to the virtual store.\n#18 0.366   Content-addressable store is at: /root/.local/share/pnpm/store/v11\n#18 0.366   Virtual store is at:             ../deploy/node_modules/.pnpm\n#18 1.367 ../deploy                                | Progress: resolved 425, reused 0, downloaded 1, added 1\n#18 1.857 Downloading cytoscape-fcose@2.2.0: 0.00 B/7.60 MB\n#18 2.912 ../deploy                                | Progress: resolved 425, reused 0, downloaded 83, added 83\n#18 3.684 Downloading mermaid@12.4.0: 0.00 B/28.05 MB\n#18 4.684 ../deploy                                | Progress: resolved 425, reused 0, downloaded 195, added 195\n#18 5.066 Downloading @img/sharp-libvips-linux-arm64@1.0.4: 0.00 B/7.09 MB\n#18 5.230 ✓ Lockfile at ../deploy/pnpm-lock.yaml passes supply-chain policies (505 entries in 4.9s)\n#18 6.230 ../deploy                                | Progress: resolved 425, reused 0, downloaded 399, added 400\n#18 7.277 Downloading mermaid@12.4.0: 969.78 kB/28.05 MB\n#18 8.258 [WARN] Tarball download average speed 20 KiB/s (size 34 KiB) is below 50 KiB/s: https://registry.npmjs.org/micromark/-/micromark-4.0.3.tgz (GET)\n#18 9.367 Downloading @img/sharp-libvips-linux-arm64@1.0.4: 1.91 MB/7.09 MB\n#18 10.41 Downloading @img/sharp-libvips-linux-arm64@1.0.4: 2.49 MB/7.09 MB\n#18 11.66 Downloading @img/sharp-libvips-linux-arm64@1.0.4: 3.15 MB/7.09 MB\n#18 12.87 Downloading mermaid@12.4.0: 3.37 MB/28.05 MB\n#18 13.91 Downloading @img/sharp-libvips-linux-arm64@1.0.4: 4.75 MB/7.09 MB\n#18 15.18 Downloading @img/sharp-libvips-linux-arm64@1.0.4: 5.67 MB/7.09 MB\n#18 16.22 Downloading mermaid@12.4.0: 5.10 MB/28.05 MB\n#18 17.58 Downloading mermaid@12.4.0: 5.79 MB/28.05 MB\n#18 18.63 Downloading mermaid@12.4.0: 6.65 MB/28.05 MB\n#18 19.68 Downloading mermaid@12.4.0: 7.30 MB/28.05 MB\n#18 20.85 Downloading mermaid@12.4.0: 8.31 MB/28.05 MB\n#18 21.94 Downloading mermaid@12.4.0: 9.12 MB/28.05 MB\n#18 23.09 Downloading mermaid@12.4.0: 10.03 MB/28.05 MB\n#18 24.12 Downloading mermaid@12.4.0: 11.11 MB/28.05 MB\n#18 25.52 Downloading mermaid@12.4.0: 12.64 MB/28.05 MB\n#18 26.53 Downloading mermaid@12.4.0: 14.28 MB/28.05 MB\n#18 27.74 Downloading mermaid@12.4.0: 15.40 MB/28.05 MB\n#18 28.89 Downloading mermaid@12.4.0: 17.13 MB/28.05 MB\n#18 30.03 Downloading mermaid@12.4.0: 18.63 MB/28.05 MB\n#18 31.27 Downloading mermaid@12.4.0: 20.32 MB/28.05 MB\n#18 32.41 Downloading mermaid@12.4.0: 21.69 MB/28.05 MB\n#18 33.61 Downloading mermaid@12.4.0: 22.91 MB/28.05 MB\n#18 34.69 Downloading mermaid@12.4.0: 24.29 MB/28.05 MB\n#18 35.80 Downloading mermaid@12.4.0: 25.92 MB/28.05 MB\n#18 37.20 Downloading mermaid@12.4.0: 28.05 MB/28.05 MB, done\n#18 37.29 ../deploy                                | Progress: resolved 425, reused 0, downloaded 424, added 425, done\n#18 37.30 .../sharp@0.33.5/node_modules/sharp install$ node install/check\n#18 37.30 .../esbuild@0.25.12/node_modules/esbuild postinstall$ node install.js\n#18 37.40 .../sharp@0.33.5/node_modules/sharp install: Done\n#18 37.40 .../esbuild@0.25.12/node_modules/esbuild postinstall: Done\n#18 37.56 Done in 37.3s using pnpm v12.21.0\n#18 DONE 38.1s\n\n#19 [runtime 2/5] WORKDIR /app/apps/site-renderer\n#19 CACHED\n\n#20 [runtime 3/5] COPY --from=build --chown=node:node /deploy/node_modules ./node_modules\n#20 DONE 1.1s\n\n#21 [runtime 4/5] COPY --from=build --chown=node:node /deploy/package.json ./package.json\n#21 DONE 0.1s\n\n#22 [runtime 5/5] COPY --from=build --chown=node:node /app/apps/site-renderer/dist ./dist\n#22 DONE 0.1s\n\n#23 exporting to image\n#23 exporting layers\n#23 exporting layers 1.0s done\n#23 writing image sha256:a61b5a592a6cd21030cd685be97625e8b6c78551399792ba4e569aecd8c1f728 done\n#23 naming to docker.io/library/docfabric-renderer:p2t126 done\n#23 DONE 1.0s\n"
         }
       },
       "migrations": {
@@ -171,20 +171,20 @@
               "tag": "DIV"
             }
           },
-          "documentDrawingId": "drw_06h47h5gjccdj899",
+          "documentDrawingId": "drw_06h47xye26z07m0d",
           "undoRedo": {
             "undoVersion": 1,
             "redoVersion": 2,
             "captionAfterUndo": "验收画板 v1"
           },
           "snippet": {
-            "snippetId": "sn_06h47h5sp2f68kx5",
-            "drawingId": "drw_06h47h5yjh1d889g",
+            "snippetId": "sn_06h47xyqcr5w05t0",
+            "drawingId": "drw_06h47xywem0mp7ma",
             "version": 1
           },
           "faq": {
-            "faqId": "faq_06h47h60aq600aya",
-            "drawingId": "drw_06h47h657n68p089",
+            "faqId": "faq_06h47xyy6a8npqxx",
+            "drawingId": "drw_06h47xz31x1da480",
             "version": 1
           },
           "status": "pass"
@@ -196,12 +196,12 @@
             "images": 2,
             "captions": "架构总览 (v1) | 架构总览 v3 (v3)",
             "srcs": [
-              "blob:http://127.0.0.1:64508/da8c0949-3db3-431f-9765-46cb4be3eef5",
-              "blob:http://127.0.0.1:64508/772799aa-4fa4-4f1f-9052-7257a52593e7"
+              "blob:http://127.0.0.1:53813/79052c31-e00f-40ca-bde6-8d38f25e8467",
+              "blob:http://127.0.0.1:53813/a6cb51c3-3a9d-4689-8fa6-eb45427bce14"
             ]
           },
           "annotation": {
-            "threadId": "at_06h47h6ktmbq8195",
+            "threadId": "at_06h47xzgxp9zk7yp",
             "kind": "block",
             "blockType": "drawingBlock",
             "excerpt": "画板：架构总览 v3"
@@ -224,14 +224,14 @@
               "bytes": 6929,
               "entries": 10,
               "drawingEntries": [
-                "OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
-                "epub:OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg"
+                "OEBPS/assets/drawings/drw_06h47xxrw74faj49-v1.svg",
+                "epub:OEBPS/assets/drawings/drw_06h47xxrw74faj49-v1.svg"
               ]
             },
             "markdown": {
               "bytes": 916,
               "entries": 2,
-              "svgPair": "assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+              "svgPair": "assets/drawings/drw_06h47xxrw74faj49-v1.svg",
               "schemaPair": null
             }
           },
@@ -240,10 +240,10 @@
         {
           "id": 3,
           "title": "Publication V3 冻结画板、公开/受限读者端 <img> 渲染、零 designer JS / 零 Core 画板请求、回滚即时恢复",
-          "siteId": "site_06h47h6sdfdk06b8",
+          "siteId": "site_06h47xzpjdj0a75v",
           "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
           "publicReader": {
-            "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47h6sjsn8pqh3/assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+            "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47xzpqzxrd5qz/assets/drawings/drw_06h47xxrw74faj49-v1.svg",
             "alt": "架构总览",
             "naturalWidth": 480,
             "naturalHeight": 152,
@@ -271,7 +271,7 @@
             "batches": 1,
             "units": 3,
             "drawingPreserved": {
-              "drawingId": "drw_06h47h4vzmjedasv",
+              "drawingId": "drw_06h47xxrw74faj49",
               "version": 3,
               "blockId": "dw-fig"
             },
@@ -362,7 +362,7 @@
       ],
       "drawings": {
         "baseline": {
-          "drawingId": "drw_06h47h4vzmjedasv",
+          "drawingId": "drw_06h47xxrw74faj49",
           "v1": 1,
           "v2": 2,
           "v3": 3,
@@ -373,7 +373,7 @@
           "revision": 2,
           "draftVersion": 3,
           "thread": {
-            "threadId": "at_06h47h6ktmbq8195",
+            "threadId": "at_06h47xzgxp9zk7yp",
             "kind": "block",
             "blockType": "drawingBlock",
             "excerpt": "画板：架构总览 v3"
@@ -396,14 +396,14 @@
               "bytes": 6929,
               "entries": 10,
               "drawingEntries": [
-                "OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
-                "epub:OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg"
+                "OEBPS/assets/drawings/drw_06h47xxrw74faj49-v1.svg",
+                "epub:OEBPS/assets/drawings/drw_06h47xxrw74faj49-v1.svg"
               ]
             },
             "markdown": {
               "bytes": 916,
               "entries": 2,
-              "svgPair": "assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+              "svgPair": "assets/drawings/drw_06h47xxrw74faj49-v1.svg",
               "schemaPair": null
             }
           }
@@ -416,22 +416,22 @@
         }
       },
       "publication": {
-        "siteId": "site_06h47h6sdfdk06b8",
+        "siteId": "site_06h47xzpjdj0a75v",
         "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
-        "publicationId": "pub_06h47h6shv2wmb6k",
-        "buildId": "bld_06h47h6sjsn8pqh3",
+        "publicationId": "pub_06h47xzppm48vpg1",
+        "buildId": "bld_06h47xzpqzxrd5qz",
         "version": 3,
         "bindings": 1,
-        "frozenPath": "assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+        "frozenPath": "assets/drawings/drw_06h47xxrw74faj49-v1.svg",
         "frozenSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
         "rollback": {
-          "from": "bld_06h47h6yfe7yzqka",
-          "to": "bld_06h47h6sjsn8pqh3",
+          "from": "bld_06h47xzvps9q54r6",
+          "to": "bld_06h47xzpqzxrd5qz",
           "servesV1": true
         }
       },
       "exportRoundtrip": {
-        "sourceDrawingId": "drw_06h47h4vzmjedasv",
+        "sourceDrawingId": "drw_06h47xxrw74faj49",
         "svgPairs": 1,
         "schemaPairs": 1,
         "report": {
@@ -439,11 +439,11 @@
           "projectRevisions": 7
         },
         "imported": {
-          "drawingId": "drw_06h47h7fqesgy55n",
+          "drawingId": "drw_06h47y0cp2fxacfy",
           "version": 1,
           "elements": 2,
           "extractedText": "ARCHSHAPEZQ DocFabric Core ARCHEDGEZQ",
-          "documentId": "d_06h47h7frs2gp902",
+          "documentId": "d_06h47y0cqdzdxaqe",
           "documentsCreated": 2
         }
       },
@@ -457,7 +457,7 @@
         "batches": 1,
         "units": 3,
         "drawingPreserved": {
-          "drawingId": "drw_06h47h4vzmjedasv",
+          "drawingId": "drw_06h47xxrw74faj49",
           "version": 3,
           "blockId": "dw-fig"
         },
@@ -714,9 +714,9 @@
           "label": "三个生产镜像真实构建完成：docfabric-server:p2t126 / docfabric-worker:p2t126 / docfabric-renderer:p2t126",
           "status": "pass",
           "detail": {
-            "server": "5s",
-            "worker": "1s",
-            "renderer": "1s"
+            "server": "41s",
+            "worker": "5s",
+            "renderer": "82s"
           }
         },
         {
@@ -750,7 +750,7 @@
           "detail": null
         },
         {
-          "label": "真实 Core 容器就绪于 http://127.0.0.1:64508；内嵌 /admin/ 返回真实生产构建（非占位页）",
+          "label": "真实 Core 容器就绪于 http://127.0.0.1:53813；内嵌 /admin/ 返回真实生产构建（非占位页）",
           "status": "pass",
           "detail": null
         },
@@ -760,7 +760,7 @@
           "detail": null
         },
         {
-          "label": "多站点 site-renderer 容器就绪于 http://127.0.0.1:64509（mode=multi-site，无 DOCFABRIC_SITE_ID）",
+          "label": "多站点 site-renderer 容器就绪于 http://127.0.0.1:53814（mode=multi-site，无 DOCFABRIC_SITE_ID）",
           "status": "pass",
           "detail": null
         },
@@ -770,10 +770,10 @@
           "detail": null
         },
         {
-          "label": "服务端画板基线：drw_06h47h4vzmjedasv 追加 v1→v2→v3（svgSha256 与上传字节一致、PNG 已落盘）",
+          "label": "服务端画板基线：drw_06h47xxrw74faj49 追加 v1→v2→v3（svgSha256 与上传字节一致、PNG 已落盘）",
           "status": "pass",
           "detail": {
-            "drawingId": "drw_06h47h4vzmjedasv",
+            "drawingId": "drw_06h47xxrw74faj49",
             "v1": 1,
             "v2": 2,
             "v3": 3,
@@ -782,7 +782,7 @@
           }
         },
         {
-          "label": "Revision 2 冻结 drawingBlock (drw_06h47h4vzmjedasv, v1) 并完成提审/批准",
+          "label": "Revision 2 冻结 drawingBlock (drw_06h47xxrw74faj49, v1) 并完成提审/批准",
           "status": "pass",
           "detail": null
         },
@@ -887,20 +887,20 @@
           }
         },
         {
-          "label": "Snippet 编辑器画板闭环：/ 菜单 → 工作台 → 保存插入 v1（drw_06h47h5yjh1d889g）",
+          "label": "Snippet 编辑器画板闭环：/ 菜单 → 工作台 → 保存插入 v1（drw_06h47xywem0mp7ma）",
           "status": "pass",
           "detail": {
-            "snippetId": "sn_06h47h5sp2f68kx5",
-            "drawingId": "drw_06h47h5yjh1d889g",
+            "snippetId": "sn_06h47xyqcr5w05t0",
+            "drawingId": "drw_06h47xywem0mp7ma",
             "version": 1
           }
         },
         {
-          "label": "FAQ 编辑器画板闭环：/ 菜单（受限块集合仍含 drawingBlock）→ 工作台 → 保存插入 v1（drw_06h47h657n68p089）",
+          "label": "FAQ 编辑器画板闭环：/ 菜单（受限块集合仍含 drawingBlock）→ 工作台 → 保存插入 v1（drw_06h47xz31x1da480）",
           "status": "pass",
           "detail": {
-            "faqId": "faq_06h47h60aq600aya",
-            "drawingId": "drw_06h47h657n68p089",
+            "faqId": "faq_06h47xyy6a8npqxx",
+            "drawingId": "drw_06h47xz31x1da480",
             "version": 1
           }
         },
@@ -921,8 +921,8 @@
             "images": 2,
             "captions": "架构总览 (v1) | 架构总览 v3 (v3)",
             "srcs": [
-              "blob:http://127.0.0.1:64508/da8c0949-3db3-431f-9765-46cb4be3eef5",
-              "blob:http://127.0.0.1:64508/772799aa-4fa4-4f1f-9052-7257a52593e7"
+              "blob:http://127.0.0.1:53813/79052c31-e00f-40ca-bde6-8d38f25e8467",
+              "blob:http://127.0.0.1:53813/a6cb51c3-3a9d-4689-8fa6-eb45427bce14"
             ]
           }
         },
@@ -948,24 +948,24 @@
           }
         },
         {
-          "label": "整库 EPUB 导出：画板资产 OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg,epub:OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg，条目 10，0 处批注标记",
+          "label": "整库 EPUB 导出：画板资产 OEBPS/assets/drawings/drw_06h47xxrw74faj49-v1.svg,epub:OEBPS/assets/drawings/drw_06h47xxrw74faj49-v1.svg，条目 10，0 处批注标记",
           "status": "pass",
           "detail": {
             "bytes": 6929,
             "entries": 10,
             "drawingEntries": [
-              "OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
-              "epub:OEBPS/assets/drawings/drw_06h47h4vzmjedasv-v1.svg"
+              "OEBPS/assets/drawings/drw_06h47xxrw74faj49-v1.svg",
+              "epub:OEBPS/assets/drawings/drw_06h47xxrw74faj49-v1.svg"
             ]
           }
         },
         {
-          "label": "单篇 Markdown 导出：assets/drawings/drw_06h47h4vzmjedasv-v1.svg（单篇刻意不写 .drawing.json），正文以 ![](svg) 引用，0 处批注",
+          "label": "单篇 Markdown 导出：assets/drawings/drw_06h47xxrw74faj49-v1.svg（单篇刻意不写 .drawing.json），正文以 ![](svg) 引用，0 处批注",
           "status": "pass",
           "detail": {
             "bytes": 916,
             "entries": 2,
-            "svgPair": "assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+            "svgPair": "assets/drawings/drw_06h47xxrw74faj49-v1.svg",
             "schemaPair": null
           }
         },
@@ -975,30 +975,30 @@
           "detail": null
         },
         {
-          "label": "Publication V3 冻结：bindings.drawings 锁定 (drw_06h47h4vzmjedasv, v1)，manifest/制品携带 assets/drawings/drw_06h47h4vzmjedasv-v1.svg 且 sha256 与上传字节一致",
+          "label": "Publication V3 冻结：bindings.drawings 锁定 (drw_06h47xxrw74faj49, v1)，manifest/制品携带 assets/drawings/drw_06h47xxrw74faj49-v1.svg 且 sha256 与上传字节一致",
           "status": "pass",
           "detail": {
-            "siteId": "site_06h47h6sdfdk06b8",
+            "siteId": "site_06h47xzpjdj0a75v",
             "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
-            "publicationId": "pub_06h47h6shv2wmb6k",
-            "buildId": "bld_06h47h6sjsn8pqh3",
+            "publicationId": "pub_06h47xzppm48vpg1",
+            "buildId": "bld_06h47xzpqzxrd5qz",
             "version": 3,
             "bindings": 1,
-            "frozenPath": "assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+            "frozenPath": "assets/drawings/drw_06h47xxrw74faj49-v1.svg",
             "frozenSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
             "rollback": {
-              "from": "bld_06h47h6yfe7yzqka",
-              "to": "bld_06h47h6sjsn8pqh3",
+              "from": "bld_06h47xzvps9q54r6",
+              "to": "bld_06h47xzpqzxrd5qz",
               "servesV1": true
             }
           }
         },
         {
-          "label": "公开读者端：<img src=/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47h6sjsn8pqh3/assets/drawings/drw_06h47h4vzmjedasv-v1.svg>（natural 480×152，surface bg rgb(255, 255, 255)），0 条 Core 画板 API、0 条 designer JS，HTML 无内联 SVG",
+          "label": "公开读者端：<img src=/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47xzpqzxrd5qz/assets/drawings/drw_06h47xxrw74faj49-v1.svg>（natural 480×152，surface bg rgb(255, 255, 255)），0 条 Core 画板 API、0 条 designer JS，HTML 无内联 SVG",
           "status": "pass",
           "detail": {
             "imageInfo": {
-              "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47h6sjsn8pqh3/assets/drawings/drw_06h47h4vzmjedasv-v1.svg",
+              "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47xzpqzxrd5qz/assets/drawings/drw_06h47xxrw74faj49-v1.svg",
               "alt": "架构总览",
               "naturalWidth": 480,
               "naturalHeight": 152,
@@ -1013,16 +1013,16 @@
           "detail": null
         },
         {
-          "label": "第二次 Publication 构建（bld_06h47h6yfe7yzqka）激活后读者端改用 drw_06h47h4vzmjedasv-v3.svg",
+          "label": "第二次 Publication 构建（bld_06h47xzvps9q54r6）激活后读者端改用 drw_06h47xxrw74faj49-v3.svg",
           "status": "pass",
           "detail": null
         },
         {
-          "label": "回滚到首次构建（bld_06h47h6sjsn8pqh3）：读者端立即恢复 drw_06h47h4vzmjedasv-v1.svg，不再出现 v3",
+          "label": "回滚到首次构建（bld_06h47xzpqzxrd5qz）：读者端立即恢复 drw_06h47xxrw74faj49-v1.svg，不再出现 v3",
           "status": "pass",
           "detail": {
-            "from": "bld_06h47h6yfe7yzqka",
-            "to": "bld_06h47h6sjsn8pqh3",
+            "from": "bld_06h47xzvps9q54r6",
+            "to": "bld_06h47xzpqzxrd5qz",
             "servesV1": true
           }
         },
@@ -1032,10 +1032,10 @@
           "detail": null
         },
         {
-          "label": "受限站登录后以 <img src=/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47h4vzmjedasv-v3.svg> 渲染冻结 SVG，0 条 designer JS / 0 条 Core 画板请求，axe 0",
+          "label": "受限站登录后以 <img src=/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47xxrw74faj49-v3.svg> 渲染冻结 SVG，0 条 designer JS / 0 条 Core 画板请求，axe 0",
           "status": "pass",
           "detail": {
-            "src": "/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47h4vzmjedasv-v3.svg",
+            "src": "/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47xxrw74faj49-v3.svg",
             "complete": true,
             "naturalWidth": 480
           }
@@ -1059,14 +1059,14 @@
           }
         },
         {
-          "label": "往返导入：导出 drw_06h47h4vzmjedasv → 新 Space 导入重建 drw_06h47h7fqesgy55n v1，drawingBlock 绑定新 ID，Schema 可读可二次编辑",
+          "label": "往返导入：导出 drw_06h47xxrw74faj49 → 新 Space 导入重建 drw_06h47y0cp2fxacfy v1，drawingBlock 绑定新 ID，Schema 可读可二次编辑",
           "status": "pass",
           "detail": {
             "imported": {
               "version": 1,
-              "drawingId": "drw_06h47h7fqesgy55n",
+              "drawingId": "drw_06h47y0cp2fxacfy",
               "extracted": "ARCHSHAPEZQ DocFabric Core ARCHEDGEZQ",
-              "documentId": "d_06h47h7frs2gp902"
+              "documentId": "d_06h47y0cqdzdxaqe"
             },
             "documentsCreated": 2
           }
@@ -1082,13 +1082,13 @@
           }
         },
         {
-          "label": "AI 结构化翻译：1 批 / 3 单元，drawingBlock 原样保留 (drw_06h47h4vzmjedasv, v3, block dw-fig)；提示词零坐标 JSON",
+          "label": "AI 结构化翻译：1 批 / 3 单元，drawingBlock 原样保留 (drw_06h47xxrw74faj49, v3, block dw-fig)；提示词零坐标 JSON",
           "status": "pass",
           "detail": {
             "batches": 1,
             "units": 3,
             "drawingPreserved": {
-              "drawingId": "drw_06h47h4vzmjedasv",
+              "drawingId": "drw_06h47xxrw74faj49",
               "version": 3,
               "blockId": "dw-fig"
             },
@@ -1267,208 +1267,208 @@
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 401,
-            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "source": "http://127.0.0.1:53813/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/snippets/sn_06h47h5sp2f68kx5/draft?locale=en-US",
+            "source": "http://127.0.0.1:53813/api/v1/snippets/sn_06h47xyqcr5w05t0/draft?locale=en-US",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
             "status": 401,
-            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "source": "http://127.0.0.1:53813/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S3 Publication V3 冻结画板、公开/受限读者端 <img> 渲染、零 designer JS / 零 Core 画板请求、回滚即时恢复",
             "status": 401,
-            "source": "http://127.0.0.1:64509/s/hua-ban-shou-xian-zhan-dian/zh-CN/hua-ban-fa-bu-yan-shou-wen-dang",
+            "source": "http://127.0.0.1:53814/s/hua-ban-shou-xian-zhan-dian/zh-CN/hua-ban-fa-bu-yan-shou-wen-dang",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
             "status": 401,
-            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "source": "http://127.0.0.1:53813/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
             "status": 403,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
           },
           {
             "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
             "status": 403,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 401,
-            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "source": "http://127.0.0.1:53813/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 401,
-            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "source": "http://127.0.0.1:53813/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 401,
-            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "source": "http://127.0.0.1:53813/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 401,
-            "source": "http://127.0.0.1:64508/api/v1/auth/session",
+            "source": "http://127.0.0.1:53813/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:64508/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:53813/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           }
         ]
       }
     },
     {
-      "startedAtMs": 1796433385943,
+      "startedAtMs": 1796436685764,
       "label": "round-2",
-      "startedAt": "2026-12-05T01:16:25.943Z",
-      "finishedAt": "2026-12-05T01:17:36.473Z",
+      "startedAt": "2026-12-05T02:11:25.764Z",
+      "finishedAt": "2026-12-05T02:12:33.150Z",
       "result": "pass",
-      "baseline": "8241cfc47c702891a7cd3a974ee4a54aa5d5a3b1",
+      "baseline": "ca0ad895549f5987e549485f65798a19de3cebbb",
       "environment": {
-        "startedAt": "2026-12-05T01:16:25.943Z",
+        "startedAt": "2026-12-05T02:11:25.764Z",
         "postgres": {
           "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
-          "port": 37716
+          "port": 37738
         },
         "rustfs": {
-          "container": "docfabric-p2t126-81476-storage",
+          "container": "docfabric-p2t126-26714-storage",
           "bucket": "docfabric-p2t126"
         },
         "meilisearch": {
           "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
-          "port": 37718
+          "port": 37741
         }
       },
       "images": {
         "server": {
           "label": "server",
           "exitCode": 0,
-          "seconds": 2,
-          "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from backend.Dockerfile\n#1 transferring dockerfile: 6.80kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 1.0s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#4 DONE 0.0s\n\n#5 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#5 DONE 0.0s\n\n#6 [internal] load metadata for docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#6 DONE 0.0s\n\n#7 [internal] load .dockerignore\n#7 transferring context: 916B done\n#7 DONE 0.0s\n\n#8 [console  1/13] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#8 DONE 0.0s\n\n#9 [server 1/2] FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 13.97MB 0.1s done\n#11 DONE 0.1s\n\n#12 [console  3/13] WORKDIR /src\n#12 CACHED\n\n#13 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#13 CACHED\n\n#14 [build 5/7] COPY backend/ ./\n#14 CACHED\n\n#15 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#15 CACHED\n\n#16 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#16 CACHED\n\n#17 [console 11/13] COPY backend ./backend\n#17 CACHED\n\n#18 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#18 CACHED\n\n#19 [console 10/13] COPY scripts ./scripts\n#19 CACHED\n\n#20 [build 2/7] WORKDIR /src\n#20 CACHED\n\n#21 [console 13/13] RUN pnpm console:embed --skip-go\n#21 CACHED\n\n#22 [console  9/13] COPY packages ./packages\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#24 CACHED\n\n#25 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#25 CACHED\n\n#26 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#26 CACHED\n\n#27 [console  6/13] COPY vendor ./vendor\n#27 CACHED\n\n#28 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#28 CACHED\n\n#29 [console  8/13] COPY apps ./apps\n#29 CACHED\n\n#30 [server 2/2] COPY --from=build /out/docfabric-server /usr/local/bin/docfabric-server\n#30 CACHED\n\n#31 exporting to image\n#31 exporting layers done\n#31 writing image sha256:64486d6936f292a6b5140aaf9f8196a6a69b71bfe6d6b05e804d5d1ca3b735a8 done\n#31 naming to docker.io/library/docfabric-server:p2t126 done\n#31 DONE 0.0s\n"
+          "seconds": 3,
+          "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from backend.Dockerfile\n#1 transferring dockerfile: 6.80kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 1.2s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#4 DONE 0.0s\n\n#5 [internal] load metadata for docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#5 DONE 0.0s\n\n#6 [internal] load metadata for gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#6 DONE 1.2s\n\n#7 [internal] load .dockerignore\n#7 transferring context: 916B done\n#7 DONE 0.0s\n\n#8 [console  1/13] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#8 DONE 0.0s\n\n#9 [server 1/2] FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 13.97MB 0.1s done\n#11 DONE 0.1s\n\n#12 [build 5/7] COPY backend/ ./\n#12 CACHED\n\n#13 [console 11/13] COPY backend ./backend\n#13 CACHED\n\n#14 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#14 CACHED\n\n#15 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#15 CACHED\n\n#16 [console  3/13] WORKDIR /src\n#16 CACHED\n\n#17 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#17 CACHED\n\n#18 [console  6/13] COPY vendor ./vendor\n#18 CACHED\n\n#19 [console 10/13] COPY scripts ./scripts\n#19 CACHED\n\n#20 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#20 CACHED\n\n#21 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#21 CACHED\n\n#22 [build 2/7] WORKDIR /src\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#24 CACHED\n\n#25 [console 13/13] RUN pnpm console:embed --skip-go\n#25 CACHED\n\n#26 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#26 CACHED\n\n#27 [console  8/13] COPY apps ./apps\n#27 CACHED\n\n#28 [console  9/13] COPY packages ./packages\n#28 CACHED\n\n#29 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#29 CACHED\n\n#30 [server 2/2] COPY --from=build /out/docfabric-server /usr/local/bin/docfabric-server\n#30 CACHED\n\n#31 exporting to image\n#31 exporting layers done\n#31 writing image sha256:deb79a2c6bd9be1b4cae43f62457c5a2c61bf75a1398300c4767930b83a0a474 done\n#31 naming to docker.io/library/docfabric-server:p2t126 done\n#31 DONE 0.0s\n"
         },
         "worker": {
           "label": "worker",
           "exitCode": 0,
           "seconds": 1,
-          "tail": "bian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 104.52kB 0.0s done\n#11 DONE 0.0s\n\n#12 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#12 CACHED\n\n#13 [build 5/7] COPY backend/ ./\n#13 CACHED\n\n#14 [console 11/13] COPY backend ./backend\n#14 CACHED\n\n#15 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#15 CACHED\n\n#16 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#16 CACHED\n\n#17 [worker 4/5] COPY --from=worker-assets /out/typst /usr/local/bin/typst\n#17 CACHED\n\n#18 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#18 CACHED\n\n#19 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#19 CACHED\n\n#20 [worker-assets 2/2] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       curl       xz-utils     && rm -rf /var/lib/apt/lists/*     && case \"arm64\" in          amd64) TYPST_TARGET=\"x86_64-unknown-linux-musl\"; TYPST_SHA256=\"a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c\" ;;          arm64) TYPST_TARGET=\"aarch64-unknown-linux-musl\"; TYPST_SHA256=\"5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee\" ;;          *) echo \"unsupported TARGETARCH: arm64\" >&2; exit 1 ;;        esac     && mkdir -p /tmp/typst /out/packages/preview/mitex/0.2.7     && curl -fsSL \"https://github.com/typst/typst/releases/download/v0.15.1/typst-${TYPST_TARGET}.tar.xz\" -o /tmp/typst.tar.xz     && echo \"${TYPST_SHA256}  /tmp/typst.tar.xz\" | sha256sum -c -     && tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1     && install -m 0755 /tmp/typst/typst /out/typst     && curl -fsSL \"https://packages.typst.org/preview/mitex-0.2.7.tar.gz\" -o /tmp/mitex.tar.gz     && echo \"0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15  /tmp/mitex.tar.gz\" | sha256sum -c -     && tar -xzf /tmp/mitex.tar.gz -C /out/packages/preview/mitex/0.2.7     && rm -rf /tmp/typst /tmp/typst.tar.xz /tmp/mitex.tar.gz\n#20 CACHED\n\n#21 [console  9/13] COPY packages ./packages\n#21 CACHED\n\n#22 [build 2/7] WORKDIR /src\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [console  6/13] COPY vendor ./vendor\n#24 CACHED\n\n#25 [console 10/13] COPY scripts ./scripts\n#25 CACHED\n\n#26 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#26 CACHED\n\n#27 [worker 2/5] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       fonts-noto-cjk       fonts-jetbrains-mono       fonts-dejavu-core     && rm -rf /var/lib/apt/lists/*     && groupadd -g 65532 -r nonroot     && useradd -u 65532 -g 65532 -r -d /tmp -s /usr/sbin/nologin nonroot\n#27 CACHED\n\n#28 [console  3/13] WORKDIR /src\n#28 CACHED\n\n#29 [worker 3/5] COPY --from=build /out/docfabric-worker /usr/local/bin/docfabric-worker\n#29 CACHED\n\n#30 [console 13/13] RUN pnpm console:embed --skip-go\n#30 CACHED\n\n#31 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#31 CACHED\n\n#32 [console  8/13] COPY apps ./apps\n#32 CACHED\n\n#33 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#33 CACHED\n\n#34 [worker 5/5] COPY --from=worker-assets /out/packages /usr/local/share/typst/packages\n#34 CACHED\n\n#35 exporting to image\n#35 exporting layers done\n#35 writing image sha256:b29fab61e2a900e376af66fdcbc9fbda02f482431c34aede162d84e4a4e3f93e done\n#35 naming to docker.io/library/docfabric-worker:p2t126 done\n#35 DONE 0.0s\n"
+          "tail": "bian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 104.52kB 0.0s done\n#11 DONE 0.0s\n\n#12 [worker 4/5] COPY --from=worker-assets /out/typst /usr/local/bin/typst\n#12 CACHED\n\n#13 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#13 CACHED\n\n#14 [worker-assets 2/2] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       curl       xz-utils     && rm -rf /var/lib/apt/lists/*     && case \"arm64\" in          amd64) TYPST_TARGET=\"x86_64-unknown-linux-musl\"; TYPST_SHA256=\"a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c\" ;;          arm64) TYPST_TARGET=\"aarch64-unknown-linux-musl\"; TYPST_SHA256=\"5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee\" ;;          *) echo \"unsupported TARGETARCH: arm64\" >&2; exit 1 ;;        esac     && mkdir -p /tmp/typst /out/packages/preview/mitex/0.2.7     && curl -fsSL \"https://github.com/typst/typst/releases/download/v0.15.1/typst-${TYPST_TARGET}.tar.xz\" -o /tmp/typst.tar.xz     && echo \"${TYPST_SHA256}  /tmp/typst.tar.xz\" | sha256sum -c -     && tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1     && install -m 0755 /tmp/typst/typst /out/typst     && curl -fsSL \"https://packages.typst.org/preview/mitex-0.2.7.tar.gz\" -o /tmp/mitex.tar.gz     && echo \"0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15  /tmp/mitex.tar.gz\" | sha256sum -c -     && tar -xzf /tmp/mitex.tar.gz -C /out/packages/preview/mitex/0.2.7     && rm -rf /tmp/typst /tmp/typst.tar.xz /tmp/mitex.tar.gz\n#14 CACHED\n\n#15 [build 2/7] WORKDIR /src\n#15 CACHED\n\n#16 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#16 CACHED\n\n#17 [console  8/13] COPY apps ./apps\n#17 CACHED\n\n#18 [console  9/13] COPY packages ./packages\n#18 CACHED\n\n#19 [build 5/7] COPY backend/ ./\n#19 CACHED\n\n#20 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#20 CACHED\n\n#21 [console  3/13] WORKDIR /src\n#21 CACHED\n\n#22 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#22 CACHED\n\n#23 [worker 2/5] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       fonts-noto-cjk       fonts-jetbrains-mono       fonts-dejavu-core     && rm -rf /var/lib/apt/lists/*     && groupadd -g 65532 -r nonroot     && useradd -u 65532 -g 65532 -r -d /tmp -s /usr/sbin/nologin nonroot\n#23 CACHED\n\n#24 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#24 CACHED\n\n#25 [worker 3/5] COPY --from=build /out/docfabric-worker /usr/local/bin/docfabric-worker\n#25 CACHED\n\n#26 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#26 CACHED\n\n#27 [console 10/13] COPY scripts ./scripts\n#27 CACHED\n\n#28 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#28 CACHED\n\n#29 [console 13/13] RUN pnpm console:embed --skip-go\n#29 CACHED\n\n#30 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#30 CACHED\n\n#31 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#31 CACHED\n\n#32 [console  6/13] COPY vendor ./vendor\n#32 CACHED\n\n#33 [console 11/13] COPY backend ./backend\n#33 CACHED\n\n#34 [worker 5/5] COPY --from=worker-assets /out/packages /usr/local/share/typst/packages\n#34 CACHED\n\n#35 exporting to image\n#35 exporting layers done\n#35 writing image sha256:b29fab61e2a900e376af66fdcbc9fbda02f482431c34aede162d84e4a4e3f93e done\n#35 naming to docker.io/library/docfabric-worker:p2t126 done\n#35 DONE 0.0s\n"
         },
         "renderer": {
           "label": "renderer",
           "exitCode": 0,
           "seconds": 1,
-          "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from site-renderer.Dockerfile\n#1 transferring dockerfile: 3.22kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 0.4s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#4 DONE 0.0s\n\n#5 [internal] load .dockerignore\n#5 transferring context: 916B done\n#5 DONE 0.0s\n\n#6 [build  1/12] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#6 DONE 0.0s\n\n#7 [internal] load build context\n#7 transferring context: 74.31kB 0.0s done\n#7 DONE 0.0s\n\n#8 [runtime 3/5] COPY --from=build --chown=node:node /deploy/node_modules ./node_modules\n#8 CACHED\n\n#9 [build  6/12] COPY vendor ./vendor\n#9 CACHED\n\n#10 [build  4/12] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#10 CACHED\n\n#11 [build 11/12] RUN DOCFABRIC_RENDERER_MODE=multi-site pnpm --dir apps/site-renderer build\n#11 CACHED\n\n#12 [build 12/12] RUN pnpm --filter @docfabric/site-renderer deploy --prod /deploy\n#12 CACHED\n\n#13 [runtime 4/5] COPY --from=build --chown=node:node /deploy/package.json ./package.json\n#13 CACHED\n\n#14 [build  7/12] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#14 CACHED\n\n#15 [build  8/12] COPY apps ./apps\n#15 CACHED\n\n#16 [build  2/12] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#16 CACHED\n\n#17 [build  9/12] COPY packages ./packages\n#17 CACHED\n\n#18 [runtime 2/5] WORKDIR /app/apps/site-renderer\n#18 CACHED\n\n#19 [build 10/12] RUN pnpm --filter @docfabric/kdoc-renderer build\n#19 CACHED\n\n#20 [build  5/12] COPY --parents apps/*/package.json packages/*/package.json ./\n#20 CACHED\n\n#21 [build  3/12] WORKDIR /app\n#21 CACHED\n\n#22 [runtime 5/5] COPY --from=build --chown=node:node /app/apps/site-renderer/dist ./dist\n#22 CACHED\n\n#23 exporting to image\n#23 exporting layers done\n#23 writing image sha256:4210c019bfc217c7d71c3ba75991ccf77f7abdaa9d65b82bfb399130384f085c done\n#23 naming to docker.io/library/docfabric-renderer:p2t126 done\n#23 DONE 0.0s\n"
+          "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from site-renderer.Dockerfile\n#1 transferring dockerfile: 3.22kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 0.5s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#4 DONE 0.0s\n\n#5 [internal] load .dockerignore\n#5 transferring context: 916B done\n#5 DONE 0.0s\n\n#6 [build  1/12] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#6 DONE 0.0s\n\n#7 [internal] load build context\n#7 transferring context: 74.31kB 0.0s done\n#7 DONE 0.0s\n\n#8 [runtime 2/5] WORKDIR /app/apps/site-renderer\n#8 CACHED\n\n#9 [build  6/12] COPY vendor ./vendor\n#9 CACHED\n\n#10 [build  2/12] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#10 CACHED\n\n#11 [build 10/12] RUN pnpm --filter @docfabric/kdoc-renderer build\n#11 CACHED\n\n#12 [build  3/12] WORKDIR /app\n#12 CACHED\n\n#13 [build  5/12] COPY --parents apps/*/package.json packages/*/package.json ./\n#13 CACHED\n\n#14 [runtime 3/5] COPY --from=build --chown=node:node /deploy/node_modules ./node_modules\n#14 CACHED\n\n#15 [build  9/12] COPY packages ./packages\n#15 CACHED\n\n#16 [build  8/12] COPY apps ./apps\n#16 CACHED\n\n#17 [build  4/12] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#17 CACHED\n\n#18 [build  7/12] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#18 CACHED\n\n#19 [build 11/12] RUN DOCFABRIC_RENDERER_MODE=multi-site pnpm --dir apps/site-renderer build\n#19 CACHED\n\n#20 [build 12/12] RUN pnpm --filter @docfabric/site-renderer deploy --prod /deploy\n#20 CACHED\n\n#21 [runtime 4/5] COPY --from=build --chown=node:node /deploy/package.json ./package.json\n#21 CACHED\n\n#22 [runtime 5/5] COPY --from=build --chown=node:node /app/apps/site-renderer/dist ./dist\n#22 CACHED\n\n#23 exporting to image\n#23 exporting layers done\n#23 writing image sha256:a61b5a592a6cd21030cd685be97625e8b6c78551399792ba4e569aecd8c1f728 done\n#23 naming to docker.io/library/docfabric-renderer:p2t126 done\n#23 DONE 0.0s\n"
         }
       },
       "migrations": {
@@ -1581,20 +1581,20 @@
               "tag": "DIV"
             }
           },
-          "documentDrawingId": "drw_06h47hn4at7anphm",
+          "documentDrawingId": "drw_06h47y7pq8atpw57",
           "undoRedo": {
             "undoVersion": 1,
             "redoVersion": 2,
             "captionAfterUndo": "验收画板 v1"
           },
           "snippet": {
-            "snippetId": "sn_06h47hndaypwyzg8",
-            "drawingId": "drw_06h47hnjabt8663n",
+            "snippetId": "sn_06h47y7zjwhvdwge",
+            "drawingId": "drw_06h47y84mmwgr0q8",
             "version": 1
           },
           "faq": {
-            "faqId": "faq_06h47hnm12bs5k9m",
-            "drawingId": "drw_06h47hnrvkqj79r1",
+            "faqId": "faq_06h47y860narrp6a",
+            "drawingId": "drw_06h47y8aw0yq82qs",
             "version": 1
           },
           "status": "pass"
@@ -1606,12 +1606,12 @@
             "images": 2,
             "captions": "架构总览 (v1) | 架构总览 v3 (v3)",
             "srcs": [
-              "blob:http://127.0.0.1:65058/a6b1d5aa-9371-4a04-9922-3c877a4c84f8",
-              "blob:http://127.0.0.1:65058/b2cc507c-ed49-482d-ae4c-e9aeebbb6c26"
+              "blob:http://127.0.0.1:54119/38affee8-e082-4366-ab29-d1f5296b1dd4",
+              "blob:http://127.0.0.1:54119/75e1f77f-cb34-484c-9b4b-f0ae391622b0"
             ]
           },
           "annotation": {
-            "threadId": "at_06h47hp7bxn9ewvb",
+            "threadId": "at_06h47y8rpmgsys2s",
             "kind": "block",
             "blockType": "drawingBlock",
             "excerpt": "画板：架构总览 v3"
@@ -1631,17 +1631,17 @@
               "drawingEntries": []
             },
             "epub": {
-              "bytes": 6930,
+              "bytes": 6931,
               "entries": 10,
               "drawingEntries": [
-                "OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
-                "epub:OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg"
+                "OEBPS/assets/drawings/drw_06h47y719en4g6qh-v1.svg",
+                "epub:OEBPS/assets/drawings/drw_06h47y719en4g6qh-v1.svg"
               ]
             },
             "markdown": {
               "bytes": 916,
               "entries": 2,
-              "svgPair": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+              "svgPair": "assets/drawings/drw_06h47y719en4g6qh-v1.svg",
               "schemaPair": null
             }
           },
@@ -1650,10 +1650,10 @@
         {
           "id": 3,
           "title": "Publication V3 冻结画板、公开/受限读者端 <img> 渲染、零 designer JS / 零 Core 画板请求、回滚即时恢复",
-          "siteId": "site_06h47hpd60rwby83",
+          "siteId": "site_06h47y8y8xhyq4g8",
           "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
           "publicReader": {
-            "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47hpdbp7bxzcn/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+            "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47y8ydhxpz20r/assets/drawings/drw_06h47y719en4g6qh-v1.svg",
             "alt": "架构总览",
             "naturalWidth": 480,
             "naturalHeight": 152,
@@ -1681,7 +1681,7 @@
             "batches": 1,
             "units": 3,
             "drawingPreserved": {
-              "drawingId": "drw_06h47hmfxagn4fc6",
+              "drawingId": "drw_06h47y719en4g6qh",
               "version": 3,
               "blockId": "dw-fig"
             },
@@ -1772,7 +1772,7 @@
       ],
       "drawings": {
         "baseline": {
-          "drawingId": "drw_06h47hmfxagn4fc6",
+          "drawingId": "drw_06h47y719en4g6qh",
           "v1": 1,
           "v2": 2,
           "v3": 3,
@@ -1783,7 +1783,7 @@
           "revision": 2,
           "draftVersion": 3,
           "thread": {
-            "threadId": "at_06h47hp7bxn9ewvb",
+            "threadId": "at_06h47y8rpmgsys2s",
             "kind": "block",
             "blockType": "drawingBlock",
             "excerpt": "画板：架构总览 v3"
@@ -1803,17 +1803,17 @@
               "drawingEntries": []
             },
             "epub": {
-              "bytes": 6930,
+              "bytes": 6931,
               "entries": 10,
               "drawingEntries": [
-                "OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
-                "epub:OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg"
+                "OEBPS/assets/drawings/drw_06h47y719en4g6qh-v1.svg",
+                "epub:OEBPS/assets/drawings/drw_06h47y719en4g6qh-v1.svg"
               ]
             },
             "markdown": {
               "bytes": 916,
               "entries": 2,
-              "svgPair": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+              "svgPair": "assets/drawings/drw_06h47y719en4g6qh-v1.svg",
               "schemaPair": null
             }
           }
@@ -1826,22 +1826,22 @@
         }
       },
       "publication": {
-        "siteId": "site_06h47hpd60rwby83",
+        "siteId": "site_06h47y8y8xhyq4g8",
         "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
-        "publicationId": "pub_06h47hpdagdnah1f",
-        "buildId": "bld_06h47hpdbp7bxzcn",
+        "publicationId": "pub_06h47y8ycnwczqfh",
+        "buildId": "bld_06h47y8ydhxpz20r",
         "version": 3,
         "bindings": 1,
-        "frozenPath": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+        "frozenPath": "assets/drawings/drw_06h47y719en4g6qh-v1.svg",
         "frozenSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
         "rollback": {
-          "from": "bld_06h47hpjbh0x692h",
-          "to": "bld_06h47hpdbp7bxzcn",
+          "from": "bld_06h47y93681pbf3c",
+          "to": "bld_06h47y8ydhxpz20r",
           "servesV1": true
         }
       },
       "exportRoundtrip": {
-        "sourceDrawingId": "drw_06h47hmfxagn4fc6",
+        "sourceDrawingId": "drw_06h47y719en4g6qh",
         "svgPairs": 1,
         "schemaPairs": 1,
         "report": {
@@ -1849,11 +1849,11 @@
           "projectRevisions": 7
         },
         "imported": {
-          "drawingId": "drw_06h47hq2g97qytg8",
+          "drawingId": "drw_06h47y9hr2gyykrc",
           "version": 1,
           "elements": 2,
           "extractedText": "ARCHSHAPEZQ DocFabric Core ARCHEDGEZQ",
-          "documentId": "d_06h47hq2j5p09wxb",
+          "documentId": "d_06h47y9ht5kbn7at",
           "documentsCreated": 2
         }
       },
@@ -1867,7 +1867,7 @@
         "batches": 1,
         "units": 3,
         "drawingPreserved": {
-          "drawingId": "drw_06h47hmfxagn4fc6",
+          "drawingId": "drw_06h47y719en4g6qh",
           "version": 3,
           "blockId": "dw-fig"
         },
@@ -2124,7 +2124,7 @@
           "label": "三个生产镜像真实构建完成：docfabric-server:p2t126 / docfabric-worker:p2t126 / docfabric-renderer:p2t126",
           "status": "pass",
           "detail": {
-            "server": "2s",
+            "server": "3s",
             "worker": "1s",
             "renderer": "1s"
           }
@@ -2160,7 +2160,7 @@
           "detail": null
         },
         {
-          "label": "真实 Core 容器就绪于 http://127.0.0.1:65058；内嵌 /admin/ 返回真实生产构建（非占位页）",
+          "label": "真实 Core 容器就绪于 http://127.0.0.1:54119；内嵌 /admin/ 返回真实生产构建（非占位页）",
           "status": "pass",
           "detail": null
         },
@@ -2170,7 +2170,7 @@
           "detail": null
         },
         {
-          "label": "多站点 site-renderer 容器就绪于 http://127.0.0.1:65059（mode=multi-site，无 DOCFABRIC_SITE_ID）",
+          "label": "多站点 site-renderer 容器就绪于 http://127.0.0.1:54120（mode=multi-site，无 DOCFABRIC_SITE_ID）",
           "status": "pass",
           "detail": null
         },
@@ -2180,10 +2180,10 @@
           "detail": null
         },
         {
-          "label": "服务端画板基线：drw_06h47hmfxagn4fc6 追加 v1→v2→v3（svgSha256 与上传字节一致、PNG 已落盘）",
+          "label": "服务端画板基线：drw_06h47y719en4g6qh 追加 v1→v2→v3（svgSha256 与上传字节一致、PNG 已落盘）",
           "status": "pass",
           "detail": {
-            "drawingId": "drw_06h47hmfxagn4fc6",
+            "drawingId": "drw_06h47y719en4g6qh",
             "v1": 1,
             "v2": 2,
             "v3": 3,
@@ -2192,7 +2192,7 @@
           }
         },
         {
-          "label": "Revision 2 冻结 drawingBlock (drw_06h47hmfxagn4fc6, v1) 并完成提审/批准",
+          "label": "Revision 2 冻结 drawingBlock (drw_06h47y719en4g6qh, v1) 并完成提审/批准",
           "status": "pass",
           "detail": null
         },
@@ -2297,20 +2297,20 @@
           }
         },
         {
-          "label": "Snippet 编辑器画板闭环：/ 菜单 → 工作台 → 保存插入 v1（drw_06h47hnjabt8663n）",
+          "label": "Snippet 编辑器画板闭环：/ 菜单 → 工作台 → 保存插入 v1（drw_06h47y84mmwgr0q8）",
           "status": "pass",
           "detail": {
-            "snippetId": "sn_06h47hndaypwyzg8",
-            "drawingId": "drw_06h47hnjabt8663n",
+            "snippetId": "sn_06h47y7zjwhvdwge",
+            "drawingId": "drw_06h47y84mmwgr0q8",
             "version": 1
           }
         },
         {
-          "label": "FAQ 编辑器画板闭环：/ 菜单（受限块集合仍含 drawingBlock）→ 工作台 → 保存插入 v1（drw_06h47hnrvkqj79r1）",
+          "label": "FAQ 编辑器画板闭环：/ 菜单（受限块集合仍含 drawingBlock）→ 工作台 → 保存插入 v1（drw_06h47y8aw0yq82qs）",
           "status": "pass",
           "detail": {
-            "faqId": "faq_06h47hnm12bs5k9m",
-            "drawingId": "drw_06h47hnrvkqj79r1",
+            "faqId": "faq_06h47y860narrp6a",
+            "drawingId": "drw_06h47y8aw0yq82qs",
             "version": 1
           }
         },
@@ -2331,8 +2331,8 @@
             "images": 2,
             "captions": "架构总览 (v1) | 架构总览 v3 (v3)",
             "srcs": [
-              "blob:http://127.0.0.1:65058/a6b1d5aa-9371-4a04-9922-3c877a4c84f8",
-              "blob:http://127.0.0.1:65058/b2cc507c-ed49-482d-ae4c-e9aeebbb6c26"
+              "blob:http://127.0.0.1:54119/38affee8-e082-4366-ab29-d1f5296b1dd4",
+              "blob:http://127.0.0.1:54119/75e1f77f-cb34-484c-9b4b-f0ae391622b0"
             ]
           }
         },
@@ -2358,24 +2358,24 @@
           }
         },
         {
-          "label": "整库 EPUB 导出：画板资产 OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg,epub:OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg，条目 10，0 处批注标记",
+          "label": "整库 EPUB 导出：画板资产 OEBPS/assets/drawings/drw_06h47y719en4g6qh-v1.svg,epub:OEBPS/assets/drawings/drw_06h47y719en4g6qh-v1.svg，条目 10，0 处批注标记",
           "status": "pass",
           "detail": {
-            "bytes": 6930,
+            "bytes": 6931,
             "entries": 10,
             "drawingEntries": [
-              "OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
-              "epub:OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg"
+              "OEBPS/assets/drawings/drw_06h47y719en4g6qh-v1.svg",
+              "epub:OEBPS/assets/drawings/drw_06h47y719en4g6qh-v1.svg"
             ]
           }
         },
         {
-          "label": "单篇 Markdown 导出：assets/drawings/drw_06h47hmfxagn4fc6-v1.svg（单篇刻意不写 .drawing.json），正文以 ![](svg) 引用，0 处批注",
+          "label": "单篇 Markdown 导出：assets/drawings/drw_06h47y719en4g6qh-v1.svg（单篇刻意不写 .drawing.json），正文以 ![](svg) 引用，0 处批注",
           "status": "pass",
           "detail": {
             "bytes": 916,
             "entries": 2,
-            "svgPair": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+            "svgPair": "assets/drawings/drw_06h47y719en4g6qh-v1.svg",
             "schemaPair": null
           }
         },
@@ -2385,30 +2385,30 @@
           "detail": null
         },
         {
-          "label": "Publication V3 冻结：bindings.drawings 锁定 (drw_06h47hmfxagn4fc6, v1)，manifest/制品携带 assets/drawings/drw_06h47hmfxagn4fc6-v1.svg 且 sha256 与上传字节一致",
+          "label": "Publication V3 冻结：bindings.drawings 锁定 (drw_06h47y719en4g6qh, v1)，manifest/制品携带 assets/drawings/drw_06h47y719en4g6qh-v1.svg 且 sha256 与上传字节一致",
           "status": "pass",
           "detail": {
-            "siteId": "site_06h47hpd60rwby83",
+            "siteId": "site_06h47y8y8xhyq4g8",
             "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
-            "publicationId": "pub_06h47hpdagdnah1f",
-            "buildId": "bld_06h47hpdbp7bxzcn",
+            "publicationId": "pub_06h47y8ycnwczqfh",
+            "buildId": "bld_06h47y8ydhxpz20r",
             "version": 3,
             "bindings": 1,
-            "frozenPath": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+            "frozenPath": "assets/drawings/drw_06h47y719en4g6qh-v1.svg",
             "frozenSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
             "rollback": {
-              "from": "bld_06h47hpjbh0x692h",
-              "to": "bld_06h47hpdbp7bxzcn",
+              "from": "bld_06h47y93681pbf3c",
+              "to": "bld_06h47y8ydhxpz20r",
               "servesV1": true
             }
           }
         },
         {
-          "label": "公开读者端：<img src=/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47hpdbp7bxzcn/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg>（natural 480×152，surface bg rgb(255, 255, 255)），0 条 Core 画板 API、0 条 designer JS，HTML 无内联 SVG",
+          "label": "公开读者端：<img src=/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47y8ydhxpz20r/assets/drawings/drw_06h47y719en4g6qh-v1.svg>（natural 480×152，surface bg rgb(255, 255, 255)），0 条 Core 画板 API、0 条 designer JS，HTML 无内联 SVG",
           "status": "pass",
           "detail": {
             "imageInfo": {
-              "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47hpdbp7bxzcn/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+              "src": "/s/hua-ban-yan-shou-zhan-dian/_pub/bld_06h47y8ydhxpz20r/assets/drawings/drw_06h47y719en4g6qh-v1.svg",
               "alt": "架构总览",
               "naturalWidth": 480,
               "naturalHeight": 152,
@@ -2423,16 +2423,16 @@
           "detail": null
         },
         {
-          "label": "第二次 Publication 构建（bld_06h47hpjbh0x692h）激活后读者端改用 drw_06h47hmfxagn4fc6-v3.svg",
+          "label": "第二次 Publication 构建（bld_06h47y93681pbf3c）激活后读者端改用 drw_06h47y719en4g6qh-v3.svg",
           "status": "pass",
           "detail": null
         },
         {
-          "label": "回滚到首次构建（bld_06h47hpdbp7bxzcn）：读者端立即恢复 drw_06h47hmfxagn4fc6-v1.svg，不再出现 v3",
+          "label": "回滚到首次构建（bld_06h47y8ydhxpz20r）：读者端立即恢复 drw_06h47y719en4g6qh-v1.svg，不再出现 v3",
           "status": "pass",
           "detail": {
-            "from": "bld_06h47hpjbh0x692h",
-            "to": "bld_06h47hpdbp7bxzcn",
+            "from": "bld_06h47y93681pbf3c",
+            "to": "bld_06h47y8ydhxpz20r",
             "servesV1": true
           }
         },
@@ -2442,10 +2442,10 @@
           "detail": null
         },
         {
-          "label": "受限站登录后以 <img src=/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47hmfxagn4fc6-v3.svg> 渲染冻结 SVG，0 条 designer JS / 0 条 Core 画板请求，axe 0",
+          "label": "受限站登录后以 <img src=/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47y719en4g6qh-v3.svg> 渲染冻结 SVG，0 条 designer JS / 0 条 Core 画板请求，axe 0",
           "status": "pass",
           "detail": {
-            "src": "/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47hmfxagn4fc6-v3.svg",
+            "src": "/s/hua-ban-shou-xian-zhan-dian/publication/assets/drawings/drw_06h47y719en4g6qh-v3.svg",
             "complete": true,
             "naturalWidth": 480
           }
@@ -2469,14 +2469,14 @@
           }
         },
         {
-          "label": "往返导入：导出 drw_06h47hmfxagn4fc6 → 新 Space 导入重建 drw_06h47hq2g97qytg8 v1，drawingBlock 绑定新 ID，Schema 可读可二次编辑",
+          "label": "往返导入：导出 drw_06h47y719en4g6qh → 新 Space 导入重建 drw_06h47y9hr2gyykrc v1，drawingBlock 绑定新 ID，Schema 可读可二次编辑",
           "status": "pass",
           "detail": {
             "imported": {
               "version": 1,
-              "drawingId": "drw_06h47hq2g97qytg8",
+              "drawingId": "drw_06h47y9hr2gyykrc",
               "extracted": "ARCHSHAPEZQ DocFabric Core ARCHEDGEZQ",
-              "documentId": "d_06h47hq2j5p09wxb"
+              "documentId": "d_06h47y9ht5kbn7at"
             },
             "documentsCreated": 2
           }
@@ -2492,13 +2492,13 @@
           }
         },
         {
-          "label": "AI 结构化翻译：1 批 / 3 单元，drawingBlock 原样保留 (drw_06h47hmfxagn4fc6, v3, block dw-fig)；提示词零坐标 JSON",
+          "label": "AI 结构化翻译：1 批 / 3 单元，drawingBlock 原样保留 (drw_06h47y719en4g6qh, v3, block dw-fig)；提示词零坐标 JSON",
           "status": "pass",
           "detail": {
             "batches": 1,
             "units": 3,
             "drawingPreserved": {
-              "drawingId": "drw_06h47hmfxagn4fc6",
+              "drawingId": "drw_06h47y719en4g6qh",
               "version": 3,
               "blockId": "dw-fig"
             },
@@ -2677,163 +2677,163 @@
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 401,
-            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "source": "http://127.0.0.1:54119/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/snippets/sn_06h47hndaypwyzg8/draft?locale=en-US",
+            "source": "http://127.0.0.1:54119/api/v1/snippets/sn_06h47y7zjwhvdwge/draft?locale=en-US",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S1 Document / Snippet / FAQ 工作台懒加载、取消零脏块、v1/v2 与 Cmd+Z 版本回退",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
             "status": 401,
-            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "source": "http://127.0.0.1:54119/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S2 Revision 锁版、KdocDiffView v1 vs v3 并排对比、drawingBlock 整块批注与导出/发布零污染",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S3 Publication V3 冻结画板、公开/受限读者端 <img> 渲染、零 designer JS / 零 Core 画板请求、回滚即时恢复",
             "status": 401,
-            "source": "http://127.0.0.1:65059/s/hua-ban-shou-xian-zhan-dian/zh-CN/hua-ban-fa-bu-yan-shou-wen-dang",
+            "source": "http://127.0.0.1:54120/s/hua-ban-shou-xian-zhan-dian/zh-CN/hua-ban-fa-bu-yan-shou-wen-dang",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
             "status": 401,
-            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "source": "http://127.0.0.1:54119/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
             "status": 403,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
           },
           {
             "scene": "S5 viewer 403/隐藏入口、跨项目 404 掩码、归档项目 409、恶意 SVG 422、SVG 响应头 sandbox",
             "status": 403,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 401,
-            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "source": "http://127.0.0.1:54119/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 401,
-            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "source": "http://127.0.0.1:54119/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 401,
-            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "source": "http://127.0.0.1:54119/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 401,
-            "source": "http://127.0.0.1:65058/api/v1/auth/session",
+            "source": "http://127.0.0.1:54119/api/v1/auth/session",
             "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           },
           {
             "scene": "S6 1440×900 / 390×844 × 明暗双主题：工作台/卡片 0 横向溢出、axe 0 critical·serious、Esc 焦点恢复、0 pageerror",
             "status": 404,
-            "source": "http://127.0.0.1:65058/api/v1/organizations/org-p2t126/identity-provider",
+            "source": "http://127.0.0.1:54119/api/v1/organizations/org-p2t126/identity-provider",
             "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
           }
         ]
@@ -2854,20 +2854,20 @@
     "server": {
       "label": "server",
       "exitCode": 0,
-      "seconds": 2,
-      "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from backend.Dockerfile\n#1 transferring dockerfile: 6.80kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 1.0s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#4 DONE 0.0s\n\n#5 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#5 DONE 0.0s\n\n#6 [internal] load metadata for docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#6 DONE 0.0s\n\n#7 [internal] load .dockerignore\n#7 transferring context: 916B done\n#7 DONE 0.0s\n\n#8 [console  1/13] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#8 DONE 0.0s\n\n#9 [server 1/2] FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 13.97MB 0.1s done\n#11 DONE 0.1s\n\n#12 [console  3/13] WORKDIR /src\n#12 CACHED\n\n#13 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#13 CACHED\n\n#14 [build 5/7] COPY backend/ ./\n#14 CACHED\n\n#15 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#15 CACHED\n\n#16 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#16 CACHED\n\n#17 [console 11/13] COPY backend ./backend\n#17 CACHED\n\n#18 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#18 CACHED\n\n#19 [console 10/13] COPY scripts ./scripts\n#19 CACHED\n\n#20 [build 2/7] WORKDIR /src\n#20 CACHED\n\n#21 [console 13/13] RUN pnpm console:embed --skip-go\n#21 CACHED\n\n#22 [console  9/13] COPY packages ./packages\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#24 CACHED\n\n#25 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#25 CACHED\n\n#26 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#26 CACHED\n\n#27 [console  6/13] COPY vendor ./vendor\n#27 CACHED\n\n#28 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#28 CACHED\n\n#29 [console  8/13] COPY apps ./apps\n#29 CACHED\n\n#30 [server 2/2] COPY --from=build /out/docfabric-server /usr/local/bin/docfabric-server\n#30 CACHED\n\n#31 exporting to image\n#31 exporting layers done\n#31 writing image sha256:64486d6936f292a6b5140aaf9f8196a6a69b71bfe6d6b05e804d5d1ca3b735a8 done\n#31 naming to docker.io/library/docfabric-server:p2t126 done\n#31 DONE 0.0s\n"
+      "seconds": 3,
+      "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from backend.Dockerfile\n#1 transferring dockerfile: 6.80kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 1.2s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#4 DONE 0.0s\n\n#5 [internal] load metadata for docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#5 DONE 0.0s\n\n#6 [internal] load metadata for gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#6 DONE 1.2s\n\n#7 [internal] load .dockerignore\n#7 transferring context: 916B done\n#7 DONE 0.0s\n\n#8 [console  1/13] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#8 DONE 0.0s\n\n#9 [server 1/2] FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 13.97MB 0.1s done\n#11 DONE 0.1s\n\n#12 [build 5/7] COPY backend/ ./\n#12 CACHED\n\n#13 [console 11/13] COPY backend ./backend\n#13 CACHED\n\n#14 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#14 CACHED\n\n#15 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#15 CACHED\n\n#16 [console  3/13] WORKDIR /src\n#16 CACHED\n\n#17 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#17 CACHED\n\n#18 [console  6/13] COPY vendor ./vendor\n#18 CACHED\n\n#19 [console 10/13] COPY scripts ./scripts\n#19 CACHED\n\n#20 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#20 CACHED\n\n#21 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#21 CACHED\n\n#22 [build 2/7] WORKDIR /src\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#24 CACHED\n\n#25 [console 13/13] RUN pnpm console:embed --skip-go\n#25 CACHED\n\n#26 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#26 CACHED\n\n#27 [console  8/13] COPY apps ./apps\n#27 CACHED\n\n#28 [console  9/13] COPY packages ./packages\n#28 CACHED\n\n#29 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#29 CACHED\n\n#30 [server 2/2] COPY --from=build /out/docfabric-server /usr/local/bin/docfabric-server\n#30 CACHED\n\n#31 exporting to image\n#31 exporting layers done\n#31 writing image sha256:deb79a2c6bd9be1b4cae43f62457c5a2c61bf75a1398300c4767930b83a0a474 done\n#31 naming to docker.io/library/docfabric-server:p2t126 done\n#31 DONE 0.0s\n"
     },
     "worker": {
       "label": "worker",
       "exitCode": 0,
       "seconds": 1,
-      "tail": "bian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 104.52kB 0.0s done\n#11 DONE 0.0s\n\n#12 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#12 CACHED\n\n#13 [build 5/7] COPY backend/ ./\n#13 CACHED\n\n#14 [console 11/13] COPY backend ./backend\n#14 CACHED\n\n#15 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#15 CACHED\n\n#16 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#16 CACHED\n\n#17 [worker 4/5] COPY --from=worker-assets /out/typst /usr/local/bin/typst\n#17 CACHED\n\n#18 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#18 CACHED\n\n#19 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#19 CACHED\n\n#20 [worker-assets 2/2] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       curl       xz-utils     && rm -rf /var/lib/apt/lists/*     && case \"arm64\" in          amd64) TYPST_TARGET=\"x86_64-unknown-linux-musl\"; TYPST_SHA256=\"a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c\" ;;          arm64) TYPST_TARGET=\"aarch64-unknown-linux-musl\"; TYPST_SHA256=\"5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee\" ;;          *) echo \"unsupported TARGETARCH: arm64\" >&2; exit 1 ;;        esac     && mkdir -p /tmp/typst /out/packages/preview/mitex/0.2.7     && curl -fsSL \"https://github.com/typst/typst/releases/download/v0.15.1/typst-${TYPST_TARGET}.tar.xz\" -o /tmp/typst.tar.xz     && echo \"${TYPST_SHA256}  /tmp/typst.tar.xz\" | sha256sum -c -     && tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1     && install -m 0755 /tmp/typst/typst /out/typst     && curl -fsSL \"https://packages.typst.org/preview/mitex-0.2.7.tar.gz\" -o /tmp/mitex.tar.gz     && echo \"0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15  /tmp/mitex.tar.gz\" | sha256sum -c -     && tar -xzf /tmp/mitex.tar.gz -C /out/packages/preview/mitex/0.2.7     && rm -rf /tmp/typst /tmp/typst.tar.xz /tmp/mitex.tar.gz\n#20 CACHED\n\n#21 [console  9/13] COPY packages ./packages\n#21 CACHED\n\n#22 [build 2/7] WORKDIR /src\n#22 CACHED\n\n#23 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#23 CACHED\n\n#24 [console  6/13] COPY vendor ./vendor\n#24 CACHED\n\n#25 [console 10/13] COPY scripts ./scripts\n#25 CACHED\n\n#26 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#26 CACHED\n\n#27 [worker 2/5] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       fonts-noto-cjk       fonts-jetbrains-mono       fonts-dejavu-core     && rm -rf /var/lib/apt/lists/*     && groupadd -g 65532 -r nonroot     && useradd -u 65532 -g 65532 -r -d /tmp -s /usr/sbin/nologin nonroot\n#27 CACHED\n\n#28 [console  3/13] WORKDIR /src\n#28 CACHED\n\n#29 [worker 3/5] COPY --from=build /out/docfabric-worker /usr/local/bin/docfabric-worker\n#29 CACHED\n\n#30 [console 13/13] RUN pnpm console:embed --skip-go\n#30 CACHED\n\n#31 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#31 CACHED\n\n#32 [console  8/13] COPY apps ./apps\n#32 CACHED\n\n#33 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#33 CACHED\n\n#34 [worker 5/5] COPY --from=worker-assets /out/packages /usr/local/share/typst/packages\n#34 CACHED\n\n#35 exporting to image\n#35 exporting layers done\n#35 writing image sha256:b29fab61e2a900e376af66fdcbc9fbda02f482431c34aede162d84e4a4e3f93e done\n#35 naming to docker.io/library/docfabric-worker:p2t126 done\n#35 DONE 0.0s\n"
+      "tail": "bian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e\n#9 DONE 0.0s\n\n#10 [build 1/7] FROM docker.io/library/golang@sha256:d9132cce84391efab786495288756d60e1da215b1f94e87860aeefc3d4c45b6d\n#10 DONE 0.0s\n\n#11 [internal] load build context\n#11 transferring context: 104.52kB 0.0s done\n#11 DONE 0.0s\n\n#12 [worker 4/5] COPY --from=worker-assets /out/typst /usr/local/bin/typst\n#12 CACHED\n\n#13 [build 4/7] RUN --mount=type=cache,id=docfabric-go-mod,target=/go/pkg/mod     go mod download\n#13 CACHED\n\n#14 [worker-assets 2/2] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       curl       xz-utils     && rm -rf /var/lib/apt/lists/*     && case \"arm64\" in          amd64) TYPST_TARGET=\"x86_64-unknown-linux-musl\"; TYPST_SHA256=\"a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c\" ;;          arm64) TYPST_TARGET=\"aarch64-unknown-linux-musl\"; TYPST_SHA256=\"5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee\" ;;          *) echo \"unsupported TARGETARCH: arm64\" >&2; exit 1 ;;        esac     && mkdir -p /tmp/typst /out/packages/preview/mitex/0.2.7     && curl -fsSL \"https://github.com/typst/typst/releases/download/v0.15.1/typst-${TYPST_TARGET}.tar.xz\" -o /tmp/typst.tar.xz     && echo \"${TYPST_SHA256}  /tmp/typst.tar.xz\" | sha256sum -c -     && tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1     && install -m 0755 /tmp/typst/typst /out/typst     && curl -fsSL \"https://packages.typst.org/preview/mitex-0.2.7.tar.gz\" -o /tmp/mitex.tar.gz     && echo \"0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15  /tmp/mitex.tar.gz\" | sha256sum -c -     && tar -xzf /tmp/mitex.tar.gz -C /out/packages/preview/mitex/0.2.7     && rm -rf /tmp/typst /tmp/typst.tar.xz /tmp/mitex.tar.gz\n#14 CACHED\n\n#15 [build 2/7] WORKDIR /src\n#15 CACHED\n\n#16 [console  4/13] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#16 CACHED\n\n#17 [console  8/13] COPY apps ./apps\n#17 CACHED\n\n#18 [console  9/13] COPY packages ./packages\n#18 CACHED\n\n#19 [build 5/7] COPY backend/ ./\n#19 CACHED\n\n#20 [console  2/13] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#20 CACHED\n\n#21 [console  3/13] WORKDIR /src\n#21 CACHED\n\n#22 [build 3/7] COPY backend/go.mod backend/go.sum ./\n#22 CACHED\n\n#23 [worker 2/5] RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates       fonts-noto-cjk       fonts-jetbrains-mono       fonts-dejavu-core     && rm -rf /var/lib/apt/lists/*     && groupadd -g 65532 -r nonroot     && useradd -u 65532 -g 65532 -r -d /tmp -s /usr/sbin/nologin nonroot\n#23 CACHED\n\n#24 [console  7/13] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#24 CACHED\n\n#25 [worker 3/5] COPY --from=build /out/docfabric-worker /usr/local/bin/docfabric-worker\n#25 CACHED\n\n#26 [console  5/13] COPY --parents apps/*/package.json packages/*/package.json ./\n#26 CACHED\n\n#27 [console 10/13] COPY scripts ./scripts\n#27 CACHED\n\n#28 [build 6/7] COPY --from=console /src/backend/internal/console/dist ./internal/console/dist\n#28 CACHED\n\n#29 [console 13/13] RUN pnpm console:embed --skip-go\n#29 CACHED\n\n#30 [console 12/13] RUN pnpm -r --filter \"{./apps/admin-web}^...\" run build\n#30 CACHED\n\n#31 [build 7/7] RUN --mount=type=cache,id=docfabric-go-build,target=/root/.cache/go-build,sharing=locked     go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-server ./cmd/server  && go build -trimpath -ldflags=\"-s -w\" -o /out/docfabric-worker ./cmd/worker\n#31 CACHED\n\n#32 [console  6/13] COPY vendor ./vendor\n#32 CACHED\n\n#33 [console 11/13] COPY backend ./backend\n#33 CACHED\n\n#34 [worker 5/5] COPY --from=worker-assets /out/packages /usr/local/share/typst/packages\n#34 CACHED\n\n#35 exporting to image\n#35 exporting layers done\n#35 writing image sha256:b29fab61e2a900e376af66fdcbc9fbda02f482431c34aede162d84e4a4e3f93e done\n#35 naming to docker.io/library/docfabric-worker:p2t126 done\n#35 DONE 0.0s\n"
     },
     "renderer": {
       "label": "renderer",
       "exitCode": 0,
       "seconds": 1,
-      "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from site-renderer.Dockerfile\n#1 transferring dockerfile: 3.22kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 0.4s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#4 DONE 0.0s\n\n#5 [internal] load .dockerignore\n#5 transferring context: 916B done\n#5 DONE 0.0s\n\n#6 [build  1/12] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#6 DONE 0.0s\n\n#7 [internal] load build context\n#7 transferring context: 74.31kB 0.0s done\n#7 DONE 0.0s\n\n#8 [runtime 3/5] COPY --from=build --chown=node:node /deploy/node_modules ./node_modules\n#8 CACHED\n\n#9 [build  6/12] COPY vendor ./vendor\n#9 CACHED\n\n#10 [build  4/12] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#10 CACHED\n\n#11 [build 11/12] RUN DOCFABRIC_RENDERER_MODE=multi-site pnpm --dir apps/site-renderer build\n#11 CACHED\n\n#12 [build 12/12] RUN pnpm --filter @docfabric/site-renderer deploy --prod /deploy\n#12 CACHED\n\n#13 [runtime 4/5] COPY --from=build --chown=node:node /deploy/package.json ./package.json\n#13 CACHED\n\n#14 [build  7/12] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#14 CACHED\n\n#15 [build  8/12] COPY apps ./apps\n#15 CACHED\n\n#16 [build  2/12] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#16 CACHED\n\n#17 [build  9/12] COPY packages ./packages\n#17 CACHED\n\n#18 [runtime 2/5] WORKDIR /app/apps/site-renderer\n#18 CACHED\n\n#19 [build 10/12] RUN pnpm --filter @docfabric/kdoc-renderer build\n#19 CACHED\n\n#20 [build  5/12] COPY --parents apps/*/package.json packages/*/package.json ./\n#20 CACHED\n\n#21 [build  3/12] WORKDIR /app\n#21 CACHED\n\n#22 [runtime 5/5] COPY --from=build --chown=node:node /app/apps/site-renderer/dist ./dist\n#22 CACHED\n\n#23 exporting to image\n#23 exporting layers done\n#23 writing image sha256:4210c019bfc217c7d71c3ba75991ccf77f7abdaa9d65b82bfb399130384f085c done\n#23 naming to docker.io/library/docfabric-renderer:p2t126 done\n#23 DONE 0.0s\n"
+      "tail": "#0 building with \"orbstack\" instance using docker driver\n\n#1 [internal] load build definition from site-renderer.Dockerfile\n#1 transferring dockerfile: 3.22kB done\n#1 DONE 0.0s\n\n#2 resolve image config for docker-image://docker.io/docker/dockerfile:1\n#2 DONE 0.5s\n\n#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183\n#3 CACHED\n\n#4 [internal] load metadata for docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#4 DONE 0.0s\n\n#5 [internal] load .dockerignore\n#5 transferring context: 916B done\n#5 DONE 0.0s\n\n#6 [build  1/12] FROM docker.io/library/node@sha256:7326fb2dbdce998edd72140946851be64ef4a643e8715e138ca467e8e9d92c99\n#6 DONE 0.0s\n\n#7 [internal] load build context\n#7 transferring context: 74.31kB 0.0s done\n#7 DONE 0.0s\n\n#8 [runtime 2/5] WORKDIR /app/apps/site-renderer\n#8 CACHED\n\n#9 [build  6/12] COPY vendor ./vendor\n#9 CACHED\n\n#10 [build  2/12] RUN corepack enable && corepack prepare pnpm@12.21.0 --activate\n#10 CACHED\n\n#11 [build 10/12] RUN pnpm --filter @docfabric/kdoc-renderer build\n#11 CACHED\n\n#12 [build  3/12] WORKDIR /app\n#12 CACHED\n\n#13 [build  5/12] COPY --parents apps/*/package.json packages/*/package.json ./\n#13 CACHED\n\n#14 [runtime 3/5] COPY --from=build --chown=node:node /deploy/node_modules ./node_modules\n#14 CACHED\n\n#15 [build  9/12] COPY packages ./packages\n#15 CACHED\n\n#16 [build  8/12] COPY apps ./apps\n#16 CACHED\n\n#17 [build  4/12] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./\n#17 CACHED\n\n#18 [build  7/12] RUN --mount=type=cache,id=docfabric-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked     pnpm install --frozen-lockfile\n#18 CACHED\n\n#19 [build 11/12] RUN DOCFABRIC_RENDERER_MODE=multi-site pnpm --dir apps/site-renderer build\n#19 CACHED\n\n#20 [build 12/12] RUN pnpm --filter @docfabric/site-renderer deploy --prod /deploy\n#20 CACHED\n\n#21 [runtime 4/5] COPY --from=build --chown=node:node /deploy/package.json ./package.json\n#21 CACHED\n\n#22 [runtime 5/5] COPY --from=build --chown=node:node /app/apps/site-renderer/dist ./dist\n#22 CACHED\n\n#23 exporting to image\n#23 exporting layers done\n#23 writing image sha256:a61b5a592a6cd21030cd685be97625e8b6c78551399792ba4e569aecd8c1f728 done\n#23 naming to docker.io/library/docfabric-renderer:p2t126 done\n#23 DONE 0.0s\n"
     }
   },
   "migrations": {
@@ -2906,7 +2906,7 @@
   },
   "drawings": {
     "baseline": {
-      "drawingId": "drw_06h47hmfxagn4fc6",
+      "drawingId": "drw_06h47y719en4g6qh",
       "v1": 1,
       "v2": 2,
       "v3": 3,
@@ -2917,7 +2917,7 @@
       "revision": 2,
       "draftVersion": 3,
       "thread": {
-        "threadId": "at_06h47hp7bxn9ewvb",
+        "threadId": "at_06h47y8rpmgsys2s",
         "kind": "block",
         "blockType": "drawingBlock",
         "excerpt": "画板：架构总览 v3"
@@ -2937,17 +2937,17 @@
           "drawingEntries": []
         },
         "epub": {
-          "bytes": 6930,
+          "bytes": 6931,
           "entries": 10,
           "drawingEntries": [
-            "OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
-            "epub:OEBPS/assets/drawings/drw_06h47hmfxagn4fc6-v1.svg"
+            "OEBPS/assets/drawings/drw_06h47y719en4g6qh-v1.svg",
+            "epub:OEBPS/assets/drawings/drw_06h47y719en4g6qh-v1.svg"
           ]
         },
         "markdown": {
           "bytes": 916,
           "entries": 2,
-          "svgPair": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+          "svgPair": "assets/drawings/drw_06h47y719en4g6qh-v1.svg",
           "schemaPair": null
         }
       }
@@ -2960,22 +2960,22 @@
     }
   },
   "publication": {
-    "siteId": "site_06h47hpd60rwby83",
+    "siteId": "site_06h47y8y8xhyq4g8",
     "mountPrefix": "/s/hua-ban-yan-shou-zhan-dian",
-    "publicationId": "pub_06h47hpdagdnah1f",
-    "buildId": "bld_06h47hpdbp7bxzcn",
+    "publicationId": "pub_06h47y8ycnwczqfh",
+    "buildId": "bld_06h47y8ydhxpz20r",
     "version": 3,
     "bindings": 1,
-    "frozenPath": "assets/drawings/drw_06h47hmfxagn4fc6-v1.svg",
+    "frozenPath": "assets/drawings/drw_06h47y719en4g6qh-v1.svg",
     "frozenSha256": "d6d91789eebde5cb001393a72ca8ba2a1420c40d12e707c999af75268e262d10",
     "rollback": {
-      "from": "bld_06h47hpjbh0x692h",
-      "to": "bld_06h47hpdbp7bxzcn",
+      "from": "bld_06h47y93681pbf3c",
+      "to": "bld_06h47y8ydhxpz20r",
       "servesV1": true
     }
   },
   "exportRoundtrip": {
-    "sourceDrawingId": "drw_06h47hmfxagn4fc6",
+    "sourceDrawingId": "drw_06h47y719en4g6qh",
     "svgPairs": 1,
     "schemaPairs": 1,
     "report": {
@@ -2983,11 +2983,11 @@
       "projectRevisions": 7
     },
     "imported": {
-      "drawingId": "drw_06h47hq2g97qytg8",
+      "drawingId": "drw_06h47y9hr2gyykrc",
       "version": 1,
       "elements": 2,
       "extractedText": "ARCHSHAPEZQ DocFabric Core ARCHEDGEZQ",
-      "documentId": "d_06h47hq2j5p09wxb",
+      "documentId": "d_06h47y9ht5kbn7at",
       "documentsCreated": 2
     }
   },
@@ -3001,7 +3001,7 @@
     "batches": 1,
     "units": 3,
     "drawingPreserved": {
-      "drawingId": "drw_06h47hmfxagn4fc6",
+      "drawingId": "drw_06h47y719en4g6qh",
       "version": 3,
       "blockId": "dw-fig"
     },
