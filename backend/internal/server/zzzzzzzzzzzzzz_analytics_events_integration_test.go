@@ -328,7 +328,8 @@ VALUES($1,$2,$3,$4,$5)`, site, publication, route, analytics.VisitorDayKey(site,
 	})
 
 	t.Run("search_aggregation_and_retention_boundary", func(t *testing.T) {
-		now := time.Now().UTC()
+		utcToday := time.Now().UTC()
+		now := time.Date(utcToday.Year(), utcToday.Month(), utcToday.Day(), 12, 0, 0, 0, time.UTC)
 		cutoff := now.AddDate(0, 0, -analytics.RetentionDays)
 		cutoffDay := cutoff.Format(time.DateOnly)
 		// Search raw detail: admin and reader surfaces stay separate.
@@ -403,10 +404,11 @@ VALUES($1,$2,$3,$4,true,$5,$5)`, site, publication, "/en/v1/retention", analytic
 		if got := scalar(`SELECT page_views::text FROM analytics_daily_page_views WHERE site_id=$1 AND route='/en/v1/retention' AND day=$2`, site, cutoffDay); got != "2" {
 			t.Fatalf("cutoff aggregate was recomputed from partial raw: %s", got)
 		}
-		if got := scalar(`SELECT searches::text||'/'||zero_results::text FROM analytics_daily_searches WHERE surface='admin' AND project_id='aep' AND day=current_date`); got != "2/1" {
+		todayStr := now.Format(time.DateOnly)
+		if got := scalar(`SELECT searches::text||'/'||zero_results::text FROM analytics_daily_searches WHERE surface='admin' AND project_id='aep' AND day=$1`, todayStr); got != "2/1" {
 			t.Fatalf("admin search aggregate = %s, want 2/1", got)
 		}
-		if got := scalar(`SELECT searches::text||'/'||zero_results::text FROM analytics_daily_searches WHERE surface='reader' AND site_id=$1 AND publication_id=$2 AND day=current_date`, site, publication); got != "1/1" {
+		if got := scalar(`SELECT searches::text||'/'||zero_results::text FROM analytics_daily_searches WHERE surface='reader' AND site_id=$1 AND publication_id=$2 AND day=$3`, site, publication, todayStr); got != "1/1" {
 			t.Fatalf("reader search aggregate = %s, want 1/1", got)
 		}
 	})

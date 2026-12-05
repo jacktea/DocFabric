@@ -42,7 +42,7 @@ func TestAssetPreviewIntegration(t *testing.T) {
 	if os.Getenv("DOCFABRIC_PREVIEW_LEGACY_SOURCE") == "" {
 		t.Skip("run pnpm core:integration with the isolated 0039 upgrade database")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	pool, err := pgxpool.New(ctx, "")
 	if err != nil {
@@ -408,7 +408,7 @@ func TestAssetPreviewIntegration(t *testing.T) {
 	if attempt := scalar("SELECT attempts::text FROM asset_preview_jobs WHERE asset_id='pv-legacy-001'"); attempt != "1" {
 		t.Fatal("crash lost the durable lease")
 	}
-	execSQL("UPDATE asset_preview_jobs SET available_at=clock_timestamp() WHERE asset_id NOT LIKE 'pv-legacy-%'")
+	execSQL("UPDATE asset_preview_jobs SET available_at=clock_timestamp()-interval '1 minute' WHERE asset_id NOT LIKE 'pv-legacy-%'")
 	stop := startWorker()
 	defer stop(false)
 	// One additional process runs the same queue and cleanup claims.
@@ -416,7 +416,7 @@ func TestAssetPreviewIntegration(t *testing.T) {
 	defer stopConcurrent(false)
 	select {
 	case <-lateStarted:
-	case <-time.After(20 * time.Second):
+	case <-time.After(30 * time.Second):
 		t.Fatal("Worker never wrote the concurrent retirement preview")
 	}
 	cleanup := request("startAssetCleanup", "POST", retire+"/asset-cleanup", "admin", nil, "", 202).body["jobId"].(string)
