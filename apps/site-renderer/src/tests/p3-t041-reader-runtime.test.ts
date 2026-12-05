@@ -84,13 +84,11 @@ const PAGE = `
 </div>
 <div id="toc-drawer" class="toc-drawer"><aside class="sidebar-right toc-drawer">${TOC("drawer")}</aside></div>
 <dialog id="reader-lightbox" class="reader-lightbox" aria-labelledby="reader-lightbox-title">
+  <span id="reader-lightbox-title" class="reader-lightbox-title sr-only">图片预览</span>
   <div class="reader-lightbox-panel">
-    <div class="reader-lightbox-bar">
-      <span id="reader-lightbox-title" class="reader-lightbox-title">图片预览</span>
-      <button type="button" class="btn btn-sm btn-secondary" data-lightbox-close>关闭（Esc）</button>
-    </div>
     <div class="reader-lightbox-stage" data-lightbox-stage></div>
     <p class="reader-lightbox-caption" data-lightbox-caption hidden></p>
+    <button type="button" class="reader-lightbox-close" data-lightbox-close aria-label="关闭（Esc）"></button>
   </div>
 </dialog>
 <p id="reader-toast" class="reader-toast" role="status"></p>
@@ -814,6 +812,224 @@ test("a click inside the lightbox card does not close it; an image without AltTe
       ?.hasAttribute("hidden"),
     true,
     "no AltText: no empty caption row",
+  );
+});
+
+test("the gallery walks all page images by controls, thumbnails and arrow keys", () => {
+  const page = loadPage();
+  mountLightbox(page.document, "zh-CN");
+  const { document, window } = page;
+  const dialog = document.getElementById(
+    "reader-lightbox",
+  ) as HTMLDialogElement;
+  const counter = () =>
+    dialog.querySelector("[data-lightbox-counter]")?.textContent;
+  const stageSrc = () =>
+    dialog
+      .querySelector<HTMLImageElement>("[data-lightbox-stage] img")
+      ?.getAttribute("src");
+  const key = (name: string): void => {
+    document.dispatchEvent(
+      new window.KeyboardEvent("keydown", {
+        key: name,
+        bubbles: true,
+        cancelable: true,
+      }) as unknown as Event,
+    );
+  };
+
+  page.click("#g-diagram [data-lightbox-open]");
+  assert.equal(counter(), "1 / 2");
+  assert.equal(
+    dialog.querySelector("[data-lightbox-prev]")?.hasAttribute("disabled"),
+    true,
+  );
+  const thumbs = dialog.querySelector<HTMLElement>("[data-lightbox-thumbs]")!;
+  assert.equal(thumbs.hasAttribute("hidden"), false);
+  assert.equal(thumbs.children.length, 2);
+  assert.equal(thumbs.children[0]?.classList.contains("is-current"), true);
+  // The breadcrumb follows the anchored headings above the figure.
+  assert.deepEqual(
+    [...dialog.querySelectorAll("[data-lightbox-crumb]")].map(
+      (crumb) => crumb.textContent,
+    ),
+    ["Install the CLI", "Requirements", "Health checks", "Not anchored"],
+  );
+  assert.equal(
+    dialog.querySelector("[data-lightbox-crumb]")?.getAttribute("aria-label"),
+    "滚动到章节：Install the CLI",
+  );
+
+  page.click("[data-lightbox-next]");
+  assert.equal(
+    stageSrc(),
+    "https://tree.example.test/s/tree/_pub/bld_tree/assets/plain-v1.png",
+  );
+  assert.equal(counter(), "2 / 2");
+  assert.equal(
+    dialog.querySelector("[data-lightbox-next]")?.hasAttribute("disabled"),
+    true,
+  );
+  assert.equal(thumbs.children[1]?.classList.contains("is-current"), true);
+  assert.equal(
+    document.getElementById("reader-lightbox-title")?.textContent,
+    "A caption stands in for the alt",
+    "without AltText the caption names the image",
+  );
+
+  key("ArrowLeft");
+  assert.equal(counter(), "1 / 2");
+  assert.equal(
+    stageSrc(),
+    "https://tree.example.test/s/tree/_pub/bld_tree/assets/diagram-v1.png",
+  );
+  key("ArrowRight");
+  assert.equal(counter(), "2 / 2");
+
+  page.click('[data-lightbox-thumb="0"]');
+  assert.equal(counter(), "1 / 2");
+  assert.equal(thumbs.children[0]?.classList.contains("is-current"), true);
+
+  // A crumb closes the gallery and scrolls to its heading.
+  dialog.querySelector<HTMLElement>("[data-lightbox-crumb]")?.dispatchEvent(
+    new window.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(dialog.open, false, "a breadcrumb click closes the gallery");
+});
+
+test("the gallery zooms, rotates and resets through the controls", () => {
+  const page = loadPage();
+  mountLightbox(page.document, "zh-CN");
+  const dialog = page.document.getElementById(
+    "reader-lightbox",
+  ) as HTMLDialogElement;
+  const scale = () =>
+    dialog.querySelector("[data-lightbox-scale]")?.textContent;
+  page.click("#g-diagram [data-lightbox-open]");
+  const image = dialog.querySelector<HTMLElement>("[data-lightbox-stage] img")!;
+  assert.equal(image.style.transform.includes("rotate(0deg)"), true);
+
+  page.click("[data-lightbox-rotate]");
+  assert.equal(image.style.transform.includes("rotate(90deg)"), true);
+  page.click("[data-lightbox-rotate]");
+  assert.equal(image.style.transform.includes("rotate(180deg)"), true);
+
+  page.click("[data-lightbox-zoom-in]");
+  assert.equal(scale(), "135%");
+  assert.equal(
+    image.style.transform.includes("rotate(180deg)"),
+    true,
+    "zooming keeps the rotation",
+  );
+  page.click("[data-lightbox-zoom-out]");
+  assert.equal(scale(), "100%");
+
+  page.click("[data-lightbox-fit]");
+  assert.equal(scale(), "100%");
+  assert.equal(
+    image.style.transform,
+    "translate(0px, 0px) scale(1) rotate(0deg)",
+    "fit resets translation, scale and rotation",
+  );
+
+  page.click("[data-lightbox-zoom-in]");
+  page.click("[data-lightbox-scale]");
+  assert.equal(scale(), "100%", "the percentage readout doubles as fit");
+  page.click("[data-lightbox-zoom-in]");
+  page.click("[data-lightbox-actual]");
+  assert.equal(scale(), "100%", "1:1 restarts at the natural rectangle");
+});
+
+test("the stage background closes the gallery, the image itself does not", () => {
+  const page = loadPage();
+  mountLightbox(page.document, "zh-CN");
+  const { window } = page;
+  const dialog = page.document.getElementById(
+    "reader-lightbox",
+  ) as HTMLDialogElement;
+  const stage = dialog.querySelector<HTMLElement>("[data-lightbox-stage]")!;
+  page.click("#g-diagram [data-lightbox-open]");
+  assert.equal(dialog.open, true);
+  stage.dispatchEvent(
+    new window.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(dialog.open, false, "a stage-background click closes");
+
+  page.click("#g-diagram [data-lightbox-open]");
+  dialog.querySelector("[data-lightbox-stage] img")?.dispatchEvent(
+    new window.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(dialog.open, true, "a click on the enlarged image keeps it");
+  dialog.dispatchEvent(
+    new window.Event("cancel", { cancelable: true }) as unknown as Event,
+  );
+  assert.equal(dialog.open, false);
+});
+
+test("a single image hides the filmstrip chrome", () => {
+  const page = loadPage();
+  page.document.querySelector("#g-plain")?.remove();
+  mountLightbox(page.document, "zh-CN");
+  const dialog = page.document.getElementById(
+    "reader-lightbox",
+  ) as HTMLDialogElement;
+  page.click("#g-diagram [data-lightbox-open]");
+  assert.equal(
+    dialog.querySelector("[data-lightbox-counter]")?.textContent,
+    "1 / 1",
+  );
+  assert.equal(
+    dialog.querySelector("[data-lightbox-thumbs]")?.hasAttribute("hidden"),
+    true,
+    "one image: no thumbnail strip",
+  );
+  assert.equal(
+    dialog.querySelector("[data-lightbox-prev]")?.hasAttribute("disabled"),
+    true,
+  );
+  assert.equal(
+    dialog.querySelector("[data-lightbox-next]")?.hasAttribute("disabled"),
+    true,
+  );
+});
+
+test("the gallery chrome fades away while idle and returns on input", async () => {
+  const page = loadPage();
+  mountLightbox(page.document, "zh-CN", { idleMs: 30 });
+  const { window } = page;
+  const dialog = page.document.getElementById(
+    "reader-lightbox",
+  ) as HTMLDialogElement;
+  page.click("#g-diagram [data-lightbox-open]");
+  assert.equal(dialog.classList.contains("reader-lightbox--idle"), false);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.equal(dialog.classList.contains("reader-lightbox--idle"), true);
+  dialog.dispatchEvent(
+    new window.MouseEvent("mousedown", { bubbles: true }) as unknown as Event,
+  );
+  assert.equal(
+    dialog.classList.contains("reader-lightbox--idle"),
+    false,
+    "any input brings the chrome back",
+  );
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.equal(dialog.classList.contains("reader-lightbox--idle"), true);
+  dialog.dispatchEvent(
+    new window.Event("cancel", { cancelable: true }) as unknown as Event,
+  );
+  assert.equal(
+    dialog.classList.contains("reader-lightbox--idle"),
+    false,
+    "closing clears the idle state",
   );
 });
 

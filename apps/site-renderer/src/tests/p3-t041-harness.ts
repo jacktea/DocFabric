@@ -132,6 +132,17 @@ export const DIAGRAM_BYTES = pngBytes(800, 450, (x, y) => {
 
 export const ICON_BYTES = pngBytes(24, 24, () => [37, 99, 235]);
 
+/** A 640×360 companion image, so the lightbox gallery has two entries. */
+export const PLAIN_BYTES = pngBytes(640, 360, (x, y) => {
+  const left: [number, number, number] = [
+    5,
+    150 + Math.floor((40 * y) / 360),
+    105,
+  ];
+  const right: [number, number, number] = [244, 114, 182];
+  return x < 320 ? left : right;
+});
+
 const kdoc = (content: KDocNode[]) => ({
   schema: "kdoc" as const,
   version: 1 as const,
@@ -180,6 +191,11 @@ const GUIDE_BODY = kdoc([
     type: "image",
     id: "g-diagram",
     attrs: { altText: "Three-tier deployment architecture", align: "center" },
+  },
+  {
+    type: "image",
+    id: "g-plain",
+    attrs: { altText: "Published pipeline overview" },
   },
   ...section("g-deploy", 2, "Deploy", 4),
   ...section("g-verify", 3, "Verify", 4),
@@ -317,6 +333,7 @@ export function treePublication(options: {
   const api = apiPayload();
   const diagramPath = "assets/diagram-v1.png";
   const iconPath = "assets/icon-v1.png";
+  const plainPath = "assets/plain-v1.png";
 
   const document = (
     documentId: string,
@@ -540,6 +557,7 @@ export function treePublication(options: {
       document("model", "Data model", "/en/concepts/data-model", SHORT_BODY),
       document("guide", "Guide", "/en/guide", GUIDE_BODY, [
         { blockId: "g-diagram", assetId: "asset_diagram", version: 1 },
+        { blockId: "g-plain", assetId: "asset_plain", version: 1 },
         { blockId: "g-icon", assetId: "asset_icon", version: 1, altText: "" },
       ]),
       document("child", "Guide child", "/en/guide/child", SHORT_BODY),
@@ -619,6 +637,20 @@ export function treePublication(options: {
           mediaType: "image/png",
         },
         defaultAltText: "Icon",
+      },
+      {
+        assetId: "asset_plain",
+        version: 1,
+        resource: {
+          path: plainPath,
+          sha256: pin(plainPath, {
+            bytes: PLAIN_BYTES,
+            sha256: sha256(PLAIN_BYTES),
+            mediaType: "image/png",
+          }),
+          mediaType: "image/png",
+        },
+        defaultAltText: "Pipeline",
       },
     ],
     excerpts: [],

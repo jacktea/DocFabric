@@ -723,21 +723,39 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       class="reader-lightbox"
       aria-labelledby="reader-lightbox-title"
     >
+      <span id="reader-lightbox-title" class="reader-lightbox-title sr-only">
+        {t.layout.lightboxTitle}
+      </span>
       <div class="reader-lightbox-panel">
-        <div class="reader-lightbox-bar">
-          <span id="reader-lightbox-title" class="reader-lightbox-title">
-            {t.layout.lightboxTitle}
-          </span>
-          <button
-            type="button"
-            class="btn btn-sm btn-secondary"
-            data-lightbox-close
-          >
-            {t.layout.lightboxClose}
-          </button>
-        </div>
         <div class="reader-lightbox-stage" data-lightbox-stage />
         <p class="reader-lightbox-caption" data-lightbox-caption hidden />
+        <button
+          type="button"
+          class="reader-lightbox-close"
+          data-lightbox-close
+          aria-label={t.layout.lightboxClose}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M6 6l12 12"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+            <path
+              d="M18 6 6 18"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
       </div>
     </dialog>
     <p id="reader-toast" class="reader-toast" role="status" />

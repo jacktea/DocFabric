@@ -942,12 +942,12 @@ async function main(): Promise<void> {
 
     await check(
       "D11",
-      "lightbox: click opens the enlarged image with its AltText; Escape closes and returns focus",
+      "lightbox: the page's images form one gallery — filmstrip, zoom, rotation, ←/→ keys; Escape returns focus",
       async () => {
         assert.equal(
           await page.locator("[data-lightbox-open]").count(),
-          1,
-          "only the diagram is a trigger",
+          2,
+          "the diagram and the pipeline image are triggers",
         );
         assert.equal(
           await page.locator("#g-icon [data-lightbox-open]").count(),
@@ -985,6 +985,73 @@ async function main(): Promise<void> {
           ),
           "hidden",
         );
+        assert.equal(
+          await page.locator("[data-lightbox-counter]").textContent(),
+          "1 / 2",
+        );
+        assert.equal(
+          await page.locator("[data-lightbox-prev]").isDisabled(),
+          true,
+        );
+        assert.deepEqual(
+          await page
+            .locator("[data-lightbox-breadcrumb] button")
+            .allTextContents(),
+          ["Install", "Requirements"],
+          "the breadcrumb follows the headings above the figure",
+        );
+
+        // → switches to the pipeline image and updates the whole chrome.
+        await page.keyboard.press("ArrowRight");
+        await page
+          .locator("[data-lightbox-counter]")
+          .filter({ hasText: "2 / 2" })
+          .waitFor();
+        assert.equal(
+          await enlarged.getAttribute("alt"),
+          "Published pipeline overview",
+        );
+        assert.equal(
+          await page.locator("#reader-lightbox-title").textContent(),
+          "Published pipeline overview",
+        );
+        assert.equal(
+          await page.locator("[data-lightbox-prev]").isDisabled(),
+          false,
+        );
+        assert.equal(
+          await page.locator("[data-lightbox-next]").isDisabled(),
+          true,
+        );
+        assert.equal(await page.locator(".reader-lightbox-thumb").count(), 2);
+        assert.equal(
+          await page
+            .locator(".reader-lightbox-thumb")
+            .nth(1)
+            .evaluate((thumb) => thumb.classList.contains("is-current")),
+          true,
+        );
+
+        // Wheel zoom at the pointer, 90° rotation, then fit resets both.
+        await page.mouse.move(720, 450);
+        await page.mouse.wheel(0, -240);
+        const zoomed = await page
+          .locator("[data-lightbox-scale]")
+          .textContent();
+        assert.notEqual(zoomed, "100%", `wheel zoom applies: ${zoomed}`);
+        await page.locator("[data-lightbox-rotate]").click();
+        const rotated = await page
+          .locator("[data-lightbox-stage] img")
+          .evaluate((image) => (image as HTMLElement).style.transform);
+        assert.ok(
+          rotated.includes("rotate(90deg)"),
+          `rotation applies: ${rotated}`,
+        );
+        await page.locator("[data-lightbox-fit]").click();
+        assert.equal(
+          await page.locator("[data-lightbox-scale]").textContent(),
+          "100%",
+        );
         await shot(page, "desktop-light-lightbox");
         await closeLightbox(page);
         assert.equal(
@@ -1002,7 +1069,8 @@ async function main(): Promise<void> {
           ),
           "visible",
         );
-        // Keyboard entry, then the two other ways out.
+        // Keyboard entry, then the two other ways out: the stage background
+        // (top-left corner, away from the pills) and the close button.
         await trigger.focus();
         await page.keyboard.press("Enter");
         await page.locator("#reader-lightbox[open]").waitFor();
@@ -1381,6 +1449,11 @@ async function main(): Promise<void> {
           `anchor control ${JSON.stringify(target)}`,
         );
         await anchor.focus();
+        assert.equal(
+          await focused(mpage, "#g-overview [data-copy-anchor]"),
+          true,
+          "the anchor takes focus before Enter",
+        );
         await mpage.keyboard.press("Enter");
         await mpage.locator("#reader-toast.is-visible").waitFor();
         assert.equal(
@@ -1399,6 +1472,13 @@ async function main(): Promise<void> {
       "M06",
       "390px: the TOC drawer follows the reading position",
       async () => {
+        // A lightbox left open by a failed earlier check must not mask this one.
+        if (await mpage.locator("#reader-lightbox[open]").count()) {
+          await mpage.keyboard.press("Escape");
+          await mpage
+            .locator("#reader-lightbox[open]")
+            .waitFor({ state: "hidden" });
+        }
         await mpage.evaluate(() =>
           document
             .getElementById("g-verify")
@@ -1437,6 +1517,13 @@ async function main(): Promise<void> {
       "M07",
       "axe at 390px (light): page, palette open, lightbox open",
       async () => {
+        // Same guard: a leftover gallery would eat every click below.
+        if (await mpage.locator("#reader-lightbox[open]").count()) {
+          await mpage.keyboard.press("Escape");
+          await mpage
+            .locator("#reader-lightbox[open]")
+            .waitFor({ state: "hidden" });
+        }
         await scrollReader(mpage, "top");
         const scan = await scanSurfaces(mpage);
         assert.deepEqual(mobile.errors, []);

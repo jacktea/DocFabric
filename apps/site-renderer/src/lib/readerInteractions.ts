@@ -722,12 +722,180 @@ function isIconSized(image: HTMLImageElement): boolean {
   return Number(declared[1]) <= 48 && Number(declared[2]) <= 48;
 }
 
+// ---------------------------------------------------------------------------
+// Gallery geometry, icons and breadcrumbs (mdreader imageViewer parity)
+// ---------------------------------------------------------------------------
+
+interface GalleryEntry {
+  src: string;
+  alt: string;
+  drawing: boolean;
+  trigger: HTMLElement;
+  figure: HTMLElement;
+}
+
+interface GalleryRect {
+  width: number;
+  height: number;
+  x: number;
+  y: number;
+}
+
+interface GalleryHeading {
+  level: number;
+  id: string;
+  text: string;
+}
+
+const GALLERY_SCALE_MIN = 0.5;
+const GALLERY_SCALE_MAX = 8;
+/** The fitted copy leaves this share of the viewport as breathing room. */
+const GALLERY_VIEWPORT_RATIO = 0.9;
+const GALLERY_IDLE_MS = 2000;
+/** Zoom factor of the +/− buttons; the wheel applies a third of it. */
+const GALLERY_ZOOM_STEP = 0.3;
+
+/** `node` follows `heading` in document order (DOM DOCUMENT_POSITION_FOLLOWING;
+ * the numeric constant avoids the `Node` global, which test DOMs lack). */
+const POSITION_FOLLOWING = 4;
+
+/** Headings before `node` in document order; only anchored ones are usable. */
+function collectHeadingsBefore(
+  root: ParentNode,
+  node: Element,
+): GalleryHeading[] {
+  const headings = root.querySelectorAll("h1, h2, h3, h4, h5, h6");
+  const found: GalleryHeading[] = [];
+  for (const heading of headings) {
+    if (!(heading.compareDocumentPosition(node) & POSITION_FOLLOWING)) continue;
+    const id = heading.id;
+    // The anchor-copy control inside the heading is chrome, not title text.
+    const clone = heading.cloneNode(true) as Element;
+    for (const control of clone.querySelectorAll("[data-copy-anchor]"))
+      control.remove();
+    const text = (clone.textContent ?? "").trim();
+    if (id && text)
+      found.push({ level: Number(heading.tagName.charAt(1)), id, text });
+  }
+  return found;
+}
+
+/** The breadcrumb chain: every level keeps its nearest heading before the
+ * image; a heading of at least that level resets the tail. */
+function buildHeadingChain(headings: GalleryHeading[]): GalleryHeading[] {
+  const chain: GalleryHeading[] = [];
+  for (const heading of headings) {
+    while (chain.length > 0 && chain[chain.length - 1].level >= heading.level)
+      chain.pop();
+    chain.push(heading);
+  }
+  return chain;
+}
+
+/** Natural size when it fits the viewport, else scaled down to fill it. */
+function fitRect(view: Window, width: number, height: number): GalleryRect {
+  const budgetW = view.innerWidth * GALLERY_VIEWPORT_RATIO;
+  const budgetH = view.innerHeight * GALLERY_VIEWPORT_RATIO;
+  let w = width > 0 ? width : budgetW;
+  let h = height > 0 ? height : budgetH;
+  const ratio = w / h;
+  if (w > budgetW || h > budgetH) {
+    w = budgetW;
+    h = w / ratio;
+    if (h > budgetH) {
+      h = budgetH;
+      w = h * ratio;
+    }
+  }
+  return {
+    width: w,
+    height: h,
+    x: (view.innerWidth - w) / 2,
+    y: (view.innerHeight - h) / 2,
+  };
+}
+
+/** The 1:1 rectangle: natural pixels, centered; overflow pans and zooms. */
+function actualRect(view: Window, width: number, height: number): GalleryRect {
+  if (width <= 0 || height <= 0) return fitRect(view, width, height);
+  return {
+    width,
+    height,
+    x: (view.innerWidth - width) / 2,
+    y: (view.innerHeight - height) / 2,
+  };
+}
+
+/** 24×24 stroke icons for the gallery chrome; the figure hint keeps its 16px one. */
+const GALLERY_ICONS: Record<string, string[]> = {
+  close: ["M6 6l12 12", "M18 6 6 18"],
+  prev: ["m14.5 5.5-6.5 6.5 6.5 6.5"],
+  next: ["m9.5 5.5 6.5 6.5-6.5 6.5"],
+  "zoom-in": [
+    "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13Z",
+    "m15.5 15.5 4.5 4.5",
+    "M10.5 7.5v6",
+    "M7.5 10.5h6",
+  ],
+  "zoom-out": [
+    "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13Z",
+    "m15.5 15.5 4.5 4.5",
+    "M7.5 10.5h6",
+  ],
+  fit: [
+    "M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9",
+    "M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9",
+    "M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15",
+    "M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15",
+  ],
+  rotate: ["M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", "M21 3v5h-5"],
+  broken: [
+    "M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11Z",
+    "m4 16 4.5-4.5 4 4",
+    "m14.5 13.5 1.5-1.5 4 4",
+    "M14.5 9.5h.01",
+  ],
+};
+
+function galleryIcon(doc: Document, name: string, size = 18): SVGSVGElement {
+  const svg = doc.createElementNS(ZOOM_ICON_SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("aria-hidden", "true");
+  for (const d of GALLERY_ICONS[name] ?? []) {
+    const path = doc.createElementNS(ZOOM_ICON_SVG, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "1.6");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(path);
+  }
+  return svg;
+}
+
+export interface LightboxOptions {
+  /** Chrome idle timeout before it fades, in ms; tests shorten it. 0 keeps
+   * the chrome permanently visible. */
+  idleMs?: number;
+}
+
 /**
- * Make every published body image a zoom trigger and open it in the `<dialog>`
- * lightbox with its AltText. Escape, the backdrop and the close button close
- * it and hand the focus back to the trigger that opened it.
+ * Make every published body image a zoom trigger and open the fullscreen
+ * gallery: all images of the page form one filmstrip with prev/next (buttons,
+ * thumbnail strip, ←/→ keys), pan by drag, wheel/button zoom, 90° rotation,
+ * a heading breadcrumb and AltText captions. Escape, the stage background and
+ * the close button close it and hand the focus back to the opening trigger.
+ * The chrome fades away after `idleMs` without input and comes back on any
+ * pointer, wheel or key activity.
  */
-export function mountLightbox(doc: Document, locale?: string | null): void {
+export function mountLightbox(
+  doc: Document,
+  locale?: string | null,
+  options: LightboxOptions = {},
+): void {
   const view = doc.defaultView;
   const main = doc.getElementById("reader-main");
   const dialog = doc.getElementById(
@@ -771,66 +939,541 @@ export function mountLightbox(doc: Document, locale?: string | null): void {
     trigger.appendChild(hint);
   }
 
-  const modal: Modal = { dialog, locked: false, opener: null };
   const stage = dialog.querySelector<HTMLElement>("[data-lightbox-stage]");
   const title = doc.getElementById("reader-lightbox-title");
   const caption = dialog.querySelector<HTMLElement>("[data-lightbox-caption]");
   if (!stage) return;
 
+  // One gallery per dialog: a remount only wraps figures the first pass
+  // missed, every listener and piece of chrome is wired exactly once.
+  if (dialog.hasAttribute("data-lightbox-wired")) return;
+  dialog.setAttribute("data-lightbox-wired", "");
+
+  const modal: Modal = { dialog, locked: false, opener: null };
+  const closeButton = dialog.querySelector<HTMLElement>(
+    "[data-lightbox-close]",
+  );
+  const chromeHost = dialog.querySelector(".reader-lightbox-panel") ?? dialog;
+  const idleMs = options.idleMs ?? GALLERY_IDLE_MS;
+
+  // ---- chrome, built once (the dialog markup stays thin) ----
+  const crumbs = doc.createElement("nav");
+  crumbs.className = "reader-lightbox-breadcrumb";
+  crumbs.setAttribute("data-lightbox-breadcrumb", "");
+  crumbs.setAttribute("aria-label", t.layout.lightboxBreadcrumb);
+  crumbs.setAttribute("hidden", "");
+  const thumbs = doc.createElement("div");
+  thumbs.className = "reader-lightbox-thumbs";
+  thumbs.setAttribute("data-lightbox-thumbs", "");
+  thumbs.setAttribute("aria-label", t.layout.lightboxThumbs);
+  thumbs.setAttribute("hidden", "");
+  const controls = doc.createElement("div");
+  controls.className = "reader-lightbox-controls";
+  controls.setAttribute("data-lightbox-controls", "");
+  const chromeButton = (
+    attribute: string,
+    label: string,
+    icon: string,
+  ): HTMLButtonElement => {
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.setAttribute(`data-lightbox-${attribute}`, "");
+    button.setAttribute("aria-label", label);
+    button.appendChild(galleryIcon(doc, icon));
+    return button;
+  };
+  const separator = (): HTMLElement => {
+    const span = doc.createElement("span");
+    span.className = "reader-lightbox-sep";
+    span.setAttribute("aria-hidden", "true");
+    return span;
+  };
+  const fitButton = chromeButton("fit", t.layout.lightboxFit, "fit");
+  const zoomOutButton = chromeButton(
+    "zoom-out",
+    t.layout.lightboxZoomOut,
+    "zoom-out",
+  );
+  const scaleLabel = doc.createElement("button");
+  scaleLabel.type = "button";
+  scaleLabel.className = "reader-lightbox-scale";
+  scaleLabel.setAttribute("data-lightbox-scale", "");
+  scaleLabel.setAttribute("aria-label", `100% — ${t.layout.lightboxFit}`);
+  scaleLabel.textContent = "100%";
+  const zoomInButton = chromeButton(
+    "zoom-in",
+    t.layout.lightboxZoomIn,
+    "zoom-in",
+  );
+  const actualButton = doc.createElement("button");
+  actualButton.type = "button";
+  actualButton.className = "reader-lightbox-actual";
+  actualButton.setAttribute("data-lightbox-actual", "");
+  // Same axe rule: the visible "1:1" must be part of the accessible name.
+  actualButton.setAttribute("aria-label", `1:1 ${t.layout.lightboxActual}`);
+  actualButton.textContent = "1:1";
+  const prevButton = chromeButton("prev", t.layout.lightboxPrev, "prev");
+  const counter = doc.createElement("span");
+  counter.className = "reader-lightbox-counter";
+  counter.setAttribute("data-lightbox-counter", "");
+  counter.textContent = "1 / 1";
+  const nextButton = chromeButton("next", t.layout.lightboxNext, "next");
+  const rotateButton = chromeButton(
+    "rotate",
+    t.layout.lightboxRotate,
+    "rotate",
+  );
+  controls.append(
+    fitButton,
+    zoomOutButton,
+    scaleLabel,
+    zoomInButton,
+    actualButton,
+    separator(),
+    prevButton,
+    counter,
+    nextButton,
+    separator(),
+    rotateButton,
+  );
+  chromeHost.append(crumbs, thumbs, controls);
+
+  // ---- gallery state ----
+  const state = {
+    images: [] as GalleryEntry[],
+    index: 0,
+    base: { width: 0, height: 0, x: 0, y: 0 } as GalleryRect,
+    scale: 1,
+    rotation: 0,
+    tx: 0,
+    ty: 0,
+  };
+  let galleryImage: HTMLImageElement | null = null;
+  let idleTimer = 0;
+  let resizeTimer = 0;
+  let panPointer: number | null = null;
+  let panLast: { x: number; y: number } | null = null;
+  /** What the active press started on: a pan that leaves the image must not
+   * register afterwards as a click on the stage background. */
+  let pressOnImage = false;
+
+  const wake = (): void => {
+    dialog.classList.remove("reader-lightbox--idle");
+    if (idleTimer) view.clearTimeout(idleTimer);
+    idleTimer =
+      dialog.open && idleMs > 0
+        ? view.setTimeout(() => {
+            idleTimer = 0;
+            dialog.classList.add("reader-lightbox--idle");
+          }, idleMs)
+        : 0;
+  };
+
+  const naturalSize = (): { width: number; height: number } => ({
+    width: galleryImage?.naturalWidth ?? 0,
+    height: galleryImage?.naturalHeight ?? 0,
+  });
+
+  const applyTransform = (): void => {
+    if (!galleryImage) return;
+    galleryImage.style.left = `${state.base.x}px`;
+    galleryImage.style.top = `${state.base.y}px`;
+    galleryImage.style.width = `${state.base.width}px`;
+    galleryImage.style.height = `${state.base.height}px`;
+    galleryImage.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.scale}) rotate(${state.rotation}deg)`;
+    // The accessible name must contain the visible "100%" (axe
+    // label-content-name-mismatch), so the label carries the readout too.
+    const percent = Math.round(state.scale * 100);
+    scaleLabel.textContent = `${percent}%`;
+    scaleLabel.setAttribute(
+      "aria-label",
+      `${percent}% — ${t.layout.lightboxFit}`,
+    );
+  };
+
+  /** Fit or 1:1: a fresh base rectangle with an identity transform. */
+  const transformTo = (rect: GalleryRect): void => {
+    state.base = rect;
+    state.scale = 1;
+    state.rotation = 0;
+    state.tx = 0;
+    state.ty = 0;
+    applyTransform();
+  };
+
+  const fitView = (): void => {
+    const size = naturalSize();
+    transformTo(fitRect(view, size.width, size.height));
+  };
+
+  const actualSize = (): void => {
+    const size = naturalSize();
+    transformTo(actualRect(view, size.width, size.height));
+  };
+
+  /** Keep the point under `clientX/Y` fixed while scaling by `factor`; both
+   * scale and rotation act on the image center, so the center never moves. */
+  const zoomAt = (clientX: number, clientY: number, factor: number): void => {
+    const next = Math.min(
+      GALLERY_SCALE_MAX,
+      Math.max(GALLERY_SCALE_MIN, state.scale * factor),
+    );
+    if (next === state.scale) return;
+    const carry = 1 - next / state.scale;
+    const centerX = state.base.x + state.base.width / 2 + state.tx;
+    const centerY = state.base.y + state.base.height / 2 + state.ty;
+    state.tx += (clientX - centerX) * carry;
+    state.ty += (clientY - centerY) * carry;
+    state.scale = next;
+    applyTransform();
+  };
+
+  const zoomStep = (zoomIn: boolean): void => {
+    const rect = stage.getBoundingClientRect();
+    zoomAt(
+      rect.width > 0 ? rect.left + rect.width / 2 : view.innerWidth / 2,
+      rect.height > 0 ? rect.top + rect.height / 2 : view.innerHeight / 2,
+      Math.exp(zoomIn ? GALLERY_ZOOM_STEP : -GALLERY_ZOOM_STEP),
+    );
+    wake();
+  };
+
+  const collectGalleryImages = (): GalleryEntry[] =>
+    [...main.querySelectorAll<HTMLElement>("[data-lightbox-open]")].flatMap(
+      (trigger) => {
+        const image = trigger.querySelector<HTMLImageElement>(
+          "img.kdoc-image-img, img.kdoc-drawing-img",
+        );
+        if (!image) return [];
+        return [
+          {
+            src: image.currentSrc || image.src,
+            alt: (
+              image.alt ||
+              trigger.closest("figure")?.querySelector("figcaption")
+                ?.textContent ||
+              ""
+            ).trim(),
+            drawing: image.classList.contains("kdoc-drawing-img"),
+            trigger,
+            figure: trigger.closest("figure") ?? trigger,
+          },
+        ];
+      },
+    );
+
+  const updateBreadcrumb = (): void => {
+    const entry = state.images[state.index];
+    const chain = entry
+      ? buildHeadingChain(collectHeadingsBefore(main, entry.figure))
+      : [];
+    crumbs.replaceChildren();
+    if (!chain.length) {
+      crumbs.setAttribute("hidden", "");
+      return;
+    }
+    chain.forEach((item, index) => {
+      if (index > 0) {
+        const sep = doc.createElement("span");
+        sep.className = "reader-lightbox-breadcrumb-sep";
+        sep.setAttribute("aria-hidden", "true");
+        sep.textContent = "›";
+        crumbs.appendChild(sep);
+      }
+      const crumb = doc.createElement("button");
+      crumb.type = "button";
+      crumb.setAttribute("data-lightbox-crumb", item.id);
+      crumb.setAttribute("title", item.text);
+      crumb.setAttribute("aria-label", t.layout.lightboxCrumbAria(item.text));
+      crumb.textContent = item.text;
+      crumbs.appendChild(crumb);
+    });
+    crumbs.removeAttribute("hidden");
+  };
+
+  const updateChrome = (): void => {
+    const total = state.images.length;
+    counter.textContent = `${state.index + 1} / ${total}`;
+    prevButton.toggleAttribute("disabled", state.index <= 0);
+    nextButton.toggleAttribute("disabled", state.index >= total - 1);
+    if (total > 1) {
+      thumbs.removeAttribute("hidden");
+      [...thumbs.children].forEach((thumb, index) => {
+        const current = index === state.index;
+        thumb.classList.toggle("is-current", current);
+        if (current) thumb.setAttribute("aria-current", "true");
+        else thumb.removeAttribute("aria-current");
+      });
+      const current = thumbs.children[state.index];
+      if (current && typeof current.scrollIntoView === "function")
+        current.scrollIntoView({ behavior: "smooth", inline: "center" });
+    } else {
+      thumbs.setAttribute("hidden", "");
+    }
+    updateBreadcrumb();
+  };
+
+  const buildThumbs = (): void => {
+    thumbs.replaceChildren();
+    state.images.forEach((entry, index) => {
+      const thumb = doc.createElement("button");
+      thumb.type = "button";
+      thumb.className = "reader-lightbox-thumb";
+      thumb.setAttribute("data-lightbox-thumb", String(index));
+      thumb.setAttribute(
+        "aria-label",
+        t.layout.lightboxThumbLabel(index + 1, entry.alt || t.common.image),
+      );
+      const preview = doc.createElement("img");
+      preview.alt = "";
+      preview.loading = "lazy";
+      preview.draggable = false;
+      preview.src = entry.src;
+      preview.addEventListener("error", () => {
+        thumb.classList.add("is-broken");
+        thumb.replaceChildren(galleryIcon(doc, "broken", 20));
+      });
+      thumb.appendChild(preview);
+      thumb.addEventListener("click", () => switchTo(index));
+      thumbs.appendChild(thumb);
+    });
+  };
+
+  const renderImage = (): void => {
+    const entry = state.images[state.index];
+    if (!entry) return;
+    const image = doc.createElement("img");
+    image.className = entry.drawing
+      ? "reader-lightbox-image reader-lightbox-image--drawing"
+      : "reader-lightbox-image";
+    image.setAttribute("data-lightbox-image", "");
+    image.alt = entry.alt;
+    image.draggable = false;
+    // Once decoded the real aspect ratio replaces the pre-load estimate.
+    image.addEventListener(
+      "load",
+      () => {
+        if (galleryImage === image) fitView();
+      },
+      { once: true },
+    );
+    image.addEventListener("dblclick", () => fitView());
+    image.src = entry.src;
+    stage.replaceChildren(image);
+    galleryImage = image;
+    if (title) title.textContent = entry.alt || t.layout.lightboxTitle;
+    if (caption) {
+      caption.textContent = entry.alt;
+      if (entry.alt) caption.removeAttribute("hidden");
+      else caption.setAttribute("hidden", "");
+    }
+    fitView();
+    updateChrome();
+  };
+
+  const switchTo = (index: number): void => {
+    if (index < 0 || index >= state.images.length || index === state.index)
+      return;
+    state.index = index;
+    renderImage();
+    wake();
+  };
+
+  const openGallery = (images: GalleryEntry[], index: number): void => {
+    if (!images.length) return;
+    state.images = images;
+    state.index = Math.min(Math.max(index, 0), images.length - 1);
+    openModal(doc, modal);
+    focusHandedBack = false;
+    buildThumbs();
+    renderImage();
+    focusable(closeButton)?.focus(FOCUS_OPTIONS);
+    wake();
+  };
+
+  /** `dialog.close()` fires `close` as a queued task, so `release` runs twice
+   * (inline from `closeGallery`, then from the event). The focus hand-back
+   * must happen exactly once, or the late run yanks the focus away from
+   * whatever the reader already moved it to. */
+  let focusHandedBack = true;
+
   const release = (): void => {
     // Drop the enlarged copy so the dialog never keeps the bytes decoded.
     stage.replaceChildren();
+    galleryImage = null;
+    panPointer = null;
+    panLast = null;
+    pressOnImage = false;
+    if (idleTimer) {
+      view.clearTimeout(idleTimer);
+      idleTimer = 0;
+    }
+    if (resizeTimer) {
+      view.clearTimeout(resizeTimer);
+      resizeTimer = 0;
+    }
+    dialog.classList.remove("reader-lightbox--idle");
     const opener = modal.opener;
     releaseModal(doc, modal, false);
-    restoreFocus(doc, opener, doc.querySelector("[data-lightbox-open]"));
+    if (!focusHandedBack) {
+      focusHandedBack = true;
+      restoreFocus(doc, opener, doc.querySelector("[data-lightbox-open]"));
+    }
   };
+
+  const closeGallery = (): void => {
+    closeModal(doc, modal, false);
+    release();
+  };
+
+  // ---- wiring ----
   // Covers every close path, including a `method="dialog"` submit.
   dialog.addEventListener("close", release);
+  // Escape: take the cancel, then close through the shared path so the focus
+  // is returned exactly once.
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeGallery();
+  });
 
   doc.addEventListener("click", (event) => {
     const target = asElement(event.target);
     if (!target) return;
     // Clicks on the ::backdrop are dispatched to the dialog element itself.
     if (target === dialog || target.closest("[data-lightbox-close]")) {
-      closeModal(doc, modal, false);
-      release();
+      closeGallery();
+      return;
+    }
+    if (dialog.open) {
+      // The stage background acts as the backdrop; a press that began on the
+      // image (a pan ending elsewhere) never counts as one.
+      if (target === stage && !pressOnImage) closeGallery();
       return;
     }
     const trigger = target.closest<HTMLElement>("[data-lightbox-open]");
     if (!trigger) return;
-    const image = trigger.querySelector<HTMLImageElement>(
-      "img.kdoc-image-img, img.kdoc-drawing-img",
-    );
-    if (!image) return;
-    const alt = (
-      image.alt ||
-      trigger.closest("figure")?.querySelector("figcaption")?.textContent ||
-      ""
-    ).trim();
-    openModal(doc, modal);
-    if (title) title.textContent = alt || t.layout.lightboxTitle;
-    if (caption) {
-      caption.textContent = alt;
-      if (alt) caption.removeAttribute("hidden");
-      else caption.setAttribute("hidden", "");
-    }
-    const enlarged = doc.createElement("img");
-    enlarged.className = image.classList.contains("kdoc-drawing-img")
-      ? "reader-lightbox-image reader-lightbox-image--drawing"
-      : "reader-lightbox-image";
-    enlarged.alt = alt;
-    enlarged.src = image.currentSrc || image.src;
-    stage.replaceChildren(enlarged);
-    focusable(dialog.querySelector("[data-lightbox-close]"))?.focus(
-      FOCUS_OPTIONS,
-    );
+    const images = collectGalleryImages();
+    const index = images.findIndex((entry) => entry.trigger === trigger);
+    if (index >= 0) openGallery(images, index);
   });
-  // Escape: take the cancel, then close through the shared path so the focus
-  // is returned exactly once.
-  dialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    closeModal(doc, modal, false);
-    release();
+
+  // ←/→ walk the filmstrip; the palette and text fields keep their keys.
+  doc.addEventListener("keydown", (event) => {
+    if (!dialog.open) return;
+    if ((doc.getElementById("quick-search") as HTMLDialogElement | null)?.open)
+      return;
+    if (isEditable(asElement(event.target))) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      switchTo(state.index - 1);
+      wake();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      switchTo(state.index + 1);
+      wake();
+    }
+  });
+
+  // Idle chrome: any pointer, wheel or key input brings it back.
+  for (const type of [
+    "pointermove",
+    "pointerdown",
+    "mousedown",
+    "wheel",
+    "keydown",
+  ]) {
+    dialog.addEventListener(type, wake);
+  }
+
+  // Wheel zoom keeps the point under the cursor; drag pans in screen pixels.
+  stage.addEventListener(
+    "wheel",
+    (event) => {
+      const wheel = event as WheelEvent;
+      wheel.preventDefault();
+      const delta =
+        wheel.deltaY === 0 && wheel.deltaX ? wheel.deltaX : wheel.deltaY;
+      zoomAt(
+        wheel.clientX,
+        wheel.clientY,
+        Math.exp((delta < 0 ? 1 : -1) * (GALLERY_ZOOM_STEP / 3)),
+      );
+      wake();
+    },
+    { passive: false },
+  );
+  stage.addEventListener("pointerdown", (event) => {
+    const pointer = event as PointerEvent;
+    if (panPointer !== null) return;
+    pressOnImage = pointer.target === galleryImage;
+    if (!pressOnImage) return;
+    panPointer = pointer.pointerId;
+    panLast = { x: pointer.clientX, y: pointer.clientY };
+    stage.setPointerCapture?.(pointer.pointerId);
+    galleryImage?.classList.add("is-panning");
+    wake();
+  });
+  stage.addEventListener("pointermove", (event) => {
+    const pointer = event as PointerEvent;
+    if (panPointer === null || pointer.pointerId !== panPointer || !panLast)
+      return;
+    state.tx += pointer.clientX - panLast.x;
+    state.ty += pointer.clientY - panLast.y;
+    panLast = { x: pointer.clientX, y: pointer.clientY };
+    applyTransform();
+    wake();
+  });
+  const endPan = (event: Event): void => {
+    const pointer = event as PointerEvent;
+    if (panPointer !== null && pointer.pointerId !== panPointer) return;
+    panPointer = null;
+    panLast = null;
+    galleryImage?.classList.remove("is-panning");
+  };
+  stage.addEventListener("pointerup", endPan);
+  stage.addEventListener("pointercancel", endPan);
+
+  controls.addEventListener("click", (event) => {
+    const target = asElement(event.target);
+    if (!target) return;
+    if (
+      target.closest("[data-lightbox-fit]") ||
+      target.closest("[data-lightbox-scale]")
+    )
+      fitView();
+    else if (target.closest("[data-lightbox-zoom-in]")) zoomStep(true);
+    else if (target.closest("[data-lightbox-zoom-out]")) zoomStep(false);
+    else if (target.closest("[data-lightbox-actual]")) actualSize();
+    else if (target.closest("[data-lightbox-rotate]")) {
+      state.rotation += 90;
+      applyTransform();
+      wake();
+    } else if (target.closest("[data-lightbox-prev]"))
+      switchTo(state.index - 1);
+    else if (target.closest("[data-lightbox-next]")) switchTo(state.index + 1);
+  });
+
+  crumbs.addEventListener("click", (event) => {
+    const crumb = asElement(event.target)?.closest<HTMLElement>(
+      "[data-lightbox-crumb]",
+    );
+    if (!crumb) return;
+    const target = doc.getElementById(
+      crumb.getAttribute("data-lightbox-crumb") ?? "",
+    );
+    closeGallery();
+    if (target && typeof target.scrollIntoView === "function")
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  // A debounced re-fit keeps the copy inside a resized window.
+  view.addEventListener("resize", () => {
+    if (!dialog.open) return;
+    if (resizeTimer) view.clearTimeout(resizeTimer);
+    resizeTimer = view.setTimeout(() => {
+      resizeTimer = 0;
+      if (dialog.open) fitView();
+    }, 60);
   });
 }
 
