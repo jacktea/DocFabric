@@ -192,7 +192,9 @@ maybe_prompt_network() {
               log "Derived DOCFABRIC_RENDERER_PUBLIC_URL from LAN IP: ${PUBLIC_URL}"
             else
               log "WARNING: could not detect a LAN IP; keeping ${PUBLIC_URL}."
-              log "         Edit DOCFABRIC_RENDERER_PUBLIC_URL in .env after install."
+              log "         Edit DOCFABRIC_RENDERER_PUBLIC_URL in .env after install; while it"
+              log "         stays http://localhost, DOCFABRIC_SESSION_COOKIE_SECURE stays true and"
+              log "         admin logins from LAN IPs will not persist (see warn below)."
             fi
             ;;
         esac
@@ -214,7 +216,27 @@ warn_loopback() {
       log "      renderer are reachable ONLY from this machine."
       log "      To serve other LAN devices: set DOCFABRIC_APPS_BIND=0.0.0.0 in"
       log "      ${INSTALL_DIR}/.env, point DOCFABRIC_RENDERER_PUBLIC_URL at http://<LAN-IP>:${RENDERER_PORT},"
-      log "      then re-run: docker compose --project-directory ${INSTALL_DIR} -f ${INSTALL_DIR}/compose.yaml up -d"
+      log "      and set DOCFABRIC_SESSION_COOKIE_SECURE=false (browsers reject Secure"
+      log "      cookies over plain HTTP on non-localhost origins, so LAN admin logins"
+      log "      would silently bounce); then re-run: docker compose --project-directory"
+      log "      ${INSTALL_DIR} -f ${INSTALL_DIR}/compose.yaml up -d"
+      ;;
+  esac
+}
+
+# LAN-exposed bind + localhost public URL over plain HTTP leaves the session
+# cookie Secure; browsers drop it, so LAN admin logins never persist. Make
+# that combination explicit instead of letting it fail invisibly.
+warn_plain_http_session() {
+  case "$APPS_BIND" in
+    127.0.0.1|localhost|::1) return 0 ;;
+  esac
+  case "$PUBLIC_URL" in
+    http://localhost|http://localhost:*|http://127.0.0.1|http://127.0.0.1:*)
+      log "NOTE: DOCFABRIC_APPS_BIND=${APPS_BIND} but DOCFABRIC_RENDERER_PUBLIC_URL is still"
+      log "      ${PUBLIC_URL}, so the generated .env keeps DOCFABRIC_SESSION_COOKIE_SECURE=true."
+      log "      Admin logins from LAN IPs will not persist. Set DOCFABRIC_SESSION_COOKIE_SECURE=false"
+      log "      in ${INSTALL_DIR}/.env (trusted networks only) or put HTTPS in front."
       ;;
   esac
 }
@@ -384,6 +406,7 @@ case "$COMMAND" in
     log "  Admin Console: http://localhost:${SERVER_PORT}/admin/"
     log "  Site Renderer: ${PUBLIC_URL}"
     warn_loopback
+    warn_plain_http_session
     ;;
   upgrade)
     [[ -d "$INSTALL_DIR" ]] || fail "Install directory $INSTALL_DIR does not exist"
