@@ -28,6 +28,8 @@ PUBLIC_URL="${DOCFABRIC_RENDERER_PUBLIC_URL:-http://localhost:4321}"
 SERVER_PORT="${DOCFABRIC_SERVER_HOST_PORT:-8080}"
 RENDERER_PORT="${DOCFABRIC_RENDERER_HOST_PORT:-4321}"
 APPS_BIND="${DOCFABRIC_APPS_BIND:-127.0.0.1}"
+EXPLICIT_BIND="false"
+EXPLICIT_PUBLIC_URL="false"
 NO_PULL="false"
 NON_INTERACTIVE="false"
 SKIP_ADMIN="false"
@@ -60,7 +62,8 @@ Options:
   --public-url <url>      Browser-visible renderer origin (default: http://localhost:4321)
   --server-port <port>    Host port for docfabric-server (default: 8080)
   --renderer-port <port>  Host port for site-renderer (default: 4321)
-  --bind <ip>             Host bind address (default: 127.0.0.1)
+  --bind <ip>             Host bind address (default: 127.0.0.1; interactive install asks
+                          about LAN access and sets 0.0.0.0 + a LAN public URL when confirmed)
   --admin-email <email>   Initial admin login email (triggers non-interactive bootstrap)
   --admin-password <pw>   Initial admin password (>=8 chars; generated if omitted)
   --admin-org-id <id>     Initial organization ID (default: acme)
@@ -77,10 +80,10 @@ while [[ $# -gt 0 ]]; do
     --dir) INSTALL_DIR="${2:?missing --dir value}"; shift 2 ;;
     --version) VERSION="${2:?missing --version value}"; shift 2 ;;
     --registry) IMAGE_REGISTRY="${2:?missing --registry value}"; shift 2 ;;
-    --public-url) PUBLIC_URL="${2:?missing --public-url value}"; shift 2 ;;
+    --public-url) PUBLIC_URL="${2:?missing --public-url value}"; EXPLICIT_PUBLIC_URL="true"; shift 2 ;;
     --server-port) SERVER_PORT="${2:?missing --server-port value}"; shift 2 ;;
     --renderer-port) RENDERER_PORT="${2:?missing --renderer-port value}"; shift 2 ;;
-    --bind) APPS_BIND="${2:?missing --bind value}"; shift 2 ;;
+    --bind) APPS_BIND="${2:?missing --bind value}"; EXPLICIT_BIND="true"; shift 2 ;;
     --admin-email) ADMIN_EMAIL="${2:?missing --admin-email value}"; shift 2 ;;
     --admin-password) ADMIN_PASSWORD="${2:?missing --admin-password value}"; shift 2 ;;
     --admin-org-id) ADMIN_ORG_ID="${2:?missing --admin-org-id value}"; shift 2 ;;
@@ -123,6 +126,97 @@ random_hex() {
   fi
   od -An -tx1 -N "$bytes" /dev/urandom | tr -d ' \n'
   printf '\n'
+}
+
+# Best-effort primary LAN IPv4 detection (Linux first, then macOS).
+detect_lan_ip() {
+  local cand=""
+  if command -v ip >/dev/null 2>&1; then
+    cand="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") {print $(i+1); exit}}' || true)"
+    if [[ -n "$cand" ]]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  fi
+  if command -v hostname >/dev/null 2>&1; then
+    cand="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
+    if [[ -n "$cand" ]]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  fi
+  if command -v ipconfig >/dev/null 2>&1; then
+    local iface
+    for iface in en0 en1 en2; do
+      cand="$(ipconfig getifaddr "$iface" 2>/dev/null || true)"
+      if [[ -n "$cand" ]]; then
+        printf '%s\n' "$cand"
+        return 0
+      fi
+    done
+  fi
+  return 1
+}
+
+# Ask once during interactive installs whether services should be reachable
+# from other LAN devices. Confirming sets bind=0.0.0.0 and derives a LAN-IP
+# public URL (which also flips the generated session cookie to non-Secure via
+# the http non-localhost rule in ensure_env_file). Explicit --bind/--public-url
+# values are never overridden; non-interactive installs keep the conservative
+# loopback default and rely on warn_loopback at the end of the install.
+maybe_prompt_network() {
+  if [[ "$NON_INTERACTIVE" == "true" ]]; then
+    return 0
+  fi
+  if [[ -f "$INSTALL_DIR/.env" ]]; then
+    return 0
+  fi
+  if [[ "$EXPLICIT_BIND" == "true" && "$EXPLICIT_PUBLIC_URL" == "true" ]]; then
+    return 0
+  fi
+  local ans=""
+  printf '\n'
+  read -r -p "[docfabric] Allow access from other LAN devices (site renderer :${RENDERER_PORT} + admin :${SERVER_PORT})? [y/N]: " ans || true
+  case "$ans" in
+    y|Y|yes|YES|Yes)
+      if [[ "$EXPLICIT_BIND" != "true" ]]; then
+        APPS_BIND="0.0.0.0"
+      fi
+      if [[ "$EXPLICIT_PUBLIC_URL" != "true" ]]; then
+        case "$PUBLIC_URL" in
+          http://localhost:*|http://127.0.0.1:*|http://localhost|http://127.0.0.1)
+            local lan_ip=""
+            lan_ip="$(detect_lan_ip || true)"
+            if [[ -n "$lan_ip" ]]; then
+              PUBLIC_URL="http://${lan_ip}:${RENDERER_PORT}"
+              log "Derived DOCFABRIC_RENDERER_PUBLIC_URL from LAN IP: ${PUBLIC_URL}"
+            else
+              log "WARNING: could not detect a LAN IP; keeping ${PUBLIC_URL}."
+              log "         Edit DOCFABRIC_RENDERER_PUBLIC_URL in .env after install."
+            fi
+            ;;
+        esac
+      fi
+      ;;
+    *)
+      log "Keeping loopback-only bind; only this machine will reach the services."
+      ;;
+  esac
+}
+
+# Installed over SSH or headless? Make the loopback-only consequence explicit
+# instead of letting LAN readers hit connection refused with no hint.
+warn_loopback() {
+  case "$APPS_BIND" in
+    127.0.0.1|localhost|::1)
+      printf '\n'
+      log "NOTE: services are bound to ${APPS_BIND}, so the admin console and site"
+      log "      renderer are reachable ONLY from this machine."
+      log "      To serve other LAN devices: set DOCFABRIC_APPS_BIND=0.0.0.0 in"
+      log "      ${INSTALL_DIR}/.env, point DOCFABRIC_RENDERER_PUBLIC_URL at http://<LAN-IP>:${RENDERER_PORT},"
+      log "      then re-run: docker compose --project-directory ${INSTALL_DIR} -f ${INSTALL_DIR}/compose.yaml up -d"
+      ;;
+  esac
 }
 
 resolve_local_compose_template() {
@@ -275,6 +369,7 @@ case "$COMMAND" in
   install)
     mkdir -p "$INSTALL_DIR"
     ensure_compose_file
+    maybe_prompt_network
     ensure_env_file
     if [[ "$NO_PULL" != "true" ]]; then
       log "Pulling DocFabric images..."
@@ -288,6 +383,7 @@ case "$COMMAND" in
     log "DocFabric is ready!"
     log "  Admin Console: http://localhost:${SERVER_PORT}/admin/"
     log "  Site Renderer: ${PUBLIC_URL}"
+    warn_loopback
     ;;
   upgrade)
     [[ -d "$INSTALL_DIR" ]] || fail "Install directory $INSTALL_DIR does not exist"

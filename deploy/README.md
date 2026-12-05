@@ -129,6 +129,7 @@ curl -fsSL https://raw.githubusercontent.com/jacktea/DocFabric/main/deploy/insta
 浏览器打开 `http://localhost:8080/admin/`（server 内嵌管理端），登录后即可建站、配置来源、构建激活，并从「访问真实站点 ↗」打开 `http://localhost:4321/s/<slug>`。
 
 - 首次初始化的顺序是 **基础设施 → 迁移 → 应用**；schema 建立后，日常/重启只需 `docker compose -f deploy/compose.yaml --profile apps up -d --wait` 一条命令（六服务全部 healthy）。
+- **局域网访问**：默认所有端口只绑 `127.0.0.1`（保守姿态，公网 VM 安全）。交互式安装会询问「是否允许局域网设备访问」，确认后自动设 `DOCFABRIC_APPS_BIND=0.0.0.0`、把 `DOCFABRIC_RENDERER_PUBLIC_URL` 推导为本机局域网 IP，并因 http 非 localhost 自动关闭会话 cookie 的 Secure 标记；显式 `--bind` / `--public-url` 不会被覆盖。非交互（`--yes` / 管道）安装保持环回默认，安装结束会打印「仅本机可访问」提示及改法。注意 `DOCFABRIC_APPS_BIND` 同时管控 server(8080) 与 renderer(4321)，设为 `0.0.0.0` 时管理端也对局域网开放。
 - 迁移与首个管理员是**显式**步骤：`/readyz` 只报告数据库与对象存储连通性，不代表 schema 已迁移或已有管理员。
 - `DOCFABRIC_RENDERER_PUBLIC_URL`（`deploy/.env`）必须等于浏览器实际访问 renderer 的 origin（含端口）；托管入口按 Host 精确匹配，改端口/域名时必须同时改它并重新 `up -d`。
 - `DOCFABRIC_RENDERER_INTERNAL_URL` 固定为 `http://renderer:4321`，走容器网络；因此生产默认 `DOCFABRIC_RENDERER_ALLOW_LOOPBACK=false` 不需要放开环回。把它改成 `http://127.0.0.1:4321` 会被 SSRF 守卫拒绝（这正是该守卫的正例场景）。
