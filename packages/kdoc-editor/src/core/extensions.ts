@@ -5,7 +5,12 @@ import {
   type JSONContent,
   type Editor,
 } from "@tiptap/core";
-import { Plugin, TextSelection } from "@tiptap/pm/state";
+import {
+  NodeSelection,
+  Plugin,
+  Selection,
+  TextSelection,
+} from "@tiptap/pm/state";
 import * as transformModule from "@tiptap/pm/transform";
 import { shortId } from "./shortId.ts";
 import type { BlockDragPayload } from "./dragReorder.ts";
@@ -452,6 +457,8 @@ export interface EditorHostHooks {
   ensureTrailingBlock?: boolean;
   /** 代码块/画板等块级工具条「添加批注」回调。 */
   onRequestBlockAnnotation?: (blockId: string) => void;
+  /** 块级浮层工具条「复制块链接」回调。 */
+  onCopyBlockLink?: (blockId: string) => void;
   /** 点击只读画板或「放大查看」时打开 Lightbox 预览。 */
   onPreviewDrawing?: (target: {
     blockId: string;
@@ -565,6 +572,66 @@ export const editorStatePlugins = (
       return tr.docChanged ? tr : undefined;
     },
     props: {
+      handleDOMEvents: {
+        mousedown(view, event) {
+          if (event.button !== 0) return false;
+          const target = event.target as Element | null;
+          const titleEl = target?.closest?.(".kdoc-callout-title");
+          if (!titleEl) return false;
+          const calloutEl = titleEl.closest("aside.kdoc-callout");
+          if (!calloutEl || !view.dom.contains(calloutEl)) return false;
+
+          const active = document.activeElement;
+          if (
+            active &&
+            typeof (active as HTMLElement).blur === "function" &&
+            !view.dom.contains(active)
+          ) {
+            (active as HTMLElement).blur();
+          }
+
+          const bodyEl =
+            calloutEl.querySelector(".kdoc-callout-body") ?? calloutEl;
+          let calloutPos: number | null = null;
+          try {
+            const pos = view.posAtDOM(bodyEl, 0);
+            const $pos = view.state.doc.resolve(pos);
+            for (let d = $pos.depth; d >= 0; d -= 1) {
+              if ($pos.node(d).type.name === "callout") {
+                calloutPos = $pos.before(d);
+                break;
+              }
+            }
+          } catch {
+            calloutPos = null;
+          }
+          if (calloutPos === null) return false;
+
+          event.preventDefault();
+          if (view.editable) {
+            const inside = Math.min(
+              calloutPos + 1,
+              view.state.doc.content.size,
+            );
+            view.dispatch(
+              view.state.tr.setSelection(
+                Selection.near(view.state.doc.resolve(inside), 1),
+              ),
+            );
+            view.focus();
+          } else {
+            const node = view.state.doc.nodeAt(calloutPos);
+            if (node) {
+              view.dispatch(
+                view.state.tr.setSelection(
+                  NodeSelection.create(view.state.doc, calloutPos),
+                ),
+              );
+            }
+          }
+          return true;
+        },
+      },
       handlePaste(view, event) {
         // NodeView 内的输入框（图片描述等）自己处理粘贴；不要把内容塞进正文。
         const editableTarget = (event.target as HTMLElement | null)?.closest(
@@ -1037,7 +1104,11 @@ export const createEditorExtensions = (
             return [
               "aside",
               { ...html, "data-kind": kind },
-              ["div", { class: "kdoc-callout-title" }, CALLOUT_LABELS[kind]],
+              [
+                "div",
+                { class: "kdoc-callout-title", contenteditable: "false" },
+                CALLOUT_LABELS[kind],
+              ],
               ["div", { class: "kdoc-callout-body" }, 0],
             ];
           }

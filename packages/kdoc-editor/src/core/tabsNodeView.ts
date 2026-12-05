@@ -110,7 +110,13 @@ export class TabsNodeView {
     const target = event.target as Element | null;
     if (!target || typeof target.closest !== "function") return;
     const button = target.closest(".kdoc-tab-btn");
-    if (!button) return;
+    if (!button) {
+      if (target.closest(".kdoc-tabs-bar")) {
+        event.preventDefault();
+        this.selectActiveTabContent();
+      }
+      return;
+    }
     const index = Number(button.getAttribute("data-kdoc-tab"));
     this.active = Number.isInteger(index) ? index : this.active;
     event.preventDefault();

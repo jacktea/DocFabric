@@ -227,6 +227,27 @@ const COMPATIBLE_REWRITE_BLOCKS = new Set([
   "codeBlock",
 ]);
 
+/** 仅允许对包含文本语义的块在块手柄菜单中提供「AI 改写 / 润色 / 结构化」。 */
+const AI_BLOCK_MENU_TYPES = new Set([
+  "paragraph",
+  "heading",
+  "blockquote",
+  "bulletList",
+  "orderedList",
+  "taskList",
+  "callout",
+  "steps",
+  "tabs",
+  "details",
+  "codeBlock",
+]);
+
+export function supportsBlockAiMenu(
+  blockType: string | null | undefined,
+): boolean {
+  return typeof blockType === "string" && AI_BLOCK_MENU_TYPES.has(blockType);
+}
+
 function isCompatibleSingleBlockRewrite(
   sourceType: string | null,
   outType: string,

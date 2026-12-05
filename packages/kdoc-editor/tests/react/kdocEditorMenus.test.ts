@@ -43,6 +43,7 @@ before(async () => {
     "HTMLInputElement",
     "HTMLTextAreaElement",
     "HTMLSelectElement",
+    "HTMLFormElement",
     "Element",
     "Node",
     "Text",
@@ -488,6 +489,77 @@ describe("KdocEditor menu UX regressions", () => {
           );
         }
       }
+    } finally {
+      mounted.unmount();
+    }
+  });
+
+  test("clicking callout title area selects the callout block and opens block toolbar", async () => {
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const mounted = mount(
+      React.createElement(KdocEditor, {
+        value: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p_before" },
+              content: [{ type: "text", text: "前一段正文" }],
+            },
+            {
+              type: "callout",
+              attrs: { id: "c_title_select", kind: "info" },
+              content: [
+                {
+                  type: "paragraph",
+                  attrs: { id: "c_p1" },
+                  content: [{ type: "text", text: "说明" }],
+                },
+              ],
+            },
+          ],
+        },
+        editable: true,
+        mode: "edit",
+        imageDisplay,
+        attachmentDisplay,
+        previewHost,
+      }),
+    );
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(mounted.container.querySelector(".block-toolbar"), null);
+
+      const titleEl = mounted.container.querySelector<HTMLElement>(
+        ".kdoc-callout-title",
+      );
+      assert.ok(titleEl, "expected .kdoc-callout-title element");
+      assert.equal(titleEl.getAttribute("contenteditable"), "false");
+
+      await act(async () => {
+        titleEl.dispatchEvent(
+          new MouseEvent("mousedown", {
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+          }),
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const toolbar = mounted.container.querySelector(".block-toolbar");
+      assert.ok(
+        toolbar,
+        "clicking callout title must select callout and show block toolbar",
+      );
+      assert.ok(
+        toolbar.textContent?.includes("提示类型"),
+        "callout block toolbar must show kind selector",
+      );
     } finally {
       mounted.unmount();
     }

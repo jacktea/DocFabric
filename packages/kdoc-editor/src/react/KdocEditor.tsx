@@ -106,6 +106,7 @@ import {
   shouldOpenSlashOnKey,
   slashContextAtCursor,
   slashInsertTarget,
+  supportsBlockAiMenu,
   revealTabSection,
   tableMetrics,
   toggleTableHeaderColumn,
@@ -538,6 +539,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const requestBlockAnnotationRef = useRef<(blockId: string) => void>(
       () => {},
     );
+    const copyBlockLinkRef = useRef<(blockId: string) => void>(() => {});
     const previewDrawingRef = useRef<
       (target: {
         blockId: string;
@@ -776,10 +778,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         }
         try {
           const nodeDOM = e.view.nodeDOM(sel.from);
-          const rect =
+          const targetDOM =
             nodeDOM instanceof HTMLElement
-              ? nodeDOM.getBoundingClientRect()
+              ? (nodeDOM.querySelector<HTMLElement>(
+                  ".kdoc-drawing-frame, .image-figure",
+                ) ?? nodeDOM)
               : null;
+          const rect = targetDOM ? targetDOM.getBoundingClientRect() : null;
           const start = e.view.coordsAtPos(sel.from);
           const tableDOM = tableAtSelection();
           setBubbleAnchor({
@@ -835,8 +840,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               left = Math.min(start.left, end.left);
               right = Math.max(start.left, end.left);
             }
+            const tableTop = tableRect.top - pageRect.top;
+            // 表格上方存在 8px 行列辅助导轨，气泡锚点上沿抬高 8px，
+            // 使全局 -8px 偏移恰好落在导轨外侧而不紧贴或压住导轨。
             setBubbleAnchor({
-              top: tableRect.top - pageRect.top,
+              top: tableTop - 8,
               bottom: tableRect.bottom - pageRect.top,
               left: (left + right) / 2 - pageRect.left,
               tableLeft: tableRect.left - pageRect.left,
@@ -898,11 +906,16 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             pageRect.top,
           left: left - pageRect.left,
         };
-        // 表格内文本选区的气泡同样避让表格左上角菜单按钮。
+        // 表格内文本选区的气泡同样避让表格左上角菜单按钮，并在贴近首行时避让顶部列导轨。
         const tableDOM = tableAtSelection();
-        if (tableDOM)
-          anchor.tableLeft =
-            tableDOM.getBoundingClientRect().left - pageRect.left;
+        if (tableDOM) {
+          const tableRect = tableDOM.getBoundingClientRect();
+          const tableTop = tableRect.top - pageRect.top;
+          anchor.tableLeft = tableRect.left - pageRect.left;
+          if (anchor.top - tableTop < 16) {
+            anchor.top = Math.min(anchor.top, tableTop - 8);
+          }
+        }
         setBubbleAnchor(anchor);
       } catch {
         setBubbleAnchor(null);
@@ -957,6 +970,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           documentLinkProject,
           onRequestBlockAnnotation: (blockId: string) =>
             requestBlockAnnotationRef.current(blockId),
+          onCopyBlockLink: (blockId: string) =>
+            copyBlockLinkRef.current(blockId),
           onPreviewDrawing: (target) => previewDrawingRef.current(target),
           onSelectAnnotationThreads: (hits, context) =>
             callbacksRef.current.onSelectAnnotationThreads?.(hits, context),
@@ -3076,6 +3091,24 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       triggerBlockAnnotation(blockId, "code_block_bar");
     };
 
+    copyBlockLinkRef.current = (blockId: string) => {
+      if (!blockId) return;
+      if (callbacksRef.current.onCopyBlockLink) {
+        callbacksRef.current.onCopyBlockLink(blockId);
+      } else if (
+        typeof window !== "undefined" &&
+        typeof navigator !== "undefined" &&
+        navigator.clipboard?.writeText
+      ) {
+        const base = window.location.href.split("#")[0] ?? "";
+        void navigator.clipboard.writeText(
+          `${base}#${encodeURIComponent(blockId)}`,
+        );
+      }
+      setBlockLinkCopied(true);
+      showNotice("块链接已复制到剪贴板");
+    };
+
     previewDrawingRef.current = (target) => {
       const directSrc =
         target.src ||
@@ -3605,7 +3638,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             tableControls={tableMenuControls()}
             canMoveUp={canMoveUp}
             canMoveDown={canMoveDown}
-            aiEnabled={aiEnabled}
+            aiEnabled={
+              aiEnabled &&
+              (menu === "insert" ||
+                supportsBlockAiMenu(currentBlock()?.type.name))
+            }
             canAnnotate={canAnnotate}
             onOpenAi={() => {
               const targetMode: AiTriggerMode =

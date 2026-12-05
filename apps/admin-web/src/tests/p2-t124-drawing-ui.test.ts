@@ -16,6 +16,7 @@ import {
 import { FixtureSnippetService } from "../services/snippetService.ts";
 import { createPreviewHost } from "../editor/previewHost.ts";
 import {
+  DESIGNER_CUSTOM_CHROME_CSS,
   buildDesignerConfig,
   computePngExportScale,
   parseSvgDimensions,
@@ -71,6 +72,14 @@ test("drawingModalModel: dynamic PNG scale clamping, SVG dimension parsing, and 
   assert.equal(darkConfig.features.saveCommand, false);
   assert.equal(darkConfig.features.modeSwitch, false);
   assert.equal(darkConfig.features.themeToggle, false);
+  assert.equal(darkConfig.features.svgExport, false);
+  assert.equal(darkConfig.features.pngExport, false);
+  assert.equal(darkConfig.features.schemaExport, false);
+  assert.equal(darkConfig.features.undoRedo, true);
+  assert.match(DESIGNER_CUSTOM_CHROME_CSS, /History commands/);
+  assert.match(DESIGNER_CUSTOM_CHROME_CSS, /\.command-title/);
+  assert.match(DESIGNER_CUSTOM_CHROME_CSS, /save-template/);
+  assert.match(DESIGNER_CUSTOM_CHROME_CSS, /command-download/);
 });
 
 test("FixtureDrawingService & createKdocDrawingService preserve immutable revisions", async () => {
@@ -297,6 +306,13 @@ test("DrawingBoardModal lazy-loads designer, guards dirty close, restores focus,
   assert.match(modalSrc, /<OverlayFocusRestorer/);
   assert.match(modalSrc, /<ConfirmAction/);
   assert.match(modalSrc, /onEscapeKeyDown/);
+  assert.match(modalSrc, /h-dvh max-h-dvh w-screen max-w-screen/);
+  assert.doesNotMatch(modalSrc, /输入画板标题/);
+  assert.match(
+    modalSrc,
+    /data-testid = "drawing-close-btn"|dataset\.testid = "drawing-close-btn"/,
+  );
+  assert.match(modalSrc, /dataset\.testid = "drawing-save-apply"/);
 
   // P2-T126: after the workbench closes, the hover-only toolbar button is not
   // focusable, so the host must fall back to the focusable drawing card.

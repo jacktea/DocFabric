@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Window } from "happy-dom";
-import { EditorState } from "@tiptap/pm/state";
+import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { getSchema } from "@tiptap/core";
 import { undo } from "@tiptap/pm/history";
 import {
@@ -34,6 +34,7 @@ function installDom() {
   const prevHTMLImageElement = globalThis.HTMLImageElement;
   const prevHTMLButtonElement = globalThis.HTMLButtonElement;
   const prevCustomEvent = globalThis.CustomEvent;
+  const prevPointerEvent = globalThis.PointerEvent;
 
   Object.assign(globalThis, {
     window: win,
@@ -44,6 +45,7 @@ function installDom() {
     HTMLImageElement: win.HTMLImageElement,
     HTMLButtonElement: win.HTMLButtonElement,
     CustomEvent: win.CustomEvent,
+    PointerEvent: win.PointerEvent ?? win.MouseEvent,
   });
 
   return () => {
@@ -56,6 +58,7 @@ function installDom() {
       HTMLImageElement: prevHTMLImageElement,
       HTMLButtonElement: prevHTMLButtonElement,
       CustomEvent: prevCustomEvent,
+      PointerEvent: prevPointerEvent,
     });
     void win.close();
   };
@@ -110,6 +113,20 @@ test("kdoc-editor package manifest and sources have zero @drawing-board/designer
   );
   assert.doesNotMatch(servicesSrc, /@drawing-board\/designer/);
   assert.doesNotMatch(nodeViewSrc, /@drawing-board\/designer/);
+  const stylesSrc = readFileSync(
+    new URL("../../src/core/styles.css", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(stylesSrc, /\.kdoc-drawing-editor:hover/);
+  assert.match(stylesSrc, /\.kdoc-drawing-surface-wrap:hover/);
+  assert.match(
+    stylesSrc,
+    /\.kdoc-drawing-editor\.kdoc-annotation-block \.kdoc-drawing-frame/,
+  );
+  assert.match(
+    stylesSrc,
+    /\.kdoc-drawing-editor\.block-highlight \.kdoc-drawing-frame/,
+  );
 });
 
 test("drawingBlock is enabled in Document, Snippet, and FAQ schemas and blockMenu/toKdocInput", () => {
@@ -171,6 +188,9 @@ test("DrawingBlockNodeView renders isolated <img>, enforces editable vs read-onl
         version: 1,
         title: "初版架构",
       }),
+      schema.node("paragraph", { id: "p_after_drw" }, [
+        schema.text("后续正文"),
+      ]),
     ]);
     let state = EditorState.create({
       doc,
@@ -185,9 +205,10 @@ test("DrawingBlockNodeView renders isolated <img>, enforces editable vs read-onl
       Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>').toString(
         "base64",
       );
-    let editorOpened = false;
+    let editorOpenCount = 0;
     let previewCalled = false;
     let annotateCalled = false;
+    let copiedBlockId = "";
 
     const hostRef: KdocPreviewHostRef = {
       current: makeHost({
@@ -201,7 +222,7 @@ test("DrawingBlockNodeView renders isolated <img>, enforces editable vs read-onl
             };
           },
           async openDrawingEditor() {
-            editorOpened = true;
+            editorOpenCount += 1;
             return { drawingId: "drw_arch", version: 2, title: "更新后架构" };
           },
         },
@@ -232,6 +253,9 @@ test("DrawingBlockNodeView renders isolated <img>, enforces editable vs read-onl
         onRequestBlockAnnotation: () => {
           annotateCalled = true;
         },
+        onCopyBlockLink: (blockId) => {
+          copiedBlockId = blockId;
+        },
       },
     );
 
@@ -244,8 +268,107 @@ test("DrawingBlockNodeView renders isolated <img>, enforces editable vs read-onl
     assert.equal(img.src, svgDataUrl);
     assert.equal(img.alt, "初版架构");
     assert.ok(nv.dom.querySelector('[data-drawing-action="edit"]'));
+    assert.ok(nv.dom.querySelector('[data-drawing-action="download"]'));
+    assert.ok(nv.dom.querySelector('[data-drawing-download="png"]'));
+    assert.ok(nv.dom.querySelector('[data-drawing-download="copy-image"]'));
+    assert.ok(nv.dom.querySelector('[data-drawing-download="svg"]'));
+    assert.ok(nv.dom.querySelector('[data-drawing-action="caption"]'));
+    assert.ok(nv.dom.querySelector('[data-drawing-action="zoom-out"]'));
+    assert.ok(nv.dom.querySelector('[data-drawing-action="zoom-reset"]'));
+    assert.ok(nv.dom.querySelector('[data-drawing-action="zoom-in"]'));
+    assert.ok(nv.dom.querySelector('[data-drawing-action="copy-link"]'));
     assert.ok(nv.dom.querySelector('[data-drawing-align-btn="left"]'));
-    assert.ok(nv.dom.querySelector('[data-drawing-width-btn="standard"]'));
+    assert.ok(
+      nv.dom.querySelector(
+        ".kdoc-drawing-surface-wrap [data-drawing-resize-handle='se']",
+      ),
+      "editable drawing should mount resize handles on surfaceWrap",
+    );
+    assert.ok(
+      nv.dom.querySelector(".kdoc-drawing-frame .kdoc-drawing-caption-wrap"),
+      "caption container must live inside resized .kdoc-drawing-frame so it stays centered under the preview box",
+    );
+
+    // Zoom controls update transform and reset restores 100%
+    (
+      nv.dom.querySelector(
+        '[data-drawing-action="zoom-in"]',
+      ) as HTMLButtonElement
+    ).click();
+    assert.equal(
+      nv.dom.querySelector('[data-drawing-action="zoom-reset"]')?.textContent,
+      "125%",
+    );
+    assert.match(img.style.transform, /scale\(1\.25\)/);
+
+    // Drag pan inside visible area updates translate and suppresses click-to-edit
+    const surface = nv.dom.querySelector(
+      ".kdoc-drawing-surface",
+    ) as HTMLElement;
+    surface.dispatchEvent(
+      new globalThis.PointerEvent("pointerdown", {
+        button: 0,
+        clientX: 100,
+        clientY: 100,
+        bubbles: true,
+      }),
+    );
+    window.dispatchEvent(
+      new globalThis.PointerEvent("pointermove", {
+        clientX: 130,
+        clientY: 120,
+      }),
+    );
+    window.dispatchEvent(new globalThis.PointerEvent("pointerup", {}));
+    assert.match(img.style.transform, /translate\(30px, 20px\)/);
+    surface.click();
+    assert.equal(
+      editorOpenCount,
+      0,
+      "dragging pan must not open editor on click",
+    );
+    await new Promise((r) => setTimeout(r, 100));
+
+    // Reset zoom & pan
+    (
+      nv.dom.querySelector(
+        '[data-drawing-action="zoom-reset"]',
+      ) as HTMLButtonElement
+    ).click();
+    assert.equal(
+      nv.dom.querySelector('[data-drawing-action="zoom-reset"]')?.textContent,
+      "100%",
+    );
+    assert.equal(img.style.transform, "");
+
+    // Copy block link
+    (
+      nv.dom.querySelector(
+        '[data-drawing-action="copy-link"]',
+      ) as HTMLButtonElement
+    ).click();
+    assert.equal(copiedBlockId, "b_drw_nv");
+
+    // Caption editing at bottom-center
+    (
+      nv.dom.querySelector(
+        '[data-drawing-action="caption"]',
+      ) as HTMLButtonElement
+    ).click();
+    const captionInput = nv.dom.querySelector(
+      ".kdoc-drawing-caption-input",
+    ) as HTMLInputElement;
+    assert.ok(captionInput);
+    captionInput.value = "新底部描述";
+    captionInput.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    nv.update(state.doc.firstChild!);
+    assert.equal(state.doc.firstChild?.attrs.title, "新底部描述");
+    assert.equal(
+      nv.dom.querySelector(".kdoc-drawing-caption-text")?.textContent,
+      "新底部描述",
+    );
 
     (
       nv.dom.querySelector('[data-drawing-action="zoom"]') as HTMLButtonElement
@@ -259,12 +382,10 @@ test("DrawingBlockNodeView renders isolated <img>, enforces editable vs read-onl
     ).click();
     assert.equal(annotateCalled, true);
 
-    // Edit via toolbar -> updates version to 2, then undo reverts to version 1
-    (
-      nv.dom.querySelector('[data-drawing-action="edit"]') as HTMLButtonElement
-    ).click();
+    // Clean click on block directly opens fullscreen editor
+    surface.click();
     await new Promise((r) => setTimeout(r, 20));
-    assert.equal(editorOpened, true);
+    assert.equal(editorOpenCount, 1);
     assert.equal(state.doc.firstChild?.attrs.version, 2);
     assert.equal(state.doc.firstChild?.attrs.title, "更新后架构");
 
@@ -272,13 +393,56 @@ test("DrawingBlockNodeView renders isolated <img>, enforces editable vs read-onl
     await new Promise((r) => setTimeout(r, 20));
     assert.equal(nv.dom.getAttribute("data-drawing-version"), "2");
 
+    // Undo reverts version 2 -> version 1 independently
     undo(state, (tr) => {
       state = state.apply(tr);
     });
     assert.equal(state.doc.firstChild?.attrs.version, 1);
-    assert.equal(state.doc.firstChild?.attrs.title, "初版架构");
+    assert.equal(state.doc.firstChild?.attrs.title, "新底部描述");
 
-    // Read-only mode hides write controls
+    // Resize handle updates width in a single undoable transaction
+    nv.update(state.doc.firstChild!);
+    const seHandle = nv.dom.querySelector(
+      '[data-drawing-resize-handle="se"]',
+    ) as HTMLElement;
+    seHandle.dispatchEvent(
+      new globalThis.PointerEvent("pointerdown", {
+        button: 0,
+        clientX: 400,
+        clientY: 200,
+        bubbles: true,
+      }),
+    );
+    window.dispatchEvent(
+      new globalThis.PointerEvent("pointermove", {
+        clientX: 300,
+        clientY: 200,
+      }),
+    );
+    window.dispatchEvent(new globalThis.PointerEvent("pointerup", {}));
+    assert.equal(typeof state.doc.firstChild?.attrs.width, "number");
+    assert.ok((state.doc.firstChild?.attrs.width as number) >= 160);
+    undo(state, (tr) => {
+      state = state.apply(tr);
+    });
+    assert.equal(state.doc.firstChild?.attrs.width, null);
+
+    // Clicking empty row space outside .kdoc-drawing-frame is intercepted by stopEvent
+    // and moves selection to adjacent text instead of selecting the drawing node.
+    state = state.apply(
+      state.tr.setSelection(NodeSelection.create(state.doc, 0)),
+    );
+    assert.ok(state.selection instanceof NodeSelection);
+    const outerMousedown = new window.MouseEvent("mousedown", {
+      button: 0,
+      clientX: 900,
+      bubbles: true,
+    });
+    nv.dom.dispatchEvent(outerMousedown);
+    assert.equal(nv.stopEvent(outerMousedown), true);
+    assert.ok(state.selection instanceof TextSelection);
+
+    // Read-only mode hides write controls and resize handles
     const roNv = new DrawingBlockNodeView(
       {
         node: state.doc.firstChild!,
@@ -289,10 +453,20 @@ test("DrawingBlockNodeView renders isolated <img>, enforces editable vs read-onl
     );
     assert.equal(roNv.dom.querySelector('[data-drawing-action="edit"]'), null);
     assert.equal(
+      roNv.dom.querySelector('[data-drawing-action="caption"]'),
+      null,
+    );
+    assert.equal(
       roNv.dom.querySelector('[data-drawing-align-btn="left"]'),
       null,
     );
+    assert.equal(
+      roNv.dom.querySelector('[data-drawing-resize-handle="se"]'),
+      null,
+    );
     assert.ok(roNv.dom.querySelector('[data-drawing-action="zoom"]'));
+    assert.ok(roNv.dom.querySelector('[data-drawing-action="zoom-in"]'));
+    assert.ok(roNv.dom.querySelector('[data-drawing-action="copy-link"]'));
     assert.ok(roNv.dom.querySelector('[data-drawing-action="download"]'));
 
     // Missing drawing falls back to neutral placeholder

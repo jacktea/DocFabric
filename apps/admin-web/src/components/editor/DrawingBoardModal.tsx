@@ -10,23 +10,21 @@ import type {
 import {
   Alert,
   AlertDescription,
-  Badge,
   Button,
-  ConsoleIcon,
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
-  Input,
   useConsoleTheme,
 } from "@docfabric/ui";
 import type { DrawingService } from "../../services/drawingService.ts";
 import { ConfirmAction } from "../patterns/ConfirmAction.tsx";
 import { OverlayFocusRestorer } from "../patterns/OverlayFocusRestorer.tsx";
 import {
+  DESIGNER_CUSTOM_CHROME_CSS,
   buildDesignerConfig,
   computePngExportScale,
+  createDesignerChromeIcon,
   parseSvgDimensions,
 } from "./drawingModalModel.ts";
 
@@ -66,8 +64,7 @@ export function DrawingBoardModal({
   const { resolvedTheme } = useConsoleTheme();
   const appearanceMode = resolvedTheme.appearance;
 
-  const [title, setTitle] = useState(request.title ?? "");
-  const initialTitleRef = useRef(request.title ?? "");
+  const preservedTitleRef = useRef(request.title ?? "");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
@@ -81,133 +78,22 @@ export function DrawingBoardModal({
   const designerRef = useRef<DrawingBoardDesignerElement | null>(null);
   const designerModRef = useRef<DesignerModule | null>(null);
   const latestSchemaRef = useRef<ViewSchemaInput | null>(null);
-
-  const isDirty =
-    canvasDirty || title.trim() !== initialTitleRef.current.trim();
-
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    setLoading(true);
-    setLoadError("");
-    setSaveError("");
-    setCanvasDirty(false);
-
-    const mountDesigner = async () => {
-      try {
-        const [mod, loadedSchemaPayload] = await Promise.all([
-          import("@drawing-board/designer"),
-          request.mode === "edit" &&
-          request.drawingId &&
-          typeof request.version === "number"
-            ? drawingService.getRevisionSchema(
-                projectId,
-                request.drawingId,
-                request.version,
-                controller.signal,
-              )
-            : Promise.resolve(null),
-        ]);
-
-        if (!active || controller.signal.aborted) return;
-        mod.defineDrawingBoardDesigner();
-        designerModRef.current = mod;
-
-        let initialSchema: ViewSchemaInput | null = null;
-        if (loadedSchemaPayload) {
-          const parsed = JSON.parse(
-            loadedSchemaPayload.schemaJson,
-          ) as ViewSchemaInput;
-          initialSchema = parsed;
-          if (!request.title && loadedSchemaPayload.title) {
-            initialTitleRef.current = loadedSchemaPayload.title;
-            setTitle(loadedSchemaPayload.title);
-          }
-        }
-        latestSchemaRef.current = initialSchema ?? mod.createEmptyViewSchema();
-
-        const container = hostContainerRef.current;
-        if (!container) return;
-        container.textContent = "";
-
-        const el = document.createElement(
-          "drawing-board-designer",
-        ) as DrawingBoardDesignerElement;
-        el.style.display = "block";
-        el.style.width = "100%";
-        el.style.height = "100%";
-        el.modelElements = [];
-        el.viewSchema = initialSchema;
-        el.config = buildDesignerConfig(appearanceMode);
-
-        el.addEventListener("schema-change", (event) => {
-          const detail = (
-            event as CustomEvent<{ schema?: ViewSchemaInput; reason?: string }>
-          ).detail;
-          if (detail?.schema) {
-            latestSchemaRef.current = detail.schema;
-          }
-          if (detail?.reason !== "revert") {
-            setCanvasDirty(true);
-          }
-        });
-
-        el.addEventListener("dirty-change", (event) => {
-          const detail = (event as CustomEvent<{ hasUnsavedChanges?: boolean }>)
-            .detail;
-          if (typeof detail?.hasUnsavedChanges === "boolean") {
-            setCanvasDirty(detail.hasUnsavedChanges);
-          }
-        });
-
-        container.appendChild(el);
-        designerRef.current = el;
-        setLoading(false);
-      } catch (err: unknown) {
-        if (!active || controller.signal.aborted) return;
-        setLoadError(
-          err instanceof Error ? err.message : "画板组件或版本数据加载失败",
-        );
-        setLoading(false);
-      }
-    };
-
-    void mountDesigner();
-
-    return () => {
-      active = false;
-      controller.abort();
-      if (designerRef.current) {
-        designerRef.current.remove();
-        designerRef.current = null;
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    projectId,
-    request.mode,
-    request.drawingId,
-    request.version,
-    drawingService,
-    reloadSeq,
-  ]);
-
-  useEffect(() => {
-    const el = designerRef.current;
-    if (!el || typeof el.setTheme !== "function") return;
-    el.setTheme({ mode: appearanceMode });
-  }, [appearanceMode]);
+  const chromeNodesRef = useRef<{
+    closeBtn: HTMLButtonElement;
+    saveBtn: HTMLButtonElement;
+    dirtyBadge: HTMLSpanElement;
+  } | null>(null);
 
   const requestClose = useCallback(() => {
     if (saving) return;
-    if (isDirty) {
+    if (canvasDirty) {
       setDiscardConfirmOpen(true);
       return;
     }
     onCancel();
-  }, [isDirty, onCancel, saving]);
+  }, [canvasDirty, onCancel, saving]);
 
-  const handleSave = async () => {
+  const handleSave = useCallback(async () => {
     const mod = designerModRef.current;
     const el = designerRef.current;
     if (!mod || !el || saving) return;
@@ -249,11 +135,11 @@ export function DrawingBoardModal({
         console.warn("DrawingBoardModal: PNG rasterization degraded:", pngErr);
       }
 
-      const trimmedTitle = title.trim();
+      const preservedTitle = preservedTitleRef.current.trim();
       const saved =
         request.mode === "edit" && request.drawingId
           ? await drawingService.createRevision(projectId, request.drawingId, {
-              title: trimmedTitle,
+              title: preservedTitle,
               schemaJson,
               svgContent,
               ...(pngBase64 ? { pngBase64 } : {}),
@@ -261,7 +147,7 @@ export function DrawingBoardModal({
               heightPx,
             })
           : await drawingService.createDrawing(projectId, {
-              ...(trimmedTitle ? { title: trimmedTitle } : {}),
+              ...(preservedTitle ? { title: preservedTitle } : {}),
               schemaJson,
               svgContent,
               ...(pngBase64 ? { pngBase64 } : {}),
@@ -278,7 +164,262 @@ export function DrawingBoardModal({
       setSaveError(err instanceof Error ? err.message : "画板保存失败");
       setSaving(false);
     }
-  };
+  }, [
+    drawingService,
+    onSuccess,
+    projectId,
+    request.drawingId,
+    request.mode,
+    saving,
+  ]);
+
+  const requestCloseRef = useRef(requestClose);
+  requestCloseRef.current = requestClose;
+  const handleSaveRef = useRef(handleSave);
+  handleSaveRef.current = handleSave;
+  const stateRef = useRef({
+    loading,
+    loadError,
+    saving,
+    canvasDirty,
+  });
+  stateRef.current = { loading, loadError, saving, canvasDirty };
+
+  const syncChromeButtons = useCallback(() => {
+    const nodes = chromeNodesRef.current;
+    if (!nodes) return;
+    const {
+      loading: isLoading,
+      loadError: err,
+      saving: isSaving,
+      canvasDirty: isDirty,
+    } = stateRef.current;
+    nodes.closeBtn.disabled = isSaving;
+    nodes.saveBtn.disabled = isLoading || Boolean(err) || isSaving;
+    const label = nodes.saveBtn.querySelector("span");
+    if (label) label.textContent = isSaving ? "正在保存…" : "保存";
+    nodes.dirtyBadge.hidden = !isDirty;
+  }, []);
+
+  const applyDesignerCustomChrome = useCallback(
+    (el: DrawingBoardDesignerElement) => {
+      const root = el.shadowRoot;
+      if (!root) return;
+
+      if (!root.querySelector('style[data-docfabric-chrome="true"]')) {
+        const styleEl = document.createElement("style");
+        styleEl.dataset.docfabricChrome = "true";
+        styleEl.textContent = DESIGNER_CUSTOM_CHROME_CSS;
+        root.appendChild(styleEl);
+      }
+
+      const commandBar = root.querySelector<HTMLElement>(".command-bar");
+      if (!commandBar) return;
+
+      if (!commandBar.querySelector('[data-role="docfabric-actions"]')) {
+        const group = document.createElement("div");
+        group.className = "docfabric-command-actions";
+        group.dataset.role = "docfabric-actions";
+
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "docfabric-btn docfabric-btn-close";
+        closeBtn.dataset.testid = "drawing-close-btn";
+        closeBtn.setAttribute("aria-label", "关闭画板");
+        closeBtn.title = "关闭";
+        const closeLabel = document.createElement("span");
+        closeLabel.textContent = "关闭";
+        closeBtn.append(createDesignerChromeIcon("close"), closeLabel);
+        closeBtn.addEventListener("click", () => {
+          requestCloseRef.current();
+        });
+
+        const sep = document.createElement("span");
+        sep.className = "docfabric-command-sep";
+        sep.setAttribute("aria-hidden", "true");
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "docfabric-btn docfabric-btn-save";
+        saveBtn.dataset.testid = "drawing-save-apply";
+        saveBtn.setAttribute("aria-label", "保存画板");
+        saveBtn.title = "保存 (Cmd/Ctrl+S)";
+        const saveLabel = document.createElement("span");
+        saveLabel.textContent = "保存";
+        saveBtn.append(createDesignerChromeIcon("save"), saveLabel);
+        saveBtn.addEventListener("click", () => {
+          void handleSaveRef.current();
+        });
+
+        const dirtyBadge = document.createElement("span");
+        dirtyBadge.className = "docfabric-dirty-dot";
+        dirtyBadge.dataset.testid = "drawing-unsaved-badge";
+        dirtyBadge.textContent = "未保存";
+        dirtyBadge.hidden = true;
+
+        group.append(closeBtn, sep, saveBtn, dirtyBadge);
+        commandBar.prepend(group);
+        chromeNodesRef.current = { closeBtn, saveBtn, dirtyBadge };
+      }
+
+      syncChromeButtons();
+    },
+    [syncChromeButtons],
+  );
+
+  useEffect(() => {
+    syncChromeButtons();
+  }, [loading, loadError, saving, canvasDirty, syncChromeButtons]);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    let shadowObserver: MutationObserver | null = null;
+    setLoading(true);
+    setLoadError("");
+    setSaveError("");
+    setCanvasDirty(false);
+
+    const mountDesigner = async () => {
+      try {
+        const [mod, loadedSchemaPayload] = await Promise.all([
+          import("@drawing-board/designer"),
+          request.mode === "edit" &&
+          request.drawingId &&
+          typeof request.version === "number"
+            ? drawingService.getRevisionSchema(
+                projectId,
+                request.drawingId,
+                request.version,
+                controller.signal,
+              )
+            : Promise.resolve(null),
+        ]);
+
+        if (!active || controller.signal.aborted) return;
+        mod.defineDrawingBoardDesigner();
+        designerModRef.current = mod;
+
+        let initialSchema: ViewSchemaInput | null = null;
+        if (loadedSchemaPayload) {
+          const parsed = JSON.parse(
+            loadedSchemaPayload.schemaJson,
+          ) as ViewSchemaInput;
+          initialSchema = parsed;
+          if (!request.title && loadedSchemaPayload.title) {
+            preservedTitleRef.current = loadedSchemaPayload.title;
+          }
+        }
+        latestSchemaRef.current = initialSchema ?? mod.createEmptyViewSchema();
+
+        const container = hostContainerRef.current;
+        if (!container) return;
+        container.textContent = "";
+
+        const el = document.createElement(
+          "drawing-board-designer",
+        ) as DrawingBoardDesignerElement;
+        el.style.display = "block";
+        el.style.width = "100%";
+        el.style.height = "100%";
+        el.style.setProperty("--drawing-board-designer-border-radius", "0px");
+        el.style.setProperty(
+          "--drawing-board-designer-border-color",
+          "transparent",
+        );
+        el.modelElements = [];
+        el.viewSchema = initialSchema;
+        el.config = buildDesignerConfig(appearanceMode);
+
+        el.addEventListener("schema-change", (event) => {
+          const detail = (
+            event as CustomEvent<{ schema?: ViewSchemaInput; reason?: string }>
+          ).detail;
+          if (detail?.schema) {
+            latestSchemaRef.current = detail.schema;
+          }
+          if (detail?.reason !== "revert") {
+            setCanvasDirty(true);
+          }
+        });
+
+        el.addEventListener("dirty-change", (event) => {
+          const detail = (event as CustomEvent<{ hasUnsavedChanges?: boolean }>)
+            .detail;
+          if (typeof detail?.hasUnsavedChanges === "boolean") {
+            setCanvasDirty(detail.hasUnsavedChanges);
+          }
+        });
+
+        container.appendChild(el);
+        designerRef.current = el;
+
+        applyDesignerCustomChrome(el);
+        if (el.shadowRoot && typeof MutationObserver !== "undefined") {
+          shadowObserver = new MutationObserver(() => {
+            applyDesignerCustomChrome(el);
+          });
+          shadowObserver.observe(el.shadowRoot, {
+            childList: true,
+            subtree: false,
+          });
+        }
+        void el.updateComplete?.then(() => {
+          if (active && !controller.signal.aborted) {
+            applyDesignerCustomChrome(el);
+          }
+        });
+
+        setLoading(false);
+      } catch (err: unknown) {
+        if (!active || controller.signal.aborted) return;
+        setLoadError(
+          err instanceof Error ? err.message : "画板组件或版本数据加载失败",
+        );
+        setLoading(false);
+      }
+    };
+
+    void mountDesigner();
+
+    return () => {
+      active = false;
+      controller.abort();
+      shadowObserver?.disconnect();
+      chromeNodesRef.current = null;
+      if (designerRef.current) {
+        designerRef.current.remove();
+        designerRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    projectId,
+    request.mode,
+    request.drawingId,
+    request.version,
+    drawingService,
+    reloadSeq,
+    applyDesignerCustomChrome,
+  ]);
+
+  useEffect(() => {
+    const el = designerRef.current;
+    if (!el || typeof el.setTheme !== "function") return;
+    el.setTheme({ mode: appearanceMode });
+  }, [appearanceMode]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        event.stopPropagation();
+        void handleSaveRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, []);
 
   return (
     <>
@@ -293,8 +434,8 @@ export function DrawingBoardModal({
           unpositioned
           size="full"
           showCloseButton={false}
-          overlayClassName="console-palette fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2 sm:p-4"
-          className="console-palette flex h-[94dvh] max-h-[94dvh] w-[96vw] max-w-[96vw] flex-col gap-0 overflow-hidden rounded-xl border border-border bg-card p-0 text-card-foreground shadow-2xl sm:max-w-[96vw]"
+          overlayClassName="console-palette fixed inset-0 z-50 bg-background p-0"
+          className="console-palette fixed inset-0 flex h-dvh max-h-dvh w-screen max-w-screen flex-col gap-0 overflow-hidden rounded-none border-0 bg-card p-0 text-card-foreground shadow-none sm:max-w-screen"
           aria-describedby={undefined}
           onEscapeKeyDown={(event) => {
             event.preventDefault();
@@ -313,7 +454,7 @@ export function DrawingBoardModal({
             requestClose();
           }}
           onPointerDownOutside={(event) => {
-            if (isDirty) {
+            if (canvasDirty) {
               event.preventDefault();
               requestClose();
             }
@@ -321,82 +462,41 @@ export function DrawingBoardModal({
         >
           <OverlayFocusRestorer fallbackElement={fallbackFocusElement} />
 
-          <DialogHeader className="shrink-0 border-b border-border bg-surface px-4 py-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <ConsoleIcon name="drawing" size={18} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <DialogTitle className="sr-only">
-                    {request.mode === "edit" ? "编辑画板" : "新建画板"}
-                  </DialogTitle>
-                  <DialogDescription className="sr-only">
-                    绘制并保存矢量画板快照到当前项目
-                  </DialogDescription>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Input
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      maxLength={200}
-                      placeholder="输入画板标题（可选）"
-                      aria-label="画板标题"
-                      className="h-8 w-full max-w-xs text-sm font-medium"
-                      disabled={saving}
-                    />
-                    {isDirty && (
-                      <Badge
-                        variant="warning"
-                        data-testid="drawing-unsaved-badge"
-                      >
-                        有未保存更改
-                      </Badge>
-                    )}
-                    {request.mode === "edit" && request.version && (
-                      <Badge variant="outline">
-                        基于 v{request.version} 编辑
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={requestClose}
-                  disabled={saving}
-                >
-                  取消
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => void handleSave()}
-                  disabled={loading || Boolean(loadError) || saving}
-                  data-testid="drawing-save-apply"
-                >
-                  {saving ? "正在保存…" : "保存并应用"}
-                </Button>
-              </div>
-            </div>
-
-            {saveError && (
-              <Alert variant="destructive" className="mt-2 py-2">
-                <AlertDescription>{saveError}</AlertDescription>
-              </Alert>
-            )}
-          </DialogHeader>
+          <DialogTitle className="sr-only">
+            {request.mode === "edit" ? "编辑画板" : "新建画板"}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            全屏绘制并保存矢量画板快照到当前项目
+          </DialogDescription>
 
           <div className="relative min-h-0 flex-1 overflow-hidden bg-background">
+            {saveError && (
+              <div className="pointer-events-none absolute inset-x-0 top-14 z-30 flex justify-center px-4">
+                <Alert
+                  variant="destructive"
+                  className="pointer-events-auto max-w-xl py-2 shadow-lg"
+                >
+                  <AlertDescription>{saveError}</AlertDescription>
+                </Alert>
+              </div>
+            )}
+
             {loading && (
               <div
-                className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background/90"
+                className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-background/95"
                 role="status"
                 aria-label="正在加载画板工作台"
               >
+                <div className="absolute top-3 left-4">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={requestClose}
+                  >
+                    关闭
+                  </Button>
+                </div>
                 <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 <p className="text-sm text-muted-foreground">
                   正在加载画板设计器…
@@ -444,7 +544,7 @@ export function DrawingBoardModal({
         open={discardConfirmOpen}
         onOpenChange={setDiscardConfirmOpen}
         title="放弃未保存的画板更改？"
-        description="当前画板内容或标题有未保存的更改，关闭后这些未保存修改将丢失。"
+        description="当前画板内容有未保存的更改，关闭后这些未保存修改将丢失。"
         cancelLabel="继续编辑"
         confirmLabel="放弃更改"
         confirmVariant="destructive"

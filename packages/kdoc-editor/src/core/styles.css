@@ -3397,86 +3397,612 @@
   display: none;
 }
 
+/* 批注高亮 / 块链接闪烁 / AI 锚点高亮：从整行 <figure> 收窄到 .kdoc-drawing-frame，
+   避免缩小画板后高亮框与背景色铺满整行空白区域。 */
+.kdoc-drawing-editor.kdoc-annotation-block,
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-overlap,
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-resolved,
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-active,
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-draft,
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-pulse,
+.kdoc-drawing-editor.block-highlight,
+.kdoc-drawing-editor.kdoc-ai-block-highlight {
+  background-color: transparent;
+  outline: none;
+  box-shadow: none;
+  animation: none;
+  cursor: default;
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block .kdoc-drawing-frame {
+  background-color: var(--kdoc-editor-annotation-block-bg);
+  outline: 1.5px solid var(--kdoc-editor-annotation-block-border);
+  outline-offset: 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    outline-color 140ms ease;
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-overlap
+  .kdoc-drawing-frame {
+  background-color: var(--kdoc-editor-annotation-overlap-bg);
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-resolved
+  .kdoc-drawing-frame {
+  background-color: var(--kdoc-editor-annotation-resolved-bg);
+  outline-style: dashed;
+  outline-color: var(--kdoc-editor-annotation-resolved-underline);
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-active
+  .kdoc-drawing-frame {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px solid var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-draft
+  .kdoc-drawing-frame {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px dashed var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+  cursor: text;
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-pulse
+  .kdoc-drawing-frame {
+  animation: kdoc-annotation-pulse-flash 1.6s ease-out;
+}
+
+.kdoc-drawing-editor.block-highlight .kdoc-drawing-frame {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+  border-radius: 6px;
+  animation: block-highlight-fade 2.6s ease-out forwards;
+}
+
+.kdoc-drawing-editor.kdoc-ai-block-highlight .kdoc-drawing-frame {
+  outline: 1.5px solid rgb(var(--kdoc-editor-accent-channels) / 0.45);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* 图片 / 表格 / 附件块级高亮收窄：
+   避免调整尺寸或定宽后，批注高亮/块链接闪烁/AI 锚点高亮铺满整行空白。 */
+.image-block.kdoc-annotation-block,
+.image-block.kdoc-annotation-block.kdoc-annotation-overlap,
+.image-block.kdoc-annotation-block.kdoc-annotation-resolved,
+.image-block.kdoc-annotation-block.kdoc-annotation-active,
+.image-block.kdoc-annotation-block.kdoc-annotation-draft,
+.image-block.kdoc-annotation-block.kdoc-annotation-pulse,
+.image-block.block-highlight,
+.image-block.kdoc-ai-block-highlight,
+.attachment-block.kdoc-annotation-block,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-overlap,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-resolved,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-active,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-draft,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-pulse,
+.attachment-block.block-highlight,
+.attachment-block.kdoc-ai-block-highlight,
+.kdoc-table-scroll.kdoc-annotation-block,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-overlap,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-resolved,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-active,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-draft,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-pulse,
+.kdoc-table-scroll.block-highlight,
+.kdoc-table-scroll.kdoc-ai-block-highlight {
+  background-color: transparent;
+  outline: none;
+  box-shadow: none;
+  animation: none;
+  cursor: default;
+}
+
+[data-kdoc-editor][data-editor-mode="edit"] .kdoc-callout-title,
+[data-kdoc-editor][data-can-annotate="true"] .kdoc-callout-title {
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 表格滚动容器预留 4px 内边距并用负外边距抵消，避免 > .kdoc-table 的 outline 被 overflow-x:auto 裁切，
+   同时不改变表格本身坐标与 scrollWrapper.clientWidth 列宽测量语义。 */
+.kdoc-body .kdoc-table-scroll.kdoc-annotation-block,
+.kdoc-body .kdoc-table-scroll.block-highlight,
+.kdoc-body .kdoc-table-scroll.kdoc-ai-block-highlight {
+  padding: 4px;
+  margin: calc(var(--kdoc-gap-block, 1.25rem) - 4px) -4px;
+}
+
+.image-block.kdoc-annotation-block .image-figure,
+.attachment-block.kdoc-annotation-block .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block > .kdoc-table {
+  background-color: var(--kdoc-editor-annotation-block-bg);
+  outline: 1.5px solid var(--kdoc-editor-annotation-block-border);
+  outline-offset: 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    outline-color 140ms ease;
+}
+
+.image-block.kdoc-annotation-block.kdoc-annotation-overlap .image-figure,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-overlap
+  .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-overlap > .kdoc-table {
+  background-color: var(--kdoc-editor-annotation-overlap-bg);
+}
+
+.image-block.kdoc-annotation-block.kdoc-annotation-resolved .image-figure,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-resolved
+  .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-resolved
+  > .kdoc-table {
+  background-color: var(--kdoc-editor-annotation-resolved-bg);
+  outline-style: dashed;
+  outline-color: var(--kdoc-editor-annotation-resolved-underline);
+}
+
+.image-block.kdoc-annotation-block.kdoc-annotation-active .image-figure,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-active .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-active > .kdoc-table {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px solid var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+}
+
+.image-block.kdoc-annotation-block.kdoc-annotation-draft .image-figure,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-draft .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-draft > .kdoc-table {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px dashed var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+  cursor: text;
+}
+
+.image-block.kdoc-annotation-block.kdoc-annotation-pulse .image-figure,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-pulse .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-pulse > .kdoc-table {
+  animation: kdoc-annotation-pulse-flash 1.6s ease-out;
+}
+
+.image-block.block-highlight .image-figure,
+.attachment-block.block-highlight .attachment-card,
+.kdoc-table-scroll.block-highlight > .kdoc-table {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+  border-radius: 6px;
+  animation: block-highlight-fade 2.6s ease-out forwards;
+}
+
+.image-block.kdoc-ai-block-highlight .image-figure,
+.attachment-block.kdoc-ai-block-highlight .attachment-card,
+.kdoc-table-scroll.kdoc-ai-block-highlight > .kdoc-table {
+  outline: 1.5px solid rgb(var(--kdoc-editor-accent-channels) / 0.45);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
 /* 画板内容块编辑器视图（drawingBlock） */
 .kdoc-drawing-editor {
   position: relative;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 0.35rem;
-  transition: border-color 140ms ease;
+  margin: 0.75rem 0;
+  text-align: center;
+  cursor: default;
 }
 
-.kdoc-drawing-editor:hover,
-.kdoc-drawing-editor.ProseMirror-selectednode,
-.kdoc-drawing-editor:focus-within {
-  border-color: var(--kdoc-editor-control-border);
+.kdoc-drawing-editor[data-drawing-align="left"] {
+  text-align: left;
 }
 
-.kdoc-drawing-editor.ProseMirror-selectednode {
-  border-color: var(--kdoc-editor-accent);
+.kdoc-drawing-editor[data-drawing-align="center"] {
+  text-align: center;
 }
 
-.kdoc-drawing-toolbar {
-  display: none;
-  flex-wrap: wrap;
+.kdoc-drawing-editor[data-drawing-align="right"] {
+  text-align: right;
+}
+
+.kdoc-drawing-frame {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  vertical-align: top;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.kdoc-drawing-surface-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.kdoc-body .kdoc-drawing-editor .kdoc-drawing-surface,
+.kdoc-drawing-editor .kdoc-drawing-surface {
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 0.5rem;
-  padding: 0.3rem 0.45rem;
-  border-radius: 8px;
-  border: 1px solid var(--kdoc-editor-control-border);
-  background: var(--kdoc-editor-surface);
-  box-shadow: var(--kdoc-editor-shadow-popover);
+  justify-content: center;
+  width: 100%;
+  min-height: 220px;
+  max-height: 620px;
+  padding: 16px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 1px solid var(--kdoc-editor-control-border, #e2e8f0);
+  background: #ffffff;
+  box-shadow: none;
+  line-height: 1.4;
+  cursor: grab;
+  user-select: none;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
 }
 
-.kdoc-drawing-editor:hover .kdoc-drawing-toolbar,
-.kdoc-drawing-editor.ProseMirror-selectednode .kdoc-drawing-toolbar,
-.kdoc-drawing-editor:focus-within .kdoc-drawing-toolbar {
-  display: inline-flex;
+[data-mode="dark"] .kdoc-body .kdoc-drawing-editor .kdoc-drawing-surface,
+[data-mode="dark"] .kdoc-drawing-editor .kdoc-drawing-surface,
+.dark .kdoc-body .kdoc-drawing-editor .kdoc-drawing-surface,
+.dark .kdoc-drawing-editor .kdoc-drawing-surface {
+  background: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.36);
 }
 
-.kdoc-drawing-btn-group {
-  display: inline-flex;
+.kdoc-drawing-surface.is-panning {
+  cursor: grabbing;
+}
+
+.kdoc-drawing-surface-wrap:hover .kdoc-drawing-surface,
+.kdoc-drawing-editor.ProseMirror-selectednode .kdoc-drawing-surface,
+.kdoc-drawing-editor:focus-within .kdoc-drawing-surface,
+.kdoc-drawing-editor.is-menu-open .kdoc-drawing-surface,
+.kdoc-drawing-editor.is-resizing .kdoc-drawing-surface {
+  border-color: var(--kdoc-editor-accent, #3b82f6);
+  box-shadow: 0 0 0 1px var(--kdoc-editor-accent, #3b82f6);
+}
+
+.kdoc-drawing-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.kdoc-drawing-editor .kdoc-drawing-img {
+  display: block;
+  max-width: 100%;
+  max-height: 580px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  transform-origin: center center;
+  transition: transform 80ms ease-out;
+}
+
+.kdoc-drawing-surface.is-panning .kdoc-drawing-img {
+  transition: none;
+}
+
+/* 顶部居中悬浮工具栏（hover / 选中 / 菜单展开时显示） */
+.kdoc-drawing-toolbar {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 24;
+  display: none;
   align-items: center;
   gap: 2px;
-  padding-inline: 2px;
-  border-inline-start: 1px solid var(--kdoc-editor-control-border);
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-control-border, #e2e8f0);
+  background: var(--kdoc-editor-surface, #ffffff);
+  color: var(--kdoc-editor-text, #1f2329);
+  box-shadow: var(
+    --kdoc-editor-shadow-popover,
+    0 6px 20px rgba(15, 23, 42, 0.12)
+  );
+  white-space: nowrap;
+}
+
+.kdoc-drawing-toolbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 12px;
+}
+
+.kdoc-drawing-toolbar.is-toolbar-inside {
+  top: 8px;
+  bottom: auto;
+}
+
+.kdoc-drawing-toolbar.is-toolbar-inside::after {
+  display: none;
+}
+
+.kdoc-drawing-surface-wrap:hover .kdoc-drawing-toolbar,
+.kdoc-drawing-editor.ProseMirror-selectednode .kdoc-drawing-toolbar,
+.kdoc-drawing-editor:focus-within .kdoc-drawing-toolbar,
+.kdoc-drawing-editor.is-menu-open .kdoc-drawing-toolbar {
+  display: inline-flex;
+}
+
+.kdoc-drawing-toolbar-sep {
+  display: inline-block;
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: var(--kdoc-editor-control-border, #e2e8f0);
+  flex-shrink: 0;
 }
 
 .kdoc-drawing-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 24px;
+  gap: 4px;
+  height: 28px;
   padding: 0 7px;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
-  color: var(--kdoc-editor-text);
-  font-size: 12px;
+  color: var(--kdoc-editor-text, #1f2329);
+  font-size: 13px;
   font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 100ms ease,
+    color 100ms ease;
+}
+
+.kdoc-drawing-btn-icon {
+  width: 28px;
+  padding: 0;
+}
+
+.kdoc-drawing-btn:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover, rgba(15, 23, 42, 0.06));
+}
+
+.kdoc-drawing-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.kdoc-drawing-btn.is-active,
+.kdoc-drawing-btn.is-copied {
+  color: var(--kdoc-editor-accent, #2563eb);
+  background: var(--kdoc-editor-hover, rgba(37, 99, 235, 0.08));
+}
+
+.kdoc-drawing-zoom-label {
+  min-width: 44px;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.kdoc-drawing-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.kdoc-drawing-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.kdoc-drawing-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.kdoc-drawing-dropdown-trigger {
+  gap: 2px;
+  padding: 0 6px;
+}
+
+.kdoc-drawing-dropdown-trigger .kdoc-drawing-icon:last-child {
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+}
+
+.kdoc-drawing-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 172px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-control-border, #e2e8f0);
+  background: var(--kdoc-editor-surface, #ffffff);
+  box-shadow: var(
+    --kdoc-editor-shadow-popover,
+    0 8px 24px rgba(15, 23, 42, 0.14)
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kdoc-drawing-dropdown-menu[hidden] {
+  display: none;
+}
+
+.kdoc-drawing-align-menu {
+  min-width: 120px;
+}
+
+.kdoc-drawing-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kdoc-editor-text, #1f2329);
+  font-size: 13px;
+  text-align: left;
   cursor: pointer;
   white-space: nowrap;
 }
 
-.kdoc-drawing-btn:hover {
-  background: var(--kdoc-editor-hover);
+.kdoc-drawing-menu-item:hover {
+  background: var(--kdoc-editor-hover, rgba(15, 23, 42, 0.06));
 }
 
-.kdoc-drawing-btn.is-active {
-  background: var(--kdoc-editor-hover);
-  border-color: var(--kdoc-editor-accent);
-  color: var(--kdoc-editor-accent-strong);
+.kdoc-drawing-menu-item.is-active {
+  color: var(--kdoc-editor-accent, #2563eb);
+  font-weight: 600;
 }
 
-.kdoc-drawing-btn-primary {
-  background: var(--kdoc-editor-accent);
-  color: #ffffff;
+/* 预览块尺寸拖拽手柄（同图片块） */
+.kdoc-drawing-resize-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--kdoc-editor-surface, #ffffff);
+  border: 2px solid var(--kdoc-editor-accent, #3b82f6);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  z-index: 10;
+  touch-action: none;
+  display: none;
 }
 
-.kdoc-drawing-btn-primary:hover {
-  background: var(--kdoc-editor-accent-strong);
-  color: #ffffff;
+.kdoc-drawing-surface-wrap:hover .kdoc-drawing-resize-handle,
+.kdoc-drawing-editor.ProseMirror-selectednode .kdoc-drawing-resize-handle,
+.kdoc-drawing-editor:focus-within .kdoc-drawing-resize-handle,
+.kdoc-drawing-editor.is-resizing .kdoc-drawing-resize-handle,
+.kdoc-drawing-editor.is-menu-open .kdoc-drawing-resize-handle {
+  display: block;
+}
+
+.kdoc-drawing-resize-handle-nw {
+  top: -5px;
+  left: -5px;
+  cursor: nwse-resize;
+}
+
+.kdoc-drawing-resize-handle-ne {
+  top: -5px;
+  right: -5px;
+  cursor: nesw-resize;
+}
+
+.kdoc-drawing-resize-handle-sw {
+  bottom: -5px;
+  left: -5px;
+  cursor: nesw-resize;
+}
+
+.kdoc-drawing-resize-handle-se {
+  bottom: -5px;
+  right: -5px;
+  cursor: nwse-resize;
+}
+
+.kdoc-drawing-resize-handle-w {
+  top: 50%;
+  left: -5px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.kdoc-drawing-resize-handle-e {
+  top: 50%;
+  right: -5px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.kdoc-drawing-resize-handle-s {
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+/* 底部正中央画板描述（同图片 Block） */
+.kdoc-drawing-caption-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.kdoc-drawing-caption-wrap:empty {
+  display: none;
+}
+
+.kdoc-drawing-caption-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--kdoc-editor-muted, #64748b);
+  text-align: center;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.kdoc-drawing-caption-text:hover {
+  background: var(--kdoc-editor-hover, rgba(15, 23, 42, 0.06));
+  color: var(--kdoc-editor-secondary, #475569);
+}
+
+.kdoc-drawing-caption-placeholder {
+  color: var(--kdoc-editor-muted, #94a3b8);
+}
+
+.kdoc-drawing-caption-input {
+  box-sizing: border-box;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--kdoc-editor-text, #1f2329);
+  text-align: center;
+  border: 1px solid var(--kdoc-editor-control-border, #cbd5e1);
+  border-radius: 4px;
+  padding: 3px 8px;
+  outline: none;
+  width: min(320px, calc(100% - 16px));
+  background: var(--kdoc-editor-surface, #ffffff);
+}
+
+.kdoc-drawing-caption-input:focus,
+[data-kdoc-editor] .kdoc-drawing-caption-input:focus-visible {
+  outline: none;
+  border-color: var(--kdoc-editor-accent, #3b82f6);
+  box-shadow: 0 0 0 2px
+    rgb(var(--kdoc-editor-accent-channels, 59 130 246) / 0.2);
 }
 
 .kdoc-drawing-skeleton,

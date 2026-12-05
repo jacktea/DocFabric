@@ -63,6 +63,7 @@ before(async () => {
     "HTMLFormElement",
     "HTMLDivElement",
     "HTMLSpanElement",
+    "HTMLTableElement",
     "SVGElement",
     "Element",
     "Node",
@@ -252,6 +253,140 @@ test("P9-T006 follow-up: closing the AI panel collapses the captured range so En
       "Enter after closing AI must not replace/delete the selected paragraph",
     );
     assert.ok(texts.includes("第二段保持不动"));
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  }
+});
+
+test("block handle menu shows AI rewrite only on text blocks and hides it for image/table", async () => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root: Root = createRoot(container);
+  const editorRef = React.createRef<KdocEditorHandle>();
+  const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+
+  const mixedDoc: JSONContent = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        attrs: { id: "b_para_ai" },
+        content: [{ type: "text", text: "这是一段正文" }],
+      },
+      {
+        type: "image",
+        attrs: { id: "b_img_no_ai", assetId: "ast-1", width: 200 },
+      },
+      {
+        type: "table",
+        attrs: { id: "b_tbl_no_ai" },
+        content: [
+          {
+            type: "tableRow",
+            attrs: { id: "b_tr_1" },
+            content: [
+              {
+                type: "tableCell",
+                attrs: { id: "b_td_1" },
+                content: [
+                  {
+                    type: "paragraph",
+                    attrs: { id: "b_td_p1" },
+                    content: [{ type: "text", text: "cell" }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  try {
+    await act(async () => {
+      root.render(
+        React.createElement(KdocEditor, {
+          ref: editorRef,
+          value: mixedDoc,
+          editable: true,
+          mode: "edit",
+          aiAssistant: {
+            enabled: true,
+            stream: async () => {},
+          },
+          imageDisplay,
+          attachmentDisplay,
+          previewHost,
+        }),
+      );
+    });
+    await flushPendingTimers();
+
+    const tiptap = container.querySelector<HTMLElement>(".tiptap");
+    assert.ok(tiptap);
+
+    const openBlockMenuOn = async (
+      blockType: "paragraph" | "image" | "table",
+    ) => {
+      await act(async () => {
+        tiptap.focus();
+        if (blockType === "paragraph") {
+          const para = tiptap.querySelector<HTMLElement>(
+            '[data-block-id="b_para_ai"]',
+          );
+          assert.ok(para);
+          selectTextRangeInElement(para, 0, 2);
+        } else if (blockType === "image") {
+          const imgEl = tiptap.querySelector<HTMLElement>(
+            '[data-block-id="b_img_no_ai"]',
+          );
+          assert.ok(imgEl);
+          const range = document.createRange();
+          range.selectNode(imgEl);
+          const sel = win.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(range);
+          document.dispatchEvent(new Event("selectionchange"));
+          imgEl.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+          imgEl.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        } else {
+          const cellPara = tiptap.querySelector<HTMLElement>(
+            'td p[data-block-id="b_td_p1"]',
+          );
+          assert.ok(cellPara);
+          selectTextRangeInElement(cellPara, 0, 2);
+        }
+      });
+      await flushPendingTimers();
+      const handleBtn = container.querySelector<HTMLButtonElement>(
+        '.block-handle-btn[aria-label="块菜单"]',
+      );
+      assert.ok(handleBtn, `expected block handle button for ${blockType}`);
+      await act(async () => {
+        handleBtn.click();
+      });
+      await flushPendingTimers();
+      return container.querySelector('[data-testid="block-menu-ai-btn"]');
+    };
+
+    assert.ok(
+      await openBlockMenuOn("paragraph"),
+      "paragraph block menu must show AI rewrite item",
+    );
+    assert.equal(
+      await openBlockMenuOn("image"),
+      null,
+      "image block menu must hide AI rewrite item",
+    );
+    assert.equal(
+      await openBlockMenuOn("table"),
+      null,
+      "table block menu must hide AI rewrite item",
+    );
   } finally {
     await act(async () => {
       root.unmount();

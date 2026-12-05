@@ -828,17 +828,18 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock) {
 		imgArgs = append(imgArgs, fmt.Sprintf("height: %dpt", hPt))
 	}
 	imgExpr := fmt.Sprintf("box(width: auto, image(%s))", strings.Join(imgArgs, ", "))
-	if reqW == 0 {
-		imgExpr = fmt.Sprintf("image(%s, fit: \"contain\")", typstString(relPath))
+	if reqW == 0 && reqH == 0 {
+		imgExpr = fmt.Sprintf("box(width: auto, image(%s, fit: \"contain\"))", typstString(relPath))
 	}
 
-	typAlign := "center"
+	// KDoc image defaults to left alignment when `align` is omitted.
+	typAlign := "left"
 	switch align {
 	case "left", "center", "right":
 		typAlign = align
 	}
 	if strings.TrimSpace(alt) != "" {
-		fmt.Fprintf(b, "#figure(\n  align(%s, block(breakable: false, %s)),\n  caption: [%s],\n)\n\n",
+		fmt.Fprintf(b, "#df-figure(%s, %s, [%s])\n\n",
 			typAlign, imgExpr, escapeTypstMarkup(alt))
 		return
 	}
@@ -897,7 +898,7 @@ func (g *generator) writeDrawingBlock(b *strings.Builder, doc *transfer.ExportNo
 
 	imgExpr := fmt.Sprintf("box(width: auto, image(%s%s))", typstString(relPath), sizeArgs)
 	if title != "" {
-		fmt.Fprintf(b, "#figure(\n  align(%s, block(breakable: false, %s)),\n  caption: [%s],\n)\n\n",
+		fmt.Fprintf(b, "#df-figure(%s, %s, [%s])\n\n",
 			typAlign, imgExpr, escapeTypstMarkup(title))
 		return
 	}

@@ -242,7 +242,7 @@ export function TableInsertGuide({
      * 托盘），指针穿过这些区域时保持导轨可见；更左侧的块级操作由统一块
      * 手柄承担。
      */
-    const GUIDE_ZONE = { top: 44, left: 32, right: 8, bottom: 8 };
+    const GUIDE_ZONE = { top: 40, left: 28, right: 8, bottom: 8 };
     const tableNearPoint = (x: number, y: number): HTMLTableElement | null => {
       let best: HTMLTableElement | null = null;
       let bestDistance = Number.POSITIVE_INFINITY;
@@ -479,12 +479,12 @@ export function TableInsertGuide({
       {/* 顶部列导轨：浅灰圆角底衬紧贴表格上缘，承载列选择 / 拖动排序。 */}
       <div
         aria-hidden
-        className={`absolute -top-3 -left-3 h-3 w-3 rounded-tl-[10px] pointer-events-none transition-colors ${
+        className={`absolute -top-2 -left-2 h-2 w-2 rounded-tl-[8px] pointer-events-none transition-colors ${
           selKind?.type === "all" ? "bg-[#e8f0fe]" : "bg-[#eff0f1]"
         }`}
       />
       <div
-        className={`absolute -top-3 left-0 right-0 h-3 overflow-hidden rounded-tr-[10px] pointer-events-auto transition-colors ${
+        className={`absolute -top-2 left-0 right-0 h-2 overflow-hidden rounded-tr-[8px] pointer-events-auto transition-colors ${
           selKind?.type === "all" ? "bg-[#e8f0fe]" : "bg-[#eff0f1]"
         }`}
         style={{ width: guide.tableRect.width }}
@@ -537,10 +537,10 @@ export function TableInsertGuide({
           if (left < -1 || left > guide.tableRect.width + 1) return null;
           return (
             <div
-              className="absolute -top-3 w-0.5 bg-primary z-40 pointer-events-none shadow-md"
+              className="absolute -top-2 w-0.5 bg-primary z-40 pointer-events-none shadow-md"
               style={{
                 left,
-                height: guide.tableRect.height + 12,
+                height: guide.tableRect.height + 8,
               }}
             />
           );
@@ -548,7 +548,7 @@ export function TableInsertGuide({
 
       {/* 左侧行导轨：与顶部同一块灰色圆角托盘的左缘 */}
       <div
-        className={`absolute top-0 -left-3 w-3 flex flex-col overflow-hidden rounded-bl-[10px] pointer-events-auto transition-colors ${
+        className={`absolute top-0 -left-2 w-2 flex flex-col overflow-hidden rounded-bl-[8px] pointer-events-auto transition-colors ${
           selKind?.type === "all" ? "bg-[#e8f0fe]" : "bg-[#eff0f1]"
         }`}
         style={{ height: guide.tableRect.height }}
@@ -579,13 +579,13 @@ export function TableInsertGuide({
       {/* 行拖拽时的实时插入指示线 */}
       {dragRow && guide.rows[dragRow.targetIndex] && (
         <div
-          className="absolute -left-3 h-0.5 bg-primary z-40 pointer-events-none shadow-md"
+          className="absolute -left-2 h-0.5 bg-primary z-40 pointer-events-none shadow-md"
           style={{
             top:
               dragRow.targetIndex > dragRow.fromIndex
                 ? guide.rows[dragRow.targetIndex].endY
                 : guide.rows[dragRow.targetIndex].startY,
-            width: guide.tableRect.width + 12,
+            width: guide.tableRect.width + 8,
           }}
         />
       )}
@@ -609,7 +609,7 @@ export function TableInsertGuide({
             className="absolute pointer-events-auto flex items-center justify-center cursor-pointer z-30"
             style={{
               left: localX - 8,
-              top: -28,
+              top: -24,
               width: 16,
               height: 16,
             }}
@@ -640,7 +640,7 @@ export function TableInsertGuide({
                 {/* 贯穿表格的垂直参考对齐线 */}
                 <div
                   className="absolute top-[16px] left-1/2 -translate-x-1/2 w-0.5 bg-primary/90 z-20 pointer-events-none shadow-sm"
-                  style={{ height: guide.tableRect.height + 12 }}
+                  style={{ height: guide.tableRect.height + 8 }}
                 />
               </>
             )}
@@ -664,7 +664,7 @@ export function TableInsertGuide({
             key={boundary.key}
             className="absolute pointer-events-auto flex items-center justify-center cursor-pointer z-30"
             style={{
-              left: -28,
+              left: -24,
               top: boundary.y - 8,
               width: 16,
               height: 16,
@@ -696,7 +696,7 @@ export function TableInsertGuide({
                 {/* 贯穿表格的水平参考对齐线 */}
                 <div
                   className="absolute left-[16px] top-1/2 -translate-y-1/2 h-0.5 bg-primary/90 z-20 pointer-events-none shadow-sm"
-                  style={{ width: guide.tableRect.width + 12 }}
+                  style={{ width: guide.tableRect.width + 8 }}
                 />
               </>
             )}

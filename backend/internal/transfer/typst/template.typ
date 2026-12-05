@@ -246,6 +246,22 @@
   }
 })
 
+#let df-figure(alignment, body, caption) = {
+  block(width: 100%, above: 0.85em, below: 0.95em, align(alignment, layout(avail => {
+    let sz = measure(body)
+    let box-w = calc.min(avail.width, calc.max(sz.width, 80pt))
+    box(width: box-w, {
+      show figure: set align(center)
+      show figure.caption: set par(justify: false)
+      show figure.caption: set align(if sz.width < 80pt { alignment } else { center })
+      figure(
+        align(alignment, block(breakable: false, body)),
+        caption: caption,
+      )
+    })
+  })))
+}
+
 #let docfabric-handbook(
   template: "technical_handbook",
   paper: "a4",

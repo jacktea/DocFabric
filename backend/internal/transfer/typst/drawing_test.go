@@ -144,3 +144,131 @@ func TestGenerateDrawingBlockVectorSVGPNGFallbackAndMissingCard(t *testing.T) {
 		}
 	}
 }
+
+func TestTypstImageAndDrawingHorizontalAlignment(t *testing.T) {
+	t.Parallel()
+
+	pngBytes := makeInlinePNG(120, 60)
+	svgBytes := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120"><rect width="240" height="120" fill="#2563EB"/></svg>`)
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "image",
+				"id":   "img_default_left",
+				"attrs": map[string]any{
+					"assetId": "ast_img",
+					"altText": "Default Left Image",
+					"width":   float64(180),
+				},
+			},
+			map[string]any{
+				"type": "image",
+				"id":   "img_right_nocap",
+				"attrs": map[string]any{
+					"assetId": "ast_img",
+					"altText": "",
+					"width":   float64(180),
+					"align":   "right",
+				},
+			},
+			map[string]any{
+				"type": "image",
+				"id":   "img_center_cap",
+				"attrs": map[string]any{
+					"assetId": "ast_img",
+					"altText": "Centered Image",
+					"width":   float64(180),
+					"align":   "center",
+				},
+			},
+			map[string]any{
+				"type": "drawingBlock",
+				"id":   "drw_left",
+				"attrs": map[string]any{
+					"drawingId": "drw_align",
+					"version":   float64(1),
+					"title":     "Left Drawing",
+					"width":     float64(200),
+					"align":     "left",
+				},
+			},
+			map[string]any{
+				"type": "drawingBlock",
+				"id":   "drw_right",
+				"attrs": map[string]any{
+					"drawingId": "drw_align",
+					"version":   float64(1),
+					"title":     "Right Drawing",
+					"width":     float64(200),
+					"align":     "right",
+				},
+			},
+		},
+	}
+
+	resolver := transfer.FuncResolver{
+		Asset: func(_ context.Context, assetID string) (*transfer.ExportAsset, error) {
+			return &transfer.ExportAsset{
+				AssetID:   assetID,
+				Filename:  "sample.png",
+				MediaType: "image/png",
+				ByteSize:  int64(len(pngBytes)),
+				Data:      pngBytes,
+			}, nil
+		},
+		Drawing: func(_ context.Context, drawingID string, version int64) (*transfer.ExportDrawing, error) {
+			return &transfer.ExportDrawing{
+				DrawingID: drawingID,
+				Version:   version,
+				Title:     "Board",
+				WidthPx:   240,
+				HeightPx:  120,
+				SvgData:   svgBytes,
+			}, nil
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc_align",
+		Locale:     "zh-CN",
+		Title:      "Alignment Test",
+		Body:       body,
+	}, resolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+
+	for _, want := range []string{
+		`#df-figure(left, box(width: auto, image("assets/`,
+		`Default Left Image]`,
+		`#block(above: 0.85em, below: 0.95em, width: 100%, align(right, box(width: auto, image("assets/`,
+		`#df-figure(center, box(width: auto, image("assets/`,
+		`Centered Image]`,
+		`Left Drawing]`,
+		`Right Drawing]`,
+		`#df-figure(right, box(width: auto, image("assets/drawings/drw_align-v1.svg"`,
+	} {
+		if !strings.Contains(pkg.MainTypst, want) {
+			t.Fatalf("expected MainTypst to contain %q, got:\n%s", want, pkg.MainTypst)
+		}
+	}
+
+	if typstPath, lookErr := exec.LookPath("typst"); lookErr == nil {
+		res, compileErr := typst.NewCompiler(typst.CompilerConfig{BinPath: typstPath}).Compile(context.Background(), pkg)
+		if compileErr != nil {
+			t.Fatalf("real typst compile for image/drawing alignment failed: %v", compileErr)
+		}
+		if len(res.PDF) < 100 || string(res.PDF[:4]) != "%PDF" {
+			t.Fatalf("unexpected PDF output (%d bytes)", len(res.PDF))
+		}
+	}
+}
