@@ -447,6 +447,47 @@ test("P3-T023 validation: public base URL and draft rules mirror the Core normal
     publicBaseUrlError("https://docs.example.com", "subdomain"),
     null,
   );
+  // A pasted LAN address carrying an invisible tail (space / ideographic
+  // space / NBSP / zero-width space / BOM) used to pass `new URL()` yet be
+  // rejected by Core as "whitespace or control character", so the create dialog
+  // could never be submitted. Normalize the edges before validating.
+  for (const invisible of [" ", "\u3000", "\u00a0", "\u200b", "\ufeff"]) {
+    const padded = `http://192.168.5.173:4321${invisible}`;
+    assert.equal(
+      publicBaseUrlError(padded, "path"),
+      null,
+      `trailing ${JSON.stringify(invisible)} should be trimmed`,
+    );
+    assert.equal(normalizeSiteRuntimeUrl(padded), "http://192.168.5.173:4321");
+    assert.equal(
+      publicBaseUrlError(`${invisible}http://192.168.5.173:4321`, "path"),
+      null,
+      `leading ${JSON.stringify(invisible)} should be trimmed`,
+    );
+  }
+  // Interior invisible characters cannot be trimmed away; the message must say
+  // what to do instead of reusing the generic "invalid address" copy.
+  assert.match(
+    publicBaseUrlError("http://192.168.5.173\u200b:4321", "path") ?? "",
+    /中间不能包含空格或不可见字符/,
+  );
+  assert.match(
+    publicBaseUrlError("http://192.168.5.173:4321?x=1", "path") ?? "",
+    /不能包含查询串/,
+  );
+  assert.match(
+    publicBaseUrlError("192.168.5.173:4321", "path") ?? "",
+    /必须以 http:\/\/ 或 https:\/\/ 开头/,
+  );
+  // The submitted body is normalized too, so a trailing-slash or padded value
+  // never reaches Core and never stores a value that differs from the field.
+  assert.equal(
+    createBodyFromDraft({
+      ...runtimeDraftFrom(coreRuntime()),
+      publicBaseUrl: " http://192.168.5.173:4321/ ",
+    }).publicBaseUrl,
+    "http://192.168.5.173:4321",
+  );
   const draft = runtimeDraftFrom(coreRuntime());
   assert.deepEqual(updateBodyFromDraft(draft, coreRuntime()), {});
   assert.deepEqual(

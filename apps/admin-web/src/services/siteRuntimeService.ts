@@ -266,17 +266,34 @@ export function runtimeDraftFrom(runtime: SiteRuntime): SiteRuntimeDraft {
 const HOST_PATTERN = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$/;
 const BASE_PATH_PATTERN = /^(|(?:\/[A-Za-z0-9_-]+)+)$/;
 
+// A pasted URL commonly carries an invisible tail: a plain space, an
+// ideographic space from a CJK IME, a non-breaking space from a chat client, a
+// zero-width space, or a BOM. `URL` parsing keeps those, and Core rejects them
+// as "whitespace or control character", so the field looked valid on screen yet
+// could never be submitted. Strip them at the edges before validating.
+const URL_EDGE_INVISIBLE = /^[\s\u200b-\u200d]+|[\s\u200b-\u200d]+$/g;
+// Interior invisible characters cannot be fixed by trimming; they are rejected
+// with their own message so the user knows to retype the address.
+const URL_INNER_INVISIBLE =
+  /[\u0000-\u001f\u007f\u200b-\u200f\u2028\u2029\ufeff]/;
+
+/** Trim the invisible characters a copy/paste or IME leaves around a URL. */
+export function canonicalizeRuntimeUrlInput(raw: string): string {
+  return raw.replace(URL_EDGE_INVISIBLE, "");
+}
+
 /**
  * Mirror backend/internal/core/site_runtimes.go URL normalization so a client
  * mistake is caught before a write. The server remains authoritative.
  */
 export function normalizeSiteRuntimeUrl(raw: string): string | null {
-  if (!raw || raw.length > 2048) return null;
-  if (/[\u0000-\u0020\u007f]/.test(raw)) return null;
-  if (raw.includes("?") || raw.includes("#")) return null;
+  const value = canonicalizeRuntimeUrlInput(raw);
+  if (!value || value.length > 2048) return null;
+  if (URL_INNER_INVISIBLE.test(value)) return null;
+  if (value.includes("?") || value.includes("#")) return null;
   let parsed: URL;
   try {
-    parsed = new URL(raw);
+    parsed = new URL(value);
   } catch {
     return null;
   }
@@ -286,20 +303,37 @@ export function normalizeSiteRuntimeUrl(raw: string): string | null {
   if (!parsed.hostname) return null;
   if (parsed.port && (Number(parsed.port) < 1 || Number(parsed.port) > 65535))
     return null;
-  return raw.replace(/\/+$/, "");
+  return value.replace(/\/+$/, "");
+}
+
+/** Why a URL was rejected, in the words the user needs to fix it. */
+function urlShapeProblem(raw: string, noun: string): string | null {
+  const value = canonicalizeRuntimeUrlInput(raw);
+  if (!value) return `请填写${noun}。`;
+  if (value.length > 2048) return `${noun}过长（不超过 2048 个字符）。`;
+  if (URL_INNER_INVISIBLE.test(value))
+    return `${noun}中间不能包含空格或不可见字符，请重新输入。`;
+  if (value.includes("?") || value.includes("#"))
+    return `${noun}不能包含查询串（?）或片段（#）。`;
+  if (!/^https?:\/\//i.test(value))
+    return `${noun}必须以 http:// 或 https:// 开头。`;
+  return null;
 }
 
 export function publicBaseUrlError(
   raw: string,
   routingMode: SiteRuntimeRoutingMode,
 ): string | null {
+  const shapeProblem = urlShapeProblem(raw, "对外访问基址");
+  if (shapeProblem) return shapeProblem;
   const normalized = normalizeSiteRuntimeUrl(raw);
-  if (!normalized) return "请输入合法的 http/https 基址（不含查询串或片段）。";
+  if (!normalized)
+    return "对外访问基址不是合法的 http/https 地址（不得包含凭据、查询串或片段，端口须在 1–65535）。";
   let parsed: URL;
   try {
     parsed = new URL(normalized);
   } catch {
-    return "请输入合法的 http/https 基址。";
+    return "对外访问基址不是合法的 http/https 地址。";
   }
   if (!HOST_PATTERN.test(parsed.host))
     return "基址主机名只能包含小写字母、数字、点和连字符。";
@@ -312,10 +346,13 @@ export function publicBaseUrlError(
 }
 
 export function internalUrlError(raw: string): string | null {
-  if (!raw) return null;
-  return normalizeSiteRuntimeUrl(raw)
+  const value = canonicalizeRuntimeUrlInput(raw);
+  if (!value) return null;
+  const shapeProblem = urlShapeProblem(value, "内网探活地址");
+  if (shapeProblem) return shapeProblem;
+  return normalizeSiteRuntimeUrl(value)
     ? null
-    : "请输入合法的 http/https 内网地址（不得包含凭据、查询串或片段）。";
+    : "内网探活地址不是合法的 http/https 地址（不得包含凭据、查询串或片段）。";
 }
 
 export function runtimeDraftErrors(
@@ -332,10 +369,10 @@ export function runtimeDraftErrors(
   );
   if (baseUrlProblem) fields.publicBaseUrl = baseUrlProblem;
   if (draft.kind === "external_static") {
-    if (draft.internalUrl.trim())
+    if (canonicalizeRuntimeUrlInput(draft.internalUrl))
       fields.internalUrl = "外部静态运行时不使用内网地址，请留空。";
   } else {
-    const internalProblem = internalUrlError(draft.internalUrl.trim());
+    const internalProblem = internalUrlError(draft.internalUrl);
     if (internalProblem) fields.internalUrl = internalProblem;
   }
   if (draft.state === "disabled" && draft.isDefault)
@@ -351,12 +388,15 @@ export function createBodyFromDraft(
   const body: CreateSiteRuntime = {
     name: draft.name.trim(),
     kind: draft.kind,
-    publicBaseUrl: draft.publicBaseUrl,
+    publicBaseUrl:
+      normalizeSiteRuntimeUrl(draft.publicBaseUrl) ??
+      canonicalizeRuntimeUrlInput(draft.publicBaseUrl),
     routingMode: draft.routingMode,
     isDefault: draft.isDefault,
   };
-  if (draft.kind === "managed_multi_site" && draft.internalUrl.trim())
-    body.internalUrl = draft.internalUrl.trim();
+  const internal = canonicalizeRuntimeUrlInput(draft.internalUrl);
+  if (draft.kind === "managed_multi_site" && internal)
+    body.internalUrl = normalizeSiteRuntimeUrl(internal) ?? internal;
   return body;
 }
 
@@ -366,15 +406,19 @@ export function updateBodyFromDraft(
   basis: SiteRuntime,
 ): UpdateSiteRuntime {
   const body: UpdateSiteRuntime = {};
+  const publicBaseUrl =
+    normalizeSiteRuntimeUrl(draft.publicBaseUrl) ??
+    canonicalizeRuntimeUrlInput(draft.publicBaseUrl);
   if (draft.name.trim() !== basis.name) body.name = draft.name.trim();
-  if (draft.publicBaseUrl !== basis.publicBaseUrl)
-    body.publicBaseUrl = draft.publicBaseUrl;
+  if (publicBaseUrl !== basis.publicBaseUrl) body.publicBaseUrl = publicBaseUrl;
   if (draft.routingMode !== basis.routingMode)
     body.routingMode = draft.routingMode;
   const internal =
-    draft.kind === "external_static" ? "" : draft.internalUrl.trim();
+    draft.kind === "external_static"
+      ? ""
+      : canonicalizeRuntimeUrlInput(draft.internalUrl);
   if (internal !== (basis.internalUrl ?? ""))
-    body.internalUrl = internal || null;
+    body.internalUrl = (normalizeSiteRuntimeUrl(internal) ?? internal) || null;
   if (draft.isDefault !== basis.isDefault) body.isDefault = draft.isDefault;
   if (draft.state !== basis.state) body.state = draft.state;
   return body;

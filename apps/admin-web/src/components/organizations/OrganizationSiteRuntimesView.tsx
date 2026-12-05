@@ -26,6 +26,7 @@ import {
   HttpSiteRuntimeService,
   MANAGED_RENDERER_ENV,
   SiteRuntimeError,
+  canonicalizeRuntimeUrlInput,
   createBodyFromDraft,
   describeRuntimeHealth,
   describeSiteRuntimeProblem,
@@ -700,6 +701,16 @@ const RuntimeEditorDialog: React.FC<RuntimeEditorDialogProps> = ({
                     onChange={(event) =>
                       edit("publicBaseUrl", event.target.value)
                     }
+                    // A pasted address often arrives with an invisible tail that
+                    // only surfaces as a validation error. Normalize on blur so
+                    // the value the user sees is the value that gets sent.
+                    onBlur={() => {
+                      const next = canonicalizeRuntimeUrlInput(
+                        draft.publicBaseUrl,
+                      );
+                      if (next !== draft.publicBaseUrl)
+                        edit("publicBaseUrl", next);
+                    }}
                   />
                 )}
               </FormField>
@@ -722,6 +733,13 @@ const RuntimeEditorDialog: React.FC<RuntimeEditorDialogProps> = ({
                       onChange={(event) =>
                         edit("internalUrl", event.target.value)
                       }
+                      onBlur={() => {
+                        const next = canonicalizeRuntimeUrlInput(
+                          draft.internalUrl,
+                        );
+                        if (next !== draft.internalUrl)
+                          edit("internalUrl", next);
+                      }}
                     />
                   )}
                 </FormField>
