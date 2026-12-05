@@ -73,6 +73,12 @@ jobs:
           target: ${{ matrix.target }}
           platforms: linux/amd64,linux/arm64
           push: true
+          # Attestations (provenance/SBOM) add OCI "unknown/unknown" manifests
+          # that Aliyun ACR personal edition rejects on push (403 "unknown
+          # manifest class for application/vnd.oci.empty.v1+json"), which would
+          # break the mirror-aliyun job below. Verified locally with skopeo.
+          provenance: false
+          sbom: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.name }}
@@ -101,17 +107,21 @@ jobs:
           - name: docfabric-worker
           - name: docfabric-site-renderer
     steps:
+      # skopeo reads its own auth store, so log in with skopeo rather than
+      # docker login (a credential helper would make the docker credentials
+      # invisible to skopeo). The GHCR packages are private, hence the source
+      # login with GITHUB_TOKEN is required, not just convenient.
       - name: Log in to GitHub Container Registry
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          printf '%s' "$GH_TOKEN" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Log in to Aliyun ACR
         env:
           ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
         run: |
-          printf '%s' "$ACR_PASSWORD" | docker login "${{ vars.ACR_REGISTRY }}" -u "${{ secrets.ACR_USERNAME }}" --password-stdin
+          printf '%s' "$ACR_PASSWORD" | skopeo login "${{ vars.ACR_REGISTRY }}" -u "${{ secrets.ACR_USERNAME }}" --password-stdin
 
       # --all copies the whole manifest list so linux/amd64 + linux/arm64 stay
       # intact on ACR; the tag set mirrors the metadata-action patterns of the
