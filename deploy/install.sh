@@ -32,6 +32,7 @@ EXPLICIT_BIND="false"
 EXPLICIT_PUBLIC_URL="false"
 NO_PULL="false"
 NON_INTERACTIVE="false"
+PURGE_DATA="false"
 SKIP_ADMIN="false"
 ADMIN_EMAIL="${DOCFABRIC_ADMIN_EMAIL:-}"
 ADMIN_PASSWORD="${DOCFABRIC_ADMIN_PASSWORD:-}"
@@ -53,6 +54,8 @@ Commands:
   upgrade           Pull target images, run forward DB migrations, and restart
                     services with zero source code required.
   bootstrap-admin   Create or repair the initial Organization administrator.
+  uninstall         Stop & remove the stack. Named data volumes are preserved
+                    unless --purge-data is given (irreversible).
   status            Show compose service status.
 
 Options:
@@ -70,6 +73,9 @@ Options:
   --admin-org-name <name> Initial organization display name (default: Acme)
   --skip-admin            Skip initial admin bootstrap prompt during install
   --no-pull               Skip `docker compose pull` (use locally available images)
+  --purge-data            With uninstall: also delete the PostgreSQL / RustFS /
+                          Meilisearch data volumes (irreversible; asks for
+                          confirmation unless --yes is given)
   --yes, --non-interactive  Do not prompt for interactive input
   -h, --help              Show this help
 EOF
@@ -90,6 +96,7 @@ while [[ $# -gt 0 ]]; do
     --admin-org-name) ADMIN_ORG_NAME="${2:?missing --admin-org-name value}"; shift 2 ;;
     --skip-admin) SKIP_ADMIN="true"; shift ;;
     --no-pull) NO_PULL="true"; shift ;;
+    --purge-data) PURGE_DATA="true"; shift ;;
     --yes|--non-interactive) NON_INTERACTIVE="true"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 1 ;;
@@ -424,6 +431,38 @@ case "$COMMAND" in
   bootstrap-admin)
     [[ -f "$INSTALL_DIR/compose.yaml" ]] || fail "$INSTALL_DIR/compose.yaml not found"
     run_bootstrap_admin
+    ;;
+  uninstall)
+    [[ -f "$INSTALL_DIR/compose.yaml" ]] || fail "$INSTALL_DIR/compose.yaml not found"
+    if [[ "$PURGE_DATA" == "true" ]]; then
+      if [[ "$NON_INTERACTIVE" == "true" ]]; then
+        log "Removing containers and ALL data volumes (PostgreSQL / RustFS / Meilisearch)..."
+        dc down -v --remove-orphans
+        log "Stack and data purged. Run install again for a clean deployment."
+      elif [[ -t 0 ]]; then
+        printf '\n'
+        log "This permanently deletes ALL DocFabric data (sites, documents, accounts)"
+        log "stored in the named volumes of: $INSTALL_DIR"
+        local_reply=""
+        read -r -p "[docfabric] Type y to confirm the data purge: " local_reply || true
+        case "$local_reply" in
+          y|Y|yes|YES)
+            dc down -v --remove-orphans
+            log "Stack and data purged. Run install again for a clean deployment."
+            ;;
+          *) fail "Data purge aborted. Nothing was deleted." ;;
+        esac
+      else
+        fail "--purge-data without a terminal needs --yes to confirm the irreversible data wipe"
+      fi
+    else
+      dc down --remove-orphans
+      log "Containers and networks removed; named data volumes were PRESERVED."
+      log "To wipe all data too (irreversible):"
+      log "  install.sh uninstall --dir $INSTALL_DIR --purge-data"
+      log "To reinstall from scratch, remove the generated directory first:"
+      log "  rm -rf $INSTALL_DIR && install.sh install --dir $INSTALL_DIR"
+    fi
     ;;
   status)
     dc ps

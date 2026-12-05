@@ -19,7 +19,7 @@
 
 - [compose.yaml](compose.yaml) — 项目名固定 `docfabric-dev`；默认三个基础设施服务，`apps` profile 追加三个应用单元；镜像、端口、卷、健康检查与环境变量约定。
 - [compose.prod.yaml](compose.prod.yaml) — **无源码自托管模板**；直接引用预构建镜像（无 `build:` 上下文、无宿主机脚本挂载），通过一次性 `migrate` 服务（`docfabric-server migrate --ensure-app-role`）自动完成 Schema 初始化与前向升级后再启动 `server` / `worker`。
-- [install.sh](install.sh) — **无源码一键安装/升级脚本**；仅依赖 Docker + Compose v2，自动生成随机密钥 `.env`、初始化 `compose.yaml`、执行迁移、启动全栈与引导首个管理员（`install` / `upgrade` / `bootstrap-admin` / `status`）。
+- [install.sh](install.sh) — **无源码一键安装/升级脚本**；仅依赖 Docker + Compose v2，自动生成随机密钥 `.env`、初始化 `compose.yaml`、执行迁移、启动全栈与引导首个管理员（`install` / `upgrade` / `bootstrap-admin` / `uninstall` / `status`）。
 - [docker/](docker/) — 应用镜像定义：[backend.Dockerfile](docker/backend.Dockerfile)（`server` / `worker` 两个 target，server 内嵌 `/admin` 与内嵌迁移 SQL）与 [site-renderer.Dockerfile](docker/site-renderer.Dockerfile)（多阶段、非 root）。
 - [.env.example](.env.example) — 环境变量样例（基础设施 + `apps` profile）。全部为非秘密开发占位值；`deploy/.env`（gitignored）可覆盖，禁止提交真实秘密。
 - [postgres/init/01-app-role.sh](postgres/init/01-app-role.sh) — 首次初始化空数据卷时创建最小权限应用角色（登录 + public schema DML）。仅运行一次；重建角色需显式 `down -v`。（`compose.prod.yaml` 改由 `migrate --ensure-app-role` 幂等完成此步。）
@@ -135,6 +135,7 @@ curl -fsSL https://raw.githubusercontent.com/jacktea/DocFabric/main/deploy/insta
 - `DOCFABRIC_RENDERER_INTERNAL_URL` 固定为 `http://renderer:4321`，走容器网络；因此生产默认 `DOCFABRIC_RENDERER_ALLOW_LOOPBACK=false` 不需要放开环回。把它改成 `http://127.0.0.1:4321` 会被 SSRF 守卫拒绝（这正是该守卫的正例场景）。
 - `DOCFABRIC_RENDERER_SECRET` 同一个值注入 server 与 renderer 两端；轮换 = 同时改两端并重新部署（ADR-054 不做在线轮换/界面配置）。
 - 干净的离线验收脚本：`node scripts/compose-apps-e2e.mjs`（见 [P3-T029 证据](../docs/issues/evidence/P3-T029.md)），它用独立 compose 项目名与宿主端口，不触碰默认开发栈的数据卷。
+- **卸载与重装**：`install.sh uninstall` 只停删容器/网络，命名数据卷**保留**（同目录重装即复用旧数据）；`uninstall --purge-data` 连数据卷一起删（不可逆，交互终端需确认，脚本须加 `--yes`）。彻底从零重装：`install.sh uninstall --dir <dir> --purge-data` → `rm -rf <dir>` → 重新 `install`。
 
 ### 拓扑与反向代理
 
