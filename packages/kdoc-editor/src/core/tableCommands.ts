@@ -16,6 +16,7 @@
 // 命令形态：`(editor) => boolean` 的直连函数而非 Tiptap Command —— 调用方
 // 只有 DocumentEditor 的工具栏/气泡菜单，不需要 CommandProps 中转。
 import type { Editor } from "@tiptap/core";
+import { closeHistory } from "@tiptap/pm/history";
 import {
   NodeSelection,
   TextSelection,
@@ -30,7 +31,6 @@ import {
   addRowBefore,
   deleteColumn,
   deleteRow,
-  deleteTable,
   findTable,
   goToNextCell,
   isInTable,
@@ -43,6 +43,7 @@ import {
   CellSelection,
 } from "@tiptap/pm/tables";
 
+import { deleteBlockTransaction } from "./blockMenu.ts";
 import { borderAttrsOf, readBorder, type BorderState } from "./border.ts";
 import {
   collectTableColumnWidths,
@@ -416,7 +417,30 @@ export const deleteTableColumn: EditorCommand = (editor) => {
   return deleteColumn(editor.state, editor.view.dispatch);
 };
 
-export const removeTable: EditorCommand = wrap(deleteTable);
+/**
+ * 安全删除整张表格（P2-T128 单事务保底）：
+ * 若表格是所在容器（doc / details / tab / callout / step / blockquote 等）内
+ * 唯一子块，则在同一事务内原地替换为带新 blockId 的空段落并落焦，
+ * 确保外层容器不被误删且 `Cmd/Ctrl+Z` 一步完整还原整张表格。
+ */
+export const removeTable: EditorCommand = (editor) => {
+  const { state, view } = editor;
+  let tablePos: number | null = null;
+  if (
+    state.selection instanceof NodeSelection &&
+    state.selection.node.type.name === "table"
+  ) {
+    tablePos = state.selection.from;
+  } else {
+    const table = tableOf(state);
+    if (table) tablePos = table.pos;
+  }
+  if (tablePos === null) return false;
+  const tr = deleteBlockTransaction(state, tablePos);
+  if (!tr) return false;
+  view.dispatch(closeHistory(tr).scrollIntoView());
+  return true;
+};
 
 /**
  * 标题行/标题列开关：始终作用于**第一行/第一列**，与当前选区无关。

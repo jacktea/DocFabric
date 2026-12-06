@@ -9,7 +9,9 @@
 // 因此支持的格式严格等于 KDoc 合同，不引入通用 HTML 存储。
 import { DOMParser as PMDOMParser } from "@tiptap/pm/model";
 import type { Slice } from "@tiptap/pm/model";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { newBlockId } from "./extensions.ts";
 import {
   deriveImageLabel,
   imageImportPluginKey,
@@ -18,6 +20,7 @@ import {
   type ImageImportSlot,
   type PastedExternalImage,
 } from "./imageImport.ts";
+import { sanitizeSliceForPos } from "./nestingPolicy.ts";
 import { shortId } from "./shortId.ts";
 
 const DROP_BASE = [
@@ -253,9 +256,28 @@ export function sanitizeClipboardHtmlWithImages(
 }
 
 /**
+ * 纯逻辑：在给定 `EditorState` 选区位置把 `Slice` 经嵌套防线净化后生成替换事务。
+ * 供 `pasteHtmlIntoView` 与无 DOM 单元测试共用。
+ */
+export function planPasteSliceTransaction(
+  state: EditorState,
+  rawSlice: Slice,
+  allocateId: () => string = newBlockId,
+): { tr: Transaction; flattenedKinds: string[]; slice: Slice } {
+  const { slice, flattenedKinds } = sanitizeSliceForPos(
+    rawSlice,
+    state,
+    state.selection.from,
+    allocateId,
+  );
+  const tr = state.tr.replaceSelection(slice);
+  return { tr, flattenedKinds, slice };
+}
+
+/**
  * HTML → 当前编辑器 schema 的 Slice 并替换选区。无法解析出任何内容时返回
  * false，调用方回退纯文本粘贴。支持在粘贴同时提取外部图片并在原始位置挂载
- * 后台下载占位。
+ * 后台下载占位，并在进入文档前通过 nestingPolicy 自动展平非法嵌套。
  */
 export function pasteHtmlIntoView(
   view: EditorView,
@@ -279,9 +301,12 @@ export function pasteHtmlIntoView(
   } catch {
     return false;
   }
-  if (slice.content.size === 0 && sanitized.images.length === 0) return false;
+  const planned = planPasteSliceTransaction(view.state, slice, newBlockId);
+  if (planned.slice.content.size === 0 && sanitized.images.length === 0) {
+    return false;
+  }
 
-  const tr = view.state.tr.replaceSelection(slice);
+  const tr = planned.tr;
   if (sanitized.images.length === 0) {
     view.dispatch(tr.scrollIntoView());
     return true;

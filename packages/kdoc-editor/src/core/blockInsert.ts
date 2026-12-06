@@ -15,27 +15,44 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import { newBlockId } from "./extensions.ts";
-import { insertRangeAt } from "./insertAnchor.ts";
+import {
+  activeBlockAnchor,
+  insertRangeAt,
+  type BlockInsertPlacement,
+} from "./insertAnchor.ts";
+import { canInsertNodesAt } from "./nestingPolicy.ts";
 
-/** 选区所在的顶层块位置（块级转换与插入锚点共用）。 */
+/** 选区所在的顶层块位置（用于外层顶层块手柄锚定）。 */
 export function selectionBlockPos(editor: Editor): number {
-  const { $from } = editor.state.selection;
+  const sel = editor.state.selection;
+  const { $from } = sel;
+  if (sel instanceof NodeSelection && $from.depth === 0) return sel.from;
   return $from.depth > 0 ? $from.before(1) : $from.pos;
+}
+
+/** 选区所在的最深块位置（用于容器内插入、斜杠菜单与资源回调，不再越级跳到顶层）。 */
+export function selectionDeepestBlockPos(
+  editorOrState: Editor | EditorState,
+): number {
+  const state = "state" in editorOrState ? editorOrState.state : editorOrState;
+  return activeBlockAnchor(state).pos;
 }
 
 /**
  * 生成插入事务（纯逻辑，DOM-less 可测）：
- * - 空段落原位替换、其余插到锚块之后（与 insertRangeAt 一致）；
- * - 原子块插入后若后面没有文本块，同级追加空段落并把光标放进去；
+ * - 支持任意深度的容器锚点位置；
+ * - 校验嵌套合法性（R1/R2/R3），非法嵌套返回 null；
+ * - 空段落原位替换、其余插到锚块前/后（与 insertRangeAt 一致）；
+ * - 原子块插入后若同父容器内后面没有文本块，同级追加空段落并把光标放进去；
  * - 非原子块保持 insertContentAt 的 `TextSelection.near(end, -1)` 行为。
- * 内容不符合 schema 时返回 null（调用方不产生半截文档）。
+ * 内容不符合 schema 或嵌套策略时返回 null（调用方不产生半截文档）。
  */
 export function planBlockInsert(
   state: EditorState,
   pos: number,
   content: JSONContent | readonly JSONContent[],
   paragraphId: () => string = newBlockId,
-  forceAfter = false,
+  placement: boolean | BlockInsertPlacement = false,
 ): Transaction | null {
   let nodes: ProseMirrorNode[];
   try {
@@ -46,7 +63,10 @@ export function planBlockInsert(
     return null;
   }
   if (nodes.length === 0) return null;
-  const range = insertRangeAt(state.doc, pos, forceAfter);
+  const range = insertRangeAt(state.doc, pos, placement);
+  if (!canInsertNodesAt(state, range.from, nodes)) {
+    return null;
+  }
   const tr = state.tr;
   tr.replaceWith(range.from, range.to, nodes);
   const insertedEnd =
@@ -79,20 +99,14 @@ export function planBlockInsert(
   return tr;
 }
 
-/** 编辑入口：按当前选区（或显式锚点）插入块并聚焦。 */
+/** 编辑入口：按当前选区最深锚点（或显式锚点）插入块并聚焦。 */
 export function insertKdocBlock(
   editor: Editor,
   content: JSONContent | readonly JSONContent[],
-  pos: number = selectionBlockPos(editor),
-  forceAfter = false,
+  pos: number = selectionDeepestBlockPos(editor),
+  placement: boolean | BlockInsertPlacement = false,
 ): boolean {
-  const tr = planBlockInsert(
-    editor.state,
-    pos,
-    content,
-    newBlockId,
-    forceAfter,
-  );
+  const tr = planBlockInsert(editor.state, pos, content, newBlockId, placement);
   if (!tr) return false;
   const last = Array.isArray(content) ? content[content.length - 1] : content;
   const isEmptyAutoOpenLeaf =

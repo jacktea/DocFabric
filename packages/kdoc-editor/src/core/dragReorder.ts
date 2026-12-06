@@ -10,20 +10,27 @@
 // 定位手柄（DocFabric 手柄是 React 渲染）、elementsFromPoint 命中探测
 // （原生 DnD 自带落点语义）。
 import type { Editor } from "@tiptap/core";
-import type { EditorState } from "@tiptap/pm/state";
 import type { Slice } from "@tiptap/pm/model";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
+import { safeNodeAt } from "./blockRail.ts";
+import { newBlockId } from "./extensions.ts";
+import {
+  canInsertNodesAt,
+  NON_EMPTY_CONTAINER_PARENTS,
+} from "./nestingPolicy.ts";
 
 export interface DragBlockRange {
   from: number;
   to: number;
-  /** 参与拖拽的顶层块数（UI 提示用）。 */
+  /** 参与拖拽的同级块数（UI 提示用）。 */
   blocks: number;
 }
 
 /**
- * 计算拖拽范围。anchorPos 是手柄所在块的起点；仅当当前选区把若干顶层块
- * 完整包住（selection.from ≤ 块 start 且 selection.to ≥ 块 end）且锚块在其中
- * 时，扩成多块范围——部分覆盖的块不搬，避免"看见一半拖走一半"。
+ * 计算任意深度容器内的同级拖拽范围。anchorPos 是手柄所在块的起点（或块内偏移）；
+ * 仅当当前选区把同一父容器内若干同级块完整包住（selection.from ≤ 块 start 且
+ * selection.to ≥ 块 end）且锚块在其中时，扩成多块范围——部分覆盖的块不搬，
+ * 避免"看见一半拖走一半"。
  */
 export function dragBlockRange(
   doc: EditorState["doc"],
@@ -31,11 +38,24 @@ export function dragBlockRange(
   selectionTo: number,
   anchorPos: number,
 ): DragBlockRange | null {
+  const clamped = Math.max(0, Math.min(anchorPos, doc.content.size));
+  const $anchor = doc.resolve(clamped);
+  let containerDepth = $anchor.depth;
+  const atPos = safeNodeAt(doc, clamped);
+  if (!atPos || !atPos.isBlock || atPos.isText) {
+    while (containerDepth > 0 && $anchor.node(containerDepth).isTextblock) {
+      containerDepth -= 1;
+    }
+  }
+  const parent = $anchor.node(containerDepth);
+  const parentStart = containerDepth === 0 ? 0 : $anchor.start(containerDepth);
+
   const blocks: { start: number; end: number }[] = [];
-  doc.forEach((node, offset) => {
-    blocks.push({ start: offset, end: offset + node.nodeSize });
+  parent.forEach((node, offset) => {
+    const start = parentStart + offset;
+    blocks.push({ start, end: start + node.nodeSize });
   });
-  const anchor = blocks.find((b) => anchorPos >= b.start && anchorPos < b.end);
+  const anchor = blocks.find((b) => clamped >= b.start && clamped < b.end);
   if (!anchor) return null;
   const fullyCovered = blocks.filter(
     (b) => selectionFrom <= b.start && selectionTo >= b.end,
@@ -47,6 +67,66 @@ export function dragBlockRange(
   const from = fullyCovered[0].start;
   const to = fullyCovered[fullyCovered.length - 1].end;
   return { from, to, blocks: fullyCovered.length };
+}
+
+/**
+ * 规划任意深度内部块拖拽移动事务（纯逻辑，DOM-less 可测）：
+ * - 拒绝拖回自身区间；
+ * - 经 nestingPolicy 校验落点：禁止将包含 table 的块拖入 table、包含 tabs 的块拖入
+ *   tabs，或拖放后导致结构容器深度超过 3；
+ * - 若从容器拖出最后一个子块，在源容器原位保留带新 blockId 的空段落，保证 `block+` 不变。
+ */
+export function planBlockDragMove(
+  state: EditorState,
+  from: number,
+  to: number,
+  slice: Slice,
+  dropPoint: number,
+  paragraphId: () => string = newBlockId,
+): Transaction | null {
+  if (from < 0 || to <= from || to > state.doc.content.size) return null;
+  if (dropPoint >= from && dropPoint <= to) return null;
+  if (slice.content.size === 0) return null;
+  if (!canInsertNodesAt(state, dropPoint, slice.content)) {
+    return null;
+  }
+
+  const $from = state.doc.resolve(from);
+  const parent = $from.parent;
+  const parentStart = $from.depth === 0 ? 0 : $from.start($from.depth);
+  const parentEnd =
+    $from.depth === 0 ? state.doc.content.size : $from.end($from.depth);
+  const removesWholeParentContent =
+    from === parentStart &&
+    to === parentEnd &&
+    NON_EMPTY_CONTAINER_PARENTS.has(parent.type.name);
+
+  const tr = state.tr;
+  if (dropPoint > to) {
+    tr.replace(dropPoint, dropPoint, slice);
+    if (removesWholeParentContent && state.schema.nodes.paragraph) {
+      tr.replaceWith(
+        from,
+        to,
+        state.schema.nodes.paragraph.create({ id: paragraphId() }),
+      );
+    } else {
+      tr.delete(from, to);
+    }
+  } else {
+    if (removesWholeParentContent && state.schema.nodes.paragraph) {
+      tr.replaceWith(
+        from,
+        to,
+        state.schema.nodes.paragraph.create({ id: paragraphId() }),
+      );
+    } else {
+      tr.delete(from, to);
+    }
+    const mapped = tr.mapping.map(dropPoint);
+    tr.replace(mapped, mapped, slice);
+  }
+  return tr;
 }
 
 /**

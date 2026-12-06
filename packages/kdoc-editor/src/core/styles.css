@@ -305,6 +305,21 @@
   outline: 2px solid var(--kdoc-editor-accent);
   outline-offset: 1px;
 }
+.block-handle.block-handle--inner {
+  z-index: 5;
+}
+.block-handle.block-handle--inner.is-compact .block-handle-btn {
+  background: var(--kdoc-editor-surface);
+  box-shadow: var(--kdoc-editor-shadow-sm);
+}
+.block-handle.block-handle--outer.is-raised {
+  z-index: 4;
+}
+.tiptap .kdoc-insert-anchor-active {
+  background: rgb(var(--kdoc-editor-accent-channels) / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(var(--kdoc-editor-accent-channels) / 0.45);
+  border-radius: 6px;
+}
 /* Block-specific contextual toolbar (Code/Table/Callout/Image/Snippet). */
 .block-toolbar {
   position: absolute;

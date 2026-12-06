@@ -15,6 +15,12 @@ import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import { kdocBlockText } from "./diff.ts";
 import { newBlockId, toKdocInput } from "./extensions.ts";
 import { insertRangeAt } from "./insertAnchor.ts";
+import {
+  MAX_STRUCTURAL_NESTING_DEPTH,
+  resolveNestingContext,
+  STRUCTURAL_CONTAINERS,
+  type NestingContext,
+} from "./nestingPolicy.ts";
 
 const KDOC_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
@@ -27,6 +33,8 @@ export interface SnippetCopyResult {
 export interface PrepareSnippetCopyOptions {
   /** 允许嵌套 snippetRef 时是否保留为单层引用节点（默认 true）。 */
   preserveNestedSnippetRef?: boolean;
+  /** 目标插入位置的祖先嵌套上下文（用于叠加 R1/R2/R3 确定性展平防线）。 */
+  targetContext?: NestingContext;
 }
 
 export interface SnippetCopyPrepared {
@@ -192,6 +200,7 @@ function adaptNodeForSnippetCopy(
   idMap: Map<string, string>,
   degraded: Set<string>,
   options: PrepareSnippetCopyOptions,
+  currentCtx: NestingContext,
 ): JSONContent[] {
   const typeName = node.type ?? "paragraph";
 
@@ -263,8 +272,16 @@ function adaptNodeForSnippetCopy(
 
   const isDisallowedSnippetRef =
     typeName === "snippetRef" && options.preserveNestedSnippetRef === false;
+  const nextDepth = STRUCTURAL_CONTAINERS.has(typeName)
+    ? currentCtx.structuralDepth + 1
+    : currentCtx.structuralDepth;
+  const violatesNesting =
+    (typeName === "table" && currentCtx.inTable) ||
+    (typeName === "tabs" && currentCtx.inTabs) ||
+    (STRUCTURAL_CONTAINERS.has(typeName) &&
+      nextDepth > MAX_STRUCTURAL_NESTING_DEPTH);
 
-  if (!nodeType || isDisallowedSnippetRef) {
+  if (!nodeType || isDisallowedSnippetRef || violatesNesting) {
     recordDegraded(degraded, typeName);
     const paraType = schema.nodes.paragraph;
     if (!paraType) return [];
@@ -298,6 +315,7 @@ function adaptNodeForSnippetCopy(
           idMap,
           degraded,
           options,
+          currentCtx,
         ),
       );
       emitted.push(...children);
@@ -326,6 +344,57 @@ function adaptNodeForSnippetCopy(
       typeName === "tableHeader"
     ) {
       const emitted: JSONContent[] = [];
+      const emitChildren = (children: readonly JSONContent[]) => {
+        for (const child of children) {
+          const childType = child.type ?? "";
+          if (typeName === "table" && childType === "tableRow") {
+            for (const cell of child.content ?? []) {
+              emitChildren(cell.content ?? []);
+            }
+          } else if (typeName === "tabs" && childType === "tab") {
+            const label =
+              typeof child.attrs?.label === "string"
+                ? child.attrs.label.trim()
+                : "";
+            if (label) {
+              emitted.push({
+                type: "paragraph",
+                attrs: { id: allocateFreshBlockId(usedIds) },
+                content: [
+                  {
+                    type: "text",
+                    text: label,
+                    ...(schema.marks.bold ? { marks: [{ type: "bold" }] } : {}),
+                  },
+                ],
+              });
+            }
+            emitChildren(child.content ?? []);
+          } else if (typeName === "steps" && childType === "step") {
+            emitChildren(child.content ?? []);
+          } else if (
+            (typeName === "bulletList" ||
+              typeName === "orderedList" ||
+              typeName === "taskList") &&
+            (childType === "listItem" || childType === "taskItem")
+          ) {
+            emitChildren(child.content ?? []);
+          } else {
+            emitted.push(
+              ...adaptNodeForSnippetCopy(
+                child,
+                schema,
+                usedIds,
+                idMap,
+                degraded,
+                options,
+                currentCtx,
+              ),
+            );
+          }
+        }
+      };
+
       if (typeName === "tab") {
         const label =
           typeof node.attrs?.label === "string" ? node.attrs.label.trim() : "";
@@ -343,17 +412,7 @@ function adaptNodeForSnippetCopy(
           });
         }
       }
-      const children = (node.content ?? []).flatMap((child) =>
-        adaptNodeForSnippetCopy(
-          child,
-          schema,
-          usedIds,
-          idMap,
-          degraded,
-          options,
-        ),
-      );
-      emitted.push(...children);
+      emitChildren(node.content ?? []);
       const firstId = firstBlockIdOf(emitted);
       if (oldId && firstId && !idMap.has(oldId)) {
         idMap.set(oldId, firstId);
@@ -385,6 +444,13 @@ function adaptNodeForSnippetCopy(
     }
   }
 
+  const childCtx: NestingContext = {
+    inTable: currentCtx.inTable || typeName === "table",
+    inTabs: currentCtx.inTabs || typeName === "tabs",
+    structuralDepth: nextDepth,
+    ancestors: [...currentCtx.ancestors, typeName],
+  };
+
   const adaptedChildren = node.content
     ? node.content.flatMap((child) =>
         adaptNodeForSnippetCopy(
@@ -394,6 +460,7 @@ function adaptNodeForSnippetCopy(
           idMap,
           degraded,
           options,
+          childCtx,
         ),
       )
     : undefined;
@@ -512,6 +579,12 @@ export function prepareSnippetCopyNodes(
   const idMap = new Map<string, string>();
   const degraded = new Set<string>();
 
+  const rootCtx: NestingContext = options.targetContext ?? {
+    inTable: false,
+    inTabs: false,
+    structuralDepth: 0,
+    ancestors: [],
+  };
   const adapted = rawNodes.flatMap((node) =>
     adaptNodeForSnippetCopy(
       node,
@@ -520,6 +593,7 @@ export function prepareSnippetCopyNodes(
       idMap,
       degraded,
       options,
+      rootCtx,
     ),
   );
   const degradedKinds = [...degraded];
@@ -611,7 +685,9 @@ export function planSnippetCopyInsertTransaction(
 ): PlannedSnippetTransaction {
   const range = insertRangeAt(state.doc, pos, forceAfter);
   const usedIds = collectUsedBlockIds(state.doc, range.from, range.to);
-  const prepared = prepareSnippetCopyNodes(state.schema, kdocBody, usedIds);
+  const prepared = prepareSnippetCopyNodes(state.schema, kdocBody, usedIds, {
+    targetContext: resolveNestingContext(state.doc, range.from),
+  });
   if (!prepared.ok) {
     return {
       tr: null,
@@ -685,7 +761,9 @@ export function planSnippetDetachTransaction(
 
   const targetEnd = targetPos + targetSize;
   const usedIds = collectUsedBlockIds(state.doc, targetPos, targetEnd);
-  const prepared = prepareSnippetCopyNodes(state.schema, kdocBody, usedIds);
+  const prepared = prepareSnippetCopyNodes(state.schema, kdocBody, usedIds, {
+    targetContext: resolveNestingContext(state.doc, targetPos),
+  });
   if (!prepared.ok) {
     return {
       tr: null,

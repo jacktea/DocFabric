@@ -5,6 +5,8 @@ import {
   type EditorState,
   type Transaction,
 } from "@tiptap/pm/state";
+import type { EditorBlockRestriction } from "./extensions.ts";
+import { canConvertBlockAt } from "./nestingPolicy.ts";
 
 /**
  * P2-T021 block-menu “转换为” — pure conversion rules for the ten KDoc block
@@ -459,16 +461,18 @@ export function selectBlockInTransaction(
 
 /**
  * 生成“转换为”事务，并把操作焦点保持在转换后的当前块内部。
- * 若原块不可转换或位置非法则返回 null。
+ * 若原块不可转换、位置非法或违反嵌套约束（例如深度 3 容器内转成结构容器）则返回 null。
  */
 export function planBlockConvert(
   state: EditorState,
   pos: number,
   target: BlockConvertTarget,
   options: ConvertOptions = {},
+  restriction?: EditorBlockRestriction,
 ): Transaction | null {
   const node = state.doc.nodeAt(pos);
   if (!node || !isConvertibleBlock(node.type.name)) return null;
+  if (!canConvertBlockAt(state, pos, target, restriction)) return null;
   const inNode =
     state.selection.from >= pos && state.selection.from < pos + node.nodeSize;
   const relOffset = inNode ? Math.max(1, state.selection.from - pos) : 1;

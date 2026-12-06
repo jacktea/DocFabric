@@ -4,6 +4,8 @@
 // "`/` 与 + 打开同一 Block Insert Menu"的过滤形态——同一来源，防分叉）。
 // 纯逻辑，node:test 可测。
 import type { EditorState } from "@tiptap/pm/state";
+import type { EditorBlockRestriction } from "./extensions.ts";
+import { canInsertBlockKindAt } from "./nestingPolicy.ts";
 
 export interface SlashItem {
   kind: string;
@@ -83,15 +85,34 @@ export function shouldOpenSlashOnKey(state: EditorState): boolean {
   return /\s$/.test(textBefore);
 }
 
-/** 按查询串过滤条目：label 的不区分大小写子串匹配（CJK 场景即包含匹配）。 */
+/** 按查询串与当前光标嵌套上下文过滤条目：label 的不区分大小写子串匹配，并剔除当前上下文非法的块类型。 */
 export function filterSlashItems(
   items: readonly SlashItem[],
   query: string,
-  options?: { inlineOnly?: boolean },
+  options?: {
+    inlineOnly?: boolean;
+    state?: EditorState;
+    anchorPos?: number;
+    restriction?: EditorBlockRestriction;
+  },
 ): SlashItem[] {
-  const pool = options?.inlineOnly
+  let pool = options?.inlineOnly
     ? items.filter((item) => item.inline === true)
     : [...items];
+  if (options?.state !== undefined) {
+    const pos = options.anchorPos ?? options.state.selection.from;
+    pool = pool.filter(
+      (item) =>
+        item.inline === true ||
+        item.kind === "ai" ||
+        canInsertBlockKindAt(
+          options.state!,
+          pos,
+          item.kind,
+          options.restriction,
+        ),
+    );
+  }
   const needle = query.trim().toLowerCase();
   if (!needle) return pool;
   return pool.filter(

@@ -15,6 +15,7 @@ import {
   MAX_INDENT,
   type BlockAlign,
   type BlockConvertTarget,
+  type BlockInsertPlacement,
   type BorderState,
   type InsertMenuEntry,
 } from "../../core/index.ts";
@@ -24,7 +25,8 @@ import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
 import { TableGridPicker } from "./TableGridPicker.tsx";
 
 export type BlockHandleMenuMode = "insert" | "block";
-type BlockSubmenuKind = "align-indent" | "table-border" | "insert-below" | null;
+type BlockSubmenuKind =
+  "align-indent" | "table-border" | "insert-above" | "insert-below" | null;
 
 export interface TableMenuControls {
   headerRow: boolean;
@@ -57,8 +59,17 @@ export interface BlockHandleMenuProps {
   onOpenAi?: () => void;
   onAnnotateBlock?: () => void;
   onClose: () => void;
-  onInsert: (kind: string, forceAfter: boolean) => void;
-  onInsertTable: (rows: number, cols: number, forceAfter: boolean) => void;
+  onInsert: (
+    kind: string,
+    forceAfter: boolean,
+    placement?: BlockInsertPlacement,
+  ) => void;
+  onInsertTable: (
+    rows: number,
+    cols: number,
+    forceAfter: boolean,
+    placement?: BlockInsertPlacement,
+  ) => void;
   onConvert: (target: BlockConvertTarget) => void;
   onAlign: (align: BlockAlign) => void;
   onIndent: (delta: number) => void;
@@ -272,6 +283,7 @@ export function BlockHandleMenu({
   const [subMenu, setSubMenu] = useState<BlockSubmenuKind>(null);
   const [tableState, setTableState] = useState<{
     forceAfter: boolean;
+    placement: BlockInsertPlacement;
     source: "root" | "submenu";
   } | null>(null);
 
@@ -279,6 +291,7 @@ export function BlockHandleMenu({
   const tableFlyoutRef = useRef<HTMLDivElement>(null);
   const alignTriggerRef = useRef<HTMLButtonElement>(null);
   const borderTriggerRef = useRef<HTMLButtonElement>(null);
+  const insertAboveTriggerRef = useRef<HTMLButtonElement>(null);
   const insertBelowTriggerRef = useRef<HTMLButtonElement>(null);
   const tableTriggerRef = useRef<HTMLElement | null>(null);
   const closeTimerRef = useRef<number>(0);
@@ -331,7 +344,9 @@ export function BlockHandleMenu({
         ? alignTriggerRef.current
         : subMenu === "table-border"
           ? borderTriggerRef.current
-          : insertBelowTriggerRef.current;
+          : subMenu === "insert-above"
+            ? insertAboveTriggerRef.current
+            : insertBelowTriggerRef.current;
     placeFlyoutRelative(sub, trigger, panel);
   }, [subMenu, menuRef, basic.length, common.length]);
 
@@ -382,7 +397,9 @@ export function BlockHandleMenu({
             ? alignTriggerRef.current
             : subMenu === "table-border"
               ? borderTriggerRef.current
-              : insertBelowTriggerRef.current;
+              : subMenu === "insert-above"
+                ? insertAboveTriggerRef.current
+                : insertBelowTriggerRef.current;
         setSubMenu(null);
         trigger?.focus();
         return;
@@ -398,7 +415,9 @@ export function BlockHandleMenu({
           ? alignTriggerRef.current
           : subMenu === "table-border"
             ? borderTriggerRef.current
-            : insertBelowTriggerRef.current;
+            : subMenu === "insert-above"
+              ? insertAboveTriggerRef.current
+              : insertBelowTriggerRef.current;
       setTableState(null);
       setSubMenu(null);
       trigger?.focus();
@@ -419,6 +438,16 @@ export function BlockHandleMenu({
       if (activeTarget === borderTriggerRef.current) {
         e.preventDefault();
         setSubMenu("table-border");
+        requestAnimationFrame(() =>
+          subMenuRef.current
+            ?.querySelector<HTMLButtonElement>("button:not([disabled])")
+            ?.focus(),
+        );
+        return;
+      }
+      if (activeTarget === insertAboveTriggerRef.current) {
+        e.preventDefault();
+        setSubMenu("insert-above");
         requestAnimationFrame(() =>
           subMenuRef.current
             ?.querySelector<HTMLButtonElement>("button:not([disabled])")
@@ -449,10 +478,11 @@ export function BlockHandleMenu({
     trigger: HTMLElement,
     forceAfter: boolean,
     source: "root" | "submenu",
+    placement: BlockInsertPlacement = forceAfter ? "after" : "replace",
   ) => {
     cancelPendingClose();
     tableTriggerRef.current = trigger;
-    setTableState({ forceAfter, source });
+    setTableState({ forceAfter, placement, source });
   };
 
   return (
@@ -826,6 +856,39 @@ export function BlockHandleMenu({
             <div className="editor-menu-list">
               <Button
                 variant="ghost"
+                ref={insertAboveTriggerRef}
+                type="button"
+                role="menuitem"
+                aria-haspopup="menu"
+                aria-expanded={subMenu === "insert-above"}
+                className={`editor-menu-list-btn${
+                  subMenu === "insert-above" ? " is-submenu-open" : ""
+                }`}
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => {
+                  cancelPendingClose();
+                  setTableState(null);
+                  setSubMenu("insert-above");
+                }}
+                onMouseLeave={scheduleSubmenuClose}
+                onClick={() => {
+                  cancelPendingClose();
+                  setTableState(null);
+                  setSubMenu((prev) =>
+                    prev === "insert-above" ? null : "insert-above",
+                  );
+                }}
+              >
+                <span className="editor-menu-item-icon">
+                  <EditorIcon name="plus-square" size={16} />
+                </span>
+                <span className="editor-menu-item-label">在上方添加</span>
+                <span className="editor-menu-item-chevron">
+                  <EditorIcon name="chevron-right" size={14} />
+                </span>
+              </Button>
+              <Button
+                variant="ghost"
                 ref={insertBelowTriggerRef}
                 type="button"
                 role="menuitem"
@@ -878,7 +941,9 @@ export function BlockHandleMenu({
               ? "缩进和对齐"
               : subMenu === "table-border"
                 ? "表格边框"
-                : "在下方添加"
+                : subMenu === "insert-above"
+                  ? "在上方添加"
+                  : "在下方添加"
           }
           data-submenu={subMenu}
           onMouseEnter={cancelPendingClose}
@@ -950,13 +1015,24 @@ export function BlockHandleMenu({
               <InsertMenuContent
                 basic={basic}
                 common={common}
-                forceAfter={true}
+                forceAfter={subMenu === "insert-below"}
                 tableOpen={tableState?.source === "submenu"}
                 onHoverNonTable={() => setTableState(null)}
                 onOpenTable={(trigger) =>
-                  openTableFrom(trigger, true, "submenu")
+                  openTableFrom(
+                    trigger,
+                    subMenu === "insert-below",
+                    "submenu",
+                    subMenu === "insert-above" ? "before" : "after",
+                  )
                 }
-                onSelectKind={(kind, forceAfter) => onInsert(kind, forceAfter)}
+                onSelectKind={(kind, forceAfter) =>
+                  onInsert(
+                    kind,
+                    forceAfter,
+                    subMenu === "insert-above" ? "before" : "after",
+                  )
+                }
               />
             </div>
           )}
@@ -965,7 +1041,12 @@ export function BlockHandleMenu({
             <div ref={tableFlyoutRef} className="editor-submenu-table">
               <TableGridPicker
                 onSelect={(rows, cols) => {
-                  onInsertTable(rows, cols, tableState.forceAfter);
+                  onInsertTable(
+                    rows,
+                    cols,
+                    tableState.forceAfter,
+                    tableState.placement,
+                  );
                   setTableState(null);
                 }}
                 onClose={() => setTableState(null)}

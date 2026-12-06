@@ -1254,6 +1254,14 @@
       "p2_t065_note": "P2-T065 mapped .comparison-* CSS surfaces in styles.css to semantic UI tokens (preserving .kdoc-body) and added tabIndex={0} + aria-label='块级差异明细' on .comparison-changes for keyboard focusability."
     },
     {
+      "path": "packages/kdoc-editor/src/react/chrome/NestedBlockHandles.tsx",
+      "issue": "P2-T128",
+      "status": "Done",
+      "baseline_sha256": "p2-t128-new",
+      "evidence": "docs/issues/evidence/P2-T128.md",
+      "p2_t128_note": "Dual-track outer & nested container sub-block handles built on @docfabric/ui Button and EditorIcon."
+    },
+    {
       "path": "packages/kdoc-editor/src/react/chrome/TableGridPicker.tsx",
       "issue": "P2-T064",
       "status": "Done",

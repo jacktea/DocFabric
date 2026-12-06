@@ -9,7 +9,13 @@
 // 仅当文本明确带有 Markdown 块级标记时才转换，避免普通文本中的 * / _ / #
 // 被误改写。
 
-import { normalizeSafeHref } from "./clipboardPaste.ts";
+import { DOMParser as PMDOMParser } from "@tiptap/pm/model";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
+import {
+  normalizeSafeHref,
+  planPasteSliceTransaction,
+} from "./clipboardPaste.ts";
+import { newBlockId } from "./extensions.ts";
 
 const LIST_ITEM = /^(\s*)([-*+]|\d+\.)\s+(.*)$/;
 const HEADING = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/;
@@ -432,4 +438,25 @@ export function markdownToHtml(markdown: string): string | null {
   if (!looksLikeMarkdown(markdown)) return null;
   const html = parseBlocks(markdown.replace(/\r\n?/g, "\n").split("\n"));
   return html.trim() ? html : null;
+}
+
+/**
+ * 纯逻辑：在当前 `EditorState` 选区将 Markdown 文本转换并经 `nestingPolicy`
+ * 净化（非法嵌套表格/标签页/超深引用自动展平），返回可直接提交的事务。
+ */
+export function planMarkdownPasteTransaction(
+  state: EditorState,
+  markdown: string,
+  parseHtmlBody: (html: string) => globalThis.Node,
+  allocateId: () => string = newBlockId,
+): { tr: Transaction; flattenedKinds: string[] } | null {
+  const html = markdownToHtml(markdown);
+  if (!html) return null;
+  const dom = parseHtmlBody(html);
+  const rawSlice = PMDOMParser.fromSchema(state.schema).parseSlice(dom, {
+    preserveWhitespace: "full",
+  });
+  const planned = planPasteSliceTransaction(state, rawSlice, allocateId);
+  if (planned.slice.content.size === 0) return null;
+  return { tr: planned.tr, flattenedKinds: planned.flattenedKinds };
 }

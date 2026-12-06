@@ -1,6 +1,6 @@
 // 块手柄合并交互与菜单分类纯逻辑：空块 `+` 与有内容 `[类型图标 + 6点]` 的
 // 状态判定、图标映射、基础/常用分组、顶部转换网格与剪贴板/删除事务。
-import type { Editor } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
 import {
   DOMSerializer,
   Fragment,
@@ -11,8 +11,17 @@ import {
   type EditorState,
   type Transaction,
 } from "@tiptap/pm/state";
-import type { BlockConvertTarget } from "./blockTransform.ts";
-import { newBlockId } from "./extensions.ts";
+import { safeNodeAt } from "./blockRail.ts";
+import {
+  selectBlockInTransaction,
+  type BlockConvertTarget,
+} from "./blockTransform.ts";
+import { newBlockId, type EditorBlockRestriction } from "./extensions.ts";
+import {
+  canConvertBlockAt,
+  canInsertBlockKindAt,
+  NON_EMPTY_CONTAINER_PARENTS,
+} from "./nestingPolicy.ts";
 
 export type BlockMenuIconName =
   | "text-type"
@@ -274,22 +283,149 @@ export const CONVERT_GRID_ENTRIES: readonly ConvertGridEntry[] =
   }));
 
 /**
- * 删除指定顶层块；若删除后文档不再包含任何块，则补充一个新空段落，
- * 保证编辑器始终存在可落光标的块和左侧 `+` 入口。
+ * 删除任意深度的指定块；若删除后其直接父容器（doc / details / tab / callout /
+ * step / tableCell / tableHeader / blockquote / listItem / taskItem）不再包含
+ * 任何子块，则在同一事务内原位补回带新 blockId 的空段落并落焦，确保单步 Cmd/Ctrl+Z
+ * 完整撤销且绝不误删外层容器。
  */
 export function deleteBlockTransaction(
   state: EditorState,
   pos: number,
   paragraphId: () => string = newBlockId,
 ): Transaction | null {
-  const node = state.doc.nodeAt(pos);
+  const node = safeNodeAt(state.doc, pos);
   if (!node) return null;
-  const tr = state.tr.delete(pos, pos + node.nodeSize);
-  if (tr.doc.childCount === 0 && state.schema.nodes.paragraph) {
-    const empty = state.schema.nodes.paragraph.create({ id: paragraphId() });
-    tr.insert(0, empty);
-    tr.setSelection(TextSelection.near(tr.doc.resolve(1)));
+  const $pos = state.doc.resolve(pos);
+  const parent = $pos.parent;
+
+  if (parent.childCount === 1) {
+    if (NON_EMPTY_CONTAINER_PARENTS.has(parent.type.name)) {
+      const paragraphType = state.schema.nodes.paragraph;
+      if (!paragraphType) return null;
+      const empty = paragraphType.create({ id: paragraphId() });
+      const tr = state.tr.replaceWith(pos, pos + node.nodeSize, empty);
+      const caretPos = Math.min(pos + 1, tr.doc.content.size);
+      tr.setSelection(TextSelection.near(tr.doc.resolve(caretPos)));
+      return tr;
+    }
+    if ($pos.depth > 0) {
+      return deleteBlockTransaction(
+        state,
+        $pos.before($pos.depth),
+        paragraphId,
+      );
+    }
   }
+
+  const tr = state.tr.delete(pos, pos + node.nodeSize);
+  const parentStart = $pos.depth > 0 ? $pos.start($pos.depth) : 0;
+  const mappedEnd = tr.mapping.map(
+    $pos.depth > 0 ? $pos.end($pos.depth) : state.doc.content.size,
+  );
+  const fallbackPos = Math.max(
+    parentStart,
+    Math.min(pos, Math.max(parentStart, mappedEnd - 1)),
+  );
+  try {
+    tr.setSelection(TextSelection.near(tr.doc.resolve(fallbackPos)));
+  } catch {
+    // 保持 ProseMirror 默认映射选区
+  }
+  return tr;
+}
+
+/** 按位置过滤插入菜单项（叠加 restriction 与 R1/R2/R3 嵌套规则）。 */
+export function filterInsertItemsForPos(
+  items: readonly (readonly [string, string])[],
+  state: EditorState,
+  pos: number,
+  restriction?: EditorBlockRestriction,
+): (readonly [string, string])[] {
+  return items.filter(([kind]) =>
+    canInsertBlockKindAt(state, pos, kind, restriction),
+  );
+}
+
+/** 按位置过滤块转换目标（叠加 restriction 与 R1/R2/R3 嵌套规则）。 */
+export function allowedConvertTargetsAt(
+  state: EditorState,
+  pos: number,
+  restriction?: EditorBlockRestriction,
+): Set<BlockConvertTarget> {
+  return new Set(
+    CONVERT_GRID_ENTRIES.map((entry) => entry.target).filter((target) =>
+      canConvertBlockAt(state, pos, target, restriction),
+    ),
+  );
+}
+
+/** 任意深度：原地创建副本并分配全新 blockId。 */
+export function duplicateBlockTransaction(
+  state: EditorState,
+  pos: number,
+  idGen: () => string = newBlockId,
+): Transaction | null {
+  const node = safeNodeAt(state.doc, pos);
+  if (!node) return null;
+  const fresh = (value: JSONContent): JSONContent => ({
+    ...value,
+    ...(value.attrs?.id ? { attrs: { ...value.attrs, id: idGen() } } : {}),
+    ...(value.content ? { content: value.content.map(fresh) } : {}),
+  });
+  let duplicated: ProseMirrorNode;
+  try {
+    duplicated = state.schema.nodeFromJSON(fresh(node.toJSON() as JSONContent));
+  } catch {
+    return null;
+  }
+  const insertAt = pos + node.nodeSize;
+  const tr = state.tr.insert(insertAt, duplicated);
+  selectBlockInTransaction(tr, insertAt, insertAt + duplicated.nodeSize, 1);
+  return tr;
+}
+
+/** 任意深度：判定当前块在直接父容器内是否可上移/下移。 */
+export function canMoveBlockAt(
+  doc: ProseMirrorNode,
+  pos: number,
+  direction: "up" | "down",
+): boolean {
+  const node = safeNodeAt(doc, pos);
+  if (!node) return false;
+  const $pos = doc.resolve(pos);
+  if (!NON_EMPTY_CONTAINER_PARENTS.has($pos.parent.type.name)) {
+    return false;
+  }
+  const index = $pos.index();
+  return direction === "up" ? index > 0 : index < $pos.parent.childCount - 1;
+}
+
+/** 任意深度：在直接父容器内将指定块上移或下移一位并保留选中焦点。 */
+export function moveBlockTransaction(
+  state: EditorState,
+  pos: number,
+  direction: "up" | "down",
+): Transaction | null {
+  const node = safeNodeAt(state.doc, pos);
+  if (!node) return null;
+  const $pos = state.doc.resolve(pos);
+  const parent = $pos.parent;
+  if (!NON_EMPTY_CONTAINER_PARENTS.has(parent.type.name)) return null;
+  const index = $pos.index();
+  if (direction === "up" && index <= 0) return null;
+  if (direction === "down" && index >= parent.childCount - 1) return null;
+
+  const inNode =
+    state.selection.from >= pos && state.selection.from < pos + node.nodeSize;
+  const relOffset = inNode ? Math.max(1, state.selection.from - pos) : 1;
+
+  const tr = state.tr;
+  const destPos =
+    direction === "up"
+      ? pos - parent.child(index - 1).nodeSize
+      : pos + parent.child(index + 1).nodeSize;
+  tr.delete(pos, pos + node.nodeSize).insert(destPos, node);
+  selectBlockInTransaction(tr, destPos, destPos + node.nodeSize, relOffset);
   return tr;
 }
 

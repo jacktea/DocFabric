@@ -13,7 +13,7 @@ import {
 } from "@tiptap/pm/state";
 import * as transformModule from "@tiptap/pm/transform";
 import { shortId } from "./shortId.ts";
-import type { BlockDragPayload } from "./dragReorder.ts";
+import { planBlockDragMove, type BlockDragPayload } from "./dragReorder.ts";
 import { history, undo, redo } from "@tiptap/pm/history";
 import {
   splitListItem,
@@ -41,6 +41,7 @@ import {
   type AnnotationSelectContext,
 } from "./annotationHighlight.ts";
 import { blockHighlightPlugin } from "./blockHighlight.ts";
+import { insertAnchorHighlightPlugin } from "./insertAnchorHighlight.ts";
 import { imageImportPlugin, type PastedExternalImage } from "./imageImport.ts";
 import { trailingLinePlugin } from "./trailingLine.ts";
 import { pasteHtmlIntoView, normalizeSafeHref } from "./clipboardPaste.ts";
@@ -537,6 +538,8 @@ export const editorStatePlugins = (
   // P2-T021: the block-link flash is a node decoration in the editor state,
   // so ProseMirror redraws re-apply it instead of wiping a DOM class.
   blockHighlightPlugin(),
+  // P2-T128: 插入菜单打开期间对目标空段落渲染轻量视图高亮锚点（纯 Decoration）。
+  insertAnchorHighlightPlugin(),
   // P2-T117: 纯视图层划词与整块批注高亮插件（Decoration，零 KDoc 写入/零撤销栈污染）。
   annotationHighlightPlugin({
     onSelectThreads: (hits, context) =>
@@ -718,12 +721,17 @@ export const editorStatePlugins = (
             drop.pos,
             dragging.slice,
           );
-          // 落点不合法（拖回自身区间等）：取消本次移动，回到拖拽前状态。
+          // 落点不合法（拖回自身区间、非法嵌套表/标签页或超深容器）：取消本次移动。
           if (dropPoint === null) return true;
-          const tr = view.state.tr;
-          tr.delete(dragging.from, dragging.to);
-          const mapped = tr.mapping.map(dropPoint);
-          tr.replace(mapped, mapped, dragging.slice);
+          const tr = planBlockDragMove(
+            view.state,
+            dragging.from,
+            dragging.to,
+            dragging.slice,
+            dropPoint,
+            newBlockId,
+          );
+          if (!tr) return true;
           view.dispatch(tr.scrollIntoView());
           return true;
         }

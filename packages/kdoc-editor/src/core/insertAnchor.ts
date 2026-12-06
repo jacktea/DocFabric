@@ -3,12 +3,23 @@
 // 的最深文本块自身，这样列表项/单元格/callout 内的 `/` 插入落在原段落位置
 // （同一父容器内替换），而不是越过容器挂到顶层块之后。
 import type { Node as ProseMirrorNode, ResolvedPos } from "@tiptap/pm/model";
+import { NodeSelection, type EditorState } from "@tiptap/pm/state";
 
 export interface BlockAnchor {
-  /** 锚块起点（替换/插到其后都以它为基准）。 */
+  /** 锚块起点（替换/插到其前或后都以它为基准）。 */
   pos: number;
   /** 锚块类型名（paragraph / heading / image …；depth 0 为 doc）。 */
   type: string;
+}
+
+export type BlockInsertPlacement = "replace" | "before" | "after";
+
+function normalizePlacement(
+  placement: boolean | BlockInsertPlacement,
+): BlockInsertPlacement {
+  if (placement === true) return "after";
+  if (placement === false) return "replace";
+  return placement;
 }
 
 /** 选区所在的最深块（文本块或原子块）自身，而非其顶层祖先。 */
@@ -21,19 +32,44 @@ export function selectionInsertAnchor($from: ResolvedPos): BlockAnchor {
 }
 
 /**
- * 插入范围：空段落原位替换（保持父容器不变），其余情况插到锚块之后。
- * `forceAfter = true` 时（例如块菜单“在下方添加”）即使是空段落也插到之后。
- * 返回 {from, to}，调用方直接交给 insertContentAt。
+ * 选区激活的精确块锚点（兼容 NodeSelection 与 TextSelection）：
+ * - NodeSelection 选中块级原子节点或嵌套块时返回 `selection.from` 自身；
+ * - 否则返回选区所在的最深块。
+ */
+export function activeBlockAnchor(state: EditorState): BlockAnchor {
+  const sel = state.selection;
+  if (sel instanceof NodeSelection && sel.node.isBlock) {
+    return {
+      pos: sel.from,
+      type: sel.node.type.name,
+    };
+  }
+  return selectionInsertAnchor(sel.$from);
+}
+
+/**
+ * 插入范围：
+ * - `"replace"`（默认 / `false`）：空段落原位替换（保持父容器不变），其余情况插到锚块之后；
+ * - `"after"`（`true`）：即使是空段落也插到锚块之后（例如“在下方添加”）；
+ * - `"before"`：插到锚块之前（例如“在上方添加”）。
+ * 返回 `{from, to}`，调用方直接交给 `replaceWith` / `insertContentAt`。
  */
 export function insertRangeAt(
   doc: ProseMirrorNode,
   pos: number,
-  forceAfter = false,
+  placement: boolean | BlockInsertPlacement = false,
 ): { from: number; to: number } {
+  const mode = normalizePlacement(placement);
+  if (mode === "before") {
+    const clamped = Math.max(0, Math.min(pos, doc.content.size));
+    return { from: clamped, to: clamped };
+  }
   const node = doc.nodeAt(pos);
   if (!node) return { from: pos, to: pos };
   const replace =
-    !forceAfter && node.type.name === "paragraph" && node.content.size === 0;
+    mode === "replace" &&
+    node.type.name === "paragraph" &&
+    node.content.size === 0;
   const after = pos + node.nodeSize;
   return replace ? { from: pos, to: after } : { from: after, to: after };
 }

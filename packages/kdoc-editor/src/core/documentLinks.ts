@@ -6,6 +6,7 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { sanitizeSliceForPos } from "./nestingPolicy.ts";
 import { shortId } from "./shortId.ts";
 import { randomId } from "./randomId.ts";
 
@@ -335,10 +336,15 @@ export function pasteDocumentLinks(
     };
     const children: Node[] = [];
     slice.content.forEach((node) => children.push(rewrite(node)));
-    const content = new Slice(
+    const rawContent = new Slice(
       Fragment.fromArray(children),
       slice.openStart,
       slice.openEnd,
+    );
+    const { slice: content } = sanitizeSliceForPos(
+      rawContent,
+      view.state,
+      view.state.selection.from,
     );
     view.dispatch(
       closeHistory(view.state.tr).replaceSelection(content).scrollIntoView(),
