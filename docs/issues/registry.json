@@ -603,6 +603,20 @@
         "P2-T131"
       ],
       "path": "phase-2/README.md#p2-e28"
+    },
+    {
+      "id": "P2-E29",
+      "phase": 2,
+      "title": "传统富文本模式、可嵌入编辑器与独立可集成文档对比组件（2026-12-07 立项）",
+      "issue_ids": [
+        "P2-T132",
+        "P2-T133",
+        "P2-T134",
+        "P2-T135",
+        "P2-T136",
+        "P2-T137"
+      ],
+      "path": "phase-2/README.md#p2-e29"
     }
   ],
   "issues": [
@@ -4478,6 +4492,73 @@
       "evidence": "evidence/P2-T131.md",
       "path": "phase-2/P2-T131.md",
       "handoff": "handoffs/P2-E28-closeout-next-session.md"
+    },
+    {
+      "id": "P2-T132",
+      "phase": 2,
+      "epic": "P2-E29",
+      "title": "HTML↔KDoc 双向编解码器与统一 KdocResourceAdapter 外部资源底座",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": ["P2-T131"],
+      "owner": null,
+      "path": "phase-2/P2-T132.md",
+      "handoff": "handoffs/P2-T132-next-session.md"
+    },
+    {
+      "id": "P2-T133",
+      "phase": 2,
+      "epic": "P2-E29",
+      "title": "独立可集成文档对比包 @docfabric/kdoc-diff（纯核心 + 自包含 UI + React/Vanilla/WC）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P2-T132"],
+      "owner": null,
+      "path": "phase-2/P2-T133.md"
+    },
+    {
+      "id": "P2-T134",
+      "phase": 2,
+      "epic": "P2-E29",
+      "title": "@docfabric/kdoc-editor 传统富文本模式（ClassicToolbar / ClassicEditorShell 与能力预设）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P2-T132"],
+      "owner": null,
+      "path": "phase-2/P2-T134.md"
+    },
+    {
+      "id": "P2-T135",
+      "phase": 2,
+      "epic": "P2-E29",
+      "title": "可嵌入 @docfabric/kdoc-editor 去耦合与跨框架适配（mountKdocEditor & <kdoc-editor>）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P2-T134"],
+      "owner": null,
+      "path": "phase-2/P2-T135.md"
+    },
+    {
+      "id": "P2-T136",
+      "phase": 2,
+      "epic": "P2-E29",
+      "title": "DocFabric admin-web 回接（迁移 @docfabric/kdoc-diff、块式/传统切换与 UI 边界对齐）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P2-T133", "P2-T135"],
+      "owner": null,
+      "path": "phase-2/P2-T136.md"
+    },
+    {
+      "id": "P2-T137",
+      "phase": 2,
+      "epic": "P2-E29",
+      "title": "传统富文本模式、可嵌入编辑器与独立文档对比全链路联合验收与批次收口",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": ["P2-T136"],
+      "owner": null,
+      "path": "phase-2/P2-T137.md"
     }
   ],
   "gates": [

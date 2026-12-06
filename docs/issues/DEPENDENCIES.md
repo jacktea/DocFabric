@@ -414,3 +414,16 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P2-T129](phase-2/P2-T129.md) | P2-T128（Done）→ **Done** |
 | [P2-T130](phase-2/P2-T130.md) | P2-T127（Done）→ **Done** |
 | [P2-T131](phase-2/P2-T131.md) | P2-T129（Done）, P2-T130（Done）→ **Done** |
+
+## 2026-12-07 P2-E29 传统富文本模式、可嵌入编辑器与独立可集成文档对比组件
+
+`P2-T132`～`P2-T137` 于 2026-12-07 经 `/grill-me` 完成 7 项边界拍板并于新特性分支 `codex/embeddable-editor-and-diff`（基于已合入 `P2-E28` 的 `main@d8c90bfc` / `v1.0.2`）完成立项规划落盘（零 OpenAPI 变更、零数据库迁移变更、零 KDoc V1 Core 契约放松）。当前 [`P2-T132`](phase-2/P2-T132.md) 设为 `Ready`（待用户授权开工，交接 [P2-T132-next-session.md](handoffs/P2-T132-next-session.md)），`P2-T133`～`P2-T137` 设为 `Planned`。[ADR-066](../adr/ADR-066-classic-editor-embeddable-components-and-standalone-diff.md) · [Spec](../design/embeddable-editor-and-standalone-diff-spec.md) · [实施计划](../plans/embeddable-editor-and-diff-plan.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T132](phase-2/P2-T132.md) | P2-T131（Done）→ **Ready** |
+| [P2-T133](phase-2/P2-T133.md) | P2-T132 |
+| [P2-T134](phase-2/P2-T134.md) | P2-T132 |
+| [P2-T135](phase-2/P2-T135.md) | P2-T134 |
+| [P2-T136](phase-2/P2-T136.md) | P2-T133, P2-T135 |
+| [P2-T137](phase-2/P2-T137.md) | P2-T136 |

@@ -300,3 +300,14 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T129 — 嵌套浮层可见性隔离与编辑器/读者端样式作用域治理](P2-T129.md)
 - [P2-T130 — 全格式导出（DOCX / Typst PDF / Markdown / EPUB）与往返导入嵌套对齐](P2-T130.md)
 - [P2-T131 — 嵌套容器块全闭环真实隔离栈联合验收](P2-T131.md)
+
+## P2-E29
+
+传统富文本模式、可嵌入编辑器与独立可集成文档对比组件（2026-12-07 经 `/grill-me` 对齐并于新分支 `codex/embeddable-editor-and-diff` 完成立项落盘，零 OpenAPI/零数据库迁移/零 KDoc Core 契约变更）。已冻结 [ADR-066](../../adr/ADR-066-classic-editor-embeddable-components-and-standalone-diff.md) · [Spec](../../design/embeddable-editor-and-standalone-diff-spec.md) · [实施计划](../../plans/embeddable-editor-and-diff-plan.md)：落地 HTML↔KDoc 双向封闭 Schema 编解码（含结构化降级告警）与统一 `KdocResourceAdapter`（宿主上传 / 外部 URL / Base64 三策略，DocFabric Core 继续强制 `assetId`）；独立拆包 `@docfabric/kdoc-diff`（零 Tiptap 编辑运行时、零 `@docfabric/ui` 强依赖，提供纯核心、React、`mountKdocDiff`、`<kdoc-diff>` Shadow DOM 与 `kdoc`/`tiptap`/`html` 双边输入）；`@docfabric/kdoc-editor` 拆出 `BlockEditorShell` / `ClassicEditorShell` + `ClassicToolbar`（`classic-standard` / `classic-full` 预设）并交付跨框架 `mountKdocEditor` 与 `<kdoc-editor>` Shadow DOM 入口；同步回接 `apps/admin-web` 全部 6 处对比入口与「块式 / 传统富文本」布局切换。当前 [`P2-T132`](P2-T132.md) 为 `Ready`（待用户授权开工，交接 [P2-T132-next-session.md](../handoffs/P2-T132-next-session.md)），`P2-T133`～`P2-T137` 为 `Planned`；不重开既有历史 Gate。
+
+- [P2-T132 — HTML↔KDoc 双向编解码器与统一 `KdocResourceAdapter` 外部资源底座](P2-T132.md)
+- [P2-T133 — 独立可集成文档对比包 `@docfabric/kdoc-diff`（纯核心 + 自包含 UI + React/Vanilla/WC）](P2-T133.md)
+- [P2-T134 — `@docfabric/kdoc-editor` 传统富文本模式（`ClassicToolbar` / `ClassicEditorShell` 与能力预设）](P2-T134.md)
+- [P2-T135 — 可嵌入 `@docfabric/kdoc-editor` 去耦合与跨框架适配（`mountKdocEditor` & `<kdoc-editor>`）](P2-T135.md)
+- [P2-T136 — DocFabric `admin-web` 回接（迁移 `@docfabric/kdoc-diff`、块式/传统切换与 UI 边界对齐）](P2-T136.md)
+- [P2-T137 — 传统富文本模式、可嵌入编辑器与独立文档对比全链路联合验收与批次收口](P2-T137.md)
