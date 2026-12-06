@@ -165,6 +165,13 @@ func Parse(docxBytes []byte, opts ParseOptions) (*ParsedDocument, error) {
 		"type":    "document",
 		"content": blocks,
 	}
+	normStats := transfer.NormalizeKDocNesting(res.Body, p.ids)
+	if normStats.FlattenedNestedTables > 0 {
+		p.warnOnce(coreapi.ImportWarningTableMergedCellsFlattened, "nested Word table was flattened into enclosing cell content", "word/document.xml")
+	}
+	if normStats.FlattenedNestedTabs > 0 || normStats.FlattenedOverDepth > 0 {
+		p.warnOnce(coreapi.ImportWarningStyleIgnored, "overly deep nested containers were flattened to satisfy KDoc nesting limits", "word/document.xml")
+	}
 	// An empty Word heading/paragraph carries no inline runs: keep the JSON
 	// form an array (`content: []`) instead of `null`.
 	transfer.NormalizeKDocArrays(res.Body)

@@ -5,7 +5,11 @@ import (
 	"strconv"
 )
 
-const maxStructuralNestingDepth = 3
+// MaxStructuralNestingDepth is the maximum allowed depth of nested
+// structural containers (details, tabs, callout, steps, table, blockquote).
+const MaxStructuralNestingDepth = 3
+
+const maxStructuralNestingDepth = MaxStructuralNestingDepth
 
 var structuralContainers = map[string]bool{
 	"details":    true,
@@ -14,6 +18,12 @@ var structuralContainers = map[string]bool{
 	"steps":      true,
 	"table":      true,
 	"blockquote": true,
+}
+
+// IsStructuralContainer reports whether nodeType counts toward structural
+// container nesting depth (lists do not increment depth).
+func IsStructuralContainer(nodeType string) bool {
+	return structuralContainers[nodeType]
 }
 
 // nestingIssues enforces the P2-T127 authoring nesting rules on a structurally

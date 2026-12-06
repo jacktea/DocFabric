@@ -85,7 +85,7 @@ func renderChapterXHTML(
 		}
 	}
 
-	ctx.writeBlocks(&body, blocks, headingOffset, true)
+	ctx.writeBlocks(&body, blocks, epubRenderCtx{headingOffset: headingOffset, allowIDs: true})
 
 	xhtml := wrapXHTMLDocument(title, locale, "../styles/book.css", body.String())
 	return chapterOutput{
@@ -187,25 +187,37 @@ func (c *chapterContext) idAttr(blockID string, allowIDs bool) string {
 	return ""
 }
 
-func (c *chapterContext) writeBlocks(b *strings.Builder, blocks []transfer.ResolvedBlock, headingOffset int, allowIDs bool) {
+type epubRenderCtx struct {
+	headingOffset int
+	allowIDs      bool
+	inTableCell   bool
+}
+
+func (c *chapterContext) writeBlocks(b *strings.Builder, blocks []transfer.ResolvedBlock, ctx epubRenderCtx) {
 	for _, blk := range blocks {
-		c.writeBlock(b, blk, headingOffset, allowIDs)
+		c.writeBlock(b, blk, ctx)
 	}
 }
 
-func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, headingOffset int, allowIDs bool) {
+func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, ctx epubRenderCtx) {
 	switch blk.Type {
 	case "heading":
 		kdocLevel := clamp(intAttr(blk.Attrs, "level", 2), 1, 6)
-		effective := clamp(headingOffset+kdocLevel, 1, 6)
-		idStr := c.idAttr(blk.ID, allowIDs)
+		effective := clamp(ctx.headingOffset+kdocLevel, 1, 6)
+		idStr := c.idAttr(blk.ID, ctx.allowIDs)
 		style := blockAlignIndentStyle(blk.Attrs)
 		inner := c.renderInlines(blk.Inlines)
 		if inner == "" {
 			inner = "&#160;"
 		}
+		if ctx.inTableCell {
+			// Table-cell headings render as compact emphasized block headings and
+			// must not pollute EPUB's chapter <nav> TOC.
+			fmt.Fprintf(b, "<p class=\"df-cell-heading df-cell-h%d\"%s%s><strong>%s</strong></p>\n", kdocLevel, idStr, style, inner)
+			return
+		}
 		fmt.Fprintf(b, "<h%d%s%s>%s</h%d>\n", effective, idStr, style, inner, effective)
-		if allowIDs && blk.ID != "" && effective <= 3 {
+		if ctx.allowIDs && blk.ID != "" && effective <= 3 {
 			plain := strings.TrimSpace(transfer.PlainTextFromInlines(blk.Inlines))
 			if plain != "" {
 				c.headings = append(c.headings, tocHeading{
@@ -217,7 +229,7 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		}
 
 	case "paragraph":
-		idStr := c.idAttr(blk.ID, allowIDs)
+		idStr := c.idAttr(blk.ID, ctx.allowIDs)
 		style := blockAlignIndentStyle(blk.Attrs)
 		inner := c.renderInlines(blk.Inlines)
 		if inner == "" {
@@ -227,8 +239,8 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		fmt.Fprintf(b, "<p%s%s>%s</p>\n", idStr, style, inner)
 
 	case "blockquote":
-		fmt.Fprintf(b, "<blockquote class=\"df-quote\"%s>\n", c.idAttr(blk.ID, allowIDs))
-		c.writeBlocks(b, blk.Content, headingOffset, allowIDs)
+		fmt.Fprintf(b, "<blockquote class=\"df-quote\"%s>\n", c.idAttr(blk.ID, ctx.allowIDs))
+		c.writeBlocks(b, blk.Content, ctx)
 		b.WriteString("</blockquote>\n")
 
 	case "codeBlock":
@@ -241,7 +253,7 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 			}
 		}
 		code := strings.Join(lines, "\n")
-		fmt.Fprintf(b, "<div class=\"df-codeblock\"%s>\n", c.idAttr(blk.ID, allowIDs))
+		fmt.Fprintf(b, "<div class=\"df-codeblock\"%s>\n", c.idAttr(blk.ID, ctx.allowIDs))
 		if lang != "" {
 			fmt.Fprintf(b, "  <div class=\"df-codeblock-header\">%s</div>\n", xmlEscapeText(lang))
 		}
@@ -249,13 +261,13 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		b.WriteString("</div>\n")
 
 	case "divider":
-		fmt.Fprintf(b, "<hr class=\"df-divider\"%s/>\n", c.idAttr(blk.ID, allowIDs))
+		fmt.Fprintf(b, "<hr class=\"df-divider\"%s/>\n", c.idAttr(blk.ID, ctx.allowIDs))
 
 	case "bulletList":
-		fmt.Fprintf(b, "<ul%s>\n", c.idAttr(blk.ID, allowIDs))
+		fmt.Fprintf(b, "<ul%s>\n", c.idAttr(blk.ID, ctx.allowIDs))
 		for _, item := range blk.Content {
 			b.WriteString("  <li>\n")
-			c.writeBlocks(b, item.Content, headingOffset, allowIDs)
+			c.writeBlocks(b, item.Content, ctx)
 			b.WriteString("  </li>\n")
 		}
 		b.WriteString("</ul>\n")
@@ -269,16 +281,16 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		if start != 1 {
 			startAttr = fmt.Sprintf(` start="%d"`, start)
 		}
-		fmt.Fprintf(b, "<ol%s%s>\n", startAttr, c.idAttr(blk.ID, allowIDs))
+		fmt.Fprintf(b, "<ol%s%s>\n", startAttr, c.idAttr(blk.ID, ctx.allowIDs))
 		for _, item := range blk.Content {
 			b.WriteString("  <li>\n")
-			c.writeBlocks(b, item.Content, headingOffset, allowIDs)
+			c.writeBlocks(b, item.Content, ctx)
 			b.WriteString("  </li>\n")
 		}
 		b.WriteString("</ol>\n")
 
 	case "taskList":
-		fmt.Fprintf(b, "<ul class=\"df-task-list\"%s>\n", c.idAttr(blk.ID, allowIDs))
+		fmt.Fprintf(b, "<ul class=\"df-task-list\"%s>\n", c.idAttr(blk.ID, ctx.allowIDs))
 		for _, item := range blk.Content {
 			checked, _ := item.Attrs["checked"].(bool)
 			sym := "☐"
@@ -287,19 +299,19 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 			}
 			b.WriteString("  <li>\n")
 			fmt.Fprintf(b, "    <span class=\"df-task-box\">%s</span>\n", sym)
-			c.writeBlocks(b, item.Content, headingOffset, allowIDs)
+			c.writeBlocks(b, item.Content, ctx)
 			b.WriteString("  </li>\n")
 		}
 		b.WriteString("</ul>\n")
 
 	case "drawingBlock":
-		c.writeDrawingBlock(b, blk, allowIDs)
+		c.writeDrawingBlock(b, blk, ctx.allowIDs)
 
 	case "image":
-		c.writeImage(b, blk, allowIDs)
+		c.writeImage(b, blk, ctx.allowIDs)
 
 	case "attachment":
-		idStr := c.idAttr(blk.ID, allowIDs)
+		idStr := c.idAttr(blk.ID, ctx.allowIDs)
 		if blk.Unavailable || blk.Asset == nil {
 			fmt.Fprintf(b, "<div class=\"df-card\"%s><div class=\"df-card-title\">%s</div><p>%s</p></div>\n",
 				idStr, xmlEscapeText(c.t("附件", "Attachment")), xmlEscapeText(c.t("附件不可用", "Attachment unavailable")))
@@ -314,7 +326,7 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		)
 
 	case "table":
-		c.writeTable(b, blk, headingOffset, allowIDs)
+		c.writeTable(b, blk, ctx)
 
 	case "callout":
 		kind, _ := blk.Attrs["kind"].(string)
@@ -324,23 +336,23 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 			kind = "info"
 		}
 		title := transfer.CalloutLabel(kind, c.locale)
-		fmt.Fprintf(b, "<div class=\"df-callout df-callout-%s\"%s>\n", kind, c.idAttr(blk.ID, allowIDs))
+		fmt.Fprintf(b, "<div class=\"df-callout df-callout-%s\"%s>\n", kind, c.idAttr(blk.ID, ctx.allowIDs))
 		fmt.Fprintf(b, "  <div class=\"df-callout-title\">%s</div>\n", xmlEscapeText(title))
-		c.writeBlocks(b, blk.Content, headingOffset, allowIDs)
+		c.writeBlocks(b, blk.Content, ctx)
 		b.WriteString("</div>\n")
 
 	case "steps":
-		fmt.Fprintf(b, "<div class=\"df-steps\"%s>\n", c.idAttr(blk.ID, allowIDs))
+		fmt.Fprintf(b, "<div class=\"df-steps\"%s>\n", c.idAttr(blk.ID, ctx.allowIDs))
 		for idx, step := range blk.Content {
 			b.WriteString("  <div class=\"df-step\">\n")
 			fmt.Fprintf(b, "    <div class=\"df-step-badge\">%s</div>\n", xmlEscapeText(fmt.Sprintf(c.t("步骤 %d", "Step %d"), idx+1)))
-			c.writeBlocks(b, step.Content, headingOffset, allowIDs)
+			c.writeBlocks(b, step.Content, ctx)
 			b.WriteString("  </div>\n")
 		}
 		b.WriteString("</div>\n")
 
 	case "tabs":
-		fmt.Fprintf(b, "<div class=\"df-tabs\"%s>\n", c.idAttr(blk.ID, allowIDs))
+		fmt.Fprintf(b, "<div class=\"df-tabs\"%s>\n", c.idAttr(blk.ID, ctx.allowIDs))
 		for _, tab := range blk.Content {
 			label, _ := tab.Attrs["label"].(string)
 			if strings.TrimSpace(label) == "" {
@@ -348,7 +360,7 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 			}
 			b.WriteString("  <div class=\"df-tab\">\n")
 			fmt.Fprintf(b, "    <div class=\"df-tab-label\">%s</div>\n", xmlEscapeText(label))
-			c.writeBlocks(b, tab.Content, headingOffset, allowIDs)
+			c.writeBlocks(b, tab.Content, ctx)
 			b.WriteString("  </div>\n")
 		}
 		b.WriteString("</div>\n")
@@ -358,28 +370,30 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		if strings.TrimSpace(summary) == "" {
 			summary = c.t("详情", "Details")
 		}
-		fmt.Fprintf(b, "<div class=\"df-details\"%s>\n", c.idAttr(blk.ID, allowIDs))
+		fmt.Fprintf(b, "<div class=\"df-details\"%s>\n", c.idAttr(blk.ID, ctx.allowIDs))
 		fmt.Fprintf(b, "  <div class=\"df-details-summary\">%s</div>\n", xmlEscapeText(summary))
-		c.writeBlocks(b, blk.Content, headingOffset, allowIDs)
+		c.writeBlocks(b, blk.Content, ctx)
 		b.WriteString("</div>\n")
 
 	case "snippetRef":
-		idStr := c.idAttr(blk.ID, allowIDs)
+		idStr := c.idAttr(blk.ID, ctx.allowIDs)
 		if blk.Unavailable {
 			fmt.Fprintf(b, "<div class=\"df-card\"%s><div class=\"df-card-title\">%s</div><p>%s</p></div>\n",
 				idStr, xmlEscapeText(c.t("引用片段", "Snippet")), xmlEscapeText(c.t("引用片段不可用", "Snippet unavailable")))
 			return
 		}
+		snipCtx := ctx
+		snipCtx.allowIDs = false
 		if idStr != "" {
 			fmt.Fprintf(b, "<div%s>\n", idStr)
-			c.writeBlocks(b, blk.SnippetBlocks, headingOffset, false)
+			c.writeBlocks(b, blk.SnippetBlocks, snipCtx)
 			b.WriteString("</div>\n")
 		} else {
-			c.writeBlocks(b, blk.SnippetBlocks, headingOffset, false)
+			c.writeBlocks(b, blk.SnippetBlocks, snipCtx)
 		}
 
 	case "documentRef":
-		idStr := c.idAttr(blk.ID, allowIDs)
+		idStr := c.idAttr(blk.ID, ctx.allowIDs)
 		if blk.Unavailable || len(blk.DocumentRefBlocks) == 0 {
 			fmt.Fprintf(b, "<div class=\"df-card\"%s><div class=\"df-card-title\">%s</div><p>%s</p></div>\n",
 				idStr, xmlEscapeText(c.t("文档引用", "Document Reference")), xmlEscapeText(c.t("引用内容不可用", "Referenced content unavailable")))
@@ -389,13 +403,15 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		if blk.DocumentRefTitle != "" {
 			title = c.t("引用: ", "Reference: ") + blk.DocumentRefTitle
 		}
+		refCtx := ctx
+		refCtx.allowIDs = false
 		fmt.Fprintf(b, "<div class=\"df-card\"%s>\n", idStr)
 		fmt.Fprintf(b, "  <div class=\"df-card-title\">%s</div>\n", xmlEscapeText(title))
-		c.writeBlocks(b, blk.DocumentRefBlocks, headingOffset, false)
+		c.writeBlocks(b, blk.DocumentRefBlocks, refCtx)
 		b.WriteString("</div>\n")
 
 	case "apiRef":
-		idStr := c.idAttr(blk.ID, allowIDs)
+		idStr := c.idAttr(blk.ID, ctx.allowIDs)
 		apiID, _ := blk.Attrs["apiDefinitionId"].(string)
 		opID, _ := blk.Attrs["operationId"].(string)
 		var descHTML string
@@ -420,7 +436,7 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 			idStr, xmlEscapeText(c.t("API 引用", "API Reference")), descHTML)
 
 	case "embed":
-		idStr := c.idAttr(blk.ID, allowIDs)
+		idStr := c.idAttr(blk.ID, ctx.allowIDs)
 		provider, _ := blk.Attrs["provider"].(string)
 		resID, _ := blk.Attrs["resourceId"].(string)
 		switch provider {
@@ -438,7 +454,7 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		}
 
 	case "mathBlock":
-		idStr := c.idAttr(blk.ID, allowIDs)
+		idStr := c.idAttr(blk.ID, ctx.allowIDs)
 		latex, _ := blk.Attrs["latex"].(string)
 		align, _ := blk.Attrs["align"].(string)
 		if mathml, err := LatexToMathML(latex, true); err == nil {
@@ -459,7 +475,7 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 			idStr, xmlEscapeText(c.t("LaTeX 公式源码", "LaTeX Formula Source")), xmlEscapeText(strings.TrimSpace(latex)))
 
 	case "mermaidBlock":
-		idStr := c.idAttr(blk.ID, allowIDs)
+		idStr := c.idAttr(blk.ID, ctx.allowIDs)
 		if blk.MermaidRender != nil {
 			if rel, ok := c.mermaidPaths[blk.MermaidRender.CodeSha256]; ok && rel != "" {
 				alignClass := figureAlignClass(blk.Attrs)
@@ -477,7 +493,7 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 
 	default:
 		if len(blk.Content) > 0 {
-			c.writeBlocks(b, blk.Content, headingOffset, allowIDs)
+			c.writeBlocks(b, blk.Content, ctx)
 		}
 	}
 }
@@ -561,13 +577,13 @@ func (c *chapterContext) writeImage(b *strings.Builder, blk transfer.ResolvedBlo
 	b.WriteString("</figure>\n")
 }
 
-func (c *chapterContext) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, headingOffset int, allowIDs bool) {
+func (c *chapterContext) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, ctx epubRenderCtx) {
 	rows := blk.Content
 	if len(rows) == 0 {
 		return
 	}
 	tblStyle := tableBorderStyle(blk.Attrs)
-	fmt.Fprintf(b, "<table class=\"df-table\"%s%s>\n", c.idAttr(blk.ID, allowIDs), tblStyle)
+	fmt.Fprintf(b, "<table class=\"df-table\"%s%s>\n", c.idAttr(blk.ID, ctx.allowIDs), tblStyle)
 
 	headerRows := 0
 	for _, r := range rows {
@@ -577,6 +593,9 @@ func (c *chapterContext) writeTable(b *strings.Builder, blk transfer.ResolvedBlo
 			break
 		}
 	}
+
+	cellCtx := ctx
+	cellCtx.inTableCell = true
 
 	writeRows := func(slice []transfer.ResolvedBlock) {
 		for _, row := range slice {
@@ -600,7 +619,7 @@ func (c *chapterContext) writeTable(b *strings.Builder, blk transfer.ResolvedBlo
 				if len(cell.Content) == 0 {
 					b.WriteString("      <p>&#160;</p>\n")
 				} else {
-					c.writeBlocks(b, cell.Content, headingOffset, allowIDs)
+					c.writeBlocks(b, cell.Content, cellCtx)
 				}
 				fmt.Fprintf(b, "    </%s>\n", tag)
 			}

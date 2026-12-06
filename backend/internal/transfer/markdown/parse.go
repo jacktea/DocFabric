@@ -139,6 +139,21 @@ func Parse(raw []byte, opts ParseOptions) (*ParsedDocument, error) {
 		"type":    "document",
 		"content": blocks,
 	}
+	normStats := transfer.NormalizeKDocNesting(res.Body, builder.ids)
+	if normStats.FlattenedNestedTables > 0 {
+		res.addWarning(
+			coreapi.ImportWarningTableMergedCellsFlattened,
+			"nested table was flattened to satisfy KDoc nesting rules",
+			opts.EntryPath,
+		)
+	}
+	if normStats.FlattenedNestedTabs > 0 || normStats.FlattenedOverDepth > 0 {
+		res.addWarning(
+			coreapi.ImportWarningStyleIgnored,
+			"overly deep nested containers were flattened to satisfy KDoc nesting rules",
+			opts.EntryPath,
+		)
+	}
 	// An empty heading, paragraph or list item carries no inline nodes: keep the
 	// JSON form an array (`content: []`) instead of `null`.
 	transfer.NormalizeKDocArrays(res.Body)
@@ -414,6 +429,7 @@ type kdocBuilder struct {
 	headingSlugSeen    map[string]int
 	firstHeadingTitle  string
 	pendingDrawingMeta *drawingCommentMeta
+	inTableCell        bool
 }
 
 type inlineMark struct {
@@ -795,7 +811,9 @@ func (b *kdocBuilder) convertTable(tbl *extast.Table) []any {
 			if isHeader {
 				cellType = "tableHeader"
 			}
+			b.inTableCell = true
 			cellBlocks := b.convertParagraphOrTextBlock(cellNode)
+			b.inTableCell = false
 			if len(cellBlocks) == 0 {
 				cellBlocks = []any{b.emptyParagraph()}
 			}
@@ -877,6 +895,9 @@ func (b *kdocBuilder) collectFlowPieces(parent ast.Node, marks []inlineMark) []f
 
 		case *ast.Text:
 			txt := string(n.Segment.Value(b.source))
+			if b.inTableCell {
+				txt = strings.ReplaceAll(txt, `\|`, `|`)
+			}
 			if txt != "" {
 				out = append(out, flowPiece{inline: makeTextInline(txt, marks)})
 			}
@@ -913,10 +934,14 @@ func (b *kdocBuilder) collectFlowPieces(parent ast.Node, marks []inlineMark) []f
 
 		case *astInlineMath:
 			if n.Latex != "" {
+				latex := n.Latex
+				if b.inTableCell {
+					latex = strings.ReplaceAll(latex, `\|`, `|`)
+				}
 				out = append(out, flowPiece{
 					inline: map[string]any{
 						"type":  "inlineMath",
-						"attrs": map[string]any{"latex": n.Latex},
+						"attrs": map[string]any{"latex": latex},
 					},
 				})
 			}
@@ -971,6 +996,9 @@ func (b *kdocBuilder) collectFlowPieces(parent ast.Node, marks []inlineMark) []f
 		case *ast.Image:
 			dest := strings.TrimSpace(string(n.Destination))
 			alt := strings.TrimSpace(collectPlainText(n, b.source))
+			if b.inTableCell {
+				alt = strings.ReplaceAll(alt, `\|`, `|`)
+			}
 			imgBlock := b.handleImage(dest, alt)
 			out = append(out, flowPiece{isBlock: true, block: imgBlock})
 

@@ -164,9 +164,95 @@ table.df-table th {
 }
 
 table.df-table th > p:first-child,
-table.df-table td > p:first-child { margin-top: 0; }
+table.df-table td > p:first-child,
+table.df-table th > *:first-child,
+table.df-table td > *:first-child { margin-top: 0; }
 table.df-table th > p:last-child,
-table.df-table td > p:last-child { margin-bottom: 0; }
+table.df-table td > p:last-child,
+table.df-table th > *:last-child,
+table.df-table td > *:last-child { margin-bottom: 0; }
+
+/* Nested containers inside tables & tables inside containers */
+.df-details table,
+.df-tabs table,
+.df-callout table,
+.df-steps table,
+blockquote.df-quote table {
+  width: 100%;
+  max-width: 100%;
+  margin: 0.65em 0;
+  font-size: 0.88em;
+  box-sizing: border-box;
+}
+
+td .df-callout,
+th .df-callout,
+td .df-details,
+th .df-details,
+td .df-tabs,
+th .df-tabs,
+td .df-steps,
+th .df-steps,
+td .df-card,
+th .df-card,
+td blockquote.df-quote,
+th blockquote.df-quote {
+  margin: 0.45em 0;
+  padding: 0.45em 0.7em;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+td .df-codeblock,
+th .df-codeblock {
+  margin: 0.45em 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+td pre,
+th pre {
+  margin: 0;
+  padding: 0.5em 0.65em;
+  font-size: 0.82em;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+td img,
+th img {
+  max-width: 100%;
+  height: auto;
+}
+
+td figure.df-figure,
+th figure.df-figure {
+  margin: 0.45em 0;
+  max-width: 100%;
+}
+
+td ul,
+td ol,
+th ul,
+th ol {
+  margin: 0.35em 0;
+  padding-left: 1.3em;
+}
+
+p.df-cell-heading {
+  margin: 0.35em 0 0.2em;
+  line-height: 1.35;
+  color: #0f172a;
+}
+
+p.df-cell-h1 { font-size: 1.12em; }
+p.df-cell-h2 { font-size: 1.05em; }
+p.df-cell-h3,
+p.df-cell-h4,
+p.df-cell-h5,
+p.df-cell-h6 { font-size: 0.98em; }
 
 div.df-callout {
   margin: 1em 0;
@@ -347,7 +433,7 @@ ul.df-section-links {
 }
 
 @media (prefers-color-scheme: dark) {
-  body, h1, h2, h3, h4 { color: #e2e8f0; }
+  body, h1, h2, h3, h4, p.df-cell-heading { color: #e2e8f0; }
   h5, h6 { color: #cbd5e1; }
   h1 { border-bottom-color: #334155; }
   a, div.df-step-badge, span.df-mention { color: #93c5fd; }

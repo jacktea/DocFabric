@@ -419,7 +419,7 @@ func (g *generator) writeSingleDocument(b *strings.Builder, doc *transfer.Export
 	} else if lbl, ok := g.claimLabel(docLbl); ok {
 		fmt.Fprintf(b, "#metadata(\"doc\") <%s>\n\n", lbl)
 	}
-	g.writeBlocks(b, doc, doc.ResolvedBlocks, 0, true)
+	g.writeBlocks(b, doc, doc.ResolvedBlocks, renderCtx{headingOffset: 0, allowLabels: true})
 }
 
 func (g *generator) writeTreeNodes(b *strings.Builder, nodes []*transfer.ExportNode, depth int) {
@@ -466,7 +466,7 @@ func (g *generator) writeTreeNodes(b *strings.Builder, nodes []*transfer.ExportN
 			fmt.Fprintf(b, " <%s>", lbl)
 		}
 		b.WriteString("\n\n")
-		g.writeBlocks(b, n, n.ResolvedBlocks, depth, true)
+		g.writeBlocks(b, n, n.ResolvedBlocks, renderCtx{headingOffset: depth, allowLabels: true})
 		g.hasEmittedDoc = true
 		g.inFreshFolderGroup = false
 
@@ -476,26 +476,63 @@ func (g *generator) writeTreeNodes(b *strings.Builder, nodes []*transfer.ExportN
 	}
 }
 
-func (g *generator) writeBlocks(b *strings.Builder, doc *transfer.ExportNode, blocks []transfer.ResolvedBlock, headingOffset int, allowLabels bool) {
+type renderCtx struct {
+	headingOffset  int
+	allowLabels    bool
+	inTableCell    bool
+	containerDepth int
+}
+
+func (c renderCtx) enterContainer() renderCtx {
+	next := c
+	next.containerDepth++
+	return next
+}
+
+func (c renderCtx) enterTableCell() renderCtx {
+	next := c
+	next.inTableCell = true
+	return next
+}
+
+func (g *generator) writeBlocks(b *strings.Builder, doc *transfer.ExportNode, blocks []transfer.ResolvedBlock, ctx renderCtx) {
 	for _, blk := range blocks {
-		g.writeBlock(b, doc, blk, headingOffset, allowLabels)
+		g.writeBlock(b, doc, blk, ctx)
 	}
 }
 
-func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, headingOffset int, allowLabels bool) {
+func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, ctx renderCtx) {
 	switch blk.Type {
 	case "heading":
 		kdocLevel := clamp(intAttr(blk.Attrs, "level", 2), 1, 6)
-		effectiveLevel := max(1, headingOffset+kdocLevel)
 		align, _ := blk.Attrs["align"].(string)
 		indentLevel := intAttr(blk.Attrs, "indent", 0)
 		content := g.renderInlines(doc, blk.Inlines)
 		if content == "" {
 			content = " "
 		}
+		if ctx.inTableCell {
+			// Render table-cell headings as emphasized bold text instead of native
+			// Typst headings so they never pollute outline() TOC or numbering.
+			g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
+			szPt := 9.5
+			switch kdocLevel {
+			case 1:
+				szPt = 11.5
+			case 2:
+				szPt = 10.5
+			case 3:
+				szPt = 10.0
+			}
+			expr := fmt.Sprintf("#block(above: 0.35em, below: 0.3em, sticky: true)[#text(weight: \"bold\", size: %.1fpt, fill: rgb(\"#0F172A\"))[%s]]", szPt, content)
+			g.writeWithAlignAndIndent(b, expr, align, indentLevel)
+			b.WriteString("\n\n")
+			return
+		}
+		effectiveLevel := max(1, ctx.headingOffset+kdocLevel)
 		var h strings.Builder
 		fmt.Fprintf(&h, "#heading(level: %d)[%s]", effectiveLevel, content)
-		if allowLabels && blk.ID != "" {
+		if ctx.allowLabels && blk.ID != "" {
 			if lbl, ok := g.claimLabel(blockLabel(doc.DocumentID, blk.ID)); ok {
 				fmt.Fprintf(&h, " <%s>", lbl)
 			}
@@ -504,7 +541,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		b.WriteString("\n\n")
 
 	case "paragraph":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		align, _ := blk.Attrs["align"].(string)
 		indentLevel := intAttr(blk.Attrs, "indent", 0)
 		content := g.renderInlines(doc, blk.Inlines)
@@ -516,13 +553,13 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		b.WriteString("\n\n")
 
 	case "blockquote":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		var inner strings.Builder
-		g.writeBlocks(&inner, doc, blk.Content, headingOffset, allowLabels)
+		g.writeBlocks(&inner, doc, blk.Content, ctx.enterContainer())
 		fmt.Fprintf(b, "#df-quote[\n%s]\n\n", strings.TrimSpace(inner.String()))
 
 	case "codeBlock":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		lang, _ := blk.Attrs["language"].(string)
 		lang = sanitizeLang(lang)
 		var lines []string
@@ -535,38 +572,38 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		fmt.Fprintf(b, "#df-codeblock(%s, %s)\n\n", typstString(lang), typstString(code))
 
 	case "divider":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		b.WriteString("#line(length: 100%, stroke: 0.75pt + rgb(\"#CBD5E1\"))\n\n")
 
 	case "bulletList":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
-		g.writeList(b, doc, blk, false, 1, headingOffset, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
+		g.writeList(b, doc, blk, false, 1, ctx)
 		b.WriteByte('\n')
 
 	case "orderedList":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		start := intAttr(blk.Attrs, "start", 1)
 		if start < 1 {
 			start = 1
 		}
-		g.writeList(b, doc, blk, true, start, headingOffset, allowLabels)
+		g.writeList(b, doc, blk, true, start, ctx)
 		b.WriteByte('\n')
 
 	case "taskList":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
-		g.writeTaskList(b, doc, blk, headingOffset, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
+		g.writeTaskList(b, doc, blk, ctx)
 		b.WriteByte('\n')
 
 	case "drawingBlock":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
-		g.writeDrawingBlock(b, doc, blk)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
+		g.writeDrawingBlock(b, doc, blk, ctx)
 
 	case "image":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
-		g.writeImage(b, blk)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
+		g.writeImage(b, blk, ctx)
 
 	case "attachment":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		if blk.Unavailable || blk.Asset == nil {
 			fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("附件", "Attachment")), escapeTypstMarkup(g.t("附件不可用", "Attachment unavailable")))
 			return
@@ -579,18 +616,18 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		)
 
 	case "table":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
-		g.writeTable(b, doc, blk, headingOffset, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
+		g.writeTable(b, doc, blk, ctx.enterContainer())
 
 	case "callout":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		kind, _ := blk.Attrs["kind"].(string)
 		k, ok := calloutKinds[kind]
 		if !ok {
 			k = "info"
 		}
 		var inner strings.Builder
-		g.writeBlocks(&inner, doc, blk.Content, headingOffset, allowLabels)
+		g.writeBlocks(&inner, doc, blk.Content, ctx.enterContainer())
 		docLocale := strings.TrimSpace(doc.Locale)
 		if docLocale != "" && typstLangCode(docLocale) != g.ro.locale {
 			fmt.Fprintf(b, "#df-callout(%s, title: %s, [\n%s\n])\n\n", typstString(k), typstString(transfer.CalloutLabel(k, docLocale)), strings.TrimSpace(inner.String()))
@@ -599,10 +636,11 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		}
 
 	case "steps":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
+		childCtx := ctx.enterContainer()
 		for idx, step := range blk.Content {
 			var inner strings.Builder
-			g.writeBlocks(&inner, doc, step.Content, headingOffset, allowLabels)
+			g.writeBlocks(&inner, doc, step.Content, childCtx)
 			bodyStr := strings.TrimSpace(inner.String())
 			if bodyStr == "" {
 				bodyStr = fmt.Sprintf(g.t("步骤 %d", "Step %d"), idx+1)
@@ -611,38 +649,41 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		}
 
 	case "tabs":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
+		childCtx := ctx.enterContainer()
 		for _, tab := range blk.Content {
 			label, _ := tab.Attrs["label"].(string)
 			if strings.TrimSpace(label) == "" {
 				label = "Tab"
 			}
 			var inner strings.Builder
-			g.writeBlocks(&inner, doc, tab.Content, headingOffset, allowLabels)
+			g.writeBlocks(&inner, doc, tab.Content, childCtx)
 			fmt.Fprintf(b, "#df-tab(%s, [\n%s\n])\n\n", typstString(label), strings.TrimSpace(inner.String()))
 		}
 
 	case "details":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		summary, _ := blk.Attrs["summary"].(string)
 		if strings.TrimSpace(summary) == "" {
 			summary = g.t("详情", "Details")
 		}
 		var inner strings.Builder
-		g.writeBlocks(&inner, doc, blk.Content, headingOffset, allowLabels)
+		g.writeBlocks(&inner, doc, blk.Content, ctx.enterContainer())
 		fmt.Fprintf(b, "#df-details(%s, [\n%s\n])\n\n", typstString(summary), strings.TrimSpace(inner.String()))
 
 	case "snippetRef":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		if blk.Unavailable {
 			fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("引用片段", "Snippet")), escapeTypstMarkup(g.t("引用片段不可用", "Snippet unavailable")))
 			return
 		}
 		// Never emit duplicate <blk-...> labels inside expanded snippets.
-		g.writeBlocks(b, doc, blk.SnippetBlocks, headingOffset, false)
+		snipCtx := ctx
+		snipCtx.allowLabels = false
+		g.writeBlocks(b, doc, blk.SnippetBlocks, snipCtx)
 
 	case "documentRef":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		if blk.Unavailable || len(blk.DocumentRefBlocks) == 0 {
 			fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("文档引用", "Document Reference")), escapeTypstMarkup(g.t("引用内容不可用", "Referenced content unavailable")))
 			return
@@ -652,11 +693,13 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			title = g.t("引用: ", "Reference: ") + blk.DocumentRefTitle
 		}
 		var inner strings.Builder
-		g.writeBlocks(&inner, doc, blk.DocumentRefBlocks, headingOffset, false)
+		refCtx := ctx
+		refCtx.allowLabels = false
+		g.writeBlocks(&inner, doc, blk.DocumentRefBlocks, refCtx)
 		fmt.Fprintf(b, "#df-card(%s, [\n%s\n])\n\n", typstString(title), strings.TrimSpace(inner.String()))
 
 	case "apiRef":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		apiID, _ := blk.Attrs["apiDefinitionId"].(string)
 		opID, _ := blk.Attrs["operationId"].(string)
 		var desc string
@@ -680,7 +723,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("API 引用", "API Reference")), desc)
 
 	case "embed":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		provider, _ := blk.Attrs["provider"].(string)
 		resID, _ := blk.Attrs["resourceId"].(string)
 		switch provider {
@@ -695,7 +738,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		}
 
 	case "mathBlock":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		latex, _ := blk.Attrs["latex"].(string)
 		align, _ := blk.Attrs["align"].(string)
 		if ok, _ := isSupportedMitexLatex(latex); ok {
@@ -717,10 +760,10 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		fmt.Fprintf(b, "#df-codebox(%s, %s)\n\n", typstString(g.t("LaTeX 公式源码", "LaTeX Formula Source")), typstString(strings.TrimSpace(latex)))
 
 	case "mermaidBlock":
-		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
 		if blk.MermaidRender != nil {
 			if rel, ok := g.mermaidFiles[blk.MermaidRender.CodeSha256]; ok && rel != "" {
-				g.writeMermaidImage(b, blk, rel)
+				g.writeMermaidImage(b, blk, rel, ctx)
 				return
 			}
 		}
@@ -732,7 +775,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 
 	default:
 		if len(blk.Content) > 0 {
-			g.writeBlocks(b, doc, blk.Content, headingOffset, allowLabels)
+			g.writeBlocks(b, doc, blk.Content, ctx)
 		}
 	}
 }
@@ -762,7 +805,7 @@ func (g *generator) writeWithAlignAndIndent(b *strings.Builder, expr string, ali
 	}
 }
 
-func (g *generator) writeList(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, ordered bool, start int, headingOffset int, allowLabels bool) {
+func (g *generator) writeList(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, ordered bool, start int, ctx renderCtx) {
 	if len(blk.Content) == 0 {
 		return
 	}
@@ -773,7 +816,7 @@ func (g *generator) writeList(b *strings.Builder, doc *transfer.ExportNode, blk 
 	}
 	for _, item := range blk.Content {
 		var inner strings.Builder
-		g.writeBlocks(&inner, doc, item.Content, headingOffset, allowLabels)
+		g.writeBlocks(&inner, doc, item.Content, ctx)
 		body := strings.TrimSpace(inner.String())
 		if body == "" {
 			body = " "
@@ -783,7 +826,7 @@ func (g *generator) writeList(b *strings.Builder, doc *transfer.ExportNode, blk 
 	b.WriteString(")\n")
 }
 
-func (g *generator) writeTaskList(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, headingOffset int, allowLabels bool) {
+func (g *generator) writeTaskList(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, ctx renderCtx) {
 	if len(blk.Content) == 0 {
 		return
 	}
@@ -795,14 +838,14 @@ func (g *generator) writeTaskList(b *strings.Builder, doc *transfer.ExportNode, 
 			boxSym = "☑"
 		}
 		var inner strings.Builder
-		g.writeBlocks(&inner, doc, item.Content, headingOffset, allowLabels)
+		g.writeBlocks(&inner, doc, item.Content, ctx)
 		body := strings.TrimSpace(inner.String())
 		fmt.Fprintf(b, "  [%s %s],\n", boxSym, body)
 	}
 	b.WriteString(")\n")
 }
 
-func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock) {
+func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, ctx renderCtx) {
 	alt := transfer.EffectiveImageAltText(blk)
 	align, _ := blk.Attrs["align"].(string)
 
@@ -822,8 +865,33 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock) {
 		return
 	}
 
+	// KDoc image defaults to left alignment when `align` is omitted.
+	typAlign := "left"
+	switch align {
+	case "left", "center", "right":
+		typAlign = align
+	}
+
 	reqW := intAttr(blk.Attrs, "width", 0)
 	reqH := intAttr(blk.Attrs, "height", 0)
+	if ctx.inTableCell || ctx.containerDepth > 0 {
+		reqWArg := "none"
+		if reqW > 0 {
+			reqWArg = fmt.Sprintf("%dpt", min(440, max(24, reqW*3/4)))
+		}
+		reqHArg := "none"
+		if reqH > 0 {
+			reqHArg = fmt.Sprintf("%dpt", min(480, max(24, reqH*3/4)))
+		}
+		capArg := "none"
+		if strings.TrimSpace(alt) != "" {
+			capArg = fmt.Sprintf("[%s]", escapeTypstMarkup(alt))
+		}
+		fmt.Fprintf(b, "#df-nested-media(%s, %s, req-w: %s, req-h: %s, caption: %s)\n\n",
+			typAlign, typstString(relPath), reqWArg, reqHArg, capArg)
+		return
+	}
+
 	var imgArgs []string
 	imgArgs = append(imgArgs, typstString(relPath))
 	if reqW > 0 {
@@ -842,12 +910,6 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock) {
 		imgExpr = fmt.Sprintf("box(width: auto, image(%s, fit: \"contain\"))", typstString(relPath))
 	}
 
-	// KDoc image defaults to left alignment when `align` is omitted.
-	typAlign := "left"
-	switch align {
-	case "left", "center", "right":
-		typAlign = align
-	}
 	if strings.TrimSpace(alt) != "" {
 		fmt.Fprintf(b, "#df-figure(%s, %s, [%s])\n\n",
 			typAlign, imgExpr, escapeTypstMarkup(alt))
@@ -856,7 +918,7 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock) {
 	fmt.Fprintf(b, "#block(above: 0.85em, below: 0.95em, width: 100%%, align(%s, %s))\n\n", typAlign, imgExpr)
 }
 
-func (g *generator) writeDrawingBlock(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock) {
+func (g *generator) writeDrawingBlock(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, ctx renderCtx) {
 	title := transfer.EffectiveDrawingTitle(blk)
 	align, _ := blk.Attrs["align"].(string)
 	typAlign := "center"
@@ -886,6 +948,34 @@ func (g *generator) writeDrawingBlock(b *strings.Builder, doc *transfer.ExportNo
 
 	reqW := intAttr(blk.Attrs, "width", 0)
 	natW, natH := blk.Drawing.WidthPx, blk.Drawing.HeightPx
+	if ctx.inTableCell || ctx.containerDepth > 0 {
+		reqWArg := "none"
+		reqHArg := "none"
+		switch {
+		case reqW > 0:
+			wPt := min(440, max(24, reqW*3/4))
+			if natW > 0 && natH > 0 && wPt*natH/natW > 480 {
+				reqHArg = "480pt"
+			} else {
+				reqWArg = fmt.Sprintf("%dpt", wPt)
+			}
+		case natW > 0 && natH > 0:
+			wPt := min(440, max(48, natW*3/4))
+			if wPt*natH/natW > 480 {
+				reqHArg = "480pt"
+			} else {
+				reqWArg = fmt.Sprintf("%dpt", wPt)
+			}
+		}
+		capArg := "none"
+		if title != "" {
+			capArg = fmt.Sprintf("[%s]", escapeTypstMarkup(title))
+		}
+		fmt.Fprintf(b, "#df-nested-media(%s, %s, req-w: %s, req-h: %s, caption: %s, keep-together: true)\n\n",
+			typAlign, typstString(relPath), reqWArg, reqHArg, capArg)
+		return
+	}
+
 	var sizeArgs string
 	switch {
 	case reqW > 0:
@@ -915,7 +1005,7 @@ func (g *generator) writeDrawingBlock(b *strings.Builder, doc *transfer.ExportNo
 	fmt.Fprintf(b, "#block(above: 0.85em, below: 0.95em, width: 100%%, breakable: false, align(%s, %s))\n\n", typAlign, imgExpr)
 }
 
-func (g *generator) writeMermaidImage(b *strings.Builder, blk transfer.ResolvedBlock, relPath string) {
+func (g *generator) writeMermaidImage(b *strings.Builder, blk transfer.ResolvedBlock, relPath string, ctx renderCtx) {
 	align, _ := blk.Attrs["align"].(string)
 	typAlign := "center"
 	switch align {
@@ -923,6 +1013,22 @@ func (g *generator) writeMermaidImage(b *strings.Builder, blk transfer.ResolvedB
 		typAlign = align
 	}
 	mr := blk.MermaidRender
+	if ctx.inTableCell || ctx.containerDepth > 0 {
+		reqWArg := "none"
+		reqHArg := "none"
+		if mr != nil && mr.WidthPx > 0 && mr.HeightPx > 0 {
+			wPt := min(440, max(60, mr.WidthPx*3/8))
+			hPt := wPt * mr.HeightPx / mr.WidthPx
+			if hPt > 480 {
+				reqHArg = "480pt"
+			} else {
+				reqWArg = fmt.Sprintf("%dpt", wPt)
+			}
+		}
+		fmt.Fprintf(b, "#df-nested-media(%s, %s, req-w: %s, req-h: %s, keep-together: true)\n\n",
+			typAlign, typstString(relPath), reqWArg, reqHArg)
+		return
+	}
 	// Browser renders Mermaid PNG at 2x DPI (~192px/in), so divide by 2 for CSS px
 	// then convert to pt (3/4) capped inside the printable width/height box.
 	var sizeArgs string
@@ -941,7 +1047,7 @@ func (g *generator) writeMermaidImage(b *strings.Builder, blk transfer.ResolvedB
 	fmt.Fprintf(b, "#block(above: 0.85em, below: 0.95em, width: 100%%, breakable: false, align(%s, %s))\n\n", typAlign, imgExpr)
 }
 
-func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, headingOffset int, allowLabels bool) {
+func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, ctx renderCtx) {
 	rows := blk.Content
 	if len(rows) == 0 {
 		return
@@ -1101,7 +1207,7 @@ func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk
 			}
 
 			var cellBody strings.Builder
-			g.writeBlocks(&cellBody, doc, cell.Content, headingOffset, allowLabels)
+			g.writeBlocks(&cellBody, doc, cell.Content, ctx.enterTableCell())
 			bodyStr := strings.TrimSpace(cellBody.String())
 			if cell.Type == "tableHeader" && bodyStr != "" {
 				bodyStr = fmt.Sprintf("#set text(weight: \"bold\"); %s", bodyStr)

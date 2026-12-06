@@ -49,6 +49,7 @@
     let bar-color = if th.template == "executive_report" { th.accent.lighten(35%) } else { rgb("#94A3B8") }
     block(
       width: 100%,
+      breakable: true,
       inset: if is-compact { (left: 8pt, right: 4pt, top: 2pt, bottom: 2pt) } else { (left: 10pt, right: 6pt, top: 4pt, bottom: 4pt) },
       stroke: (left: 2.5pt + bar-color),
       text(fill: rgb("#334155"), body),
@@ -256,7 +257,7 @@
 
 #let df-sized-table(target-width, tbl) = layout(avail => {
   if target-width < avail.width {
-    block(width: target-width, tbl)
+    block(width: target-width, breakable: true, tbl)
   } else {
     tbl
   }
@@ -264,8 +265,9 @@
 
 #let df-figure(alignment, body, caption) = {
   block(width: 100%, above: 0.85em, below: 0.95em, align(alignment, layout(avail => {
+    let safe-w = calc.min(460pt, avail.width)
     let sz = measure(body)
-    let box-w = calc.min(avail.width, calc.max(sz.width, 80pt))
+    let box-w = calc.min(safe-w, calc.max(sz.width, 80pt))
     box(width: box-w, {
       show figure: set align(center)
       show figure.caption: set par(justify: false)
@@ -274,6 +276,35 @@
         align(alignment, block(breakable: false, body)),
         caption: caption,
       )
+    })
+  })))
+}
+
+#let df-nested-media(alignment, img-path, req-w: none, req-h: none, caption: none, keep-together: false) = {
+  block(width: 100%, above: 0.45em, below: 0.55em, breakable: not keep-together, align(alignment, layout(avail => {
+    let max-w = calc.max(24pt, calc.min(440pt, avail.width))
+    let img-node = if req-w != none {
+      let target-w = calc.min(req-w, max-w)
+      if req-h != none {
+        image(img-path, width: target-w, height: req-h, fit: "contain")
+      } else {
+        image(img-path, width: target-w, fit: "contain")
+      }
+    } else {
+      let nat = measure(image(img-path))
+      let target-w = calc.min(nat.width, max-w)
+      if req-h != none {
+        image(img-path, width: target-w, height: req-h, fit: "contain")
+      } else {
+        image(img-path, width: target-w, fit: "contain")
+      }
+    }
+    box(width: auto, {
+      align(alignment, img-node)
+      if caption != none and caption != "" [
+        #v(3pt)
+        #align(alignment, text(size: 8.5pt, fill: rgb("#475569"))[#caption])
+      ]
     })
   })))
 }

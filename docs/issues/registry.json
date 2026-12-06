@@ -4456,23 +4456,26 @@
       "phase": 2,
       "epic": "P2-E28",
       "title": "全格式导出（DOCX / Typst PDF / Markdown / EPUB）与往返导入嵌套对齐",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T127"],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "path": "phase-2/P2-T130.md",
-      "handoff": "handoffs/P2-T130-next-session.md"
+      "handoff": "handoffs/P2-T130-next-session.md",
+      "evidence": "evidence/P2-T130.md",
+      "review": "self_review_passed"
     },
     {
       "id": "P2-T131",
       "phase": 2,
       "epic": "P2-E28",
       "title": "嵌套容器块全闭环真实隔离栈联合验收",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": ["P2-T129", "P2-T130"],
       "owner": null,
-      "path": "phase-2/P2-T131.md"
+      "path": "phase-2/P2-T131.md",
+      "handoff": "handoffs/P2-T131-next-session.md"
     }
   ],
   "gates": [

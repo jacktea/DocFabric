@@ -150,7 +150,7 @@ func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
 		lines := make([]string, 0, len(blk.Content))
 		for _, item := range blk.Content {
 			body := c.renderBlocks(item.Content)
-			lines = append(lines, indentContinuationLines(body, "- ", "  "))
+			lines = append(lines, indentListItemBody(body, "- ", "  "))
 		}
 		return strings.Join(lines, "\n")
 
@@ -164,7 +164,7 @@ func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
 			marker := strconv.Itoa(start+idx) + ". "
 			contIndent := strings.Repeat(" ", len(marker))
 			body := c.renderBlocks(item.Content)
-			lines = append(lines, indentContinuationLines(body, marker, contIndent))
+			lines = append(lines, indentListItemBody(body, marker, contIndent))
 		}
 		return strings.Join(lines, "\n")
 
@@ -248,6 +248,9 @@ func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
 		if inner == "" {
 			return header
 		}
+		if len(blk.Content) > 0 && blk.Content[0].Type != "paragraph" {
+			return header + "\n>\n" + prefixLines(inner, "> ")
+		}
 		return header + "\n" + prefixLines(inner, "> ")
 
 	case "steps":
@@ -259,7 +262,7 @@ func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
 			if body == "" {
 				body = fmt.Sprintf("**步骤 %d**", idx+1)
 			}
-			lines = append(lines, indentContinuationLines(body, marker, contIndent))
+			lines = append(lines, indentListItemBody(body, marker, contIndent))
 		}
 		return strings.Join(lines, "\n\n")
 
@@ -463,15 +466,80 @@ func (c *renderContext) renderTableCell(cell transfer.ResolvedBlock) string {
 	for _, child := range cell.Content {
 		switch child.Type {
 		case "paragraph", "heading":
-			parts = append(parts, c.renderInlines(child.Inlines, true))
+			rendered := c.renderInlines(child.Inlines, true)
+			rendered = normalizeTableCellText(rendered, false)
+			parts = append(parts, rendered)
+		case "codeBlock":
+			var lines []string
+			for _, inl := range child.Inlines {
+				if inl.Text != "" {
+					lines = append(lines, strings.Split(strings.ReplaceAll(inl.Text, "\r\n", "\n"), "\n")...)
+				}
+			}
+			var codeParts []string
+			for _, line := range lines {
+				if line == "" {
+					continue
+				}
+				codeParts = append(codeParts, wrapInlineCode(escapeTableCellPipes(line)))
+			}
+			if len(codeParts) == 0 {
+				codeParts = append(codeParts, "``")
+			}
+			parts = append(parts, strings.Join(codeParts, "<br>"))
+		case "mathBlock":
+			latex, _ := child.Attrs["latex"].(string)
+			latex = strings.TrimSpace(latex)
+			if latex != "" {
+				parts = append(parts, "$"+normalizeTableCellText(latex, true)+"$")
+			}
+		case "drawingBlock":
+			md := c.renderBlock(child)
+			// Preserve valid JSON inside <!-- docfabric:drawing {...} --> if title contains '|'.
+			if strings.HasPrefix(md, "<!-- docfabric:drawing ") {
+				if nl := strings.IndexByte(md, '\n'); nl > 0 {
+					comment := strings.ReplaceAll(md[:nl], "|", `\u007c`)
+					rest := normalizeTableCellText(md[nl+1:], true)
+					parts = append(parts, comment+"<br>"+rest)
+					continue
+				}
+			}
+			parts = append(parts, normalizeTableCellText(md, true))
 		default:
 			md := c.renderBlock(child)
-			md = strings.ReplaceAll(md, "\n", "<br>")
-			md = strings.ReplaceAll(md, "|", "\\|")
-			parts = append(parts, md)
+			parts = append(parts, normalizeTableCellText(md, true))
 		}
 	}
 	return strings.TrimSpace(strings.Join(parts, "<br>"))
+}
+
+func normalizeTableCellText(s string, escapePipes bool) string {
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	s = strings.ReplaceAll(s, "\r", "\n")
+	s = strings.ReplaceAll(s, "\n", "<br>")
+	if escapePipes {
+		s = escapeTableCellPipes(s)
+	}
+	return s
+}
+
+func escapeTableCellPipes(s string) string {
+	if !strings.Contains(s, "|") {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s) + 4)
+	for i := 0; i < len(s); i++ {
+		if s[i] == '|' {
+			// Avoid double-escaping an already escaped \|.
+			if i == 0 || s[i-1] != '\\' {
+				b.WriteString(`\|`)
+				continue
+			}
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
 }
 
 func (c *renderContext) renderInlines(inlines []transfer.ResolvedInline, inTableCell bool) string {
@@ -493,10 +561,18 @@ func (c *renderContext) renderInlines(inlines []transfer.ResolvedInline, inTable
 				name = inl.UserID
 			}
 			b.WriteByte('@')
-			b.WriteString(escapeInlinePlain(name))
+			out := escapeInlinePlain(name)
+			if inTableCell {
+				out = escapeTableCellPipes(out)
+			}
+			b.WriteString(out)
 		case "inlineMath":
 			b.WriteByte('$')
-			b.WriteString(inl.Latex)
+			latex := inl.Latex
+			if inTableCell {
+				latex = escapeTableCellPipes(latex)
+			}
+			b.WriteString(latex)
 			b.WriteByte('$')
 		case "text":
 			if inl.Text == "" {
@@ -720,6 +796,32 @@ func indentContinuationLines(text, firstPrefix, contIndent string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// indentListItemBody ensures blocks that cannot open on the list-marker line
+// (GFM pipe tables, fenced code blocks, display math blocks, dividers) start
+// on the next indented line under the list marker so CommonMark/GFM parses
+// them as child blocks rather than plain paragraphs.
+func indentListItemBody(text, firstPrefix, contIndent string) string {
+	trimmed := strings.TrimLeft(text, " ")
+	if strings.HasPrefix(trimmed, "|") ||
+		strings.HasPrefix(trimmed, "```") ||
+		strings.HasPrefix(trimmed, "~~~") ||
+		strings.HasPrefix(trimmed, "$$") ||
+		strings.HasPrefix(trimmed, "---") {
+		lines := strings.Split(text, "\n")
+		out := make([]string, 0, len(lines)+1)
+		out = append(out, strings.TrimRight(firstPrefix, " "))
+		for _, l := range lines {
+			if l == "" {
+				out = append(out, "")
+			} else {
+				out = append(out, contIndent+l)
+			}
+		}
+		return strings.Join(out, "\n")
+	}
+	return indentContinuationLines(text, firstPrefix, contIndent)
 }
 
 func (c *renderContext) blockIDSuffix(id string) string {
