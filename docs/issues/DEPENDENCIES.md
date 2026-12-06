@@ -402,3 +402,15 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P2-T124](phase-2/P2-T124.md) | P2-T121（Done）, P2-T123（Done）→ **Ready** |
 | [P2-T125](phase-2/P2-T125.md) | P2-T123（Done）, P2-T124 |
 | [P2-T126](phase-2/P2-T126.md) | P2-T125 |
+
+## 2026-12-06 P2-E28 嵌套容器块交互闭环、规则约束与全链路导出治理
+
+`P2-T127`～`P2-T131` 于 2026-12-06 完成立项规划落盘（零业务代码、零 OpenAPI、零数据库迁移变更；OpenAPI 保持 `0.95.0`、迁移保持 `0002`）。当前 `P2-T127` 设为 `Ready`（待用户授权开工，交接 [P2-T127-next-session.md](handoffs/P2-T127-next-session.md)），`P2-T128`～`P2-T131` 设为 `Planned`。[ADR-065](../adr/ADR-065-nested-container-blocks-authoring-and-export.md) · [Spec](../design/nested-container-blocks-spec.md) · [实施计划](../plans/nested-container-blocks-plan.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T127](phase-2/P2-T127.md) | P2-T126（Done）→ **Ready** |
+| [P2-T128](phase-2/P2-T128.md) | P2-T127 |
+| [P2-T129](phase-2/P2-T129.md) | P2-T128 |
+| [P2-T130](phase-2/P2-T130.md) | P2-T127 |
+| [P2-T131](phase-2/P2-T131.md) | P2-T129, P2-T130 |

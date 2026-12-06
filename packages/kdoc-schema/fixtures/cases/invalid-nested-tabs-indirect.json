@@ -1,0 +1,51 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "tabs",
+      "id": "ntbi-outer",
+      "content": [
+        {
+          "type": "tab",
+          "id": "ntbi-outer-tab",
+          "attrs": {
+            "label": "Outer"
+          },
+          "content": [
+            {
+              "type": "callout",
+              "id": "ntbi-callout",
+              "attrs": {
+                "kind": "info"
+              },
+              "content": [
+                {
+                  "type": "tabs",
+                  "id": "ntbi-inner",
+                  "content": [
+                    {
+                      "type": "tab",
+                      "id": "ntbi-inner-tab",
+                      "attrs": {
+                        "label": "Inner"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "id": "ntbi-inner-p",
+                          "content": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

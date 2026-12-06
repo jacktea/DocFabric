@@ -1,0 +1,68 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "details",
+      "id": "nde-details",
+      "attrs": {
+        "summary": "Level 1"
+      },
+      "content": [
+        {
+          "type": "tabs",
+          "id": "nde-tabs",
+          "content": [
+            {
+              "type": "tab",
+              "id": "nde-tab",
+              "attrs": {
+                "label": "Level 2"
+              },
+              "content": [
+                {
+                  "type": "callout",
+                  "id": "nde-callout",
+                  "attrs": {
+                    "kind": "warning"
+                  },
+                  "content": [
+                    {
+                      "type": "table",
+                      "id": "nde-table",
+                      "content": [
+                        {
+                          "type": "tableRow",
+                          "id": "nde-tr",
+                          "content": [
+                            {
+                              "type": "tableCell",
+                              "id": "nde-tc",
+                              "content": [
+                                {
+                                  "type": "paragraph",
+                                  "id": "nde-p",
+                                  "content": [
+                                    {
+                                      "type": "text",
+                                      "text": "Depth 4 table"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

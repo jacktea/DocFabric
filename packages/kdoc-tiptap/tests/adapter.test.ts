@@ -472,3 +472,197 @@ test("P2-T033: highlight attrs and cell/table border attrs round-trip losslessly
   const defaultHighlight = backward.content[0] as any;
   assert.deepEqual(defaultHighlight.content[1].marks, [{ type: "highlight" }]);
 });
+
+test("P2-T127: nesting rules match shared validator across nested positive and negative fixtures", () => {
+  const { validate } = createKDocValidator();
+  const nestedEntries = manifest.entries.filter(
+    (e: any) =>
+      e.file.startsWith("cases/valid-nested-") ||
+      e.file.startsWith("cases/invalid-nested-"),
+  );
+  assert.equal(nestedEntries.length, 9);
+  for (const entry of nestedEntries) {
+    const input = read(entry.file);
+    const shared = validate(input);
+    const forward = kdocToTiptap(input);
+    assert.equal(forward.ok, shared.verdict === "valid", entry.file);
+    if (!forward.ok) {
+      assert.deepEqual(forward.issues, shared.issues, entry.file);
+    }
+  }
+});
+
+test("P2-T127: tiptapToKdoc rejects nested table, nested tabs and depth > 3 with exact codes", () => {
+  const nestedTableEditor = editor([
+    {
+      type: "table",
+      attrs: { id: "t-out" },
+      content: [
+        {
+          type: "tableRow",
+          attrs: { id: "tr-out" },
+          content: [
+            {
+              type: "tableCell",
+              attrs: { id: "tc-out" },
+              content: [
+                {
+                  type: "table",
+                  attrs: { id: "t-in" },
+                  content: [
+                    {
+                      type: "tableRow",
+                      attrs: { id: "tr-in" },
+                      content: [
+                        {
+                          type: "tableCell",
+                          attrs: { id: "tc-in" },
+                          content: [{ type: "paragraph", attrs: { id: "p1" } }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  rejected(
+    tiptapToKdoc(nestedTableEditor),
+    "/content/0/content/0/content/0/content/0",
+    "nested_table",
+  );
+
+  const nestedTabsEditor = editor([
+    {
+      type: "tabs",
+      attrs: { id: "tabs-out" },
+      content: [
+        {
+          type: "tab",
+          attrs: { id: "tab-out", label: "Outer" },
+          content: [
+            {
+              type: "tabs",
+              attrs: { id: "tabs-in" },
+              content: [
+                {
+                  type: "tab",
+                  attrs: { id: "tab-in", label: "Inner" },
+                  content: [{ type: "paragraph", attrs: { id: "p2" } }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  rejected(
+    tiptapToKdoc(nestedTabsEditor),
+    "/content/0/content/0/content/0",
+    "nested_tabs",
+  );
+
+  const tooDeepEditor = editor([
+    {
+      type: "details",
+      attrs: { id: "d1", summary: "1" },
+      content: [
+        {
+          type: "callout",
+          attrs: { id: "c2", kind: "info" },
+          content: [
+            {
+              type: "blockquote",
+              attrs: { id: "b3" },
+              content: [
+                {
+                  type: "steps",
+                  attrs: { id: "s4" },
+                  content: [
+                    {
+                      type: "step",
+                      attrs: { id: "st4" },
+                      content: [{ type: "paragraph", attrs: { id: "p3" } }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  rejected(
+    tiptapToKdoc(tooDeepEditor),
+    "/content/0/content/0/content/0/content/0",
+    "max_nesting_depth",
+  );
+});
+
+test("P2-T127: kdoc-tiptap accepts 8-level lists inside depth-3 structural containers and complex tableCell blocks", () => {
+  let listNode: any = {
+    type: "bulletList",
+    id: "tiptap-list-8",
+    content: [
+      {
+        type: "listItem",
+        id: "tiptap-li-8",
+        content: [p("deep leaf")],
+      },
+    ],
+  };
+  for (let level = 7; level >= 1; level -= 1) {
+    listNode = {
+      type: "bulletList",
+      id: `tiptap-list-${level}`,
+      content: [
+        {
+          type: "listItem",
+          id: `tiptap-li-${level}`,
+          content: [listNode],
+        },
+      ],
+    };
+  }
+  const input = doc([
+    {
+      type: "details",
+      id: "tiptap-d1",
+      attrs: { summary: "S" },
+      content: [
+        {
+          type: "callout",
+          id: "tiptap-c2",
+          attrs: { kind: "info" },
+          content: [
+            {
+              type: "table",
+              id: "tiptap-t3",
+              content: [
+                {
+                  type: "tableRow",
+                  id: "tiptap-tr3",
+                  content: [
+                    {
+                      type: "tableCell",
+                      id: "tiptap-tc3",
+                      content: [listNode],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  const forward = get(kdocToTiptap(input));
+  assert.deepEqual(get(tiptapToKdoc(forward)), input);
+});

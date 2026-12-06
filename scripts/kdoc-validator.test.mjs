@@ -18,6 +18,7 @@ import {
   VERDICT_VALID,
   VERDICT_INVALID,
 } from "./kdoc-validator.mjs";
+import { nestingIssues } from "../packages/kdoc-tiptap/src/nesting.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const doc = (/** @type {any[]} */ content) => ({
@@ -193,4 +194,133 @@ test("Go validator reproduces every TS verdict and issue exactly", () => {
     assert.equal(goResult.verdict, tsResult.verdict, goResult.file);
     assert.deepEqual(goResult.issues, tsResult.issues, goResult.file);
   }
+});
+
+test("P2-T127: validate enforces nesting rules while validateIntegrity stays backward-compatible", () => {
+  const validator = createKDocValidator();
+  const readCase = (/** @type {string} */ name) =>
+    JSON.parse(
+      readFileSync(
+        join(repoRoot, "packages/kdoc-schema/fixtures/cases", name),
+        "utf8",
+      ),
+    );
+  for (const name of [
+    "invalid-nested-table-direct.json",
+    "invalid-nested-table-indirect.json",
+    "invalid-nested-tabs-direct.json",
+    "invalid-nested-tabs-indirect.json",
+    "invalid-nested-depth-exceeded.json",
+    "invalid-nested-combined-order.json",
+  ]) {
+    const fixture = readCase(name);
+    assert.equal(validator.validate(fixture).verdict, VERDICT_INVALID, name);
+    assert.equal(
+      validator.validateIntegrity(fixture).verdict,
+      VERDICT_VALID,
+      `${name} must stay readable in validateIntegrity`,
+    );
+  }
+});
+
+test("P2-T127: 8-level lists inside depth-3 structural containers pass validate", () => {
+  const validator = createKDocValidator();
+  /** @type {any} */
+  let listNode = {
+    type: "bulletList",
+    id: "deep-list-8",
+    content: [
+      {
+        type: "listItem",
+        id: "deep-li-8",
+        content: [paragraph("leaf-p")],
+      },
+    ],
+  };
+  for (let level = 7; level >= 1; level -= 1) {
+    listNode = {
+      type: "bulletList",
+      id: `deep-list-${level}`,
+      content: [
+        {
+          type: "listItem",
+          id: `deep-li-${level}`,
+          content: [listNode],
+        },
+      ],
+    };
+  }
+  const document = doc([
+    {
+      type: "details",
+      id: "d1",
+      attrs: { summary: "D1" },
+      content: [
+        {
+          type: "callout",
+          id: "c2",
+          attrs: { kind: "info" },
+          content: [
+            {
+              type: "blockquote",
+              id: "b3",
+              content: [listNode],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  assert.deepEqual(nestingIssues(document), []);
+  // Also confirm full validator accepts nested lists inside a 3-level structural chain.
+  const twoLevelListDocument = doc([
+    {
+      type: "details",
+      id: "d1-full",
+      attrs: { summary: "D1" },
+      content: [
+        {
+          type: "callout",
+          id: "c2-full",
+          attrs: { kind: "info" },
+          content: [
+            {
+              type: "blockquote",
+              id: "b3-full",
+              content: [
+                {
+                  type: "bulletList",
+                  id: "l1-full",
+                  content: [
+                    {
+                      type: "listItem",
+                      id: "li1-full",
+                      content: [
+                        {
+                          type: "orderedList",
+                          id: "l2-full",
+                          attrs: { start: 1 },
+                          content: [
+                            {
+                              type: "listItem",
+                              id: "li2-full",
+                              content: [paragraph("leaf-p-full")],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  assert.deepEqual(validator.validate(twoLevelListDocument), {
+    verdict: VERDICT_VALID,
+    issues: [],
+  });
 });

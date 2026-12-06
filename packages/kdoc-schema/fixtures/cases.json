@@ -1250,6 +1250,90 @@
           "message": "must be <= 2000"
         }
       ]
+    },
+    {
+      "file": "cases/valid-nested-container-blocks.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/valid-nested-depth-three-with-lists.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-nested-table-direct.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/content/0",
+          "code": "nested_table",
+          "message": "tables cannot be nested inside another table"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-nested-table-indirect.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/content/0/content/0",
+          "code": "nested_table",
+          "message": "tables cannot be nested inside another table"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-nested-tabs-direct.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0",
+          "code": "nested_tabs",
+          "message": "tabs cannot be nested inside another tabs block"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-nested-tabs-indirect.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/content/0",
+          "code": "nested_tabs",
+          "message": "tabs cannot be nested inside another tabs block"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-nested-depth-exceeded.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/content/0/content/0",
+          "code": "max_nesting_depth",
+          "message": "structural containers cannot be nested deeper than 3 levels"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-nested-combined-order.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/content/0/content/0/content/0",
+          "code": "max_nesting_depth",
+          "message": "structural containers cannot be nested deeper than 3 levels"
+        },
+        {
+          "path": "/content/0/content/0/content/0/content/0/content/0/content/0",
+          "code": "nested_table",
+          "message": "tables cannot be nested inside another table"
+        },
+        {
+          "path": "/content/1/content/0/content/0",
+          "code": "nested_tabs",
+          "message": "tabs cannot be nested inside another tabs block"
+        }
+      ]
     }
   ]
 }

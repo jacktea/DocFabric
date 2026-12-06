@@ -1,0 +1,132 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "details",
+      "id": "vnd3-details",
+      "attrs": {
+        "summary": "Three structural levels plus nested lists"
+      },
+      "content": [
+        {
+          "type": "callout",
+          "id": "vnd3-callout",
+          "attrs": {
+            "kind": "warning"
+          },
+          "content": [
+            {
+              "type": "table",
+              "id": "vnd3-table",
+              "content": [
+                {
+                  "type": "tableRow",
+                  "id": "vnd3-tr",
+                  "content": [
+                    {
+                      "type": "tableCell",
+                      "id": "vnd3-tc",
+                      "content": [
+                        {
+                          "type": "bulletList",
+                          "id": "vnd3-ul",
+                          "content": [
+                            {
+                              "type": "listItem",
+                              "id": "vnd3-li-1",
+                              "content": [
+                                {
+                                  "type": "orderedList",
+                                  "id": "vnd3-ol",
+                                  "attrs": {
+                                    "start": 1
+                                  },
+                                  "content": [
+                                    {
+                                      "type": "listItem",
+                                      "id": "vnd3-li-2",
+                                      "content": [
+                                        {
+                                          "type": "paragraph",
+                                          "id": "vnd3-p-2",
+                                          "content": [
+                                            {
+                                              "type": "text",
+                                              "text": "Nested list inside depth 3"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "steps",
+      "id": "vnd3-steps",
+      "content": [
+        {
+          "type": "step",
+          "id": "vnd3-step",
+          "content": [
+            {
+              "type": "blockquote",
+              "id": "vnd3-quote",
+              "content": [
+                {
+                  "type": "callout",
+                  "id": "vnd3-step-callout",
+                  "attrs": {
+                    "kind": "info"
+                  },
+                  "content": [
+                    {
+                      "type": "taskList",
+                      "id": "vnd3-tl",
+                      "content": [
+                        {
+                          "type": "taskItem",
+                          "id": "vnd3-ti",
+                          "attrs": {
+                            "checked": true
+                          },
+                          "content": [
+                            {
+                              "type": "paragraph",
+                              "id": "vnd3-step-p",
+                              "content": [
+                                {
+                                  "type": "text",
+                                  "text": "Steps -> blockquote -> callout -> taskList"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

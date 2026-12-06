@@ -230,3 +230,88 @@ func TestComparePathsOrdersNumerically(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateIntegrityPreservesHistoricalNestedDocuments(t *testing.T) {
+	_, thisFile, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot locate test file")
+	}
+	repoRoot := filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
+	validator := New(loadSchema(t))
+	for _, name := range []string{
+		"invalid-nested-table-direct.json",
+		"invalid-nested-table-indirect.json",
+		"invalid-nested-tabs-direct.json",
+		"invalid-nested-tabs-indirect.json",
+		"invalid-nested-depth-exceeded.json",
+		"invalid-nested-combined-order.json",
+	} {
+		raw, err := os.ReadFile(filepath.Join(repoRoot, "packages", "kdoc-schema", "fixtures", "cases", name))
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		var parsed any
+		if err := json.Unmarshal(raw, &parsed); err != nil {
+			t.Fatalf("parse %s: %v", name, err)
+		}
+		if verdict, issues := validator.Validate(parsed); verdict != VerdictInvalid || len(issues) == 0 {
+			t.Fatalf("%s: Validate = (%q, %v); want invalid with issues", name, verdict, issues)
+		}
+		if verdict, issues := validator.ValidateIntegrity(parsed); verdict != VerdictValid || len(issues) != 0 {
+			t.Fatalf("%s: ValidateIntegrity = (%q, %v); want valid for historical compatibility", name, verdict, issues)
+		}
+	}
+}
+
+func TestDeepListsInsideDepthThreeStructuralContainersPassValidate(t *testing.T) {
+	node := map[string]any{
+		"type": "bulletList",
+		"id":   "go-list-8",
+		"content": []any{
+			map[string]any{
+				"type": "listItem",
+				"id":   "go-li-8",
+				"content": []any{
+					map[string]any{"type": "paragraph", "id": "go-leaf", "content": []any{}},
+				},
+			},
+		},
+	}
+	for level := 7; level >= 1; level-- {
+		node = map[string]any{
+			"type": "bulletList",
+			"id":   "go-list-" + string(rune('0'+level)),
+			"content": []any{
+				map[string]any{
+					"type":    "listItem",
+					"id":      "go-li-" + string(rune('0'+level)),
+					"content": []any{node},
+				},
+			},
+		}
+	}
+	document := map[string]any{
+		"schema": "kdoc", "version": float64(1), "type": "document",
+		"content": []any{
+			map[string]any{
+				"type": "details", "id": "go-d1", "attrs": map[string]any{"summary": "S"},
+				"content": []any{
+					map[string]any{
+						"type": "callout", "id": "go-c2", "attrs": map[string]any{"kind": "info"},
+						"content": []any{
+							map[string]any{
+								"type":    "blockquote",
+								"id":      "go-b3",
+								"content": []any{node},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+	verdict, issues := New(loadSchema(t)).Validate(document)
+	if verdict != VerdictValid || len(issues) != 0 {
+		t.Fatalf("Validate = (%q, %v); want valid", verdict, issues)
+	}
+}

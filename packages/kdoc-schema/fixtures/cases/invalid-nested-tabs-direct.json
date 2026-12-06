@@ -1,0 +1,42 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "tabs",
+      "id": "ntbd-outer",
+      "content": [
+        {
+          "type": "tab",
+          "id": "ntbd-outer-tab",
+          "attrs": {
+            "label": "Outer"
+          },
+          "content": [
+            {
+              "type": "tabs",
+              "id": "ntbd-inner",
+              "content": [
+                {
+                  "type": "tab",
+                  "id": "ntbd-inner-tab",
+                  "attrs": {
+                    "label": "Inner"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "ntbd-inner-p",
+                      "content": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

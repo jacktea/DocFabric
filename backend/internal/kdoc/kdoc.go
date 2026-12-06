@@ -58,7 +58,7 @@ func (v *Validator) ValidateStructure(value any) []Issue {
 // ValidateIntegrity is the stored-content layer: structural shape, duplicate
 // block identities and document link occurrence consistency. Write-only
 // semantics that postdate stored history (for example the documentRef blockId
-// requirement) are deliberately excluded.
+// requirement and P2-T127 container nesting rules) are deliberately excluded.
 func (v *Validator) ValidateIntegrity(document any) (verdict string, issues []Issue) {
 	structural := v.validate(document, v.schema, "")
 	if len(structural) > 0 {
@@ -83,6 +83,7 @@ func (v *Validator) Validate(document any) (verdict string, issues []Issue) {
 	_, linkIssues := InspectDocumentLinks(document)
 	semantic := append(duplicateBlockIssues(document), linkIssues...)
 	semantic = append(semantic, documentRefIssues(document)...)
+	semantic = append(semantic, nestingIssues(document)...)
 	if len(semantic) > 0 {
 		return VerdictInvalid, sortIssues(semantic)
 	}

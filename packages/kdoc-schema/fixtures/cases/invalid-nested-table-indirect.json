@@ -1,0 +1,57 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "table",
+      "id": "nti-outer",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "nti-outer-row",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "nti-outer-cell",
+              "content": [
+                {
+                  "type": "details",
+                  "id": "nti-details",
+                  "attrs": {
+                    "summary": "Wrapper"
+                  },
+                  "content": [
+                    {
+                      "type": "table",
+                      "id": "nti-inner",
+                      "content": [
+                        {
+                          "type": "tableRow",
+                          "id": "nti-inner-row",
+                          "content": [
+                            {
+                              "type": "tableCell",
+                              "id": "nti-inner-cell",
+                              "content": [
+                                {
+                                  "type": "paragraph",
+                                  "id": "nti-inner-p",
+                                  "content": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

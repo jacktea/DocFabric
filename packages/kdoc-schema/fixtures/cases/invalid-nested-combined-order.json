@@ -1,0 +1,101 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "details",
+      "id": "nco-details",
+      "attrs": {
+        "summary": "Combined"
+      },
+      "content": [
+        {
+          "type": "callout",
+          "id": "nco-callout",
+          "attrs": {
+            "kind": "info"
+          },
+          "content": [
+            {
+              "type": "table",
+              "id": "nco-table-1",
+              "content": [
+                {
+                  "type": "tableRow",
+                  "id": "nco-tr-1",
+                  "content": [
+                    {
+                      "type": "tableCell",
+                      "id": "nco-tc-1",
+                      "content": [
+                        {
+                          "type": "table",
+                          "id": "nco-table-2",
+                          "content": [
+                            {
+                              "type": "tableRow",
+                              "id": "nco-tr-2",
+                              "content": [
+                                {
+                                  "type": "tableCell",
+                                  "id": "nco-tc-2",
+                                  "content": [
+                                    {
+                                      "type": "paragraph",
+                                      "id": "nco-p-1",
+                                      "content": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tabs",
+      "id": "nco-tabs",
+      "content": [
+        {
+          "type": "tab",
+          "id": "nco-tab-1",
+          "attrs": {
+            "label": "Tab 1"
+          },
+          "content": [
+            {
+              "type": "tabs",
+              "id": "nco-tabs-2",
+              "content": [
+                {
+                  "type": "tab",
+                  "id": "nco-tabs-2-tab",
+                  "attrs": {
+                    "label": "Nested"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "nco-p-2",
+                      "content": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

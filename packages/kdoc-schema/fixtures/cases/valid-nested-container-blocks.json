@@ -1,0 +1,288 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "details",
+      "id": "vnc-details-1",
+      "attrs": {
+        "summary": "Details with table, image and code"
+      },
+      "content": [
+        {
+          "type": "table",
+          "id": "vnc-table-in-details",
+          "content": [
+            {
+              "type": "tableRow",
+              "id": "vnc-tr-1",
+              "content": [
+                {
+                  "type": "tableHeader",
+                  "id": "vnc-th-1",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "vnc-th-p1",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Header"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableCell",
+                  "id": "vnc-td-1",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "vnc-td-p1",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Cell"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "id": "vnc-img-1",
+          "attrs": {
+            "assetId": "asset-1",
+            "altText": "Diagram"
+          }
+        },
+        {
+          "type": "codeBlock",
+          "id": "vnc-code-1",
+          "attrs": {
+            "language": "ts"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "const ok = true;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tabs",
+      "id": "vnc-tabs-1",
+      "content": [
+        {
+          "type": "tab",
+          "id": "vnc-tab-1",
+          "attrs": {
+            "label": "Table Tab"
+          },
+          "content": [
+            {
+              "type": "table",
+              "id": "vnc-table-in-tab",
+              "content": [
+                {
+                  "type": "tableRow",
+                  "id": "vnc-tr-2",
+                  "content": [
+                    {
+                      "type": "tableCell",
+                      "id": "vnc-td-2",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "id": "vnc-td-p2",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "In tab"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "tab",
+          "id": "vnc-tab-2",
+          "attrs": {
+            "label": "Nested Details Tab"
+          },
+          "content": [
+            {
+              "type": "details",
+              "id": "vnc-details-in-tab",
+              "attrs": {
+                "summary": "Inner details"
+              },
+              "content": [
+                {
+                  "type": "callout",
+                  "id": "vnc-callout-in-details",
+                  "attrs": {
+                    "kind": "tip"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "vnc-callout-p",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Depth 3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "id": "vnc-rich-table",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "vnc-rich-tr-1",
+          "content": [
+            {
+              "type": "tableHeader",
+              "id": "vnc-rich-th-1",
+              "content": [
+                {
+                  "type": "bulletList",
+                  "id": "vnc-th-list",
+                  "content": [
+                    {
+                      "type": "listItem",
+                      "id": "vnc-th-li",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "id": "vnc-th-li-p",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Header bullet"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "codeBlock",
+                  "id": "vnc-th-code",
+                  "attrs": {},
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "header()"
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "id": "vnc-th-img",
+                  "attrs": {
+                    "assetId": "asset-2"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "tableCell",
+              "id": "vnc-rich-td-1",
+              "content": [
+                {
+                  "type": "callout",
+                  "id": "vnc-td-callout",
+                  "attrs": {
+                    "kind": "info"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "vnc-td-callout-p",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Cell callout"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "details",
+                  "id": "vnc-td-details",
+                  "attrs": {
+                    "summary": "Cell details"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "vnc-td-details-p",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Details inside cell"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tabs",
+                  "id": "vnc-td-tabs",
+                  "content": [
+                    {
+                      "type": "tab",
+                      "id": "vnc-td-tab-1",
+                      "attrs": {
+                        "label": "A"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "id": "vnc-td-tab-p",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Tabs in cell"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

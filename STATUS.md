@@ -1,6 +1,6 @@
 # DocFabric Status
 
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 
 本文件只保留当前状态快照。任务交付的过程记录不在此追加：执行证据归目标 Issue 的 Execution Record 与 [docs/issues/evidence/](./docs/issues/evidence/)，历史流水账见 [docs/history/status-log.md](./docs/history/status-log.md)。任务状态唯一权威来源为 [docs/issues/registry.json](./docs/issues/registry.json)。
 
@@ -41,6 +41,8 @@ Last updated: 2026-12-05
 30. **P9-T006 遗留缺陷已收口（2026-12-02，`codex/p9-t006-followups`，本地提交未 push）**：`P9-E06` / `P9-T017` `Done` / `self_review_passed`（自审）。修复 AI 选区 Enter 内容丢失（AI 采纳前与浮层取消/关闭时收拢不可见 range，undo 基线为 caret）与 `translate-variant` Snippet 目标语种校验不对称（Core 入队/流式/apply 与 Worker 写入前统一按目标 Locale 精确校验已批准修订；缺失时 `422 VALIDATION_FAILED` / `/snippetRefs` 或任务 `failed` / `SNIPPET_REF_UNAPPROVED`，不写不可保存草稿）；零 OpenAPI / 零迁移变更。`kdoc-editor` 191 tests、`core:integration` 3986 响应 / 261 操作 / 2163 事件、`worker:smoke` 与根九项门禁全部 exit 0（[证据](./docs/issues/evidence/P9-T017.md)）。分支本地未 push，合并/push 由用户调度。
 
 ## Immediate Next Steps
+
+- **嵌套容器块交互闭环、规则约束与全链路导出治理 `P2-E28` 推进中（2026-12-06，分支 `codex/nested-container-blocks`，本地提交未 push，OpenAPI `0.95.0` / 迁移 `0002` 不变）**：已冻结 [ADR-065](./docs/adr/ADR-065-nested-container-blocks-authoring-and-export.md)、[功能规格](./docs/design/nested-container-blocks-spec.md) 与 [实施计划](./docs/plans/nested-container-blocks-plan.md)。**[`P2-T127`](./docs/issues/phase-2/P2-T127.md) 已 Done / `self_review_passed`**（[证据](./docs/issues/evidence/P2-T127.md)）：完成 `packages/kdoc-schema/fixtures/` 127 项共享正反矩阵与 TS/Tiptap/Go 三端同构写时语义校验（`nested_table`、`nested_tabs`、`max_nesting_depth <= 3` 且列表不计入深度，`ValidateIntegrity` 保持历史兼容）。当前 **`P2-T128` 为 `Ready` 待用户授权启动**（交接 [P2-T128-next-session.md](./docs/issues/handoffs/P2-T128-next-session.md)），`P2-T129`～`P2-T131` 为 `Planned`。
 
 0. **画板内容块与私有组件集成 `P2-E27` 已收口（2026-12-05，分支 `codex/drawing-board-block`，本地提交未 push）**：`P2-T121`～`P2-T126` 六项全部 `Done` / `self_review_passed`（自审，无独立第二执行者）。收口项 [`P2-T126`](./docs/issues/phase-2/P2-T126.md) 在一次性真实隔离全栈（PostgreSQL 17.2 + RustFS + Meilisearch + Core + Worker 离线 Typst + 多站点 Renderer + 内嵌 `/admin/` + Chromium/axe）连续两轮各 **58 checks / 0 fail / 0 unverified / 0 pageerror / `axe` 0 critical·serious**，并完成空库 `0001..0002`、存量 `0001→0002` 136 张既有表逐字节 md5 无损升级与三镜像构建/运行态验真；验收暴露并修复 5 类真实缺陷（读者搜索 Manifest drawing refs、设计器工作台 3 处 axe serious、关闭后焦点回 body、批注按钮 label-in-name、Docker 依赖层缓存），均补回归测试。根级 `validate-contracts` / `codegen:check` / `db:smoke` / `db:constraints` / `core:integration` / `worker:smoke` / `lint` / `test` / `build` 全部 exit `0`（[证据](./docs/issues/evidence/P2-T126.md) · [机读报告](./docs/issues/evidence/P2-T126-report.json) · [批次收口交接](./docs/issues/handoffs/P2-E27-closeout-next-session.md)）。registry 当前无 `Planned` / `Ready` / `In Progress`；等待用户调度合并/push 或下一批次。
 

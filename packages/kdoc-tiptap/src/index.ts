@@ -1,4 +1,5 @@
 import { inspectDocumentLinks } from "./document-links.mjs";
+import { nestingIssues } from "./nesting.mjs";
 import validate from "./generated/validator.js";
 import { nodeSpecs } from "./generated/nodes.ts";
 
@@ -58,7 +59,10 @@ export interface AdapterIssue {
     | "unknown_node"
     | "unexpected_property"
     | "schema"
-    | "duplicate_id";
+    | "duplicate_id"
+    | "nested_table"
+    | "nested_tabs"
+    | "max_nesting_depth";
   message: string;
 }
 export type AdapterResult<T> =
@@ -74,6 +78,51 @@ const issue = (
   code: AdapterIssue["code"],
   message: string,
 ): AdapterIssue => ({ path, code, message });
+
+function compareCodePoints(a: string, b: string): number {
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    const ca = a.codePointAt(i)!;
+    const cb = b.codePointAt(j)!;
+    if (ca !== cb) return ca - cb;
+    i += ca > 0xffff ? 2 : 1;
+    j += cb > 0xffff ? 2 : 1;
+  }
+  return a.length - i - (b.length - j);
+}
+
+function comparePaths(a: string, b: string): number {
+  const split = (pointer: string) =>
+    pointer === "" ? [] : pointer.slice(1).split("/");
+  const left = split(a);
+  const right = split(b);
+  for (let i = 0; i < Math.min(left.length, right.length); i += 1) {
+    const x = left[i];
+    const y = right[i];
+    const xNumeric = /^\d+$/.test(x);
+    const yNumeric = /^\d+$/.test(y);
+    if (xNumeric !== yNumeric) return xNumeric ? -1 : 1;
+    let order = 0;
+    if (xNumeric && yNumeric) {
+      const px = x.replace(/^0+/, "");
+      const py = y.replace(/^0+/, "");
+      order = px.length - py.length || compareCodePoints(px, py);
+    }
+    if (order === 0) order = compareCodePoints(x, y);
+    if (order !== 0) return order;
+  }
+  return left.length - right.length;
+}
+
+function sortAdapterIssues(issues: AdapterIssue[]): AdapterIssue[] {
+  return issues.sort(
+    (a, b) =>
+      comparePaths(a.path, b.path) ||
+      compareCodePoints(a.code, b.code) ||
+      compareCodePoints(a.message, b.message),
+  );
+}
 
 /** Take an independent JSON snapshot, rejecting non-JSON/cyclic data before walking. */
 function snapshot(input: unknown): AdapterResult<Json> {
@@ -196,7 +245,10 @@ function validateKDoc(
   for (const finding of documentRefIssues(document)) {
     issues.push(issue(locate(finding.path), "schema", finding.message));
   }
-  return issues;
+  for (const finding of nestingIssues(document)) {
+    issues.push(issue(locate(finding.path), finding.code, finding.message));
+  }
+  return sortAdapterIssues(issues);
 }
 
 /** P3-T032: a documentRef block always identifies the target block it excerpts.
