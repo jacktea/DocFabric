@@ -2188,3 +2188,183 @@ func TestTypstTableCellHeadingSpacingAndCompile(t *testing.T) {
 		}
 	}
 }
+
+func TestTypstFigureNoNumberPrefixAndNestedMediaCenteredCaption(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	pngImg := image.NewRGBA(image.Rect(0, 0, 600, 160))
+	for y := 0; y < 160; y++ {
+		for x := 0; x < 600; x++ {
+			pngImg.Set(x, y, color.RGBA{R: 30, G: 64, B: 175, A: 255})
+		}
+	}
+	var pngBuf bytes.Buffer
+	if err := png.Encode(&pngBuf, pngImg); err != nil {
+		t.Fatalf("png.Encode: %v", err)
+	}
+	pngBytes := pngBuf.Bytes()
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "image",
+				"id":    "img-top",
+				"attrs": map[string]any{"assetId": "asset-news", "altText": "新闻图片 1", "width": float64(600), "height": float64(160)},
+			},
+			map[string]any{
+				"type": "table",
+				"id":   "tbl-media",
+				"content": []any{
+					map[string]any{
+						"type": "tableRow",
+						"id":   "r1",
+						"content": []any{
+							map[string]any{
+								"type": "tableCell",
+								"id":   "c1",
+								"content": []any{
+									map[string]any{
+										"type":  "image",
+										"id":    "img-nested",
+										"attrs": map[string]any{"assetId": "asset-news", "altText": "skyla", "width": float64(400), "height": float64(107)},
+									},
+									map[string]any{
+										"type":    "paragraph",
+										"id":      "p-below",
+										"content": []any{map[string]any{"type": "text", "text": "表格中有图片"}},
+									},
+								},
+							},
+							map[string]any{
+								"type": "tableCell",
+								"id":   "c2",
+								"content": []any{
+									map[string]any{"type": "paragraph", "id": "p-empty", "content": []any{}},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	resolver := transfer.FuncResolver{
+		Asset: func(_ context.Context, assetID string) (*transfer.ExportAsset, error) {
+			return &transfer.ExportAsset{
+				AssetID:   assetID,
+				Filename:  "news.png",
+				MediaType: "image/png",
+				ByteSize:  int64(len(pngBytes)),
+				Data:      pngBytes,
+			}, nil
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+		DocumentID: "doc-media-caption",
+		Locale:     "zh-CN",
+		Title:      "Media Captions",
+		Body:       body,
+	}, resolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	var tpl string
+	for _, f := range pkg.Files {
+		if f.RelPath == "template.typ" {
+			tpl = string(f.Data)
+			break
+		}
+	}
+	if strings.Contains(tpl, "caption: caption") {
+		t.Fatalf("df-figure must not use Typst numbered figure(caption:) which prepends '图 1' / 'Figure 1'")
+	}
+	if !strings.Contains(tpl, "req-h * (target-w / req-w)") {
+		t.Fatalf("df-nested-media must proportionally scale target-h when target-w is clamped")
+	}
+	if !strings.Contains(tpl, "align(center, {") {
+		t.Fatalf("template.typ must center captions inside df-figure and df-nested-media")
+	}
+
+	if binPath, err := exec.LookPath("typst"); err == nil {
+		compiler := typst.NewCompiler(typst.CompilerConfig{
+			BinPath:         binPath,
+			FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+			PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+			Timeout:         60 * time.Second,
+		})
+		res, err := typst.ExportPDF(ctx, bundle, typst.Options{SingleDocument: true}, nil, compiler)
+		if err != nil {
+			t.Fatalf("ExportPDF: %v", err)
+		}
+		if !bytes.HasPrefix(res.PDF, []byte("%PDF-")) {
+			t.Fatalf("ExportPDF did not return a PDF")
+		}
+	}
+}
+
+func TestTypstMathBlockAlignmentLeftCenterRightAndCompile(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{"type": "mathBlock", "id": "m-left", "attrs": map[string]any{"latex": `E = mc^2`, "align": "left"}},
+			map[string]any{"type": "mathBlock", "id": "m-center", "attrs": map[string]any{"latex": `a^2 + b^2 = c^2`, "align": "center"}},
+			map[string]any{"type": "mathBlock", "id": "m-right", "attrs": map[string]any{"latex": `\int_0^1 x\,dx`, "align": "right"}},
+			map[string]any{"type": "mathBlock", "id": "m-default", "attrs": map[string]any{"latex": `y = kx + b`}},
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+		DocumentID: "doc-math-align",
+		Locale:     "zh-CN",
+		Title:      "Math Align",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	for _, want := range []string{
+		`#df-math-block(left, mitex("E = mc^2"))`,
+		`#df-math-block(center, mitex("a^2 + b^2 = c^2"))`,
+		`#df-math-block(right, mitex("\\int_0^1 x\\,dx"))`,
+		`#df-math-block(center, mitex("y = kx + b"))`,
+	} {
+		if !strings.Contains(pkg.MainTypst, want) {
+			t.Fatalf("MainTypst missing %q:\n%s", want, pkg.MainTypst)
+		}
+	}
+
+	if binPath, err := exec.LookPath("typst"); err == nil {
+		compiler := typst.NewCompiler(typst.CompilerConfig{
+			BinPath:         binPath,
+			FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+			PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+			Timeout:         60 * time.Second,
+		})
+		if pkgCache := os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"); pkgCache != "" || os.Getenv("HOME") != "" {
+			res, err := typst.ExportPDF(ctx, bundle, typst.Options{SingleDocument: true}, nil, compiler)
+			if err == nil && !bytes.HasPrefix(res.PDF, []byte("%PDF-")) {
+				t.Fatalf("ExportPDF did not return a PDF")
+			}
+		}
+	}
+}

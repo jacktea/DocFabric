@@ -344,6 +344,8 @@ div.df-math-block {
 
 div.df-math-left { text-align: left; }
 div.df-math-right { text-align: right; }
+div.df-math-left math[display="block"] { margin-left: 0; margin-right: auto; }
+div.df-math-right math[display="block"] { margin-left: auto; margin-right: 0; }
 
 span.df-mention {
   font-weight: 600;

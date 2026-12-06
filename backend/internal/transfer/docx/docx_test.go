@@ -509,7 +509,7 @@ func TestDocxImageVisibleCaptionAndDefaultAltFallback(t *testing.T) {
 		`descr="Fig 1.2 同一时间段内的生产力"`,
 		`<w:pStyle w:val="Caption"/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">Fig 1.2 同一时间段内的生产力</w:t></w:r>`,
 		`descr="Default Asset Description"`,
-		`<w:pStyle w:val="Caption"/></w:pPr><w:r><w:t xml:space="preserve">Default Asset Description</w:t></w:r>`,
+		`<w:pStyle w:val="Caption"/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">Default Asset Description</w:t></w:r>`,
 		`<w:keepNext/>`,
 	} {
 		if !strings.Contains(docXML, want) {
@@ -1071,5 +1071,157 @@ func TestDocxTableCellSpacingAlignmentAndSeparateOrderedLists(t *testing.T) {
 	}
 	if !strings.Contains(numberingXML, `<w:num w:numId="3"><w:abstractNumId w:val="2"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`) {
 		t.Fatalf("expected numbering.xml startOverride=1 for numId=3, got:\n%s", numberingXML)
+	}
+}
+
+func TestDocxImageCaptionCenteredInBodyAndTableCells(t *testing.T) {
+	t.Parallel()
+
+	pngBytes := makeTestPNG(600, 160)
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "image",
+				"id":    "img-narrow-left",
+				"attrs": map[string]any{"assetId": "asset-logo", "altText": "Left Logo", "align": "left", "width": float64(200)},
+			},
+			map[string]any{
+				"type":  "image",
+				"id":    "img-narrow-right",
+				"attrs": map[string]any{"assetId": "asset-logo", "altText": "Right Logo", "align": "right", "width": float64(200)},
+			},
+			map[string]any{
+				"type": "table",
+				"id":   "tbl-img",
+				"content": []any{
+					map[string]any{
+						"type": "tableRow",
+						"id":   "r1",
+						"content": []any{
+							map[string]any{
+								"type": "tableCell",
+								"id":   "c1",
+								"content": []any{
+									map[string]any{
+										"type":  "image",
+										"id":    "img-cell",
+										"attrs": map[string]any{"assetId": "asset-logo", "altText": "skyla"},
+									},
+									map[string]any{
+										"type":    "paragraph",
+										"id":      "p-after",
+										"content": []any{map[string]any{"type": "text", "text": "表格中有图片"}},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	resolver := transfer.FuncResolver{
+		Asset: func(_ context.Context, assetID string) (*transfer.ExportAsset, error) {
+			return &transfer.ExportAsset{
+				AssetID:   assetID,
+				Filename:  "logo.png",
+				MediaType: "image/png",
+				ByteSize:  int64(len(pngBytes)),
+				Data:      pngBytes,
+			}, nil
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-img-align",
+		Locale:     "zh-CN",
+		Title:      "Image Alignment",
+		Body:       body,
+	}, resolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	res, err := docx.ExportSingleDocument(bundle, docx.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument: %v", err)
+	}
+	entries := validateAllXMLParts(t, res.Data)
+	docXML := string(entries["word/document.xml"])
+
+	for _, want := range []string{
+		// Narrow left-aligned image (200px = 3000 twips on 9028 twips page -> right indent 6028).
+		`<w:pStyle w:val="Caption"/><w:jc w:val="center"/><w:ind w:right="6028"/></w:pPr><w:r><w:t xml:space="preserve">Left Logo</w:t>`,
+		// Narrow right-aligned image (left indent 6028).
+		`<w:pStyle w:val="Caption"/><w:jc w:val="center"/><w:ind w:left="6028"/></w:pPr><w:r><w:t xml:space="preserve">Right Logo</w:t>`,
+		// Table cell image + centered caption + spacing before following paragraph.
+		`<w:spacing w:before="0" w:after="80" w:line="240" w:lineRule="auto"/><w:keepNext/>`,
+		`<w:pStyle w:val="Caption"/><w:spacing w:before="0" w:after="120" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">skyla</w:t>`,
+	} {
+		if !strings.Contains(docXML, want) {
+			t.Fatalf("document.xml missing expected caption alignment fragment %q\n%s", want, docXML)
+		}
+	}
+}
+
+func TestDocxMathBlockAlignmentOMMLParaPrAndRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{"type": "mathBlock", "id": "m-left", "attrs": map[string]any{"latex": `E = mc^2`, "align": "left"}},
+			map[string]any{"type": "mathBlock", "id": "m-center", "attrs": map[string]any{"latex": `a + b = c`, "align": "center"}},
+			map[string]any{"type": "mathBlock", "id": "m-right", "attrs": map[string]any{"latex": `x^2 + y^2`, "align": "right"}},
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-math-align",
+		Locale:     "zh-CN",
+		Title:      "Math Alignment",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	res, err := docx.ExportSingleDocument(bundle, docx.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument: %v", err)
+	}
+	entries := validateAllXMLParts(t, res.Data)
+	docXML := string(entries["word/document.xml"])
+
+	for _, want := range []string{
+		`<w:jc w:val="left"/></w:pPr><m:oMathPara><m:oMathParaPr><m:jc m:val="left"/></m:oMathParaPr><m:oMath>`,
+		`<w:jc w:val="center"/></w:pPr><m:oMathPara><m:oMath>`,
+		`<w:jc w:val="right"/></w:pPr><m:oMathPara><m:oMathParaPr><m:jc m:val="right"/></m:oMathParaPr><m:oMath>`,
+	} {
+		if !strings.Contains(docXML, want) {
+			t.Fatalf("document.xml missing expected OMML alignment fragment %q\n%s", want, docXML)
+		}
+	}
+
+	parsed, err := docx.Parse(res.Data, docx.ParseOptions{FileName: "math-align.docx"})
+	if err != nil {
+		t.Fatalf("docx.Parse: %v", err)
+	}
+	assertDocxValidKDoc(t, parsed.Body)
+	blocks, _ := parsed.Body["content"].([]any)
+	if len(blocks) != 3 {
+		t.Fatalf("expected 3 mathBlocks after round-trip, got %d", len(blocks))
+	}
+	wantAligns := []string{"left", "center", "right"}
+	for i, want := range wantAligns {
+		blk, _ := blocks[i].(map[string]any)
+		attrs, _ := blk["attrs"].(map[string]any)
+		if attrs["align"] != want {
+			t.Fatalf("round-trip mathBlock[%d] expected align=%q, got %+v", i, want, attrs)
+		}
 	}
 }

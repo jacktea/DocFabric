@@ -941,15 +941,15 @@ func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, i
 	if ctx.inTableCell || align != "" || indentTwips > 0 || caption != "" {
 		b.WriteString(`<w:pPr>`)
 		if ctx.inTableCell {
-			after := 80
+			after := 100
 			if caption != "" {
-				after = 60
+				after = 80
 			} else if ctx.isLast {
 				after = 0
 			}
 			writeCellParaSpacing(b, 0, after)
 		} else if caption != "" {
-			b.WriteString(`<w:spacing w:after="60"/>`)
+			b.WriteString(`<w:spacing w:after="80"/>`)
 		}
 		if caption != "" {
 			b.WriteString(`<w:keepNext/>`)
@@ -964,19 +964,52 @@ func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, i
 	b.WriteString(`</w:p>`)
 
 	if caption != "" {
-		b.WriteString(`<w:p><w:pPr><w:pStyle w:val="Caption"/>`)
-		if ctx.inTableCell {
-			after := 80
-			if ctx.isLast {
-				after = 0
-			}
-			writeCellParaSpacing(b, 40, after)
-		}
-		w.writeAlignAndIndent(b, align, indentTwips)
-		b.WriteString(`</w:pPr>`)
-		writeCaptionTextRuns(b, caption)
-		b.WriteString(`</w:p>`)
+		writeCenteredCaptionParagraph(b, caption, align, indentTwips, availWidthTwips, cx, ctx)
 	}
+}
+
+func writeCenteredCaptionParagraph(b *strings.Builder, caption, align string, indentTwips, availWidthTwips int, imgWidthEMU int64, ctx writeCtx) {
+	b.WriteString(`<w:p><w:pPr><w:pStyle w:val="Caption"/>`)
+	if ctx.inTableCell {
+		after := 120
+		if ctx.isLast {
+			after = 0
+		}
+		writeCellParaSpacing(b, 0, after)
+	}
+	b.WriteString(`<w:jc w:val="center"/>`)
+
+	avail := clampAvailWidth(availWidthTwips)
+	imgTwips := int(imgWidthEMU / 635)
+	if imgTwips <= 0 {
+		imgTwips = avail
+	}
+	boxTwips := min(avail, max(imgTwips, 1600))
+	leftInd := indentTwips
+	rightInd := 0
+	switch align {
+	case "center":
+		leftInd = indentTwips
+		rightInd = 0
+	case "right":
+		if boxTwips < avail-indentTwips {
+			leftInd = avail - boxTwips
+		}
+	default:
+		if boxTwips < avail-indentTwips {
+			rightInd = avail - indentTwips - boxTwips
+		}
+	}
+	if leftInd > 0 && rightInd > 0 {
+		fmt.Fprintf(b, `<w:ind w:left="%d" w:right="%d"/>`, leftInd, rightInd)
+	} else if leftInd > 0 {
+		fmt.Fprintf(b, `<w:ind w:left="%d"/>`, leftInd)
+	} else if rightInd > 0 {
+		fmt.Fprintf(b, `<w:ind w:right="%d"/>`, rightInd)
+	}
+	b.WriteString(`</w:pPr>`)
+	writeCaptionTextRuns(b, caption)
+	b.WriteString(`</w:p>`)
 }
 
 func writeCaptionTextRuns(b *strings.Builder, caption string) {
@@ -1195,7 +1228,7 @@ func (w *docWriter) writeMathBlock(b *strings.Builder, blk transfer.ResolvedBloc
 	if align == "" {
 		align = "center"
 	}
-	omml, err := LatexToOMML(latex, true)
+	omml, err := LatexToOMMLAligned(latex, true, align)
 	if err == nil {
 		b.WriteString(`<w:p>`)
 		b.WriteString(`<w:pPr>`)
@@ -1315,15 +1348,15 @@ func (w *docWriter) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedB
 	if ctx.inTableCell || align != "" || indentTwips > 0 || title != "" {
 		b.WriteString(`<w:pPr>`)
 		if ctx.inTableCell {
-			after := 80
+			after := 100
 			if title != "" {
-				after = 60
+				after = 80
 			} else if ctx.isLast {
 				after = 0
 			}
 			writeCellParaSpacing(b, 0, after)
 		} else if title != "" {
-			b.WriteString(`<w:spacing w:after="60"/>`)
+			b.WriteString(`<w:spacing w:after="80"/>`)
 		}
 		if title != "" {
 			b.WriteString(`<w:keepNext/>`)
@@ -1342,18 +1375,7 @@ func (w *docWriter) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedB
 	b.WriteString(`</w:p>`)
 
 	if title != "" {
-		b.WriteString(`<w:p><w:pPr><w:pStyle w:val="Caption"/>`)
-		if ctx.inTableCell {
-			after := 80
-			if ctx.isLast {
-				after = 0
-			}
-			writeCellParaSpacing(b, 40, after)
-		}
-		w.writeAlignAndIndent(b, align, indentTwips)
-		b.WriteString(`</w:pPr>`)
-		writeCaptionTextRuns(b, title)
-		b.WriteString(`</w:p>`)
+		writeCenteredCaptionParagraph(b, title, align, indentTwips, availWidthTwips, cx, ctx)
 	}
 }
 

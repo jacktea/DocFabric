@@ -263,30 +263,41 @@
   }
 })
 
+#let df-math-block(alignment, body) = {
+  block(width: 100%, above: 0.75em, below: 0.85em, {
+    show math.equation: set align(alignment)
+    align(alignment, body)
+  })
+}
+
 #let df-figure(alignment, body, caption) = {
   block(width: 100%, above: 0.85em, below: 0.95em, align(alignment, layout(avail => {
     let safe-w = calc.min(460pt, avail.width)
     let sz = measure(body)
     let box-w = calc.min(safe-w, calc.max(sz.width, 80pt))
-    box(width: box-w, {
-      show figure: set align(center)
-      show figure.caption: set par(justify: false)
-      show figure.caption: set align(if sz.width < 80pt { alignment } else { center })
-      figure(
-        align(alignment, block(breakable: false, body)),
-        caption: caption,
-      )
-    })
+    let media-align = if sz.width < 80pt { center } else { alignment }
+    box(width: box-w, stack(
+      dir: ttb,
+      spacing: 5pt,
+      align(media-align, block(breakable: false, body)),
+      if caption != none and caption != "" {
+        align(center, {
+          set par(justify: false, leading: 0.55em)
+          text(size: 8.8pt, fill: rgb("#475569"))[#caption]
+        })
+      },
+    ))
   })))
 }
 
 #let df-nested-media(alignment, img-path, req-w: none, req-h: none, caption: none, keep-together: false) = {
-  block(width: 100%, above: 0.45em, below: 0.55em, breakable: not keep-together, align(alignment, layout(avail => {
+  block(width: 100%, above: 0.85em, below: 1.0em, breakable: not keep-together, align(alignment, layout(avail => {
     let max-w = calc.max(24pt, calc.min(440pt, avail.width))
     let img-node = if req-w != none {
       let target-w = calc.min(req-w, max-w)
       if req-h != none {
-        image(img-path, width: target-w, height: req-h, fit: "contain")
+        let target-h = if req-w > 0pt { req-h * (target-w / req-w) } else { req-h }
+        image(img-path, width: target-w, height: target-h, fit: "contain")
       } else {
         image(img-path, width: target-w, fit: "contain")
       }
@@ -294,18 +305,26 @@
       let nat = measure(image(img-path))
       let target-w = calc.min(nat.width, max-w)
       if req-h != none {
-        image(img-path, width: target-w, height: req-h, fit: "contain")
+        let target-h = if nat.width > 0pt { req-h * (target-w / nat.width) } else { req-h }
+        image(img-path, width: target-w, height: target-h, fit: "contain")
       } else {
         image(img-path, width: target-w, fit: "contain")
       }
     }
-    box(width: auto, {
-      align(alignment, img-node)
-      if caption != none and caption != "" [
-        #v(3pt)
-        #align(alignment, text(size: 8.5pt, fill: rgb("#475569"))[#caption])
-      ]
-    })
+    let img-sz = measure(img-node)
+    let box-w = calc.min(max-w, calc.max(img-sz.width, 60pt))
+    let media-align = if img-sz.width < 60pt { center } else { alignment }
+    box(width: box-w, stack(
+      dir: ttb,
+      spacing: 4pt,
+      align(media-align, img-node),
+      if caption != none and caption != "" {
+        align(center, {
+          set par(justify: false, leading: 0.55em)
+          text(size: 8.5pt, fill: rgb("#475569"))[#caption]
+        })
+      },
+    ))
   })))
 }
 

@@ -85,6 +85,13 @@ var textStyleMacros = map[string]string{
 // Complex or unknown macros return ErrUnsupportedLaTeX so callers can safely
 // degrade to a monospace code box and emit a structured warning.
 func LatexToOMML(latex string, displayMode bool) (string, error) {
+	return LatexToOMMLAligned(latex, displayMode, "")
+}
+
+// LatexToOMMLAligned converts a bounded LaTeX math expression into Office MathML
+// and emits <m:oMathParaPr><m:jc m:val="..."/></m:oMathParaPr> for explicit
+// left/right display alignment so Word/WPS honor formula alignment.
+func LatexToOMMLAligned(latex string, displayMode bool, align string) (string, error) {
 	trimmed := strings.TrimSpace(latex)
 	if trimmed == "" {
 		return "", ErrUnsupportedLaTeX
@@ -107,7 +114,12 @@ func LatexToOMML(latex string, displayMode bool) (string, error) {
 	}
 	omath := `<m:oMath>` + inner.String() + `</m:oMath>`
 	if displayMode {
-		return `<m:oMathPara>` + omath + `</m:oMathPara>`, nil
+		switch align {
+		case "left", "right":
+			return `<m:oMathPara><m:oMathParaPr><m:jc m:val="` + align + `"/></m:oMathParaPr>` + omath + `</m:oMathPara>`, nil
+		default:
+			return `<m:oMathPara>` + omath + `</m:oMathPara>`, nil
+		}
 	}
 	return omath, nil
 }

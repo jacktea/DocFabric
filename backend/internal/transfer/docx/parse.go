@@ -641,6 +641,9 @@ func (p *docxParser) parseParagraphNode(para *xmlNode) parsedParaItem {
 			attrs, _ := first["attrs"].(map[string]any)
 			latex, _ := attrs["latex"].(string)
 			mathAlign := align
+			if flow.mathParaAlign != "" {
+				mathAlign = flow.mathParaAlign
+			}
 			if mathAlign == "justify" {
 				mathAlign = "center"
 			}
@@ -817,10 +820,11 @@ func stripTaskPrefix(inlines []any) (checked bool, out []any, ok bool) {
 }
 
 type inlineFlowResult struct {
-	inlines      []any
-	trailingImgs []any
-	extraBlocks  []any
-	hadMathPara  bool
+	inlines       []any
+	trailingImgs  []any
+	extraBlocks   []any
+	hadMathPara   bool
+	mathParaAlign string
 }
 
 func (p *docxParser) parseParagraphInlineChildren(nodes []*xmlNode, paraRun RunProps, inHyperlink bool) inlineFlowResult {
@@ -862,7 +866,19 @@ func (p *docxParser) parseParagraphInlineChildren(nodes []*xmlNode, paraRun RunP
 		case "oMathPara":
 			res.hadMathPara = true
 			for _, sub := range ch.Children {
-				if sub.Local == "oMath" {
+				switch sub.Local {
+				case "oMathParaPr":
+					if jc := sub.child("jc"); jc != nil {
+						switch strings.ToLower(strings.TrimSpace(jc.attr("val"))) {
+						case "left":
+							res.mathParaAlign = "left"
+						case "right":
+							res.mathParaAlign = "right"
+						case "center", "centergroup":
+							res.mathParaAlign = "center"
+						}
+					}
+				case "oMath":
 					if latex := p.extractOMML(sub); latex != "" {
 						res.inlines = append(res.inlines, map[string]any{
 							"type":  "inlineMath",

@@ -781,3 +781,50 @@ func TestEpubCalloutLabelsAlignAcrossLocales(t *testing.T) {
 		t.Fatalf("fr-FR epub missing Astuce:\n%s", frXHTML)
 	}
 }
+
+func TestEpubMathBlockAlignmentClassesAndCSS(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{"type": "mathBlock", "id": "m-l", "attrs": map[string]any{"latex": `E = mc^2`, "align": "left"}},
+			map[string]any{"type": "mathBlock", "id": "m-c", "attrs": map[string]any{"latex": `a + b`, "align": "center"}},
+			map[string]any{"type": "mathBlock", "id": "m-r", "attrs": map[string]any{"latex": `x^2`, "align": "right"}},
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-epub-math-align", Locale: "zh-CN", Title: "Math Align", Slug: "math-align", Body: body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	res, err := ExportSpace(bundle, Options{})
+	if err != nil {
+		t.Fatalf("ExportSpace: %v", err)
+	}
+	_, contents := readZipEntries(t, res.Data)
+	css := string(contents["OEBPS/styles/book.css"])
+	for _, wantCSS := range []string{
+		`div.df-math-left math[display="block"] { margin-left: 0; margin-right: auto; }`,
+		`div.df-math-right math[display="block"] { margin-left: auto; margin-right: 0; }`,
+	} {
+		if !strings.Contains(css, wantCSS) {
+			t.Fatalf("handbook.css missing %q", wantCSS)
+		}
+	}
+	var chapter string
+	for name, b := range contents {
+		if strings.HasPrefix(name, "OEBPS/chapters/") && strings.HasSuffix(name, ".xhtml") {
+			chapter = string(b)
+			break
+		}
+	}
+	for _, wantClass := range []string{`class="df-math-block df-math-left"`, `class="df-math-block"`, `class="df-math-block df-math-right"`} {
+		if !strings.Contains(chapter, wantClass) {
+			t.Fatalf("chapter xhtml missing %q:\n%s", wantClass, chapter)
+		}
+	}
+}

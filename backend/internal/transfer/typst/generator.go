@@ -748,11 +748,11 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			expr := fmt.Sprintf("mitex(%s)", typstString(strings.TrimSpace(latex)))
 			switch align {
 			case "left":
-				fmt.Fprintf(b, "#align(left, %s)\n\n", expr)
+				fmt.Fprintf(b, "#df-math-block(left, %s)\n\n", expr)
 			case "right":
-				fmt.Fprintf(b, "#align(right, %s)\n\n", expr)
+				fmt.Fprintf(b, "#df-math-block(right, %s)\n\n", expr)
 			default:
-				fmt.Fprintf(b, "#align(center, %s)\n\n", expr)
+				fmt.Fprintf(b, "#df-math-block(center, %s)\n\n", expr)
 			}
 			return
 		}
@@ -898,14 +898,20 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, c
 	imgArgs = append(imgArgs, typstString(relPath))
 	if reqW > 0 {
 		// Convert CSS px (~96dpi) to pt (~72dpi) capped to page text width (460pt).
-		wPt := min(460, max(24, reqW*3/4))
+		rawWPt := max(24, reqW*3/4)
+		wPt := min(460, rawWPt)
 		imgArgs = append(imgArgs, fmt.Sprintf("width: %dpt", wPt))
+		if reqH > 0 {
+			rawHPt := max(24, reqH*3/4)
+			hPt := min(620, max(24, rawHPt*wPt/rawWPt))
+			imgArgs = append(imgArgs, fmt.Sprintf("height: %dpt", hPt))
+		}
 	} else {
 		imgArgs = append(imgArgs, "width: auto")
-	}
-	if reqH > 0 {
-		hPt := min(620, max(24, reqH*3/4))
-		imgArgs = append(imgArgs, fmt.Sprintf("height: %dpt", hPt))
+		if reqH > 0 {
+			hPt := min(620, max(24, reqH*3/4))
+			imgArgs = append(imgArgs, fmt.Sprintf("height: %dpt", hPt))
+		}
 	}
 	imgExpr := fmt.Sprintf("box(width: auto, image(%s))", strings.Join(imgArgs, ", "))
 	if reqW == 0 && reqH == 0 {
