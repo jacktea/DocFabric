@@ -1,8 +1,10 @@
 import { useEffect, useState, useRef } from "react";
 import type { Editor } from "@tiptap/core";
 import {
+  EDITOR_VISIBILITY_SYNC_EVENT,
   insertTableColumnAtIndex,
   insertTableRowAtIndex,
+  isDomNodeVisibleInEditor,
   selectTableRow,
   selectTableColumn,
   tableSelectionKind,
@@ -68,14 +70,17 @@ export function TableInsertGuide({
     const findActiveTable = (): HTMLTableElement | null => {
       if (
         hoveredTableRef.current &&
-        editorElement.contains(hoveredTableRef.current)
+        isDomNodeVisibleInEditor(hoveredTableRef.current, editorElement)
       ) {
         return hoveredTableRef.current;
       }
-      const hovered = editorElement.querySelector(
+      hoveredTableRef.current = null;
+      const hoveredTables = editorElement.querySelectorAll<HTMLTableElement>(
         ".tiptap table:hover",
-      ) as HTMLTableElement | null;
-      if (hovered) return hovered;
+      );
+      for (const hovered of hoveredTables) {
+        if (isDomNodeVisibleInEditor(hovered, editorElement)) return hovered;
+      }
 
       if (editor.isActive("table")) {
         const sel = window.getSelection();
@@ -85,7 +90,12 @@ export function TableInsertGuide({
               ? sel.anchorNode
               : sel.anchorNode.parentElement;
           const tbl = node?.closest(".tiptap table");
-          if (tbl instanceof HTMLTableElement) return tbl;
+          if (
+            tbl instanceof HTMLTableElement &&
+            isDomNodeVisibleInEditor(tbl, editorElement)
+          ) {
+            return tbl;
+          }
         }
         // P2-T033：点击表格左上角菜单/内联边框面板会抢走 DOM selection，
         // 但编辑器 state 的 CellSelection 仍在表格内。按 state 祖先回退，
@@ -95,10 +105,20 @@ export function TableInsertGuide({
           for (let depth = $from.depth; depth >= 0; depth--) {
             if ($from.node(depth).type.name === "table") {
               const dom = editor.view.nodeDOM($from.before(depth));
-              if (dom instanceof HTMLTableElement) return dom;
+              if (
+                dom instanceof HTMLTableElement &&
+                isDomNodeVisibleInEditor(dom, editorElement)
+              ) {
+                return dom;
+              }
               if (dom instanceof HTMLElement) {
                 const nested = dom.querySelector("table");
-                if (nested instanceof HTMLTableElement) return nested;
+                if (
+                  nested instanceof HTMLTableElement &&
+                  isDomNodeVisibleInEditor(nested, editorElement)
+                ) {
+                  return nested;
+                }
               }
             }
           }
@@ -111,7 +131,8 @@ export function TableInsertGuide({
 
     const updateGuides = () => {
       const tableDOM = findActiveTable();
-      if (!tableDOM) {
+      if (!tableDOM || !isDomNodeVisibleInEditor(tableDOM, editorElement)) {
+        hoveredTableRef.current = null;
         setGuide(null);
         return;
       }
@@ -249,6 +270,7 @@ export function TableInsertGuide({
       editorElement
         .querySelectorAll<HTMLTableElement>(".tiptap table")
         .forEach((tbl) => {
+          if (!isDomNodeVisibleInEditor(tbl, editorElement)) return;
           const tableRect = tbl.getBoundingClientRect();
           const scrollWrapper = tbl.closest(
             ".kdoc-table-scroll, .tableWrapper",
@@ -287,9 +309,13 @@ export function TableInsertGuide({
       )
         return;
       const target = e.target as HTMLElement | null;
+      const directTable = target?.closest(
+        ".tiptap table",
+      ) as HTMLTableElement | null;
       const tbl =
-        (target?.closest(".tiptap table") as HTMLTableElement | null) ??
-        tableNearPoint(e.clientX, e.clientY);
+        directTable && isDomNodeVisibleInEditor(directTable, editorElement)
+          ? directTable
+          : tableNearPoint(e.clientX, e.clientY);
       if (tbl !== hoveredTableRef.current) {
         hoveredTableRef.current = tbl;
         updateGuides();
@@ -304,9 +330,24 @@ export function TableInsertGuide({
       }
     };
 
+    const handleVisibilitySync = () => {
+      if (
+        hoveredTableRef.current &&
+        !isDomNodeVisibleInEditor(hoveredTableRef.current, editorElement)
+      ) {
+        hoveredTableRef.current = null;
+      }
+      updateGuides();
+    };
+
     editorElement.addEventListener("mousemove", handleMouseMove);
     editorElement.addEventListener("mouseleave", handleMouseLeave);
     editorElement.addEventListener("scroll", updateGuides, true);
+    editorElement.addEventListener(
+      EDITOR_VISIBILITY_SYNC_EVENT,
+      handleVisibilitySync,
+    );
+    editorElement.addEventListener("toggle", handleVisibilitySync, true);
     editor.on("selectionUpdate", updateGuides);
     editor.on("transaction", updateGuides);
     window.addEventListener("resize", updateGuides);
@@ -316,6 +357,11 @@ export function TableInsertGuide({
       editorElement.removeEventListener("mousemove", handleMouseMove);
       editorElement.removeEventListener("mouseleave", handleMouseLeave);
       editorElement.removeEventListener("scroll", updateGuides, true);
+      editorElement.removeEventListener(
+        EDITOR_VISIBILITY_SYNC_EVENT,
+        handleVisibilitySync,
+      );
+      editorElement.removeEventListener("toggle", handleVisibilitySync, true);
       editor.off("selectionUpdate", updateGuides);
       editor.off("transaction", updateGuides);
       window.removeEventListener("resize", updateGuides);
@@ -466,7 +512,7 @@ export function TableInsertGuide({
   return (
     <div
       ref={containerRef}
-      // 层级低于编辑器气泡（.editor-bubble z-index 6）：表格操作气泡悬在
+      // 层级低于编辑器气泡（.editor-bubble z-index 8）：表格操作气泡悬在
       // 表头上方，若导轨在上会拦截气泡按钮（合并/拆分等）的点击。
       className="table-insert-guide-container absolute pointer-events-none select-none z-[5]"
       style={{

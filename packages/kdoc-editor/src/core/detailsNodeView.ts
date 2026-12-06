@@ -14,6 +14,10 @@
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Selection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import {
+  dispatchEditorVisibilitySync,
+  moveSelectionOutOfContainer,
+} from "./domVisibility.ts";
 
 const summaryOf = (node: ProseMirrorNode): string =>
   typeof node.attrs.summary === "string" && node.attrs.summary
@@ -68,15 +72,69 @@ export class DetailsNodeView {
     });
     this.summary.addEventListener("click", (event) => {
       event.preventDefault();
-      this.dom.open = !this.dom.open;
-      if (this.dom.open) this.selectContent();
+      this.toggleOpen();
     });
     this.summary.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
-      this.dom.open = !this.dom.open;
-      if (this.dom.open) this.selectContent();
+      this.toggleOpen();
     });
+  }
+
+  private toggleOpen() {
+    this.dom.open = !this.dom.open;
+    if (this.dom.open) {
+      this.selectContent();
+    } else {
+      this.clearHiddenSelectionAndFocus();
+    }
+    dispatchEditorVisibilitySync(this.view?.dom ?? this.dom);
+  }
+
+  /**
+   * 折叠时若 DOM 焦点或 ProseMirror 选区仍落在隐藏正文区内，安全失焦/移出，
+   * 防止折叠后指向隐藏区域的表格导轨、选区气泡与局部手柄滞留。
+   */
+  private clearHiddenSelectionAndFocus() {
+    if (typeof document !== "undefined") {
+      const active = document.activeElement as HTMLElement | null;
+      if (
+        active &&
+        typeof active.blur === "function" &&
+        this.contentDOM.contains(active)
+      ) {
+        active.blur();
+      }
+    }
+    const view = this.view;
+    if (!view || view.isDestroyed || !view.editable) return;
+    const doc = view.state.doc;
+    let pos: number | undefined;
+    try {
+      pos = this.getPos?.();
+    } catch {
+      pos = undefined;
+    }
+    if (typeof pos !== "number") {
+      try {
+        const innerPos = view.posAtDOM(this.contentDOM, 0);
+        const $inner = doc.resolve(
+          Math.max(0, Math.min(innerPos, doc.content.size)),
+        );
+        for (let d = $inner.depth; d >= 1; d -= 1) {
+          if ($inner.node(d).type.name === "details") {
+            pos = $inner.before(d);
+            break;
+          }
+        }
+      } catch {
+        pos = undefined;
+      }
+    }
+    if (typeof pos !== "number") return;
+    const node = doc.nodeAt(pos);
+    if (!node || node.type.name !== "details") return;
+    moveSelectionOutOfContainer(view, pos, node);
   }
 
   /**

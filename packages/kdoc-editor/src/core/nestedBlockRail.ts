@@ -12,12 +12,15 @@ import {
   type BlockBox,
 } from "./blockRail.ts";
 import { isEmptyParagraphBlock } from "./blockMenu.ts";
+import { isDomNodeVisibleInEditor } from "./domVisibility.ts";
 import { EXPANDED_INNER_CONTAINERS } from "./nestingPolicy.ts";
 
 export interface NestedBlockBox extends BlockBox {
   depth: number;
   containerType: string;
   inTableCell: boolean;
+  inFirstTableCol?: boolean;
+  tableLeft?: number;
 }
 
 export interface OuterHandlePlacement {
@@ -31,6 +34,7 @@ export interface InnerHandlePlacement {
   top: number;
   left: number;
   compact: boolean;
+  raised?: boolean;
 }
 
 export interface DualTrackPlacement {
@@ -39,63 +43,13 @@ export interface DualTrackPlacement {
 }
 
 /**
- * 判断编辑器内 DOM 元素当前是否真实展开且可见：
- * - 拒绝处于折叠态 `<details:not([open])>` 正文区 `.kdoc-details-body` 内的节点；
- * - 拒绝处于非激活 `.kdoc-tab` 内的节点；
- * - 拒绝 `[hidden]` / `display: none` / `visibility: hidden` 祖先内节点；
- * - 在真实布局舞台（`stage.getBoundingClientRect().width > 0`）下拒绝零宽高元素。
+ * 判断编辑器内 DOM 元素当前是否真实展开且可见（收口复用 `isDomNodeVisibleInEditor`）。
  */
 export function isElementVisibleInStage(
   el: HTMLElement | null | undefined,
   stage: HTMLElement | null | undefined,
 ): boolean {
-  if (!el || !stage || !el.isConnected || !stage.contains(el)) return false;
-
-  let cur: HTMLElement | null = el;
-  while (cur && cur !== stage) {
-    if (cur.hasAttribute("hidden")) return false;
-    if (cur.classList.contains("kdoc-details-body")) {
-      const details = cur.parentElement;
-      if (
-        details &&
-        details.tagName.toLowerCase() === "details" &&
-        !(details as HTMLDetailsElement).open &&
-        !details.hasAttribute("open")
-      ) {
-        return false;
-      }
-    }
-    if (cur.classList.contains("kdoc-tab")) {
-      const panels = cur.parentElement;
-      const tabs = panels?.parentElement;
-      if (tabs && tabs.classList.contains("kdoc-tabs")) {
-        const activeRaw = tabs.getAttribute("data-kdoc-tabs-active");
-        const activeIndex = activeRaw === null ? 0 : Number(activeRaw);
-        const tabSiblings = Array.from(panels!.children).filter((child) =>
-          child.classList.contains("kdoc-tab"),
-        );
-        const idx = tabSiblings.indexOf(cur);
-        if (idx >= 0 && Number.isFinite(activeIndex) && idx !== activeIndex) {
-          return false;
-        }
-      }
-    }
-    if (typeof getComputedStyle === "function") {
-      const style = getComputedStyle(cur);
-      if (style.display === "none" || style.visibility === "hidden") {
-        return false;
-      }
-    }
-    cur = cur.parentElement;
-  }
-
-  const stageRect = stage.getBoundingClientRect();
-  if (stageRect.width > 0 && stageRect.height > 0) {
-    const rect = el.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return false;
-  }
-
-  return true;
+  return isDomNodeVisibleInEditor(el, stage);
 }
 
 /** 获取当前选区所处展开容器内部最深子块的位置（不在展开容器内则返回 null）。 */
@@ -140,14 +94,55 @@ export function measureNestedSubBlock(
     return null;
   }
 
+  const inTableCell =
+    containerType === "tableCell" || containerType === "tableHeader";
+  let inFirstTableCol: boolean | undefined;
+  let tableLeft: number | undefined;
+
+  if (inTableCell) {
+    const pageRect = page.getBoundingClientRect();
+    const cellDom = dom.closest("td, th");
+    const tableDom = dom.closest("table");
+    const scrollWrapper = tableDom?.closest(
+      ".kdoc-table-scroll, .tableWrapper",
+    );
+    const scrollRect = scrollWrapper?.getBoundingClientRect();
+    if (tableDom) {
+      const tableRect = tableDom.getBoundingClientRect();
+      const visibleLeft =
+        scrollRect && scrollRect.width > 0
+          ? Math.max(tableRect.left, scrollRect.left)
+          : tableRect.left;
+      if (scrollRect && scrollRect.width > 0 && pageRect.width > 0) {
+        const domRect = dom.getBoundingClientRect();
+        if (
+          domRect.right <= scrollRect.left + 2 ||
+          domRect.left >= scrollRect.right - 2
+        ) {
+          return null;
+        }
+      }
+      if (pageRect.width > 0 || tableRect.width > 0) {
+        tableLeft = visibleLeft - pageRect.left;
+      }
+      if (cellDom && tableRect.width > 0) {
+        const cellRect = cellDom.getBoundingClientRect();
+        inFirstTableCol = cellRect.left <= visibleLeft + 4;
+      } else if ($pos.depth >= 2) {
+        inFirstTableCol = $pos.index($pos.depth - 2) === 0;
+      }
+    }
+  }
+
   const base = measureBlock(editor, page, pos);
   if (!base) return null;
   return {
     ...base,
     depth: $pos.depth,
     containerType,
-    inTableCell:
-      containerType === "tableCell" || containerType === "tableHeader",
+    inTableCell,
+    ...(inFirstTableCol !== undefined ? { inFirstTableCol } : {}),
+    ...(tableLeft !== undefined ? { tableLeft } : {}),
   };
 }
 
@@ -293,22 +288,55 @@ export function computeDualTrackHandlePositions(params: {
   let outer: OuterHandlePlacement | null = null;
   if (outerBox && outerNode) {
     const isTable = outerNode.type.name === "table";
-    outer = {
-      top: outerBox.top + outerBox.line - HANDLE_SIZE / 2,
-      left: outerBox.left - (isTable ? 26 : 8),
-      hidden: false,
-      raised: false,
-    };
+    if (isTable) {
+      // 表格外置 [表格+6点] 手柄锚定在行列导轨左上角外侧（不占据第 1 行正文左侧），
+      // 与 -24px 行/列加号圆点保持安全间距。
+      const innerTopBound = innerBox
+        ? innerBox.top + innerBox.line - HANDLE_SIZE / 2 - HANDLE_SIZE - 4
+        : Number.POSITIVE_INFINITY;
+      outer = {
+        top: Math.min(outerBox.top - HANDLE_SIZE - 10, innerTopBound),
+        left: outerBox.left - 10,
+        hidden: false,
+        raised: true,
+      };
+    } else {
+      outer = {
+        top: outerBox.top + outerBox.line - HANDLE_SIZE / 2,
+        left: outerBox.left - 8,
+        hidden: false,
+        raised: false,
+      };
+    }
   }
 
   let inner: InnerHandlePlacement | null = null;
   if (innerBox && innerNode) {
-    const offset = innerBox.inTableCell ? 4 : 6;
-    inner = {
-      top: innerBox.top + innerBox.line - HANDLE_SIZE / 2,
-      left: innerBox.left - offset,
-      compact: innerBox.inTableCell,
-    };
+    if (innerNode.type.name === "table") {
+      // 嵌套表格的外置 [表格+6点] 手柄同样锚定在行列导轨左上角外侧。
+      inner = {
+        top: innerBox.top - HANDLE_SIZE - 10,
+        left: innerBox.left - 10,
+        compact: true,
+        raised: true,
+      };
+    } else if (innerBox.inTableCell) {
+      const left =
+        innerBox.inFirstTableCol && typeof innerBox.tableLeft === "number"
+          ? Math.max(20, innerBox.tableLeft - 26)
+          : innerBox.left - 4;
+      inner = {
+        top: innerBox.top + innerBox.line - HANDLE_SIZE / 2,
+        left,
+        compact: true,
+      };
+    } else {
+      inner = {
+        top: innerBox.top + innerBox.line - HANDLE_SIZE / 2,
+        left: innerBox.left - 6,
+        compact: false,
+      };
+    }
   }
 
   if (outer && inner && outerBox && outerNode) {
@@ -329,20 +357,6 @@ export function computeDualTrackHandlePositions(params: {
       outerBox.top - HANDLE_SIZE - 6,
       inner.top - HANDLE_SIZE - 4,
     );
-
-    if (
-      outerNode.type.name === "table" &&
-      innerBox?.inTableCell &&
-      outer.top + HANDLE_SIZE > outerBox.top - 4
-    ) {
-      // 表格左上角外层手柄锚在行/列导轨上方，避开左侧 -24px 行圆点与第 1 列子块手柄
-      outer = {
-        ...outer,
-        top: raisedTop,
-        left: outerBox.left - 12,
-        raised: true,
-      };
-    }
 
     if (rectsOverlapOrClose(outerRect(outer.top, outer.left), innerRect, 4)) {
       if (

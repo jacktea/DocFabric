@@ -14,6 +14,10 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
 // eslint-disable-next-line import/no-internal-modules
 import type { EditorView } from "@tiptap/pm/view";
+import {
+  EDITOR_VISIBILITY_SYNC_EVENT,
+  isDomNodeVisibleInEditor,
+} from "./domVisibility.ts";
 import type { EditorHostHooks } from "./extensions.ts";
 import {
   IMAGE_MAX_PX,
@@ -221,6 +225,7 @@ export class DrawingBlockNodeView {
   private naturalRatio: number | null = null;
   private onDocPointerDown: ((e: PointerEvent) => void) | null = null;
   private onDocKeyDown: ((e: KeyboardEvent) => void) | null = null;
+  private onVisibilitySync: (() => void) | null = null;
 
   constructor(
     props: NodeViewConstructorProps,
@@ -298,6 +303,24 @@ export class DrawingBlockNodeView {
     this.renderCaption();
     this.showLoading();
     void this.loadPreview();
+
+    if (
+      this.view?.dom &&
+      typeof this.view.dom.addEventListener === "function"
+    ) {
+      this.onVisibilitySync = () => {
+        if (
+          this.view.dom.isConnected &&
+          !isDomNodeVisibleInEditor(this.dom, this.view.dom)
+        ) {
+          this.closeMenus();
+        }
+      };
+      this.view.dom.addEventListener(
+        EDITOR_VISIBILITY_SYNC_EVENT,
+        this.onVisibilitySync,
+      );
+    }
   }
 
   private blockId(): string {
@@ -451,6 +474,13 @@ export class DrawingBlockNodeView {
   }
 
   private toggleMenu(kind: "download" | "align") {
+    if (
+      this.view?.dom?.isConnected &&
+      !isDomNodeVisibleInEditor(this.dom, this.view.dom)
+    ) {
+      this.closeMenus();
+      return;
+    }
     const next = this.openMenuKind === kind ? null : kind;
     this.closeMenus();
     if (!next) return;
@@ -709,6 +739,13 @@ export class DrawingBlockNodeView {
 
   private updateToolbarPlacement() {
     if (typeof window === "undefined") return;
+    if (
+      this.view?.dom?.isConnected &&
+      !isDomNodeVisibleInEditor(this.dom, this.view.dom)
+    ) {
+      this.closeMenus();
+      return;
+    }
     const wrapRect = this.surfaceWrap.getBoundingClientRect();
     const canvas = this.dom.closest<HTMLElement>(".editor-canvas");
     const topLimit = canvas ? canvas.getBoundingClientRect().top : 0;
@@ -1515,6 +1552,17 @@ export class DrawingBlockNodeView {
   destroy() {
     this.destroyed = true;
     this.closeMenus();
+    if (
+      this.onVisibilitySync &&
+      this.view?.dom &&
+      typeof this.view.dom.removeEventListener === "function"
+    ) {
+      this.view.dom.removeEventListener(
+        EDITOR_VISIBILITY_SYNC_EVENT,
+        this.onVisibilitySync,
+      );
+      this.onVisibilitySync = null;
+    }
     this.removeResizeHandles();
     if (this.clickResetTimer !== null) {
       window.clearTimeout(this.clickResetTimer);

@@ -15,11 +15,13 @@ const elementOf = (target: EventTarget | null): Element | null =>
     : null;
 
 export function activateKdocTab(tabs: HTMLElement, index: number): void {
-  const bar = tabs.querySelector<HTMLElement>(BAR);
-  const panels = tabs.querySelector<HTMLElement>(PANELS);
+  const bar = tabs.querySelector<HTMLElement>(":scope > " + BAR);
+  const panels = tabs.querySelector<HTMLElement>(":scope > " + PANELS);
   if (!bar || !panels) return;
   if (!Number.isInteger(index) || index < 0) return;
-  const buttons = Array.from(bar.querySelectorAll<HTMLElement>(BUTTON));
+  const buttons = Array.from(
+    bar.querySelectorAll<HTMLElement>(":scope > " + BUTTON),
+  );
   const sections = Array.from(
     panels.querySelectorAll<HTMLElement>(":scope > " + PANEL),
   );

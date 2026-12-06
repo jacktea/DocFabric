@@ -21,6 +21,10 @@ import {
 } from "@docfabric/kdoc-renderer";
 import type { Editor } from "@tiptap/core";
 import {
+  EDITOR_VISIBILITY_SYNC_EVENT,
+  isDomNodeVisibleInEditor,
+} from "../../core/domVisibility.ts";
+import {
   removeDocumentLinkOccurrence,
   replaceDocumentLinkOccurrence,
   type DocumentLinkRequest,
@@ -111,11 +115,32 @@ export function LinkPreviewPopover({
   // 定位与关闭语义与读者端弹层一致：fixed + 视口钳制，滚动跟随重定位，
   // 触发元素滚出视口即关闭；Escape / 点击外部关闭，弹层内部点击不关闭。
   useLayoutEffect(() => {
+    const editorDom = editor.view?.dom;
+    if (
+      editorDom?.isConnected &&
+      !isDomNodeVisibleInEditor(trigger, editorDom)
+    ) {
+      onClose();
+      return;
+    }
     const card = cardRef.current;
     if (card) positionKdocPopover(card, trigger);
-  }, [trigger, state]);
+  }, [trigger, state, editor, onClose]);
 
   useEffect(() => {
+    const onVisibilitySync = () => {
+      const editorDom = editor.view?.dom;
+      if (
+        !trigger.isConnected ||
+        (editorDom?.isConnected &&
+          !isDomNodeVisibleInEditor(trigger, editorDom))
+      ) {
+        onClose();
+      }
+    };
+    const editorDom = editor.view?.dom;
+    editorDom?.addEventListener(EDITOR_VISIBILITY_SYNC_EVENT, onVisibilitySync);
+    editorDom?.addEventListener("toggle", onVisibilitySync, true);
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (
@@ -151,12 +176,17 @@ export function LinkPreviewPopover({
     document.addEventListener("scroll", onScroll, true);
     view.addEventListener("resize", onResize);
     return () => {
+      editorDom?.removeEventListener(
+        EDITOR_VISIBILITY_SYNC_EVENT,
+        onVisibilitySync,
+      );
+      editorDom?.removeEventListener("toggle", onVisibilitySync, true);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("keydown", onKeyDown, true);
       document.removeEventListener("scroll", onScroll, true);
       view.removeEventListener("resize", onResize);
     };
-  }, [trigger, onClose]);
+  }, [trigger, editor, onClose]);
 
   const openOriginal = () => {
     const documentReferences = host.current?.documentReferences;

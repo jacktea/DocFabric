@@ -1,3 +1,5 @@
+import { activateKdocTab } from "./tabsBehavior.ts";
+
 const ANCHOR_HIGHLIGHT = "kdoc-anchor-highlight";
 const highlightTimers = new WeakMap<
   HTMLElement,
@@ -11,8 +13,21 @@ export function revealKdocAnchor(target: HTMLElement) {
     parent;
     parent = parent.parentElement
   ) {
-    if (parent.tagName === "DETAILS")
+    if (parent.tagName === "DETAILS") {
       (parent as HTMLDetailsElement).open = true;
+    } else if (
+      parent.classList.contains("kdoc-tab") &&
+      parent.parentElement?.classList.contains("kdoc-tabs-panels") &&
+      parent.parentElement.parentElement?.classList.contains("kdoc-tabs")
+    ) {
+      const panels = parent.parentElement;
+      const tabs = panels.parentElement;
+      const sections = Array.from(panels.children).filter((child) =>
+        child.classList.contains("kdoc-tab"),
+      );
+      const index = sections.indexOf(parent);
+      if (tabs && index >= 0) activateKdocTab(tabs, index);
+    }
   }
   if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) {
     target.tabIndex = -1;

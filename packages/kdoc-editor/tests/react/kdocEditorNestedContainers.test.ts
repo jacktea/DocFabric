@@ -613,4 +613,515 @@ describe("KdocEditor nested container authoring & dual-track handles", () => {
       container.remove();
     }
   });
+
+  test("collapsed details renders zero table guides/popToolbar on hover and restores on expand; nested table add row/col buttons work", async () => {
+    const doc: JSONContent = {
+      type: "doc",
+      content: [
+        {
+          type: "details",
+          attrs: { id: "d_tbl", summary: "折叠表格" },
+          content: [
+            {
+              type: "table",
+              attrs: { id: "tbl_in_details" },
+              content: [
+                {
+                  type: "tableRow",
+                  attrs: { id: "tr_1" },
+                  content: [
+                    {
+                      type: "tableCell",
+                      attrs: { id: "td_1_1" },
+                      content: [
+                        {
+                          type: "paragraph",
+                          attrs: { id: "p_1_1" },
+                          content: [{ type: "text", text: "单元格A" }],
+                        },
+                      ],
+                    },
+                    {
+                      type: "tableCell",
+                      attrs: { id: "td_1_2" },
+                      content: [
+                        {
+                          type: "paragraph",
+                          attrs: { id: "p_1_2" },
+                          content: [{ type: "text", text: "单元格B" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+                {
+                  type: "tableRow",
+                  attrs: { id: "tr_2" },
+                  content: [
+                    {
+                      type: "tableCell",
+                      attrs: { id: "td_2_1" },
+                      content: [
+                        {
+                          type: "paragraph",
+                          attrs: { id: "p_2_1" },
+                          content: [{ type: "text", text: "单元格C" }],
+                        },
+                      ],
+                    },
+                    {
+                      type: "tableCell",
+                      attrs: { id: "td_2_2" },
+                      content: [
+                        {
+                          type: "paragraph",
+                          attrs: { id: "p_2_2" },
+                          content: [{ type: "text", text: "单元格D" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          attrs: { id: "p_after_d" },
+          content: [{ type: "text", text: "尾部段落" }],
+        },
+      ],
+    };
+
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const editorRef = React.createRef<KdocEditorHandle>();
+    const container = document.createElement("div");
+    container.className = "editor-page";
+    document.body.appendChild(container);
+    let root: Root;
+    act(() => {
+      root = createRoot(container);
+      root.render(
+        React.createElement(KdocEditor, {
+          ref: editorRef,
+          value: doc,
+          editable: true,
+          mode: "edit",
+          imageDisplay,
+          attachmentDisplay,
+          previewHost,
+        }),
+      );
+    });
+
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const detailsEl = container.querySelector<HTMLDetailsElement>(
+        'details[data-block-id="d_tbl"]',
+      )!;
+      const summaryEl = detailsEl.querySelector("summary")!;
+      assert.equal(detailsEl.open, false);
+
+      // Collapsed at initial mount: hover summary & details -> zero guides/toolbar
+      await act(async () => {
+        summaryEl.dispatchEvent(
+          new win.MouseEvent("mousemove", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+        detailsEl.dispatchEvent(
+          new win.MouseEvent("mousemove", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(
+        container.querySelectorAll(".table-insert-guide-container").length,
+        0,
+      );
+      assert.equal(container.querySelectorAll(".table-pop-toolbar").length, 0);
+
+      // Expand details -> select text in cell & hover table -> guide & TablePopToolbar appear
+      await act(async () => {
+        summaryEl.dispatchEvent(
+          new win.MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(detailsEl.open, true);
+
+      const cellP = detailsEl.querySelector("td p")!;
+      const tableEl = detailsEl.querySelector("table")!;
+      await act(async () => {
+        container.querySelector<HTMLElement>(".tiptap")!.focus();
+        const textNode = cellP.firstChild!;
+        const range = document.createRange();
+        range.setStart(textNode, 0);
+        range.setEnd(textNode, 3);
+        const sel = win.getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.dispatchEvent(new Event("selectionchange"));
+        tableEl.dispatchEvent(
+          new win.MouseEvent("mousemove", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(
+        container.querySelectorAll(".table-insert-guide-container").length,
+        1,
+        "expanded nested table must show TableInsertGuide",
+      );
+      assert.equal(
+        container.querySelectorAll(".table-pop-toolbar").length,
+        1,
+        "expanded nested table selection must show TablePopToolbar",
+      );
+
+      // Test add column & add row + buttons on nested table
+      const colDot = container.querySelector<HTMLElement>(
+        '.table-insert-guide-container [class*="z-30"]',
+      )!;
+      assert.ok(colDot, "expected guide dot container");
+      // Trigger hover on first col boundary (top: -24px) & click + button
+      const colBoundaries = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          ".table-insert-guide-container > div.absolute.pointer-events-auto.flex",
+        ),
+      );
+      const firstColDot = colBoundaries.find((el) => el.style.top === "-24px");
+      const firstRowDot = colBoundaries.find((el) => el.style.left === "-24px");
+      assert.ok(firstColDot && firstRowDot, "expected col and row dot anchors");
+
+      await act(async () => {
+        firstColDot.dispatchEvent(
+          new win.MouseEvent("mouseover", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      const addColBtn = firstColDot.querySelector<HTMLButtonElement>(
+        'button[title="在此处插入列"]',
+      );
+      assert.ok(addColBtn, "expected add-col + button on hover");
+      await act(async () => {
+        addColBtn.click();
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      await act(async () => {
+        firstRowDot.dispatchEvent(
+          new win.MouseEvent("mouseover", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      const addRowBtn = firstRowDot.querySelector<HTMLButtonElement>(
+        'button[title="在此处插入行"]',
+      );
+      assert.ok(addRowBtn, "expected add-row + button on hover");
+      await act(async () => {
+        addRowBtn.click();
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const grownKdoc = assertKdocValid(editorRef);
+      const grownTable = grownKdoc.content[0].content?.[0];
+      assert.equal(grownTable?.type, "table");
+      assert.equal(
+        grownTable?.content?.length,
+        3,
+        "table should now have 3 rows",
+      );
+      assert.equal(
+        grownTable?.content?.[0].content?.length,
+        3,
+        "table should now have 3 columns",
+      );
+
+      // Collapse details while selection was inside table -> selection moves out, guides & toolbar vanish immediately!
+      await act(async () => {
+        summaryEl.dispatchEvent(
+          new win.MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(detailsEl.open, false);
+      assert.equal(
+        container.querySelectorAll(".table-insert-guide-container").length,
+        0,
+        "collapsing details must immediately clear TableInsertGuide",
+      );
+      assert.equal(
+        container.querySelectorAll(".table-pop-toolbar").length,
+        0,
+        "collapsing details must immediately clear TablePopToolbar",
+      );
+
+      // Hover over summary and hidden table body after collapse -> still zero!
+      await act(async () => {
+        summaryEl.dispatchEvent(
+          new win.MouseEvent("mousemove", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+        tableEl.dispatchEvent(
+          new win.MouseEvent("mousemove", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(
+        container.querySelectorAll(".table-insert-guide-container").length,
+        0,
+      );
+      assert.equal(container.querySelectorAll(".table-pop-toolbar").length, 0);
+
+      // Re-expand -> guides work again
+      await act(async () => {
+        summaryEl.dispatchEvent(
+          new win.MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(detailsEl.open, true);
+      await act(async () => {
+        tableEl.dispatchEvent(
+          new win.MouseEvent("mousemove", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(
+        container.querySelectorAll(".table-insert-guide-container").length,
+        1,
+        "re-expanding details restores TableInsertGuide",
+      );
+    } finally {
+      await act(async () => {
+        root!.unmount();
+      });
+      container.remove();
+    }
+  });
+
+  test("switching tabs immediately clears previous tab table guides and TablePopToolbar", async () => {
+    const doc: JSONContent = {
+      type: "doc",
+      content: [
+        {
+          type: "tabs",
+          attrs: { id: "tabs_tbl" },
+          content: [
+            {
+              type: "tab",
+              attrs: { id: "tab_a", label: "页签1" },
+              content: [
+                {
+                  type: "table",
+                  attrs: { id: "tbl_tab1" },
+                  content: [
+                    {
+                      type: "tableRow",
+                      attrs: { id: "ttr_1" },
+                      content: [
+                        {
+                          type: "tableCell",
+                          attrs: { id: "ttd_1" },
+                          content: [
+                            {
+                              type: "paragraph",
+                              attrs: { id: "tp_1" },
+                              content: [{ type: "text", text: "页签1表" }],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              type: "tab",
+              attrs: { id: "tab_b", label: "页签2" },
+              content: [
+                {
+                  type: "paragraph",
+                  attrs: { id: "tp_2" },
+                  content: [{ type: "text", text: "页签2正文" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const editorRef = React.createRef<KdocEditorHandle>();
+    const container = document.createElement("div");
+    container.className = "editor-page";
+    document.body.appendChild(container);
+    let root: Root;
+    act(() => {
+      root = createRoot(container);
+      root.render(
+        React.createElement(KdocEditor, {
+          ref: editorRef,
+          value: doc,
+          editable: true,
+          mode: "edit",
+          imageDisplay,
+          attachmentDisplay,
+          previewHost,
+        }),
+      );
+    });
+
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const tabButtons = Array.from(
+        container.querySelectorAll<HTMLButtonElement>(".kdoc-tab-btn"),
+      );
+      assert.equal(tabButtons.length, 2);
+
+      const tbl1 = container.querySelector<HTMLTableElement>(
+        'table[data-block-id="tbl_tab1"]',
+      )!;
+      const cellP = tbl1.querySelector("td p")!;
+      await act(async () => {
+        container.querySelector<HTMLElement>(".tiptap")!.focus();
+        const textNode = cellP.firstChild!;
+        const range = document.createRange();
+        range.setStart(textNode, 0);
+        range.setEnd(textNode, 3);
+        const sel = win.getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.dispatchEvent(new Event("selectionchange"));
+        tbl1.dispatchEvent(
+          new win.MouseEvent("mousemove", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      assert.equal(
+        container.querySelectorAll(".table-insert-guide-container").length,
+        1,
+      );
+      assert.equal(container.querySelectorAll(".table-pop-toolbar").length, 1);
+
+      // Switch to Tab 2 -> old table guides and toolbar vanish immediately
+      await act(async () => {
+        tabButtons[1].click();
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      assert.equal(
+        container.querySelectorAll(".table-insert-guide-container").length,
+        0,
+        "switching tab must clear TableInsertGuide",
+      );
+      assert.equal(
+        container.querySelectorAll(".table-pop-toolbar").length,
+        0,
+        "switching tab must clear TablePopToolbar",
+      );
+
+      // Hovering hidden table in Tab 1 produces nothing
+      await act(async () => {
+        tbl1.dispatchEvent(
+          new win.MouseEvent("mousemove", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(
+        container.querySelectorAll(".table-insert-guide-container").length,
+        0,
+      );
+
+      // Switch back to Tab 1 -> hover restores table guide
+      await act(async () => {
+        tabButtons[0].click();
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      await act(async () => {
+        tbl1.dispatchEvent(
+          new win.MouseEvent("mousemove", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(
+        container.querySelectorAll(".table-insert-guide-container").length,
+        1,
+      );
+    } finally {
+      await act(async () => {
+        root!.unmount();
+      });
+      container.remove();
+    }
+  });
 });

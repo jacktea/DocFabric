@@ -12,6 +12,10 @@ import {
   renderMermaidToHtml,
   type MermaidRenderResult,
 } from "@docfabric/kdoc-renderer";
+import {
+  EDITOR_VISIBILITY_SYNC_EVENT,
+  isDomNodeVisibleInEditor,
+} from "./domVisibility.ts";
 
 interface NodeViewConstructorProps {
   node: ProseMirrorNode;
@@ -130,6 +134,7 @@ export class MermaidBlockNodeView {
   private draftCode = "";
   private renderGeneration = 0;
   private destroyed = false;
+  private onVisibilitySync: (() => void) | null = null;
 
   constructor(props: NodeViewConstructorProps) {
     this.node = props.node;
@@ -235,6 +240,25 @@ export class MermaidBlockNodeView {
 
     this.syncAttributes();
     this.renderDiagram(getCodeAttr(this.node));
+
+    if (
+      this.view?.dom &&
+      typeof this.view.dom.addEventListener === "function"
+    ) {
+      this.onVisibilitySync = () => {
+        if (
+          this.editing &&
+          this.view.dom.isConnected &&
+          !isDomNodeVisibleInEditor(this.dom, this.view.dom)
+        ) {
+          this.commitAndClose(false);
+        }
+      };
+      this.view.dom.addEventListener(
+        EDITOR_VISIBILITY_SYNC_EVENT,
+        this.onVisibilitySync,
+      );
+    }
 
     this.preview.addEventListener("click", (event) => {
       if (!this.view.editable) return;
@@ -501,6 +525,17 @@ export class MermaidBlockNodeView {
   destroy() {
     this.destroyed = true;
     this.editing = false;
+    if (
+      this.onVisibilitySync &&
+      this.view?.dom &&
+      typeof this.view.dom.removeEventListener === "function"
+    ) {
+      this.view.dom.removeEventListener(
+        EDITOR_VISIBILITY_SYNC_EVENT,
+        this.onVisibilitySync,
+      );
+      this.onVisibilitySync = null;
+    }
   }
 }
 

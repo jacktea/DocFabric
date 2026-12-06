@@ -60,6 +60,7 @@ import {
   describeUploadFailure,
   distributeTableColumnsEvenly,
   duplicateBlockTransaction,
+  EDITOR_VISIBILITY_SYNC_EVENT,
   editorJSON,
   EXTERNAL_IMAGE_IMPORT_CONCURRENCY,
   extractAnnotationAnchorFromSelection,
@@ -84,6 +85,7 @@ import {
   isCellSelection,
   isContractOpacity,
   isConvertibleBlock,
+  isDomNodeVisibleInEditor,
   measureBlock,
   measureNestedSubBlock,
   moveBlockTransaction,
@@ -614,6 +616,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const [linkOpen, setLinkOpen] = useState(false);
     const [linkError, setLinkError] = useState("");
     const [selection, setSelection] = useState(false);
+    const [selectionVisible, setSelectionVisible] = useState(true);
     const [contextualKey, setContextualKey] = useState("");
     const [colorPickerOpen, setColorPickerOpen] = useState(false);
     const [blockLinkCopied, setBlockLinkCopied] = useState(false);
@@ -794,16 +797,38 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const syncFloating = useCallback((e: Editor) => {
       const page = stageOf(rootRef.current);
       if (!page) return;
+      const sel = e.state.selection;
+      const isSelVisible = (() => {
+        if (!page.isConnected || !e.view.dom.isConnected) return true;
+        try {
+          if (sel instanceof NodeSelection) {
+            const nodeDOM = e.view.nodeDOM(sel.from);
+            if (nodeDOM instanceof Node) {
+              return isDomNodeVisibleInEditor(nodeDOM, page);
+            }
+          }
+          const domAt = e.view.domAtPos(sel.from);
+          return isDomNodeVisibleInEditor(domAt.node, page);
+        } catch {
+          return true;
+        }
+      })();
+      setSelectionVisible((prev) =>
+        prev === isSelVisible ? prev : isSelVisible,
+      );
       const next = measureBlock(e, page, selectionBlockPos(e));
-      if (next)
-        setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
+      setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
+      if (!isSelVisible) {
+        setSelectionSubBlock((prev) => (prev === null ? prev : null));
+        setBubbleAnchor((prev) => (prev === null ? prev : null));
+        return;
+      }
       const subPos = selectionSubBlockPos(e.state);
       const nextSub =
         subPos === null ? null : measureNestedSubBlock(e, page, subPos);
       setSelectionSubBlock((prev) =>
         sameNestedBlock(prev, nextSub) ? prev : nextSub,
       );
-      const sel = e.state.selection;
       const pageRect = page.getBoundingClientRect();
       if (slashRef.current?.open) {
         const ctx = slashContextAtCursor(e.state);
@@ -854,6 +879,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         }
         try {
           const nodeDOM = e.view.nodeDOM(sel.from);
+          if (
+            nodeDOM instanceof Node &&
+            !isDomNodeVisibleInEditor(nodeDOM, page)
+          ) {
+            setBubbleAnchor(null);
+            return;
+          }
           const targetDOM =
             nodeDOM instanceof HTMLElement
               ? (nodeDOM.querySelector<HTMLElement>(
@@ -863,6 +895,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           const rect = targetDOM ? targetDOM.getBoundingClientRect() : null;
           const start = e.view.coordsAtPos(sel.from);
           const tableDOM = tableAtSelection();
+          if (tableDOM && !isDomNodeVisibleInEditor(tableDOM, page)) {
+            setBubbleAnchor(null);
+            return;
+          }
           setBubbleAnchor({
             top: (rect?.top ?? start.top) - pageRect.top,
             bottom: (rect?.bottom ?? start.bottom) - pageRect.top,
@@ -893,7 +929,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       if (isCell) {
         try {
           const tableDOM = tableAtSelection();
-          if (tableDOM) {
+          if (tableDOM && isDomNodeVisibleInEditor(tableDOM, page)) {
             const tableRect = tableDOM.getBoundingClientRect();
             // 以实际选中的单元格并集居中；coordsAtPos(sel.to) 在单元格边界
             // 会解析到相邻单元格/行尾，导致气泡偏向一侧（用户反馈）。
@@ -917,14 +953,18 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               right = Math.max(start.left, end.left);
             }
             const tableTop = tableRect.top - pageRect.top;
-            // 表格上方存在 8px 行列辅助导轨，气泡锚点上沿抬高 8px，
-            // 使全局 -8px 偏移恰好落在导轨外侧而不紧贴或压住导轨。
+            // 表格上方存在 8px 行列辅助导轨与 -24px 加列圆点，气泡锚点上沿
+            // 抬高 20px（-8px 全局偏移后底边在 tableTop - 28px），完全避开圆点。
             setBubbleAnchor({
-              top: tableTop - 8,
+              top: tableTop - 20,
               bottom: tableRect.bottom - pageRect.top,
               left: (left + right) / 2 - pageRect.left,
               tableLeft: tableRect.left - pageRect.left,
             });
+            return;
+          }
+          if (tableDOM) {
+            setBubbleAnchor(null);
             return;
           }
         } catch {
@@ -982,14 +1022,18 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             pageRect.top,
           left: left - pageRect.left,
         };
-        // 表格内文本选区的气泡同样避让表格左上角菜单按钮，并在贴近首行时避让顶部列导轨。
+        // 表格内文本选区的气泡同样避让表格左上角菜单按钮，并在贴近首行时避让顶部列导轨与 + 圆点。
         const tableDOM = tableAtSelection();
         if (tableDOM) {
+          if (!isDomNodeVisibleInEditor(tableDOM, page)) {
+            setBubbleAnchor(null);
+            return;
+          }
           const tableRect = tableDOM.getBoundingClientRect();
           const tableTop = tableRect.top - pageRect.top;
           anchor.tableLeft = tableRect.left - pageRect.left;
-          if (anchor.top - tableTop < 16) {
-            anchor.top = Math.min(anchor.top, tableTop - 8);
+          if (anchor.top - tableTop < 24) {
+            anchor.top = Math.min(anchor.top, tableTop - 20);
           }
         }
         setBubbleAnchor(anchor);
@@ -1521,16 +1565,55 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         setHoverBlock((prev) => (prev === null ? prev : null));
         setHoverSubBlock((prev) => (prev === null ? prev : null));
       };
+      const safeDomVisible = (pos: number): boolean => {
+        if (
+          !Number.isInteger(pos) ||
+          pos < 0 ||
+          pos >= editor.state.doc.content.size
+        ) {
+          return false;
+        }
+        try {
+          const nodeDom = editor.view.nodeDOM(pos);
+          return (
+            nodeDom instanceof Node && isDomNodeVisibleInEditor(nodeDom, page)
+          );
+        } catch {
+          return false;
+        }
+      };
+      const onVisibilitySync = () => {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        setHoverBlock((prev) =>
+          prev && safeDomVisible(prev.pos) ? prev : null,
+        );
+        setHoverSubBlock(null);
+        setMenu((prev) =>
+          prev && safeDomVisible(prev.blockPos) ? prev : null,
+        );
+        setLinkPreview((prev) =>
+          prev && isDomNodeVisibleInEditor(prev.trigger, page) ? prev : null,
+        );
+        syncFloating(editor);
+      };
       page.addEventListener("mousemove", move);
       page.addEventListener("mouseleave", leave);
+      page.addEventListener(EDITOR_VISIBILITY_SYNC_EVENT, onVisibilitySync);
+      page.addEventListener("toggle", onVisibilitySync, true);
       dom.addEventListener("keydown", keyDown);
       return () => {
         page.removeEventListener("mousemove", move);
         page.removeEventListener("mouseleave", leave);
+        page.removeEventListener(
+          EDITOR_VISIBILITY_SYNC_EVENT,
+          onVisibilitySync,
+        );
+        page.removeEventListener("toggle", onVisibilitySync, true);
         dom.removeEventListener("keydown", keyDown);
         if (frame) cancelAnimationFrame(frame);
       };
-    }, [editor]);
+    }, [editor, syncFloating]);
 
     // A mouse selection in progress must not pop the bubble under the pointer.
     useEffect(() => {
@@ -3235,6 +3318,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       : null;
     const bubbleMounted =
       !!bubbleAnchor &&
+      selectionVisible &&
       (selection || Boolean(documentLinkRange?.occurrenceId)) &&
       !dragging &&
       !menu &&
@@ -3304,6 +3388,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         {!disabled &&
           chromeOptions.blockMenu &&
           contextual &&
+          selectionVisible &&
           selectionBlock && (
             <div
               className="block-toolbar"

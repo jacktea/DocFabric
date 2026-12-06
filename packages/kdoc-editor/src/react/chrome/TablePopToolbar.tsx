@@ -12,6 +12,7 @@ import {
   setCellBorder,
   deleteTableRow,
   deleteTableColumn,
+  isDomNodeVisibleInEditor,
   removeTable,
   tableSelectionKind,
 } from "../../core/index.ts";
@@ -46,6 +47,31 @@ export function TablePopToolbar({
     "type" | "align" | "more" | null
   >(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const isTableVisible = (() => {
+    const viewDom = editor.view?.dom;
+    if (!viewDom || !viewDom.isConnected) return true;
+    try {
+      const { $from } = editor.state.selection;
+      for (let d = $from.depth; d >= 0; d -= 1) {
+        if ($from.node(d).type.name === "table") {
+          const dom = editor.view.nodeDOM($from.before(d));
+          const tableEl =
+            dom instanceof HTMLTableElement
+              ? dom
+              : dom instanceof HTMLElement
+                ? dom.querySelector("table")
+                : null;
+          if (tableEl) {
+            return isDomNodeVisibleInEditor(tableEl, viewDom);
+          }
+        }
+      }
+    } catch {
+      // 离屏或非标准选区时按可见兜底
+    }
+    return true;
+  })();
 
   const canMerge = canMergeTableCells(editor.state);
   const canSplit = canSplitTableCells(editor.state);
@@ -149,6 +175,8 @@ export function TablePopToolbar({
         : selKind?.type === "all"
           ? "删除整个表格"
           : "删除当前行";
+
+  if (!isTableVisible) return null;
 
   return (
     <div

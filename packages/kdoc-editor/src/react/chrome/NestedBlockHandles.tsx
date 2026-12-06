@@ -198,6 +198,7 @@ export function NestedBlockHandles({
           top={inner.top}
           left={inner.left}
           visible={innerVisible}
+          raised={inner.raised}
           compact={inner.compact}
           activeMenuMode={activeMenuMode}
           isActiveLayer={activeMenuLayer === "inner"}

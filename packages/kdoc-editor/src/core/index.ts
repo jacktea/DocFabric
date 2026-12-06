@@ -6,6 +6,7 @@ export * from "./extensions.ts";
 export * from "./blockInsert.ts";
 export * from "./blockMenu.ts";
 export * from "./blockRail.ts";
+export * from "./domVisibility.ts";
 export * from "./nestedBlockRail.ts";
 export * from "./nestingPolicy.ts";
 export * from "./insertAnchorHighlight.ts";

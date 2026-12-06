@@ -223,6 +223,7 @@
   border-radius: 0 5px 5px 0;
   padding: 14px 18px;
   margin: var(--kdoc-gap-block) 0;
+  min-width: 0;
 }
 
 .kdoc-body .kdoc-blockquote > :first-child {
@@ -244,6 +245,7 @@
   border-radius: 0 6px 6px 0;
   padding: 0.9rem 1.1rem;
   margin: var(--kdoc-gap-block) 0;
+  min-width: 0;
 }
 
 .kdoc-body .kdoc-callout[data-kind="info"] {
@@ -621,10 +623,11 @@
   margin: var(--kdoc-gap-block) 0;
   background: var(--kdoc-tabs-bg, transparent);
   overflow: hidden;
+  min-width: 0;
 }
 
 /* 横向页签顶栏：标题在顶部一行，可横向滚动；激活项以品牌色下划线标识。 */
-.kdoc-body .kdoc-tabs-bar {
+.kdoc-body .kdoc-tabs > .kdoc-tabs-bar {
   display: flex;
   align-items: stretch;
   overflow-x: auto;
@@ -632,7 +635,7 @@
   background: var(--kdoc-tabs-bar-bg, var(--kdoc-container));
 }
 
-.kdoc-body .kdoc-tab-btn {
+.kdoc-body .kdoc-tabs > .kdoc-tabs-bar > .kdoc-tab-btn {
   appearance: none;
   border: none;
   background: transparent;
@@ -650,33 +653,34 @@
     color 120ms ease;
 }
 
-.kdoc-body .kdoc-tab-btn:hover {
+.kdoc-body .kdoc-tabs > .kdoc-tabs-bar > .kdoc-tab-btn:hover {
   background: var(--kdoc-tabs-hover-bg, transparent);
   color: var(--kdoc-text);
 }
 
-.kdoc-body .kdoc-tab-btn[aria-selected="true"] {
+.kdoc-body .kdoc-tabs > .kdoc-tabs-bar > .kdoc-tab-btn[aria-selected="true"] {
   background: var(--kdoc-tabs-active-bg, transparent);
   color: var(--kdoc-tabs-active-color, var(--kdoc-brand));
   box-shadow: inset 0 -2px 0
     var(--kdoc-tabs-active-indicator, var(--kdoc-brand));
 }
 
-.kdoc-body .kdoc-tabs-panels .kdoc-tab {
+.kdoc-body .kdoc-tabs > .kdoc-tabs-panels > .kdoc-tab {
   padding: 0.9rem 1.1rem;
+  min-width: 0;
 }
 
-.kdoc-body .kdoc-tabs-panels .kdoc-tab-label {
+.kdoc-body .kdoc-tabs > .kdoc-tabs-panels > .kdoc-tab > .kdoc-tab-label {
   display: none;
 }
 
-.kdoc-body .kdoc-tab[hidden] {
+.kdoc-body .kdoc-tabs > .kdoc-tabs-panels > .kdoc-tab[hidden] {
   display: none;
 }
 
 /* 打印/无样式场景展开全部面板，避免内容丢失。 */
 @media print {
-  .kdoc-body .kdoc-tab[hidden] {
+  .kdoc-body .kdoc-tabs > .kdoc-tabs-panels > .kdoc-tab[hidden] {
     display: block;
   }
 }
@@ -704,6 +708,7 @@
   padding: 0.75rem 1rem;
   margin: var(--kdoc-gap-block) 0;
   background: var(--kdoc-details-bg, transparent);
+  min-width: 0;
 }
 
 /* 折叠块角标：自绘箭头替代原生 marker（编辑器 contenteditable 内原生
@@ -743,6 +748,10 @@
 
 .kdoc-body .kdoc-details > .kdoc-details-summary + * {
   margin-top: 0;
+}
+
+.kdoc-body .kdoc-details > .kdoc-details-summary + .kdoc-table-scroll {
+  margin-top: 0.65rem;
 }
 
 .kdoc-body .kdoc-details > :last-child {
@@ -832,6 +841,39 @@
 .kdoc-body .tableWrapper {
   overflow-x: auto;
   margin: var(--kdoc-gap-block) 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.kdoc-body
+  :is(
+    .kdoc-details,
+    .kdoc-details-body,
+    .kdoc-tab,
+    .kdoc-tab-body,
+    .kdoc-callout-body,
+    .kdoc-step,
+    .kdoc-blockquote,
+    .kdoc-list-item,
+    .kdoc-task-body
+  )
+  > .kdoc-table-scroll {
+  border-radius: 6px;
+}
+
+.kdoc-body
+  :is(
+    .kdoc-details-body,
+    .kdoc-tab-body,
+    .kdoc-callout-body,
+    .kdoc-step,
+    .kdoc-blockquote,
+    .kdoc-list-item,
+    .kdoc-task-body
+  )
+  > .kdoc-table-scroll:not(:first-child):not(:last-child) {
+  margin-top: 0.85rem;
+  margin-bottom: 0.85rem;
 }
 
 .kdoc-body .kdoc-table {
@@ -885,6 +927,83 @@
 .kdoc-body .kdoc-td > .kdoc-list,
 .kdoc-body .kdoc-th > .kdoc-list {
   margin-bottom: var(--kdoc-gap-cell-flow);
+}
+
+.kdoc-body
+  .kdoc-td
+  > :is(
+    .kdoc-heading,
+    .kdoc-list,
+    .kdoc-tasklist,
+    .kdoc-callout,
+    .kdoc-blockquote,
+    .kdoc-code,
+    .kdoc-steps,
+    .kdoc-tabs,
+    .kdoc-details,
+    .kdoc-image,
+    .kdoc-attachment,
+    .kdoc-snippet,
+    .kdoc-ref-card,
+    .kdoc-ref-wrapper,
+    .kdoc-math-block,
+    .kdoc-mermaid-block,
+    .kdoc-drawing,
+    .kdoc-divider,
+    .kdoc-missing
+  ),
+.kdoc-body
+  .kdoc-th
+  > :is(
+    .kdoc-heading,
+    .kdoc-list,
+    .kdoc-tasklist,
+    .kdoc-callout,
+    .kdoc-blockquote,
+    .kdoc-code,
+    .kdoc-steps,
+    .kdoc-tabs,
+    .kdoc-details,
+    .kdoc-image,
+    .kdoc-attachment,
+    .kdoc-snippet,
+    .kdoc-ref-card,
+    .kdoc-ref-wrapper,
+    .kdoc-math-block,
+    .kdoc-mermaid-block,
+    .kdoc-drawing,
+    .kdoc-divider,
+    .kdoc-missing
+  ) {
+  margin-top: var(--kdoc-gap-cell-flow);
+  margin-bottom: var(--kdoc-gap-cell-flow);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.kdoc-body
+  .kdoc-td
+  :is(
+    .kdoc-image-img,
+    .kdoc-drawing-img,
+    .kdoc-drawing-surface,
+    .kdoc-mermaid-render svg,
+    .kdoc-code,
+    .kdoc-attachment
+  ),
+.kdoc-body
+  .kdoc-th
+  :is(
+    .kdoc-image-img,
+    .kdoc-drawing-img,
+    .kdoc-drawing-surface,
+    .kdoc-mermaid-render svg,
+    .kdoc-code,
+    .kdoc-attachment
+  ) {
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .kdoc-body .kdoc-td > :first-child,

@@ -4442,23 +4442,26 @@
       "phase": 2,
       "epic": "P2-E28",
       "title": "嵌套浮层可见性隔离与编辑器/读者端样式作用域治理",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T128"],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "path": "phase-2/P2-T129.md",
-      "handoff": "handoffs/P2-T129-next-session.md"
+      "handoff": "handoffs/P2-T129-next-session.md",
+      "evidence": "evidence/P2-T129.md",
+      "review": "self_review_passed"
     },
     {
       "id": "P2-T130",
       "phase": 2,
       "epic": "P2-E28",
       "title": "全格式导出（DOCX / Typst PDF / Markdown / EPUB）与往返导入嵌套对齐",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": ["P2-T127"],
       "owner": null,
-      "path": "phase-2/P2-T130.md"
+      "path": "phase-2/P2-T130.md",
+      "handoff": "handoffs/P2-T130-next-session.md"
     },
     {
       "id": "P2-T131",

@@ -18,6 +18,10 @@ import {
   renderLatexToHtml,
   resetKdocPopoverPosition,
 } from "@docfabric/kdoc-renderer";
+import {
+  EDITOR_VISIBILITY_SYNC_EVENT,
+  isDomNodeVisibleInEditor,
+} from "./domVisibility.ts";
 import { shortId } from "./shortId.ts";
 
 const defaultBlockId = () => `b_${shortId()}`;
@@ -48,6 +52,7 @@ export class MathBlockNodeView {
   private editing = false;
   private initialLatex = "";
   private draftLatex = "";
+  private onVisibilitySync: (() => void) | null = null;
 
   constructor(props: {
     node: ProseMirrorNode;
@@ -121,6 +126,25 @@ export class MathBlockNodeView {
     this.syncAttributes();
     this.renderFormula(getLatexAttr(this.node));
     this.bindEvents();
+
+    if (
+      this.view?.dom &&
+      typeof this.view.dom.addEventListener === "function"
+    ) {
+      this.onVisibilitySync = () => {
+        if (
+          this.editing &&
+          this.view.dom.isConnected &&
+          !isDomNodeVisibleInEditor(this.dom, this.view.dom)
+        ) {
+          this.commitAndClose(false);
+        }
+      };
+      this.view.dom.addEventListener(
+        EDITOR_VISIBILITY_SYNC_EVENT,
+        this.onVisibilitySync,
+      );
+    }
 
     // 通过 /公式 或 $$ 新建空公式块时自动展开编辑区并聚焦输入。
     if (this.view.editable && !getLatexAttr(this.node).trim()) {
@@ -328,6 +352,17 @@ export class MathBlockNodeView {
 
   destroy() {
     this.editing = false;
+    if (
+      this.onVisibilitySync &&
+      this.view?.dom &&
+      typeof this.view.dom.removeEventListener === "function"
+    ) {
+      this.view.dom.removeEventListener(
+        EDITOR_VISIBILITY_SYNC_EVENT,
+        this.onVisibilitySync,
+      );
+      this.onVisibilitySync = null;
+    }
   }
 }
 

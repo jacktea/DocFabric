@@ -17,6 +17,7 @@
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Selection, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { dispatchEditorVisibilitySync } from "./domVisibility.ts";
 
 const labelOfSection = (section: Element): string =>
   section.querySelector(".kdoc-tab-label")?.textContent ?? "";
@@ -225,9 +226,26 @@ export class TabsNodeView {
     });
     // 面板可见性：只写 NodeView 自有的 dom 属性（CSS nth-child 按
     // data-kdoc-tabs-active 显示激活面板）；面板元素本身零写入。
+    const prev = this.dom.getAttribute("data-kdoc-tabs-active");
     const next = String(this.active);
-    if (this.dom.getAttribute("data-kdoc-tabs-active") !== next)
-      this.dom.setAttribute("data-kdoc-tabs-active", next);
+    const changed = prev !== null && prev !== next;
+    if (prev !== next) this.dom.setAttribute("data-kdoc-tabs-active", next);
+    if (changed && this.dom.isConnected) {
+      if (typeof document !== "undefined") {
+        const activeEl = document.activeElement as HTMLElement | null;
+        if (
+          activeEl &&
+          typeof activeEl.blur === "function" &&
+          this.contentDOM.contains(activeEl)
+        ) {
+          const activePanel = sections[this.active];
+          if (!activePanel || !activePanel.contains(activeEl)) {
+            activeEl.blur();
+          }
+        }
+      }
+      dispatchEditorVisibilitySync(this.view?.dom ?? this.dom);
+    }
   }
 
   update(node: ProseMirrorNode): boolean {

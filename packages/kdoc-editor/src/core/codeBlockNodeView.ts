@@ -16,6 +16,10 @@ import {
   SUPPORTED_CODE_LANGUAGES,
   normalizeCodeLanguage,
 } from "@docfabric/kdoc-renderer";
+import {
+  EDITOR_VISIBILITY_SYNC_EVENT,
+  isDomNodeVisibleInEditor,
+} from "./domVisibility.ts";
 
 interface NodeViewConstructorProps {
   node: ProseMirrorNode;
@@ -119,6 +123,7 @@ export class CodeBlockNodeView implements NodeView {
   private copyTimer: number | null = null;
   private blurTimer: number | null = null;
   private onDocPointerDown: ((e: PointerEvent) => void) | null = null;
+  private onVisibilitySync: (() => void) | null = null;
 
   constructor({
     node,
@@ -210,6 +215,25 @@ export class CodeBlockNodeView implements NodeView {
 
     this.buildLanguageControl();
     this.syncDomState();
+
+    if (
+      this.view?.dom &&
+      typeof this.view.dom.addEventListener === "function"
+    ) {
+      this.onVisibilitySync = () => {
+        if (
+          this.menuOpen &&
+          this.view.dom.isConnected &&
+          !isDomNodeVisibleInEditor(this.dom, this.view.dom)
+        ) {
+          this.closeMenu();
+        }
+      };
+      this.view.dom.addEventListener(
+        EDITOR_VISIBILITY_SYNC_EVENT,
+        this.onVisibilitySync,
+      );
+    }
   }
 
   private currentLanguage(): string {
@@ -408,6 +432,12 @@ export class CodeBlockNodeView implements NodeView {
 
   private openMenu(query: string): void {
     if (!this.langMenu || !this.langInput) return;
+    if (
+      this.view?.dom?.isConnected &&
+      !isDomNodeVisibleInEditor(this.dom, this.view.dom)
+    ) {
+      return;
+    }
     const q = query.trim().toLowerCase();
     const cur = this.currentLanguage().toLowerCase();
     // If input equals current language on initial focus, show full list so user can pick easily.
@@ -678,6 +708,17 @@ export class CodeBlockNodeView implements NodeView {
     if (this.onDocPointerDown && typeof document !== "undefined") {
       document.removeEventListener("pointerdown", this.onDocPointerDown, true);
       this.onDocPointerDown = null;
+    }
+    if (
+      this.onVisibilitySync &&
+      this.view?.dom &&
+      typeof this.view.dom.removeEventListener === "function"
+    ) {
+      this.view.dom.removeEventListener(
+        EDITOR_VISIBILITY_SYNC_EVENT,
+        this.onVisibilitySync,
+      );
+      this.onVisibilitySync = null;
     }
   }
 }

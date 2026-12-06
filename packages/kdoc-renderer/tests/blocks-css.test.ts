@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderKdocHtml } from "../src/index.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const styles = fs.readFileSync(
@@ -19,18 +20,30 @@ test("steps draw a connector line between consecutive number circles", () => {
 });
 
 test("tabs render a horizontal top bar and hide inactive panels", () => {
-  assert.match(styles, /\.kdoc-body \.kdoc-tabs-bar \{[^}]*display: flex/);
-  assert.match(styles, /\.kdoc-body \.kdoc-tab-btn/);
-  assert.match(styles, /\.kdoc-body \.kdoc-tab-btn\[aria-selected="true"\]/);
   assert.match(
     styles,
-    /\.kdoc-body \.kdoc-tabs-panels \.kdoc-tab-label \{[^}]*display: none/,
+    /\.kdoc-body \.kdoc-tabs > \.kdoc-tabs-bar \{[^}]*display: flex/,
   );
-  assert.match(styles, /\.kdoc-body \.kdoc-tab\[hidden\] \{[^}]*display: none/);
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-tabs > \.kdoc-tabs-bar > \.kdoc-tab-btn/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body\s+\.kdoc-tabs\s+>\s+\.kdoc-tabs-bar\s+>\s+\.kdoc-tab-btn\[aria-selected="true"\]/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-tabs > \.kdoc-tabs-panels > \.kdoc-tab > \.kdoc-tab-label \{[^}]*display: none/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-tabs > \.kdoc-tabs-panels > \.kdoc-tab\[hidden\] \{[^}]*display: none/,
+  );
   // 打印/无 JS 回退：全部面板可见，内容不丢。
   assert.match(
     styles,
-    /@media print \{[\s\S]*?\.kdoc-body \.kdoc-tab\[hidden\] \{[^}]*display: block/,
+    /@media print \{[\s\S]*?\.kdoc-body \.kdoc-tabs > \.kdoc-tabs-panels > \.kdoc-tab\[hidden\] \{[^}]*display: block/,
   );
 });
 
@@ -48,4 +61,39 @@ test("details use a custom chevron that rotates when open", () => {
     styles,
     /\.kdoc-body \.kdoc-details\[open\] > \.kdoc-details-summary::before \{[^}]*rotate\(45deg\)/,
   );
+});
+
+test("table cells constrain complex nested blocks and nested table scroll containers stay bounded", () => {
+  assert.match(styles, /\.kdoc-body\s+\.kdoc-td\s+>\s+:is\(/);
+  assert.match(styles, /max-width:\s*100%;/);
+  assert.match(
+    styles,
+    /\.kdoc-body\s+\.kdoc-details\s+>\s+\.kdoc-details-summary\s+\+\s+\.kdoc-table-scroll/,
+  );
+  const tableHtml = renderKdocHtml([
+    {
+      type: "table",
+      id: "t-a11y",
+      content: [
+        {
+          type: "tableRow",
+          id: "tr-1",
+          content: [
+            {
+              type: "tableCell",
+              id: "td-1",
+              content: [
+                {
+                  type: "paragraph",
+                  id: "p-1",
+                  content: [{ type: "text", text: "cell" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  assert.match(tableHtml, /<div class="kdoc-table-scroll" tabindex="0"><table/);
 });

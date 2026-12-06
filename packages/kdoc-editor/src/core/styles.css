@@ -246,11 +246,13 @@
   display: flex;
   transform: translateX(-100%);
   opacity: 0;
+  pointer-events: none;
   transition: opacity 100ms ease;
 }
 .block-handle.is-visible,
 .block-handle:focus-within {
   opacity: 1;
+  pointer-events: auto;
 }
 .block-handle .block-handle-btn {
   display: inline-flex;
@@ -306,7 +308,7 @@
   outline-offset: 1px;
 }
 .block-handle.block-handle--inner {
-  z-index: 5;
+  z-index: 6;
 }
 .block-handle.block-handle--inner.is-compact .block-handle-btn {
   background: var(--kdoc-editor-surface);
@@ -578,7 +580,7 @@
    disappearing never shifts the document under the pointer. */
 .editor-bubble {
   position: absolute;
-  z-index: 6;
+  z-index: 8;
   transform: translate(-50%, calc(-100% - 8px));
   display: flex;
   /* 文本格式工具必须始终单行；页面很窄时改为横向滚动，不能折成两行。 */
@@ -1130,7 +1132,7 @@
   width: 8px;
   cursor: col-resize;
   touch-action: none;
-  z-index: 20;
+  z-index: 3;
 }
 /* 最右列手柄不越出表格右缘，避免撑出 3px 横向溢出使 .kdoc-table-scroll 产生滚动间隙。 */
 .tiptap .column-resize-handle[data-last-column="true"] {
@@ -1441,51 +1443,67 @@
    docs/issues/evidence/editor-polish-2026-11-26.md）。CSS 无法按属性值
    参数化 nth-child，这里枚举 0..11；超过 12 个页签时全部可见（优雅降级，
    编辑能力不受限）。 */
-.kdoc-tabs[data-kdoc-tabs-active] .kdoc-tabs-panels > .kdoc-tab {
+.kdoc-tabs[data-kdoc-tabs-active] > .kdoc-tabs-panels > .kdoc-tab {
   display: none;
 }
 .kdoc-tabs[data-kdoc-tabs-active]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(n + 13) {
   display: block;
 }
 .kdoc-tabs[data-kdoc-tabs-active="0"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(1),
 .kdoc-tabs[data-kdoc-tabs-active="1"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(2),
 .kdoc-tabs[data-kdoc-tabs-active="2"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(3),
 .kdoc-tabs[data-kdoc-tabs-active="3"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(4),
 .kdoc-tabs[data-kdoc-tabs-active="4"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(5),
 .kdoc-tabs[data-kdoc-tabs-active="5"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(6),
 .kdoc-tabs[data-kdoc-tabs-active="6"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(7),
 .kdoc-tabs[data-kdoc-tabs-active="7"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(8),
 .kdoc-tabs[data-kdoc-tabs-active="8"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(9),
 .kdoc-tabs[data-kdoc-tabs-active="9"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(10),
 .kdoc-tabs[data-kdoc-tabs-active="10"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(11),
 .kdoc-tabs[data-kdoc-tabs-active="11"]
-  .kdoc-tabs-panels
+  > .kdoc-tabs-panels
   > .kdoc-tab:nth-child(12) {
   display: block;
+}
+
+/* P2-T129：编辑态容器内嵌套表格的导轨与外置手柄呼吸边距（只读/预览与读者端零影响）。 */
+.tiptap:not([contenteditable="false"])
+  :is(
+    .kdoc-details-body,
+    .kdoc-tab-body,
+    .kdoc-callout-body,
+    .kdoc-step,
+    .kdoc-blockquote,
+    .kdoc-list-item,
+    .kdoc-task-body
+  )
+  > .kdoc-table-scroll {
+  margin-top: 2.25rem;
+  margin-left: 1.5rem;
 }
 
 /* 浮动可折叠文档目录：position: fixed 锚定在编辑区视口右上角，不挤占正文文档流。 */
@@ -1869,11 +1887,15 @@
 .kdoc-ai-live-stream > :last-child {
   margin-bottom: 0;
 }
-.kdoc-ai-live-stream .kdoc-tabs-panels .kdoc-tab[hidden] {
+.kdoc-ai-live-stream .kdoc-tabs > .kdoc-tabs-panels > .kdoc-tab[hidden] {
   display: block;
   border-top: 1px dashed var(--kdoc-editor-border);
 }
-.kdoc-ai-live-stream .kdoc-tabs-panels .kdoc-tab-label {
+.kdoc-ai-live-stream
+  .kdoc-tabs
+  > .kdoc-tabs-panels
+  > .kdoc-tab
+  > .kdoc-tab-label {
   display: block;
 }
 .kdoc-ai-live-waiting {
@@ -2671,7 +2693,10 @@
   white-space: nowrap;
 }
 
-.kdoc-diff-tabs.is-expanded-all .kdoc-tabs-panels .kdoc-tab-label {
+.kdoc-diff-tabs.is-expanded-all
+  > .kdoc-tabs-panels
+  > .kdoc-tab
+  > .kdoc-tab-label {
   display: flex;
   align-items: center;
   gap: 0.4rem;

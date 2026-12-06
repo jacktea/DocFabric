@@ -2,6 +2,7 @@
 // 所有数字都相对编辑器舞台（原 `.editor-page`）盒模型，不插入文档流。
 import type { Editor } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { isDomNodeVisibleInEditor } from "./domVisibility.ts";
 
 export interface BlockBox {
   pos: number;
@@ -51,7 +52,8 @@ export function measureBlock(
     !node ||
     !(dom instanceof HTMLElement) ||
     !editor.view.dom.isConnected ||
-    !page.isConnected
+    !page.isConnected ||
+    !isDomNodeVisibleInEditor(dom, page)
   )
     return null;
   const pageRect = page.getBoundingClientRect();
@@ -114,7 +116,12 @@ export function blockPosAtY(editor: Editor, clientY: number): number | null {
   let bestDistance = Number.POSITIVE_INFINITY;
   editor.state.doc.forEach((_node, offset) => {
     const dom = editor.view.nodeDOM(offset);
-    if (!(dom instanceof HTMLElement)) return;
+    if (
+      !(dom instanceof HTMLElement) ||
+      !isDomNodeVisibleInEditor(dom, editor.view.dom)
+    ) {
+      return;
+    }
     const rect = dom.getBoundingClientRect();
     const distance =
       clientY < rect.top

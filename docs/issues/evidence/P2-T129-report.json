@@ -1,0 +1,521 @@
+{
+  "generatedAt": "2026-12-06T08:25:32.693Z",
+  "adminWeb": {
+    "interactiveIsolation": {
+      "initialDims": {
+        "rows": 1,
+        "cols": 6
+      },
+      "afterColAdd": {
+        "rows": 1,
+        "cols": 7
+      },
+      "afterRowAdd": {
+        "rows": 2,
+        "cols": 7
+      },
+      "geometryCheck": {
+        "summary": {
+          "left": 496,
+          "right": 1280,
+          "top": 609.40625,
+          "bottom": 637.40625,
+          "width": 784,
+          "height": 28
+        },
+        "table": {
+          "left": 520,
+          "right": 1221,
+          "top": 673.40625,
+          "bottom": 753.59375,
+          "width": 701,
+          "height": 80.1875
+        },
+        "scrollWrap": {
+          "left": 520,
+          "right": 1280,
+          "top": 673.40625,
+          "bottom": 753.59375,
+          "width": 760,
+          "height": 80.1875
+        },
+        "outerHandle": {
+          "left": 471,
+          "right": 495,
+          "top": 682.703125,
+          "bottom": 706.703125,
+          "width": 24,
+          "height": 24
+        },
+        "popToolbar": {
+          "left": 533,
+          "right": 1010,
+          "top": 608.40625,
+          "bottom": 646.40625,
+          "width": 477,
+          "height": 38
+        },
+        "colDot": {
+          "left": 513,
+          "right": 529,
+          "top": 650.40625,
+          "bottom": 666.40625,
+          "width": 16,
+          "height": 16
+        },
+        "rowDot": {
+          "left": 497,
+          "right": 513,
+          "top": 666.40625,
+          "bottom": 682.40625,
+          "width": 16,
+          "height": 16
+        },
+        "outerHandleClippedByScroll": false
+      },
+      "collapsedState": {
+        "detailsOpen": false,
+        "guideCount": 0,
+        "popToolbarCount": 0
+      },
+      "reExpandedGuides": 1,
+      "afterTabSwitch": {
+        "guideCount": 0,
+        "popToolbarCount": 0,
+        "activeAttr": "1",
+        "tab0Hidden": true,
+        "tab1Hidden": false
+      }
+    },
+    "viewportMatrix": [
+      {
+        "surface": "admin-web-editor",
+        "viewport": "desktop-1440",
+        "mode": "light",
+        "overflowPx": 0,
+        "axeSeriousCount": 0,
+        "axePreexistingBaselineCount": 2
+      },
+      {
+        "surface": "admin-web-editor",
+        "viewport": "desktop-1440",
+        "mode": "dark",
+        "overflowPx": 0,
+        "axeSeriousCount": 0,
+        "axePreexistingBaselineCount": 1
+      },
+      {
+        "surface": "admin-web-editor",
+        "viewport": "mobile-390",
+        "mode": "light",
+        "overflowPx": 0,
+        "axeSeriousCount": 0,
+        "axePreexistingBaselineCount": 1
+      },
+      {
+        "surface": "admin-web-editor",
+        "viewport": "mobile-390",
+        "mode": "dark",
+        "overflowPx": 0,
+        "axeSeriousCount": 0,
+        "axePreexistingBaselineCount": 1
+      }
+    ],
+    "previewReader": {
+      "desktop-1440-light": {
+        "outerPanelCount": 2,
+        "innerPanelCount": 2,
+        "outerTab0Visible": true,
+        "innerTab0Visible": true,
+        "scrollOverflowX": 0,
+        "axeSeriousCount": 0,
+        "axePreexistingBaselineCount": 1
+      },
+      "desktop-1440-dark": {
+        "outerPanelCount": 2,
+        "innerPanelCount": 2,
+        "outerTab0Visible": true,
+        "innerTab0Visible": true,
+        "scrollOverflowX": 0,
+        "axeSeriousCount": 0,
+        "axePreexistingBaselineCount": 1
+      },
+      "mobile-390-light": {
+        "outerPanelCount": 2,
+        "innerPanelCount": 2,
+        "outerTab0Visible": true,
+        "innerTab0Visible": true,
+        "scrollOverflowX": 0,
+        "axeSeriousCount": 0,
+        "axePreexistingBaselineCount": 1
+      },
+      "mobile-390-dark": {
+        "outerPanelCount": 2,
+        "innerPanelCount": 2,
+        "outerTab0Visible": true,
+        "innerTab0Visible": true,
+        "scrollOverflowX": 0,
+        "axeSeriousCount": 0,
+        "axePreexistingBaselineCount": 1
+      }
+    }
+  },
+  "siteRenderer": [
+    {
+      "template": "help-center",
+      "viewport": "desktop-1440",
+      "mode": "light",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": {
+        "detailsOpen": true,
+        "tabHidden": false
+      }
+    },
+    {
+      "template": "help-center",
+      "viewport": "desktop-1440",
+      "mode": "dark",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "help-center",
+      "viewport": "mobile-390",
+      "mode": "light",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "help-center",
+      "viewport": "mobile-390",
+      "mode": "dark",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "developer-portal",
+      "viewport": "desktop-1440",
+      "mode": "light",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": {
+        "detailsOpen": true,
+        "tabHidden": false
+      }
+    },
+    {
+      "template": "developer-portal",
+      "viewport": "desktop-1440",
+      "mode": "dark",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "developer-portal",
+      "viewport": "mobile-390",
+      "mode": "light",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "developer-portal",
+      "viewport": "mobile-390",
+      "mode": "dark",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "internal-knowledge",
+      "viewport": "desktop-1440",
+      "mode": "light",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": {
+        "detailsOpen": true,
+        "tabHidden": false
+      }
+    },
+    {
+      "template": "internal-knowledge",
+      "viewport": "desktop-1440",
+      "mode": "dark",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "internal-knowledge",
+      "viewport": "mobile-390",
+      "mode": "light",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "internal-knowledge",
+      "viewport": "mobile-390",
+      "mode": "dark",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "partner-portal",
+      "viewport": "desktop-1440",
+      "mode": "light",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": {
+        "detailsOpen": true,
+        "tabHidden": false
+      }
+    },
+    {
+      "template": "partner-portal",
+      "viewport": "desktop-1440",
+      "mode": "dark",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "partner-portal",
+      "viewport": "mobile-390",
+      "mode": "light",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "partner-portal",
+      "viewport": "mobile-390",
+      "mode": "dark",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "blank",
+      "viewport": "desktop-1440",
+      "mode": "light",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": {
+        "detailsOpen": true,
+        "tabHidden": false
+      }
+    },
+    {
+      "template": "blank",
+      "viewport": "desktop-1440",
+      "mode": "dark",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "blank",
+      "viewport": "mobile-390",
+      "mode": "light",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    },
+    {
+      "template": "blank",
+      "viewport": "mobile-390",
+      "mode": "dark",
+      "overflowPx": 0,
+      "axeSeriousCount": 0,
+      "afterInnerClick": {
+        "outerTab0Hidden": false,
+        "innerTab0Hidden": true,
+        "innerTab1Hidden": false
+      },
+      "afterOuterClick": {
+        "outerTab0Hidden": true,
+        "outerTab1Hidden": false
+      },
+      "anchorRevealed": null
+    }
+  ],
+  "pageErrors": []
+}

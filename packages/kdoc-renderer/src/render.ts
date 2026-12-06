@@ -609,7 +609,7 @@ function renderBlock(
       const widthCss = tableWidthStyle(columns);
       const tableStyle = styleAttr([widthCss, borderCss(attrs)]);
       const sizedAttr = widthCss ? ' data-table-sized="true"' : "";
-      return `<div class="kdoc-table-scroll"><table${idAttr(
+      return `<div class="kdoc-table-scroll" tabindex="0"><table${idAttr(
         node,
         options,
       )} class="kdoc-table"${sizedAttr}${tableStyle}>${colgroup}<tbody>${rows
