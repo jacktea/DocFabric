@@ -682,3 +682,204 @@ test("renderBlockDiffHtml localizes callout titles when locale option is provide
   const zhHtml = renderBlockDiffHtml(diff.blocks[0], "unified");
   assert.match(zhHtml, /<div class="kdoc-callout-title">说明 → 重要<\/div>/);
 });
+
+test("diffRender preserves lists, headings, merged colspan/rowspan cells inside table diffs and renders horizontalRule as divider", () => {
+  const addedTable: JSONContent = {
+    type: "table",
+    attrs: { id: "tbl-lists" },
+    content: [
+      {
+        type: "tableRow",
+        attrs: { id: "r0" },
+        content: [
+          {
+            type: "tableHeader",
+            attrs: { id: "h1", colspan: 2, rowspan: 1 },
+            content: [
+              {
+                type: "heading",
+                attrs: { id: "h1-p", level: 2 },
+                content: [{ type: "text", text: "标题 1标题 2" }],
+              },
+            ],
+          },
+          {
+            type: "tableHeader",
+            attrs: { id: "h2", colspan: 1, rowspan: 1 },
+            content: [
+              {
+                type: "heading",
+                attrs: { id: "h2-p", level: 2 },
+                content: [{ type: "text", text: "标题 3" }],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        type: "tableRow",
+        attrs: { id: "r1" },
+        content: [
+          {
+            type: "tableCell",
+            attrs: { id: "c1" },
+            content: [
+              {
+                type: "heading",
+                attrs: { id: "c1-h", level: 2 },
+                content: [{ type: "text", text: "标题 2" }],
+              },
+              {
+                type: "orderedList",
+                attrs: { id: "c1-ol", start: 1 },
+                content: [
+                  {
+                    type: "listItem",
+                    attrs: { id: "ol-1" },
+                    content: [
+                      {
+                        type: "paragraph",
+                        attrs: { id: "ol-p1" },
+                        content: [{ type: "text", text: "有序列表 1" }],
+                      },
+                    ],
+                  },
+                  {
+                    type: "listItem",
+                    attrs: { id: "ol-2" },
+                    content: [
+                      {
+                        type: "paragraph",
+                        attrs: { id: "ol-p2" },
+                        content: [{ type: "text", text: "有序列表 2" }],
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                type: "bulletList",
+                attrs: { id: "c1-ul" },
+                content: [
+                  {
+                    type: "listItem",
+                    attrs: { id: "ul-1" },
+                    content: [
+                      {
+                        type: "paragraph",
+                        attrs: { id: "ul-p1" },
+                        content: [{ type: "text", text: "无序列表" }],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: "tableCell",
+            attrs: { id: "c2" },
+            content: [{ type: "paragraph", attrs: { id: "c2-p" } }],
+          },
+          {
+            type: "tableCell",
+            attrs: { id: "c3" },
+            content: [{ type: "paragraph", attrs: { id: "c3-p" } }],
+          },
+        ],
+      },
+    ],
+  };
+
+  const addedDiff = buildKdocDocumentDiff([], [addedTable], {
+    collapseUnchanged: false,
+  });
+  const addedHtml = renderBlockDiffHtml(addedDiff.blocks[0], "unified");
+  assert.doesNotMatch(
+    addedHtml,
+    /kdoc-diff-unknown-block/,
+    "nested lists in table cells must not degrade to unknown type chips",
+  );
+  assert.match(addedHtml, /<ol class="kdoc-list kdoc-list-ordered"[^>]*>/);
+  assert.match(addedHtml, /有序列表 1/);
+  assert.match(addedHtml, /有序列表 2/);
+  assert.match(addedHtml, /<ul class="kdoc-list">/);
+  assert.match(addedHtml, /无序列表/);
+  assert.match(addedHtml, /<h2 class="kdoc-heading kdoc-h2"[^>]*>标题 2<\/h2>/);
+  assert.match(
+    addedHtml,
+    /<th[^>]*colspan="2"[^>]*>[\s\S]*标题 1标题 2/,
+    "merged header colspan=2 must be preserved on added table",
+  );
+  // Header row should contain gutter th + 2 th headers (no phantom 4th column)
+  const firstRowMatch = addedHtml.match(
+    /<tr class="kdoc-tr kdoc-diff-row[^>]*>([\s\S]*?)<\/tr>/,
+  );
+  assert.ok(firstRowMatch);
+  assert.equal((firstRowMatch[1].match(/<t[hd]\b/g) ?? []).length, 3);
+
+  // Modified table cell with structured list diff preserves nested list changes
+  const modifiedRightTable: JSONContent = {
+    type: "table",
+    attrs: { id: "tbl-lists" },
+    content: [
+      addedTable.content![0],
+      {
+        type: "tableRow",
+        attrs: { id: "r1" },
+        content: [
+          {
+            type: "tableCell",
+            attrs: { id: "c1" },
+            content: [
+              addedTable.content![1].content![0].content![0],
+              {
+                type: "orderedList",
+                attrs: { id: "c1-ol", start: 1 },
+                content: [
+                  addedTable.content![1].content![0].content![1].content![0],
+                  {
+                    type: "listItem",
+                    attrs: { id: "ol-3" },
+                    content: [
+                      {
+                        type: "paragraph",
+                        attrs: { id: "ol-p3" },
+                        content: [{ type: "text", text: "新增列表项 3" }],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          addedTable.content![1].content![1],
+          addedTable.content![1].content![2],
+        ],
+      },
+    ],
+  };
+  const modifiedDiff = buildKdocDocumentDiff(
+    [addedTable],
+    [modifiedRightTable],
+    {
+      collapseUnchanged: false,
+    },
+  );
+  const modifiedHtml = renderBlockDiffHtml(modifiedDiff.blocks[0], "unified");
+  assert.match(modifiedHtml, /<ol class="kdoc-list kdoc-list-ordered"/);
+  assert.match(modifiedHtml, /新增列表项 3/);
+  assert.match(modifiedHtml, /kdoc-diff-list-item-added/);
+  assert.match(modifiedHtml, /kdoc-diff-list-item-removed/);
+
+  // Tiptap horizontalRule renders as divider <hr> instead of unknown pill
+  const hrDiff = buildKdocDocumentDiff(
+    [],
+    [{ type: "horizontalRule", attrs: { id: "hr-1" } }],
+    { collapseUnchanged: false },
+  );
+  const hrHtml = renderBlockDiffHtml(hrDiff.blocks[0], "unified");
+  assert.doesNotMatch(hrHtml, /kdoc-diff-unknown-block/);
+  assert.match(hrHtml, /<hr class="kdoc-divider" \/>/);
+  assert.match(hrHtml, /分隔线/);
+});

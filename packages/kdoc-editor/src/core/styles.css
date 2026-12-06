@@ -13,8 +13,14 @@
 }
 /* 编辑器正文（contenteditable + tabindex=0）是文本输入面：光标即焦点指示，
    宿主 shell 的全局焦点外框在这里属于视觉噪声，显式关闭，否则点击正文会
-   出现一圈包裹整篇内容的边框。 */
-[data-kdoc-editor] .tiptap:focus-visible {
+   出现一圈包裹整篇内容的边框；同理关闭编辑态下表格横向滚动容器的焦点外框。 */
+[data-kdoc-editor] .tiptap:focus-visible,
+[data-kdoc-editor]
+  .tiptap:not([contenteditable="false"])
+  .kdoc-table-scroll:focus,
+[data-kdoc-editor]
+  .tiptap:not([contenteditable="false"])
+  .kdoc-table-scroll:focus-visible {
   outline: none;
 }
 /* 编辑器 body 内原生控件（无自带 focus ring 的）保留一条兜底焦点线；
@@ -63,6 +69,8 @@
   position: relative;
   outline: none;
   min-height: 280px;
+  -webkit-user-select: text;
+  user-select: text;
 }
 /* 文档底部常驻空行（widget decoration，不写入 KDoc）：最后一块不是空段落
    时提供可点击的落点，保证正文下方永远至少有一行可继续输入。 */
@@ -307,10 +315,12 @@
   outline: 2px solid var(--kdoc-editor-accent);
   outline-offset: 1px;
 }
-.block-handle.block-handle--inner {
+.block-handle.block-handle--inner,
+.block-handle.block-handle--mid {
   z-index: 6;
 }
-.block-handle.block-handle--inner.is-compact .block-handle-btn {
+.block-handle.block-handle--inner.is-compact .block-handle-btn,
+.block-handle.block-handle--mid.is-compact .block-handle-btn {
   background: var(--kdoc-editor-surface);
   box-shadow: var(--kdoc-editor-shadow-sm);
 }
@@ -2497,6 +2507,45 @@
   flex-wrap: wrap;
   gap: 0.25rem;
   margin-top: 0.25rem;
+}
+
+.kdoc-diff-ins-block:has(.kdoc-diff-cell-blocks),
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) {
+  display: block;
+  box-shadow: none;
+  text-decoration: none;
+}
+
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) .kdoc-p,
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) .kdoc-heading,
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) .kdoc-list-item {
+  text-decoration: line-through;
+}
+
+.kdoc-diff-cell-blocks > .kdoc-p,
+.kdoc-diff-cell-blocks > .kdoc-heading,
+.kdoc-diff-cell-blocks > .kdoc-list,
+.kdoc-diff-cell-blocks > .kdoc-tasklist,
+.kdoc-diff-cell-blocks > .kdoc-callout,
+.kdoc-diff-cell-blocks > .kdoc-blockquote {
+  margin-top: var(--kdoc-gap-cell-flow, 0.35rem);
+  margin-bottom: var(--kdoc-gap-cell-flow, 0.35rem);
+}
+
+.kdoc-diff-cell-blocks > :first-child {
+  margin-top: 0;
+}
+
+.kdoc-diff-cell-blocks > :last-child {
+  margin-bottom: 0;
+}
+
+.kdoc-diff-cell-blocks .kdoc-diff-block {
+  padding: 0.12rem 0.3rem;
+}
+
+.kdoc-diff-cell-blocks .kdoc-diff-block + .kdoc-diff-block {
+  margin-top: 0.2rem;
 }
 
 .kdoc-diff-table-rebuilt {

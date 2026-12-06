@@ -39,7 +39,9 @@ test("table renderHTML wraps kdoc-table inside .kdoc-table-scroll and tbody", ()
 
   assert.equal(spec[0], "div");
   assert.equal(spec[1].class, "kdoc-table-scroll");
-  assert.equal(spec[1].tabindex, "0");
+  // 编辑态下 `.kdoc-table-scroll` 不带 tabindex（避免 Chromium 点击单元格时误聚焦外层滚动容器并出现焦点蓝框），
+  // 只读/预览态通过 `tableScrollTabIndexKey` Decoration 动态附加 tabindex="0" 以满足无障碍横向滚动。
+  assert.equal(spec[1].tabindex, undefined);
   assert.equal(spec[2][0], "table");
   assert.equal(spec[2][1].class, "kdoc-table");
   assert.equal(spec[2][1]["data-block-id"], "t-wrap-1");

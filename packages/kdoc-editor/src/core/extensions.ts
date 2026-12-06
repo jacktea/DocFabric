@@ -8,6 +8,7 @@ import {
 import {
   NodeSelection,
   Plugin,
+  PluginKey,
   Selection,
   TextSelection,
 } from "@tiptap/pm/state";
@@ -22,7 +23,7 @@ import {
 } from "@tiptap/pm/schema-list";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { DOMOutputSpec, TagParseRule } from "@tiptap/pm/model";
-import type { EditorView } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { StyleParseRule } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
 import { DrawingBlockNodeView } from "./drawingNodeView.ts";
@@ -500,6 +501,39 @@ export interface EditorBlockRestriction {
   allowTables?: boolean;
 }
 
+export const tableScrollTabIndexKey = new PluginKey<boolean>(
+  "kdocTableScrollTabIndex",
+);
+
+function tableScrollTabIndexPlugin() {
+  return new Plugin({
+    key: tableScrollTabIndexKey,
+    state: {
+      init: () => false,
+      apply(tr, value) {
+        const next = tr.getMeta(tableScrollTabIndexKey);
+        return typeof next === "boolean" ? next : value;
+      },
+    },
+    props: {
+      decorations(state) {
+        if (!tableScrollTabIndexKey.getState(state)) return null;
+        const decos: Decoration[] = [];
+        state.doc.descendants((node, pos) => {
+          if (node.type.name === "table") {
+            decos.push(
+              Decoration.node(pos, pos + node.nodeSize, { tabindex: "0" }),
+            );
+            return false;
+          }
+          return true;
+        });
+        return decos.length > 0 ? DecorationSet.create(state.doc, decos) : null;
+      },
+    },
+  });
+}
+
 export const editorStatePlugins = (
   hooks: EditorHostHooks = {},
   restriction: EditorBlockRestriction = {},
@@ -535,6 +569,7 @@ export const editorStatePlugins = (
   // 其 colwidth 数组允许 null 项且每帧写事务，与 KDoc 合同（已解析整数数组）
   // 和 undo 语义不合；P2-T031 用手写 pointer 拖拽插件（一次事务）替代。
   ...(restriction.allowTables === false ? [] : [tableEditingPlugin()]),
+  ...(restriction.allowTables === false ? [] : [tableScrollTabIndexPlugin()]),
   // P2-T021: the block-link flash is a node decoration in the editor state,
   // so ProseMirror redraws re-apply it instead of wiping a DOM class.
   blockHighlightPlugin(),
@@ -585,6 +620,57 @@ export const editorStatePlugins = (
         mousedown(view, event) {
           if (event.button !== 0) return false;
           const target = event.target as Element | null;
+          if (view.editable) {
+            const scrollEl = target?.closest?.(".kdoc-table-scroll");
+            if (
+              scrollEl &&
+              view.dom.contains(scrollEl) &&
+              !target?.closest?.("table")
+            ) {
+              const tableEl = scrollEl.querySelector("table");
+              if (tableEl) {
+                const rows = Array.from(tableEl.rows);
+                let targetRow = rows[0];
+                let bestDy = Number.POSITIVE_INFINITY;
+                for (const row of rows) {
+                  const r = row.getBoundingClientRect();
+                  const dy =
+                    event.clientY < r.top
+                      ? r.top - event.clientY
+                      : event.clientY > r.bottom
+                        ? event.clientY - r.bottom
+                        : 0;
+                  if (dy < bestDy) {
+                    bestDy = dy;
+                    targetRow = row;
+                  }
+                }
+                const cells = targetRow ? Array.from(targetRow.cells) : [];
+                const tableRect = tableEl.getBoundingClientRect();
+                const targetCell =
+                  cells.length > 0
+                    ? event.clientX < tableRect.left
+                      ? cells[0]
+                      : cells[cells.length - 1]
+                    : null;
+                if (targetCell) {
+                  try {
+                    const cellPos = view.posAtDOM(targetCell, 0);
+                    event.preventDefault();
+                    view.dispatch(
+                      view.state.tr.setSelection(
+                        Selection.near(view.state.doc.resolve(cellPos), 1),
+                      ),
+                    );
+                    view.focus();
+                    return true;
+                  } catch {
+                    // 忽略未挂载节点的边界
+                  }
+                }
+              }
+            }
+          }
           const titleEl = target?.closest?.(".kdoc-callout-title");
           if (!titleEl) return false;
           const calloutEl = titleEl.closest("aside.kdoc-callout");
@@ -1221,7 +1307,7 @@ export const createEditorExtensions = (
           if (name === "table") {
             return [
               "div",
-              { class: "kdoc-table-scroll", tabindex: "0" },
+              { class: "kdoc-table-scroll" },
               ["table", html, ["tbody", 0]],
             ];
           }

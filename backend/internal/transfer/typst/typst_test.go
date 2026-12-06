@@ -2055,3 +2055,136 @@ func TestTypstCalloutLabelsAlignAcrossLocalesAndCompile(t *testing.T) {
 		}
 	}
 }
+
+func TestTypstTableCellHeadingSpacingAndCompile(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "table",
+				"id":   "tbl-cell-heading",
+				"content": []any{
+					map[string]any{
+						"type": "tableRow",
+						"id":   "row-1",
+						"content": []any{
+							map[string]any{
+								"type":  "tableCell",
+								"id":    "c-11",
+								"attrs": map[string]any{"colspan": float64(2)},
+								"content": []any{
+									map[string]any{
+										"type":    "paragraph",
+										"id":      "p-11",
+										"attrs":   map[string]any{"align": "center"},
+										"content": []any{map[string]any{"type": "text", "text": "标题 1 标题 2"}},
+									},
+								},
+							},
+							map[string]any{
+								"type": "tableCell",
+								"id":   "c-13",
+								"content": []any{
+									map[string]any{
+										"type":    "paragraph",
+										"id":      "p-13",
+										"attrs":   map[string]any{"align": "center"},
+										"content": []any{map[string]any{"type": "text", "text": "标题 3"}},
+									},
+								},
+							},
+						},
+					},
+					map[string]any{
+						"type": "tableRow",
+						"id":   "row-2",
+						"content": []any{
+							map[string]any{
+								"type": "tableCell",
+								"id":   "c-21",
+								"content": []any{
+									map[string]any{
+										"type":    "heading",
+										"id":      "h-21",
+										"attrs":   map[string]any{"level": float64(2)},
+										"content": []any{map[string]any{"type": "text", "text": "标题 2"}},
+									},
+									map[string]any{
+										"type":  "orderedList",
+										"id":    "ol-21",
+										"attrs": map[string]any{"start": float64(1)},
+										"content": []any{
+											map[string]any{"type": "listItem", "id": "oli-1", "content": []any{
+												map[string]any{"type": "paragraph", "id": "olp-1", "content": []any{map[string]any{"type": "text", "text": "有序列表 1"}}},
+											}},
+											map[string]any{"type": "listItem", "id": "oli-2", "content": []any{
+												map[string]any{"type": "paragraph", "id": "olp-2", "content": []any{map[string]any{"type": "text", "text": "有序列表 2"}}},
+											}},
+										},
+									},
+									map[string]any{
+										"type": "bulletList",
+										"id":   "bl-21",
+										"content": []any{
+											map[string]any{"type": "listItem", "id": "bli-1", "content": []any{
+												map[string]any{"type": "paragraph", "id": "blp-1", "content": []any{map[string]any{"type": "text", "text": "无序列表"}}},
+											}},
+										},
+									},
+								},
+							},
+							map[string]any{"type": "tableCell", "id": "c-22", "content": []any{
+								map[string]any{"type": "paragraph", "id": "p-22", "content": []any{}},
+							}},
+							map[string]any{"type": "tableCell", "id": "c-23", "content": []any{
+								map[string]any{"type": "paragraph", "id": "p-23", "content": []any{}},
+							}},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+		DocumentID: "doc-tbl-cell-heading",
+		Locale:     "zh-CN",
+		Title:      "Cell Heading Spacing",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+	if !strings.Contains(pkg.MainTypst, `#block(above: 1.05em, below: 1.2em, sticky: true)[#set par(leading: 0.65em); #text(weight: "bold", size: 1.25em, fill: rgb("#0F172A"))[标题 2]]`) {
+		t.Fatalf("expected cell heading with generous below spacing and em sizing, got:\n%s", pkg.MainTypst)
+	}
+	if strings.Contains(pkg.MainTypst, "below: 0.3em") {
+		t.Fatalf("cramped below: 0.3em should no longer be emitted for cell headings")
+	}
+
+	if binPath, err := exec.LookPath("typst"); err == nil {
+		compiler := typst.NewCompiler(typst.CompilerConfig{
+			BinPath:         binPath,
+			FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+			PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+			Timeout:         60 * time.Second,
+		})
+		res, err := typst.ExportPDF(ctx, bundle, typst.Options{SingleDocument: true}, nil, compiler)
+		if err != nil {
+			t.Fatalf("ExportPDF: %v", err)
+		}
+		if !bytes.HasPrefix(res.PDF, []byte("%PDF-")) {
+			t.Fatalf("ExportPDF did not return a PDF")
+		}
+	}
+}

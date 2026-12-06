@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeColumnResizeFrame } from "../../src/core/tableColumnResize.ts";
+import { Window } from "happy-dom";
+import { getSchema } from "@tiptap/core";
+import { EditorState } from "@tiptap/pm/state";
+import { editorExtensions } from "../../src/core/index.ts";
+import {
+  buildHandleDecorations,
+  computeColumnResizeFrame,
+} from "../../src/core/tableColumnResize.ts";
 import {
   computeInitialTableColumnWidths,
   computeInsertedColumnWidths,
@@ -223,4 +230,65 @@ test("dragging the outer right edge of a narrow table resizes table width direct
   });
   assert.deepEqual(floored.rendered, [100, 70]);
   assert.deepEqual(floored.stored, [100, 70]);
+});
+
+test("buildHandleDecorations descends into container blocks so nested tables receive column-resize handles", () => {
+  const win = new Window();
+  const prevDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: win.document,
+  });
+  try {
+    const schema = getSchema(editorExtensions);
+    const tableJson = {
+      type: "table",
+      attrs: { id: "nested_tbl_1" },
+      content: [
+        {
+          type: "tableRow",
+          attrs: { id: "row_1" },
+          content: [
+            {
+              type: "tableCell",
+              attrs: { id: "cell_1_1", colwidth: [120] },
+              content: [{ type: "paragraph", attrs: { id: "p_1_1" } }],
+            },
+            {
+              type: "tableCell",
+              attrs: { id: "cell_1_2", colwidth: [140] },
+              content: [{ type: "paragraph", attrs: { id: "p_1_2" } }],
+            },
+          ],
+        },
+      ],
+    };
+    const doc = schema.nodeFromJSON({
+      type: "doc",
+      content: [
+        {
+          type: "details",
+          attrs: { id: "details_1", summary: "详情" },
+          content: [
+            {
+              type: "callout",
+              attrs: { id: "callout_1", tone: "info" },
+              content: [tableJson],
+            },
+          ],
+        },
+      ],
+    });
+    const state = EditorState.create({ schema, doc });
+    const decos = buildHandleDecorations(state);
+    assert.equal(
+      decos.find().length,
+      2,
+      "2-column nested table inside details->callout must receive 2 column-resize-handle decorations",
+    );
+  } finally {
+    if (prevDoc) Object.defineProperty(globalThis, "document", prevDoc);
+    else delete (globalThis as Record<string, unknown>).document;
+    win.close();
+  }
 });

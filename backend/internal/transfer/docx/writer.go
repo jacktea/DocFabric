@@ -127,18 +127,25 @@ type assetMediaRef struct {
 }
 
 type docWriter struct {
-	bundle       *transfer.ExportBundle
-	doc          *transfer.ExportNode
-	opts         Options
-	rels         []docRelationship
-	mediaExts    map[string]bool
-	assetMedia   map[string]assetMediaRef // assetId -> embedded media ref
-	mediaFiles   []mediaEntry
-	orderedLists []orderedListInstance
-	nextRelSeq   int
-	nextNumID    int
-	nextBookID   int
-	nextImgSeq   int
+	bundle         *transfer.ExportBundle
+	doc            *transfer.ExportNode
+	opts           Options
+	rels           []docRelationship
+	mediaExts      map[string]bool
+	assetMedia     map[string]assetMediaRef // assetId -> embedded media ref
+	mediaFiles     []mediaEntry
+	orderedLists   []orderedListInstance
+	usedDefaultOrd bool
+	nextRelSeq     int
+	nextNumID      int
+	nextBookID     int
+	nextImgSeq     int
+}
+
+type writeCtx struct {
+	inTableCell bool
+	isFirst     bool
+	isLast      bool
 }
 
 func (w *docWriter) allocRelID() string {
@@ -147,13 +154,17 @@ func (w *docWriter) allocRelID() string {
 	return id
 }
 
-func (w *docWriter) allocNumID(start int) int {
-	if start <= 1 {
+func (w *docWriter) allocNumID(start, level int) int {
+	if level == 0 && start <= 1 && !w.usedDefaultOrd {
+		w.usedDefaultOrd = true
 		return 2
+	}
+	if start < 1 {
+		start = 1
 	}
 	id := w.nextNumID
 	w.nextNumID++
-	w.orderedLists = append(w.orderedLists, orderedListInstance{NumID: id, Start: start})
+	w.orderedLists = append(w.orderedLists, orderedListInstance{NumID: id, Start: start, Level: level})
 	return id
 }
 
@@ -164,9 +175,38 @@ func (w *docWriter) allocBookmarkID() int {
 }
 
 func (w *docWriter) writeBlocks(b *strings.Builder, blocks []transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
-	for _, blk := range blocks {
-		w.writeBlock(b, blk, indentTwips, availWidthTwips)
+	w.writeBlockList(b, blocks, indentTwips, availWidthTwips, false, false, false)
+}
+
+func (w *docWriter) writeCellBlocks(b *strings.Builder, blocks []transfer.ResolvedBlock, availWidthTwips int) {
+	w.writeBlockList(b, blocks, 0, availWidthTwips, true, true, true)
+}
+
+func (w *docWriter) writeBlockList(b *strings.Builder, blocks []transfer.ResolvedBlock, indentTwips int, availWidthTwips int, inTableCell, canFirst, canLast bool) {
+	for i, blk := range blocks {
+		ctx := writeCtx{
+			inTableCell: inTableCell,
+			isFirst:     inTableCell && canFirst && i == 0,
+			isLast:      inTableCell && canLast && i == len(blocks)-1,
+		}
+		w.writeBlock(b, blk, indentTwips, availWidthTwips, ctx)
 	}
+}
+
+func writeCellParaSpacing(b *strings.Builder, before, after int) {
+	fmt.Fprintf(b, `<w:spacing w:before="%d" w:after="%d" w:line="240" w:lineRule="auto"/>`, before, after)
+}
+
+func writeTrailingTableSpacer(b *strings.Builder, ctx writeCtx) {
+	if !ctx.inTableCell {
+		b.WriteString(`<w:p><w:pPr><w:spacing w:after="80"/></w:pPr></w:p>`)
+		return
+	}
+	if ctx.isLast {
+		b.WriteString(`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:pPr></w:p>`)
+		return
+	}
+	b.WriteString(`<w:p><w:pPr><w:spacing w:before="0" w:after="60" w:line="240" w:lineRule="auto"/><w:rPr><w:sz w:val="8"/><w:szCs w:val="8"/></w:rPr></w:pPr></w:p>`)
 }
 
 func shrinkAvailWidth(availTwips, delta int) int {
@@ -211,7 +251,7 @@ func ensureCellEndsWithParagraph(cellInnerXML string) string {
 	return cellInnerXML + `<w:p/>`
 }
 
-func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	switch blk.Type {
 	case "heading":
 		level := clamp(intAttr(blk.Attrs, "level", 2), 1, 6)
@@ -219,6 +259,17 @@ func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, i
 		indentAttr := intAttr(blk.Attrs, "indent", 0)
 		b.WriteString(`<w:p><w:pPr>`)
 		fmt.Fprintf(b, `<w:pStyle w:val="Heading%d"/>`, level)
+		if ctx.inTableCell {
+			before := 140
+			if ctx.isFirst {
+				before = 0
+			}
+			after := 100
+			if ctx.isLast {
+				after = 0
+			}
+			writeCellParaSpacing(b, before, after)
+		}
 		w.writeAlignAndIndent(b, align, indentTwips+indentAttr*360)
 		b.WriteString(`</w:pPr>`)
 		bmName := bookmarkName(blk.ID)
@@ -237,8 +288,15 @@ func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, i
 		align, _ := blk.Attrs["align"].(string)
 		indentAttr := intAttr(blk.Attrs, "indent", 0)
 		b.WriteString(`<w:p>`)
-		if align != "" || indentTwips+indentAttr*360 > 0 {
+		if ctx.inTableCell || align != "" || indentTwips+indentAttr*360 > 0 {
 			b.WriteString(`<w:pPr>`)
+			if ctx.inTableCell {
+				after := 80
+				if ctx.isLast {
+					after = 0
+				}
+				writeCellParaSpacing(b, 0, after)
+			}
 			w.writeAlignAndIndent(b, align, indentTwips+indentAttr*360)
 			b.WriteString(`</w:pPr>`)
 		}
@@ -246,76 +304,88 @@ func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, i
 		b.WriteString(`</w:p>`)
 
 	case "blockquote":
-		w.writeBlockquote(b, blk.Content, indentTwips+360, shrinkAvailWidth(availWidthTwips, 360))
+		w.writeBlockquote(b, blk.Content, indentTwips+360, shrinkAvailWidth(availWidthTwips, 360), ctx)
 
 	case "codeBlock":
-		w.writeCodeBlock(b, blk, indentTwips, availWidthTwips)
+		w.writeCodeBlock(b, blk, indentTwips, availWidthTwips, ctx)
 
 	case "divider":
-		b.WriteString(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="CBD5E1"/></w:pBdr></w:pPr></w:p>`)
+		if ctx.inTableCell {
+			before := 60
+			if ctx.isFirst {
+				before = 0
+			}
+			after := 60
+			if ctx.isLast {
+				after = 0
+			}
+			fmt.Fprintf(b, `<w:p><w:pPr><w:spacing w:before="%d" w:after="%d" w:line="240" w:lineRule="auto"/><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="CBD5E1"/></w:pBdr></w:pPr></w:p>`, before, after)
+		} else {
+			b.WriteString(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="CBD5E1"/></w:pBdr></w:pPr></w:p>`)
+		}
 
 	case "bulletList":
-		w.writeList(b, blk, 1, 0, false, indentTwips, availWidthTwips)
+		w.writeList(b, blk, 1, 0, false, indentTwips, availWidthTwips, ctx)
 
 	case "orderedList":
 		start := intAttr(blk.Attrs, "start", 1)
-		numID := w.allocNumID(start)
-		w.writeList(b, blk, numID, 0, false, indentTwips, availWidthTwips)
+		numID := w.allocNumID(start, 0)
+		w.writeList(b, blk, numID, 0, false, indentTwips, availWidthTwips, ctx)
 
 	case "taskList":
-		w.writeTaskList(b, blk, 0, indentTwips, availWidthTwips)
+		w.writeTaskList(b, blk, 0, indentTwips, availWidthTwips, ctx)
 
 	case "image":
-		w.writeImage(b, blk, indentTwips, availWidthTwips)
+		w.writeImage(b, blk, indentTwips, availWidthTwips, ctx)
 
 	case "attachment":
-		w.writeAttachment(b, blk, indentTwips)
+		w.writeAttachment(b, blk, indentTwips, ctx)
 
 	case "table":
-		w.writeTable(b, blk, indentTwips, availWidthTwips)
+		w.writeTable(b, blk, indentTwips, availWidthTwips, ctx)
 
 	case "callout":
-		w.writeCallout(b, blk, indentTwips, availWidthTwips)
+		w.writeCallout(b, blk, indentTwips, availWidthTwips, ctx)
 
 	case "steps":
-		w.writeSteps(b, blk, indentTwips, availWidthTwips)
+		w.writeSteps(b, blk, indentTwips, availWidthTwips, ctx)
 
 	case "tabs":
-		w.writeTabs(b, blk, indentTwips, availWidthTwips)
+		w.writeTabs(b, blk, indentTwips, availWidthTwips, ctx)
 
 	case "details":
-		w.writeDetails(b, blk, indentTwips, availWidthTwips)
+		w.writeDetails(b, blk, indentTwips, availWidthTwips, ctx)
 
 	case "snippetRef":
 		if blk.Unavailable {
-			w.writeNeutralBox(b, w.t("引用片段不可用", "Snippet unavailable"), indentTwips)
+			w.writeNeutralBox(b, w.t("引用片段不可用", "Snippet unavailable"), indentTwips, ctx)
 		} else {
-			w.writeBlocks(b, blk.SnippetBlocks, indentTwips, availWidthTwips)
+			w.writeBlockList(b, blk.SnippetBlocks, indentTwips, availWidthTwips, ctx.inTableCell, ctx.isFirst, ctx.isLast)
 		}
 
 	case "documentRef":
 		if blk.Unavailable || len(blk.DocumentRefBlocks) == 0 {
-			w.writeNeutralBox(b, w.t("引用内容不可用", "Referenced content unavailable"), indentTwips)
+			w.writeNeutralBox(b, w.t("引用内容不可用", "Referenced content unavailable"), indentTwips, ctx)
 		} else {
-			w.writeDocumentRefBox(b, blk, indentTwips, availWidthTwips)
+			w.writeDocumentRefBox(b, blk, indentTwips, availWidthTwips, ctx)
 		}
 
 	case "apiRef":
-		w.writeAPIRefBox(b, blk, indentTwips)
+		w.writeAPIRefBox(b, blk, indentTwips, ctx)
 
 	case "embed":
-		w.writeEmbedBox(b, blk, indentTwips)
+		w.writeEmbedBox(b, blk, indentTwips, ctx)
 
 	case "mathBlock":
-		w.writeMathBlock(b, blk, indentTwips, availWidthTwips)
+		w.writeMathBlock(b, blk, indentTwips, availWidthTwips, ctx)
 	case "mermaidBlock":
-		w.writeMermaidBlock(b, blk, indentTwips, availWidthTwips)
+		w.writeMermaidBlock(b, blk, indentTwips, availWidthTwips, ctx)
 	case "drawingBlock":
-		w.writeDrawingBlock(b, blk, indentTwips, availWidthTwips)
+		w.writeDrawingBlock(b, blk, indentTwips, availWidthTwips, ctx)
 
 	default:
 		if len(blk.Content) > 0 {
-			w.writeBlocks(b, blk.Content, indentTwips, availWidthTwips)
+			w.writeBlockList(b, blk.Content, indentTwips, availWidthTwips, ctx.inTableCell, ctx.isFirst, ctx.isLast)
 		}
 	}
 }
@@ -342,23 +412,35 @@ func (w *docWriter) writeAlignAndIndent(b *strings.Builder, align string, indent
 	}
 }
 
-func (w *docWriter) writeBlockquote(b *strings.Builder, children []transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
-	for _, child := range children {
+func (w *docWriter) writeBlockquote(b *strings.Builder, children []transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
+	for i, child := range children {
+		childCtx := writeCtx{
+			inTableCell: ctx.inTableCell,
+			isFirst:     ctx.isFirst && i == 0,
+			isLast:      ctx.isLast && i == len(children)-1,
+		}
 		switch child.Type {
 		case "paragraph", "heading":
 			b.WriteString(`<w:p><w:pPr>`)
+			if childCtx.inTableCell {
+				after := 60
+				if childCtx.isLast {
+					after = 0
+				}
+				writeCellParaSpacing(b, 0, after)
+			}
 			b.WriteString(`<w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="CBD5E1"/></w:pBdr>`)
 			fmt.Fprintf(b, `<w:ind w:left="%d"/>`, indentTwips)
 			b.WriteString(`</w:pPr>`)
 			w.writeInlines(b, child.Inlines)
 			b.WriteString(`</w:p>`)
 		default:
-			w.writeBlock(b, child, indentTwips, availWidthTwips)
+			w.writeBlock(b, child, indentTwips, availWidthTwips, childCtx)
 		}
 	}
 }
 
-func (w *docWriter) writeCodeBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeCodeBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	lang, _ := blk.Attrs["language"].(string)
 	var rawLines []string
 	for _, inl := range blk.Inlines {
@@ -394,27 +476,44 @@ func (w *docWriter) writeCodeBlock(b *strings.Builder, blk transfer.ResolvedBloc
 			after, xmlEscapeText(line))
 	}
 	b.WriteString(`</w:tc></w:tr></w:tbl>`)
-	b.WriteString(`<w:p><w:pPr><w:spacing w:after="80"/></w:pPr></w:p>`)
+	writeTrailingTableSpacer(b, ctx)
 }
 
-func (w *docWriter) writeList(b *strings.Builder, blk transfer.ResolvedBlock, numID int, level int, isTask bool, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeList(b *strings.Builder, blk transfer.ResolvedBlock, numID int, level int, isTask bool, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	if level > 8 {
 		level = 8
 	}
-	for _, item := range blk.Content {
+	for itemIdx, item := range blk.Content {
 		checked, _ := item.Attrs["checked"].(bool)
 		wroteFirstPara := false
-		for _, child := range item.Content {
+		for childIdx, child := range item.Content {
+			isLastInList := itemIdx == len(blk.Content)-1 && childIdx == len(item.Content)-1
+			childCtx := writeCtx{
+				inTableCell: ctx.inTableCell,
+				isFirst:     false,
+				isLast:      ctx.isLast && isLastInList,
+			}
 			switch child.Type {
 			case "bulletList":
-				w.writeList(b, child, 1, level+1, false, indentTwips, availWidthTwips)
+				w.writeList(b, child, 1, level+1, false, indentTwips, availWidthTwips, childCtx)
 			case "orderedList":
-				subNumID := w.allocNumID(intAttr(child.Attrs, "start", 1))
-				w.writeList(b, child, subNumID, level+1, false, indentTwips, availWidthTwips)
+				subNumID := w.allocNumID(intAttr(child.Attrs, "start", 1), level+1)
+				w.writeList(b, child, subNumID, level+1, false, indentTwips, availWidthTwips, childCtx)
 			case "taskList":
-				w.writeTaskList(b, child, level+1, indentTwips, availWidthTwips)
+				w.writeTaskList(b, child, level+1, indentTwips, availWidthTwips, childCtx)
 			case "paragraph", "heading":
 				b.WriteString(`<w:p><w:pPr>`)
+				if ctx.inTableCell {
+					after := 40
+					if isLastInList {
+						if ctx.isLast {
+							after = 0
+						} else {
+							after = 80
+						}
+					}
+					writeCellParaSpacing(b, 0, after)
+				}
 				if !wroteFirstPara && !isTask {
 					fmt.Fprintf(b, `<w:numPr><w:ilvl w:val="%d"/><w:numId w:val="%d"/></w:numPr>`, level, numID)
 				} else {
@@ -433,18 +532,18 @@ func (w *docWriter) writeList(b *strings.Builder, blk transfer.ResolvedBlock, nu
 				wroteFirstPara = true
 			default:
 				delta := (level + 1) * 360
-				w.writeBlock(b, child, indentTwips+delta, shrinkAvailWidth(availWidthTwips, delta))
+				w.writeBlock(b, child, indentTwips+delta, shrinkAvailWidth(availWidthTwips, delta), childCtx)
 				wroteFirstPara = true
 			}
 		}
 	}
 }
 
-func (w *docWriter) writeTaskList(b *strings.Builder, blk transfer.ResolvedBlock, level int, indentTwips int, availWidthTwips int) {
-	w.writeList(b, blk, 0, level, true, indentTwips, availWidthTwips)
+func (w *docWriter) writeTaskList(b *strings.Builder, blk transfer.ResolvedBlock, level int, indentTwips int, availWidthTwips int, ctx writeCtx) {
+	w.writeList(b, blk, 0, level, true, indentTwips, availWidthTwips, ctx)
 }
 
-func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	rows := blk.Content
 	if len(rows) == 0 {
 		return
@@ -589,7 +688,7 @@ func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, i
 	if narrowTable {
 		b.WriteString(`<w:tblLayout w:type="fixed"/>`)
 	}
-	b.WriteString(`<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr>`)
+	b.WriteString(`<w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar></w:tblPr>`)
 
 	b.WriteString(`<w:tblGrid>`)
 	for _, cw := range colWidths {
@@ -648,6 +747,9 @@ func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, i
 				fmt.Fprintf(b, `<w:shd w:val="clear" w:color="auto" w:fill="%s"/>`, fillHex)
 			}
 			w.writeCellBorders(b, slot.cell.Attrs)
+			if slot.cell.Type == "tableHeader" {
+				b.WriteString(`<w:vAlign w:val="center"/>`)
+			}
 			b.WriteString(`</w:tcPr>`)
 
 			if slot.isVCont {
@@ -655,9 +757,9 @@ func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, i
 			} else if len(slot.cell.Content) == 0 {
 				b.WriteString(`<w:p/>`)
 			} else {
-				cellAvailWidth := shrinkAvailWidth(tcWidth, 240)
+				cellAvailWidth := shrinkAvailWidth(tcWidth, 280)
 				var cellBuf strings.Builder
-				w.writeBlocks(&cellBuf, slot.cell.Content, 0, cellAvailWidth)
+				w.writeCellBlocks(&cellBuf, slot.cell.Content, cellAvailWidth)
 				b.WriteString(ensureCellEndsWithParagraph(cellBuf.String()))
 			}
 			b.WriteString(`</w:tc>`)
@@ -665,7 +767,8 @@ func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, i
 		b.WriteString(`</w:tr>`)
 	}
 
-	b.WriteString(`</w:tbl><w:p><w:pPr><w:spacing w:after="80"/></w:pPr></w:p>`)
+	b.WriteString(`</w:tbl>`)
+	writeTrailingTableSpacer(b, ctx)
 }
 
 func (w *docWriter) writeCellBorders(b *strings.Builder, attrs map[string]any) {
@@ -715,7 +818,7 @@ func (w *docWriter) t(zh, en string) string {
 	return en
 }
 
-func (w *docWriter) writeCallout(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeCallout(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	kind, _ := blk.Attrs["kind"].(string)
 	pal, ok := calloutPalette[kind]
 	if !ok {
@@ -736,45 +839,80 @@ func (w *docWriter) writeCallout(b *strings.Builder, blk transfer.ResolvedBlock,
 	var cellBuf strings.Builder
 	fmt.Fprintf(&cellBuf, `<w:p><w:pPr><w:spacing w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="%s"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`, pal.accent, xmlEscapeText(label))
 	if len(blk.Content) > 0 {
-		w.writeBlocks(&cellBuf, blk.Content, 0, shrinkAvailWidth(cellWidth, 320))
+		w.writeBlockList(&cellBuf, blk.Content, 0, shrinkAvailWidth(cellWidth, 320), true, false, true)
 	}
 	b.WriteString(ensureCellEndsWithParagraph(cellBuf.String()))
-	b.WriteString(`</w:tc></w:tr></w:tbl><w:p><w:pPr><w:spacing w:after="80"/></w:pPr></w:p>`)
+	b.WriteString(`</w:tc></w:tr></w:tbl>`)
+	writeTrailingTableSpacer(b, ctx)
 }
 
-func (w *docWriter) writeSteps(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeSteps(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	childAvail := shrinkAvailWidth(availWidthTwips, 360)
 	for idx, step := range blk.Content {
-		fmt.Fprintf(b, `<w:p><w:pPr><w:ind w:left="%d"/><w:spacing w:before="80" w:after="40"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="1D4ED8"/></w:rPr><w:t xml:space="preserve">`+w.t("步骤 %d", "Step %d")+`</w:t></w:r></w:p>`,
+		b.WriteString(`<w:p><w:pPr>`)
+		if ctx.inTableCell {
+			before := 80
+			if ctx.isFirst && idx == 0 {
+				before = 0
+			}
+			writeCellParaSpacing(b, before, 40)
+		} else {
+			b.WriteString(`<w:spacing w:before="80" w:after="40"/>`)
+		}
+		fmt.Fprintf(b, `<w:ind w:left="%d"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="1D4ED8"/></w:rPr><w:t xml:space="preserve">`+w.t("步骤 %d", "Step %d")+`</w:t></w:r></w:p>`,
 			indentTwips, idx+1)
-		w.writeBlocks(b, step.Content, indentTwips+360, childAvail)
+		w.writeBlockList(b, step.Content, indentTwips+360, childAvail, ctx.inTableCell, false, ctx.isLast && idx == len(blk.Content)-1)
 	}
 }
 
-func (w *docWriter) writeTabs(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeTabs(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	childAvail := shrinkAvailWidth(availWidthTwips, 240)
-	for _, tab := range blk.Content {
+	for idx, tab := range blk.Content {
 		label, _ := tab.Attrs["label"].(string)
 		if strings.TrimSpace(label) == "" {
 			label = "Tab"
 		}
-		fmt.Fprintf(b, `<w:p><w:pPr><w:ind w:left="%d"/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="2" w:color="CBD5E1"/></w:pBdr><w:spacing w:before="100" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="0F172A"/></w:rPr><w:t xml:space="preserve">[Tab] %s</w:t></w:r></w:p>`,
+		b.WriteString(`<w:p><w:pPr>`)
+		if ctx.inTableCell {
+			before := 100
+			if ctx.isFirst && idx == 0 {
+				before = 0
+			}
+			writeCellParaSpacing(b, before, 60)
+		} else {
+			b.WriteString(`<w:spacing w:before="100" w:after="60"/>`)
+		}
+		fmt.Fprintf(b, `<w:ind w:left="%d"/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="2" w:color="CBD5E1"/></w:pBdr></w:pPr><w:r><w:rPr><w:b/><w:color w:val="0F172A"/></w:rPr><w:t xml:space="preserve">[Tab] %s</w:t></w:r></w:p>`,
 			indentTwips, xmlEscapeText(label))
-		w.writeBlocks(b, tab.Content, indentTwips+240, childAvail)
+		w.writeBlockList(b, tab.Content, indentTwips+240, childAvail, ctx.inTableCell, false, ctx.isLast && idx == len(blk.Content)-1)
 	}
 }
 
-func (w *docWriter) writeDetails(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeDetails(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	summary, _ := blk.Attrs["summary"].(string)
 	if strings.TrimSpace(summary) == "" {
 		summary = w.t("详情", "Details")
 	}
-	fmt.Fprintf(b, `<w:p><w:pPr><w:ind w:left="%d"/><w:spacing w:before="80" w:after="40"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">▸ %s</w:t></w:r></w:p>`,
+	b.WriteString(`<w:p><w:pPr>`)
+	if ctx.inTableCell {
+		before := 80
+		if ctx.isFirst {
+			before = 0
+		}
+		after := 40
+		if ctx.isLast && len(blk.Content) == 0 {
+			after = 0
+		}
+		writeCellParaSpacing(b, before, after)
+	} else {
+		b.WriteString(`<w:spacing w:before="80" w:after="40"/>`)
+	}
+	fmt.Fprintf(b, `<w:ind w:left="%d"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">▸ %s</w:t></w:r></w:p>`,
 		indentTwips, xmlEscapeText(summary))
-	w.writeBlocks(b, blk.Content, indentTwips+360, shrinkAvailWidth(availWidthTwips, 360))
+	w.writeBlockList(b, blk.Content, indentTwips+360, shrinkAvailWidth(availWidthTwips, 360), ctx.inTableCell, false, ctx.isLast)
 }
 
-func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	alt := transfer.EffectiveImageAltText(blk)
 	caption := strings.TrimSpace(alt)
 	align, _ := blk.Attrs["align"].(string)
@@ -784,7 +922,7 @@ func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, i
 		if label == "" {
 			label = w.t("图片不可用", "Image unavailable")
 		}
-		w.writeNeutralBox(b, "["+w.t("图片不可用", "Image unavailable")+": "+label+"]", indentTwips)
+		w.writeNeutralBox(b, "["+w.t("图片不可用", "Image unavailable")+": "+label+"]", indentTwips, ctx)
 		return
 	}
 
@@ -792,20 +930,31 @@ func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, i
 	if !ok {
 		w.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("unsupported or corrupt image %q", blk.Asset.AssetID), w.doc.DocumentID)
 		if caption != "" {
-			w.writeNeutralBox(b, "["+w.t("图片不可用", "Image unavailable")+": "+caption+"]", indentTwips)
+			w.writeNeutralBox(b, "["+w.t("图片不可用", "Image unavailable")+": "+caption+"]", indentTwips, ctx)
 		} else {
-			w.writeNeutralBox(b, "["+w.t("图片不可用", "Image unavailable")+"]", indentTwips)
+			w.writeNeutralBox(b, "["+w.t("图片不可用", "Image unavailable")+"]", indentTwips, ctx)
 		}
 		return
 	}
 
 	b.WriteString(`<w:p>`)
-	if align != "" || indentTwips > 0 || caption != "" {
+	if ctx.inTableCell || align != "" || indentTwips > 0 || caption != "" {
 		b.WriteString(`<w:pPr>`)
-		w.writeAlignAndIndent(b, align, indentTwips)
-		if caption != "" {
-			b.WriteString(`<w:keepNext/><w:spacing w:after="60"/>`)
+		if ctx.inTableCell {
+			after := 80
+			if caption != "" {
+				after = 60
+			} else if ctx.isLast {
+				after = 0
+			}
+			writeCellParaSpacing(b, 0, after)
+		} else if caption != "" {
+			b.WriteString(`<w:spacing w:after="60"/>`)
 		}
+		if caption != "" {
+			b.WriteString(`<w:keepNext/>`)
+		}
+		w.writeAlignAndIndent(b, align, indentTwips)
 		b.WriteString(`</w:pPr>`)
 	}
 	docPrID := w.nextImgSeq
@@ -816,6 +965,13 @@ func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, i
 
 	if caption != "" {
 		b.WriteString(`<w:p><w:pPr><w:pStyle w:val="Caption"/>`)
+		if ctx.inTableCell {
+			after := 80
+			if ctx.isLast {
+				after = 0
+			}
+			writeCellParaSpacing(b, 40, after)
+		}
 		w.writeAlignAndIndent(b, align, indentTwips)
 		b.WriteString(`</w:pPr>`)
 		writeCaptionTextRuns(b, caption)
@@ -955,16 +1111,16 @@ func scaleEMU(natW, natH, reqW, reqH int, maxWidthEMU int64) (int64, int64) {
 	return cx, cy
 }
 
-func (w *docWriter) writeAttachment(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
+func (w *docWriter) writeAttachment(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, ctx writeCtx) {
 	if blk.Unavailable || blk.Asset == nil {
-		w.writeNeutralBox(b, w.t("附件不可用", "Attachment unavailable"), indentTwips)
+		w.writeNeutralBox(b, w.t("附件不可用", "Attachment unavailable"), indentTwips, ctx)
 		return
 	}
 	msg := fmt.Sprintf(w.t("附件: %s (%s, %d bytes)", "Attachment: %s (%s, %d bytes)"), blk.Asset.Filename, blk.Asset.MediaType, blk.Asset.ByteSize)
-	w.writeNeutralBox(b, msg, indentTwips)
+	w.writeNeutralBox(b, msg, indentTwips, ctx)
 }
 
-func (w *docWriter) writeDocumentRefBox(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeDocumentRefBox(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	cellWidth := clampAvailWidth(availWidthTwips)
 	b.WriteString(`<w:tbl><w:tblPr>`)
 	fmt.Fprintf(b, `<w:tblW w:w="%d" w:type="dxa"/>`, cellWidth)
@@ -978,12 +1134,13 @@ func (w *docWriter) writeDocumentRefBox(b *strings.Builder, blk transfer.Resolve
 	if blk.DocumentRefTitle != "" {
 		fmt.Fprintf(&cellBuf, `<w:p><w:pPr><w:spacing w:after="40"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="475569"/></w:rPr><w:t xml:space="preserve">`+w.t("引用: %s", "Reference: %s")+`</w:t></w:r></w:p>`, xmlEscapeText(blk.DocumentRefTitle))
 	}
-	w.writeBlocks(&cellBuf, blk.DocumentRefBlocks, 0, shrinkAvailWidth(cellWidth, 280))
+	w.writeBlockList(&cellBuf, blk.DocumentRefBlocks, 0, shrinkAvailWidth(cellWidth, 280), true, blk.DocumentRefTitle == "", true)
 	b.WriteString(ensureCellEndsWithParagraph(cellBuf.String()))
-	b.WriteString(`</w:tc></w:tr></w:tbl><w:p><w:pPr><w:spacing w:after="80"/></w:pPr></w:p>`)
+	b.WriteString(`</w:tc></w:tr></w:tbl>`)
+	writeTrailingTableSpacer(b, ctx)
 }
 
-func (w *docWriter) writeAPIRefBox(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
+func (w *docWriter) writeAPIRefBox(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, ctx writeCtx) {
 	apiID, _ := blk.Attrs["apiDefinitionId"].(string)
 	opID, _ := blk.Attrs["operationId"].(string)
 	prefix := w.t("API 引用: ", "API Reference: ")
@@ -1001,10 +1158,10 @@ func (w *docWriter) writeAPIRefBox(b *strings.Builder, blk transfer.ResolvedBloc
 	} else if opID != "" {
 		label = fmt.Sprintf("%s%s#%s", prefix, apiID, opID)
 	}
-	w.writeNeutralBox(b, label, indentTwips)
+	w.writeNeutralBox(b, label, indentTwips, ctx)
 }
 
-func (w *docWriter) writeEmbedBox(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
+func (w *docWriter) writeEmbedBox(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, ctx writeCtx) {
 	provider, _ := blk.Attrs["provider"].(string)
 	resID, _ := blk.Attrs["resourceId"].(string)
 	var label, href string
@@ -1016,15 +1173,23 @@ func (w *docWriter) writeEmbedBox(b *strings.Builder, blk transfer.ResolvedBlock
 		label = w.t("Vimeo 视频", "Vimeo Video")
 		href = "https://vimeo.com/" + resID
 	default:
-		w.writeNeutralBox(b, w.t("嵌入内容不可用", "Embed unavailable"), indentTwips)
+		w.writeNeutralBox(b, w.t("嵌入内容不可用", "Embed unavailable"), indentTwips, ctx)
 		return
 	}
 	rID := w.registerExternalLink(href)
-	fmt.Fprintf(b, `<w:p><w:pPr><w:ind w:left="%d"/></w:pPr><w:hyperlink r:id="%s"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr><w:t xml:space="preserve">%s (%s)</w:t></w:r></w:hyperlink></w:p>`,
+	b.WriteString(`<w:p><w:pPr>`)
+	if ctx.inTableCell {
+		after := 80
+		if ctx.isLast {
+			after = 0
+		}
+		writeCellParaSpacing(b, 0, after)
+	}
+	fmt.Fprintf(b, `<w:ind w:left="%d"/></w:pPr><w:hyperlink r:id="%s"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr><w:t xml:space="preserve">%s (%s)</w:t></w:r></w:hyperlink></w:p>`,
 		indentTwips, xmlEscapeAttr(rID), xmlEscapeText(label), xmlEscapeText(href))
 }
 
-func (w *docWriter) writeMathBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeMathBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	latex, _ := blk.Attrs["latex"].(string)
 	align, _ := blk.Attrs["align"].(string)
 	if align == "" {
@@ -1034,6 +1199,13 @@ func (w *docWriter) writeMathBlock(b *strings.Builder, blk transfer.ResolvedBloc
 	if err == nil {
 		b.WriteString(`<w:p>`)
 		b.WriteString(`<w:pPr>`)
+		if ctx.inTableCell {
+			after := 80
+			if ctx.isLast {
+				after = 0
+			}
+			writeCellParaSpacing(b, 0, after)
+		}
 		w.writeAlignAndIndent(b, align, indentTwips)
 		b.WriteString(`</w:pPr>`)
 		b.WriteString(omml)
@@ -1047,10 +1219,10 @@ func (w *docWriter) writeMathBlock(b *strings.Builder, blk transfer.ResolvedBloc
 		Type:    "codeBlock",
 		Attrs:   map[string]any{"language": "latex"},
 		Inlines: []transfer.ResolvedInline{{Type: "text", Text: latex}},
-	}, indentTwips, availWidthTwips)
+	}, indentTwips, availWidthTwips, ctx)
 }
 
-func (w *docWriter) writeMermaidBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeMermaidBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	if blk.MermaidRender != nil && len(blk.MermaidRender.Data) > 0 {
 		reqW := 0
 		if blk.MermaidRender.WidthPx > 0 {
@@ -1071,8 +1243,15 @@ func (w *docWriter) writeMermaidBlock(b *strings.Builder, blk transfer.ResolvedB
 				align = "center"
 			}
 			b.WriteString(`<w:p>`)
-			if align != "" || indentTwips > 0 {
+			if ctx.inTableCell || align != "" || indentTwips > 0 {
 				b.WriteString(`<w:pPr>`)
+				if ctx.inTableCell {
+					after := 80
+					if ctx.isLast {
+						after = 0
+					}
+					writeCellParaSpacing(b, 0, after)
+				}
 				w.writeAlignAndIndent(b, align, indentTwips)
 				b.WriteString(`</w:pPr>`)
 			}
@@ -1091,10 +1270,10 @@ func (w *docWriter) writeMermaidBlock(b *strings.Builder, blk transfer.ResolvedB
 		Type:    "codeBlock",
 		Attrs:   map[string]any{"language": "mermaid"},
 		Inlines: []transfer.ResolvedInline{{Type: "text", Text: code}},
-	}, indentTwips, availWidthTwips)
+	}, indentTwips, availWidthTwips, ctx)
 }
 
-func (w *docWriter) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int) {
+func (w *docWriter) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	title := transfer.EffectiveDrawingTitle(blk)
 	align, _ := blk.Attrs["align"].(string)
 	if align == "" {
@@ -1106,10 +1285,10 @@ func (w *docWriter) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedB
 			w.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block has no PNG preview for .docx export", w.doc.DocumentID)
 		}
 		if title != "" {
-			w.writeNeutralBox(b, w.t("[画板] ", "[Drawing] ")+title, indentTwips)
+			w.writeNeutralBox(b, w.t("[画板] ", "[Drawing] ")+title, indentTwips, ctx)
 			return
 		}
-		w.writeNeutralBox(b, w.t("[画板不可用]", "[Drawing unavailable]"), indentTwips)
+		w.writeNeutralBox(b, w.t("[画板不可用]", "[Drawing unavailable]"), indentTwips, ctx)
 	}
 
 	if blk.Unavailable || blk.Drawing == nil || len(blk.Drawing.PngData) == 0 {
@@ -1133,12 +1312,23 @@ func (w *docWriter) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedB
 	}
 
 	b.WriteString(`<w:p>`)
-	if align != "" || indentTwips > 0 || title != "" {
+	if ctx.inTableCell || align != "" || indentTwips > 0 || title != "" {
 		b.WriteString(`<w:pPr>`)
-		w.writeAlignAndIndent(b, align, indentTwips)
-		if title != "" {
-			b.WriteString(`<w:keepNext/><w:spacing w:after="60"/>`)
+		if ctx.inTableCell {
+			after := 80
+			if title != "" {
+				after = 60
+			} else if ctx.isLast {
+				after = 0
+			}
+			writeCellParaSpacing(b, 0, after)
+		} else if title != "" {
+			b.WriteString(`<w:spacing w:after="60"/>`)
 		}
+		if title != "" {
+			b.WriteString(`<w:keepNext/>`)
+		}
+		w.writeAlignAndIndent(b, align, indentTwips)
 		b.WriteString(`</w:pPr>`)
 	}
 	docPrID := w.nextImgSeq
@@ -1153,6 +1343,13 @@ func (w *docWriter) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedB
 
 	if title != "" {
 		b.WriteString(`<w:p><w:pPr><w:pStyle w:val="Caption"/>`)
+		if ctx.inTableCell {
+			after := 80
+			if ctx.isLast {
+				after = 0
+			}
+			writeCellParaSpacing(b, 40, after)
+		}
 		w.writeAlignAndIndent(b, align, indentTwips)
 		b.WriteString(`</w:pPr>`)
 		writeCaptionTextRuns(b, title)
@@ -1160,8 +1357,16 @@ func (w *docWriter) writeDrawingBlock(b *strings.Builder, blk transfer.ResolvedB
 	}
 }
 
-func (w *docWriter) writeNeutralBox(b *strings.Builder, text string, indentTwips int) {
-	fmt.Fprintf(b, `<w:p><w:pPr><w:ind w:left="%d"/><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="CBD5E1"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="CBD5E1"/><w:left w:val="single" w:sz="4" w:space="6" w:color="CBD5E1"/><w:right w:val="single" w:sz="4" w:space="6" w:color="CBD5E1"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="F8FAFC"/></w:pPr><w:r><w:rPr><w:color w:val="475569"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`,
+func (w *docWriter) writeNeutralBox(b *strings.Builder, text string, indentTwips int, ctx writeCtx) {
+	b.WriteString(`<w:p><w:pPr>`)
+	if ctx.inTableCell {
+		after := 80
+		if ctx.isLast {
+			after = 0
+		}
+		writeCellParaSpacing(b, 0, after)
+	}
+	fmt.Fprintf(b, `<w:ind w:left="%d"/><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="CBD5E1"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="CBD5E1"/><w:left w:val="single" w:sz="4" w:space="6" w:color="CBD5E1"/><w:right w:val="single" w:sz="4" w:space="6" w:color="CBD5E1"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="F8FAFC"/></w:pPr><w:r><w:rPr><w:color w:val="475569"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`,
 		indentTwips, xmlEscapeText(text))
 }
 

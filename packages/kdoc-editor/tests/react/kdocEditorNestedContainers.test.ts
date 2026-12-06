@@ -1124,4 +1124,317 @@ describe("KdocEditor nested container authoring & dual-track handles", () => {
       container.remove();
     }
   });
+
+  test("basic text block handle hides while typing and reappears on mouse hover or mouse focus", async () => {
+    const doc: JSONContent = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "p_type_1" },
+          content: [{ type: "text", text: "初始段落" }],
+        },
+        {
+          type: "paragraph",
+          attrs: { id: "p_type_2" },
+          content: [{ type: "text", text: "第二段落" }],
+        },
+      ],
+    };
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const editorRef = React.createRef<KdocEditorHandle>();
+    const container = document.createElement("div");
+    container.className = "editor-page";
+    document.body.appendChild(container);
+    let root: Root;
+    act(() => {
+      root = createRoot(container);
+      root.render(
+        React.createElement(KdocEditor, {
+          ref: editorRef,
+          value: doc,
+          editable: true,
+          mode: "edit",
+          imageDisplay,
+          attachmentDisplay,
+          previewHost,
+        }),
+      );
+    });
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const tiptap = container.querySelector<HTMLElement>(".tiptap")!;
+      const p1 = container.querySelector('p[data-block-id="p_type_1"]')!;
+      await act(async () => {
+        tiptap.focus();
+        selectTextIn(p1);
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      assert.equal(
+        container.querySelectorAll(".block-handle--outer.is-visible").length,
+        1,
+        "handle should be visible on focused basic text block",
+      );
+
+      // Typing keydown suppresses basic text block handle
+      await act(async () => {
+        tiptap.dispatchEvent(
+          new win.KeyboardEvent("keydown", {
+            key: "a",
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      assert.equal(
+        container.querySelectorAll(".block-handle--outer.is-visible").length,
+        0,
+        "handle must hide while user is typing in basic text block",
+      );
+
+      // Mouse click re-focus restores handle visibility
+      await act(async () => {
+        p1.dispatchEvent(
+          new win.MouseEvent("mousedown", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      assert.equal(
+        container.querySelectorAll(".block-handle--outer.is-visible").length,
+        1,
+        "handle must reappear on mouse focus",
+      );
+    } finally {
+      await act(async () => {
+        root!.unmount();
+      });
+      container.remove();
+    }
+  });
+
+  test("container block handles stay visible while typing inside, and nested table shows outer + table + cell handles together", async () => {
+    const doc: JSONContent = {
+      type: "doc",
+      content: [
+        {
+          type: "callout",
+          attrs: { id: "callout_keep", tone: "info" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "callout_p" },
+              content: [{ type: "text", text: "提示正文" }],
+            },
+          ],
+        },
+        {
+          type: "details",
+          attrs: { id: "details_nest", summary: "详情折叠" },
+          content: [
+            {
+              type: "table",
+              attrs: { id: "nest_tbl" },
+              content: [
+                {
+                  type: "tableRow",
+                  attrs: { id: "nest_row_1" },
+                  content: [
+                    {
+                      type: "tableCell",
+                      attrs: { id: "nest_cell_1", colwidth: [120] },
+                      content: [
+                        { type: "paragraph", attrs: { id: "nest_cell_p1" } },
+                      ],
+                    },
+                    {
+                      type: "tableCell",
+                      attrs: { id: "nest_cell_2", colwidth: [120] },
+                      content: [
+                        { type: "paragraph", attrs: { id: "nest_cell_p2" } },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const editorRef = React.createRef<KdocEditorHandle>();
+    const container = document.createElement("div");
+    container.className = "editor-page";
+    document.body.appendChild(container);
+    let root: Root;
+    act(() => {
+      root = createRoot(container);
+      root.render(
+        React.createElement(KdocEditor, {
+          ref: editorRef,
+          value: doc,
+          editable: true,
+          mode: "edit",
+          imageDisplay,
+          attachmentDisplay,
+          previewHost,
+        }),
+      );
+    });
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const tiptap = container.querySelector<HTMLElement>(".tiptap")!;
+      const calloutP = container.querySelector('p[data-block-id="callout_p"]')!;
+      await act(async () => {
+        tiptap.focus();
+        selectTextIn(calloutP);
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      assert.equal(
+        container.querySelectorAll(".block-handle--outer.is-visible").length,
+        1,
+        "outer callout handle visible before typing",
+      );
+      assert.equal(
+        container.querySelectorAll(".block-handle--inner.is-visible").length,
+        1,
+        "inner paragraph handle visible before typing",
+      );
+
+      // Typing inside callout keeps callout container handle visible while suppressing basic inner paragraph handle
+      await act(async () => {
+        tiptap.dispatchEvent(
+          new win.KeyboardEvent("keydown", {
+            key: "x",
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      assert.equal(
+        container.querySelectorAll(".block-handle--outer.is-visible").length,
+        1,
+        "container callout handle must stay visible while typing inside it",
+      );
+      assert.equal(
+        container.querySelectorAll(".block-handle--inner.is-visible").length,
+        0,
+        "basic text paragraph inside callout hides handle while typing",
+      );
+
+      // Expand details before focusing inside details -> nested table -> cell
+      const detailsEl = container.querySelector<HTMLDetailsElement>(
+        'details[data-block-id="details_nest"]',
+      )!;
+      await act(async () => {
+        detailsEl.querySelector("summary")!.dispatchEvent(
+          new win.MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(detailsEl.open, true, "details_nest should expand");
+
+      const cellP1 = container.querySelector(
+        'p[data-block-id="nest_cell_p1"]',
+      )!;
+      await act(async () => {
+        cellP1.dispatchEvent(
+          new win.MouseEvent("mousedown", {
+            bubbles: true,
+          }) as unknown as Event,
+        );
+        selectTextIn(cellP1);
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const outerHandle = container.querySelector(
+        ".block-handle--outer.is-visible",
+      );
+      const midHandle = container.querySelector<HTMLElement>(
+        '[data-testid="container-block-handle"].is-visible',
+      );
+      const innerHandle = container.querySelector(
+        '[data-testid="nested-block-handle"].is-visible',
+      );
+      assert.ok(outerHandle, "details outer handle must stay visible");
+      assert.ok(midHandle, "nested table mid handle must be visible");
+      assert.ok(innerHandle, "nested cell inner handle must be visible");
+
+      // Typing inside nested table cell keeps BOTH outer container (details) and mid container (table) handles visible
+      await act(async () => {
+        tiptap.dispatchEvent(
+          new win.KeyboardEvent("keydown", {
+            key: "y",
+            bubbles: true,
+          }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      assert.equal(
+        container.querySelectorAll(".block-handle--outer.is-visible").length,
+        1,
+        "details outer handle remains visible when typing in nested table",
+      );
+      assert.equal(
+        container.querySelectorAll(
+          '[data-testid="container-block-handle"].is-visible',
+        ).length,
+        1,
+        "nested table container handle remains visible when typing in nested table",
+      );
+
+      // Clicking nested table mid handle opens its block menu
+      const midBtn = midHandle.querySelector("button")!;
+      await act(async () => {
+        midBtn.dispatchEvent(
+          new win.MouseEvent("click", { bubbles: true }) as unknown as Event,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.ok(
+        container.querySelector(".editor-block-menu"),
+        "clicking nested table container handle opens block menu",
+      );
+    } finally {
+      await act(async () => {
+        root!.unmount();
+      });
+      container.remove();
+    }
+  });
 });

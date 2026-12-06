@@ -515,16 +515,18 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			// Render table-cell headings as emphasized bold text instead of native
 			// Typst headings so they never pollute outline() TOC or numbering.
 			g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
-			szPt := 9.5
+			szEm := 1.0
 			switch kdocLevel {
 			case 1:
-				szPt = 11.5
+				szEm = 1.35
 			case 2:
-				szPt = 10.5
+				szEm = 1.25
 			case 3:
-				szPt = 10.0
+				szEm = 1.12
+			case 4:
+				szEm = 1.05
 			}
-			expr := fmt.Sprintf("#block(above: 0.35em, below: 0.3em, sticky: true)[#text(weight: \"bold\", size: %.1fpt, fill: rgb(\"#0F172A\"))[%s]]", szPt, content)
+			expr := fmt.Sprintf("#block(above: 1.05em, below: 1.2em, sticky: true)[#set par(leading: 0.65em); #text(weight: \"bold\", size: %.2fem, fill: rgb(\"#0F172A\"))[%s]]", szEm, content)
 			g.writeWithAlignAndIndent(b, expr, align, indentLevel)
 			b.WriteString("\n\n")
 			return

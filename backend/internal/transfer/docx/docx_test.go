@@ -914,3 +914,162 @@ func TestDocxCalloutAndBlockLabelsFollowLocale(t *testing.T) {
 		}
 	}
 }
+
+func TestDocxTableCellSpacingAlignmentAndSeparateOrderedLists(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "orderedList",
+				"id":    "ol-top",
+				"attrs": map[string]any{"start": float64(1)},
+				"content": []any{
+					map[string]any{"type": "listItem", "id": "top-li-1", "content": []any{
+						map[string]any{"type": "paragraph", "id": "top-p-1", "content": []any{map[string]any{"type": "text", "text": "Top 1"}}},
+					}},
+					map[string]any{"type": "listItem", "id": "top-li-2", "content": []any{
+						map[string]any{"type": "paragraph", "id": "top-p-2", "content": []any{map[string]any{"type": "text", "text": "Top 2"}}},
+					}},
+					map[string]any{"type": "listItem", "id": "top-li-3", "content": []any{
+						map[string]any{"type": "paragraph", "id": "top-p-3", "content": []any{map[string]any{"type": "text", "text": "Top 3"}}},
+					}},
+				},
+			},
+			map[string]any{
+				"type": "table",
+				"id":   "tbl-layout",
+				"content": []any{
+					map[string]any{
+						"type": "tableRow",
+						"id":   "r1",
+						"content": []any{
+							map[string]any{
+								"type":  "tableHeader",
+								"id":    "th-1",
+								"attrs": map[string]any{"colspan": float64(2)},
+								"content": []any{
+									map[string]any{"type": "paragraph", "id": "thp-1", "attrs": map[string]any{"align": "center"}, "content": []any{map[string]any{"type": "text", "text": "Header Span"}}},
+								},
+							},
+							map[string]any{
+								"type": "tableCell",
+								"id":   "td-1",
+								"content": []any{
+									map[string]any{"type": "paragraph", "id": "tdp-1", "attrs": map[string]any{"align": "center"}, "content": []any{map[string]any{"type": "text", "text": "Single Cell"}}},
+								},
+							},
+						},
+					},
+					map[string]any{
+						"type": "tableRow",
+						"id":   "r2",
+						"content": []any{
+							map[string]any{
+								"type": "tableCell",
+								"id":   "td-21",
+								"content": []any{
+									map[string]any{
+										"type":    "heading",
+										"id":      "tdh-21",
+										"attrs":   map[string]any{"level": float64(2)},
+										"content": []any{map[string]any{"type": "text", "text": "Cell Heading"}},
+									},
+									map[string]any{
+										"type":  "orderedList",
+										"id":    "ol-cell",
+										"attrs": map[string]any{"start": float64(1)},
+										"content": []any{
+											map[string]any{"type": "listItem", "id": "c-li-1", "content": []any{
+												map[string]any{"type": "paragraph", "id": "c-p-1", "content": []any{map[string]any{"type": "text", "text": "Cell Ordered 1"}}},
+											}},
+											map[string]any{"type": "listItem", "id": "c-li-2", "content": []any{
+												map[string]any{"type": "paragraph", "id": "c-p-2", "content": []any{map[string]any{"type": "text", "text": "Cell Ordered 2"}}},
+											}},
+										},
+									},
+									map[string]any{
+										"type": "bulletList",
+										"id":   "bl-cell",
+										"content": []any{
+											map[string]any{"type": "listItem", "id": "b-li-1", "content": []any{
+												map[string]any{"type": "paragraph", "id": "b-p-1", "content": []any{map[string]any{"type": "text", "text": "Bullet 1"}}},
+											}},
+											map[string]any{"type": "listItem", "id": "b-li-2", "content": []any{
+												map[string]any{"type": "paragraph", "id": "b-p-2", "content": []any{map[string]any{"type": "text", "text": "Bullet Last"}}},
+											}},
+										},
+									},
+								},
+							},
+							map[string]any{
+								"type": "tableCell",
+								"id":   "td-22",
+								"content": []any{
+									map[string]any{
+										"type":    "codeBlock",
+										"id":      "cb-22",
+										"attrs":   map[string]any{"language": "go"},
+										"content": []any{map[string]any{"type": "text", "text": "fmt.Println(1)"}},
+									},
+								},
+							},
+							map[string]any{
+								"type":    "tableCell",
+								"id":      "td-23",
+								"content": []any{map[string]any{"type": "paragraph", "id": "tdp-23", "content": []any{}}},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-table-polish",
+		Locale:     "zh-CN",
+		Title:      "Table Polish",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	res, err := docx.ExportSingleDocument(bundle, docx.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument: %v", err)
+	}
+	entries := validateAllXMLParts(t, res.Data)
+	docXML := string(entries["word/document.xml"])
+	numberingXML := string(entries["word/numbering.xml"])
+
+	// 1. tableHeader gets vertical center alignment; single-paragraph cells reset before/after spacing to 0.
+	if !strings.Contains(docXML, `<w:vAlign w:val="center"/>`) {
+		t.Fatalf("expected <w:vAlign w:val=\"center\"/> for tableHeader cell")
+	}
+	for _, want := range []string{
+		`<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">Header Span</w:t>`,
+		`<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">Single Cell</w:t>`,
+		`<w:pStyle w:val="Heading2"/><w:spacing w:before="0" w:after="100" w:line="240" w:lineRule="auto"/>`,
+		`<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr><w:r><w:t xml:space="preserve">Bullet Last</w:t>`,
+		`<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>`,
+	} {
+		if !strings.Contains(docXML, want) {
+			t.Fatalf("document.xml missing expected cell spacing fragment %q\n%s", want, docXML)
+		}
+	}
+
+	// 2. Ordered list inside the table cell gets a new numId (3) with startOverride=1 so it restarts at 1 instead of 4.
+	if !strings.Contains(docXML, `<w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t xml:space="preserve">Top 1</w:t>`) {
+		t.Fatalf("expected top-level ordered list to use numId=2")
+	}
+	if !strings.Contains(docXML, `<w:numId w:val="3"/></w:numPr></w:pPr><w:r><w:t xml:space="preserve">Cell Ordered 1</w:t>`) {
+		t.Fatalf("expected second ordered list (in table cell) to allocate separate numId=3")
+	}
+	if !strings.Contains(numberingXML, `<w:num w:numId="3"><w:abstractNumId w:val="2"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`) {
+		t.Fatalf("expected numbering.xml startOverride=1 for numId=3, got:\n%s", numberingXML)
+	}
+}

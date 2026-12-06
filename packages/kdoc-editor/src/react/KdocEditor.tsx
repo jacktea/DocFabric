@@ -82,11 +82,13 @@ import {
   imageImportPluginKey,
   insertKdocBlock,
   insertKinds as coreInsertKinds,
+  isBasicEditableBlockType,
   isCellSelection,
   isContractOpacity,
   isConvertibleBlock,
   isDomNodeVisibleInEditor,
   measureBlock,
+  measureContainerBlock,
   measureNestedSubBlock,
   moveBlockTransaction,
   moveSlashIndex,
@@ -103,8 +105,10 @@ import {
   safeNodeAt,
   sameBlock,
   sameNestedBlock,
+  sameNestedBlockList,
   scrollToAnnotationInEditor,
   selectOrConvertInlineMath,
+  selectionAncestorContainerPositions,
   selectionBlockPos,
   selectionDeepestBlockPos,
   selectionSubBlockPos,
@@ -122,6 +126,7 @@ import {
   syncCalloutTitlesInRoot,
   revealTabSection,
   tableMetrics,
+  tableScrollTabIndexKey,
   toggleTableHeaderColumn,
   toggleTableHeaderRow,
   tocItemsEqual,
@@ -656,13 +661,30 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       placement?: BlockInsertPlacement;
     } | null>(null);
     const [hoverBlock, setHoverBlock] = useState<BlockBox | null>(null);
+    const hoverBlockRef = useRef<BlockBox | null>(null);
+    hoverBlockRef.current = hoverBlock;
     const [selectionBlock, setSelectionBlock] = useState<BlockBox | null>(null);
+    const selectionBlockRef = useRef<BlockBox | null>(null);
+    selectionBlockRef.current = selectionBlock;
     const [hoverSubBlock, setHoverSubBlock] = useState<NestedBlockBox | null>(
       null,
     );
+    const hoverSubBlockRef = useRef<NestedBlockBox | null>(null);
+    hoverSubBlockRef.current = hoverSubBlock;
     const [selectionSubBlock, setSelectionSubBlock] =
       useState<NestedBlockBox | null>(null);
+    const selectionSubBlockRef = useRef<NestedBlockBox | null>(null);
+    selectionSubBlockRef.current = selectionSubBlock;
+    const [selectionMidBlocks, setSelectionMidBlocks] = useState<
+      NestedBlockBox[]
+    >([]);
+    const selectionMidBlocksRef = useRef<NestedBlockBox[]>([]);
+    selectionMidBlocksRef.current = selectionMidBlocks;
     const [editorFocused, setEditorFocused] = useState(false);
+    const [handlesSuppressed, setHandlesSuppressed] = useState(false);
+    const handlesSuppressedRef = useRef(false);
+    handlesSuppressedRef.current = handlesSuppressed;
+    const lastPointerPosRef = useRef<{ x: number; y: number } | null>(null);
     const [dragging, setDragging] = useState(false);
     const [menuAnchor, setMenuAnchor] = useState<{
       top: number;
@@ -820,15 +842,23 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
       if (!isSelVisible) {
         setSelectionSubBlock((prev) => (prev === null ? prev : null));
+        setSelectionMidBlocks((prev) => (prev.length === 0 ? prev : []));
         setBubbleAnchor((prev) => (prev === null ? prev : null));
         return;
       }
       const subPos = selectionSubBlockPos(e.state);
       const nextSub =
         subPos === null ? null : measureNestedSubBlock(e, page, subPos);
-      setSelectionSubBlock((prev) =>
-        sameNestedBlock(prev, nextSub) ? prev : nextSub,
-      );
+      if (!sameNestedBlock(selectionSubBlockRef.current, nextSub)) {
+        setHoverSubBlock(null);
+        setSelectionSubBlock(nextSub);
+      }
+      const nextMid = selectionAncestorContainerPositions(e.state)
+        .map((pos) => measureContainerBlock(e, page, pos))
+        .filter((item): item is NestedBlockBox => item !== null);
+      if (!sameNestedBlockList(selectionMidBlocksRef.current, nextMid)) {
+        setSelectionMidBlocks(nextMid);
+      }
       const pageRect = page.getBoundingClientRect();
       if (slashRef.current?.open) {
         const ctx = slashContextAtCursor(e.state);
@@ -1166,6 +1196,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         },
         onFocus: ({ editor: e }) => {
           setEditorFocused(true);
+          setHandlesSuppressed(false);
           scheduleFloating(e);
         },
         onBlur: ({ event }) => {
@@ -1178,7 +1209,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     });
 
     useEffect(() => {
-      editor?.setEditable(editable && !preview);
+      if (!editor || editor.isDestroyed) return;
+      editor.setEditable(editable && !preview);
+      editor.view.dispatch(
+        editor.view.state.tr
+          .setMeta(tableScrollTabIndexKey, preview || !editable)
+          .setMeta("addToHistory", false),
+      );
     }, [editor, editable, preview]);
 
     useEffect(() => {
@@ -1198,6 +1235,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       }
       setHoverBlock(null);
       setHoverSubBlock(null);
+      setHandlesSuppressed(false);
       setColorPickerOpen(false);
       setLinkOpen(false);
       setLinkPreview(null);
@@ -1523,23 +1561,108 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       const dom = editor.view.dom;
       let frame = 0;
       const move = (event: MouseEvent) => {
+        const target = event.target as Element | null;
+        if (target?.closest(".block-handle")) {
+          lastPointerPosRef.current = { x: event.clientX, y: event.clientY };
+          return;
+        }
+        const prevPtr = lastPointerPosRef.current;
+        if (
+          handlesSuppressedRef.current &&
+          prevPtr &&
+          Math.abs(event.clientX - prevPtr.x) < 1 &&
+          Math.abs(event.clientY - prevPtr.y) < 1
+        ) {
+          return;
+        }
+        lastPointerPosRef.current = { x: event.clientX, y: event.clientY };
         if (frame) return;
         frame = requestAnimationFrame(() => {
           frame = 0;
-          const pos = blockPosAtY(editor, event.clientY);
+          const tablePosCandidate =
+            hoverBlockRef.current &&
+            safeNodeAt(editor.state.doc, hoverBlockRef.current.pos)?.type
+              .name === "table"
+              ? hoverBlockRef.current.pos
+              : selectionBlockRef.current &&
+                  safeNodeAt(editor.state.doc, selectionBlockRef.current.pos)
+                    ?.type.name === "table"
+                ? selectionBlockRef.current.pos
+                : null;
+          let lockedOuterTablePos: number | null = null;
+          if (tablePosCandidate !== null) {
+            try {
+              const nodeDom = editor.view.nodeDOM(tablePosCandidate);
+              const tblEl =
+                nodeDom instanceof HTMLElement
+                  ? nodeDom.tagName === "TABLE"
+                    ? nodeDom
+                    : nodeDom.querySelector("table")
+                  : null;
+              if (tblEl && isDomNodeVisibleInEditor(tblEl, page)) {
+                const r = tblEl.getBoundingClientRect();
+                if (
+                  event.clientX >= r.left - 80 &&
+                  event.clientX <= r.left + 20 &&
+                  event.clientY >= r.top - 48 &&
+                  event.clientY <= r.top + 8
+                ) {
+                  lockedOuterTablePos = tablePosCandidate;
+                }
+              }
+            } catch {
+              // 文档变更窗口忽略过期位置
+            }
+          }
+          const pos = lockedOuterTablePos ?? blockPosAtY(editor, event.clientY);
           const next = pos === null ? null : measureBlock(editor, page, pos);
           setHoverBlock((prev) => (sameBlock(prev, next) ? prev : next));
-          const subPos = nestedSubBlockPosAtPoint(
-            editor,
-            page,
-            event.clientX,
-            event.clientY,
-            event.target,
-          );
-          const nextSub =
-            subPos === null
-              ? null
-              : measureNestedSubBlock(editor, page, subPos);
+
+          let nextSub: NestedBlockBox | null = null;
+          const selSub = selectionSubBlockRef.current;
+          let handledBySelectedCell = false;
+          if (selSub?.inTableCell) {
+            try {
+              const cellBlockDom = editor.view.nodeDOM(selSub.pos);
+              const tblEl =
+                cellBlockDom instanceof HTMLElement
+                  ? cellBlockDom.closest("table")
+                  : null;
+              if (tblEl && isDomNodeVisibleInEditor(tblEl, page)) {
+                const tr = tblEl.getBoundingClientRect();
+                const scrollWrap = tblEl.closest(
+                  ".kdoc-table-scroll, .tableWrapper",
+                );
+                const sr = scrollWrap?.getBoundingClientRect();
+                const leftEdge = sr ? Math.max(tr.left, sr.left) : tr.left;
+                const rightEdge = sr ? Math.min(tr.right, sr.right) : tr.right;
+                if (
+                  event.clientX >= leftEdge - 72 &&
+                  event.clientX <= rightEdge + 12 &&
+                  event.clientY >= tr.top &&
+                  event.clientY <= tr.bottom
+                ) {
+                  nextSub = measureNestedSubBlock(editor, page, selSub.pos);
+                  handledBySelectedCell = true;
+                }
+              }
+            } catch {
+              // 选区变化过渡期忽略过期节点
+            }
+          }
+          if (!handledBySelectedCell) {
+            const subPos = nestedSubBlockPosAtPoint(
+              editor,
+              page,
+              event.clientX,
+              event.clientY,
+              event.target,
+            );
+            nextSub =
+              subPos === null
+                ? null
+                : measureNestedSubBlock(editor, page, subPos);
+          }
           setHoverSubBlock((prev) =>
             sameNestedBlock(prev, nextSub) ? prev : nextSub,
           );
@@ -1551,6 +1674,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         setHoverBlock(null);
         setHoverSubBlock(null);
       };
+      const dismissOnEdit = () => {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        setHoverBlock((prev) => (prev === null ? prev : null));
+        setHoverSubBlock((prev) => (prev === null ? prev : null));
+        setHandlesSuppressed((prev) => (prev ? prev : true));
+      };
       const keyDown = (event: KeyboardEvent) => {
         if (
           event.key === "Shift" ||
@@ -1560,8 +1690,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         ) {
           return;
         }
-        if (frame) cancelAnimationFrame(frame);
-        frame = 0;
+        dismissOnEdit();
+      };
+      const mouseDown = () => {
+        setHandlesSuppressed((prev) => (prev ? false : prev));
         setHoverBlock((prev) => (prev === null ? prev : null));
         setHoverSubBlock((prev) => (prev === null ? prev : null));
       };
@@ -1602,6 +1734,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       page.addEventListener(EDITOR_VISIBILITY_SYNC_EVENT, onVisibilitySync);
       page.addEventListener("toggle", onVisibilitySync, true);
       dom.addEventListener("keydown", keyDown);
+      dom.addEventListener("beforeinput", dismissOnEdit);
+      dom.addEventListener("compositionstart", dismissOnEdit);
+      dom.addEventListener("mousedown", mouseDown, true);
       return () => {
         page.removeEventListener("mousemove", move);
         page.removeEventListener("mouseleave", leave);
@@ -1611,6 +1746,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         );
         page.removeEventListener("toggle", onVisibilitySync, true);
         dom.removeEventListener("keydown", keyDown);
+        dom.removeEventListener("beforeinput", dismissOnEdit);
+        dom.removeEventListener("compositionstart", dismissOnEdit);
+        dom.removeEventListener("mousedown", mouseDown, true);
         if (frame) cancelAnimationFrame(frame);
       };
     }, [editor, syncFloating]);
@@ -2314,7 +2452,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           selection.to <= block.pos + node.nodeSize &&
           (layer === "outer"
             ? selectionBlockPos(editor) === block.pos
-            : selectionSubBlockPos(editor.state) === block.pos);
+            : layer === "mid"
+              ? true
+              : selectionSubBlockPos(editor.state) === block.pos);
       if (!alreadySelected) {
         const target = node.isAtom
           ? NodeSelection.create(editor.state.doc, block.pos)
@@ -2335,6 +2475,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       setTablePicker(null);
       setHoverBlock(null);
       setHoverSubBlock(null);
+      setHandlesSuppressed(false);
       if (focusEditor) editor.view.focus();
     };
 
@@ -2373,6 +2514,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       setTablePicker(null);
       setHoverBlock(null);
       setHoverSubBlock(null);
+      setHandlesSuppressed(false);
       setSlash(null);
       setSlashAnchor(null);
       setAiSession({
@@ -3328,18 +3470,44 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         ? false
         : !(editorFocused || linkOpen || colorPickerOpen || Boolean(aiSession));
     const handleBlock = (menu ? null : hoverBlock) ?? selectionBlock;
+    const outerHandleNode = handleBlock
+      ? safeNodeAt(editor.state.doc, handleBlock.pos)
+      : null;
+    const outerSuppressed =
+      handlesSuppressed && isBasicEditableBlockType(outerHandleNode?.type.name);
     const handleVisible =
       !!handleBlock &&
-      (hoverBlock !== null || editorFocused || menu?.layer === "outer");
+      (hoverBlock !== null ||
+        (editorFocused && !outerSuppressed) ||
+        menu?.layer === "outer");
     const innerHandleBlock =
       (menu?.layer === "inner"
         ? hoverSubBlock?.pos === menu.blockPos
           ? hoverSubBlock
           : selectionSubBlock
         : hoverSubBlock) ?? selectionSubBlock;
+    const innerHandleNode = innerHandleBlock
+      ? safeNodeAt(editor.state.doc, innerHandleBlock.pos)
+      : null;
+    const innerSuppressed =
+      handlesSuppressed && isBasicEditableBlockType(innerHandleNode?.type.name);
     const innerHandleVisible =
       !!innerHandleBlock &&
-      (hoverSubBlock !== null || editorFocused || menu?.layer === "inner");
+      (hoverSubBlock !== null ||
+        (editorFocused && !innerSuppressed) ||
+        menu?.layer === "inner");
+    const midHandleBlocks =
+      selectionVisible &&
+      (editorFocused || hoverSubBlock !== null || menu?.layer === "mid") &&
+      (!hoverBlock ||
+        hoverBlock.pos === selectionBlock?.pos ||
+        menu?.layer === "mid")
+        ? selectionMidBlocks.filter(
+            (item) =>
+              item.pos !== handleBlock?.pos &&
+              item.pos !== innerHandleBlock?.pos,
+          )
+        : [];
     const contextual =
       Boolean(contextualKey) ||
       editor.isActive("callout") ||
@@ -3371,10 +3539,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             editor={editor}
             outerBlock={handleBlock}
             outerVisible={handleVisible}
+            midBlocks={midHandleBlocks}
             innerBlock={innerHandleBlock}
             innerVisible={innerHandleVisible}
             activeMenuLayer={menu?.layer ?? null}
             activeMenuMode={menu?.kind ?? null}
+            activeMenuPos={menu?.blockPos ?? null}
             dragEnabled={chromeOptions.drag}
             onToggleMenu={(layer, targetMode, block) =>
               menu?.kind === targetMode &&

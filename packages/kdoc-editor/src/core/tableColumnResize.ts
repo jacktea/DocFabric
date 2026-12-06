@@ -81,7 +81,7 @@ const fallbackColumnWidth = (tableWidth: number, columns: number): number =>
 export const buildHandleDecorations = (state: EditorState): DecorationSet => {
   const decorations: Decoration[] = [];
   state.doc.descendants((node, pos) => {
-    if (node.type.name !== "table") return false;
+    if (node.type.name !== "table") return true;
     const map = TableMap.get(node);
     const start = pos + 1;
     for (let row = 0; row < map.height; row++) {

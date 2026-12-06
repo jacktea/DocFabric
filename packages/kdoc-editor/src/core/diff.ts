@@ -871,7 +871,9 @@ function areBlockTypesCompatible(
   rightType: string | undefined,
 ): boolean {
   if (!leftType || !rightType) return false;
-  if (leftType === rightType) return leftType !== "divider";
+  if (leftType === rightType) {
+    return leftType !== "divider" && leftType !== "horizontalRule";
+  }
   return (
     COMPATIBLE_TEXT_TYPES.has(leftType) && COMPATIBLE_TEXT_TYPES.has(rightType)
   );
@@ -1599,6 +1601,35 @@ function tableMergeSignature(grid: readonly KdocTableCellInfo[][]): string[] {
   return spans;
 }
 
+/** 计算每一行包含 `colspan` 与跨行 `rowspan` 占位的逻辑总列宽。 */
+function logicalRowWidths(grid: readonly KdocTableCellInfo[][]): number[] {
+  const activeRowSpans: number[] = [];
+  return grid.map((row) => {
+    let col = 0;
+    let cellIdx = 0;
+    while (cellIdx < row.length || (activeRowSpans[col] ?? 0) > 0) {
+      const carried = activeRowSpans[col] ?? 0;
+      if (carried > 0) {
+        activeRowSpans[col] = carried - 1;
+        col += 1;
+        continue;
+      }
+      const cell = row[cellIdx]!;
+      cellIdx += 1;
+      const colspan = Math.max(1, cell.colspan);
+      const rowspan = Math.max(1, cell.rowspan);
+      for (let dc = 0; dc < colspan; dc += 1) {
+        activeRowSpans[col + dc] = Math.max(
+          activeRowSpans[col + dc] ?? 0,
+          rowspan - 1,
+        );
+      }
+      col += colspan;
+    }
+    return col;
+  });
+}
+
 function rowSimilarity(
   leftRow: readonly KdocTableCellInfo[],
   rightRow: readonly KdocTableCellInfo[],
@@ -1918,9 +1949,16 @@ function buildTableDiffDetail(
       layoutRebuilt = true;
       rebuiltReason = "merge_span_changed";
     } else {
-      const leftWidthSet = new Set(leftGrid.map((r) => r.length));
-      const rightWidthSet = new Set(rightGrid.map((r) => r.length));
-      if (leftWidthSet.size > 1 || rightWidthSet.size > 1) {
+      const leftWidths = logicalRowWidths(leftGrid);
+      const rightWidths = logicalRowWidths(rightGrid);
+      const leftWidthSet = new Set(leftWidths);
+      const rightWidthSet = new Set(rightWidths);
+      if (
+        leftWidthSet.size > 1 ||
+        rightWidthSet.size > 1 ||
+        ((leftSpans.length > 0 || rightSpans.length > 0) &&
+          leftWidths[0] !== rightWidths[0])
+      ) {
         layoutRebuilt = true;
         rebuiltReason = "topology_rebuilt";
       } else {
@@ -3492,6 +3530,7 @@ function buildBlockDetail(
     }
 
     case "divider":
+    case "horizontalRule":
       return {
         detail: { kind: "divider" },
         badges: [],

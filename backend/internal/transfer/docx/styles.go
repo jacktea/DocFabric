@@ -148,6 +148,7 @@ func buildStylesXML() []byte {
 type orderedListInstance struct {
 	NumID int
 	Start int
+	Level int
 }
 
 func buildNumberingXML(orderedInstances []orderedListInstance) []byte {
@@ -180,13 +181,24 @@ func buildNumberingXML(orderedInstances []orderedListInstance) []byte {
 	// Num 2: default ordered list starting at 1
 	b.WriteString(`<w:num w:numId="2"><w:abstractNumId w:val="2"/></w:num>`)
 
-	// Custom start ordered list instances (numId >= 3)
+	// Custom / per-list ordered list instances (numId >= 3)
 	for _, inst := range orderedInstances {
 		if inst.NumID <= 2 {
 			continue
 		}
-		fmt.Fprintf(&b, `<w:num w:numId="%d"><w:abstractNumId w:val="2"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="%d"/></w:lvlOverride></w:num>`,
-			inst.NumID, inst.Start)
+		start := inst.Start
+		if start < 1 {
+			start = 1
+		}
+		lvl := inst.Level
+		if lvl < 0 {
+			lvl = 0
+		}
+		if lvl > 8 {
+			lvl = 8
+		}
+		fmt.Fprintf(&b, `<w:num w:numId="%d"><w:abstractNumId w:val="2"/><w:lvlOverride w:ilvl="%d"><w:startOverride w:val="%d"/></w:lvlOverride></w:num>`,
+			inst.NumID, lvl, start)
 	}
 
 	b.WriteString(`</w:numbering>`)

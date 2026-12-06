@@ -256,4 +256,46 @@ test("computeDualTrackHandlePositions anchors table outer/nested handles at top-
     nestedTablePlacement.outer.top + 24 <= nestedTablePlacement.inner.top,
     "details outer summary handle stays above nested table handle",
   );
+
+  // Non-first columns (col >= 1) anchor inner handle inside the left adjacent cell (cellLeft - 8),
+  // leaving the divider (cellLeft) and column-resize-handle ([cellLeft - 4, cellLeft + 4]) untouched.
+  const col1Inner = computeDualTrackHandlePositions({
+    outerBox: {
+      pos: 0,
+      id: "t1",
+      top: 120,
+      left: 64,
+      width: 400,
+      height: 100,
+      line: 18,
+    },
+    outerNode: outerTable,
+    innerBox: {
+      pos: 10,
+      id: "p_col1",
+      top: 129,
+      left: 277,
+      width: 180,
+      height: 22,
+      line: 11,
+      depth: 3,
+      containerType: "tableCell",
+      inTableCell: true,
+      inFirstTableCol: false,
+      tableLeft: 64,
+      cellLeft: 264,
+    },
+    innerNode: emptyPara,
+    activeLayer: "inner",
+  });
+  assert.ok(col1Inner.outer);
+  assert.ok(
+    col1Inner.inner,
+    "col >= 1 inside table should render inner handle in left adjacent cell",
+  );
+  assert.equal(col1Inner.inner.left, 256);
+  assert.ok(
+    col1Inner.inner.left <= 264 - 8,
+    "col >= 1 inner handle right edge must stay clear of column-resize-handle and divider",
+  );
 });

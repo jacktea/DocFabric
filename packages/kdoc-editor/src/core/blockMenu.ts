@@ -159,6 +159,19 @@ export const INSERT_BASIC_ORDER: readonly string[] = [
   "horizontalRule",
 ];
 
+const BASIC_EDITABLE_BLOCK_TYPES: ReadonlySet<string> = new Set([
+  "paragraph",
+  "heading",
+  "codeBlock",
+]);
+
+/** 判断节点类型是否属于可输入/编辑的基础类块（键入操作期间自动隐藏左侧块手柄，直至再次鼠标聚焦或 hover）。 */
+export function isBasicEditableBlockType(
+  typeName: string | null | undefined,
+): boolean {
+  return !!typeName && BASIC_EDITABLE_BLOCK_TYPES.has(typeName);
+}
+
 const BASIC_SET = new Set(INSERT_BASIC_ORDER);
 
 const INSERT_META: Record<

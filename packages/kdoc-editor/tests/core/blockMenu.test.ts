@@ -15,6 +15,7 @@ import {
   groupInsertItems,
   insertKinds,
   insertRangeAt,
+  isBasicEditableBlockType,
   isEmptyParagraphBlock,
   planBlockConvert,
   planBlockInsert,
@@ -40,6 +41,39 @@ test("isEmptyParagraphBlock only treats empty paragraphs as empty mode", () => {
   assert.equal(isEmptyParagraphBlock(textPara), false);
   assert.equal(isEmptyParagraphBlock(emptyHeading), false);
   assert.equal(isEmptyParagraphBlock(null), false);
+});
+
+test("isBasicEditableBlockType identifies basic editable blocks and excludes containers and media blocks", () => {
+  for (const kind of ["paragraph", "heading", "codeBlock"]) {
+    assert.equal(
+      isBasicEditableBlockType(kind),
+      true,
+      `expected ${kind} to be basic editable`,
+    );
+  }
+  for (const kind of [
+    "orderedList",
+    "bulletList",
+    "taskList",
+    "blockquote",
+    "callout",
+    "table",
+    "image",
+    "attachment",
+    "details",
+    "tabs",
+    "steps",
+    "horizontalRule",
+    "mathBlock",
+    "mermaidBlock",
+    "drawingBlock",
+  ]) {
+    assert.equal(
+      isBasicEditableBlockType(kind),
+      false,
+      `expected ${kind} not to be suppressed`,
+    );
+  }
 });
 
 test("blockTypeIcon maps each KDoc block type and heading level 1-4", () => {

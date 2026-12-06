@@ -158,6 +158,7 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   mermaidBlock: "Mermaid 图表",
   drawingBlock: "画板",
   divider: "分隔线",
+  horizontalRule: "分隔线",
 };
 
 function lookupAsset<T>(
@@ -501,42 +502,23 @@ function renderCellPlainOrNested(
   options: KdocDiffRenderOptions,
 ): string {
   if (!content.length) return "&nbsp;";
+  if (content.length === 1 && content[0]?.type === "paragraph") {
+    return renderInlineRunsHtml(extractRunsFromNode(content[0])) || "&nbsp;";
+  }
   const rendered: string[] = [];
   for (const child of content) {
-    if (child.type === "paragraph" || child.type === "heading") {
-      const runs = extractRunsFromNode(child);
-      rendered.push(renderInlineRunsHtml(runs) || "&nbsp;");
-    } else {
-      const synthetic: KdocBlockDiff = {
-        anchorId: typeof child.attrs?.id === "string" ? child.attrs.id : "cell",
-        blockId: typeof child.attrs?.id === "string" ? child.attrs.id : null,
-        key: "cell",
-        type: String(child.type ?? "unknown"),
-        status: "unchanged",
-        matchedBy: "id",
-        leftIndex: 0,
-        rightIndex: 0,
-        visibilityReason: "expanded",
-        collapsedByDefault: false,
-        badges: [],
-        detail: {
-          kind: "unknown",
-          ...(child.attrs
-            ? { leftAttrs: child.attrs as Record<string, unknown> }
-            : {}),
-          ...(child.attrs
-            ? { rightAttrs: child.attrs as Record<string, unknown> }
-            : {}),
-        },
-        left: child,
-        right: child,
-      };
+    const computed = buildKdocDocumentDiff([child], [child], {
+      collapseUnchanged: false,
+    });
+    const sub = computed.blocks[0];
+    if (sub) {
       rendered.push(
-        renderBlockContentHtml(synthetic, side, { ...options, nested: true }),
+        renderBlockContentHtml(sub, side, { ...options, nested: true }),
       );
     }
   }
-  return rendered.join("<br />");
+  const html = rendered.join("");
+  return html ? `<div class="kdoc-diff-cell-blocks">${html}</div>` : "&nbsp;";
 }
 
 function extractRunsFromNode(node: JSONContent): KdocInlineRun[] {
@@ -648,17 +630,47 @@ function renderTableCellDiffInner(
   }
 
   // modified cell
-  const spansHtml =
-    cell.spans && cell.spans.length > 0
-      ? renderInlineSpansHtml(cell.spans, side)
-      : sideInfo
-        ? renderCellPlainOrNested(sideInfo.content, side, options)
-        : "&nbsp;";
+  const childBlocks = cell.childBlocks ?? [];
+  const hasStructuredChildBlocks =
+    childBlocks.length > 0 &&
+    (childBlocks.length > 1 ||
+      childBlocks.some((sub) => {
+        const effectiveType =
+          sub.type !== "unknown"
+            ? sub.type
+            : (sub.rightType ?? sub.leftType ?? "unknown");
+        return effectiveType !== "paragraph";
+      }));
+  let bodyHtml: string;
+  if (hasStructuredChildBlocks) {
+    const renderedChildren = childBlocks
+      .filter((sub) => {
+        if (side === "left" && sub.status === "added") return false;
+        if (side === "right" && sub.status === "removed") return false;
+        return true;
+      })
+      .map((sub) =>
+        renderBlockDiffHtml(sub, side, {
+          ...options,
+          nested: true,
+          includeMetaBar: false,
+        }),
+      )
+      .join("");
+    bodyHtml = `<div class="kdoc-diff-cell-blocks">${renderedChildren || "&nbsp;"}</div>`;
+  } else {
+    bodyHtml =
+      cell.spans && cell.spans.length > 0
+        ? renderInlineSpansHtml(cell.spans, side)
+        : sideInfo
+          ? renderCellPlainOrNested(sideInfo.content, side, options)
+          : "&nbsp;";
+  }
   const badgesHtml =
     cell.badges.length > 0
       ? `<div class="kdoc-diff-cell-badges">${cell.badges.map(renderSemanticBadgeHtml).join("")}</div>`
       : "";
-  return `${spansHtml}${badgesHtml}`;
+  return `${bodyHtml}${badgesHtml}`;
 }
 
 function renderTableDiffHtml(
@@ -711,7 +723,142 @@ function renderTableDiffHtml(
     if (side === "right") return col.status !== "removed";
     return true;
   });
-  const totalCols = visibleColumns.length + 1;
+
+  const cellSideInfo = (cell: KdocTableCellDiff) =>
+    side === "left"
+      ? cell.left
+      : side === "right"
+        ? cell.right
+        : (cell.right ?? cell.left);
+
+  const singleSideTable =
+    block.status === "added" || block.status === "removed";
+  const uniformKeepColumns = visibleColumns.every((c) => c.status === "kept");
+  const hasMergedCells = detail.rows.some((row) =>
+    row.cells.some((c) => {
+      const sc = cellSideInfo(c);
+      return Boolean(sc && (sc.colspan > 1 || sc.rowspan > 1));
+    }),
+  );
+  const preserveMergeSpans =
+    hasMergedCells && (singleSideTable || uniformKeepColumns);
+
+  const logicalColCount = preserveMergeSpans
+    ? Math.max(
+        visibleColumns.length,
+        ...detail.rows.map((row) =>
+          row.cells.reduce((sum, c) => {
+            const sc = cellSideInfo(c);
+            return sum + (sc ? Math.max(1, sc.colspan) : 0);
+          }, 0),
+        ),
+      )
+    : visibleColumns.length;
+  const totalCols = logicalColCount + 1;
+
+  const placedCellsByRow = new Map<
+    (typeof detail.rows)[number],
+    Array<{
+      colStatus?: KdocTableDiffDetail["columns"][number]["status"];
+      cell: KdocTableCellDiff;
+    }>
+  >();
+  if (preserveMergeSpans) {
+    const rowSpanRemaining = new Array<number>(logicalColCount).fill(0);
+    for (const row of detail.rows) {
+      if (
+        (side === "left" && row.status === "added") ||
+        (side === "right" && row.status === "removed")
+      ) {
+        continue;
+      }
+      const activeCells = row.cells.filter((c) => Boolean(cellSideInfo(c)));
+      const placed: Array<{
+        colStatus?: KdocTableDiffDetail["columns"][number]["status"];
+        cell: KdocTableCellDiff;
+      }> = [];
+      let domIdx = 0;
+      let logicalCol = 0;
+      while (logicalCol < logicalColCount) {
+        if (rowSpanRemaining[logicalCol]! > 0) {
+          rowSpanRemaining[logicalCol]! -= 1;
+          logicalCol += 1;
+          continue;
+        }
+        const cell = activeCells[domIdx];
+        domIdx += 1;
+        if (!cell) {
+          logicalCol += 1;
+          continue;
+        }
+        const sc = cellSideInfo(cell);
+        const colspan = Math.max(1, sc?.colspan ?? 1);
+        const rowspan = Math.max(1, sc?.rowspan ?? 1);
+        placed.push({
+          colStatus: visibleColumns[logicalCol]?.status,
+          cell,
+        });
+        for (
+          let dc = 0;
+          dc < colspan && logicalCol + dc < logicalColCount;
+          dc += 1
+        ) {
+          rowSpanRemaining[logicalCol + dc] = Math.max(
+            rowSpanRemaining[logicalCol + dc]!,
+            rowspan - 1,
+          );
+        }
+        logicalCol += colspan;
+      }
+      placedCellsByRow.set(row, placed);
+    }
+  }
+
+  const renderCellHtml = (
+    cell: KdocTableCellDiff,
+    colStatus: KdocTableDiffDetail["columns"][number]["status"] | undefined,
+    rowIsHeader: boolean,
+  ): string => {
+    const sideCell = cellSideInfo(cell);
+    const isHeader = rowIsHeader || sideCell?.type === "tableHeader";
+    const tag = isHeader ? "th" : "td";
+    const colspanAttr = preserveMergeSpans
+      ? spannedAttribute(sideCell?.colspan ?? 1)
+      : undefined;
+    const rowspanAttr = preserveMergeSpans
+      ? spannedAttribute(sideCell?.rowspan ?? 1)
+      : undefined;
+    const style = styleAttr([
+      sideCell
+        ? cellBackgroundStyle(
+            sideCell.backgroundColor,
+            sideCell.backgroundOpacity,
+          )
+        : null,
+      sideCell
+        ? borderCss({
+            borderStyle: sideCell.borderStyle as never,
+            borderWidth: sideCell.borderWidth,
+            borderColor: sideCell.borderColor,
+            borderOpacity: sideCell.borderOpacity,
+          })
+        : null,
+    ]);
+    const cellClasses = [
+      isHeader ? "kdoc-th" : "kdoc-td",
+      `kdoc-diff-cell-${cell.status}`,
+      colStatus && colStatus !== "kept" ? `kdoc-diff-col-${colStatus}` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return `<${tag}${isHeader ? ' scope="col"' : ""}${
+      colspanAttr ? ` colspan="${colspanAttr}"` : ""
+    }${rowspanAttr ? ` rowspan="${rowspanAttr}"` : ""} class="${cellClasses}"${style}>${renderTableCellDiffInner(
+      cell,
+      side,
+      options,
+    )}</${tag}>`;
+  };
 
   const renderRow = (row: (typeof detail.rows)[number]): string => {
     if (side === "left" && row.status === "added") return "";
@@ -730,50 +877,21 @@ function renderTableDiffHtml(
       row.isHeader ? "kdoc-th" : "kdoc-td"
     } kdoc-diff-table-gutter" aria-label="行变更标记">${escapeHtml(rowMarker)}</${gutterTag}>`;
 
-    const cellsHtml = visibleColumns
-      .map((col) => {
-        const cell = row.cells[col.index];
-        if (!cell) {
-          return `<td class="kdoc-td"></td>`;
-        }
-        const sideCell =
-          side === "left"
-            ? cell.left
-            : side === "right"
-              ? cell.right
-              : (cell.right ?? cell.left);
-        const isHeader = row.isHeader || sideCell?.type === "tableHeader";
-        const tag = isHeader ? "th" : "td";
-        const style = styleAttr([
-          sideCell
-            ? cellBackgroundStyle(
-                sideCell.backgroundColor,
-                sideCell.backgroundOpacity,
-              )
-            : null,
-          sideCell
-            ? borderCss({
-                borderStyle: sideCell.borderStyle as never,
-                borderWidth: sideCell.borderWidth,
-                borderColor: sideCell.borderColor,
-                borderOpacity: sideCell.borderOpacity,
-              })
-            : null,
-        ]);
-        const cellClasses = [
-          isHeader ? "kdoc-th" : "kdoc-td",
-          `kdoc-diff-cell-${cell.status}`,
-          col.status !== "kept" ? `kdoc-diff-col-${col.status}` : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        return `<${tag}${isHeader ? ' scope="col"' : ""} class="${cellClasses}"${style}>${renderTableCellDiffInner(
-          cell,
-          side,
-          options,
-        )}</${tag}>`;
-      })
-      .join("");
+    const cellsHtml = preserveMergeSpans
+      ? (placedCellsByRow.get(row) ?? [])
+          .map(({ cell, colStatus }) =>
+            renderCellHtml(cell, colStatus, row.isHeader),
+          )
+          .join("")
+      : visibleColumns
+          .map((col) => {
+            const cell = row.cells[col.index];
+            if (!cell) {
+              return `<td class="kdoc-td"></td>`;
+            }
+            return renderCellHtml(cell, col.status, row.isHeader);
+          })
+          .join("");
 
     return `<tr class="${rowCls}">${gutterCell}${cellsHtml}</tr>`;
   };

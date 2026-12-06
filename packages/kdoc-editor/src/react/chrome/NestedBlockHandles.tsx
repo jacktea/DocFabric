@@ -14,16 +14,18 @@ import {
 } from "../../core/index.ts";
 import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
 
-export type HandleLayer = "outer" | "inner";
+export type HandleLayer = "outer" | "mid" | "inner";
 
 export interface NestedBlockHandlesProps {
   editor: Editor;
   outerBlock: BlockBox | null;
   outerVisible: boolean;
+  midBlocks?: readonly NestedBlockBox[];
   innerBlock: NestedBlockBox | null;
   innerVisible: boolean;
   activeMenuLayer: HandleLayer | null;
   activeMenuMode: "insert" | "block" | null;
+  activeMenuPos?: number | null;
   dragEnabled: boolean;
   onToggleMenu: (
     layer: HandleLayer,
@@ -77,8 +79,20 @@ function SingleBlockHandle({
     <div
       className={`block-handle block-handle--${layer}${visible ? " is-visible" : ""}${raised ? " is-raised" : ""}${compact ? " is-compact" : ""}`}
       data-handle-layer={layer}
-      data-testid={layer === "inner" ? "nested-block-handle" : undefined}
-      aria-label={layer === "inner" ? "子块操作" : "当前块操作"}
+      data-testid={
+        layer === "inner"
+          ? "nested-block-handle"
+          : layer === "mid"
+            ? "container-block-handle"
+            : undefined
+      }
+      aria-label={
+        layer === "inner"
+          ? "子块操作"
+          : layer === "mid"
+            ? "嵌套容器操作"
+            : "当前块操作"
+      }
       style={{ top, left }}
     >
       <Button
@@ -94,7 +108,9 @@ function SingleBlockHandle({
               : "插入内容块"
             : layer === "inner"
               ? "子块菜单"
-              : "块菜单"
+              : layer === "mid"
+                ? "嵌套容器菜单"
+                : "块菜单"
         }
         aria-expanded={isOpen}
         title={
@@ -151,10 +167,12 @@ export function NestedBlockHandles({
   editor,
   outerBlock,
   outerVisible,
+  midBlocks = [],
   innerBlock,
   innerVisible,
   activeMenuLayer,
   activeMenuMode,
+  activeMenuPos = null,
   dragEnabled,
   onToggleMenu,
 }: NestedBlockHandlesProps) {
@@ -164,10 +182,18 @@ export function NestedBlockHandles({
   const innerNode = innerBlock
     ? safeNodeAt(editor.state.doc, innerBlock.pos)
     : null;
+  const midEntries = midBlocks.map((box) => ({
+    box,
+    node: safeNodeAt(editor.state.doc, box.pos),
+  }));
+  const midByPos = new Map(
+    midEntries.map((entry) => [entry.box.pos, entry.box]),
+  );
 
-  const { outer, inner } = computeDualTrackHandlePositions({
+  const { outer, mid, inner } = computeDualTrackHandlePositions({
     outerBox: outerBlock,
     outerNode,
+    midBoxes: midEntries,
     innerBox: innerBlock,
     innerNode,
     activeLayer: activeMenuLayer,
@@ -190,6 +216,29 @@ export function NestedBlockHandles({
           onToggleMenu={onToggleMenu}
         />
       )}
+      {mid.map((placement) => {
+        const block = midByPos.get(placement.pos);
+        if (!block) return null;
+        return (
+          <SingleBlockHandle
+            key={placement.pos}
+            editor={editor}
+            block={block}
+            layer="mid"
+            top={placement.top}
+            left={placement.left}
+            visible={true}
+            raised={placement.raised}
+            compact={placement.compact}
+            activeMenuMode={activeMenuMode}
+            isActiveLayer={
+              activeMenuLayer === "mid" && activeMenuPos === placement.pos
+            }
+            dragEnabled={dragEnabled}
+            onToggleMenu={onToggleMenu}
+          />
+        );
+      })}
       {innerBlock && inner && (
         <SingleBlockHandle
           editor={editor}
