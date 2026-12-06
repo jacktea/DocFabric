@@ -45,6 +45,8 @@ import {
 
 import { deleteBlockTransaction } from "./blockMenu.ts";
 import { borderAttrsOf, readBorder, type BorderState } from "./border.ts";
+import { newBlockId } from "./extensions.ts";
+import { sanitizeTablePasteSlice } from "./nestingPolicy.ts";
 import {
   collectTableColumnWidths,
   measureTableFit,
@@ -58,8 +60,38 @@ import {
 
 export type EditorCommand = (editor: Editor) => boolean;
 
-/** 编辑器需注册的表格编辑插件（cell 选区/键位/fixTables 一揽子）。 */
-export const tableEditingPlugin = () => tableEditing();
+/**
+ * 编辑器需注册的表格编辑插件（cell 选区/键位/fixTables 一揽子）。
+ * 包装 `handlePaste`：在交由 `prosemirror-tables` 插入单元格之前，先通过
+ * `sanitizeTablePasteSlice` 展平单元格内的嵌套表格/标签页与超深容器，避免
+ * 外部 HTML 表格粘贴绕过 `extensions.ts` 的 `pasteHtmlIntoView` 防线。
+ */
+export const tableEditingPlugin = () => {
+  const base = tableEditing();
+  const origHandlePaste = base.props.handlePaste;
+  if (!origHandlePaste) return base;
+  base.props.handlePaste = (view, event, slice) => {
+    const editableTarget = (event?.target as HTMLElement | null)?.closest?.(
+      "input, textarea, [contenteditable='true']",
+    );
+    if (editableTarget && editableTarget !== view.dom) return false;
+    if (!view.editable || !isInTable(view.state)) return false;
+    const files = event?.clipboardData?.files;
+    if (files && files.length > 0) return false;
+    const html = event?.clipboardData?.getData?.("text/html") ?? "";
+    if (
+      event?.clipboardData?.getData?.(
+        "application/x-docfabric-document-link",
+      ) ||
+      html.includes("data-docfabric-clipboard=")
+    ) {
+      return false;
+    }
+    const sanitized = sanitizeTablePasteSlice(slice, view.state, newBlockId);
+    return origHandlePaste.call(base, view, event, sanitized);
+  };
+  return base;
+};
 
 export const isCellSelection = (selection: Selection): boolean =>
   selection instanceof CellSelection;

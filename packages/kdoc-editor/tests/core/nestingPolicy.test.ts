@@ -39,9 +39,11 @@ import {
   planSnippetCopyInsertTransaction,
   planSnippetDetachTransaction,
   removeTable,
+  sanitizeTablePasteSlice,
   selectionDeepestBlockPos,
   selectionSubBlockPos,
   slashInsertTarget,
+  tableEditingPlugin,
   toKdocInput,
 } from "../../src/core/index.ts";
 
@@ -890,4 +892,125 @@ test("selectionSubBlockPos and slashInsertTarget pinpoint sub-blocks inside cont
   });
   assert.equal(selectionSubBlockPos(nodeState), imgPos);
   assert.equal(selectionDeepestBlockPos(nodeState), imgPos);
+});
+
+test("tableEditingPlugin handlePaste sanitizes nested tables inside pasted cells while preserving flat cell grids", () => {
+  const doc = schema.nodeFromJSON({
+    type: "doc",
+    content: [
+      {
+        type: "table",
+        attrs: { id: "outer_tbl" },
+        content: [
+          {
+            type: "tableRow",
+            attrs: { id: "outer_tr1" },
+            content: [
+              {
+                type: "tableCell",
+                attrs: { id: "outer_td1" },
+                content: [
+                  {
+                    type: "paragraph",
+                    attrs: { id: "outer_p1" },
+                    content: [{ type: "text", text: "TARGET_CELL" }],
+                  },
+                ],
+              },
+              {
+                type: "tableCell",
+                attrs: { id: "outer_td2" },
+                content: [
+                  {
+                    type: "paragraph",
+                    attrs: { id: "outer_p2" },
+                    content: [{ type: "text", text: "NEXT_CELL" }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const baseState = EditorState.create({ doc, plugins: editorStatePlugins() });
+  const cellPos = findBlockPosById(baseState, "outer_p1");
+  let curState = baseState.apply(
+    baseState.tr.setSelection(TextSelection.create(baseState.doc, cellPos + 1)),
+  );
+
+  // Nested table inside pasted tableCell must be flattened while preserving text
+  const nestedPasteTable = schema.nodeFromJSON({
+    type: "table",
+    attrs: { id: "pasted_outer" },
+    content: [
+      {
+        type: "tableRow",
+        attrs: { id: "pasted_r" },
+        content: [
+          {
+            type: "tableCell",
+            attrs: { id: "pasted_c" },
+            content: [
+              {
+                type: "paragraph",
+                attrs: { id: "pasted_p_out" },
+                content: [{ type: "text", text: "PASTED_OUTER" }],
+              },
+              {
+                type: "table",
+                attrs: { id: "pasted_inner" },
+                content: [
+                  {
+                    type: "tableRow",
+                    attrs: { id: "pasted_ir" },
+                    content: [
+                      {
+                        type: "tableCell",
+                        attrs: { id: "pasted_ic" },
+                        content: [
+                          {
+                            type: "paragraph",
+                            attrs: { id: "pasted_ip" },
+                            content: [{ type: "text", text: "PASTED_INNER" }],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const rawSlice = new Slice(Fragment.from(nestedPasteTable), 0, 0);
+  const sanitized = sanitizeTablePasteSlice(rawSlice, curState);
+  assert.equal(sanitized.content.child(0).type.name, "table");
+
+  const plugin = tableEditingPlugin();
+  const fakeView = {
+    editable: true,
+    get state() {
+      return curState;
+    },
+    dispatch(tr: import("@tiptap/pm/state").Transaction) {
+      curState = curState.apply(tr);
+    },
+  };
+  const handled = plugin.props.handlePaste?.(
+    fakeView as never,
+    { target: null, clipboardData: null } as unknown as ClipboardEvent,
+    rawSlice,
+  );
+  assert.equal(handled, true);
+  assertValidKdoc(
+    curState,
+    "tableEditingPlugin handlePaste flattened nested table",
+  );
+  assert.ok(curState.doc.textContent.includes("PASTED_OUTER"));
+  assert.ok(curState.doc.textContent.includes("PASTED_INNER"));
 });

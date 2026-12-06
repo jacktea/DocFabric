@@ -645,3 +645,99 @@ export function sanitizeSliceForPos(
     flattenedKinds,
   };
 }
+
+/**
+ * 针对 `prosemirror-tables` 表格粘贴路径（`tableEditing().props.handlePaste`）的
+ * 嵌套净化：保留外层表格行/格网格结构（允许跨格粘贴普通表格），但对每个待写入
+ * 单元格内部的子内容按当前表格位置上下文（`inTable = true`）执行嵌套合法性净化，
+ * 自动展平单元格内的嵌套 `table`、禁止在 `tabs` 内嵌套 `tabs` 及阻断超深容器；
+ * 若切片本身并非表格结构（例如多格选区粘贴普通块），直接退化走 `sanitizeSliceForPos`。
+ */
+export function sanitizeTablePasteSlice(
+  slice: Slice,
+  state: EditorState,
+  allocateId: () => string = newBlockId,
+): Slice {
+  if (slice.size === 0) return slice;
+  const ctx = resolveNestingContext(state.doc, state.selection.from);
+  const cellCtx: NestingContext = {
+    ...ctx,
+    inTable: true,
+    ancestors:
+      ctx.ancestors.includes("tableCell") ||
+      ctx.ancestors.includes("tableHeader")
+        ? ctx.ancestors
+        : [...ctx.ancestors, "tableCell"],
+  };
+
+  let modified = false;
+
+  const sanitizeCellNode = (cellNode: ProseMirrorNode): ProseMirrorNode => {
+    if (!sliceHasViolation(cellNode.content, cellCtx)) {
+      return cellNode;
+    }
+    const rawJson: JSONContent[] = [];
+    cellNode.content.forEach((child) => {
+      rawJson.push(child.toJSON() as JSONContent);
+    });
+    const { nodes: sanitizedJson } = sanitizeJsonNodesForContext(
+      rawJson,
+      cellCtx,
+      state.schema,
+      allocateId,
+    );
+    const pmNodes: ProseMirrorNode[] = [];
+    for (const item of sanitizedJson) {
+      try {
+        pmNodes.push(state.schema.nodeFromJSON(item));
+      } catch {
+        // 跳过当前 schema 不接受的碎片节点
+      }
+    }
+    if (pmNodes.length === 0) {
+      const fallback = state.schema.nodes.paragraph?.create({
+        id: allocateId(),
+      });
+      if (fallback) pmNodes.push(fallback);
+    }
+    modified = true;
+    return cellNode.type.create(cellNode.attrs, Fragment.from(pmNodes));
+  };
+
+  const sanitizeTableGridNode = (node: ProseMirrorNode): ProseMirrorNode => {
+    const role = node.type.spec.tableRole;
+    if (role === "cell" || role === "header_cell") {
+      return sanitizeCellNode(node);
+    }
+    if (role === "table" || role === "row") {
+      const children: ProseMirrorNode[] = [];
+      for (let i = 0; i < node.childCount; i += 1) {
+        children.push(sanitizeTableGridNode(node.child(i)));
+      }
+      return modified
+        ? node.type.create(node.attrs, Fragment.from(children))
+        : node;
+    }
+    return node;
+  };
+
+  const firstChild =
+    slice.content.childCount > 0 ? slice.content.child(0) : null;
+  const firstRole = firstChild?.type.spec.tableRole;
+  if (
+    firstRole === "table" ||
+    firstRole === "row" ||
+    firstRole === "cell" ||
+    firstRole === "header_cell"
+  ) {
+    const outChildren: ProseMirrorNode[] = [];
+    for (let i = 0; i < slice.content.childCount; i += 1) {
+      outChildren.push(sanitizeTableGridNode(slice.content.child(i)));
+    }
+    if (!modified) return slice;
+    return new Slice(Fragment.from(outChildren), 0, 0);
+  }
+
+  return sanitizeSliceForPos(slice, state, state.selection.from, allocateId)
+    .slice;
+}

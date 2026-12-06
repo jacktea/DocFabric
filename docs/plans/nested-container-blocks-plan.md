@@ -1,7 +1,7 @@
 # 嵌套容器块交互闭环、规则约束与全链路导出 — 实施计划
 
 - 日期：2026-12-06
-- 状态：**Planned（2026-12-06 立项规划落盘，零业务代码/契约/迁移变更；`P2-T127` 为 `Ready` 待用户授权启动）**
+- 状态：**Done（2026-12-06 `P2-T127`～`P2-T131` 全部 `Done` / `self_review_passed`（自审），分支 `codex/nested-container-blocks` 本地已收口，零 OpenAPI/零迁移变更；联合验收证据 [`P2-T131.md`](../issues/evidence/P2-T131.md) · 交接 [`P2-E28-closeout-next-session.md`](../issues/handoffs/P2-E28-closeout-next-session.md)）**
 - 关联文档：[ADR-065](../adr/ADR-065-nested-container-blocks-authoring-and-export.md) · [功能规格](../design/nested-container-blocks-spec.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e28) · [首项交接](../issues/handoffs/P2-T127-next-session.md)
 - 拟定批次：**`P2-E28`（`P2-T127`～`P2-T131`，共 5 个 Issue）**
 

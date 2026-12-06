@@ -1,6 +1,6 @@
 # 嵌套容器块交互闭环、规则约束与全链路导出 — 功能规格
 
-- 状态：**Planned（2026-12-06 立项规划，`P2-T127` Ready 待用户授权启动）**
+- 状态：**Done（2026-12-06 `P2-T127`～`P2-T131` 全部 Done / `self_review_passed`，分支 `codex/nested-container-blocks` 已收口；证据 [`P2-T131.md`](../issues/evidence/P2-T131.md)）**
 - 关联文档：[ADR-065](../adr/ADR-065-nested-container-blocks-authoring-and-export.md) · [实施计划](../plans/nested-container-blocks-plan.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e28) · [KDoc Editor 规范](kdoc-editor/spec.md)
 - 适用范围：Document、Snippet、FAQ 三类编辑器（共享 `@docfabric/kdoc-editor`）、`@docfabric/kdoc-renderer`、Admin 预览、`site-renderer` 读者端、以及 Markdown / DOCX / Typst PDF / EPUB 四条导出链路与导入解析器。
 

@@ -1221,7 +1221,7 @@ export const createEditorExtensions = (
           if (name === "table") {
             return [
               "div",
-              { class: "kdoc-table-scroll" },
+              { class: "kdoc-table-scroll", tabindex: "0" },
               ["table", html, ["tbody", 0]],
             ];
           }

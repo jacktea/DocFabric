@@ -405,12 +405,12 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 
 ## 2026-12-06 P2-E28 嵌套容器块交互闭环、规则约束与全链路导出治理
 
-`P2-T127`～`P2-T131` 于 2026-12-06 完成立项规划落盘（零业务代码、零 OpenAPI、零数据库迁移变更；OpenAPI 保持 `0.95.0`、迁移保持 `0002`）。当前 `P2-T127` 设为 `Ready`（待用户授权开工，交接 [P2-T127-next-session.md](handoffs/P2-T127-next-session.md)），`P2-T128`～`P2-T131` 设为 `Planned`。[ADR-065](../adr/ADR-065-nested-container-blocks-authoring-and-export.md) · [Spec](../design/nested-container-blocks-spec.md) · [实施计划](../plans/nested-container-blocks-plan.md)
+`P2-T127`～`P2-T131` 已在分支 `codex/nested-container-blocks` 全部完成（`Done` / `self_review_passed`，零 OpenAPI、零数据库迁移变更；OpenAPI 保持 `0.95.0`、迁移保持 `0002`）。收口项 [`P2-T131`](phase-2/P2-T131.md) 已完成真实隔离全栈连续两轮联合验收（`18/18` checks PASS / 0 fail / 0 unverified / 0 `pageerror` / `axe` 0 critical·serious）与根级全量九项门禁验证（[联合验收证据](evidence/P2-T131.md) · [批次收口交接](handoffs/P2-E28-closeout-next-session.md)）。[ADR-065](../adr/ADR-065-nested-container-blocks-authoring-and-export.md) · [Spec](../design/nested-container-blocks-spec.md) · [实施计划](../plans/nested-container-blocks-plan.md)
 
 | Issue | Depends on |
 | --- | --- |
-| [P2-T127](phase-2/P2-T127.md) | P2-T126（Done）→ **Ready** |
-| [P2-T128](phase-2/P2-T128.md) | P2-T127 |
-| [P2-T129](phase-2/P2-T129.md) | P2-T128 |
-| [P2-T130](phase-2/P2-T130.md) | P2-T127 |
-| [P2-T131](phase-2/P2-T131.md) | P2-T129, P2-T130 |
+| [P2-T127](phase-2/P2-T127.md) | P2-T126（Done）→ **Done** |
+| [P2-T128](phase-2/P2-T128.md) | P2-T127（Done）→ **Done** |
+| [P2-T129](phase-2/P2-T129.md) | P2-T128（Done）→ **Done** |
+| [P2-T130](phase-2/P2-T130.md) | P2-T127（Done）→ **Done** |
+| [P2-T131](phase-2/P2-T131.md) | P2-T129（Done）, P2-T130（Done）→ **Done** |

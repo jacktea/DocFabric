@@ -330,6 +330,10 @@ const CONTENTEDITABLE_WHITELIST = new Map([
     "Tiptap/ProseMirror editable document surface & non-editable atom wrappers.",
   ],
   [
+    "packages/kdoc-editor/src/core/tableCommands.ts",
+    "Read-only ProseMirror handlePaste target inspection ([contenteditable=true]) to yield nested NodeView inputs.",
+  ],
+  [
     "packages/kdoc-editor/src/core/trailingLine.ts",
     "ProseMirror trailing line plugin (contentEditable=false click-capture).",
   ],
