@@ -9,6 +9,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./html": {
+      "types": "./dist/htmlCodec.d.ts",
+      "import": "./dist/htmlCodec.js"
+    },
+    "./resource": {
+      "types": "./dist/resourceAdapter.d.ts",
+      "import": "./dist/resourceAdapter.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

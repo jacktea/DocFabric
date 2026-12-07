@@ -35,6 +35,7 @@ import {
 import { highlightCode } from "./highlight.ts";
 import { renderLatexToHtml } from "./math.ts";
 import { renderMermaidToHtml } from "./mermaid.ts";
+import { isSafeRenderImageSrc } from "./resourceAdapter.ts";
 
 export const CODE_WRAP_ICON_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/></svg>';
@@ -547,9 +548,22 @@ function renderBlock(
 
     case "image": {
       const blockId = node.id ?? "";
-      const resolved = blockId
-        ? (context.resolveImage?.(blockId, attrs) ?? null)
-        : null;
+      const externalAllowed = options.imageSourceMode === "external-allowed";
+      let resolved =
+        blockId || externalAllowed
+          ? (context.resolveImage?.(blockId, attrs) ?? null)
+          : null;
+      if (!resolved && externalAllowed && typeof attrs.src === "string") {
+        const safeSrc = isSafeRenderImageSrc(attrs.src, {
+          allowRelative: true,
+        });
+        if (safeSrc) {
+          resolved = {
+            src: safeSrc,
+            alt: typeof attrs.altText === "string" ? attrs.altText : "",
+          };
+        }
+      }
       if (!resolved)
         return missing(node, options, labelsOf(options).missingImage);
       const alt =

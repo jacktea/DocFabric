@@ -2,8 +2,29 @@
 // EditorService / AssetService / SnippetService 等具体实现。
 // 宿主在组件边界创建适配器并通过 props / ref 注入。
 
-import type { KDocNode } from "@docfabric/kdoc-renderer";
+import type {
+  KdocAttachmentRef,
+  KdocImageRef,
+  KdocImageSourceMode,
+  KdocResolvedAttachment,
+  KdocResolvedImage,
+  KdocResourceAdapter,
+  KdocUploadContext,
+  KdocUploadedImage,
+  KDocNode,
+} from "@docfabric/kdoc-renderer";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
+
+export type {
+  KdocAttachmentRef,
+  KdocImageRef,
+  KdocImageSourceMode,
+  KdocResolvedAttachment,
+  KdocResolvedImage,
+  KdocResourceAdapter,
+  KdocUploadContext,
+  KdocUploadedImage,
+};
 
 export interface KdocAssetVersionContent {
   mediaType: string;

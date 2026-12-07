@@ -6,6 +6,7 @@
 // therefore renders the same DOM for the same KDoc + resolution inputs.
 
 import type { KdocUiLabels } from "./labels.ts";
+import type { KdocImageSourceMode } from "./resourceAdapter.ts";
 import type { KDocNode } from "./types.ts";
 
 export interface KdocImageResolution {
@@ -162,6 +163,11 @@ export interface KdocRenderOptions {
    * Locale so an English frame never prints a Chinese chip.
    */
   labels?: KdocUiLabels;
+  /**
+   * Image source policy: "asset-only" (default, DocFabric Core invariant) vs
+   * "external-allowed" (standalone embeddable mode supporting safe external src).
+   */
+  imageSourceMode?: KdocImageSourceMode;
 }
 
 /** The reference blocks a host may need to resolve before rendering. */

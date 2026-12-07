@@ -119,3 +119,59 @@ export type {
   KDocNode,
 } from "./types.ts";
 export { revealKdocAnchor } from "./anchors.ts";
+export {
+  ALLOWED_INLINE_IMAGE_MIME_TYPES,
+  DEFAULT_INLINE_BASE64_MAX_BYTES,
+  MAX_HOST_UPLOAD_BYTES,
+  createExternalUrlResourceAdapter,
+  createHostUploadResourceAdapter,
+  createInlineBase64ResourceAdapter,
+  createResourceAdapterFromPreviewHost,
+  isSafeExternalImageSrc,
+  isSafeInlineImageDataUrl,
+  isSafeRenderImageSrc,
+} from "./resourceAdapter.ts";
+export type {
+  ExternalImageSrcValidationOptions,
+  ExternalUrlResourceAdapterOptions,
+  HostAssetResolutionPayload,
+  HostUploadResourceAdapterOptions,
+  InlineBase64ResourceAdapterOptions,
+  InlineImageDataUrlResult,
+  InlineImageDataUrlValidationOptions,
+  KdocAttachmentRef,
+  KdocImageRef,
+  KdocImageSourceMode,
+  KdocPreviewHostLike,
+  KdocResolvedAttachment,
+  KdocResolvedImage,
+  KdocResourceAdapter,
+  KdocUploadContext,
+  KdocUploadServiceLike,
+  KdocUploadedImage,
+  PreviewHostResourceAdapterOptions,
+} from "./resourceAdapter.ts";
+export {
+  MAX_STRUCTURAL_NESTING_DEPTH,
+  STRUCTURAL_CONTAINERS,
+  normalizeKdocNesting,
+} from "./nestingNormalize.ts";
+export type {
+  NestingFlattenCode,
+  NestingFlattenEvent,
+  NestingNormalizeContext,
+} from "./nestingNormalize.ts";
+export {
+  htmlToKdoc,
+  kdocToHtml,
+  kdocToHtmlAsync,
+  kdocToHtmlDetailedAsync,
+} from "./htmlCodec.ts";
+export type {
+  HtmlToKdocOptions,
+  HtmlToKdocResult,
+  KdocHtmlImportWarning,
+  KdocHtmlImportWarningCode,
+  KdocToHtmlDetailedResult,
+  KdocToHtmlOptions,
+} from "./htmlCodec.ts";
