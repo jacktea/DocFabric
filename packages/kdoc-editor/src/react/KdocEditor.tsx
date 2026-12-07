@@ -3236,6 +3236,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           assetId: node?.attrs?.assetId,
           altText: node?.attrs?.altText,
           align: node?.attrs?.align,
+          src: node?.attrs?.src,
         };
       };
       const deleteSelectedBlock = () =>
@@ -3631,6 +3632,25 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                           new CustomEvent("start-edit-caption"),
                         );
                       }
+                    }}
+                  />
+                  <IconButton
+                    icon="maximize"
+                    label="全屏查看"
+                    title="全屏查看图片"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      imageDisplay.current.onPreview?.({
+                        assetId: String(attrs.assetId ?? ""),
+                        ...(typeof attrs.src === "string"
+                          ? { src: attrs.src }
+                          : {}),
+                        altText:
+                          typeof attrs.altText === "string"
+                            ? attrs.altText
+                            : undefined,
+                        blockId: String(attrs.id ?? ""),
+                      });
                     }}
                   />
                   <span className="w-px h-4 bg-slate-200 mx-0.5" />

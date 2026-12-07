@@ -168,3 +168,43 @@ test("self-contained .kdoc-ui-* primitives live in @layer components and portal 
     /BorderControl[\s\S]*?<Button[\s\S]*?size="icon-sm"/,
   );
 });
+
+test("image lightbox backdrop neutralizes the shared button size so it fills the viewport", () => {
+  const stylesSrc = readFileSync(
+    new URL("../../src/core/styles.css", import.meta.url),
+    "utf8",
+  );
+  const rule =
+    /\.image-lightbox-backdrop\s*\{([\s\S]*?)\}/.exec(stylesSrc)?.[1] ?? "";
+  assert.match(rule, /position:\s*absolute;/);
+  assert.match(rule, /inset:\s*0;/);
+  // ghost Button 的 size-default 固定 34px 高度会覆盖 inset:0 的 bottom，
+  // 必须显式 height:auto + padding:0 才能铺满视口。
+  assert.match(rule, /height:\s*auto;/);
+  assert.match(rule, /padding:\s*0;/);
+  assert.match(rule, /border-radius:\s*0;/);
+});
+
+test("image bubble toolbar keeps replace and fullscreen icons semantically distinct", () => {
+  const editorSrc = readFileSync(
+    new URL("../../src/react/KdocEditor.tsx", import.meta.url),
+    "utf8",
+  );
+  const iconSrc = readFileSync(
+    new URL("../../src/react/chrome/EditorIcon.tsx", import.meta.url),
+    "utf8",
+  );
+  const replaceGlyph = /replace:\s*'([^']+)'/.exec(iconSrc)?.[1] ?? "";
+  const maximizeGlyph = /maximize:\s*'([^']+)'/.exec(iconSrc)?.[1] ?? "";
+  assert.match(maximizeGlyph, /polyline points="15 3 21 3 21 9"/);
+  assert.doesNotMatch(replaceGlyph, /polyline points="15 3 21 3 21 9"/);
+  assert.match(replaceGlyph, /m17 2 4 4-4 4/);
+
+  const imageBubble = editorSrc.slice(
+    editorSrc.indexOf('bubbleContext === "image"'),
+    editorSrc.indexOf('bubbleContext === "attachment"'),
+  );
+  assert.match(imageBubble, /icon="maximize"/);
+  assert.match(imageBubble, /imageDisplay\.current\.onPreview/);
+  assert.match(imageBubble, /icon="replace"/);
+});

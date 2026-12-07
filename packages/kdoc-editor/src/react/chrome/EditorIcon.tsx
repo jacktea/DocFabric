@@ -96,6 +96,8 @@ const ICONS = {
   quote:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none">\n  <path d="M10 11H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v7c0 2.2-1.4 4-3.5 4.6a.8.8 0 0 1-1-.6l-.2-.6a.8.8 0 0 1 .5-1c1.1-.4 1.7-1.2 1.8-2.4H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v4Z"/>\n  <path d="M19 11h-4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v7c0 2.2-1.4 4-3.5 4.6a.8.8 0 0 1-1-.6l-.2-.6a.8.8 0 0 1 .5-1c1.1-.4 1.7-1.2 1.8-2.4H15a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v4Z"/>\n</svg>',
   replace:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="m17 2 4 4-4 4"/>\n  <path d="M3 11v-1a4 4 0 0 1 4-4h14"/>\n  <path d="m7 22-4-4 4-4"/>\n  <path d="M21 13v1a4 4 0 0 1-4 4H3"/>\n</svg>',
+  maximize:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <polyline points="15 3 21 3 21 9"/>\n  <polyline points="9 21 3 21 3 15"/>\n  <line x1="21" y1="3" x2="14" y2="10"/>\n  <line x1="3" y1="21" x2="10" y2="14"/>\n</svg>',
   scissors:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <circle cx="6" cy="6" r="3"/>\n  <circle cx="6" cy="18" r="3"/>\n  <line x1="20" y1="4" x2="8.12" y2="15.88"/>\n  <line x1="14.47" y1="14.48" x2="20" y2="20"/>\n  <line x1="8.12" y1="8.12" x2="12" y2="12"/>\n</svg>',

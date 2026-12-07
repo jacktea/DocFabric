@@ -1021,8 +1021,14 @@
 .image-lightbox-backdrop {
   position: absolute;
   inset: 0;
-  background: var(--kdoc-editor-lightbox-backdrop);
+  /* 复用 ghost Button 时需中和 .kdoc-ui-btn--size-default 的固定高度与内边距，
+     否则 inset 的 bottom 被 height:34px 覆盖，遮罩只剩顶部一条。 */
+  width: auto;
+  height: auto;
+  padding: 0;
   border: none;
+  border-radius: 0;
+  background: var(--kdoc-editor-lightbox-backdrop);
   cursor: zoom-out;
 }
 .image-lightbox-stage {
