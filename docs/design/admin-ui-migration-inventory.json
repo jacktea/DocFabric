@@ -392,6 +392,14 @@
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
+      "path": "apps/admin-web/src/components/editor/EditorVariantToggle.tsx",
+      "issue": "P2-T136",
+      "status": "Done",
+      "baseline_sha256": "ac289b9b445f99aa4e87a1eb99cb828158b5f74778fe4e1ea8e1af8af8d46c03",
+      "evidence": "docs/issues/evidence/P2-T136.md",
+      "p2_t136_note": "Shared block/classic editor interaction mode switcher built on @docfabric/ui DropdownMenu/Button/ConsoleIcon and LayoutPreferenceProvider."
+    },
+    {
       "path": "apps/admin-web/src/components/editor/EditorWidthToggle.tsx",
       "issue": "P2-T094",
       "status": "Done",
@@ -1177,6 +1185,14 @@
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
+      "path": "packages/kdoc-editor/src/react/chrome/ClassicToolbar.tsx",
+      "issue": "P2-T134",
+      "status": "Done",
+      "baseline_sha256": "p2-t134-new",
+      "evidence": "docs/issues/evidence/P2-T134.md",
+      "p2_t134_note": "Classic rich-text toolbar built on @docfabric/ui Button, IconButton, EditorIcon, ColorPickerPanels, BorderPanel, and TableGridPicker with classic-standard / classic-full presets, responsive overflow, and nestingPolicy gates."
+    },
+    {
       "path": "packages/kdoc-editor/src/react/chrome/BorderPanel.tsx",
       "issue": "P2-T064",
       "status": "Done",
@@ -1218,6 +1234,13 @@
       "baseline_sha256": "4a1d6c0e2ef61e065314c0968ad1dc6e5676558d44d1000739f3a11310cf1612",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/EditorPrimitives.tsx",
+      "issue": "P2-T135",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T135.md",
+      "p2_t135_note": "Self-contained accessible UI primitives for embeddable @docfabric/kdoc-editor (Button, Input, Textarea, Label, Switch, Badge, Alert, Select listbox, Dialog with Shadow DOM Portal support)."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/IconButton.tsx",
@@ -1287,6 +1310,30 @@
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/BlockEditorShell.tsx",
+      "issue": "P2-T134",
+      "status": "Done",
+      "baseline_sha256": "p2-t134-new",
+      "evidence": "docs/issues/evidence/P2-T134.md",
+      "p2_t134_note": "Block-mode editor shell extracted from KdocEditor.tsx preserving dual-track handles, drag reorder, slash menu, and selection bubble."
+    },
+    {
+      "path": "packages/kdoc-diff/src/react/KdocDiffView.tsx",
+      "issue": "P2-T136",
+      "status": "Done",
+      "baseline_sha256": "e596de903d6cf562869e9812baed33c1d8fb58afa287c809ce32aac52e10af95",
+      "evidence": "docs/issues/evidence/P2-T136.md",
+      "p2_t136_note": "Self-contained standalone React diff view in @docfabric/kdoc-diff with zero @docfabric/ui, Tailwind, or Tiptap editor runtime dependencies."
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/ClassicEditorShell.tsx",
+      "issue": "P2-T134",
+      "status": "Done",
+      "baseline_sha256": "p2-t134-new",
+      "evidence": "docs/issues/evidence/P2-T134.md",
+      "p2_t134_note": "Classic rich-text editor shell hosting ClassicToolbar and contextual controls without requiring block-rail left gutter."
     },
     {
       "path": "packages/kdoc-editor/src/react/KdocEditor.tsx",

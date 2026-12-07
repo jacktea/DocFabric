@@ -17,6 +17,8 @@ import { ContentConflictDialog } from "../editor/ContentConflictDialog.tsx";
 import type { ReviewViewMode } from "../editor/revisionFullText.ts";
 import {
   getEditorPageWidthClass,
+  loadEditorVariantPreference,
+  saveEditorVariantPreference,
   useLayoutPreferencesOptional,
   type EditorWidthMode,
 } from "../layout/layoutPreferences.tsx";
@@ -96,6 +98,7 @@ import {
   KdocEditor,
   type KdocAssetRequest,
   type KdocEditorHandle,
+  type KdocEditorVariant,
 } from "@docfabric/kdoc-editor";
 import { useInlineDocumentLinks } from "../editor/useInlineDocumentLinks.tsx";
 import { createPreviewHost } from "../../editor/previewHost.ts";
@@ -428,6 +431,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const [fallbackZen, setFallbackZen] = useState(false);
   const [fallbackWidthMode, setFallbackWidthMode] =
     useState<EditorWidthMode>("standard");
+  const [fallbackEditorVariant, setFallbackEditorVariant] =
+    useState<KdocEditorVariant>(() => loadEditorVariantPreference());
   const zenMode = layoutPrefs ? layoutPrefs.zenMode : fallbackZen;
   const setZenMode = layoutPrefs ? layoutPrefs.setZenMode : setFallbackZen;
   const editorWidthMode = layoutPrefs
@@ -436,6 +441,20 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const setEditorWidthMode = layoutPrefs
     ? layoutPrefs.setEditorWidthMode
     : setFallbackWidthMode;
+  const editorVariant = layoutPrefs
+    ? layoutPrefs.editorVariant
+    : fallbackEditorVariant;
+  const setEditorVariant = useCallback(
+    (next: KdocEditorVariant) => {
+      if (layoutPrefs) {
+        layoutPrefs.setEditorVariant(next);
+      } else {
+        setFallbackEditorVariant(next);
+        saveEditorVariantPreference(next);
+      }
+    },
+    [layoutPrefs],
+  );
   const workspaceRef = useRef<HTMLDivElement>(null);
   const properties = useEditorProperties(!zenMode, false, workspaceRef);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -1641,6 +1660,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         onZenModeChange={setZenMode}
         editorWidthMode={editorWidthMode}
         onEditorWidthModeChange={setEditorWidthMode}
+        editorVariant={editorVariant}
+        onEditorVariantChange={setEditorVariant}
         previewMode={previewMode}
         onTogglePreview={() => setPreviewMode((prev) => !prev)}
         hasOpenOverlay={hasOpenZenOverlay}
@@ -2087,6 +2108,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 }}
                 editable={writable}
                 mode={previewMode ? "preview" : "edit"}
+                variant={editorVariant}
+                preset="classic-full"
+                imageSourceMode="asset-only"
                 chrome={{ toc: false }}
                 restriction={FAQ_ANSWER_RESTRICTION}
                 insertKinds={FAQ_INSERT_KINDS}

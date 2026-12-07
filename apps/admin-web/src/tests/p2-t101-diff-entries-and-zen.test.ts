@@ -9,7 +9,7 @@ import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
 import {
   buildKdocDocumentDiff,
   inlineTextDiff,
-} from "@docfabric/kdoc-editor/core";
+} from "@docfabric/kdoc-diff/core";
 import { FixtureEditorService } from "../fixtures/editorFixture.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -42,11 +42,12 @@ test("P2-T101 entry 1 (RevisionReview + ContentReviewWorkbench): unified KdocDif
   assert.doesNotMatch(src, /<KdocEditor\b/);
   assert.doesNotMatch(workbench, /<KdocEditor\b/);
 
-  // 3) Unified KdocDiffView integration in ContentReviewWorkbench
+  // 3) Unified KdocDiffView integration in ContentReviewWorkbench (via @docfabric/kdoc-diff)
   assert.match(
     workbench,
-    /import \{ KdocDiffView \} from "@docfabric\/kdoc-editor\/react"/,
+    /import \{[^}]*\bKdocDiffView\b[^}]*\} from "@docfabric\/kdoc-diff"/,
   );
+  assert.match(workbench, /import "@docfabric\/kdoc-diff\/styles\.css";/);
   assert.match(workbench, /defaultViewMode="unified"/);
   assert.match(workbench, /viewMode=\{diffViewMode\}/);
   assert.match(workbench, /onViewModeChange=\{setDiffViewMode\}/);
@@ -86,6 +87,11 @@ test("P2-T101 entries 2-6: all five remaining diff entry points use unified Cont
   const conflictDialog = readAdminSrc(
     "components/editor/ContentConflictDialog.tsx",
   );
+  assert.match(
+    conflictDialog,
+    /import \{[^}]*\bKdocDiffView\b[^}]*\} from "@docfabric\/kdoc-diff"/,
+  );
+  assert.match(conflictDialog, /import "@docfabric\/kdoc-diff\/styles\.css";/);
   assert.match(conflictDialog, /<KdocDiffView[\s\S]*?defaultViewMode="split"/);
   assert.match(
     conflictDialog,
@@ -108,6 +114,11 @@ test("P2-T101 entries 2-6: all five remaining diff entry points use unified Cont
 
   // Entry 3: DocumentAiModal
   const docAi = readAdminSrc("components/editor/DocumentAiModal.tsx");
+  assert.match(
+    docAi,
+    /import \{[^}]*\bKdocDiffView\b[^}]*\} from "@docfabric\/kdoc-diff"/,
+  );
+  assert.match(docAi, /import "@docfabric\/kdoc-diff\/styles\.css";/);
   assert.match(docAi, /<KdocDiffView[\s\S]*?defaultViewMode="unified"/);
   assert.match(docAi, /<KdocDiffView[\s\S]*?enableSimilarityMatch/);
   assert.match(
@@ -122,6 +133,11 @@ test("P2-T101 entries 2-6: all five remaining diff entry points use unified Cont
   const translation = readAdminSrc(
     "components/editor/VariantTranslationModal.tsx",
   );
+  assert.match(
+    translation,
+    /import \{[^}]*\bKdocDiffView\b[^}]*\} from "@docfabric\/kdoc-diff"/,
+  );
+  assert.match(translation, /import "@docfabric\/kdoc-diff\/styles\.css";/);
   assert.match(translation, /<KdocDiffView[\s\S]*?defaultViewMode="split"/);
   assert.match(
     translation,

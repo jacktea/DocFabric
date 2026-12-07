@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import type { KdocEditorVariant } from "@docfabric/kdoc-editor";
 import {
   clampSpaceTreeWidth,
   isSidebarCollapseShortcut,
@@ -18,19 +19,27 @@ import {
   type PersistedLayoutPreferences,
   type WorkspaceSidebarOverride,
 } from "./layoutPreferenceModel.ts";
+import {
+  loadEditorVariantPreference,
+  parseEditorVariantPreference,
+  saveEditorVariantPreference,
+} from "./editorVariantPreference.ts";
 
 export * from "./layoutPreferenceModel.ts";
+export * from "./editorVariantPreference.ts";
 
 export interface LayoutPreferenceContextValue extends PersistedLayoutPreferences {
   zenMode: boolean;
   workspaceSidebarOverride: WorkspaceSidebarOverride;
   inSpaceWorkspace: boolean;
   effectiveSidebarCollapsed: boolean;
+  editorVariant: KdocEditorVariant;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setAutoCollapseSidebarInWorkspace: (enabled: boolean) => void;
   setSpaceTreeCollapsed: (collapsed: boolean) => void;
   setSpaceTreeWidth: (width: number) => void;
   setEditorWidthMode: (mode: EditorWidthMode) => void;
+  setEditorVariant: (variant: KdocEditorVariant) => void;
   setAssetFolderCollapsed: (collapsed: boolean) => void;
   setZenMode: (zen: boolean) => void;
   setWorkspaceSidebarOverride: (override: WorkspaceSidebarOverride) => void;
@@ -47,6 +56,9 @@ export const LayoutPreferenceProvider: React.FC<{
 }> = ({ children }) => {
   const [persisted, setPersisted] = useState<PersistedLayoutPreferences>(() =>
     loadLayoutPreferences(),
+  );
+  const [editorVariant, setEditorVariantState] = useState<KdocEditorVariant>(
+    () => loadEditorVariantPreference(),
   );
   const [zenMode, setZenMode] = useState(false);
   const [workspaceSidebarOverride, setWorkspaceSidebarOverride] =
@@ -122,6 +134,12 @@ export const LayoutPreferenceProvider: React.FC<{
     [updatePersisted],
   );
 
+  const setEditorVariant = useCallback((variant: KdocEditorVariant) => {
+    const normalized = parseEditorVariantPreference(variant);
+    setEditorVariantState(normalized);
+    saveEditorVariantPreference(normalized);
+  }, []);
+
   const setAssetFolderCollapsed = useCallback(
     (collapsed: boolean) => {
       updatePersisted((prev) => ({ ...prev, assetFolderCollapsed: collapsed }));
@@ -180,11 +198,13 @@ export const LayoutPreferenceProvider: React.FC<{
       workspaceSidebarOverride,
       inSpaceWorkspace,
       effectiveSidebarCollapsed,
+      editorVariant,
       setSidebarCollapsed,
       setAutoCollapseSidebarInWorkspace,
       setSpaceTreeCollapsed,
       setSpaceTreeWidth,
       setEditorWidthMode,
+      setEditorVariant,
       setAssetFolderCollapsed,
       setZenMode,
       setWorkspaceSidebarOverride,
@@ -197,11 +217,13 @@ export const LayoutPreferenceProvider: React.FC<{
       workspaceSidebarOverride,
       inSpaceWorkspace,
       effectiveSidebarCollapsed,
+      editorVariant,
       setSidebarCollapsed,
       setAutoCollapseSidebarInWorkspace,
       setSpaceTreeCollapsed,
       setSpaceTreeWidth,
       setEditorWidthMode,
+      setEditorVariant,
       setAssetFolderCollapsed,
       setInSpaceWorkspace,
       toggleSidebar,

@@ -1308,6 +1308,7 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
                     value={previewTiptap.value}
                     editable={false}
                     mode="preview"
+                    imageSourceMode="asset-only"
                     chrome={{ toc: false }}
                     ariaLabel="入门指南正文只读预览"
                     locale={stagedPayload.locale}

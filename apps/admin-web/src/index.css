@@ -378,6 +378,14 @@ body {
   --kdoc-callout-warning-bg: var(--warning-surface);
   --kdoc-callout-danger-accent: var(--destructive-surface-foreground);
   --kdoc-callout-danger-bg: var(--destructive-surface);
+  --kdoc-code-copied-fg: #4ade80;
+  --kdoc-tok-kw: #c084fc;
+  --kdoc-tok-str: #86efac;
+  --kdoc-tok-num: #fcd34d;
+  --kdoc-tok-com: #8b949e;
+  --kdoc-tok-fn: #93c5fd;
+  --kdoc-tok-key: #7dd3fc;
+  --kdoc-tok-pun: #cbd5e1;
 }
 
 /* 文档引用选择器：正文按共享渲染器只读呈现，只有摘录根块可点选。
@@ -416,11 +424,23 @@ body {
   .editor-workspace .editor-canvas .editor-page {
     padding-inline-end: 40px;
   }
+
+  .editor-workspace
+    .editor-canvas
+    .editor-page:has(.kdoc-editor-shell[data-variant="classic"]) {
+    padding-inline: 32px;
+  }
 }
 
 @media (max-width: 1023px) {
   .editor-workspace .editor-canvas .editor-page {
     padding-inline: 52px 16px;
+  }
+
+  .editor-workspace
+    .editor-canvas
+    .editor-page:has(.kdoc-editor-shell[data-variant="classic"]) {
+    padding-inline: 16px;
   }
 
   .document-editor .editor-columns {

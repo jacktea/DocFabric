@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
 import {
-  inlineTextDiff,
   prepareKdocPreview,
   type AnnotationClickHit,
   type AnnotationSelectContext,
@@ -10,7 +9,8 @@ import {
   type KdocPreviewHost,
   type KdocPreviewHostRef,
 } from "@docfabric/kdoc-editor/core";
-import { KdocDiffView } from "@docfabric/kdoc-editor/react";
+import { KdocDiffView, inlineTextDiff } from "@docfabric/kdoc-diff";
+import "@docfabric/kdoc-diff/styles.css";
 import {
   KDOC_ZH_LABELS,
   attachKdocMermaid,

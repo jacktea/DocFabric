@@ -14,7 +14,8 @@ import {
   createImageDisplayRef,
   type KdocPreviewHostRef,
 } from "@docfabric/kdoc-editor/core";
-import { KdocDiffView } from "@docfabric/kdoc-editor/react";
+import { KdocDiffView } from "@docfabric/kdoc-diff";
+import "@docfabric/kdoc-diff/styles.css";
 import {
   Alert,
   AlertDescription,
@@ -651,6 +652,7 @@ export const VariantTranslationModal: React.FC<
                       value={translatedTiptap.value}
                       editable={false}
                       mode="preview"
+                      imageSourceMode="asset-only"
                       chrome={{ toc: false }}
                       ariaLabel="AI 翻译结果只读预览"
                       locale={stagedPreview.targetLocale}

@@ -640,7 +640,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                     data-testid="topbar-annotation-inbox-btn"
                     aria-label={
                       unreadMentionCount > 0
-                        ? `批注收件箱（${unreadMentionCount} 条未读提及）`
+                        ? `批注收件箱 ${formatUnreadMentionBadge(unreadMentionCount)} 条未读提及`
                         : "批注收件箱"
                     }
                     title="批注收件箱"
@@ -676,7 +676,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                     data-testid="topbar-transfer-jobs-btn"
                     aria-label={
                       activeTransferCount > 0
-                        ? `导入导出任务（${activeTransferCount} 个进行中）`
+                        ? `导入导出任务 ${activeTransferCount} 个进行中`
                         : "导入导出任务"
                     }
                     aria-haspopup="dialog"

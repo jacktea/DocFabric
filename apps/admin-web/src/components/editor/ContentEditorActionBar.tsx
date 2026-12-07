@@ -6,7 +6,9 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@docfabric/ui";
+import type { KdocEditorVariant } from "@docfabric/kdoc-editor";
 import type { EditorWidthMode } from "../layout/layoutPreferences.tsx";
+import { EditorVariantToggle } from "./EditorVariantToggle.tsx";
 import { EditorWidthToggle } from "./EditorWidthToggle.tsx";
 import { EditorZenControls } from "./EditorZenControls.tsx";
 import {
@@ -29,6 +31,8 @@ export interface ContentEditorActionBarProps {
   onZenModeChange: (zen: boolean) => void;
   editorWidthMode: EditorWidthMode;
   onEditorWidthModeChange: (mode: EditorWidthMode) => void;
+  editorVariant?: KdocEditorVariant;
+  onEditorVariantChange?: (variant: KdocEditorVariant) => void;
   previewMode: boolean;
   onTogglePreview: () => void;
   hasOpenOverlay: boolean;
@@ -65,6 +69,8 @@ export const ContentEditorActionBar: React.FC<ContentEditorActionBarProps> = ({
   onZenModeChange,
   editorWidthMode,
   onEditorWidthModeChange,
+  editorVariant,
+  onEditorVariantChange,
   previewMode,
   onTogglePreview,
   hasOpenOverlay,
@@ -129,6 +135,12 @@ export const ContentEditorActionBar: React.FC<ContentEditorActionBarProps> = ({
         mode={editorWidthMode}
         onModeChange={onEditorWidthModeChange}
       />
+      {!previewMode && (
+        <EditorVariantToggle
+          variant={editorVariant}
+          onVariantChange={onEditorVariantChange}
+        />
+      )}
       <EditorZenControls
         zenMode={zenMode}
         onZenModeChange={onZenModeChange}

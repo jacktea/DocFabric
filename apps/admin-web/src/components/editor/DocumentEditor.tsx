@@ -17,6 +17,8 @@ import { createTransferService } from "../../services/transferService.ts";
 import { syncMermaidCacheForKdocBody } from "../../services/mermaidExportCache.ts";
 import {
   getEditorPageWidthClass,
+  loadEditorVariantPreference,
+  saveEditorVariantPreference,
   useLayoutPreferencesOptional,
   type EditorWidthMode,
 } from "../layout/layoutPreferences.tsx";
@@ -103,6 +105,7 @@ import {
   type KdocAiAction,
   type KdocAssetRequest,
   type KdocEditorHandle,
+  type KdocEditorVariant,
   type ResolvedAnnotationAnchor,
 } from "@docfabric/kdoc-editor";
 import {
@@ -1006,6 +1009,8 @@ function EditorWorkspace({
   const [fallbackFocus, setFallbackFocus] = useState(false);
   const [fallbackWidthMode, setFallbackWidthMode] =
     useState<EditorWidthMode>("standard");
+  const [fallbackEditorVariant, setFallbackEditorVariant] =
+    useState<KdocEditorVariant>(() => loadEditorVariantPreference());
   const focus = layoutPrefs ? layoutPrefs.zenMode : fallbackFocus;
   const setFocus = layoutPrefs ? layoutPrefs.setZenMode : setFallbackFocus;
   const editorWidthMode = layoutPrefs
@@ -1014,6 +1019,20 @@ function EditorWorkspace({
   const setEditorWidthMode = layoutPrefs
     ? layoutPrefs.setEditorWidthMode
     : setFallbackWidthMode;
+  const editorVariant = layoutPrefs
+    ? layoutPrefs.editorVariant
+    : fallbackEditorVariant;
+  const setEditorVariant = useCallback(
+    (next: KdocEditorVariant) => {
+      if (layoutPrefs) {
+        layoutPrefs.setEditorVariant(next);
+      } else {
+        setFallbackEditorVariant(next);
+        saveEditorVariantPreference(next);
+      }
+    },
+    [layoutPrefs],
+  );
   const workspaceRef = useRef<HTMLDivElement>(null);
   const properties = useEditorProperties(!focus, false, workspaceRef);
   const [modal, setModal] = useState<
@@ -3209,6 +3228,8 @@ function EditorWorkspace({
         onZenModeChange={setFocus}
         editorWidthMode={editorWidthMode}
         onEditorWidthModeChange={setEditorWidthMode}
+        editorVariant={editorVariant}
+        onEditorVariantChange={setEditorVariant}
         previewMode={previewMode}
         onTogglePreview={togglePreview}
         hasOpenOverlay={hasOpenZenOverlay}
@@ -4081,6 +4102,9 @@ function EditorWorkspace({
               }}
               editable={!disabled}
               mode={previewMode ? "preview" : "edit"}
+              variant={editorVariant}
+              preset="classic-full"
+              imageSourceMode="asset-only"
               chrome={{ toc: true }}
               resetKey={resetGeneration}
               imageDisplay={imageDisplay}

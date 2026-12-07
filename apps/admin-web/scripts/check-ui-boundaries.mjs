@@ -6,6 +6,7 @@ const adminRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(adminRoot, "../..");
 const srcRoot = join(adminRoot, "src");
 const kdocSrcRoot = join(repoRoot, "packages/kdoc-editor/src");
+const kdocDiffSrcRoot = join(repoRoot, "packages/kdoc-diff/src");
 const uiSrcRoot = join(repoRoot, "packages/ui/src");
 
 function collectSources(dir, exts = /\.(?:ts|tsx)$/) {
@@ -26,14 +27,23 @@ function relFromRepo(filePath) {
   return relative(repoRoot, filePath).replace(/\\/g, "/");
 }
 
-// 1. Package manifest guardrails (no direct Radix/BaseUI or legacy material-symbols)
+// 1. Package manifest guardrails (no direct Radix/BaseUI or legacy material-symbols;
+// embeddable kdoc-editor & kdoc-diff stay decoupled from @docfabric/ui and Tailwind)
 for (const pkgPath of [
   join(adminRoot, "package.json"),
   join(repoRoot, "packages/kdoc-editor/package.json"),
+  join(repoRoot, "packages/kdoc-diff/package.json"),
 ]) {
   const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
   const pkgRel = relFromRepo(pkgPath);
-  for (const section of ["dependencies", "devDependencies"]) {
+  const isEmbeddablePkg =
+    pkgRel === "packages/kdoc-editor/package.json" ||
+    pkgRel === "packages/kdoc-diff/package.json";
+  for (const section of [
+    "dependencies",
+    "devDependencies",
+    "peerDependencies",
+  ]) {
     for (const dep of Object.keys(pkg[section] ?? {})) {
       if (
         dep === "radix-ui" ||
@@ -47,6 +57,24 @@ for (const pkgPath of [
       if (dep === "material-symbols") {
         throw new Error(
           `${pkgRel} must not depend on retired material-symbols; icons map through @docfabric/ui lucide-react.`,
+        );
+      }
+      if (
+        isEmbeddablePkg &&
+        (dep === "@docfabric/ui" ||
+          dep === "tailwindcss" ||
+          dep.startsWith("@tailwindcss/"))
+      ) {
+        throw new Error(
+          `${pkgRel} must remain self-contained and must not depend on ${dep}.`,
+        );
+      }
+      if (
+        pkgRel === "packages/kdoc-diff/package.json" &&
+        (dep === "@tiptap/react" || dep === "@tiptap/pm")
+      ) {
+        throw new Error(
+          `${pkgRel} must not depend on Tiptap editing runtime (${dep}).`,
         );
       }
     }
@@ -90,6 +118,7 @@ for (const retiredPath of new Set([
 const activeTsxFiles = [
   ...collectSources(srcRoot, /\.tsx$/),
   ...collectSources(kdocSrcRoot, /\.tsx$/),
+  ...collectSources(kdocDiffSrcRoot, /\.tsx$/),
   ...collectSources(uiSrcRoot, /\.tsx$/),
 ].map(relFromRepo);
 
@@ -178,12 +207,20 @@ const NATIVE_INPUT_WHITELIST = new Map([
     "packages/kdoc-editor/src/react/chrome/ColorPickerPanels.tsx",
     "Native <input type=range/text> inside custom HSV/alpha color picker popup.",
   ],
+  [
+    "packages/kdoc-editor/src/react/chrome/EditorPrimitives.tsx",
+    "Self-contained embeddable Input primitive replacing @docfabric/ui for cross-framework and Shadow DOM compatibility.",
+  ],
 ]);
 
 const NATIVE_TEXTAREA_WHITELIST = new Map([
   [
     "apps/admin-web/src/components/assets/AssetManagementView.tsx",
     "Uncontrolled FormData <textarea name=defaultAltText> in asset metadata edit form.",
+  ],
+  [
+    "packages/kdoc-editor/src/react/chrome/EditorPrimitives.tsx",
+    "Self-contained embeddable Textarea primitive replacing @docfabric/ui.",
   ],
 ]);
 
@@ -296,6 +333,14 @@ const NATIVE_BUTTON_WHITELIST = new Map([
     "Interactive team card trigger.",
   ],
   [
+    "packages/kdoc-diff/src/react/KdocDiffView.tsx",
+    "Self-contained embeddable Diff UI buttons (view switcher, stepper, outline, fullscreen, fold) replacing @docfabric/ui for zero-Tailwind/Shadow DOM portability.",
+  ],
+  [
+    "packages/kdoc-editor/src/react/chrome/EditorPrimitives.tsx",
+    "Self-contained embeddable Button, Switch, SelectTrigger, and DialogClose primitives replacing @docfabric/ui.",
+  ],
+  [
     "packages/kdoc-editor/src/react/chrome/ImageCropModal.tsx",
     "Crop modal transparent click-to-close backdrop.",
   ],
@@ -390,8 +435,24 @@ const CONTENTEDITABLE_WHITELIST = new Map([
     "ProseMirror background external image import widget decoration (contenteditable=false).",
   ],
   [
-    "packages/kdoc-editor/src/react/chrome/KdocDiffView.tsx",
+    "packages/kdoc-diff/src/react/KdocDiffView.tsx",
     "Read-only keyboard target inspection (isContentEditable / [contenteditable]) to skip global j/k stepper shortcut while editing.",
+  ],
+  [
+    "packages/kdoc-diff/src/vanilla/index.ts",
+    "Read-only keyboard target inspection ([contenteditable='true']) to skip global j/k stepper shortcut while editing.",
+  ],
+  [
+    "packages/kdoc-diff/src/web-component/shadowCss.ts",
+    "Auto-synced Shadow DOM CSS string mirroring [contenteditable=false] styling rules from kdoc-renderer/styles.css and kdoc-diff/styles.css.",
+  ],
+  [
+    "packages/kdoc-editor/src/react/chrome/KdocDiffView.tsx",
+    "Backward-compatible thin re-export of @docfabric/kdoc-diff KdocDiffView.",
+  ],
+  [
+    "packages/kdoc-editor/src/web-component/shadowCss.ts",
+    "Auto-synced Shadow DOM CSS string mirroring [contenteditable=false] styling rules from kdoc-renderer/styles.css and core/styles.css.",
   ],
 ]);
 
@@ -497,6 +558,21 @@ for (const filePath of collectSources(kdocSrcRoot)) {
       `${rel} uses retired indigo-* or material-symbols styles; use semantic tokens.`,
     );
   }
+  if (/from\s+["']@docfabric\/ui(?:\/[^"']*)?["']/.test(text)) {
+    throw new Error(
+      `${rel} imports @docfabric/ui; embeddable kdoc-editor must use self-contained EditorPrimitives.`,
+    );
+  }
+  if (/from\s+["'][^"']*apps\/admin-web/.test(text)) {
+    throw new Error(
+      `${rel} imports from apps/admin-web; kdoc-editor must stay decoupled from admin-web.`,
+    );
+  }
+  if (directRadixPattern.test(text)) {
+    throw new Error(
+      `${rel} directly imports Radix/Base UI; embeddable kdoc-editor must stay self-contained.`,
+    );
+  }
   if (
     rel !== "packages/kdoc-editor/src/react/KdocEditor.tsx" &&
     rel !== "packages/kdoc-editor/src/react/chrome/EditorDialog.tsx" &&
@@ -516,7 +592,76 @@ for (const filePath of collectSources(kdocSrcRoot)) {
       "input",
       NATIVE_INPUT_WHITELIST,
     );
-    checkNativeTag(rel, text, /<textarea(?=[\s>])/, "textarea", null);
+    checkNativeTag(
+      rel,
+      text,
+      /<textarea(?=[\s>])/,
+      "textarea",
+      NATIVE_TEXTAREA_WHITELIST,
+    );
+    checkNativeTag(rel, text, /<table(?=[\s>])/, "table", null);
+    checkNativeTag(
+      rel,
+      text,
+      /<button(?=[\s>])/,
+      "button",
+      NATIVE_BUTTON_WHITELIST,
+    );
+  }
+  if (/contenteditable/i.test(text) && !CONTENTEDITABLE_WHITELIST.has(rel)) {
+    throw new Error(
+      `${rel} uses contenteditable without whitelist justification in check-ui-boundaries.mjs.`,
+    );
+  }
+}
+
+for (const filePath of collectSources(kdocDiffSrcRoot)) {
+  const rel = relFromRepo(filePath);
+  const text = readFileSync(filePath, "utf8");
+  if (/material-symbols|\bindigo-\d+/.test(text)) {
+    throw new Error(
+      `${rel} uses retired indigo-* or material-symbols styles; use semantic tokens.`,
+    );
+  }
+  if (directRadixPattern.test(text)) {
+    throw new Error(
+      `${rel} directly imports Radix/Base UI; @docfabric/kdoc-diff must stay self-contained.`,
+    );
+  }
+  if (
+    /from\s+["'](?:@docfabric\/ui(?:\/[^"']*)?|@tiptap\/react|@tiptap\/pm(?:\/[^"']*)?)["']/.test(
+      text,
+    )
+  ) {
+    throw new Error(
+      `${rel} imports forbidden UI or Tiptap runtime dependency inside standalone @docfabric/kdoc-diff.`,
+    );
+  }
+  if (
+    /from\s+["'][^"']*apps\/admin-web/.test(text) ||
+    /\bwindow\.location\b/.test(text)
+  ) {
+    throw new Error(
+      `${rel} references apps/admin-web or window.location inside standalone @docfabric/kdoc-diff.`,
+    );
+  }
+  if (rel.endsWith(".tsx")) {
+    checkNativeTag(rel, text, /<select(?=[\s>])/, "select", null);
+    checkNativeTag(rel, text, /<svg(?=[\s>])/, "svg", NATIVE_SVG_WHITELIST);
+    checkNativeTag(
+      rel,
+      text,
+      /<input(?=[\s>])/,
+      "input",
+      NATIVE_INPUT_WHITELIST,
+    );
+    checkNativeTag(
+      rel,
+      text,
+      /<textarea(?=[\s>])/,
+      "textarea",
+      NATIVE_TEXTAREA_WHITELIST,
+    );
     checkNativeTag(rel, text, /<table(?=[\s>])/, "table", null);
     checkNativeTag(
       rel,
