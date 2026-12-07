@@ -1,0 +1,1612 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MutableRefObject,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import type { Editor, JSONContent } from "@tiptap/core";
+import { Button } from "./chrome/EditorPrimitives.tsx";
+import { isEventInsideNode } from "../core/domRoot.ts";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
+import {
+  blockPosAtY,
+  computeFloatingMenuPlacement,
+  computeInitialTableColumnWidths,
+  computeScrollIntoViewTop,
+  createTableContent,
+  EDITOR_VISIBILITY_SYNC_EVENT,
+  filterInsertItemsForPos,
+  filterSlashItems,
+  HANDLE_SIZE,
+  isBasicEditableBlockType,
+  isCellSelection,
+  isDomNodeVisibleInEditor,
+  measureBlock,
+  measureContainerBlock,
+  measureNestedSubBlock,
+  moveSlashIndex,
+  nestedSubBlockPosAtPoint,
+  safeNodeAt,
+  sameBlock,
+  sameNestedBlock,
+  sameNestedBlockList,
+  selectionAncestorContainerPositions,
+  selectionBlockPos,
+  selectionDeepestBlockPos,
+  selectionSubBlockPos,
+  setInsertAnchorHighlight,
+  shouldOpenSlashOnKey,
+  slashContextAtCursor,
+  slashInsertTarget,
+  type BlockBox,
+  type BlockInsertPlacement,
+  type EditorBlockRestriction,
+  type FloatingViewportBounds,
+  type NestedBlockBox,
+} from "../core/index.ts";
+import { documentLinkSelection } from "../core/documentLinks.ts";
+import {
+  NestedBlockHandles,
+  type HandleLayer,
+} from "./chrome/NestedBlockHandles.tsx";
+import { TableGridPicker } from "./chrome/TableGridPicker.tsx";
+import { TableInsertGuide } from "./chrome/TableInsertGuide.tsx";
+
+export interface BlockMenuRenderParams {
+  kind: "insert" | "block";
+  blockPos: number;
+  layer: HandleLayer;
+  menuRef: RefObject<HTMLDivElement | null>;
+  anchor: { top: number; left: number; flipTop: number } | null;
+  scrollMaxHeight?: number;
+  menuFilteredItems: (readonly [string, string])[];
+  onClose: (focusEditor?: boolean) => void;
+  onOpenAi: (coords?: { top: number; left: number }) => void;
+  onInsertTable: (
+    rows: number,
+    cols: number,
+    forceAfter: boolean,
+    placement?: BlockInsertPlacement,
+  ) => void;
+}
+
+export interface SelectionBubbleRenderParams {
+  bubbleRef: RefObject<HTMLDivElement | null>;
+  bubbleAnchor: {
+    top: number;
+    bottom: number;
+    left: number;
+    tableLeft?: number;
+  };
+  bubbleIdle: boolean;
+  onBlurOutside: (next: Node | null) => void;
+}
+
+export interface BlockEditorShellProps {
+  editor: Editor;
+  rootRef: RefObject<HTMLDivElement | null>;
+  disabled: boolean;
+  editable: boolean;
+  preview: boolean;
+  canAnnotate: boolean;
+  aiEnabled: boolean;
+  restriction?: EditorBlockRestriction;
+  menuItems: readonly (readonly [string, string])[];
+  chrome: {
+    blockRail: boolean;
+    blockMenu: boolean;
+    slashMenu: boolean;
+    selectionBubble: boolean;
+    drag: boolean;
+  };
+  bubbleFocusHold: boolean;
+  hasDocumentLinkRequest: boolean;
+  contextual: boolean;
+  onInsertKind: (
+    kind: string,
+    anchor?: number | null,
+    placement?: boolean | BlockInsertPlacement,
+  ) => void;
+  onInsertBlockAt: (
+    pos: number,
+    content: JSONContent,
+    placement?: boolean | BlockInsertPlacement,
+  ) => void;
+  onOpenInlineMathAtSelection: () => void;
+  onOpenAiFromSlash: (
+    blockPos: number,
+    coords?: { top: number; left: number },
+  ) => void;
+  onOpenAiFromMenu: (
+    mode: "insert" | "block",
+    blockPos: number,
+    coords?: { top: number; left: number },
+  ) => void;
+  onCopyBlockLink: (blockId?: string) => void;
+  availableTableWidth: (anchorPos?: number | null) => number | undefined;
+  renderContextualToolbar: () => ReactNode;
+  renderBlockMenu: (params: BlockMenuRenderParams) => ReactNode;
+  renderSelectionBubble: (params: SelectionBubbleRenderParams) => ReactNode;
+  /** KdocEditor 回调桥梁：斜杠按键与弹层状态联动。 */
+  keyHandlerRef?: MutableRefObject<
+    (view: EditorView, event: KeyboardEvent) => boolean
+  >;
+  closeOverlaysRef?: MutableRefObject<(() => void) | null>;
+  openTablePickerRef?: MutableRefObject<
+    | ((
+        anchor?: number | null,
+        placement?: boolean | BlockInsertPlacement,
+      ) => boolean)
+    | null
+  >;
+  /** 独立包裹正文时使用；在 KdocEditor 中由稳定宿主渲染正文。 */
+  children?: ReactNode;
+}
+
+const stageOf = (el: HTMLElement | null) =>
+  el?.closest<HTMLElement>(".editor-page") ?? el;
+
+const findScrollParent = (el: HTMLElement | null): HTMLElement | null => {
+  let cur = el?.parentElement ?? null;
+  while (cur) {
+    const overflowY = window.getComputedStyle(cur).overflowY;
+    if (
+      (overflowY === "auto" ||
+        overflowY === "scroll" ||
+        overflowY === "overlay") &&
+      cur.scrollHeight > cur.clientHeight
+    ) {
+      return cur;
+    }
+    cur = cur.parentElement;
+  }
+  return null;
+};
+
+/**
+ * 现代块式编辑外壳（P2-T134 从 KdocEditor 拆分）：
+ * 承载内外双轨块手柄、拖拽排序、斜杠命令面板、选区气泡、表格插入辅助线与
+ * 块上下文浮层。
+ */
+export function BlockEditorShell({
+  editor,
+  rootRef,
+  disabled,
+  editable,
+  preview,
+  canAnnotate,
+  aiEnabled,
+  restriction,
+  menuItems,
+  chrome,
+  bubbleFocusHold,
+  hasDocumentLinkRequest,
+  contextual,
+  onInsertKind,
+  onInsertBlockAt,
+  onOpenInlineMathAtSelection,
+  onOpenAiFromSlash,
+  onOpenAiFromMenu,
+  onCopyBlockLink,
+  availableTableWidth,
+  renderContextualToolbar,
+  renderBlockMenu,
+  renderSelectionBubble,
+  keyHandlerRef,
+  closeOverlaysRef,
+  openTablePickerRef,
+  children,
+}: BlockEditorShellProps) {
+  const [menu, setMenu] = useState<{
+    kind: "insert" | "block";
+    blockPos: number;
+    layer: HandleLayer;
+  } | null>(null);
+  const [selection, setSelection] = useState(
+    () => !editor.state.selection.empty,
+  );
+  const [selectionVisible, setSelectionVisible] = useState(true);
+  const [slash, setSlash] = useState<{ open: boolean; index: number } | null>(
+    null,
+  );
+  const slashRef = useRef(slash);
+  slashRef.current = slash;
+  const [slashAnchor, setSlashAnchor] = useState<{
+    top: number;
+    left: number;
+    flipTop: number;
+  } | null>(null);
+  const [tablePicker, setTablePicker] = useState<{
+    top: number;
+    left: number;
+    anchorPos?: number | null;
+    placement?: BlockInsertPlacement;
+  } | null>(null);
+  const [hoverBlock, setHoverBlock] = useState<BlockBox | null>(null);
+  const hoverBlockRef = useRef<BlockBox | null>(null);
+  hoverBlockRef.current = hoverBlock;
+  const [selectionBlock, setSelectionBlock] = useState<BlockBox | null>(null);
+  const selectionBlockRef = useRef<BlockBox | null>(null);
+  selectionBlockRef.current = selectionBlock;
+  const [hoverSubBlock, setHoverSubBlock] = useState<NestedBlockBox | null>(
+    null,
+  );
+  const hoverSubBlockRef = useRef<NestedBlockBox | null>(null);
+  hoverSubBlockRef.current = hoverSubBlock;
+  const [selectionSubBlock, setSelectionSubBlock] =
+    useState<NestedBlockBox | null>(null);
+  const selectionSubBlockRef = useRef<NestedBlockBox | null>(null);
+  selectionSubBlockRef.current = selectionSubBlock;
+  const [selectionMidBlocks, setSelectionMidBlocks] = useState<
+    NestedBlockBox[]
+  >([]);
+  const selectionMidBlocksRef = useRef<NestedBlockBox[]>([]);
+  selectionMidBlocksRef.current = selectionMidBlocks;
+  const [editorFocused, setEditorFocused] = useState(false);
+  const [handlesSuppressed, setHandlesSuppressed] = useState(false);
+  const handlesSuppressedRef = useRef(false);
+  handlesSuppressedRef.current = handlesSuppressed;
+  const lastPointerPosRef = useRef<{ x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<{
+    top: number;
+    left: number;
+    flipTop: number;
+  } | null>(null);
+  const [bubbleAnchor, setBubbleAnchor] = useState<{
+    top: number;
+    bottom: number;
+    left: number;
+    tableLeft?: number;
+  } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const slashMenuRef = useRef<HTMLDivElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const [placedMenu, setPlacedMenu] = useState<{
+    top: number;
+    left: number;
+    scrollMaxHeight?: number;
+  } | null>(null);
+  const [placedSlash, setPlacedSlash] = useState<{
+    top: number;
+    left: number;
+    maxHeight?: number;
+  } | null>(null);
+  const floatingFrameRef = useRef(0);
+  const canAnnotateRef = useRef(canAnnotate);
+  canAnnotateRef.current = canAnnotate;
+
+  const slashItems = useMemo(() => {
+    const base = menuItems.map(([kind, label]) => ({
+      kind,
+      label,
+      ...(kind === "inlineMath"
+        ? {
+            inline: true,
+            keywords: "inline math formula latex gongshi hangnei",
+          }
+        : kind === "mathBlock"
+          ? { keywords: "block math formula latex gongshi kuaiji" }
+          : kind === "mermaidBlock"
+            ? {
+                keywords:
+                  "mermaid diagram chart flowchart sequence class er state gantt tubiao liuchengtu",
+              }
+            : kind === "drawingBlock"
+              ? {
+                  keywords:
+                    "drawing board huaban diagram flowchart architecture sketch 绘图 画板",
+                }
+              : {}),
+    }));
+    return aiEnabled
+      ? [{ kind: "ai", label: "AI 写作 · 起草 / 续写 / 结构化" }, ...base]
+      : base;
+  }, [menuItems, aiEnabled]);
+
+  const syncSlash = useCallback(
+    (e: Editor) => {
+      setSlash((prev) => {
+        if (!prev?.open) return prev;
+        const ctx = slashContextAtCursor(e.state);
+        if (!ctx) return null;
+        const count = filterSlashItems(slashItems, ctx.query, {
+          inlineOnly: ctx.inlineOnly,
+          state: e.state,
+          anchorPos: ctx.from,
+          restriction,
+        }).length;
+        return {
+          open: true,
+          index: Math.min(prev.index, Math.max(0, count - 1)),
+        };
+      });
+    },
+    [slashItems, restriction],
+  );
+
+  const syncFloating = useCallback(
+    (e: Editor) => {
+      const page = stageOf(rootRef.current);
+      if (!page) return;
+      const sel = e.state.selection;
+      const isSelVisible = (() => {
+        if (!page.isConnected || !e.view.dom.isConnected) return true;
+        try {
+          if (sel instanceof NodeSelection) {
+            const nodeDOM = e.view.nodeDOM(sel.from);
+            if (nodeDOM instanceof Node) {
+              return isDomNodeVisibleInEditor(nodeDOM, page);
+            }
+          }
+          const domAt = e.view.domAtPos(sel.from);
+          return isDomNodeVisibleInEditor(domAt.node, page);
+        } catch {
+          return true;
+        }
+      })();
+      setSelectionVisible((prev) =>
+        prev === isSelVisible ? prev : isSelVisible,
+      );
+      const next = measureBlock(e, page, selectionBlockPos(e));
+      setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
+      if (!isSelVisible) {
+        setSelectionSubBlock((prev) => (prev === null ? prev : null));
+        setSelectionMidBlocks((prev) => (prev.length === 0 ? prev : []));
+        setBubbleAnchor((prev) => (prev === null ? prev : null));
+        return;
+      }
+      const subPos = selectionSubBlockPos(e.state);
+      const nextSub =
+        subPos === null ? null : measureNestedSubBlock(e, page, subPos);
+      if (!sameNestedBlock(selectionSubBlockRef.current, nextSub)) {
+        setHoverSubBlock(null);
+        setSelectionSubBlock(nextSub);
+      }
+      const nextMid = selectionAncestorContainerPositions(e.state)
+        .map((pos) => measureContainerBlock(e, page, pos))
+        .filter((item): item is NestedBlockBox => item !== null);
+      if (!sameNestedBlockList(selectionMidBlocksRef.current, nextMid)) {
+        setSelectionMidBlocks(nextMid);
+      }
+      const pageRect = page.getBoundingClientRect();
+      if (slashRef.current?.open) {
+        const ctx = slashContextAtCursor(e.state);
+        if (ctx) {
+          try {
+            const caret = e.view.coordsAtPos(ctx.from);
+            const nextSlashAnchor = {
+              top: caret.bottom - pageRect.top + 6,
+              left: caret.left - pageRect.left,
+              flipTop: caret.top - pageRect.top - 6,
+            };
+            setSlashAnchor((prev) =>
+              prev &&
+              Math.abs(prev.top - nextSlashAnchor.top) < 0.5 &&
+              Math.abs(prev.left - nextSlashAnchor.left) < 0.5 &&
+              Math.abs(prev.flipTop - nextSlashAnchor.flipTop) < 0.5
+                ? prev
+                : nextSlashAnchor,
+            );
+          } catch {
+            // Unlaid-out test DOMs may throw in coordsAtPos.
+          }
+        }
+      }
+      const tableAtSelection = (): HTMLTableElement | null => {
+        try {
+          const domAtPos = e.view.domAtPos(sel.from);
+          const node =
+            domAtPos.node instanceof HTMLElement
+              ? domAtPos.node
+              : domAtPos.node.parentElement;
+          return node?.closest("table") ?? null;
+        } catch {
+          return null;
+        }
+      };
+      if (sel instanceof NodeSelection) {
+        const name = sel.node.type.name;
+        const allowReadonlyBlockBubble =
+          (preview || !editable) && canAnnotate && sel.node.isBlock;
+        if (
+          name !== "image" &&
+          name !== "attachment" &&
+          !allowReadonlyBlockBubble
+        ) {
+          setBubbleAnchor(null);
+          return;
+        }
+        try {
+          const nodeDOM = e.view.nodeDOM(sel.from);
+          if (
+            nodeDOM instanceof Node &&
+            !isDomNodeVisibleInEditor(nodeDOM, page)
+          ) {
+            setBubbleAnchor(null);
+            return;
+          }
+          const targetDOM =
+            nodeDOM instanceof HTMLElement
+              ? (nodeDOM.querySelector<HTMLElement>(
+                  ".kdoc-drawing-frame, .image-figure",
+                ) ?? nodeDOM)
+              : null;
+          const rect = targetDOM ? targetDOM.getBoundingClientRect() : null;
+          const start = e.view.coordsAtPos(sel.from);
+          const tableDOM = tableAtSelection();
+          if (tableDOM && !isDomNodeVisibleInEditor(tableDOM, page)) {
+            setBubbleAnchor(null);
+            return;
+          }
+          setBubbleAnchor({
+            top: (rect?.top ?? start.top) - pageRect.top,
+            bottom: (rect?.bottom ?? start.bottom) - pageRect.top,
+            left:
+              (rect ? (rect.left + rect.right) / 2 : start.left + 24) -
+              pageRect.left,
+            ...(tableDOM
+              ? {
+                  tableLeft:
+                    tableDOM.getBoundingClientRect().left - pageRect.left,
+                }
+              : {}),
+          });
+        } catch {
+          setBubbleAnchor(null);
+        }
+        return;
+      }
+      const isCell = isCellSelection(sel);
+      if (
+        !isCell &&
+        sel.empty &&
+        !documentLinkSelection(e.state)?.occurrenceId
+      ) {
+        setBubbleAnchor(null);
+        return;
+      }
+      if (isCell) {
+        try {
+          const tableDOM = tableAtSelection();
+          if (tableDOM && isDomNodeVisibleInEditor(tableDOM, page)) {
+            const tableRect = tableDOM.getBoundingClientRect();
+            const selected = Array.from(
+              tableDOM.querySelectorAll<HTMLElement>(
+                "td.selectedCell, th.selectedCell",
+              ),
+            );
+            let left = tableRect.left;
+            let right = tableRect.right;
+            if (selected.length > 0) {
+              const rects = selected.map((cell) =>
+                cell.getBoundingClientRect(),
+              );
+              left = Math.min(...rects.map((rect) => rect.left));
+              right = Math.max(...rects.map((rect) => rect.right));
+            } else {
+              const start = e.view.coordsAtPos(sel.from);
+              const end = e.view.coordsAtPos(sel.to);
+              left = Math.min(start.left, end.left);
+              right = Math.max(start.left, end.left);
+            }
+            const tableTop = tableRect.top - pageRect.top;
+            setBubbleAnchor({
+              top: tableTop - 20,
+              bottom: tableRect.bottom - pageRect.top,
+              left: (left + right) / 2 - pageRect.left,
+              tableLeft: tableRect.left - pageRect.left,
+            });
+            return;
+          }
+          if (tableDOM) {
+            setBubbleAnchor(null);
+            return;
+          }
+        } catch {
+          // fallback
+        }
+      }
+      try {
+        const start = e.view.coordsAtPos(sel.from);
+        const end = e.view.coordsAtPos(sel.to);
+        const sameLine = Math.abs(start.top - end.top) < 4;
+        const blockRectAt = (pos: number): DOMRect | null => {
+          try {
+            const domAtPos = e.view.domAtPos(pos);
+            const node =
+              domAtPos.node instanceof HTMLElement
+                ? domAtPos.node
+                : domAtPos.node.parentElement;
+            return (
+              node
+                ?.closest<HTMLElement>(
+                  "p, h1, h2, h3, h4, h5, h6, li, td, th, blockquote, pre, aside",
+                )
+                ?.getBoundingClientRect() ?? null
+            );
+          } catch {
+            return null;
+          }
+        };
+        let left = (start.left + end.left) / 2;
+        if (!sameLine) {
+          const rects = [blockRectAt(sel.from), blockRectAt(sel.to)].filter(
+            (rect): rect is DOMRect => rect !== null,
+          );
+          if (rects.length > 0) {
+            const leftEdge = Math.min(...rects.map((rect) => rect.left));
+            const rightEdge = Math.max(...rects.map((rect) => rect.right));
+            left = (leftEdge + rightEdge) / 2;
+          } else {
+            left = start.left + 24;
+          }
+        }
+        const anchor: {
+          top: number;
+          bottom: number;
+          left: number;
+          tableLeft?: number;
+        } = {
+          top: start.top - pageRect.top,
+          bottom:
+            (sameLine ? Math.max(start.bottom, end.bottom) : end.bottom) -
+            pageRect.top,
+          left: left - pageRect.left,
+        };
+        const tableDOM = tableAtSelection();
+        if (tableDOM) {
+          if (!isDomNodeVisibleInEditor(tableDOM, page)) {
+            setBubbleAnchor(null);
+            return;
+          }
+          const tableRect = tableDOM.getBoundingClientRect();
+          const tableTop = tableRect.top - pageRect.top;
+          anchor.tableLeft = tableRect.left - pageRect.left;
+          if (anchor.top - tableTop < 24) {
+            anchor.top = Math.min(anchor.top, tableTop - 20);
+          }
+        }
+        setBubbleAnchor(anchor);
+      } catch {
+        setBubbleAnchor(null);
+      }
+    },
+    [rootRef, preview, editable, canAnnotate],
+  );
+
+  const scheduleFloating = useCallback(
+    (e: Editor) => {
+      if (e.isDestroyed) return;
+      syncFloating(e);
+      if (floatingFrameRef.current)
+        cancelAnimationFrame(floatingFrameRef.current);
+      floatingFrameRef.current = requestAnimationFrame(() => {
+        floatingFrameRef.current = 0;
+        if (!e.isDestroyed) syncFloating(e);
+      });
+    },
+    [syncFloating],
+  );
+
+  // 订阅编辑器核心事件以驱动浮动坐标与斜杠状态
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const onUpdate = ({
+      transaction,
+    }: {
+      transaction: { docChanged: boolean };
+    }) => {
+      if (!transaction.docChanged || !editor.isEditable) return;
+      syncSlash(editor);
+      scheduleFloating(editor);
+    };
+    const onSelectionUpdate = () => {
+      setSelection(!editor.state.selection.empty);
+      syncSlash(editor);
+      scheduleFloating(editor);
+    };
+    const onFocus = () => {
+      setEditorFocused(true);
+      setHandlesSuppressed(false);
+      scheduleFloating(editor);
+    };
+    const onBlur = ({ event }: { event: FocusEvent }) => {
+      const next = event.relatedTarget as Node | null;
+      if (next && bubbleRef.current?.contains(next)) return;
+      setEditorFocused(false);
+    };
+    editor.on("update", onUpdate);
+    editor.on("selectionUpdate", onSelectionUpdate);
+    editor.on("focus", onFocus);
+    editor.on("blur", onBlur);
+    return () => {
+      editor.off("update", onUpdate);
+      editor.off("selectionUpdate", onSelectionUpdate);
+      editor.off("focus", onFocus);
+      editor.off("blur", onBlur);
+    };
+  }, [editor, syncSlash, scheduleFloating]);
+
+  useEffect(() => {
+    if (!disabled) return;
+    setMenu(null);
+    setSlash(null);
+    setTablePicker(null);
+    if (!canAnnotateRef.current) {
+      setBubbleAnchor(null);
+    }
+    setHoverBlock(null);
+    setHoverSubBlock(null);
+    setHandlesSuppressed(false);
+  }, [disabled]);
+
+  useEffect(() => {
+    if (!editor) return;
+    const onSelectionChange = () => scheduleFloating(editor);
+    document.addEventListener("selectionchange", onSelectionChange);
+    return () => {
+      document.removeEventListener("selectionchange", onSelectionChange);
+      if (floatingFrameRef.current) {
+        cancelAnimationFrame(floatingFrameRef.current);
+        floatingFrameRef.current = 0;
+      }
+    };
+  }, [editor, scheduleFloating]);
+
+  useEffect(() => {
+    if (menu) {
+      menuRef.current
+        ?.querySelector<HTMLButtonElement>("button:not([disabled])")
+        ?.focus();
+    }
+    if (editor && !editor.isDestroyed) {
+      setInsertAnchorHighlight(
+        editor,
+        menu?.kind === "insert" ? menu.blockPos : null,
+      );
+    }
+  }, [menu, editor]);
+
+  useEffect(() => {
+    if (!editor) return;
+    let raf = 0;
+    const measure = () => {
+      if (!editor.view.dom.isConnected) {
+        raf = requestAnimationFrame(measure);
+        return;
+      }
+      syncFloating(editor);
+    };
+    measure();
+    const resize = () => syncFloating(editor);
+    window.addEventListener("resize", resize);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+    };
+  }, [editor, syncFloating]);
+
+  useEffect(() => {
+    if (!editor) return;
+    const page = stageOf(rootRef.current);
+    const canvas = page?.closest<HTMLElement>(".editor-canvas");
+    if (!page) return;
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!editor.isDestroyed) syncFloating(editor);
+      });
+    };
+    canvas?.addEventListener("scroll", schedule, { passive: true });
+    const observer = new ResizeObserver(schedule);
+    observer.observe(page);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      canvas?.removeEventListener("scroll", schedule);
+      observer.disconnect();
+    };
+  }, [editor, syncFloating, rootRef]);
+
+  useEffect(() => {
+    const page = stageOf(rootRef.current);
+    if (!editor || !page) return;
+    const dom = editor.view.dom;
+    let frame = 0;
+    const move = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest(".block-handle")) {
+        lastPointerPosRef.current = { x: event.clientX, y: event.clientY };
+        return;
+      }
+      const prevPtr = lastPointerPosRef.current;
+      if (
+        handlesSuppressedRef.current &&
+        prevPtr &&
+        Math.abs(event.clientX - prevPtr.x) < 1 &&
+        Math.abs(event.clientY - prevPtr.y) < 1
+      ) {
+        return;
+      }
+      lastPointerPosRef.current = { x: event.clientX, y: event.clientY };
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const tablePosCandidate =
+          hoverBlockRef.current &&
+          safeNodeAt(editor.state.doc, hoverBlockRef.current.pos)?.type.name ===
+            "table"
+            ? hoverBlockRef.current.pos
+            : selectionBlockRef.current &&
+                safeNodeAt(editor.state.doc, selectionBlockRef.current.pos)
+                  ?.type.name === "table"
+              ? selectionBlockRef.current.pos
+              : null;
+        let lockedOuterTablePos: number | null = null;
+        if (tablePosCandidate !== null) {
+          try {
+            const nodeDom = editor.view.nodeDOM(tablePosCandidate);
+            const tblEl =
+              nodeDom instanceof HTMLElement
+                ? nodeDom.tagName === "TABLE"
+                  ? nodeDom
+                  : nodeDom.querySelector("table")
+                : null;
+            if (tblEl && isDomNodeVisibleInEditor(tblEl, page)) {
+              const r = tblEl.getBoundingClientRect();
+              if (
+                event.clientX >= r.left - 80 &&
+                event.clientX <= r.left + 20 &&
+                event.clientY >= r.top - 48 &&
+                event.clientY <= r.top + 8
+              ) {
+                lockedOuterTablePos = tablePosCandidate;
+              }
+            }
+          } catch {
+            // 文档变更窗口忽略过期位置
+          }
+        }
+        const pos = lockedOuterTablePos ?? blockPosAtY(editor, event.clientY);
+        const next = pos === null ? null : measureBlock(editor, page, pos);
+        setHoverBlock((prev) => (sameBlock(prev, next) ? prev : next));
+
+        let nextSub: NestedBlockBox | null = null;
+        const selSub = selectionSubBlockRef.current;
+        let handledBySelectedCell = false;
+        if (selSub?.inTableCell) {
+          try {
+            const cellBlockDom = editor.view.nodeDOM(selSub.pos);
+            const tblEl =
+              cellBlockDom instanceof HTMLElement
+                ? cellBlockDom.closest("table")
+                : null;
+            if (tblEl && isDomNodeVisibleInEditor(tblEl, page)) {
+              const tr = tblEl.getBoundingClientRect();
+              const scrollWrap = tblEl.closest(
+                ".kdoc-table-scroll, .tableWrapper",
+              );
+              const sr = scrollWrap?.getBoundingClientRect();
+              const leftEdge = sr ? Math.max(tr.left, sr.left) : tr.left;
+              const rightEdge = sr ? Math.min(tr.right, sr.right) : tr.right;
+              if (
+                event.clientX >= leftEdge - 72 &&
+                event.clientX <= rightEdge + 12 &&
+                event.clientY >= tr.top &&
+                event.clientY <= tr.bottom
+              ) {
+                nextSub = measureNestedSubBlock(editor, page, selSub.pos);
+                handledBySelectedCell = true;
+              }
+            }
+          } catch {
+            // 选区变化过渡期忽略过期节点
+          }
+        }
+        if (!handledBySelectedCell) {
+          const subPos = nestedSubBlockPosAtPoint(
+            editor,
+            page,
+            event.clientX,
+            event.clientY,
+            event.target,
+          );
+          nextSub =
+            subPos === null
+              ? null
+              : measureNestedSubBlock(editor, page, subPos);
+        }
+        setHoverSubBlock((prev) =>
+          sameNestedBlock(prev, nextSub) ? prev : nextSub,
+        );
+      });
+    };
+    const leave = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      setHoverBlock(null);
+      setHoverSubBlock(null);
+    };
+    const dismissOnEdit = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      setHoverBlock((prev) => (prev === null ? prev : null));
+      setHoverSubBlock((prev) => (prev === null ? prev : null));
+      setHandlesSuppressed((prev) => (prev ? prev : true));
+    };
+    const keyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === "Shift" ||
+        event.key === "Control" ||
+        event.key === "Meta" ||
+        event.key === "Alt"
+      ) {
+        return;
+      }
+      dismissOnEdit();
+    };
+    const mouseDown = () => {
+      setHandlesSuppressed((prev) => (prev ? false : prev));
+      setHoverBlock((prev) => (prev === null ? prev : null));
+      setHoverSubBlock((prev) => (prev === null ? prev : null));
+    };
+    const safeDomVisible = (pos: number): boolean => {
+      if (
+        !Number.isInteger(pos) ||
+        pos < 0 ||
+        pos >= editor.state.doc.content.size
+      ) {
+        return false;
+      }
+      try {
+        const nodeDom = editor.view.nodeDOM(pos);
+        return (
+          nodeDom instanceof Node && isDomNodeVisibleInEditor(nodeDom, page)
+        );
+      } catch {
+        return false;
+      }
+    };
+    const onVisibilitySync = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      setHoverBlock((prev) => (prev && safeDomVisible(prev.pos) ? prev : null));
+      setHoverSubBlock(null);
+      setMenu((prev) => (prev && safeDomVisible(prev.blockPos) ? prev : null));
+      syncFloating(editor);
+    };
+    page.addEventListener("mousemove", move);
+    page.addEventListener("mouseleave", leave);
+    page.addEventListener(EDITOR_VISIBILITY_SYNC_EVENT, onVisibilitySync);
+    page.addEventListener("toggle", onVisibilitySync, true);
+    dom.addEventListener("keydown", keyDown);
+    dom.addEventListener("beforeinput", dismissOnEdit);
+    dom.addEventListener("compositionstart", dismissOnEdit);
+    dom.addEventListener("mousedown", mouseDown, true);
+    return () => {
+      page.removeEventListener("mousemove", move);
+      page.removeEventListener("mouseleave", leave);
+      page.removeEventListener(EDITOR_VISIBILITY_SYNC_EVENT, onVisibilitySync);
+      page.removeEventListener("toggle", onVisibilitySync, true);
+      dom.removeEventListener("keydown", keyDown);
+      dom.removeEventListener("beforeinput", dismissOnEdit);
+      dom.removeEventListener("compositionstart", dismissOnEdit);
+      dom.removeEventListener("mousedown", mouseDown, true);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [editor, syncFloating, rootRef]);
+
+  useEffect(() => {
+    if (!editor) return;
+    const dom = editor.view.dom;
+    const down = (event: MouseEvent) => {
+      if (event.button === 0) setDragging(true);
+    };
+    const up = () => setDragging(false);
+    dom.addEventListener("mousedown", down);
+    document.addEventListener("mouseup", up);
+    return () => {
+      dom.removeEventListener("mousedown", down);
+      document.removeEventListener("mouseup", up);
+    };
+  }, [editor]);
+
+  useEffect(() => {
+    if (!menu && !slash?.open) return;
+    const down = (event: PointerEvent) => {
+      const composed = event.composedPath?.() ?? [];
+      const firstEl = composed.find(
+        (item): item is Element => item instanceof Element,
+      );
+      if (
+        isEventInsideNode(event, menuRef.current) ||
+        isEventInsideNode(event, slashMenuRef.current) ||
+        (firstEl &&
+          rootRef.current?.contains(firstEl) &&
+          Boolean(firstEl.closest(".block-handle")))
+      )
+        return;
+      setMenu(null);
+      setSlash(null);
+      setSlashAnchor(null);
+    };
+    document.addEventListener("pointerdown", down, true);
+    return () => document.removeEventListener("pointerdown", down, true);
+  }, [menu, slash?.open, rootRef]);
+
+  const getVisiblePageBounds = useCallback(
+    (page: HTMLElement): FloatingViewportBounds => {
+      const pageRect = page.getBoundingClientRect();
+      const scrollContainer =
+        page.closest<HTMLElement>(".editor-canvas") ??
+        findScrollParent(rootRef.current);
+      const boundsRect = scrollContainer?.getBoundingClientRect();
+      const viewTop = Math.max(boundsRect ? boundsRect.top : 0, 0);
+      const viewBottom = Math.min(
+        boundsRect ? boundsRect.bottom : window.innerHeight,
+        window.innerHeight,
+      );
+      const viewLeft = Math.max(boundsRect ? boundsRect.left : 0, 0);
+      const viewRight = Math.min(
+        boundsRect ? boundsRect.right : window.innerWidth,
+        window.innerWidth,
+      );
+      return {
+        top: viewTop - pageRect.top,
+        bottom: viewBottom - pageRect.top,
+        left: viewLeft - pageRect.left,
+        right: viewRight - pageRect.left,
+      };
+    },
+    [rootRef],
+  );
+
+  const activeSlashCtx =
+    editor && slash?.open && !disabled && chrome.slashMenu && slashAnchor
+      ? slashContextAtCursor(editor.state)
+      : null;
+  const activeSlashItems = activeSlashCtx
+    ? filterSlashItems(slashItems, activeSlashCtx.query, {
+        inlineOnly: activeSlashCtx.inlineOnly,
+        state: editor.state,
+        anchorPos: activeSlashCtx.from,
+        restriction,
+      })
+    : [];
+
+  const placeBlockMenu = useCallback(() => {
+    const el = menuRef.current;
+    const page = stageOf(rootRef.current);
+    if (!menu || !el || !menuAnchor || !page) {
+      setPlacedMenu((prev) => (prev === null ? prev : null));
+      return;
+    }
+    const scrollEl = el.querySelector<HTMLElement>(".editor-menu-scroll");
+    const prevMaxHeight = scrollEl?.style.maxHeight ?? "";
+    if (scrollEl) scrollEl.style.maxHeight = "";
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
+    const chromeHeight = scrollEl
+      ? Math.max(0, height - scrollEl.offsetHeight)
+      : 0;
+    if (scrollEl) scrollEl.style.maxHeight = prevMaxHeight;
+    const placed = computeFloatingMenuPlacement(
+      menuAnchor,
+      { width, height },
+      getVisiblePageBounds(page),
+      { strategy: "prefer-full", padding: 8 },
+    );
+    const scrollMaxHeight =
+      placed.maxHeight !== undefined
+        ? Math.max(80, placed.maxHeight - chromeHeight)
+        : undefined;
+    setPlacedMenu((prev) =>
+      prev &&
+      prev.top === placed.top &&
+      prev.left === placed.left &&
+      prev.scrollMaxHeight === scrollMaxHeight
+        ? prev
+        : { top: placed.top, left: placed.left, scrollMaxHeight },
+    );
+  }, [menu, menuAnchor, getVisiblePageBounds, rootRef]);
+
+  const placeSlashMenu = useCallback(() => {
+    const el = slashMenuRef.current;
+    const page = stageOf(rootRef.current);
+    if (
+      !slash?.open ||
+      disabled ||
+      !chrome.slashMenu ||
+      !el ||
+      !slashAnchor ||
+      !page
+    ) {
+      setPlacedSlash((prev) => (prev === null ? prev : null));
+      return;
+    }
+    const prevMaxHeight = el.style.maxHeight;
+    el.style.maxHeight = "";
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
+    el.style.maxHeight = prevMaxHeight;
+    const placed = computeFloatingMenuPlacement(
+      slashAnchor,
+      { width, height },
+      getVisiblePageBounds(page),
+      { strategy: "avoid-anchor", padding: 8 },
+    );
+    setPlacedSlash((prev) =>
+      prev &&
+      prev.top === placed.top &&
+      prev.left === placed.left &&
+      prev.maxHeight === placed.maxHeight
+        ? prev
+        : {
+            top: placed.top,
+            left: placed.left,
+            maxHeight: placed.maxHeight,
+          },
+    );
+  }, [
+    slash?.open,
+    disabled,
+    chrome.slashMenu,
+    slashAnchor,
+    getVisiblePageBounds,
+    rootRef,
+  ]);
+
+  useLayoutEffect(() => {
+    placeBlockMenu();
+  }, [placeBlockMenu, menuItems.length, aiEnabled, canAnnotate]);
+
+  useLayoutEffect(() => {
+    placeSlashMenu();
+  }, [placeSlashMenu, activeSlashCtx?.query, activeSlashItems.length]);
+
+  useLayoutEffect(() => {
+    if (!slash?.open) return;
+    const menuEl = slashMenuRef.current;
+    if (!menuEl || menuEl.clientHeight <= 0) return;
+    const activeEl = menuEl.querySelector<HTMLElement>(
+      '[role="option"][aria-selected="true"]',
+    );
+    if (!activeEl) return;
+    const nextScrollTop = computeScrollIntoViewTop({
+      itemTop: activeEl.offsetTop,
+      itemHeight: activeEl.offsetHeight,
+      scrollTop: menuEl.scrollTop,
+      clientHeight: menuEl.clientHeight,
+      padding: 5,
+    });
+    if (nextScrollTop !== null) {
+      menuEl.scrollTop = nextScrollTop;
+    }
+  }, [
+    slash?.open,
+    slash?.index,
+    activeSlashCtx?.query,
+    activeSlashItems.length,
+    placedSlash?.maxHeight,
+  ]);
+
+  useEffect(() => {
+    if (!menu && !slash?.open) return;
+    const page = stageOf(rootRef.current);
+    const scrollContainer =
+      page?.closest<HTMLElement>(".editor-canvas") ??
+      findScrollParent(rootRef.current);
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        placeBlockMenu();
+        placeSlashMenu();
+      });
+    };
+    scrollContainer?.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      scrollContainer?.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [menu, slash?.open, placeBlockMenu, placeSlashMenu, rootRef]);
+
+  useLayoutEffect(() => {
+    const el = bubbleRef.current;
+    const page = stageOf(rootRef.current);
+    if (!el || !page || !bubbleAnchor) return;
+    const place = () => {
+      const pageRect = page.getBoundingClientRect();
+      const canvas = page.closest<HTMLElement>(".editor-canvas");
+      const bounds = canvas?.getBoundingClientRect() ?? pageRect;
+      const half = el.offsetWidth / 2;
+      const visibleLeft = Math.max(pageRect.left, bounds.left);
+      const visibleRight = Math.min(pageRect.right, bounds.right);
+      const min = Math.max(
+        visibleLeft - pageRect.left + half + 4,
+        bubbleAnchor.tableLeft !== undefined
+          ? bubbleAnchor.tableLeft + half + 12
+          : Number.NEGATIVE_INFINITY,
+      );
+      const max = Math.max(min, visibleRight - pageRect.left - half - 4);
+      el.style.left = `${Math.min(Math.max(bubbleAnchor.left, min), max)}px`;
+
+      const height = el.offsetHeight;
+      const viewTop = Math.min(Math.max(bounds.top, 0), window.innerHeight);
+      const viewBottom = Math.min(bounds.bottom, window.innerHeight);
+      const aboveTop = pageRect.top + bubbleAnchor.top - height - 8;
+      const belowBottom = pageRect.top + bubbleAnchor.bottom + 8 + height;
+      let placement: "above" | "below" = "above";
+      if (aboveTop < viewTop && belowBottom <= viewBottom) {
+        placement = "below";
+      }
+      const anchorVisible =
+        pageRect.top + bubbleAnchor.bottom >= viewTop &&
+        pageRect.top + bubbleAnchor.top <= viewBottom;
+      el.dataset.placement = anchorVisible ? placement : "hidden";
+      const inlineTop =
+        placement === "below"
+          ? bubbleAnchor.bottom
+          : bubbleAnchor.top + Math.max(0, viewTop - aboveTop);
+      el.style.top = `${inlineTop}px`;
+      el.dataset.placed = "true";
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [bubbleAnchor, menu, selection, dragging, disabled, rootRef]);
+
+  const closeMenu = useCallback(
+    (focusEditor = true) => {
+      setMenu(null);
+      setTablePicker(null);
+      setHoverBlock(null);
+      setHoverSubBlock(null);
+      setHandlesSuppressed(false);
+      if (focusEditor) editor.view.focus();
+    },
+    [editor],
+  );
+
+  const openMenuAt = (
+    layer: HandleLayer,
+    kind: "insert" | "block",
+    block: BlockBox,
+  ) => {
+    const node = safeNodeAt(editor.state.doc, block.pos);
+    if (!node) return;
+    const { selection: curSel } = editor.state;
+    const alreadySelected = node.isAtom
+      ? curSel instanceof NodeSelection && curSel.from === block.pos
+      : curSel.from >= block.pos &&
+        curSel.to <= block.pos + node.nodeSize &&
+        (layer === "outer"
+          ? selectionBlockPos(editor) === block.pos
+          : layer === "mid"
+            ? true
+            : selectionSubBlockPos(editor.state) === block.pos);
+    if (!alreadySelected) {
+      const target = node.isAtom
+        ? NodeSelection.create(editor.state.doc, block.pos)
+        : TextSelection.near(editor.state.doc.resolve(block.pos + 1));
+      if (!editor.state.selection.eq(target))
+        editor.view.dispatch(editor.state.tr.setSelection(target));
+    }
+    setMenuAnchor({
+      top: block.top + block.line + HANDLE_SIZE / 2 + 6,
+      left: Math.max(8, block.left - (node.type.name === "table" ? 64 : 46)),
+      flipTop: block.top + block.line - HANDLE_SIZE / 2 - 6,
+    });
+    setMenu({ kind, blockPos: block.pos, layer });
+  };
+
+  const slashInsert = (kind: string) => {
+    const currentSlashAnchor = slashAnchor;
+    const ctx = slashContextAtCursor(editor.state);
+    setSlash(null);
+    setSlashAnchor(null);
+    if (kind === "inlineMath" || ctx?.inlineOnly) {
+      if (ctx) {
+        editor.view.dispatch(editor.state.tr.delete(ctx.from, ctx.to));
+        if (kind === "inlineMath") {
+          onOpenInlineMathAtSelection();
+        }
+        return;
+      }
+    }
+    const target = slashInsertTarget(
+      editor.state.doc,
+      editor.state.selection.$from,
+    );
+    if (target.textRange)
+      editor.view.dispatch(
+        editor.state.tr.delete(target.textRange.from, target.textRange.to),
+      );
+    if (kind === "ai") {
+      if (aiEnabled) {
+        onOpenAiFromSlash(target.anchor.pos, currentSlashAnchor ?? undefined);
+      }
+      return;
+    }
+    onInsertKind(kind, target.anchor.pos);
+  };
+
+  if (keyHandlerRef) {
+    keyHandlerRef.current = (view, event) => {
+      const current = slashRef.current;
+      if (current?.open) {
+        const ctx = slashContextAtCursor(view.state);
+        if (!ctx) {
+          setSlash(null);
+          return false;
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setSlash(null);
+          return true;
+        }
+        const items = filterSlashItems(slashItems, ctx.query, {
+          inlineOnly: ctx.inlineOnly,
+          state: view.state,
+          anchorPos: ctx.from,
+          restriction,
+        });
+        if (items.length === 0) return false;
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          setSlash({
+            open: true,
+            index: moveSlashIndex(
+              current.index,
+              event.key === "ArrowDown" ? 1 : -1,
+              items.length,
+            ),
+          });
+          return true;
+        }
+        if (event.key === "Enter") {
+          event.preventDefault();
+          const item = items[Math.min(current.index, items.length - 1)];
+          if (item) slashInsert(item.kind);
+          return true;
+        }
+        return false;
+      }
+      if (
+        chrome.slashMenu &&
+        event.key === "/" &&
+        !event.isComposing &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        shouldOpenSlashOnKey(view.state)
+      ) {
+        const page = stageOf(rootRef.current);
+        if (page) {
+          const pageRect = page.getBoundingClientRect();
+          const caret = view.coordsAtPos(view.state.selection.from);
+          setSlashAnchor({
+            top: caret.bottom - pageRect.top + 6,
+            left: caret.left - pageRect.left,
+            flipTop: caret.top - pageRect.top - 6,
+          });
+        }
+        setSlash({ open: true, index: 0 });
+        return false;
+      }
+      return false;
+    };
+  }
+
+  if (closeOverlaysRef) {
+    closeOverlaysRef.current = () => {
+      setMenu(null);
+      setTablePicker(null);
+      setHoverBlock(null);
+      setHoverSubBlock(null);
+      setHandlesSuppressed(false);
+      setSlash(null);
+      setSlashAnchor(null);
+    };
+  }
+
+  if (openTablePickerRef) {
+    openTablePickerRef.current = (anchor, placement = false) => {
+      const menuEl = menuRef.current;
+      const pageEl = stageOf(rootRef.current);
+      if (!pageEl) return false;
+      const pageRect = pageEl.getBoundingClientRect();
+      const resolvedPlacement: BlockInsertPlacement =
+        placement === true
+          ? "after"
+          : placement === false
+            ? "replace"
+            : placement;
+      if (menuEl) {
+        const menuRect = menuEl.getBoundingClientRect();
+        setTablePicker({
+          top: Math.max(0, menuRect.top - pageRect.top),
+          left: Math.max(0, menuRect.right - pageRect.left + 8),
+          anchorPos: anchor ?? null,
+          placement: resolvedPlacement,
+        });
+        return true;
+      }
+      if (slashAnchor) {
+        setTablePicker({
+          top: Math.max(0, slashAnchor.top),
+          left: Math.max(0, slashAnchor.left + 160),
+          anchorPos: anchor ?? null,
+          placement: resolvedPlacement,
+        });
+        return true;
+      }
+      return false;
+    };
+  }
+
+  const activeMenuBlockPos = menu
+    ? menu.blockPos
+    : selectionDeepestBlockPos(editor);
+  const menuFilteredItems = filterInsertItemsForPos(
+    menuItems,
+    editor.state,
+    activeMenuBlockPos,
+    restriction,
+  );
+
+  const documentLinkRange = hasDocumentLinkRequest
+    ? documentLinkSelection(editor.state)
+    : null;
+  const bubbleMounted =
+    !!bubbleAnchor &&
+    selectionVisible &&
+    (selection || Boolean(documentLinkRange?.occurrenceId)) &&
+    !dragging &&
+    !menu &&
+    (!disabled || canAnnotate);
+  const bubbleIdle =
+    disabled && canAnnotate ? false : !(editorFocused || bubbleFocusHold);
+
+  const handleBlock = (menu ? null : hoverBlock) ?? selectionBlock;
+  const outerHandleNode = handleBlock
+    ? safeNodeAt(editor.state.doc, handleBlock.pos)
+    : null;
+  const outerSuppressed =
+    handlesSuppressed && isBasicEditableBlockType(outerHandleNode?.type.name);
+  const handleVisible =
+    !!handleBlock &&
+    (hoverBlock !== null ||
+      (editorFocused && !outerSuppressed) ||
+      menu?.layer === "outer");
+  const innerHandleBlock =
+    (menu?.layer === "inner"
+      ? hoverSubBlock?.pos === menu.blockPos
+        ? hoverSubBlock
+        : selectionSubBlock
+      : hoverSubBlock) ?? selectionSubBlock;
+  const innerHandleNode = innerHandleBlock
+    ? safeNodeAt(editor.state.doc, innerHandleBlock.pos)
+    : null;
+  const innerSuppressed =
+    handlesSuppressed && isBasicEditableBlockType(innerHandleNode?.type.name);
+  const innerHandleVisible =
+    !!innerHandleBlock &&
+    (hoverSubBlock !== null ||
+      (editorFocused && !innerSuppressed) ||
+      menu?.layer === "inner");
+  const midHandleBlocks =
+    selectionVisible &&
+    (editorFocused || hoverSubBlock !== null || menu?.layer === "mid") &&
+    (!hoverBlock ||
+      hoverBlock.pos === selectionBlock?.pos ||
+      menu?.layer === "mid")
+      ? selectionMidBlocks.filter(
+          (item) =>
+            item.pos !== handleBlock?.pos && item.pos !== innerHandleBlock?.pos,
+        )
+      : [];
+
+  return (
+    <>
+      {!disabled && chrome.blockRail && (
+        <NestedBlockHandles
+          editor={editor}
+          outerBlock={handleBlock}
+          outerVisible={handleVisible}
+          midBlocks={midHandleBlocks}
+          innerBlock={innerHandleBlock}
+          innerVisible={innerHandleVisible}
+          activeMenuLayer={menu?.layer ?? null}
+          activeMenuMode={menu?.kind ?? null}
+          activeMenuPos={menu?.blockPos ?? null}
+          dragEnabled={chrome.drag}
+          onToggleMenu={(layer, targetMode, block) =>
+            menu?.kind === targetMode &&
+            menu.layer === layer &&
+            menu.blockPos === block.pos
+              ? closeMenu()
+              : openMenuAt(layer, targetMode, block)
+          }
+        />
+      )}
+      {!disabled &&
+        chrome.blockMenu &&
+        contextual &&
+        selectionVisible &&
+        selectionBlock && (
+          <div
+            className="block-toolbar"
+            role="toolbar"
+            aria-label="当前块设置"
+            style={{
+              top: selectionBlock.top - 6,
+              left: selectionBlock.left,
+            }}
+          >
+            {renderContextualToolbar()}
+          </div>
+        )}
+      {menu &&
+        !disabled &&
+        chrome.blockMenu &&
+        renderBlockMenu({
+          kind: menu.kind,
+          blockPos: menu.blockPos,
+          layer: menu.layer,
+          menuRef,
+          anchor:
+            menuAnchor && placedMenu
+              ? {
+                  ...menuAnchor,
+                  top: placedMenu.top,
+                  left: placedMenu.left,
+                }
+              : menuAnchor,
+          scrollMaxHeight: placedMenu?.scrollMaxHeight,
+          menuFilteredItems,
+          onClose: closeMenu,
+          onOpenAi: (coords) =>
+            onOpenAiFromMenu(menu.kind, menu.blockPos, coords),
+          onInsertTable: (rows, cols, forceAfter, placement) => {
+            const targetPos = menu.blockPos ?? selectionDeepestBlockPos(editor);
+            onInsertBlockAt(
+              targetPos,
+              createTableContent(
+                rows,
+                cols,
+                computeInitialTableColumnWidths(
+                  cols,
+                  availableTableWidth(targetPos),
+                ),
+              ),
+              placement ?? forceAfter,
+            );
+            closeMenu();
+          },
+        })}
+      {slash?.open &&
+        !disabled &&
+        chrome.slashMenu &&
+        slashAnchor &&
+        activeSlashCtx &&
+        (() => {
+          const slashStyle: CSSProperties = {
+            top: placedSlash?.top ?? slashAnchor.top,
+            left: placedSlash?.left ?? slashAnchor.left,
+            ...(placedSlash?.maxHeight !== undefined
+              ? { maxHeight: placedSlash.maxHeight }
+              : {}),
+          };
+          if (activeSlashItems.length === 0)
+            return (
+              <div
+                className="editor-menu"
+                ref={slashMenuRef}
+                data-testid="slash-menu"
+                style={slashStyle}
+              >
+                <span className="text-slate-400 text-xs px-1 py-0.5">
+                  无匹配的插入项（Esc 关闭）
+                </span>
+              </div>
+            );
+          const index = Math.min(slash.index, activeSlashItems.length - 1);
+          return (
+            <div
+              className="editor-menu slash-menu"
+              ref={slashMenuRef}
+              role="listbox"
+              aria-label="斜杠插入面板"
+              data-testid="slash-menu"
+              data-slash-query={activeSlashCtx.query}
+              style={slashStyle}
+            >
+              {activeSlashItems.map((item, i) => (
+                <Button
+                  key={item.kind}
+                  variant="ghost"
+                  role="option"
+                  aria-selected={i === index}
+                  className={i === index ? "is-active" : undefined}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => slashInsert(item.kind)}
+                >
+                  {item.label}
+                </Button>
+              ))}
+            </div>
+          );
+        })()}
+      {!disabled && chrome.blockMenu && (
+        <TableInsertGuide
+          editor={editor}
+          editorElement={stageOf(rootRef.current)}
+          onCopyBlockLink={onCopyBlockLink}
+        />
+      )}
+      {tablePicker && !disabled && (
+        <div
+          className="absolute z-50"
+          style={{ top: tablePicker.top, left: tablePicker.left }}
+        >
+          <TableGridPicker
+            onSelect={(rows, cols) => {
+              const targetPos =
+                tablePicker.anchorPos ?? selectionDeepestBlockPos(editor);
+              onInsertBlockAt(
+                targetPos,
+                createTableContent(
+                  rows,
+                  cols,
+                  computeInitialTableColumnWidths(
+                    cols,
+                    availableTableWidth(targetPos),
+                  ),
+                ),
+                tablePicker.placement ?? false,
+              );
+              setTablePicker(null);
+              closeMenu();
+            }}
+            onClose={() => setTablePicker(null)}
+          />
+        </div>
+      )}
+      {bubbleMounted &&
+        chrome.selectionBubble &&
+        bubbleAnchor &&
+        renderSelectionBubble({
+          bubbleRef,
+          bubbleAnchor,
+          bubbleIdle,
+          onBlurOutside: (next) => {
+            if (
+              next &&
+              (bubbleRef.current?.contains(next) ||
+                stageOf(rootRef.current)?.contains(next))
+            ) {
+              return;
+            }
+            setEditorFocused(false);
+          },
+        })}
+      {children}
+    </>
+  );
+}
