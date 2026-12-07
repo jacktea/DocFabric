@@ -102,7 +102,7 @@
   - `modelElements = []`；
   - 新建时 `viewSchema = null`，编辑已有版本时先拉取 `GET .../revisions/{v}/schema` 注入；
   - `config`：
-    - `initialViewport: "fit-content"`；
+    - `initialViewport: { fit: "content", maxScale: 1 }`（100% 下内容完整可见时以 100% 居中打开，仅当内容超出可视区时才缩放适配画布）；
     - `theme: { mode: currentAppearanceMode }`（与当前 DocFabric 亮/暗主题同步，仅作用于设计器 UI 外壳，不改画布输出颜色）；
     - `features`: `{ saveCommand: false, modeSwitch: false, themeToggle: false, decorationPalette: true, inspector: true, contextualToolbar: true, undoRedo: true, svgExport: true, pngExport: true, schemaExport: true, sourceEditor: true, svgImport: true, minimap: true }`；
 - **顶部工作台栏**：单一 `关闭` 按钮与未保存变更徽标（「未保存」）；关闭即提交——有实际修改时先自动保存再关闭，无实际修改时直接关闭，不产生空修订或空画板块；

@@ -49,10 +49,19 @@ export function parseSvgDimensions(svgText: string): {
   };
 }
 
-/** 构建受控画板工作台初始化配置：全屏自定义顶部工具栏，禁用内置下载与模式切换，保留画布与底部撤销重做，跟随主题模式。 */
+/**
+ * 构建受控画板工作台初始化配置：全屏自定义顶部工具栏，禁用内置下载与模式切换，
+ * 保留画布与底部撤销重做，跟随主题模式。
+ *
+ * 初始视口：内容在 100% 下完整可见时以 100% 居中打开（maxScale 封顶 1，避免小画布
+ * 被过度放大）；内容超出可视区时才缩放适配画布。
+ */
 export function buildDesignerConfig(appearanceMode: "light" | "dark") {
   return {
-    initialViewport: "fit-content" as const,
+    initialViewport: {
+      fit: "content" as const,
+      maxScale: 1,
+    },
     theme: { mode: appearanceMode },
     features: {
       saveCommand: false,

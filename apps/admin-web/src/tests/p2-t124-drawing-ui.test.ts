@@ -67,7 +67,11 @@ test("drawingModalModel: dynamic PNG scale clamping, SVG dimension parsing, and 
   );
 
   const darkConfig = buildDesignerConfig("dark");
-  assert.equal(darkConfig.initialViewport, "fit-content");
+  // 100% 下内容完整可见时保持 100%（仅居中），超出可视区才缩放适配。
+  assert.deepEqual(darkConfig.initialViewport, {
+    fit: "content",
+    maxScale: 1,
+  });
   assert.equal(darkConfig.theme.mode, "dark");
   assert.equal(darkConfig.features.saveCommand, false);
   assert.equal(darkConfig.features.modeSwitch, false);
