@@ -874,4 +874,168 @@ describe("KdocEditor menu UX regressions", () => {
       mounted.unmount();
     }
   });
+
+  test("bubble stays centered on the selection when it ends at a soft-wrapped line end", async () => {
+    // 模拟 40 字/行、每字 10px、行高 24px 的软换行段落。选区 [30, 40)
+    // 恰好包含第一行最后一个字符，终点坐标默认会落到第二行行首。
+    const text =
+      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "p1" },
+          content: [{ type: "text", text }],
+        },
+      ],
+    };
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const mounted = mount(
+      React.createElement(
+        "div",
+        { className: "editor-canvas" },
+        React.createElement(
+          "div",
+          { className: "editor-page" },
+          React.createElement(KdocEditor, {
+            value: doc,
+            editable: true,
+            mode: "edit",
+            imageDisplay,
+            attachmentDisplay,
+            previewHost,
+          }),
+        ),
+      ),
+    );
+    const originalGetClientRects = win.Range.prototype.getClientRects;
+    const originalOffsetWidth = Object.getOwnPropertyDescriptor(
+      win.HTMLElement.prototype,
+      "offsetWidth",
+    );
+    const originalOffsetHeight = Object.getOwnPropertyDescriptor(
+      win.HTMLElement.prototype,
+      "offsetHeight",
+    );
+    const makeRect = (
+      left: number,
+      right: number,
+      top: number,
+      bottom: number,
+    ) =>
+      ({
+        x: left,
+        y: top,
+        top,
+        left,
+        bottom,
+        right,
+        width: right - left,
+        height: bottom - top,
+        toJSON() {
+          return this;
+        },
+      }) as DOMRect;
+    const rectAtChar = (offset: number) => {
+      const line = Math.floor(offset / 40);
+      const column = offset % 40;
+      const left = 100 + column * 10;
+      return makeRect(left, left + 10, 100 + line * 24, 124 + line * 24);
+    };
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      const canvas =
+        mounted.container.querySelector<HTMLElement>(".editor-canvas");
+      const page = mounted.container.querySelector<HTMLElement>(".editor-page");
+      const tiptap = mounted.container.querySelector<HTMLElement>(".tiptap");
+      const paragraph = tiptap?.querySelector("p");
+      const textNode = paragraph?.firstChild;
+      assert.ok(canvas && page && tiptap && paragraph && textNode);
+
+      canvas.getBoundingClientRect = () => makeRect(100, 900, 0, 800);
+      page.getBoundingClientRect = () => makeRect(100, 900, 0, 800);
+      // 整段块的矩形：旧逻辑回退为“整段居中”时会得到 500（相对页面 400）。
+      paragraph.getBoundingClientRect = () => makeRect(100, 900, 90, 170);
+
+      win.Range.prototype.getClientRects = function () {
+        const node = this.startContainer;
+        if (node.nodeType === 3) {
+          const startOffset = this.startOffset;
+          const endOffset = this.endOffset;
+          const rects: DOMRect[] = [];
+          if (startOffset === endOffset) {
+            rects.push(rectAtChar(startOffset));
+          } else {
+            for (let i = startOffset; i < endOffset; i++) {
+              rects.push(rectAtChar(i));
+            }
+          }
+          return Object.assign(rects, {
+            item: (index: number) => rects[index] ?? null,
+          }) as unknown as DOMRectList;
+        }
+        return originalGetClientRects.call(this);
+      };
+      Object.defineProperty(win.HTMLElement.prototype, "offsetWidth", {
+        configurable: true,
+        get() {
+          return (this as HTMLElement).classList?.contains("editor-bubble")
+            ? 200
+            : 0;
+        },
+      });
+      Object.defineProperty(win.HTMLElement.prototype, "offsetHeight", {
+        configurable: true,
+        get() {
+          return (this as HTMLElement).classList?.contains("editor-bubble")
+            ? 36
+            : 0;
+        },
+      });
+
+      await act(async () => {
+        tiptap.focus();
+        const range = document.createRange();
+        // 第一行 [0,40)，选区止于第一行最后一字之后（文档位置 = 文本偏移 40）。
+        range.setStart(textNode, 30);
+        range.setEnd(textNode, 40);
+        const selection = win.getSelection();
+        assert.ok(selection);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        document.dispatchEvent(new Event("selectionchange"));
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const bubble =
+        mounted.container.querySelector<HTMLElement>(".editor-bubble");
+      assert.ok(bubble);
+      assert.equal(bubble.getAttribute("data-bubble-context"), "text");
+      // 选区中点 = (字符 30 左边缘 400 + 字符 39 右边缘 500) / 2 = 450，
+      // 减去页面左边缘 100 => 350。若终点误取下一行行首，会回退为整段居中 400。
+      assert.equal(bubble.style.left, "350px");
+    } finally {
+      win.Range.prototype.getClientRects = originalGetClientRects;
+      if (originalOffsetWidth) {
+        Object.defineProperty(
+          win.HTMLElement.prototype,
+          "offsetWidth",
+          originalOffsetWidth,
+        );
+      }
+      if (originalOffsetHeight) {
+        Object.defineProperty(
+          win.HTMLElement.prototype,
+          "offsetHeight",
+          originalOffsetHeight,
+        );
+      }
+      mounted.unmount();
+    }
+  });
 });

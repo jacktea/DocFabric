@@ -354,7 +354,7 @@ describe("annotationHighlight: decorations, overlap, zero history & click hits",
   test("bubbleView renders annotation-only context when editable=false and canAnnotate=true", () => {
     const state = buildState();
     const textSel = TextSelection.create(state.doc, 1, 5);
-    const roWithAnnotate = bubbleView(textSel, false, {
+    const roWithAnnotate = bubbleView(textSel, {
       editable: false,
       canAnnotate: true,
     });
@@ -365,7 +365,7 @@ describe("annotationHighlight: decorations, overlap, zero history & click hits",
       annotationOnly: true,
     });
 
-    const roWithoutAnnotate = bubbleView(textSel, false, {
+    const roWithoutAnnotate = bubbleView(textSel, {
       editable: false,
       canAnnotate: false,
     });
@@ -373,11 +373,11 @@ describe("annotationHighlight: decorations, overlap, zero history & click hits",
     assert.equal(roWithoutAnnotate.inlineMarks, false);
 
     // 编辑态保留原有格式上下文，无 options 时保持向后兼容键集合
-    assert.deepEqual(bubbleView(textSel, false), {
+    assert.deepEqual(bubbleView(textSel), {
       context: "text",
       inlineMarks: true,
     });
-    const editText = bubbleView(textSel, false, {
+    const editText = bubbleView(textSel, {
       editable: true,
       canAnnotate: true,
     });
@@ -389,11 +389,11 @@ describe("annotationHighlight: decorations, overlap, zero history & click hits",
 
     const imgSel = NodeSelection.create(state.doc, 14);
     assert.equal(
-      bubbleView(imgSel, false, { editable: true, canAnnotate: true }).context,
+      bubbleView(imgSel, { editable: true, canAnnotate: true }).context,
       "image",
     );
     assert.equal(
-      bubbleView(imgSel, false, { editable: false, canAnnotate: true }).context,
+      bubbleView(imgSel, { editable: false, canAnnotate: true }).context,
       "annotation",
     );
   });

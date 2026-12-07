@@ -1,5 +1,6 @@
-// P2-T032 F4 纯逻辑单测：上下文气泡分发——表格内文本选区必须并列行内
-// 格式组（此前只呈现表格菜单），CellSelection/原子块选区只给对应菜单。
+// 上下文气泡分发纯逻辑单测：表格内文本选区与正文一致，使用普通文本格式气泡；
+// 只有 CellSelection（整格/整行/整列）才展示表格结构工具条，原子块选区只给
+// 对应菜单。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getSchema } from "@tiptap/core";
@@ -69,18 +70,18 @@ test("普通文本选区：文本格式上下文，行内格式组渲染", () =>
   const doc = tableDoc();
   const p0 = positionOf(doc, byId("p0"));
   const selection = TextSelection.create(doc, p0 + 1, p0 + 2);
-  assert.deepEqual(bubbleView(selection, false), {
+  assert.deepEqual(bubbleView(selection), {
     context: "text",
     inlineMarks: true,
   });
 });
 
-test("表格内文本选区：表格上下文 + 行内格式组并列（F4 修正点）", () => {
+test("表格内文本选区：普通文本格式气泡，不再弹出表格单元格工具条", () => {
   const doc = tableDoc();
   const p1 = positionOf(doc, byId("p1"));
   const selection = TextSelection.create(doc, p1 + 1, p1 + 2);
-  assert.deepEqual(bubbleView(selection, true), {
-    context: "table",
+  assert.deepEqual(bubbleView(selection), {
+    context: "text",
     inlineMarks: true,
   });
 });
@@ -90,7 +91,7 @@ test("CellSelection：表格上下文，仅表格菜单", () => {
   // CellSelection 的入参是单元格节点起点（其父链 -1 必须是 table）。
   const cellPos = positionOf(doc, byId("c1"));
   const selection = CellSelection.create(doc, cellPos);
-  assert.deepEqual(bubbleView(selection, true), {
+  assert.deepEqual(bubbleView(selection), {
     context: "table",
     inlineMarks: false,
   });
@@ -100,14 +101,47 @@ test("image/attachment 的 NodeSelection：各自上下文，无行内格式组"
   const doc = tableDoc();
   const imagePos = positionOf(doc, byId("img1"));
   const attachmentPos = positionOf(doc, byId("att1"));
-  assert.deepEqual(bubbleView(NodeSelection.create(doc, imagePos), false), {
+  assert.deepEqual(bubbleView(NodeSelection.create(doc, imagePos)), {
     context: "image",
     inlineMarks: false,
   });
-  assert.deepEqual(
-    bubbleView(NodeSelection.create(doc, attachmentPos), false),
-    { context: "attachment", inlineMarks: false },
-  );
+  assert.deepEqual(bubbleView(NodeSelection.create(doc, attachmentPos)), {
+    context: "attachment",
+    inlineMarks: false,
+  });
+});
+
+test("表格单元格内的 image NodeSelection：图片上下文优先于表格", () => {
+  const doc = docWith([
+    {
+      type: "table",
+      attrs: { id: "t2" },
+      content: [
+        {
+          type: "tableRow",
+          attrs: { id: "r2" },
+          content: [
+            {
+              type: "tableCell",
+              attrs: { id: "c3" },
+              content: [
+                paragraph("p3", "图文"),
+                {
+                  type: "image",
+                  attrs: { id: "img_cell", assetId: "ast_3", altText: "" },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  const imagePos = positionOf(doc, byId("img_cell"));
+  assert.deepEqual(bubbleView(NodeSelection.create(doc, imagePos)), {
+    context: "image",
+    inlineMarks: false,
+  });
 });
 
 test("EditorState 选区路径：state.selection 与渲染输入一致", () => {
@@ -117,5 +151,5 @@ test("EditorState 选区路径：state.selection 与渲染输入一致", () => {
     doc,
     selection: TextSelection.create(doc, p0 + 1, p0 + 2),
   });
-  assert.equal(bubbleView(state.selection, false).context, "text");
+  assert.equal(bubbleView(state.selection).context, "text");
 });

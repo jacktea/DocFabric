@@ -516,7 +516,10 @@ export function BlockEditorShell({
       }
       try {
         const start = e.view.coordsAtPos(sel.from);
-        const end = e.view.coordsAtPos(sel.to);
+        // side=-1：选区终点包含软换行行末字符时，默认 side=1 会取到下一行行首，
+        // 使 sameLine 误判并按整段居中，气泡相对选区明显左偏。取前一个字符的
+        // 坐标可稳定落在选区真正结束的视觉行上。
+        const end = e.view.coordsAtPos(sel.to, -1);
         const sameLine = Math.abs(start.top - end.top) < 4;
         const blockRectAt = (pos: number): DOMRect | null => {
           try {
@@ -561,18 +564,12 @@ export function BlockEditorShell({
             pageRect.top,
           left: left - pageRect.left,
         };
+        // 表格内文本选区使用普通文本气泡：只保留隐藏容器（折叠 details/切页
+        // tabs）的可见性守卫，不再套用表格工具条的表左对齐与上移偏移。
         const tableDOM = tableAtSelection();
-        if (tableDOM) {
-          if (!isDomNodeVisibleInEditor(tableDOM, page)) {
-            setBubbleAnchor(null);
-            return;
-          }
-          const tableRect = tableDOM.getBoundingClientRect();
-          const tableTop = tableRect.top - pageRect.top;
-          anchor.tableLeft = tableRect.left - pageRect.left;
-          if (anchor.top - tableTop < 24) {
-            anchor.top = Math.min(anchor.top, tableTop - 20);
-          }
+        if (tableDOM && !isDomNodeVisibleInEditor(tableDOM, page)) {
+          setBubbleAnchor(null);
+          return;
         }
         setBubbleAnchor(anchor);
       } catch {

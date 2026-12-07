@@ -3216,7 +3216,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onBlurOutside,
     }: SelectionBubbleRenderParams) => {
       const sel = editor.state.selection;
-      const view = bubbleView(sel, editor.isActive("table"), {
+      const view = bubbleView(sel, {
         editable: !disabled,
         canAnnotate,
       });

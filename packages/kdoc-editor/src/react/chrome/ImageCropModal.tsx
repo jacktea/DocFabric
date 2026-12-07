@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
   Button,
 } from "./EditorPrimitives.tsx";
@@ -20,6 +24,13 @@ interface ImageCropModalProps {
   onClose: () => void;
   onCropComplete: (croppedDataUrl: string) => void;
 }
+
+const CROP_RATIOS = [
+  ["free", "自由"],
+  ["1:1", "1:1"],
+  ["4:3", "4:3"],
+  ["16:9", "16:9"],
+] as const;
 
 export function ImageCropModal({
   target,
@@ -119,6 +130,7 @@ export function ImageCropModal({
     const handlePointerMove = (me: PointerEvent) => {
       if (!draggingRef.current || !containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
       const dx = (me.clientX - draggingRef.current.startX) / rect.width;
       const dy = (me.clientY - draggingRef.current.startY) / rect.height;
       const sc = draggingRef.current.startCrop;
@@ -198,95 +210,92 @@ export function ImageCropModal({
         if (!nextOpen) onClose();
       }}
     >
-      <DialogContent
-        unpositioned
-        size="full"
-        showCloseButton={false}
-        overlayClassName="kdoc-lightbox-overlay"
-        className="image-lightbox kdoc-lightbox-content"
-        aria-describedby={undefined}
-      >
-        <DialogTitle className="kdoc-sr-only">裁剪图片</DialogTitle>
-        <Button
-          type="button"
-          variant="ghost"
-          className="image-lightbox-backdrop"
-          onClick={onClose}
-          aria-label="关闭裁剪"
-        />
-        <div className="kdoc-crop-card">
-          <div className="kdoc-crop-header">
-            <h3 className="kdoc-crop-title">裁剪图片</h3>
-            <div className="kdoc-crop-ratios">
-              <span className="kdoc-crop-label">比例：</span>
-              {(["free", "1:1", "4:3", "16:9"] as const).map((r) => (
+      <DialogContent size="2xl" layout="panel">
+        <DialogHeader>
+          <DialogTitle>裁剪图片</DialogTitle>
+          <DialogDescription>
+            拖动裁剪框或四角手柄调整保留区域；应用后将用裁剪结果替换当前图片。
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody className="kdoc-crop-body">
+          <div className="kdoc-crop-ratios">
+            <span className="kdoc-crop-label">比例</span>
+            <div
+              className="kdoc-crop-ratio-group"
+              role="group"
+              aria-label="裁剪比例"
+            >
+              {CROP_RATIOS.map(([value, label]) => (
                 <Button
-                  key={r}
+                  key={value}
                   type="button"
-                  variant={aspect === r ? "default" : "secondary"}
+                  variant="ghost"
                   size="xs"
-                  onClick={() => setAspect(r)}
+                  aria-pressed={aspect === value}
+                  className={`kdoc-crop-ratio${
+                    aspect === value ? " is-active" : ""
+                  }`}
+                  onClick={() => setAspect(value)}
                 >
-                  {r === "free" ? "自由" : r}
+                  {label}
                 </Button>
               ))}
             </div>
           </div>
 
-          <div ref={containerRef} className="kdoc-crop-stage">
+          <div className="kdoc-crop-stage">
             {imageUrl ? (
-              <img
-                ref={imgRef}
-                src={imageUrl}
-                alt="裁剪预览"
-                className="kdoc-crop-img"
-              />
-            ) : (
-              <div className="kdoc-crop-loading">正在加载图片...</div>
-            )}
+              <div ref={containerRef} className="kdoc-crop-frame">
+                <img
+                  ref={imgRef}
+                  src={imageUrl}
+                  alt="裁剪预览"
+                  className="kdoc-crop-img"
+                />
 
-            {/* 裁剪遮罩与选择框 */}
-            {imageUrl && (
-              <div
-                className="kdoc-crop-selection"
-                style={{
-                  left: `${crop.x * 100}%`,
-                  top: `${crop.y * 100}%`,
-                  width: `${crop.w * 100}%`,
-                  height: `${crop.h * 100}%`,
-                }}
-                onPointerDown={(e) => handlePointerDown(e, "move")}
-              >
-                {/* 四个顶角调整手柄 */}
-                <span
-                  className="kdoc-crop-handle kdoc-crop-handle--nw"
-                  onPointerDown={(e) => handlePointerDown(e, "nw")}
-                />
-                <span
-                  className="kdoc-crop-handle kdoc-crop-handle--ne"
-                  onPointerDown={(e) => handlePointerDown(e, "ne")}
-                />
-                <span
-                  className="kdoc-crop-handle kdoc-crop-handle--sw"
-                  onPointerDown={(e) => handlePointerDown(e, "sw")}
-                />
-                <span
-                  className="kdoc-crop-handle kdoc-crop-handle--se"
-                  onPointerDown={(e) => handlePointerDown(e, "se")}
-                />
+                {/* 裁剪遮罩与选择框：坐标相对图片本身，保证非全宽图片裁切准确 */}
+                <div
+                  className="kdoc-crop-selection"
+                  style={{
+                    left: `${crop.x * 100}%`,
+                    top: `${crop.y * 100}%`,
+                    width: `${crop.w * 100}%`,
+                    height: `${crop.h * 100}%`,
+                  }}
+                  onPointerDown={(e) => handlePointerDown(e, "move")}
+                >
+                  {/* 四个顶角调整手柄 */}
+                  <span
+                    className="kdoc-crop-handle kdoc-crop-handle--nw"
+                    onPointerDown={(e) => handlePointerDown(e, "nw")}
+                  />
+                  <span
+                    className="kdoc-crop-handle kdoc-crop-handle--ne"
+                    onPointerDown={(e) => handlePointerDown(e, "ne")}
+                  />
+                  <span
+                    className="kdoc-crop-handle kdoc-crop-handle--sw"
+                    onPointerDown={(e) => handlePointerDown(e, "sw")}
+                  />
+                  <span
+                    className="kdoc-crop-handle kdoc-crop-handle--se"
+                    onPointerDown={(e) => handlePointerDown(e, "se")}
+                  />
+                </div>
               </div>
+            ) : (
+              <div className="kdoc-crop-loading">正在加载图片…</div>
             )}
           </div>
-
-          <div className="kdoc-crop-footer">
-            <Button type="button" variant="ghost" onClick={onClose}>
-              取消
-            </Button>
-            <Button type="button" onClick={handleApply}>
-              应用裁剪
-            </Button>
-          </div>
-        </div>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            取消
+          </Button>
+          <Button type="button" onClick={handleApply} disabled={!imageUrl}>
+            应用裁剪
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

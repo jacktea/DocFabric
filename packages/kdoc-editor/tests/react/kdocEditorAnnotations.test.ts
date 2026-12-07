@@ -421,7 +421,8 @@ describe("KdocEditor annotations integration", () => {
       assert.equal(changeEvents.length, 0);
       assert.equal(editorRef.current?.canUndo(), false);
 
-      // 3. 验证表格内划词批注入口（不再在表格气泡内重复渲染整表批注按钮），以及图片/附件工具条「添加批注」入口
+      // 3. 验证表格内划词使用普通文本格式气泡（不再弹出单元格级表格工具条），
+      // 以及图片/附件工具条「添加批注」入口
       const cellPara = container.querySelector<HTMLElement>(
         '.tiptap td p[data-block-id="b_cell0001"]',
       );
@@ -433,29 +434,33 @@ describe("KdocEditor annotations integration", () => {
       });
       await flushPendingTimers();
 
-      const tableBubble = container.querySelector<HTMLElement>(
-        '.editor-bubble[data-bubble-context="table"]',
+      const tableTextBubble = container.querySelector<HTMLElement>(
+        '.editor-bubble[data-bubble-context="text"]',
       );
-      assert.ok(tableBubble, "table bubble should mount for table selection");
-      const tableSelAnnotateBtn = tableBubble.querySelector<HTMLButtonElement>(
-        '[data-testid="bubble-annotation-btn"]',
+      assert.ok(
+        tableTextBubble,
+        "table text selection should use the standard text bubble",
       );
-      const tableWholeAnnotateBtn =
-        tableBubble.querySelector<HTMLButtonElement>(
-          '[data-testid="table-toolbar-annotation-btn"]',
+      assert.ok(
+        tableTextBubble.querySelector('[aria-label="加粗"]'),
+        "text bubble keeps inline mark controls inside a table",
+      );
+      assert.equal(
+        tableTextBubble.querySelector('[aria-label="合并或拆分单元格"]'),
+        null,
+        "table cell toolbar must not render for a text selection",
+      );
+      const tableSelAnnotateBtn =
+        tableTextBubble.querySelector<HTMLButtonElement>(
+          '[data-testid="bubble-annotation-btn"]',
         );
       assert.ok(tableSelAnnotateBtn);
-      assert.equal(
-        tableWholeAnnotateBtn,
-        null,
-        "table toolbar should not render a duplicate whole-table annotation button",
-      );
 
       await act(async () => {
         tableSelAnnotateBtn.click();
       });
       assert.equal(createRequests.length, 4);
-      assert.equal(createRequests[3].source, "table_toolbar");
+      assert.equal(createRequests[3].source, "selection_bubble");
       assert.equal(createRequests[3].anchor.kind, "text_range");
 
       // 切换回 image 块并点击图片节点触发 image 气泡「添加批注」

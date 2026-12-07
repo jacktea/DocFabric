@@ -341,8 +341,8 @@ const NATIVE_BUTTON_WHITELIST = new Map([
     "Self-contained embeddable Button, Switch, SelectTrigger, and DialogClose primitives replacing @docfabric/ui.",
   ],
   [
-    "packages/kdoc-editor/src/react/chrome/ImageCropModal.tsx",
-    "Crop modal transparent click-to-close backdrop.",
+    "packages/kdoc-editor/src/react/KdocEditor.tsx",
+    "Bubble font-size trigger uses a native button styled as the kdoc-ui select trigger; the dropdown panel and options keep the shared primitives.",
   ],
   [
     "packages/kdoc-editor/src/react/chrome/ImageLightbox.tsx",

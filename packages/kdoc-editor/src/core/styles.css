@@ -4865,6 +4865,10 @@
     width: min(100%, 820px);
   }
 
+  .kdoc-ui-dialog-content--size-2xl {
+    width: min(100%, 672px);
+  }
+
   .kdoc-ui-dialog-content--size-full,
   .kdoc-ui-dialog-content.kdoc-lightbox-content {
     width: 100vw;
@@ -4983,65 +4987,94 @@
   gap: 8px;
 }
 
-/* ── Self-contained Crop Modal ───────────────────────────────────────────── */
+/* ── Image Crop Dialog ───────────────────────────────────────────────────── */
 
-.kdoc-crop-card {
-  position: relative;
-  z-index: 10;
+.kdoc-crop-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  width: min(100%, 672px);
-  padding: 20px;
-  border-radius: 12px;
-  border: 1px solid var(--kdoc-editor-border);
-  background: var(--kdoc-editor-surface);
-  color: var(--kdoc-editor-text);
-  box-shadow: var(--kdoc-editor-shadow-lg);
-}
-
-.kdoc-crop-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--kdoc-editor-border);
-  padding-bottom: 12px;
-}
-
-.kdoc-crop-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--kdoc-editor-text);
+  gap: 12px;
 }
 
 .kdoc-crop-ratios {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .kdoc-crop-label {
   color: var(--kdoc-editor-muted);
+  font-size: 12px;
+}
+
+.kdoc-crop-ratio-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--kdoc-editor-border);
+  border-radius: 8px;
+  background: var(--kdoc-editor-recessed);
+}
+
+.kdoc-crop-ratio.kdoc-ui-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--kdoc-editor-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.kdoc-crop-ratio.kdoc-ui-btn:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover);
+}
+
+.kdoc-crop-ratio.kdoc-ui-btn.is-active {
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-accent-strong);
+  font-weight: 600;
+  box-shadow: var(--kdoc-editor-shadow-sm);
 }
 
 .kdoc-crop-stage {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 220px;
   max-height: 60vh;
+  padding: 16px;
+  border: 1px solid var(--kdoc-editor-border);
+  border-radius: 10px;
+  background-color: var(--kdoc-editor-subtle);
+  background-image: conic-gradient(
+    color-mix(in srgb, var(--kdoc-editor-border) 42%, transparent) 25%,
+    transparent 0 50%,
+    color-mix(in srgb, var(--kdoc-editor-border) 42%, transparent) 0 75%,
+    transparent 0
+  );
+  background-size: 16px 16px;
   overflow: hidden;
-  border-radius: 8px;
-  background: #0b1115;
   user-select: none;
 }
 
+/* 图片与裁剪框共用同一坐标系，非全宽/竖图也能准确裁切。 */
+.kdoc-crop-frame {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 6px;
+  line-height: 0;
+  touch-action: none;
+}
+
 .kdoc-crop-img {
+  display: block;
   max-height: 55vh;
   max-width: 100%;
   object-fit: contain;
+  border-radius: 6px;
+  box-shadow: var(--kdoc-editor-shadow-md);
   pointer-events: none;
 }
 
@@ -5053,18 +5086,23 @@
 
 .kdoc-crop-selection {
   position: absolute;
+  z-index: 1;
   border: 2px solid var(--kdoc-editor-accent);
-  background: rgb(var(--kdoc-editor-accent-channels) / 0.16);
+  background: rgb(var(--kdoc-editor-accent-channels) / 0.1);
   cursor: move;
+  /* 选区外压暗；由 .kdoc-crop-stage 的 overflow 裁剪，不出插件画布。 */
+  box-shadow: 0 0 0 9999px rgb(15 23 42 / 0.42);
 }
 
 .kdoc-crop-handle {
   position: absolute;
-  width: 14px;
-  height: 14px;
+  z-index: 2;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--kdoc-editor-surface);
   border: 2px solid var(--kdoc-editor-accent);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.3);
 }
 
 .kdoc-crop-handle--nw {
@@ -5089,12 +5127,4 @@
   bottom: -6px;
   right: -6px;
   cursor: nwse-resize;
-}
-
-.kdoc-crop-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding-top: 4px;
 }

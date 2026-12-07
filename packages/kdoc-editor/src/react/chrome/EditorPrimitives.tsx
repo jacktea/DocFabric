@@ -663,7 +663,7 @@ const FOCUSABLE_SELECTOR = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-export type DialogSize = "sm" | "md" | "lg" | "xl" | "full";
+export type DialogSize = "sm" | "md" | "lg" | "xl" | "2xl" | "full";
 
 export interface EditorUiDialogContentProps extends React.HTMLAttributes<HTMLDivElement> {
   showCloseButton?: boolean;

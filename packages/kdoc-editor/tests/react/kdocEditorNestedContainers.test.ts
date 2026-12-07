@@ -5,6 +5,9 @@ import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { JSONContent } from "@tiptap/core";
+import type { EditorView } from "@tiptap/pm/view";
+import { CellSelection } from "@tiptap/pm/tables";
+import { TextSelection } from "@tiptap/pm/state";
 import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import {
   FAQ_ANSWER_RESTRICTION,
@@ -116,6 +119,53 @@ function selectTextIn(el: Element) {
   sel.removeAllRanges();
   sel.addRange(range);
   document.dispatchEvent(new Event("selectionchange"));
+}
+
+function editorViewOfTable(tableEl: Element): EditorView {
+  const host = tableEl.closest(".kdoc-table-scroll") ?? tableEl;
+  const desc = (
+    host as unknown as {
+      pmViewDesc?: { spec?: { view?: EditorView } };
+    }
+  ).pmViewDesc;
+  const view = desc?.spec?.view;
+  assert.ok(view, "expected TableNodeView to expose the editor view");
+  return view;
+}
+
+/**
+ * 表格结构工具条只在 CellSelection 下出现；测试通过 TableNodeView 实例上
+ * 保留的 EditorView 直接把选区切到首个单元格，模拟真实整格选择。
+ */
+function selectFirstCellOfTable(tableEl: Element) {
+  const view = editorViewOfTable(tableEl);
+  let cellPos: number | null = null;
+  view.state.doc.descendants((node, pos) => {
+    if (
+      cellPos === null &&
+      (node.type.name === "tableCell" || node.type.name === "tableHeader")
+    ) {
+      cellPos = pos;
+      return false;
+    }
+    return true;
+  });
+  assert.ok(cellPos !== null, "expected a table cell");
+  view.dispatch(
+    view.state.tr.setSelection(CellSelection.create(view.state.doc, cellPos)),
+  );
+}
+
+/** 在表格内段落起点显式落文本光标，避免 CellSelection 与 DOM 选区同步的时序抖动。 */
+function placeCaretAtParagraphStart(paragraph: Element) {
+  const tableEl = paragraph.closest("table");
+  assert.ok(tableEl, "expected paragraph inside a table");
+  const view = editorViewOfTable(tableEl);
+  const target = paragraph.firstChild ?? paragraph;
+  const pos = view.posAtDOM(target, 0);
+  view.dispatch(
+    view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)),
+  );
 }
 
 function assertKdocValid(editorRef: React.RefObject<KdocEditorHandle | null>) {
@@ -328,24 +378,23 @@ describe("KdocEditor nested container authoring & dual-track handles", () => {
         "table option must be filtered out inside tableCell",
       );
 
-      // Close menu, add text & select range in td p so TablePopToolbar appears
+      // Close menu, select the nested table's first cell so TablePopToolbar appears
       await act(async () => {
-        const tiptap = container.querySelector<HTMLElement>(".tiptap")!;
-        tiptap.focus();
-        tdEl.textContent = "表内内容";
-        const textNode = tdEl.firstChild!;
-        const range = document.createRange();
-        range.setStart(textNode, 0);
-        range.setEnd(textNode, 4);
-        const sel = win.getSelection()!;
-        sel.removeAllRanges();
-        sel.addRange(range);
-        document.dispatchEvent(new Event("selectionchange"));
         document.dispatchEvent(
           new win.PointerEvent("pointerdown", {
             bubbles: true,
           }) as unknown as Event,
         );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      await act(async () => {
+        const tiptap = container.querySelector<HTMLElement>(".tiptap")!;
+        tiptap.focus();
+        const tableEl = detailsEl.querySelector("table");
+        assert.ok(tableEl, "expected nested table");
+        selectFirstCellOfTable(tableEl);
       });
       await act(async () => {
         await flushPendingTimers();
@@ -392,7 +441,7 @@ describe("KdocEditor nested container authoring & dual-track handles", () => {
       await act(async () => {
         const tiptap = container.querySelector<HTMLElement>(".tiptap")!;
         tiptap.focus();
-        selectTextIn(tdParaAfterUndo);
+        placeCaretAtParagraphStart(tdParaAfterUndo);
         tiptap.dispatchEvent(
           new win.KeyboardEvent("keydown", {
             key: "/",
@@ -762,18 +811,10 @@ describe("KdocEditor nested container authoring & dual-track handles", () => {
       });
       assert.equal(detailsEl.open, true);
 
-      const cellP = detailsEl.querySelector("td p")!;
       const tableEl = detailsEl.querySelector("table")!;
       await act(async () => {
         container.querySelector<HTMLElement>(".tiptap")!.focus();
-        const textNode = cellP.firstChild!;
-        const range = document.createRange();
-        range.setStart(textNode, 0);
-        range.setEnd(textNode, 3);
-        const sel = win.getSelection()!;
-        sel.removeAllRanges();
-        sel.addRange(range);
-        document.dispatchEvent(new Event("selectionchange"));
+        selectFirstCellOfTable(tableEl);
         tableEl.dispatchEvent(
           new win.MouseEvent("mousemove", {
             bubbles: true,
@@ -1034,17 +1075,9 @@ describe("KdocEditor nested container authoring & dual-track handles", () => {
       const tbl1 = container.querySelector<HTMLTableElement>(
         'table[data-block-id="tbl_tab1"]',
       )!;
-      const cellP = tbl1.querySelector("td p")!;
       await act(async () => {
         container.querySelector<HTMLElement>(".tiptap")!.focus();
-        const textNode = cellP.firstChild!;
-        const range = document.createRange();
-        range.setStart(textNode, 0);
-        range.setEnd(textNode, 3);
-        const sel = win.getSelection()!;
-        sel.removeAllRanges();
-        sel.addRange(range);
-        document.dispatchEvent(new Event("selectionchange"));
+        selectFirstCellOfTable(tbl1);
         tbl1.dispatchEvent(
           new win.MouseEvent("mousemove", {
             bubbles: true,
