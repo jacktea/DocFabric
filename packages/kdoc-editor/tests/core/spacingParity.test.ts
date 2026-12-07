@@ -39,9 +39,10 @@ test("table renderHTML wraps kdoc-table inside .kdoc-table-scroll and tbody", ()
 
   assert.equal(spec[0], "div");
   assert.equal(spec[1].class, "kdoc-table-scroll");
-  // 编辑态下 `.kdoc-table-scroll` 不带 tabindex（避免 Chromium 点击单元格时误聚焦外层滚动容器并出现焦点蓝框），
-  // 只读/预览态通过 `tableScrollTabIndexKey` Decoration 动态附加 tabindex="0" 以满足无障碍横向滚动。
-  assert.equal(spec[1].tabindex, undefined);
+  // P2-T137：编辑态 `.kdoc-table-scroll` 始终带 tabindex="0"，保证窄屏
+  // 横向滚动区域可键盘聚焦（axe scrollable-region-focusable）；焦点蓝框由
+  // styles.css 在 contenteditable 内显式关闭。
+  assert.equal(spec[1].tabindex, "0");
   assert.equal(spec[2][0], "table");
   assert.equal(spec[2][1].class, "kdoc-table");
   assert.equal(spec[2][1]["data-block-id"], "t-wrap-1");

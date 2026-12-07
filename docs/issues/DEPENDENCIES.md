@@ -417,13 +417,13 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 
 ## 2026-12-07 P2-E29 传统富文本模式、可嵌入编辑器与独立可集成文档对比组件
 
-`P2-T132`～`P2-T137` 于 2026-12-07 经 `/grill-me` 完成 7 项边界拍板并于新特性分支 `codex/embeddable-editor-and-diff`（基于已合入 `P2-E28` 的 `main@d8c90bfc` / `v1.0.2`）完成立项规划落盘（零 OpenAPI 变更、零数据库迁移变更、零 KDoc V1 Core 契约放松）。当前 [`P2-T132`](phase-2/P2-T132.md) 设为 `Ready`（待用户授权开工，交接 [P2-T132-next-session.md](handoffs/P2-T132-next-session.md)），`P2-T133`～`P2-T137` 设为 `Planned`。[ADR-066](../adr/ADR-066-classic-editor-embeddable-components-and-standalone-diff.md) · [Spec](../design/embeddable-editor-and-standalone-diff-spec.md) · [实施计划](../plans/embeddable-editor-and-diff-plan.md)
+`P2-T132`～`P2-T137` 于 2026-12-07 经 `/grill-me` 完成 7 项边界拍板并于新特性分支 `codex/embeddable-editor-and-diff`（基于已合入 `P2-E28` 的 `main@d8c90bfc` / `v1.0.2`）完成立项规划落盘（零 OpenAPI 变更、零数据库迁移变更、零 KDoc V1 Core 契约放松）。六项已于 2026-12-07 全部 `Done` / `self_review_passed`：`P2-T137` 完成独立外部宿主三形态 + 一次性真实隔离全栈连续两轮联合验收与批次收口（证据 [P2-T137](evidence/P2-T137.md)）。[ADR-066](../adr/ADR-066-classic-editor-embeddable-components-and-standalone-diff.md) · [Spec](../design/embeddable-editor-and-standalone-diff-spec.md) · [实施计划](../plans/embeddable-editor-and-diff-plan.md)
 
 | Issue | Depends on |
 | --- | --- |
-| [P2-T132](phase-2/P2-T132.md) | P2-T131（Done）→ **Ready** |
-| [P2-T133](phase-2/P2-T133.md) | P2-T132 |
-| [P2-T134](phase-2/P2-T134.md) | P2-T132 |
-| [P2-T135](phase-2/P2-T135.md) | P2-T134 |
-| [P2-T136](phase-2/P2-T136.md) | P2-T133, P2-T135 |
-| [P2-T137](phase-2/P2-T137.md) | P2-T136 |
+| [P2-T132](phase-2/P2-T132.md) | P2-T131（Done）→ **Done** |
+| [P2-T133](phase-2/P2-T133.md) | P2-T132（Done）→ **Done** |
+| [P2-T134](phase-2/P2-T134.md) | P2-T132（Done）→ **Done** |
+| [P2-T135](phase-2/P2-T135.md) | P2-T134（Done）→ **Done** |
+| [P2-T136](phase-2/P2-T136.md) | P2-T133（Done）, P2-T135（Done）→ **Done** |
+| [P2-T137](phase-2/P2-T137.md) | P2-T136（Done）→ **Done**（[交接](handoffs/P2-E29-closeout-next-session.md)） |

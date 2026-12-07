@@ -1,0 +1,2483 @@
+{
+  "task": "P2-T137",
+  "epic": "P2-E29",
+  "generatedAt": "2026-12-07T06:29:42.266Z",
+  "baseline": "16a9dcd453d8c1c09bf32ceb7a357bed8ef91c2e",
+  "environment": {
+    "node": "v24.12.0",
+    "platform": "darwin/arm64",
+    "typst": "/opt/homebrew/bin/typst",
+    "tsBuilds": [
+      {
+        "label": "@docfabric/kdoc-renderer",
+        "exitCode": 0,
+        "seconds": 2.3,
+        "tail": "$ tsc\n"
+      },
+      {
+        "label": "@docfabric/kdoc-tiptap",
+        "exitCode": 0,
+        "seconds": 1.1,
+        "tail": "$ tsc\n"
+      },
+      {
+        "label": "@docfabric/kdoc-diff",
+        "exitCode": 0,
+        "seconds": 0.9,
+        "tail": "$ tsc\n"
+      },
+      {
+        "label": "@docfabric/kdoc-editor",
+        "exitCode": 0,
+        "seconds": 2.1,
+        "tail": "$ tsc\n"
+      }
+    ],
+    "startedAt": "2026-12-07T06:28:10.966Z",
+    "postgres": {
+      "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+      "port": 37898
+    },
+    "rustfs": {
+      "container": "docfabric-p2t137-90600-storage",
+      "bucket": "docfabric-p2t137"
+    },
+    "meilisearch": {
+      "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+      "port": 37900
+    },
+    "builds": [
+      {
+        "label": "admin-embed",
+        "exitCode": 0,
+        "seconds": 11.2
+      },
+      {
+        "label": "go-server",
+        "exitCode": 0,
+        "seconds": 0.3
+      },
+      {
+        "label": "go-worker",
+        "exitCode": 0,
+        "seconds": 0.1
+      },
+      {
+        "label": "site-renderer",
+        "exitCode": 0,
+        "seconds": 23.4
+      }
+    ]
+  },
+  "runs": [
+    {
+      "startedAtMs": 1796624662942,
+      "label": "round-1",
+      "startedAt": "2026-12-07T06:24:22.942Z",
+      "finishedAt": "2026-12-07T06:26:50.644Z",
+      "result": "pass",
+      "baseline": "16a9dcd453d8c1c09bf32ceb7a357bed8ef91c2e",
+      "environment": {
+        "node": "v24.12.0",
+        "platform": "darwin/arm64",
+        "typst": "/opt/homebrew/bin/typst",
+        "tsBuilds": [
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "exitCode": 0,
+            "seconds": 2.4,
+            "tail": "$ tsc\n"
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "exitCode": 0,
+            "seconds": 1.1,
+            "tail": "$ tsc\n"
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "exitCode": 0,
+            "seconds": 0.8,
+            "tail": "$ tsc\n"
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "exitCode": 0,
+            "seconds": 2.2,
+            "tail": "$ tsc\n"
+          }
+        ],
+        "startedAt": "2026-12-07T06:25:17.634Z",
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 37895
+        },
+        "rustfs": {
+          "container": "docfabric-p2t137-87294-storage",
+          "bucket": "docfabric-p2t137"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 37897
+        },
+        "builds": [
+          {
+            "label": "admin-embed",
+            "exitCode": 0,
+            "seconds": 11.7
+          },
+          {
+            "label": "go-server",
+            "exitCode": 0,
+            "seconds": 0.3
+          },
+          {
+            "label": "go-worker",
+            "exitCode": 0,
+            "seconds": 0.2
+          },
+          {
+            "label": "site-renderer",
+            "exitCode": 0,
+            "seconds": 24.8
+          }
+        ]
+      },
+      "migrations": {
+        "empty": {
+          "database": "p2t137_empty",
+          "migrations": 2,
+          "tables": 140
+        }
+      },
+      "host": {
+        "bundleBytes": 20580278,
+        "bundleSeconds": 0.4,
+        "base": "http://127.0.0.1:63781",
+        "baseLibrary": "zero-tailwind / zero-@docfabric/ui",
+        "conflictCss": "* { margin: 0; font-size: 10px; }\ntable { border: 5px solid red; }\nh1, h2, h3 { color: magenta; }"
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "独立外部宿主：React / Vanilla / <kdoc-editor> 经典模式三形态、预设差异、工具栏动作、嵌套禁令与 Shadow DOM 免疫",
+          "matrix": [
+            {
+              "theme": "light",
+              "viewport": "1440x900",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "light",
+              "viewport": "390x844",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "dark",
+              "viewport": "1440x900",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "dark",
+              "viewport": "390x844",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            }
+          ],
+          "forms": [
+            "react-standard",
+            "react-full",
+            "vanilla",
+            "wc"
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "独立外部宿主：整篇 HTML 导入 XSS 剥离、结构化 KdocHtmlImportWarning、{kdoc, html} 输出与导出回填零告警",
+          "warningCodes": [
+            "unsafe_element_stripped",
+            "unsafe_href_stripped",
+            "unsupported_style_dropped",
+            "image_src_rejected",
+            "image_dropped_asset_only"
+          ],
+          "roundtripWarnings": 0,
+          "axe": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "独立外部宿主：统一 KdocResourceAdapter 三类图片策略（外部 URL / Base64 / 宿主上传）与非法协议/超限/SVG 拒绝",
+          "probes": {
+            "externalHttps": "ready",
+            "externalJs": "denied",
+            "externalHttp": "denied",
+            "base64": true,
+            "base64Svg": false,
+            "base64Oversize": false,
+            "hostUpload": {
+              "assetId": "asset-host-upload-1",
+              "assetVersion": 7,
+              "src": "https://cdn.example.com/asset-host-upload-1.png",
+              "mediaType": "image/png"
+            }
+          },
+          "axe": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "独立外部宿主：@docfabric/kdoc-diff React / Vanilla / <kdoc-diff> 三形态、三视图、大纲、j/k、折叠、全屏与明暗/1440/390",
+          "matrix": [
+            {
+              "theme": "light",
+              "viewport": "1440x900",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "light",
+              "viewport": "390x844",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "dark",
+              "viewport": "1440x900",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "dark",
+              "viewport": "390x844",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            }
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+          "roundtrip": {
+            "importSpaceId": "s_06h4ybnm7z8rthxs",
+            "importedDocumentId": "d_06h4ybnmbs9pjkej",
+            "markdownBytes": 270
+          },
+          "matrix": [
+            {
+              "name": "document",
+              "theme": "light",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "faq",
+              "theme": "light",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "snippet",
+              "theme": "light",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "document",
+              "theme": "light",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "faq",
+              "theme": "light",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "snippet",
+              "theme": "light",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "document",
+              "theme": "dark",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "faq",
+              "theme": "dark",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "snippet",
+              "theme": "dark",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "document",
+              "theme": "dark",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "faq",
+              "theme": "dark",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "snippet",
+              "theme": "dark",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "document-default-block",
+              "theme": "light",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "review",
+              "theme": "light",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "review",
+              "theme": "dark",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            }
+          ],
+          "publication": {
+            "siteId": "site_06h4ybk3vjjtzbka",
+            "buildId": "bld_06h4ybk4205tzkh8",
+            "readerUrl": "http://127.0.0.1:63901/s/p2t137-ke-qian-ru-bian-ji-qi-zhan-dian/zh-CN/zhan-dian-fa-bu-yan-shou-wen-dang-embedp2t137zq"
+          },
+          "ai": {
+            "authoringBatches": 1,
+            "translateBatches": 1
+          },
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "契约冻结与隔离边界复核：OpenAPI 0.95.0 / KDoc V1 asset-only / 迁移 0002 140 表 / 零契约文件改动",
+          "openapi": {
+            "version": "0.95.0",
+            "operations": 266
+          },
+          "kdoc": {
+            "version": 1,
+            "imageAssetOnly": true
+          },
+          "migrations": {
+            "database": "p2t137_empty",
+            "migrations": 2,
+            "tables": 140
+          },
+          "frozenContractViolations": [],
+          "status": "pass"
+        }
+      ],
+      "checks": [
+        {
+          "label": "独立外部宿主打包/静态服务就绪（20580278 bytes / 0.4s，零 Tailwind、零 @docfabric/ui）",
+          "detail": null,
+          "at": "2026-12-07T06:24:29.925Z"
+        },
+        {
+          "label": "Playwright Chromium 159.0.8154.6 就绪",
+          "detail": null,
+          "at": "2026-12-07T06:24:30.166Z"
+        },
+        {
+          "label": "S1 独立外部宿主：React / Vanilla / <kdoc-editor> 经典模式三形态、预设差异、工具栏动作、嵌套禁令与 Shadow DOM 免疫",
+          "detail": null,
+          "at": "2026-12-07T06:24:42.428Z"
+        },
+        {
+          "label": "S2 独立外部宿主：整篇 HTML 导入 XSS 剥离、结构化 KdocHtmlImportWarning、{kdoc, html} 输出与导出回填零告警",
+          "detail": null,
+          "at": "2026-12-07T06:24:43.270Z"
+        },
+        {
+          "label": "S3 独立外部宿主：统一 KdocResourceAdapter 三类图片策略（外部 URL / Base64 / 宿主上传）与非法协议/超限/SVG 拒绝",
+          "detail": null,
+          "at": "2026-12-07T06:24:44.347Z"
+        },
+        {
+          "label": "S4 独立外部宿主：@docfabric/kdoc-diff React / Vanilla / <kdoc-diff> 三形态、三视图、大纲、j/k、折叠、全屏与明暗/1440/390",
+          "detail": null,
+          "at": "2026-12-07T06:25:17.632Z"
+        },
+        {
+          "label": "一次性 PostgreSQL 17.2 就绪，空库 0001..0002 / 140 表 / 幂等重放通过",
+          "detail": null,
+          "at": "2026-12-07T06:25:20.175Z"
+        },
+        {
+          "label": "一次性 RustFS 就绪（S3 兼容 + 一次性 bucket）",
+          "detail": null,
+          "at": "2026-12-07T06:25:20.733Z"
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "detail": null,
+          "at": "2026-12-07T06:25:21.158Z"
+        },
+        {
+          "label": "真实 Go Core 启动，built admin-web 已 go:embed 到 /admin/",
+          "detail": null,
+          "at": "2026-12-07T06:25:59.994Z"
+        },
+        {
+          "label": "真实 Go Worker 启动（poll 150ms，typst /opt/homebrew/bin/typst）",
+          "detail": null,
+          "at": "2026-12-07T06:25:59.995Z"
+        },
+        {
+          "label": "真实 site-renderer 就绪（http://127.0.0.1:63901，multi-site）",
+          "detail": null,
+          "at": "2026-12-07T06:26:00.218Z"
+        },
+        {
+          "label": "五类角色真实会话登录成功",
+          "detail": null,
+          "at": "2026-12-07T06:26:00.449Z"
+        },
+        {
+          "label": "全栈种子数据就绪（文档/FAQ/Snippet/资产/批注）",
+          "detail": null,
+          "at": "2026-12-07T06:26:01.002Z"
+        },
+        {
+          "label": "Document：块式↔传统无损切换、偏好记忆、经典工具栏编辑保存 200",
+          "detail": null,
+          "at": "2026-12-07T06:26:06.639Z"
+        },
+        {
+          "label": "Publication 快照/构建/激活成功；site-renderer 渲染经典模式保存文档与 assetId 图片（asset-only 轨）",
+          "detail": null,
+          "at": "2026-12-07T06:26:10.566Z"
+        },
+        {
+          "label": "FAQ：传统工具栏编辑保存 200，FAQ 约束隐藏 details/snippetRef/documentRef",
+          "detail": null,
+          "at": "2026-12-07T06:26:13.212Z"
+        },
+        {
+          "label": "FAQ 审校入口复用 @docfabric/kdoc-diff（三视图切换）",
+          "detail": null,
+          "at": "2026-12-07T06:26:13.813Z"
+        },
+        {
+          "label": "Snippet：传统工具栏编辑保存 200，详情块可用且不提供文档引用",
+          "detail": null,
+          "at": "2026-12-07T06:26:16.551Z"
+        },
+        {
+          "label": "Snippet 审校入口复用 @docfabric/kdoc-diff",
+          "detail": null,
+          "at": "2026-12-07T06:26:16.631Z"
+        },
+        {
+          "label": "批注：经典模式高亮与侧栏可见，零 WorkingCopy 变更",
+          "detail": null,
+          "at": "2026-12-07T06:26:17.798Z"
+        },
+        {
+          "label": "DocumentAiModal：AI 修改对比复用 @docfabric/kdoc-diff",
+          "detail": null,
+          "at": "2026-12-07T06:26:19.823Z"
+        },
+        {
+          "label": "VariantTranslationModal：AI 译入暂存预览复用 @docfabric/kdoc-diff",
+          "detail": null,
+          "at": "2026-12-07T06:26:22.024Z"
+        },
+        {
+          "label": "ContentConflictDialog：真实 412 冲突复用 @docfabric/kdoc-diff（split）",
+          "detail": null,
+          "at": "2026-12-07T06:26:23.752Z"
+        },
+        {
+          "label": "ImportOverwriteModal：导入预览复用 @docfabric/kdoc-diff",
+          "detail": null,
+          "at": "2026-12-07T06:26:25.674Z"
+        },
+        {
+          "label": "RevisionReview：只读全文扩展视图 + zenMode 受控全屏",
+          "detail": null,
+          "at": "2026-12-07T06:26:27.679Z"
+        },
+        {
+          "label": "viewer 403 只读与归档 409/可导出边界",
+          "detail": null,
+          "at": "2026-12-07T06:26:29.750Z"
+        },
+        {
+          "label": "Core asset-only：外链 src 无 assetId 422；assetId 200；外链图片导入 ssrf_blocked 降级",
+          "detail": null,
+          "at": "2026-12-07T06:26:30.568Z"
+        },
+        {
+          "label": "导出 Markdown → 新 Space 导入往返零 422，正文与表格保留",
+          "detail": null,
+          "at": "2026-12-07T06:26:30.658Z"
+        },
+        {
+          "label": "admin-web 1440/390 × 明暗矩阵与审校窄屏：0 溢出 / axe 0 critical·serious（15 组）",
+          "detail": null,
+          "at": "2026-12-07T06:26:50.398Z"
+        },
+        {
+          "label": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+          "detail": null,
+          "at": "2026-12-07T06:26:50.398Z"
+        },
+        {
+          "label": "契约冻结复核：OpenAPI 0.95.0/266、KDoc V1 asset-only、迁移 0002/140 表、零契约文件改动",
+          "detail": null,
+          "at": "2026-12-07T06:26:50.644Z"
+        },
+        {
+          "label": "S6 契约冻结与隔离边界复核：OpenAPI 0.95.0 / KDoc V1 asset-only / 迁移 0002 140 表 / 零契约文件改动",
+          "detail": null,
+          "at": "2026-12-07T06:26:50.644Z"
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "s1": {
+        "id": 1,
+        "title": "独立外部宿主：React / Vanilla / <kdoc-editor> 经典模式三形态、预设差异、工具栏动作、嵌套禁令与 Shadow DOM 免疫",
+        "matrix": [
+          {
+            "theme": "light",
+            "viewport": "1440x900",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "light",
+            "viewport": "390x844",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "dark",
+            "viewport": "1440x900",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "dark",
+            "viewport": "390x844",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          }
+        ],
+        "forms": [
+          "react-standard",
+          "react-full",
+          "vanilla",
+          "wc"
+        ],
+        "status": "pass"
+      },
+      "s2": {
+        "id": 2,
+        "title": "独立外部宿主：整篇 HTML 导入 XSS 剥离、结构化 KdocHtmlImportWarning、{kdoc, html} 输出与导出回填零告警",
+        "warningCodes": [
+          "unsafe_element_stripped",
+          "unsafe_href_stripped",
+          "unsupported_style_dropped",
+          "image_src_rejected",
+          "image_dropped_asset_only"
+        ],
+        "roundtripWarnings": 0,
+        "axe": {
+          "critical": 0,
+          "serious": 0,
+          "all": 0
+        },
+        "status": "pass"
+      },
+      "s3": {
+        "id": 3,
+        "title": "独立外部宿主：统一 KdocResourceAdapter 三类图片策略（外部 URL / Base64 / 宿主上传）与非法协议/超限/SVG 拒绝",
+        "probes": {
+          "externalHttps": "ready",
+          "externalJs": "denied",
+          "externalHttp": "denied",
+          "base64": true,
+          "base64Svg": false,
+          "base64Oversize": false,
+          "hostUpload": {
+            "assetId": "asset-host-upload-1",
+            "assetVersion": 7,
+            "src": "https://cdn.example.com/asset-host-upload-1.png",
+            "mediaType": "image/png"
+          }
+        },
+        "axe": {
+          "critical": 0,
+          "serious": 0,
+          "all": 0
+        },
+        "status": "pass"
+      },
+      "s4": {
+        "id": 4,
+        "title": "独立外部宿主：@docfabric/kdoc-diff React / Vanilla / <kdoc-diff> 三形态、三视图、大纲、j/k、折叠、全屏与明暗/1440/390",
+        "matrix": [
+          {
+            "theme": "light",
+            "viewport": "1440x900",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "light",
+            "viewport": "390x844",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "dark",
+            "viewport": "1440x900",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "dark",
+            "viewport": "390x844",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          }
+        ],
+        "status": "pass"
+      },
+      "s5": {
+        "id": 5,
+        "title": "真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+        "roundtrip": {
+          "importSpaceId": "s_06h4ybnm7z8rthxs",
+          "importedDocumentId": "d_06h4ybnmbs9pjkej",
+          "markdownBytes": 270
+        },
+        "matrix": [
+          {
+            "name": "document",
+            "theme": "light",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "faq",
+            "theme": "light",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "snippet",
+            "theme": "light",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "document",
+            "theme": "light",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "faq",
+            "theme": "light",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "snippet",
+            "theme": "light",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "document",
+            "theme": "dark",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "faq",
+            "theme": "dark",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "snippet",
+            "theme": "dark",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "document",
+            "theme": "dark",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "faq",
+            "theme": "dark",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "snippet",
+            "theme": "dark",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "document-default-block",
+            "theme": "light",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "review",
+            "theme": "light",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "review",
+            "theme": "dark",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          }
+        ],
+        "publication": {
+          "siteId": "site_06h4ybk3vjjtzbka",
+          "buildId": "bld_06h4ybk4205tzkh8",
+          "readerUrl": "http://127.0.0.1:63901/s/p2t137-ke-qian-ru-bian-ji-qi-zhan-dian/zh-CN/zhan-dian-fa-bu-yan-shou-wen-dang-embedp2t137zq"
+        },
+        "ai": {
+          "authoringBatches": 1,
+          "translateBatches": 1
+        },
+        "status": "pass"
+      },
+      "s6": {
+        "id": 6,
+        "title": "契约冻结与隔离边界复核：OpenAPI 0.95.0 / KDoc V1 asset-only / 迁移 0002 140 表 / 零契约文件改动",
+        "openapi": {
+          "version": "0.95.0",
+          "operations": 266
+        },
+        "kdoc": {
+          "version": 1,
+          "imageAssetOnly": true
+        },
+        "migrations": {
+          "database": "p2t137_empty",
+          "migrations": 2,
+          "tables": 140
+        },
+        "frozenContractViolations": [],
+        "status": "pass"
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/",
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "404 /\\/assets\\/.*$/",
+          "404 /\\/snippets\\/.+\\/draft(\\?|$)/",
+          "404 /\\/faqs\\/.+\\/draft(\\?|$)/",
+          "412 /\\/documents\\/.+\\/draft(\\?|$)/",
+          "422 /\\/assets\\/import-url$/",
+          "404 /\\/favicon\\.ico$/"
+        ],
+        "occurrences": [
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 401,
+            "source": "http://127.0.0.1:63900/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/snippets/sn_06h4ybj0epz294rm/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 412,
+            "source": "http://127.0.0.1:63900/api/v1/documents/d_06h4ybhzkvzxcnwn/draft?locale=zh-CN",
+            "text": "Failed to load resource: the server responded with a status of 412 (Precondition Failed)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 401,
+            "source": "http://127.0.0.1:63900/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 403,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 403,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 422,
+            "source": "http://127.0.0.1:63900/api/v1/projects/prj-p2t137/assets/import-url",
+            "text": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/snippets/sn_06h4ybj0epz294rm/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/snippets/sn_06h4ybj0epz294rm/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/snippets/sn_06h4ybj0epz294rm/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/snippets/sn_06h4ybj0epz294rm/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:63900/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    },
+    {
+      "startedAtMs": 1796624836577,
+      "label": "round-2",
+      "startedAt": "2026-12-07T06:27:16.577Z",
+      "finishedAt": "2026-12-07T06:29:42.265Z",
+      "result": "pass",
+      "baseline": "16a9dcd453d8c1c09bf32ceb7a357bed8ef91c2e",
+      "environment": {
+        "node": "v24.12.0",
+        "platform": "darwin/arm64",
+        "typst": "/opt/homebrew/bin/typst",
+        "tsBuilds": [
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "exitCode": 0,
+            "seconds": 2.3,
+            "tail": "$ tsc\n"
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "exitCode": 0,
+            "seconds": 1.1,
+            "tail": "$ tsc\n"
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "exitCode": 0,
+            "seconds": 0.9,
+            "tail": "$ tsc\n"
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "exitCode": 0,
+            "seconds": 2.1,
+            "tail": "$ tsc\n"
+          }
+        ],
+        "startedAt": "2026-12-07T06:28:10.966Z",
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 37898
+        },
+        "rustfs": {
+          "container": "docfabric-p2t137-90600-storage",
+          "bucket": "docfabric-p2t137"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 37900
+        },
+        "builds": [
+          {
+            "label": "admin-embed",
+            "exitCode": 0,
+            "seconds": 11.2
+          },
+          {
+            "label": "go-server",
+            "exitCode": 0,
+            "seconds": 0.3
+          },
+          {
+            "label": "go-worker",
+            "exitCode": 0,
+            "seconds": 0.1
+          },
+          {
+            "label": "site-renderer",
+            "exitCode": 0,
+            "seconds": 23.4
+          }
+        ]
+      },
+      "migrations": {
+        "empty": {
+          "database": "p2t137_empty",
+          "migrations": 2,
+          "tables": 140
+        }
+      },
+      "host": {
+        "bundleBytes": 20580278,
+        "bundleSeconds": 0.4,
+        "base": "http://127.0.0.1:64340",
+        "baseLibrary": "zero-tailwind / zero-@docfabric/ui",
+        "conflictCss": "* { margin: 0; font-size: 10px; }\ntable { border: 5px solid red; }\nh1, h2, h3 { color: magenta; }"
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "独立外部宿主：React / Vanilla / <kdoc-editor> 经典模式三形态、预设差异、工具栏动作、嵌套禁令与 Shadow DOM 免疫",
+          "matrix": [
+            {
+              "theme": "light",
+              "viewport": "1440x900",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "light",
+              "viewport": "390x844",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "dark",
+              "viewport": "1440x900",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "dark",
+              "viewport": "390x844",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            }
+          ],
+          "forms": [
+            "react-standard",
+            "react-full",
+            "vanilla",
+            "wc"
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "独立外部宿主：整篇 HTML 导入 XSS 剥离、结构化 KdocHtmlImportWarning、{kdoc, html} 输出与导出回填零告警",
+          "warningCodes": [
+            "unsafe_element_stripped",
+            "unsafe_href_stripped",
+            "unsupported_style_dropped",
+            "image_src_rejected",
+            "image_dropped_asset_only"
+          ],
+          "roundtripWarnings": 0,
+          "axe": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "独立外部宿主：统一 KdocResourceAdapter 三类图片策略（外部 URL / Base64 / 宿主上传）与非法协议/超限/SVG 拒绝",
+          "probes": {
+            "externalHttps": "ready",
+            "externalJs": "denied",
+            "externalHttp": "denied",
+            "base64": true,
+            "base64Svg": false,
+            "base64Oversize": false,
+            "hostUpload": {
+              "assetId": "asset-host-upload-1",
+              "assetVersion": 7,
+              "src": "https://cdn.example.com/asset-host-upload-1.png",
+              "mediaType": "image/png"
+            }
+          },
+          "axe": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "独立外部宿主：@docfabric/kdoc-diff React / Vanilla / <kdoc-diff> 三形态、三视图、大纲、j/k、折叠、全屏与明暗/1440/390",
+          "matrix": [
+            {
+              "theme": "light",
+              "viewport": "1440x900",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "light",
+              "viewport": "390x844",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "dark",
+              "viewport": "1440x900",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            },
+            {
+              "theme": "dark",
+              "viewport": "390x844",
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              },
+              "overflow": 0
+            }
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+          "roundtrip": {
+            "importSpaceId": "s_06h4ycaj9xjrp3qg",
+            "importedDocumentId": "d_06h4ycajeb49dxhs",
+            "markdownBytes": 270
+          },
+          "matrix": [
+            {
+              "name": "document",
+              "theme": "light",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "faq",
+              "theme": "light",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "snippet",
+              "theme": "light",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "document",
+              "theme": "light",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "faq",
+              "theme": "light",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "snippet",
+              "theme": "light",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "document",
+              "theme": "dark",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "faq",
+              "theme": "dark",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "snippet",
+              "theme": "dark",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "document",
+              "theme": "dark",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "faq",
+              "theme": "dark",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "snippet",
+              "theme": "dark",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "document-default-block",
+              "theme": "light",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "review",
+              "theme": "light",
+              "viewport": "1440x900",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            },
+            {
+              "name": "review",
+              "theme": "dark",
+              "viewport": "390x844",
+              "overflow": 0,
+              "axe": {
+                "critical": 0,
+                "serious": 0,
+                "all": 0
+              }
+            }
+          ],
+          "publication": {
+            "siteId": "site_06h4yc81ebenswjf",
+            "buildId": "bld_06h4yc81mnn8gc0t",
+            "readerUrl": "http://127.0.0.1:64959/s/p2t137-ke-qian-ru-bian-ji-qi-zhan-dian/zh-CN/zhan-dian-fa-bu-yan-shou-wen-dang-embedp2t137zq"
+          },
+          "ai": {
+            "authoringBatches": 1,
+            "translateBatches": 1
+          },
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "契约冻结与隔离边界复核：OpenAPI 0.95.0 / KDoc V1 asset-only / 迁移 0002 140 表 / 零契约文件改动",
+          "openapi": {
+            "version": "0.95.0",
+            "operations": 266
+          },
+          "kdoc": {
+            "version": 1,
+            "imageAssetOnly": true
+          },
+          "migrations": {
+            "database": "p2t137_empty",
+            "migrations": 2,
+            "tables": 140
+          },
+          "frozenContractViolations": [],
+          "status": "pass"
+        }
+      ],
+      "checks": [
+        {
+          "label": "独立外部宿主打包/静态服务就绪（20580278 bytes / 0.4s，零 Tailwind、零 @docfabric/ui）",
+          "detail": null,
+          "at": "2026-12-07T06:27:23.362Z"
+        },
+        {
+          "label": "Playwright Chromium 159.0.8154.6 就绪",
+          "detail": null,
+          "at": "2026-12-07T06:27:23.614Z"
+        },
+        {
+          "label": "S1 独立外部宿主：React / Vanilla / <kdoc-editor> 经典模式三形态、预设差异、工具栏动作、嵌套禁令与 Shadow DOM 免疫",
+          "detail": null,
+          "at": "2026-12-07T06:27:35.832Z"
+        },
+        {
+          "label": "S2 独立外部宿主：整篇 HTML 导入 XSS 剥离、结构化 KdocHtmlImportWarning、{kdoc, html} 输出与导出回填零告警",
+          "detail": null,
+          "at": "2026-12-07T06:27:36.688Z"
+        },
+        {
+          "label": "S3 独立外部宿主：统一 KdocResourceAdapter 三类图片策略（外部 URL / Base64 / 宿主上传）与非法协议/超限/SVG 拒绝",
+          "detail": null,
+          "at": "2026-12-07T06:27:37.777Z"
+        },
+        {
+          "label": "S4 独立外部宿主：@docfabric/kdoc-diff React / Vanilla / <kdoc-diff> 三形态、三视图、大纲、j/k、折叠、全屏与明暗/1440/390",
+          "detail": null,
+          "at": "2026-12-07T06:28:10.965Z"
+        },
+        {
+          "label": "一次性 PostgreSQL 17.2 就绪，空库 0001..0002 / 140 表 / 幂等重放通过",
+          "detail": null,
+          "at": "2026-12-07T06:28:13.673Z"
+        },
+        {
+          "label": "一次性 RustFS 就绪（S3 兼容 + 一次性 bucket）",
+          "detail": null,
+          "at": "2026-12-07T06:28:14.256Z"
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "detail": null,
+          "at": "2026-12-07T06:28:14.610Z"
+        },
+        {
+          "label": "真实 Go Core 启动，built admin-web 已 go:embed 到 /admin/",
+          "detail": null,
+          "at": "2026-12-07T06:28:51.756Z"
+        },
+        {
+          "label": "真实 Go Worker 启动（poll 150ms，typst /opt/homebrew/bin/typst）",
+          "detail": null,
+          "at": "2026-12-07T06:28:51.757Z"
+        },
+        {
+          "label": "真实 site-renderer 就绪（http://127.0.0.1:64959，multi-site）",
+          "detail": null,
+          "at": "2026-12-07T06:28:51.977Z"
+        },
+        {
+          "label": "五类角色真实会话登录成功",
+          "detail": null,
+          "at": "2026-12-07T06:28:52.209Z"
+        },
+        {
+          "label": "全栈种子数据就绪（文档/FAQ/Snippet/资产/批注）",
+          "detail": null,
+          "at": "2026-12-07T06:28:52.839Z"
+        },
+        {
+          "label": "Document：块式↔传统无损切换、偏好记忆、经典工具栏编辑保存 200",
+          "detail": null,
+          "at": "2026-12-07T06:28:57.986Z"
+        },
+        {
+          "label": "Publication 快照/构建/激活成功；site-renderer 渲染经典模式保存文档与 assetId 图片（asset-only 轨）",
+          "detail": null,
+          "at": "2026-12-07T06:29:01.963Z"
+        },
+        {
+          "label": "FAQ：传统工具栏编辑保存 200，FAQ 约束隐藏 details/snippetRef/documentRef",
+          "detail": null,
+          "at": "2026-12-07T06:29:04.721Z"
+        },
+        {
+          "label": "FAQ 审校入口复用 @docfabric/kdoc-diff（三视图切换）",
+          "detail": null,
+          "at": "2026-12-07T06:29:05.326Z"
+        },
+        {
+          "label": "Snippet：传统工具栏编辑保存 200，详情块可用且不提供文档引用",
+          "detail": null,
+          "at": "2026-12-07T06:29:07.960Z"
+        },
+        {
+          "label": "Snippet 审校入口复用 @docfabric/kdoc-diff",
+          "detail": null,
+          "at": "2026-12-07T06:29:08.047Z"
+        },
+        {
+          "label": "批注：经典模式高亮与侧栏可见，零 WorkingCopy 变更",
+          "detail": null,
+          "at": "2026-12-07T06:29:09.217Z"
+        },
+        {
+          "label": "DocumentAiModal：AI 修改对比复用 @docfabric/kdoc-diff",
+          "detail": null,
+          "at": "2026-12-07T06:29:11.269Z"
+        },
+        {
+          "label": "VariantTranslationModal：AI 译入暂存预览复用 @docfabric/kdoc-diff",
+          "detail": null,
+          "at": "2026-12-07T06:29:13.513Z"
+        },
+        {
+          "label": "ContentConflictDialog：真实 412 冲突复用 @docfabric/kdoc-diff（split）",
+          "detail": null,
+          "at": "2026-12-07T06:29:15.234Z"
+        },
+        {
+          "label": "ImportOverwriteModal：导入预览复用 @docfabric/kdoc-diff",
+          "detail": null,
+          "at": "2026-12-07T06:29:17.211Z"
+        },
+        {
+          "label": "RevisionReview：只读全文扩展视图 + zenMode 受控全屏",
+          "detail": null,
+          "at": "2026-12-07T06:29:19.216Z"
+        },
+        {
+          "label": "viewer 403 只读与归档 409/可导出边界",
+          "detail": null,
+          "at": "2026-12-07T06:29:21.308Z"
+        },
+        {
+          "label": "Core asset-only：外链 src 无 assetId 422；assetId 200；外链图片导入 ssrf_blocked 降级",
+          "detail": null,
+          "at": "2026-12-07T06:29:22.103Z"
+        },
+        {
+          "label": "导出 Markdown → 新 Space 导入往返零 422，正文与表格保留",
+          "detail": null,
+          "at": "2026-12-07T06:29:22.188Z"
+        },
+        {
+          "label": "admin-web 1440/390 × 明暗矩阵与审校窄屏：0 溢出 / axe 0 critical·serious（15 组）",
+          "detail": null,
+          "at": "2026-12-07T06:29:42.014Z"
+        },
+        {
+          "label": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+          "detail": null,
+          "at": "2026-12-07T06:29:42.014Z"
+        },
+        {
+          "label": "契约冻结复核：OpenAPI 0.95.0/266、KDoc V1 asset-only、迁移 0002/140 表、零契约文件改动",
+          "detail": null,
+          "at": "2026-12-07T06:29:42.265Z"
+        },
+        {
+          "label": "S6 契约冻结与隔离边界复核：OpenAPI 0.95.0 / KDoc V1 asset-only / 迁移 0002 140 表 / 零契约文件改动",
+          "detail": null,
+          "at": "2026-12-07T06:29:42.265Z"
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "s1": {
+        "id": 1,
+        "title": "独立外部宿主：React / Vanilla / <kdoc-editor> 经典模式三形态、预设差异、工具栏动作、嵌套禁令与 Shadow DOM 免疫",
+        "matrix": [
+          {
+            "theme": "light",
+            "viewport": "1440x900",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "light",
+            "viewport": "390x844",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "dark",
+            "viewport": "1440x900",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "dark",
+            "viewport": "390x844",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          }
+        ],
+        "forms": [
+          "react-standard",
+          "react-full",
+          "vanilla",
+          "wc"
+        ],
+        "status": "pass"
+      },
+      "s2": {
+        "id": 2,
+        "title": "独立外部宿主：整篇 HTML 导入 XSS 剥离、结构化 KdocHtmlImportWarning、{kdoc, html} 输出与导出回填零告警",
+        "warningCodes": [
+          "unsafe_element_stripped",
+          "unsafe_href_stripped",
+          "unsupported_style_dropped",
+          "image_src_rejected",
+          "image_dropped_asset_only"
+        ],
+        "roundtripWarnings": 0,
+        "axe": {
+          "critical": 0,
+          "serious": 0,
+          "all": 0
+        },
+        "status": "pass"
+      },
+      "s3": {
+        "id": 3,
+        "title": "独立外部宿主：统一 KdocResourceAdapter 三类图片策略（外部 URL / Base64 / 宿主上传）与非法协议/超限/SVG 拒绝",
+        "probes": {
+          "externalHttps": "ready",
+          "externalJs": "denied",
+          "externalHttp": "denied",
+          "base64": true,
+          "base64Svg": false,
+          "base64Oversize": false,
+          "hostUpload": {
+            "assetId": "asset-host-upload-1",
+            "assetVersion": 7,
+            "src": "https://cdn.example.com/asset-host-upload-1.png",
+            "mediaType": "image/png"
+          }
+        },
+        "axe": {
+          "critical": 0,
+          "serious": 0,
+          "all": 0
+        },
+        "status": "pass"
+      },
+      "s4": {
+        "id": 4,
+        "title": "独立外部宿主：@docfabric/kdoc-diff React / Vanilla / <kdoc-diff> 三形态、三视图、大纲、j/k、折叠、全屏与明暗/1440/390",
+        "matrix": [
+          {
+            "theme": "light",
+            "viewport": "1440x900",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "light",
+            "viewport": "390x844",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "dark",
+            "viewport": "1440x900",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          },
+          {
+            "theme": "dark",
+            "viewport": "390x844",
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overflow": 0
+          }
+        ],
+        "status": "pass"
+      },
+      "s5": {
+        "id": 5,
+        "title": "真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+        "roundtrip": {
+          "importSpaceId": "s_06h4ycaj9xjrp3qg",
+          "importedDocumentId": "d_06h4ycajeb49dxhs",
+          "markdownBytes": 270
+        },
+        "matrix": [
+          {
+            "name": "document",
+            "theme": "light",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "faq",
+            "theme": "light",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "snippet",
+            "theme": "light",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "document",
+            "theme": "light",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "faq",
+            "theme": "light",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "snippet",
+            "theme": "light",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "document",
+            "theme": "dark",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "faq",
+            "theme": "dark",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "snippet",
+            "theme": "dark",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "document",
+            "theme": "dark",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "faq",
+            "theme": "dark",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "snippet",
+            "theme": "dark",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "document-default-block",
+            "theme": "light",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "review",
+            "theme": "light",
+            "viewport": "1440x900",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          {
+            "name": "review",
+            "theme": "dark",
+            "viewport": "390x844",
+            "overflow": 0,
+            "axe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          }
+        ],
+        "publication": {
+          "siteId": "site_06h4yc81ebenswjf",
+          "buildId": "bld_06h4yc81mnn8gc0t",
+          "readerUrl": "http://127.0.0.1:64959/s/p2t137-ke-qian-ru-bian-ji-qi-zhan-dian/zh-CN/zhan-dian-fa-bu-yan-shou-wen-dang-embedp2t137zq"
+        },
+        "ai": {
+          "authoringBatches": 1,
+          "translateBatches": 1
+        },
+        "status": "pass"
+      },
+      "s6": {
+        "id": 6,
+        "title": "契约冻结与隔离边界复核：OpenAPI 0.95.0 / KDoc V1 asset-only / 迁移 0002 140 表 / 零契约文件改动",
+        "openapi": {
+          "version": "0.95.0",
+          "operations": 266
+        },
+        "kdoc": {
+          "version": 1,
+          "imageAssetOnly": true
+        },
+        "migrations": {
+          "database": "p2t137_empty",
+          "migrations": 2,
+          "tables": 140
+        },
+        "frozenContractViolations": [],
+        "status": "pass"
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/",
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "404 /\\/assets\\/.*$/",
+          "404 /\\/snippets\\/.+\\/draft(\\?|$)/",
+          "404 /\\/faqs\\/.+\\/draft(\\?|$)/",
+          "412 /\\/documents\\/.+\\/draft(\\?|$)/",
+          "422 /\\/assets\\/import-url$/",
+          "404 /\\/favicon\\.ico$/"
+        ],
+        "occurrences": [
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 401,
+            "source": "http://127.0.0.1:64958/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/snippets/sn_06h4yc6zp0r9n69a/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 412,
+            "source": "http://127.0.0.1:64958/api/v1/documents/d_06h4yc6yqf6vv66g/draft?locale=zh-CN",
+            "text": "Failed to load resource: the server responded with a status of 412 (Precondition Failed)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 401,
+            "source": "http://127.0.0.1:64958/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 403,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 403,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 422,
+            "source": "http://127.0.0.1:64958/api/v1/projects/prj-p2t137/assets/import-url",
+            "text": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/snippets/sn_06h4yc6zp0r9n69a/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/snippets/sn_06h4yc6zp0r9n69a/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/snippets/sn_06h4yc6zp0r9n69a/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/snippets/sn_06h4yc6zp0r9n69a/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 真实隔离全栈 admin-web：经典/块式无损切换与偏好、Document/FAQ/Snippet 约束、批注/AI/viewer/归档边界、asset-only/SSRF、全站对比入口、Publication 与 site-renderer",
+            "status": 404,
+            "source": "http://127.0.0.1:64958/api/v1/organizations/org-p2t137/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    }
+  ],
+  "totalChecks": 66,
+  "pageErrors": [],
+  "unverified": [],
+  "passed": true,
+  "rounds": 2
+}

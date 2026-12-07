@@ -1,7 +1,7 @@
 # 传统富文本模式、可嵌入编辑器与独立文档对比组件 — 实施计划
 
 - 日期：2026-12-07
-- 状态：**Planned（2026-12-07 经 `/grill-me` 对齐并立项：`P2-T132` 为 `Ready` 待授权开工，`P2-T133`～`P2-T137` 为 `Planned`）**
+- 状态：**Implemented（2026-12-07 交付并收口：`P2-T132`～`P2-T137` 全部 `Done` / `self_review_passed`）**
 - 开发分支：**`codex/embeddable-editor-and-diff`**（基于已合入 `P2-E28` 的 `main@d8c90bfc` / `v1.0.2` 新建）
 - 关联文档：[ADR-066](../adr/ADR-066-classic-editor-embeddable-components-and-standalone-diff.md) · [功能规格](../design/embeddable-editor-and-standalone-diff-spec.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e29) · [首项交接](../issues/handoffs/P2-T132-next-session.md)
 - 拟定批次：**`P2-E29`（`P2-T132`～`P2-T137`，共 6 个 Issue）**

@@ -1,6 +1,6 @@
 # 传统富文本模式、可嵌入编辑器与独立文档对比组件 — 功能规格
 
-- 状态：**Planned（2026-12-07 经 `/grill-me` 对齐并立项 `P2-E29`：`P2-T132` 为 `Ready` 待授权开工，`P2-T133`～`P2-T137` 为 `Planned`；开发分支 `codex/embeddable-editor-and-diff`）**
+- 状态：**Implemented（2026-12-07 交付并收口 `P2-E29`：`P2-T132`～`P2-T137` 全部 `Done` / `self_review_passed`；开发分支 `codex/embeddable-editor-and-diff`）**
 - 关联文档：[ADR-066](../adr/ADR-066-classic-editor-embeddable-components-and-standalone-diff.md) · [实施计划](../plans/embeddable-editor-and-diff-plan.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e29) · [KDoc Editor 规范](kdoc-editor/spec.md) · [文档差异对比重构规格](document-diff-redesign-spec.md)
 - 契约影响：**零 OpenAPI 变更（保持 `0.95.0` / 266 操作）、零数据库迁移变更（保持 `0002` / 140 表）、零 KDoc V1 Core Schema 破坏性修改**。
 
