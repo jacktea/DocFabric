@@ -707,6 +707,7 @@ export function TextColorControl({
     <>
       <Button
         variant="ghost"
+        size="icon-sm"
         ref={anchorRef}
         type="button"
         disabled={disabled}
@@ -793,6 +794,7 @@ export function FillColorControl({
     <>
       <Button
         variant="ghost"
+        size="icon-sm"
         ref={anchorRef}
         type="button"
         disabled={disabled}

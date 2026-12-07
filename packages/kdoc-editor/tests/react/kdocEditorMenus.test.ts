@@ -17,6 +17,7 @@ import {
 let win: Window;
 let KdocEditor: typeof import("../../src/react/KdocEditor.tsx").KdocEditor;
 let TablePopToolbar: typeof import("../../src/react/chrome/TablePopToolbar.tsx").TablePopToolbar;
+let EditorPrimitives: typeof import("../../src/react/chrome/EditorPrimitives.tsx");
 
 const savedGlobals = new Map<string, PropertyDescriptor | undefined>();
 
@@ -75,6 +76,8 @@ before(async () => {
   ({ KdocEditor } = await import("../../dist/react/KdocEditor.js"));
   ({ TablePopToolbar } =
     await import("../../dist/react/chrome/TablePopToolbar.js"));
+  EditorPrimitives =
+    await import("../../dist/react/chrome/EditorPrimitives.js");
 });
 
 const flushPendingTimers = () =>
@@ -658,6 +661,183 @@ describe("KdocEditor menu UX regressions", () => {
         mounted.container.querySelector(".kdoc-callout-title")?.textContent,
         "警告",
       );
+    } finally {
+      mounted.unmount();
+    }
+  });
+
+  test("EditorPrimitives Select resolves item labels (including cloned/wrapped items) and prevents mousedown blur on options", async () => {
+    const { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } =
+      EditorPrimitives;
+    let selected = "default";
+    // Simulate HMR / wrapper copy of SelectItem carrying displayName
+    function ClonedSelectItem(props: React.ComponentProps<typeof SelectItem>) {
+      return React.createElement(SelectItem, props);
+    }
+    ClonedSelectItem.displayName = "KdocEditorSelectItem";
+
+    const mounted = mount(
+      React.createElement(
+        Select,
+        {
+          value: selected,
+          onValueChange: (v: string) => {
+            selected = v;
+          },
+        },
+        React.createElement(
+          SelectTrigger,
+          { size: "sm", className: "editor-bubble-select" },
+          React.createElement(SelectValue),
+        ),
+        React.createElement(
+          SelectContent,
+          null,
+          React.createElement(
+            ClonedSelectItem,
+            { value: "default" },
+            "默认字号",
+          ),
+          React.createElement(SelectItem, { value: "16" }, "16"),
+        ),
+      ),
+    );
+    try {
+      const trigger = mounted.container.querySelector<HTMLButtonElement>(
+        ".editor-bubble-select",
+      );
+      assert.ok(trigger, "select trigger rendered");
+      assert.match(
+        trigger.textContent ?? "",
+        /默认字号/,
+        "SelectValue must resolve label instead of raw value 'default'",
+      );
+
+      await act(async () => {
+        trigger.click();
+      });
+
+      const listbox = document.body.querySelector(".kdoc-ui-select-content");
+      assert.ok(listbox, "SelectContent portaled with .kdoc-ui-select-content");
+      const options = listbox.querySelectorAll<HTMLElement>("[role='option']");
+      assert.equal(options.length, 2);
+
+      const mousedownEv = new win.MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+      });
+      options[1].dispatchEvent(mousedownEv);
+      assert.equal(
+        mousedownEv.defaultPrevented,
+        true,
+        "option mousedown must call preventDefault to keep bubble focus",
+      );
+
+      // ArrowDown / ArrowUp navigates enabled options in SelectContent
+      options[0].focus();
+      await act(async () => {
+        options[0].dispatchEvent(
+          new win.KeyboardEvent("keydown", {
+            key: "ArrowDown",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      assert.equal(document.activeElement, options[1]);
+      await act(async () => {
+        options[1].dispatchEvent(
+          new win.KeyboardEvent("keydown", {
+            key: "ArrowUp",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      assert.equal(document.activeElement, options[0]);
+
+      await act(async () => {
+        options[1].click();
+      });
+      assert.equal(selected, "16");
+    } finally {
+      mounted.unmount();
+    }
+  });
+
+  test("bubble font-size trigger prevents mousedown focus theft and renders compact popover", async () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "p1" },
+          content: [{ type: "text", text: "选中这段测试文字" }],
+        },
+      ],
+    };
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const mounted = mount(
+      React.createElement(
+        "div",
+        { className: "editor-page" },
+        React.createElement(KdocEditor, {
+          value: doc,
+          editable: true,
+          mode: "edit",
+          imageDisplay,
+          attachmentDisplay,
+          previewHost,
+        }),
+      ),
+    );
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const tiptap = mounted.container.querySelector<HTMLElement>(".tiptap");
+      const p = tiptap?.querySelector("p");
+      const textNode = p?.firstChild;
+      assert.ok(tiptap && textNode);
+
+      await act(async () => {
+        tiptap.focus();
+        const range = document.createRange();
+        range.setStart(textNode, 0);
+        range.setEnd(textNode, 4);
+        const sel = win.getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.dispatchEvent(new Event("selectionchange"));
+        await flushPendingTimers();
+      });
+
+      const trigger = mounted.container.querySelector<HTMLButtonElement>(
+        ".editor-bubble .editor-bubble-select",
+      );
+      assert.ok(trigger, "bubble font-size trigger rendered");
+
+      const triggerMousedown = new win.MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+      });
+      trigger.dispatchEvent(triggerMousedown);
+      assert.equal(
+        triggerMousedown.defaultPrevented,
+        true,
+        "bubble font-size trigger mousedown must preventDefault to avoid stealing editor focus",
+      );
+
+      await act(async () => {
+        trigger.click();
+      });
+
+      const popover = document.body.querySelector<HTMLElement>(
+        ".editor-bubble-select-content",
+      );
+      assert.ok(popover, "compact font-size popover rendered in portal");
+      assert.equal(popover.style.minWidth, "92px");
     } finally {
       mounted.unmount();
     }

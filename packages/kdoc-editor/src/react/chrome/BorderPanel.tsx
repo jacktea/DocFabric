@@ -286,6 +286,7 @@ export function BorderControl({
     <>
       <Button
         variant="ghost"
+        size="icon-sm"
         ref={anchorRef}
         type="button"
         disabled={disabled}

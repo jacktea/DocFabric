@@ -718,12 +718,40 @@
 /* P2-T029: closed color palette / font-size dropdown (no free color picker). */
 .editor-bubble .editor-bubble-select {
   flex: none;
+  width: auto;
+  height: 28px;
+  gap: 4px;
   font-size: 12px;
-  padding: 2px 4px;
-  border: 1px solid var(--kdoc-editor-control-border);
-  border-radius: 4px;
-  background: var(--kdoc-editor-surface);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--kdoc-editor-secondary);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.editor-bubble .editor-bubble-select:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
+}
+.editor-bubble .editor-bubble-select[aria-expanded="true"],
+.editor-bubble .editor-bubble-select[aria-expanded="true"]:hover {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
+}
+.editor-bubble
+  .editor-bubble-select[aria-expanded="true"]
+  .kdoc-ui-select-chevron {
+  color: currentColor;
+  opacity: 0.9;
+}
+.editor-bubble .editor-bubble-select:focus-visible {
+  outline: 2px solid var(--kdoc-editor-accent);
+  outline-offset: -2px;
+  box-shadow: none;
 }
 /* P2-T021: the bubble stays MOUNTED while the selection exists (blurring the
    editor must not unmount it under a moving keyboard focus — Shift+Tab from
@@ -4115,8 +4143,16 @@
 }
 
 /* --------------------------------------------------- Classic rich-text mode */
+/* 独立嵌入（无外层 .editor-page 舞台）时由 .kdoc-editor-shell 自身担任定位容器；
+   位于 .editor-page 内时，块手柄、表格导轨、选区气泡、斜杠菜单与 AI 面板等浮层
+   均以 .editor-page 为坐标系，此处必须保持 position: static，禁止抢占包含块
+   导致浮层整体偏移页面内边距与头部高度。 */
 .kdoc-editor-shell {
   position: relative;
+}
+
+.editor-page .kdoc-editor-shell {
+  position: static;
 }
 
 .kdoc-editor-shell[data-variant="classic"] {
@@ -4231,6 +4267,17 @@
   min-width: 216px;
 }
 
+.kdoc-classic-popover--compact {
+  min-width: 92px;
+  width: max-content;
+  border-radius: 8px;
+  box-shadow:
+    0 10px 15px -3px rgb(15 23 42 / 0.1),
+    0 4px 6px -4px rgb(15 23 42 / 0.06);
+  padding: 4px;
+  gap: 2px;
+}
+
 .kdoc-classic-popover--right {
   left: auto;
   right: 0;
@@ -4265,6 +4312,31 @@
   background: var(--kdoc-editor-selected);
   color: var(--kdoc-editor-accent-strong);
   font-weight: 600;
+}
+
+.kdoc-classic-toolbar .kdoc-classic-popover--compact .kdoc-classic-menu-item {
+  justify-content: flex-start;
+  height: 28px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.kdoc-classic-toolbar
+  .kdoc-classic-popover--compact
+  .kdoc-classic-menu-item:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-classic-toolbar
+  .kdoc-classic-popover--compact
+  .kdoc-classic-menu-item.is-active {
+  background: var(--kdoc-editor-recessed);
+  color: var(--kdoc-editor-text);
+  font-weight: 500;
 }
 
 .kdoc-classic-toolbar .kdoc-classic-menu-item:disabled {
@@ -4375,307 +4447,403 @@
   border: 0;
 }
 
-.kdoc-ui-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--kdoc-editor-text);
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease,
-    box-shadow 140ms ease;
-}
+/* 将原语基类放进 @layer components，确保组件专用样式（.editor-icon-button、
+   .block-handle-btn、.editor-toc-pill、.image-lightbox-* 等）以及宿主 Tailwind
+   @layer utilities 覆写类（如 w-4、h-7、justify-start、bg-accent 等）不会被基类抢占。 */
+@layer components {
+  .kdoc-ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--kdoc-editor-text);
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease,
+      box-shadow 140ms ease;
+  }
 
-.kdoc-ui-btn:focus-visible {
-  outline: 2px solid var(--kdoc-editor-accent);
-  outline-offset: 1px;
-}
+  .kdoc-ui-btn:focus-visible {
+    outline: 2px solid var(--kdoc-editor-accent);
+    outline-offset: 1px;
+  }
 
-.kdoc-ui-btn:disabled,
-.kdoc-ui-btn[aria-disabled="true"] {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
+  .kdoc-ui-btn:disabled,
+  .kdoc-ui-btn[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 
-.kdoc-ui-btn--default,
-.kdoc-ui-btn--primary {
-  background: var(--kdoc-editor-accent);
-  color: var(--kdoc-editor-accent-fg);
-  border-color: var(--kdoc-editor-accent);
-}
+  .kdoc-ui-btn--default,
+  .kdoc-ui-btn--primary {
+    background: var(--kdoc-editor-accent);
+    color: var(--kdoc-editor-accent-fg);
+    border-color: var(--kdoc-editor-accent);
+  }
 
-.kdoc-ui-btn--default:hover:not(:disabled),
-.kdoc-ui-btn--primary:hover:not(:disabled) {
-  background: var(--kdoc-editor-accent-strong);
-  border-color: var(--kdoc-editor-accent-strong);
-}
+  .kdoc-ui-btn--default:hover:not(:disabled),
+  .kdoc-ui-btn--primary:hover:not(:disabled) {
+    background: var(--kdoc-editor-accent-strong);
+    border-color: var(--kdoc-editor-accent-strong);
+  }
 
-.kdoc-ui-btn--secondary {
-  background: var(--kdoc-editor-subtle);
-  color: var(--kdoc-editor-text);
-  border-color: var(--kdoc-editor-border);
-}
+  .kdoc-ui-btn--secondary {
+    background: var(--kdoc-editor-subtle);
+    color: var(--kdoc-editor-text);
+    border-color: var(--kdoc-editor-border);
+  }
 
-.kdoc-ui-btn--secondary:hover:not(:disabled) {
-  background: var(--kdoc-editor-hover);
-}
+  .kdoc-ui-btn--secondary:hover:not(:disabled) {
+    background: var(--kdoc-editor-hover);
+  }
 
-.kdoc-ui-btn--outline {
-  background: var(--kdoc-editor-surface);
-  color: var(--kdoc-editor-text);
-  border-color: var(--kdoc-editor-control-border);
-}
+  .kdoc-ui-btn--outline {
+    background: var(--kdoc-editor-surface);
+    color: var(--kdoc-editor-text);
+    border-color: var(--kdoc-editor-control-border);
+  }
 
-.kdoc-ui-btn--outline:hover:not(:disabled) {
-  background: var(--kdoc-editor-hover);
-}
+  .kdoc-ui-btn--outline:hover:not(:disabled) {
+    background: var(--kdoc-editor-hover);
+  }
 
-.kdoc-ui-btn--ghost:hover:not(:disabled) {
-  background: var(--kdoc-editor-hover);
-}
+  .kdoc-ui-btn--ghost:hover:not(:disabled) {
+    background: var(--kdoc-editor-hover);
+  }
 
-.kdoc-ui-btn--destructive {
-  background: var(--kdoc-editor-danger);
-  color: #ffffff;
-}
+  .kdoc-ui-btn--destructive {
+    background: var(--kdoc-editor-danger);
+    color: #ffffff;
+  }
 
-.kdoc-ui-btn--link {
-  color: var(--kdoc-editor-link);
-  text-decoration: underline;
-}
+  .kdoc-ui-btn--link {
+    color: var(--kdoc-editor-link);
+    text-decoration: underline;
+  }
 
-.kdoc-ui-btn--size-default {
-  height: 34px;
-  padding: 0 12px;
-}
+  .kdoc-ui-btn--size-default {
+    height: 34px;
+    padding: 0 12px;
+  }
 
-.kdoc-ui-btn--size-sm {
-  height: 30px;
-  padding: 0 10px;
-  font-size: 12px;
-}
+  .kdoc-ui-btn--size-sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
 
-.kdoc-ui-btn--size-xs {
-  height: 24px;
-  padding: 0 8px;
-  font-size: 12px;
-}
+  .kdoc-ui-btn--size-xs {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
 
-.kdoc-ui-btn--size-lg {
-  height: 38px;
-  padding: 0 16px;
-}
+  .kdoc-ui-btn--size-lg {
+    height: 38px;
+    padding: 0 16px;
+  }
 
-.kdoc-ui-btn--size-icon {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-}
+  .kdoc-ui-btn--size-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+  }
 
-.kdoc-ui-btn--size-icon-sm {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-}
+  .kdoc-ui-btn--size-icon-sm {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+  }
 
-.kdoc-ui-btn--size-icon-xs {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-}
+  .kdoc-ui-btn--size-icon-xs {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+  }
 
-.kdoc-ui-input,
-.kdoc-ui-textarea {
-  width: 100%;
-  box-sizing: border-box;
-  border-radius: 6px;
-  border: 1px solid var(--kdoc-editor-control-border);
-  background: var(--kdoc-editor-surface);
-  color: var(--kdoc-editor-text);
-  font-family: inherit;
-  font-size: 13px;
-  padding: 6px 10px;
-  line-height: 1.4;
-}
+  .kdoc-ui-input,
+  .kdoc-ui-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 6px;
+    border: 1px solid var(--kdoc-editor-control-border);
+    background: var(--kdoc-editor-surface);
+    color: var(--kdoc-editor-text);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 6px 10px;
+    line-height: 1.4;
+  }
 
-.kdoc-ui-input {
-  height: 32px;
-}
+  .kdoc-ui-input {
+    height: 32px;
+  }
 
-.kdoc-ui-textarea {
-  min-height: 60px;
-  resize: vertical;
-}
+  .kdoc-ui-textarea {
+    min-height: 60px;
+    resize: vertical;
+  }
 
-.kdoc-ui-input:focus-visible,
-.kdoc-ui-textarea:focus-visible {
-  outline: 2px solid var(--kdoc-editor-accent);
-  outline-offset: 0;
-  border-color: var(--kdoc-editor-accent);
-}
+  .kdoc-ui-input:focus-visible,
+  .kdoc-ui-textarea:focus-visible {
+    outline: 2px solid var(--kdoc-editor-accent);
+    outline-offset: 0;
+    border-color: var(--kdoc-editor-accent);
+  }
 
-.kdoc-ui-input[aria-invalid="true"],
-.kdoc-ui-textarea[aria-invalid="true"] {
-  border-color: var(--kdoc-editor-danger);
-}
+  .kdoc-ui-input[aria-invalid="true"],
+  .kdoc-ui-textarea[aria-invalid="true"] {
+    border-color: var(--kdoc-editor-danger);
+  }
 
-.kdoc-ui-label {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--kdoc-editor-text);
-}
+  .kdoc-ui-label {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--kdoc-editor-text);
+  }
 
-.kdoc-ui-badge {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.3;
-  border: 1px solid var(--kdoc-editor-border);
-  background: var(--kdoc-editor-subtle);
-  color: var(--kdoc-editor-secondary);
-}
+  .kdoc-ui-badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.3;
+    border: 1px solid var(--kdoc-editor-border);
+    background: var(--kdoc-editor-subtle);
+    color: var(--kdoc-editor-secondary);
+  }
 
-.kdoc-ui-badge--destructive {
-  background: var(--kdoc-editor-danger-bg);
-  color: var(--kdoc-editor-danger-fg);
-  border-color: var(--kdoc-editor-danger-border);
-}
+  .kdoc-ui-badge--destructive {
+    background: var(--kdoc-editor-danger-bg);
+    color: var(--kdoc-editor-danger-fg);
+    border-color: var(--kdoc-editor-danger-border);
+  }
 
-.kdoc-ui-alert {
-  border-radius: 8px;
-  border: 1px solid var(--kdoc-editor-border);
-  background: var(--kdoc-editor-subtle);
-  color: var(--kdoc-editor-text);
-  padding: 8px 10px;
-  font-size: 12px;
-}
+  .kdoc-ui-alert {
+    border-radius: 8px;
+    border: 1px solid var(--kdoc-editor-border);
+    background: var(--kdoc-editor-subtle);
+    color: var(--kdoc-editor-text);
+    padding: 8px 10px;
+    font-size: 12px;
+  }
 
-.kdoc-ui-alert--destructive {
-  background: var(--kdoc-editor-danger-bg);
-  color: var(--kdoc-editor-danger-fg);
-  border-color: var(--kdoc-editor-danger-border);
-}
+  .kdoc-ui-alert--destructive {
+    background: var(--kdoc-editor-danger-bg);
+    color: var(--kdoc-editor-danger-fg);
+    border-color: var(--kdoc-editor-danger-border);
+  }
 
-.kdoc-ui-switch {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  width: 34px;
-  height: 20px;
-  padding: 2px;
-  border-radius: 999px;
-  border: 1px solid var(--kdoc-editor-control-border);
-  background: var(--kdoc-editor-subtle);
-  cursor: pointer;
-  transition: background-color 140ms ease;
-}
+  .kdoc-ui-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 34px;
+    height: 20px;
+    padding: 2px;
+    border-radius: 999px;
+    border: 1px solid var(--kdoc-editor-control-border);
+    background: var(--kdoc-editor-subtle);
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
 
-.kdoc-ui-switch[data-state="checked"] {
-  background: var(--kdoc-editor-accent);
-  border-color: var(--kdoc-editor-accent);
-}
+  .kdoc-ui-switch[data-state="checked"] {
+    background: var(--kdoc-editor-accent);
+    border-color: var(--kdoc-editor-accent);
+  }
 
-.kdoc-ui-switch-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--kdoc-editor-surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
-  transform: translateX(0);
-  transition: transform 140ms ease;
-}
+  .kdoc-ui-switch-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--kdoc-editor-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transform: translateX(0);
+    transition: transform 140ms ease;
+  }
 
-.kdoc-ui-switch[data-state="checked"] .kdoc-ui-switch-thumb {
-  transform: translateX(14px);
-}
+  .kdoc-ui-switch[data-state="checked"] .kdoc-ui-switch-thumb {
+    transform: translateX(14px);
+  }
 
-.kdoc-ui-select-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid var(--kdoc-editor-control-border);
-  background: var(--kdoc-editor-surface);
-  color: var(--kdoc-editor-text);
-  font-family: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
+  .kdoc-ui-select-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: fit-content;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--kdoc-editor-control-border);
+    background: var(--kdoc-editor-surface);
+    color: var(--kdoc-editor-text);
+    font-family: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      box-shadow 140ms ease;
+  }
 
-.kdoc-ui-select-trigger--sm {
-  height: 28px;
-  font-size: 12px;
-}
+  .kdoc-ui-select-trigger:hover:not(:disabled) {
+    background: var(--kdoc-editor-hover);
+  }
 
-.kdoc-ui-select-trigger-value {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  .kdoc-ui-select-trigger:focus-visible {
+    outline: none;
+    border-color: var(--kdoc-editor-accent);
+    box-shadow: 0 0 0 2px rgb(var(--kdoc-editor-accent-channels) / 0.2);
+  }
 
-.kdoc-ui-select-chevron {
-  font-size: 11px;
-  color: var(--kdoc-editor-muted);
-}
+  .kdoc-ui-select-trigger:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 
-.kdoc-ui-select-content {
-  z-index: 1200;
-  max-height: 240px;
-  overflow-y: auto;
-  border-radius: 8px;
-  border: 1px solid var(--kdoc-editor-border);
-  background: var(--kdoc-editor-surface);
-  color: var(--kdoc-editor-text);
-  box-shadow: var(--kdoc-editor-shadow-md);
-  padding: 4px;
-}
+  .kdoc-ui-select-trigger--sm {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
 
-.kdoc-ui-select-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  border-radius: 5px;
-  font-size: 12px;
-  cursor: pointer;
-  color: var(--kdoc-editor-text);
-}
+  .kdoc-ui-select-trigger-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-.kdoc-ui-select-item:hover,
-.kdoc-ui-select-item:focus-visible {
-  background: var(--kdoc-editor-hover);
-  outline: none;
-}
+  .kdoc-ui-select-chevron {
+    color: var(--kdoc-editor-muted);
+    opacity: 0.8;
+    transition: transform 140ms ease;
+  }
 
-.kdoc-ui-select-item--selected {
-  background: var(--kdoc-editor-selected);
-  color: var(--kdoc-editor-accent-strong);
-  font-weight: 500;
-}
+  .kdoc-ui-select-trigger[aria-expanded="true"] .kdoc-ui-select-chevron {
+    transform: rotate(180deg);
+  }
 
-.kdoc-ui-select-check {
-  width: 12px;
-  font-size: 11px;
-  text-align: center;
+  .kdoc-ui-select-content {
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 320px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    border-radius: 12px;
+    border: 1px solid var(--kdoc-editor-border);
+    background: var(--kdoc-editor-surface);
+    color: var(--kdoc-editor-text);
+    box-shadow: var(--kdoc-editor-shadow-lg);
+    padding: 4px;
+  }
+
+  .kdoc-ui-select-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    color: var(--kdoc-editor-text);
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .kdoc-ui-select-item:hover,
+  .kdoc-ui-select-item:focus-visible {
+    background: var(--kdoc-editor-hover);
+    outline: none;
+  }
+
+  .kdoc-ui-select-item--selected {
+    background: var(--kdoc-editor-selected);
+    color: var(--kdoc-editor-accent);
+    font-weight: 500;
+  }
+
+  .kdoc-ui-select-check {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    color: var(--kdoc-editor-accent);
+  }
+
+  .kdoc-ui-select-content.editor-bubble-select-content {
+    gap: 2px;
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--kdoc-editor-border);
+    background: var(--kdoc-editor-surface);
+    color: var(--kdoc-editor-text);
+    box-shadow:
+      0 10px 15px -3px rgb(15 23 42 / 0.1),
+      0 4px 6px -4px rgb(15 23 42 / 0.06);
+  }
+
+  .kdoc-ui-select-content.editor-bubble-select-content .kdoc-ui-select-item {
+    justify-content: flex-start;
+    height: 28px;
+    min-height: 28px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.25;
+    font-weight: 400;
+    gap: 0;
+  }
+
+  .kdoc-ui-select-content.editor-bubble-select-content
+    .kdoc-ui-select-item:hover,
+  .kdoc-ui-select-content.editor-bubble-select-content
+    .kdoc-ui-select-item:focus-visible {
+    background: var(--kdoc-editor-hover);
+    color: var(--kdoc-editor-text);
+  }
+
+  .kdoc-ui-select-content.editor-bubble-select-content
+    .kdoc-ui-select-item--selected {
+    background: var(--kdoc-editor-recessed);
+    color: var(--kdoc-editor-text);
+    font-weight: 500;
+  }
+
+  .kdoc-ui-select-content.editor-bubble-select-content
+    .kdoc-ui-select-item--selected:hover,
+  .kdoc-ui-select-content.editor-bubble-select-content
+    .kdoc-ui-select-item--selected:focus-visible {
+    background: var(--kdoc-editor-hover);
+  }
+
+  .kdoc-ui-select-content.editor-bubble-select-content .kdoc-ui-select-check {
+    display: none;
+  }
 }
 
 /* ── Self-contained Dialog & Overlay Portals ─────────────────────────────── */
@@ -4685,122 +4853,124 @@
   z-index: 1000;
 }
 
-.kdoc-ui-dialog-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgb(15 23 42 / 0.45);
-}
+@layer components {
+  .kdoc-ui-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgb(15 23 42 / 0.45);
+  }
 
-.kdoc-ui-dialog-overlay.kdoc-lightbox-overlay {
-  background: transparent;
-}
+  .kdoc-ui-dialog-overlay.kdoc-lightbox-overlay {
+    background: transparent;
+  }
 
-.kdoc-ui-dialog-content {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: min(100%, 480px);
-  max-height: calc(100vh - 32px);
-  overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid var(--kdoc-editor-border);
-  background: var(--kdoc-editor-surface);
-  color: var(--kdoc-editor-text);
-  box-shadow: var(--kdoc-editor-shadow-lg);
-}
+  .kdoc-ui-dialog-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 480px);
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--kdoc-editor-border);
+    background: var(--kdoc-editor-surface);
+    color: var(--kdoc-editor-text);
+    box-shadow: var(--kdoc-editor-shadow-lg);
+  }
 
-.kdoc-ui-dialog-content--size-sm {
-  width: min(100%, 420px);
-}
+  .kdoc-ui-dialog-content--size-sm {
+    width: min(100%, 420px);
+  }
 
-.kdoc-ui-dialog-content--size-md {
-  width: min(100%, 520px);
-}
+  .kdoc-ui-dialog-content--size-md {
+    width: min(100%, 520px);
+  }
 
-.kdoc-ui-dialog-content--size-lg {
-  width: min(100%, 640px);
-}
+  .kdoc-ui-dialog-content--size-lg {
+    width: min(100%, 640px);
+  }
 
-.kdoc-ui-dialog-content--size-xl {
-  width: min(100%, 820px);
-}
+  .kdoc-ui-dialog-content--size-xl {
+    width: min(100%, 820px);
+  }
 
-.kdoc-ui-dialog-content--size-full,
-.kdoc-ui-dialog-content.kdoc-lightbox-content {
-  width: 100vw;
-  height: 100vh;
-  max-height: 100vh;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  padding: 0;
-  align-items: center;
-  justify-content: center;
-}
+  .kdoc-ui-dialog-content--size-full,
+  .kdoc-ui-dialog-content.kdoc-lightbox-content {
+    width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+  }
 
-.kdoc-ui-dialog-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: 0;
-  background: transparent;
-  color: var(--kdoc-editor-muted);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-}
+  .kdoc-ui-dialog-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--kdoc-editor-muted);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
 
-.kdoc-ui-dialog-close:hover {
-  background: var(--kdoc-editor-hover);
-  color: var(--kdoc-editor-text);
-}
+  .kdoc-ui-dialog-close:hover {
+    background: var(--kdoc-editor-hover);
+    color: var(--kdoc-editor-text);
+  }
 
-.kdoc-ui-dialog-header {
-  padding: 16px 40px 12px 18px;
-  border-bottom: 1px solid var(--kdoc-editor-border);
-}
+  .kdoc-ui-dialog-header {
+    padding: 16px 40px 12px 18px;
+    border-bottom: 1px solid var(--kdoc-editor-border);
+  }
 
-.kdoc-ui-dialog-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--kdoc-editor-text);
-}
+  .kdoc-ui-dialog-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--kdoc-editor-text);
+  }
 
-.kdoc-ui-dialog-description {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--kdoc-editor-muted);
-}
+  .kdoc-ui-dialog-description {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--kdoc-editor-muted);
+  }
 
-.kdoc-ui-dialog-body {
-  padding: 16px 18px;
-  overflow-y: auto;
-}
+  .kdoc-ui-dialog-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+  }
 
-.kdoc-ui-dialog-body-scroll {
-  overflow-x: hidden;
-}
+  .kdoc-ui-dialog-body-scroll {
+    overflow-x: hidden;
+  }
 
-.kdoc-ui-dialog-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--kdoc-editor-border);
+  .kdoc-ui-dialog-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--kdoc-editor-border);
+  }
 }
 
 .kdoc-link-dialog-form {

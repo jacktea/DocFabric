@@ -35,6 +35,7 @@ import { TaskItemNodeView } from "./taskItem.ts";
 import { DetailsNodeView } from "./detailsNodeView.ts";
 import { TabsNodeView } from "./tabsNodeView.ts";
 import { CalloutNodeView } from "./calloutNodeView.ts";
+import { TableNodeView } from "./tableNodeView.ts";
 import { aiAnchorHighlightPlugin, aiLiveStreamPlugin } from "./aiAuthoring.ts";
 import {
   annotationHighlightPlugin,
@@ -1071,6 +1072,11 @@ export const createEditorExtensions = (
                     onRequestBlockAnnotation:
                       hostHooks?.onRequestBlockAnnotation,
                   }),
+            }
+          : {}),
+        ...(name === "table"
+          ? {
+              addNodeView: () => (props) => new TableNodeView(props),
             }
           : {}),
         renderHTML: ({ node }) => {

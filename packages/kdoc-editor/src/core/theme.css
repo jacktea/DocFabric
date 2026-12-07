@@ -9,6 +9,8 @@
 :where(
   [data-kdoc-editor],
   .kdoc-editor-portals,
+  .kdoc-ui-select-content,
+  .kdoc-ui-dialog-overlay,
   .kdoc-ui-dialog-content,
   .kdoc-floating-cards,
   .document-editor,
@@ -162,6 +164,8 @@
   :where(
     [data-kdoc-editor],
     .kdoc-editor-portals,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
     .kdoc-ui-dialog-content,
     .kdoc-floating-cards,
     .document-editor,
@@ -172,7 +176,10 @@
     .editor-workspace,
     [data-slot="dialog-content"]
   ),
-[data-kdoc-editor][data-kdoc-editor-theme="dark"] {
+[data-kdoc-editor][data-kdoc-editor-theme="dark"],
+.kdoc-ui-select-content[data-kdoc-editor-theme="dark"],
+.kdoc-ui-dialog-overlay[data-kdoc-editor-theme="dark"],
+.kdoc-ui-dialog-overlay[data-kdoc-editor-theme="dark"] .kdoc-ui-dialog-content {
   --kdoc-editor-page: var(--console-surface, #181f1c);
   --kdoc-editor-surface: var(--console-surface, #181f1c);
   --kdoc-editor-surface-channels: var(--console-surface-channels, 24 31 28);
@@ -375,6 +382,10 @@ html[data-console-appearance="dark"] .kdoc-body,
 
 @media (prefers-color-scheme: dark) {
   [data-kdoc-editor][data-kdoc-editor-theme="auto"],
+  .kdoc-ui-select-content[data-kdoc-editor-theme="auto"],
+  .kdoc-ui-dialog-overlay[data-kdoc-editor-theme="auto"],
+  .kdoc-ui-dialog-overlay[data-kdoc-editor-theme="auto"]
+    .kdoc-ui-dialog-content,
   :where([data-kdoc-editor-theme="auto"]) .kdoc-editor-portals {
     --kdoc-editor-page: var(--console-surface, #181f1c);
     --kdoc-editor-surface: var(--console-surface, #181f1c);

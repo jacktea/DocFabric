@@ -658,7 +658,7 @@ export function ClassicToolbar({
                 <div
                   role="menu"
                   aria-label="字号"
-                  className="kdoc-classic-popover"
+                  className="kdoc-classic-popover kdoc-classic-popover--compact"
                   onKeyDown={handleMenuKeyDown}
                 >
                   <Button

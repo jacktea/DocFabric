@@ -25,6 +25,8 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M4 7V4h16v3"/>\n  <path d="M5 20h6"/>\n  <path d="M13 4 8 20"/>\n  <path d="m15 15 5 5"/>\n  <path d="m20 15-5 5"/>\n</svg>',
   callout:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="5" y1="5" x2="5" y2="19"/>\n  <line x1="9" y1="7" x2="20" y2="7"/>\n  <line x1="9" y1="12" x2="18" y2="12"/>\n  <line x1="9" y1="17" x2="15" y2="17"/>\n</svg>',
+  check:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">\n  <polyline points="20 6 9 17 4 12"/>\n</svg>',
   "chevron-down":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <polyline points="6 9 12 15 18 9"/>\n</svg>',
   "chevron-right":

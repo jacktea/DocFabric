@@ -407,9 +407,12 @@ test("TaskList: only taskItem and tabs among containers register NodeViews", () 
   ];
   // 2026-11-26：tabs / details 加入 NodeView 名单；2026-12-01：codeBlock 顶部语言栏与
   // 自动换行/复制按钮交由 CodeBlockNodeView 托管；2026-12-05：callout 静态标题栏交由
-  // CalloutNodeView 按文档 locale 渲染并就地同步，正文仍由 ProseMirror contentDOM 负责。
+  // CalloutNodeView 按文档 locale 渲染并就地同步，正文仍由 ProseMirror contentDOM 负责；
+  // 2026-12-07：table 外壳 `.kdoc-table-scroll` 交由 TableNodeView 托管（在编辑态指针
+  // 按下时临时摘除 tabindex="0" 并忽略外壳属性变更，防止 Chromium 抢占单元格焦点）。
   const nodeViewContainers = new Set([
     "taskItem",
+    "table",
     "tabs",
     "details",
     "codeBlock",

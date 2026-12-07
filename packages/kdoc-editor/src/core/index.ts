@@ -46,6 +46,7 @@ export * from "./kdocPreview.ts";
 export * from "./kdocRefNodeViews.ts";
 export * from "./tabsNodeView.ts";
 export * from "./calloutNodeView.ts";
+export * from "./tableNodeView.ts";
 export * from "./imageNodeView.ts";
 export * from "./attachmentNodeView.ts";
 export * from "./mathNodeView.ts";

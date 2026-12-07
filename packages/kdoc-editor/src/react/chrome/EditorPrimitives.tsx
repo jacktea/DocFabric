@@ -5,6 +5,7 @@ import {
   isEventInsideNode,
   resolvePortalContainer,
 } from "../../core/domRoot.ts";
+import { EditorIcon } from "./EditorIcon.tsx";
 
 /**
  * Portal 挂载容器上下文：由 `KdocEditor` 舞台根节点提供（在 Shadow DOM 中自动解析为
@@ -13,6 +14,17 @@ import {
 export const KdocEditorPortalContext = React.createContext<HTMLElement | null>(
   null,
 );
+
+export type KdocEditorTheme = "light" | "dark" | "auto";
+
+/**
+ * 编辑器主题上下文：Light DOM 下 `SelectContent` / `DialogContent` 会传送到
+ * `document.body`，脱离 `[data-kdoc-editor]` 祖先节点；显式透传主题属性确保
+ * `<KdocEditor theme="dark" />` / `"auto"` 的弹层也继承对应明暗令牌。
+ */
+export const KdocEditorThemeContext = React.createContext<
+  KdocEditorTheme | undefined
+>(undefined);
 
 export function useKdocEditorPortalContainer(
   anchorEl?: HTMLElement | null,
@@ -59,6 +71,7 @@ export const Button = React.forwardRef<HTMLButtonElement, EditorUiButtonProps>(
       <button
         ref={ref}
         type={type}
+        data-slot="button"
         data-variant={variant}
         data-size={size}
         className={cx(
@@ -78,7 +91,12 @@ export const Input = React.forwardRef<
   React.InputHTMLAttributes<HTMLInputElement>
 >(function Input({ className, ...props }, ref) {
   return (
-    <input ref={ref} className={cx("kdoc-ui-input", className)} {...props} />
+    <input
+      ref={ref}
+      data-slot="input"
+      className={cx("kdoc-ui-input", className)}
+      {...props}
+    />
   );
 });
 
@@ -89,6 +107,7 @@ export const Textarea = React.forwardRef<
   return (
     <textarea
       ref={ref}
+      data-slot="textarea"
       className={cx("kdoc-ui-textarea", className)}
       {...props}
     />
@@ -175,6 +194,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, EditorUiSwitchProps>(
         ref={ref}
         type="button"
         role="switch"
+        data-slot="switch"
         aria-checked={checked}
         data-state={checked ? "checked" : "unchecked"}
         disabled={disabled}
@@ -204,10 +224,26 @@ interface SelectContextValue {
   contentRef: React.RefObject<HTMLDivElement | null>;
   labelsByValue: Map<string, React.ReactNode>;
   setOpen: (next: boolean) => void;
-  selectValue: (next: string) => void;
+  selectValue: (next: string, restoreFocus?: boolean) => void;
 }
 
 const SelectContext = React.createContext<SelectContextValue | null>(null);
+
+function isSelectItemElement(
+  child: React.ReactElement,
+): child is React.ReactElement<{
+  value?: unknown;
+  children?: React.ReactNode;
+}> {
+  if (child.type === SelectItem) return true;
+  if (typeof child.type === "function") {
+    const fn = child.type as { displayName?: string; name?: string };
+    return (
+      fn.displayName === "KdocEditorSelectItem" || fn.name === "SelectItem"
+    );
+  }
+  return false;
+}
 
 function extractSelectLabels(
   children: React.ReactNode,
@@ -221,7 +257,7 @@ function extractSelectLabels(
     ) {
       return;
     }
-    if (child.type === SelectItem && typeof child.props.value === "string") {
+    if (isSelectItemElement(child) && typeof child.props.value === "string") {
       map.set(child.props.value, child.props.children);
     }
     if (child.props.children) {
@@ -270,11 +306,13 @@ export function Select({
   );
 
   const selectValue = React.useCallback(
-    (next: string) => {
+    (next: string, restoreFocus = false) => {
       if (controlledValue === undefined) setUncontrolledValue(next);
       onValueChange?.(next);
       setOpen(false);
-      triggerRef.current?.focus({ preventScroll: true });
+      if (restoreFocus) {
+        triggerRef.current?.focus({ preventScroll: true });
+      }
     },
     [controlledValue, onValueChange, setOpen],
   );
@@ -357,6 +395,7 @@ export const SelectTrigger = React.forwardRef<
       ref={mergedRef}
       type="button"
       role="combobox"
+      data-slot="select-trigger"
       aria-expanded={ctx?.open ?? false}
       aria-controls={ctx?.listboxId}
       disabled={ctx?.disabled || props.disabled}
@@ -375,9 +414,11 @@ export const SelectTrigger = React.forwardRef<
       {...props}
     >
       <span className="kdoc-ui-select-trigger-value">{children}</span>
-      <span className="kdoc-ui-select-chevron" aria-hidden="true">
-        ▾
-      </span>
+      <EditorIcon
+        name="chevron-down"
+        size={size === "sm" ? 10 : 11}
+        className="kdoc-ui-select-chevron"
+      />
     </button>
   );
 });
@@ -395,12 +436,21 @@ export function SelectValue({ placeholder }: { placeholder?: string }) {
 
 export function SelectContent({
   className,
+  minWidth: minWidthProp = 128,
   children,
 }: {
   className?: string;
+  minWidth?: number;
   children?: React.ReactNode;
 }) {
   const ctx = React.useContext(SelectContext);
+  const contextTheme = React.useContext(KdocEditorThemeContext);
+  const resolvedTheme =
+    contextTheme ??
+    ctx?.triggerRef.current
+      ?.closest("[data-kdoc-editor-theme]")
+      ?.getAttribute("data-kdoc-editor-theme") ??
+    undefined;
   const portalContainer = useKdocEditorPortalContainer(ctx?.triggerRef.current);
   const [coords, setCoords] = React.useState<{
     top: number;
@@ -417,10 +467,20 @@ export function SelectContent({
       const rect = ctx.triggerRef.current?.getBoundingClientRect();
       if (!rect) return;
       const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
-      const minWidth = Math.max(rect.width, 160);
+      const vh = typeof window !== "undefined" ? window.innerHeight : 768;
+      const minWidth = Math.max(rect.width, minWidthProp);
       const left = Math.max(8, Math.min(rect.left, vw - minWidth - 8));
+      const contentHeight = Math.min(
+        ctx.contentRef.current?.offsetHeight || 320,
+        320,
+      );
+      const spaceBelow = vh - rect.bottom - 8;
+      const top =
+        spaceBelow < contentHeight && rect.top - 8 > spaceBelow
+          ? Math.max(8, rect.top - contentHeight - 6)
+          : rect.bottom + 6;
       setCoords({
-        top: rect.bottom + 4,
+        top,
         left,
         minWidth,
       });
@@ -432,7 +492,39 @@ export function SelectContent({
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
     };
-  }, [ctx?.open, ctx?.triggerRef]);
+  }, [ctx?.open, ctx?.triggerRef, minWidthProp]);
+
+  const handleListboxKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (
+      event.key !== "ArrowDown" &&
+      event.key !== "ArrowUp" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    ) {
+      return;
+    }
+    const options = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>(
+        '[role="option"]:not([aria-disabled="true"])',
+      ),
+    );
+    if (options.length === 0) return;
+    event.preventDefault();
+    const activeEl = getActiveElementInRoot(event.currentTarget);
+    const currentIndex = options.indexOf(activeEl as HTMLElement);
+    let nextIndex = 0;
+    if (event.key === "ArrowDown") {
+      nextIndex = currentIndex >= 0 ? (currentIndex + 1) % options.length : 0;
+    } else if (event.key === "ArrowUp") {
+      nextIndex =
+        currentIndex >= 0
+          ? (currentIndex - 1 + options.length) % options.length
+          : options.length - 1;
+    } else if (event.key === "End") {
+      nextIndex = options.length - 1;
+    }
+    options[nextIndex]?.focus({ preventScroll: true });
+  };
 
   if (!ctx?.open || !portalContainer) return null;
 
@@ -441,6 +533,8 @@ export function SelectContent({
       ref={ctx.contentRef}
       id={ctx.listboxId}
       role="listbox"
+      data-slot="select-content"
+      data-kdoc-editor-theme={resolvedTheme}
       className={cx("kdoc-ui-select-content", className)}
       style={
         coords
@@ -452,6 +546,7 @@ export function SelectContent({
             }
           : { position: "fixed", visibility: "hidden" }
       }
+      onKeyDown={handleListboxKeyDown}
     >
       {children}
     </div>,
@@ -475,6 +570,7 @@ export function SelectItem({
   return (
     <div
       role="option"
+      data-slot="select-item"
       aria-selected={selected}
       aria-disabled={disabled || undefined}
       data-selected={selected ? "true" : "false"}
@@ -485,24 +581,29 @@ export function SelectItem({
         disabled && "kdoc-ui-select-item--disabled",
         className,
       )}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
       onClick={() => {
-        if (!disabled) ctx?.selectValue(value);
+        if (!disabled) ctx?.selectValue(value, false);
       }}
       onKeyDown={(event) => {
         if (disabled) return;
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          ctx?.selectValue(value);
+          ctx?.selectValue(value, true);
         }
       }}
     >
-      <span className="kdoc-ui-select-check" aria-hidden="true">
-        {selected ? "✓" : ""}
-      </span>
       <span className="kdoc-ui-select-item-text">{children}</span>
+      <span className="kdoc-ui-select-check" aria-hidden="true">
+        {selected ? <EditorIcon name="check" size={14} /> : null}
+      </span>
     </div>
   );
 }
+
+SelectItem.displayName = "KdocEditorSelectItem";
 
 /* ── Self-contained Accessible Dialog (Shadow DOM Portal 安全) ───────────── */
 
@@ -589,6 +690,7 @@ export function DialogContent({
   ...props
 }: EditorUiDialogContentProps) {
   const ctx = React.useContext(DialogContext);
+  const resolvedTheme = React.useContext(KdocEditorThemeContext);
   const portalContainer = useKdocEditorPortalContainer();
   const panelRef = React.useRef<HTMLDivElement | null>(null);
   const previousFocusRef = React.useRef<HTMLElement | null>(null);
@@ -678,6 +780,7 @@ export function DialogContent({
 
   return createPortal(
     <div
+      data-kdoc-editor-theme={resolvedTheme}
       className={cx("kdoc-ui-dialog-overlay", overlayClassName)}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
