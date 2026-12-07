@@ -672,6 +672,8 @@ export interface EditorUiDialogContentProps extends React.HTMLAttributes<HTMLDiv
   layout?: "panel" | "modal";
   unpositioned?: boolean;
   overlayClassName?: string;
+  /** 打开时优先聚焦的元素；不传则聚焦面板内第一个可聚焦元素。 */
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }
@@ -685,6 +687,7 @@ export function DialogContent({
   layout = "panel",
   unpositioned = false,
   overlayClassName,
+  initialFocusRef,
   onEscapeKeyDown,
   onCloseAutoFocus,
   ...props
@@ -707,6 +710,7 @@ export function DialogContent({
             const panel = panelRef.current;
             if (!panel) return;
             const firstFocusable =
+              initialFocusRef?.current ??
               panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
             (firstFocusable ?? panel).focus({ preventScroll: true });
           })
@@ -735,7 +739,7 @@ export function DialogContent({
       }
       previousFocusRef.current = null;
     };
-  }, [ctx?.open, onCloseAutoFocus, portalContainer]);
+  }, [ctx?.open, initialFocusRef, onCloseAutoFocus, portalContainer]);
 
   React.useEffect(() => {
     if (!ctx?.open || typeof document === "undefined") return;

@@ -112,10 +112,25 @@ describe("ImageCropModal visual system", () => {
         dialog.querySelector(".kdoc-ui-dialog-title")?.textContent,
         "裁剪图片",
       );
-      assert.match(
-        dialog.querySelector(".kdoc-ui-dialog-description")?.textContent ?? "",
-        /裁剪框|裁剪结果/,
+      assert.equal(
+        dialog.querySelector(".kdoc-ui-dialog-description"),
+        null,
+        "header stays compact; the explanation lives in a help tip",
       );
+      const helpTrigger = dialog.querySelector<HTMLButtonElement>(
+        ".kdoc-crop-help-trigger",
+      );
+      assert.ok(helpTrigger, "help trigger should sit next to the title");
+      assert.equal(helpTrigger.getAttribute("aria-label"), "查看裁剪说明");
+      const helpTip = dialog.querySelector<HTMLElement>(".kdoc-crop-help-tip");
+      assert.ok(helpTip, "help tip should be rendered inside the header");
+      assert.equal(helpTip.getAttribute("role"), "tooltip");
+      assert.equal(
+        helpTrigger.getAttribute("aria-describedby"),
+        helpTip.id,
+        "the help trigger must describe the tip for assistive tech",
+      );
+      assert.match(helpTip.textContent ?? "", /裁剪框|裁剪结果/);
       assert.ok(
         dialog.querySelector(".kdoc-ui-dialog-close"),
         "standard header close button should exist",
@@ -129,6 +144,11 @@ describe("ImageCropModal visual system", () => {
         ["自由", "1:1", "4:3", "16:9"],
       );
       assert.equal(ratioButtons[0]?.getAttribute("aria-pressed"), "true");
+      assert.equal(
+        document.activeElement,
+        ratioButtons[0],
+        "initial focus lands on the first ratio button, not the help tip",
+      );
       await act(async () => {
         ratioButtons[2]?.click();
       });

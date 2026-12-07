@@ -1,15 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   Button,
 } from "./EditorPrimitives.tsx";
-import { resolveImageDisplay, type ImageDisplayRef } from "../../core/index.ts";
+import { EditorIcon } from "./EditorIcon.tsx";
+import {
+  cropNormalizedRatio,
+  fitCropToAspect,
+  resizeCropCorner,
+  resolveImageDisplay,
+  type ImageCropAspect,
+  type ImageCropRect,
+  type ImageDisplayRef,
+} from "../../core/index.ts";
 import { assetPreviews } from "../../core/assetPreviewStore.ts";
 
 export interface ImageCropTarget {
@@ -25,12 +33,12 @@ interface ImageCropModalProps {
   onCropComplete: (croppedDataUrl: string) => void;
 }
 
-const CROP_RATIOS = [
+const CROP_RATIOS: readonly (readonly [ImageCropAspect, string])[] = [
   ["free", "自由"],
   ["1:1", "1:1"],
   ["4:3", "4:3"],
   ["16:9", "16:9"],
-] as const;
+];
 
 export function ImageCropModal({
   target,
@@ -40,17 +48,14 @@ export function ImageCropModal({
 }: ImageCropModalProps) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [acquiredKey, setAcquiredKey] = useState<string | null>(null);
-  const [aspect, setAspect] = useState<"free" | "1:1" | "4:3" | "16:9">("free");
+  const [aspect, setAspect] = useState<ImageCropAspect>("free");
   const imgRef = useRef<HTMLImageElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const freeRatioRef = useRef<HTMLButtonElement>(null);
+  const helpTipId = useId();
 
   // 裁剪框归一化坐标 [0..1]
-  const [crop, setCrop] = useState<{
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-  }>({
+  const [crop, setCrop] = useState<ImageCropRect>({
     x: 0.1,
     y: 0.1,
     w: 0.8,
@@ -61,8 +66,22 @@ export function ImageCropModal({
     type: "move" | "nw" | "ne" | "se" | "sw";
     startX: number;
     startY: number;
-    startCrop: { x: number; y: number; w: number; h: number };
+    startCrop: ImageCropRect;
+    frameAspect: number;
   } | null>(null);
+
+  /** 图片显示宽高比（与原始宽高比一致）；布局未就绪时回退到自然尺寸。 */
+  const measureDisplayAspect = () => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (rect && rect.width > 0 && rect.height > 0) {
+      return rect.width / rect.height;
+    }
+    const img = imgRef.current;
+    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      return img.naturalWidth / img.naturalHeight;
+    }
+    return 1;
+  };
 
   useEffect(() => {
     if (!imageDisplay) return;
@@ -93,26 +112,13 @@ export function ImageCropModal({
     };
   }, [acquiredKey]);
 
-  // 当选择不同固定比例时，自动重设 crop 比例
+  // 切换固定比例或图片尺寸就绪后，以当前裁剪框中心为锚点适配目标比例。
   useEffect(() => {
     if (aspect === "free") return;
-    const targetRatio =
-      aspect === "1:1" ? 1 : aspect === "4:3" ? 4 / 3 : 16 / 9;
-    setCrop((prev) => {
-      let nw = prev.w;
-      let nh = nw / targetRatio;
-      if (nh > 0.9) {
-        nh = 0.8;
-        nw = nh * targetRatio;
-      }
-      return {
-        x: Math.max(0, Math.min(1 - nw, prev.x)),
-        y: Math.max(0, Math.min(1 - nh, prev.y)),
-        w: Math.min(1, nw),
-        h: Math.min(1, nh),
-      };
-    });
-  }, [aspect]);
+    setCrop((prev) => fitCropToAspect(prev, aspect, measureDisplayAspect()));
+    // measureDisplayAspect 只在布局/图片变化后变化；由 imageUrl 与 aspect 驱动重算。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aspect, imageUrl]);
 
   const handlePointerDown = (
     e: React.PointerEvent,
@@ -125,50 +131,30 @@ export function ImageCropModal({
       startX: e.clientX,
       startY: e.clientY,
       startCrop: { ...crop },
+      frameAspect: measureDisplayAspect(),
     };
 
     const handlePointerMove = (me: PointerEvent) => {
-      if (!draggingRef.current || !containerRef.current) return;
+      const dragging = draggingRef.current;
+      if (!dragging || !containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const dx = (me.clientX - draggingRef.current.startX) / rect.width;
-      const dy = (me.clientY - draggingRef.current.startY) / rect.height;
-      const sc = draggingRef.current.startCrop;
+      const dx = (me.clientX - dragging.startX) / rect.width;
+      const dy = (me.clientY - dragging.startY) / rect.height;
+      const sc = dragging.startCrop;
 
-      if (draggingRef.current.type === "move") {
+      if (dragging.type === "move") {
         const nx = Math.max(0, Math.min(1 - sc.w, sc.x + dx));
         const ny = Math.max(0, Math.min(1 - sc.h, sc.y + dy));
         setCrop((prev) => ({ ...prev, x: nx, y: ny }));
-      } else {
-        let nx = sc.x;
-        let ny = sc.y;
-        let nw = sc.w;
-        let nh = sc.h;
-
-        if (draggingRef.current.type === "se") {
-          nw = Math.max(0.1, Math.min(1 - sc.x, sc.w + dx));
-          nh = Math.max(0.1, Math.min(1 - sc.y, sc.h + dy));
-        } else if (draggingRef.current.type === "sw") {
-          const right = sc.x + sc.w;
-          nx = Math.max(0, Math.min(right - 0.1, sc.x + dx));
-          nw = right - nx;
-          nh = Math.max(0.1, Math.min(1 - sc.y, sc.h + dy));
-        } else if (draggingRef.current.type === "ne") {
-          const bottom = sc.y + sc.h;
-          ny = Math.max(0, Math.min(bottom - 0.1, sc.y + dy));
-          nh = bottom - ny;
-          nw = Math.max(0.1, Math.min(1 - sc.x, sc.w + dx));
-        } else if (draggingRef.current.type === "nw") {
-          const right = sc.x + sc.w;
-          const bottom = sc.y + sc.h;
-          nx = Math.max(0, Math.min(right - 0.1, sc.x + dx));
-          ny = Math.max(0, Math.min(bottom - 0.1, sc.y + dy));
-          nw = right - nx;
-          nh = bottom - ny;
-        }
-
-        setCrop({ x: nx, y: ny, w: nw, h: nh });
+        return;
       }
+
+      const lockedRatio =
+        aspect === "free"
+          ? null
+          : cropNormalizedRatio(aspect, dragging.frameAspect);
+      setCrop(resizeCropCorner(sc, dragging.type, dx, dy, lockedRatio));
     };
 
     const handlePointerUp = () => {
@@ -210,12 +196,30 @@ export function ImageCropModal({
         if (!nextOpen) onClose();
       }}
     >
-      <DialogContent size="2xl" layout="panel">
+      <DialogContent size="2xl" layout="panel" initialFocusRef={freeRatioRef}>
         <DialogHeader>
-          <DialogTitle>裁剪图片</DialogTitle>
-          <DialogDescription>
-            拖动裁剪框或四角手柄调整保留区域；应用后将用裁剪结果替换当前图片。
-          </DialogDescription>
+          <div className="kdoc-crop-title-row">
+            <DialogTitle>裁剪图片</DialogTitle>
+            <span className="kdoc-crop-help">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className="kdoc-crop-help-trigger"
+                aria-label="查看裁剪说明"
+                aria-describedby={helpTipId}
+              >
+                <EditorIcon name="help" size={14} />
+              </Button>
+              <span
+                id={helpTipId}
+                role="tooltip"
+                className="kdoc-crop-help-tip"
+              >
+                拖动裁剪框或四角手柄调整保留区域；自由比例可任意调整，固定比例拖拽角点时锁定比例。应用后将用裁剪结果替换当前图片。
+              </span>
+            </span>
+          </div>
         </DialogHeader>
         <DialogBody className="kdoc-crop-body">
           <div className="kdoc-crop-ratios">
@@ -228,6 +232,7 @@ export function ImageCropModal({
               {CROP_RATIOS.map(([value, label]) => (
                 <Button
                   key={value}
+                  ref={value === "free" ? freeRatioRef : undefined}
                   type="button"
                   variant="ghost"
                   size="xs"
@@ -251,6 +256,13 @@ export function ImageCropModal({
                   src={imageUrl}
                   alt="裁剪预览"
                   className="kdoc-crop-img"
+                  onLoad={() => {
+                    if (aspect !== "free") {
+                      setCrop((prev) =>
+                        fitCropToAspect(prev, aspect, measureDisplayAspect()),
+                      );
+                    }
+                  }}
                 />
 
                 {/* 裁剪遮罩与选择框：坐标相对图片本身，保证非全宽图片裁切准确 */}

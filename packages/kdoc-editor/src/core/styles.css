@@ -4995,6 +4995,66 @@
   gap: 12px;
 }
 
+/* Header 只保留标题与“?”说明入口，说明内容悬浮展示以压缩 header 高度。 */
+.kdoc-crop-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kdoc-crop-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.kdoc-crop-help-trigger.kdoc-ui-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-crop-help-trigger.kdoc-ui-btn:hover:not(:disabled),
+.kdoc-crop-help-trigger.kdoc-ui-btn:focus-visible {
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-crop-help-tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -8px;
+  z-index: 30;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 128px));
+  padding: 7px 10px;
+  border-radius: 8px;
+  box-sizing: border-box;
+  background: var(--kdoc-editor-toast-bg);
+  color: var(--kdoc-editor-toast-fg);
+  box-shadow: var(--kdoc-editor-shadow-md);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-2px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease,
+    visibility 120ms;
+}
+
+.kdoc-crop-help:hover .kdoc-crop-help-tip,
+.kdoc-crop-help:focus-within .kdoc-crop-help-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
 .kdoc-crop-ratios {
   display: flex;
   align-items: center;
