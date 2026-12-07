@@ -295,7 +295,7 @@ test("previewHost & SitePreview/PreviewReader pipeline resolve drawings and hand
   assert.match(rendered, /画板内容不可用/);
 });
 
-test("DrawingBoardModal lazy-loads designer, guards dirty close, restores focus, and wires all three editors", () => {
+test("DrawingBoardModal lazy-loads designer, saves on close, restores focus, and wires all three editors", () => {
   const modalSrc = readSrc("components/editor/DrawingBoardModal.tsx");
   assert.doesNotMatch(
     modalSrc,
@@ -312,7 +312,14 @@ test("DrawingBoardModal lazy-loads designer, guards dirty close, restores focus,
     modalSrc,
     /data-testid = "drawing-close-btn"|dataset\.testid = "drawing-close-btn"/,
   );
-  assert.match(modalSrc, /dataset\.testid = "drawing-save-apply"/);
+  // 关闭即提交：单一「关闭」动作，有未保存改动时先保存再关闭。
+  assert.doesNotMatch(modalSrc, /drawing-save-apply/);
+  assert.match(
+    modalSrc,
+    /const requestClose = useCallback\(\(\) => \{[\s\S]*?canvasDirty[\s\S]*?void handleSave\(\)/,
+  );
+  // 无实际改动时不追加空修订、不插入空画板块。
+  assert.match(modalSrc, /initialSchemaJsonRef\.current/);
 
   // P2-T126: after the workbench closes, the hover-only toolbar button is not
   // focusable, so the host must fall back to the focusable drawing card.

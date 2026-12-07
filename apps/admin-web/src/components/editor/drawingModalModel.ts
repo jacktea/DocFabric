@@ -95,13 +95,6 @@ export const DESIGNER_CUSTOM_CHROME_CSS = `
     gap: 6px;
     flex-shrink: 0;
   }
-  .docfabric-command-sep {
-    display: inline-block;
-    width: 1px;
-    height: 18px;
-    margin: 0 2px;
-    background: var(--db-border);
-  }
   .command-bar button.docfabric-btn {
     display: inline-flex;
     align-items: center;
@@ -123,19 +116,6 @@ export const DESIGNER_CUSTOM_CHROME_CSS = `
   .command-bar button.docfabric-btn-close:hover:not(:disabled) {
     background: var(--db-surface-secondary, rgba(15, 23, 42, 0.06));
   }
-  .command-bar button.docfabric-btn-save {
-    border-color: var(--db-accent, #2563eb);
-    background: var(--db-accent, #2563eb);
-    color: #ffffff;
-  }
-  .command-bar button.docfabric-btn-save:hover:not(:disabled) {
-    border-color: var(--db-accent-strong, #1d4ed8);
-    background: var(--db-accent-strong, #1d4ed8);
-  }
-  .command-bar button.docfabric-btn-save:disabled {
-    opacity: 0.55;
-    cursor: default;
-  }
   .docfabric-dirty-dot {
     display: inline-flex;
     align-items: center;
@@ -149,9 +129,7 @@ export const DESIGNER_CUSTOM_CHROME_CSS = `
   }
 `;
 
-export function createDesignerChromeIcon(
-  kind: "close" | "save",
-): SVGSVGElement {
+export function createDesignerChromeIcon(): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("width", "14");
@@ -164,31 +142,16 @@ export function createDesignerChromeIcon(
   svg.setAttribute("stroke-linejoin", "round");
   svg.setAttribute("aria-hidden", "true");
 
-  if (kind === "close") {
-    for (const [x1, y1, x2, y2] of [
-      ["18", "6", "6", "18"],
-      ["6", "6", "18", "18"],
-    ]) {
-      const line = document.createElementNS(ns, "line");
-      line.setAttribute("x1", x1);
-      line.setAttribute("y1", y1);
-      line.setAttribute("x2", x2);
-      line.setAttribute("y2", y2);
-      svg.appendChild(line);
-    }
-    return svg;
-  }
-
-  const path = document.createElementNS(ns, "path");
-  path.setAttribute(
-    "d",
-    "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z",
-  );
-  svg.appendChild(path);
-  for (const points of ["17 21 17 13 7 13 7 21", "7 3 7 8 15 8"]) {
-    const poly = document.createElementNS(ns, "polyline");
-    poly.setAttribute("points", points);
-    svg.appendChild(poly);
+  for (const [x1, y1, x2, y2] of [
+    ["18", "6", "6", "18"],
+    ["6", "6", "18", "18"],
+  ]) {
+    const line = document.createElementNS(ns, "line");
+    line.setAttribute("x1", x1);
+    line.setAttribute("y1", y1);
+    line.setAttribute("x2", x2);
+    line.setAttribute("y2", y2);
+    svg.appendChild(line);
   }
   return svg;
 }

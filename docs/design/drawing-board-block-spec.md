@@ -79,7 +79,7 @@
 }
 ```
 
-- **插入约束（无空壳块）**：`/` 斜杠菜单（「画板」/「Drawing」）或顶部插入菜单触发时，**先打开画板工作台 Modal**；仅当用户完成绘制并点击「保存并插入」且 Core API 返回 `201`（`(drawingId, version: 1)`）后，才向编辑器插入 `drawingBlock`；点击取消或 `Esc` 放弃则不插入任何节点。
+- **插入约束（无空壳块）**：`/` 斜杠菜单（「画板」/「Drawing」）或顶部插入菜单触发时，**先打开画板工作台 Modal**；仅当用户完成绘制并点击「关闭」（工作台有实际修改时关闭即自动保存）且 Core API 返回 `201`（`(drawingId, version: 1)`）后，才向编辑器插入 `drawingBlock`；无实际修改直接关闭，或保存失败后显式选择「放弃更改并关闭」，则不插入任何节点。
 
 ---
 
@@ -105,9 +105,9 @@
     - `initialViewport: "fit-content"`；
     - `theme: { mode: currentAppearanceMode }`（与当前 DocFabric 亮/暗主题同步，仅作用于设计器 UI 外壳，不改画布输出颜色）；
     - `features`: `{ saveCommand: false, modeSwitch: false, themeToggle: false, decorationPalette: true, inspector: true, contextualToolbar: true, undoRedo: true, svgExport: true, pngExport: true, schemaExport: true, sourceEditor: true, svgImport: true, minimap: true }`；
-- **顶部工作台栏**：画板标题输入框（同步写入 `attrs.title`）、未保存变更徽标（「有未保存更改」）、`取消` 按钮、`保存并应用` 主按钮；
+- **顶部工作台栏**：单一 `关闭` 按钮与未保存变更徽标（「未保存」）；关闭即提交——有实际修改时先自动保存再关闭，无实际修改时直接关闭，不产生空修订或空画板块；
 - **退出保护与焦点恢复**：
-  - 监听组件 `schema-change` 事件记录 `isDirty`；当 `isDirty === true` 时点击关闭/取消或按 `Esc`（非画板内部控件捕获时）弹出二次确认，防止误丢数分钟画图成果；
+  - 监听组件 `schema-change` / `dirty-change` 事件记录 `isDirty`；`关闭`、`Esc`（非画板内部控件捕获时）与点击遮罩走同一路径：有修改则自动保存后关闭，无修改直接关闭。保存失败时保留弹窗与本地草稿并显示错误，同时在错误提示内提供「放弃更改并关闭」显式逃生口（二次确认后放弃），绝不静默丢失修改；
   - 关闭弹窗后将焦点精确恢复到触发编辑的画板卡片或按钮。
 - **保存提交流程**：
   1. 使用 `prepareViewSchema` 校验当前 `viewSchema` 并序列化 JSON（校验 ≤ 4 MiB）；
@@ -171,8 +171,8 @@
 
 | 表面 | 适用状态 | 验收要点 |
 | --- | --- | --- |
-| **Document / Snippet / FAQ 编辑器** | 加载 / 空画布新建 / 编辑升级 / Undo-Redo / 冲突 `412` / 只读 / 归档 / 错误态 | 新建取消不留空块；保存后立即渲染 SVG；`Cmd+Z` 精准回退 `version`；`WorkingCopy` 保存遇 `412` 保留画板新版本引用不丢；只读/归档隐藏编辑按钮 |
-| **画板工作台 Modal** | 懒加载中 / 加载失败 / 就绪 / 含未保存更改关闭确认 / 保存提交中 / 明暗双主题 | 触发 5 个 DedicatedWorker（含 Mermaid 导入）无 404；未保存关闭二次确认；`Esc` 与关闭后焦点恢复原卡片；`1440×900` & `390×844` 零溢出、`axe 0` |
+| **Document / Snippet / FAQ 编辑器** | 加载 / 空画布新建 / 编辑升级 / Undo-Redo / 冲突 `412` / 只读 / 归档 / 错误态 | 新建无改动关闭不留空块；保存后立即渲染 SVG；`Cmd+Z` 精准回退 `version`；`WorkingCopy` 保存遇 `412` 保留画板新版本引用不丢；只读/归档隐藏编辑按钮 |
+| **画板工作台 Modal** | 懒加载中 / 加载失败 / 就绪 / 有修改关闭自动保存 / 保存失败放弃入口 / 保存提交中 / 明暗双主题 | 触发 5 个 DedicatedWorker（含 Mermaid 导入）无 404；单「关闭」动作自动保存且无实际修改不产生空修订；保存失败可显式放弃；`Esc` 与关闭后焦点恢复原卡片；`1440×900` & `390×844` 零溢出、`axe 0` |
 | **Revision 审阅 & Diff 对比** | 历史修订只读 / `KdocDiffView` 并排对比 | 修订永远锁定历史 `version`，不受后续草稿改图影响；`v1 → v2` 并排显示差异图片 |
 | **站点预览 & 读者端（公开/受限/SSG）** | 公开渲染 / 受限 401→登录→200→撤权 403 / 历史回滚 / 暗黑模式 | 网络面板零 `@drawing-board/designer` JS 与零 Core 请求；回滚旧版即时切换旧 SVG；暗黑模式浅色底托清晰可读；`axe 0` |
 | **离线导出与导入往返** | 单篇 & 整库 Typst PDF / DOCX / EPUB / Space MD ZIP 往返 | PDF 为真矢量图形；DOCX 正确嵌图；ZIP 导入新 Space 后可再次打开画板二次编辑 |

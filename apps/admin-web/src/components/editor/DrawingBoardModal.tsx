@@ -78,43 +78,50 @@ export function DrawingBoardModal({
   const designerRef = useRef<DrawingBoardDesignerElement | null>(null);
   const designerModRef = useRef<DesignerModule | null>(null);
   const latestSchemaRef = useRef<ViewSchemaInput | null>(null);
+  const initialSchemaJsonRef = useRef<string | null>(null);
+  const savingRef = useRef(false);
   const chromeNodesRef = useRef<{
     closeBtn: HTMLButtonElement;
-    saveBtn: HTMLButtonElement;
     dirtyBadge: HTMLSpanElement;
   } | null>(null);
-
-  const requestClose = useCallback(() => {
-    if (saving) return;
-    if (canvasDirty) {
-      setDiscardConfirmOpen(true);
-      return;
-    }
-    onCancel();
-  }, [canvasDirty, onCancel, saving]);
 
   const handleSave = useCallback(async () => {
     const mod = designerModRef.current;
     const el = designerRef.current;
-    if (!mod || !el || saving) return;
+    if (!mod || !el || savingRef.current) return;
 
+    savingRef.current = true;
     setSaving(true);
     setSaveError("");
+
+    const finishWithError = (message: string) => {
+      savingRef.current = false;
+      setSaveError(message);
+      setSaving(false);
+    };
 
     try {
       const rawSchema =
         latestSchemaRef.current ?? el.viewSchema ?? mod.createEmptyViewSchema();
       const prepared = mod.prepareViewSchema(rawSchema);
       if (!prepared.ok) {
-        setSaveError(prepared.error.message || "画板数据结构校验失败");
-        setSaving(false);
+        finishWithError(prepared.error.message || "画板数据结构校验失败");
         return;
       }
 
       const schemaJson = JSON.stringify(prepared.schema);
-      if (new Blob([schemaJson]).size > MAX_SCHEMA_BYTES) {
-        setSaveError("画板模型 JSON 超出 4 MiB 上限，请精简画布后再保存");
+      // 关闭即提交：没有任何实际改动时不追加空修订，也不插入空画板块。
+      if (
+        initialSchemaJsonRef.current !== null &&
+        schemaJson === initialSchemaJsonRef.current
+      ) {
+        savingRef.current = false;
         setSaving(false);
+        onCancel();
+        return;
+      }
+      if (new Blob([schemaJson]).size > MAX_SCHEMA_BYTES) {
+        finishWithError("画板模型 JSON 超出 4 MiB 上限，请精简画布后再保存");
         return;
       }
 
@@ -161,17 +168,26 @@ export function DrawingBoardModal({
         ...(saved.title ? { title: saved.title } : {}),
       });
     } catch (err: unknown) {
-      setSaveError(err instanceof Error ? err.message : "画板保存失败");
-      setSaving(false);
+      finishWithError(err instanceof Error ? err.message : "画板保存失败");
     }
   }, [
     drawingService,
+    onCancel,
     onSuccess,
     projectId,
     request.drawingId,
     request.mode,
-    saving,
   ]);
+
+  // 关闭即提交：有未保存改动时先保存再关闭；无改动直接关闭。
+  const requestClose = useCallback(() => {
+    if (savingRef.current) return;
+    if (canvasDirty) {
+      void handleSave();
+      return;
+    }
+    onCancel();
+  }, [canvasDirty, handleSave, onCancel]);
 
   const requestCloseRef = useRef(requestClose);
   requestCloseRef.current = requestClose;
@@ -179,25 +195,22 @@ export function DrawingBoardModal({
   handleSaveRef.current = handleSave;
   const stateRef = useRef({
     loading,
-    loadError,
     saving,
     canvasDirty,
   });
-  stateRef.current = { loading, loadError, saving, canvasDirty };
+  stateRef.current = { loading, saving, canvasDirty };
 
   const syncChromeButtons = useCallback(() => {
     const nodes = chromeNodesRef.current;
     if (!nodes) return;
     const {
       loading: isLoading,
-      loadError: err,
       saving: isSaving,
       canvasDirty: isDirty,
     } = stateRef.current;
-    nodes.closeBtn.disabled = isSaving;
-    nodes.saveBtn.disabled = isLoading || Boolean(err) || isSaving;
-    const label = nodes.saveBtn.querySelector("span");
-    if (label) label.textContent = isSaving ? "正在保存…" : "保存";
+    nodes.closeBtn.disabled = isLoading || isSaving;
+    const label = nodes.closeBtn.querySelector("span");
+    if (label) label.textContent = isSaving ? "正在保存…" : "关闭";
     nodes.dirtyBadge.hidden = !isDirty;
   }, []);
 
@@ -226,29 +239,12 @@ export function DrawingBoardModal({
         closeBtn.className = "docfabric-btn docfabric-btn-close";
         closeBtn.dataset.testid = "drawing-close-btn";
         closeBtn.setAttribute("aria-label", "关闭画板");
-        closeBtn.title = "关闭";
+        closeBtn.title = "关闭并保存修改";
         const closeLabel = document.createElement("span");
         closeLabel.textContent = "关闭";
-        closeBtn.append(createDesignerChromeIcon("close"), closeLabel);
+        closeBtn.append(createDesignerChromeIcon(), closeLabel);
         closeBtn.addEventListener("click", () => {
           requestCloseRef.current();
-        });
-
-        const sep = document.createElement("span");
-        sep.className = "docfabric-command-sep";
-        sep.setAttribute("aria-hidden", "true");
-
-        const saveBtn = document.createElement("button");
-        saveBtn.type = "button";
-        saveBtn.className = "docfabric-btn docfabric-btn-save";
-        saveBtn.dataset.testid = "drawing-save-apply";
-        saveBtn.setAttribute("aria-label", "保存画板");
-        saveBtn.title = "保存 (Cmd/Ctrl+S)";
-        const saveLabel = document.createElement("span");
-        saveLabel.textContent = "保存";
-        saveBtn.append(createDesignerChromeIcon("save"), saveLabel);
-        saveBtn.addEventListener("click", () => {
-          void handleSaveRef.current();
         });
 
         const dirtyBadge = document.createElement("span");
@@ -257,9 +253,9 @@ export function DrawingBoardModal({
         dirtyBadge.textContent = "未保存";
         dirtyBadge.hidden = true;
 
-        group.append(closeBtn, sep, saveBtn, dirtyBadge);
+        group.append(closeBtn, dirtyBadge);
         commandBar.prepend(group);
-        chromeNodesRef.current = { closeBtn, saveBtn, dirtyBadge };
+        chromeNodesRef.current = { closeBtn, dirtyBadge };
       }
 
       syncChromeButtons();
@@ -279,6 +275,8 @@ export function DrawingBoardModal({
     setLoadError("");
     setSaveError("");
     setCanvasDirty(false);
+    initialSchemaJsonRef.current = null;
+    savingRef.current = false;
 
     const mountDesigner = async () => {
       try {
@@ -310,7 +308,12 @@ export function DrawingBoardModal({
             preservedTitleRef.current = loadedSchemaPayload.title;
           }
         }
-        latestSchemaRef.current = initialSchema ?? mod.createEmptyViewSchema();
+        const initialViewSchema = initialSchema ?? mod.createEmptyViewSchema();
+        latestSchemaRef.current = initialViewSchema;
+        const preparedInitial = mod.prepareViewSchema(initialViewSchema);
+        initialSchemaJsonRef.current = preparedInitial.ok
+          ? JSON.stringify(preparedInitial.schema)
+          : null;
 
         const container = hostContainerRef.current;
         if (!container) return;
@@ -338,7 +341,10 @@ export function DrawingBoardModal({
           if (detail?.schema) {
             latestSchemaRef.current = detail.schema;
           }
-          if (detail?.reason !== "revert") {
+          if (
+            detail?.reason !== "revert" &&
+            detail?.reason !== "schema-migration"
+          ) {
             setCanvasDirty(true);
           }
         });
@@ -476,7 +482,20 @@ export function DrawingBoardModal({
                   variant="destructive"
                   className="pointer-events-auto max-w-xl py-2 shadow-lg"
                 >
-                  <AlertDescription>{saveError}</AlertDescription>
+                  <AlertDescription>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                      <span>{saveError}</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 shrink-0 px-2 text-xs"
+                        onClick={() => setDiscardConfirmOpen(true)}
+                      >
+                        放弃更改并关闭
+                      </Button>
+                    </div>
+                  </AlertDescription>
                 </Alert>
               </div>
             )}
@@ -544,9 +563,9 @@ export function DrawingBoardModal({
         open={discardConfirmOpen}
         onOpenChange={setDiscardConfirmOpen}
         title="放弃未保存的画板更改？"
-        description="当前画板内容有未保存的更改，关闭后这些未保存修改将丢失。"
+        description="画板保存未成功。放弃更改并关闭后，当前画板修改将丢失。"
         cancelLabel="继续编辑"
-        confirmLabel="放弃更改"
+        confirmLabel="放弃更改并关闭"
         confirmVariant="destructive"
         onConfirm={() => {
           setDiscardConfirmOpen(false);

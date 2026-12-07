@@ -103,3 +103,13 @@ DocFabric 需要在文档编校体系中支持专业级可视化图形绘制与�
 - 功能规格：[drawing-board-block-spec.md](../design/drawing-board-block-spec.md)
 - 实施计划：[drawing-board-block-plan.md](../plans/drawing-board-block-plan.md)
 - 实施批次：`P2-E27`（[P2-T121](../issues/phase-2/P2-T121.md)～[P2-T126](../issues/phase-2/P2-T126.md)）
+
+---
+
+## Addendum 2026-12-07 — 工作台收敛为单一「关闭」提交动作
+
+- Status: **Accepted**（2026-12-07 用户提出并拍板简化交互，直接授权修改）
+- 本增补**取代** Decision §D2.1 中「仅在用户点击『保存并应用』…；点击取消则不修改文档」的双按钮表述；Decision 其余内容不变，Accepted 原文不改写。
+- **新交互**：工作台顶部只保留一个 `关闭` 动作。关闭即提交：存在实际修改时先保存（新建画板或追加不可变修订）成功后再关闭并更新 KDoc `drawingBlock`；无实际修改（`ViewSchema` 与打开时等价）时不创建画板/修订，直接关闭；保存失败时保留弹窗与本地草稿并显示错误，错误提示内提供「放弃更改并关闭」显式逃生口（二次确认）。`Cmd/Ctrl+S`、`Esc` 与 `关闭` 按钮走同一「保存并关闭」路径。
+- **不变量保持**：仍满足「零空壳脏块」——新建时没有实际修改不会插入 `drawingBlock`；保存失败且用户未显式放弃时绝不静默丢弃修改；每次保存仍追加不可变版本，并由编辑器以单条事务更新 `version` / `title`。
+- 关联：[画板内容块 Spec](../design/drawing-board-block-spec.md) §4.2。
