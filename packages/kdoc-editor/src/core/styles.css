@@ -1,6 +1,13 @@
 /* P2-T034：KDoc 内容的唯一呈现层。编辑器只保留作者 chrome（块手柄、
    气泡、选区、缩放、占位符）；字体阶梯/块间距/引号/callout/代码/表格/
    图片/附件全部来自共享样式，与只读预览和发布读者端同源。 */
+/* Cascade layer 顺序必须与 Tailwind v4 宿主一致。本包样式常经 JS import
+   先于宿主 index.css 注入：若不先声明顺序，下方的 @layer components 会被
+   注册为最低优先级层，宿主的 Tailwind base/preflight（border-width:0、
+   button 背景重置等）反而压过编辑器原语（kdoc-ui-switch/textarea/btn），
+   表现为开关只剩白圆、输入框无边框。声明后 base < components < utilities，
+   组件专用样式优先于 preflight，又允许 utilities 覆写类继续生效。 */
+@layer properties, theme, base, components, utilities;
 @import "@docfabric/kdoc-renderer/styles.css";
 @import "./theme.css";
 
@@ -729,6 +736,9 @@
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+  /* 标签必须单行：气泡 width: fit-content 会受可视空间约束，取消 flex 收缩后
+     仍要靠 min-content 撑住气泡宽度，禁止逐字换行（靠近右边缘选区的回归项）。 */
+  white-space: nowrap;
   padding: 0 6px 0 8px;
   border: 0;
   border-radius: 8px;

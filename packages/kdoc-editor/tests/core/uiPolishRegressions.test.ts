@@ -121,6 +121,13 @@ test("self-contained .kdoc-ui-* primitives live in @layer components and portal 
     /@layer components\s*\{\s*\.kdoc-ui-dialog-overlay\b/,
   );
 
+  // 本包 CSS 常先于宿主 Tailwind 注入：必须自带标准层序声明，否则 components
+  // 被注册为最低层，Tailwind preflight 会压掉原语边框/背景（AI 面板回归项）。
+  assert.match(
+    stylesSrc,
+    /@layer\s+properties,\s*theme,\s*base,\s*components,\s*utilities;/,
+  );
+
   // Select trigger must not stretch to 100% inside flex toolbars; bubble select stays 28px compact
   assert.match(
     stylesSrc,
@@ -129,6 +136,11 @@ test("self-contained .kdoc-ui-* primitives live in @layer components and portal 
   assert.match(
     stylesSrc,
     /\.editor-bubble\s+\.editor-bubble-select\s*\{[^}]*width:\s*auto;[^}]*height:\s*28px;/,
+  );
+  // 右边缘选区时气泡受可视空间约束，触发器标签必须单行（否则逐字竖排）
+  assert.match(
+    stylesSrc,
+    /\.editor-bubble\s+\.editor-bubble-select\s*\{[^}]*white-space:\s*nowrap;/,
   );
 
   // Light and dark theme rules bind tokens onto portaled SelectContent and DialogOverlay
