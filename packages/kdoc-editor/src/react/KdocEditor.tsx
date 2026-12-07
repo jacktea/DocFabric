@@ -839,6 +839,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const [contextualKey, setContextualKey] = useState("");
     const [toolbarVersion, setToolbarVersion] = useState(0);
     const [colorPickerOpen, setColorPickerOpen] = useState(false);
+    const [fontSizeMenuOpen, setFontSizeMenuOpen] = useState(false);
+    const fontSizeMenuRef = useRef<HTMLDivElement | null>(null);
     const [blockLinkCopied, setBlockLinkCopied] = useState(false);
     const [linkPreview, setLinkPreview] = useState<{
       trigger: HTMLElement;
@@ -1118,10 +1120,26 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       if (!disabled) return;
       inlineMathPopoverCloseRef.current?.();
       setColorPickerOpen(false);
+      setFontSizeMenuOpen(false);
       setLinkOpen(false);
       setLinkPreview(null);
       setCropTarget(null);
     }, [disabled]);
+
+    // 字号下拉点击面板/触发器之外时收起（与 TablePopToolbar 下拉同规则）。
+    useEffect(() => {
+      if (!fontSizeMenuOpen) return;
+      const handleMouseDown = (event: MouseEvent) => {
+        if (
+          fontSizeMenuRef.current &&
+          !fontSizeMenuRef.current.contains(event.target as Node)
+        ) {
+          setFontSizeMenuOpen(false);
+        }
+      };
+      document.addEventListener("mousedown", handleMouseDown);
+      return () => document.removeEventListener("mousedown", handleMouseDown);
+    }, [fontSizeMenuOpen]);
 
     useEffect(() => {
       if (!editor || editor.isDestroyed) return;
@@ -3366,35 +3384,70 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             }}
             onOpenChange={setColorPickerOpen}
           />
-          <Select
-            value={currentFontSize() || "default"}
-            onOpenChange={(open) => setColorPickerOpen(open)}
-            onValueChange={(value) =>
-              applyTextStyle({
-                fontSize: value === "default" ? null : Number(value),
-              })
-            }
-          >
-            <SelectTrigger
-              size="sm"
+          <div className="relative" ref={fontSizeMenuRef}>
+            <button
+              type="button"
               aria-label="字号"
+              aria-haspopup="listbox"
+              aria-expanded={fontSizeMenuOpen}
               className="editor-bubble-select"
               onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setFontSizeMenuOpen(!fontSizeMenuOpen)}
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent
-              minWidth={92}
-              className="editor-bubble-select-content"
-            >
-              <SelectItem value="default">默认字号</SelectItem>
-              {fontSizeOptions.map((size) => (
-                <SelectItem key={size} value={String(size)}>
-                  {size}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              <span>{currentFontSize() || "默认字号"}</span>
+              <EditorIcon
+                name="chevron-down"
+                size={10}
+                className="kdoc-ui-select-chevron"
+              />
+            </button>
+            {fontSizeMenuOpen && (
+              <div
+                role="listbox"
+                aria-label="字号"
+                className="absolute top-full left-0 mt-1.5 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg p-1 z-50 w-max min-w-[92px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setFontSizeMenuOpen(false);
+                }}
+              >
+                {(
+                  [
+                    { value: "", label: "默认字号" },
+                    ...fontSizeOptions.map((size) => ({
+                      value: String(size),
+                      label: String(size),
+                    })),
+                  ] as const
+                ).map(({ value, label }) => {
+                  const active = currentFontSize() === value;
+                  return (
+                    <Button
+                      key={value || "default"}
+                      variant="ghost"
+                      size="xs"
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      className={`w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors${
+                        active
+                          ? " bg-accent font-medium text-accent-foreground"
+                          : ""
+                      }`}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        applyTextStyle({
+                          fontSize: value === "" ? null : Number(value),
+                        });
+                        setFontSizeMenuOpen(false);
+                      }}
+                    >
+                      {label}
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           {editor.isActive("link") && (
             <>
               <span className="editor-bubble-sep" />
@@ -3465,6 +3518,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           aria-label={labels[bubbleContext]}
           data-bubble-context={bubbleContext}
           data-inline-marks={inlineMarks ? "true" : "false"}
+          data-font-menu-open={fontSizeMenuOpen ? "true" : undefined}
           style={{ top: bubbleAnchor?.top ?? 0, left: 0 }}
           onPointerDownCapture={(e) => {
             const el = e.currentTarget;
@@ -3898,7 +3952,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   drag: chromeOptions.drag,
                 }}
                 bubbleFocusHold={
-                  linkOpen || colorPickerOpen || Boolean(aiSession)
+                  linkOpen ||
+                  colorPickerOpen ||
+                  fontSizeMenuOpen ||
+                  Boolean(aiSession)
                 }
                 hasDocumentLinkRequest={Boolean(onRequestDocumentLink)}
                 contextual={contextual}

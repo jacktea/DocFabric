@@ -642,6 +642,11 @@
 .editor-bubble[data-bubble-context="attachment"] {
   overflow: visible;
 }
+/* 正文字号下拉与文字类型下拉同构（气泡内绝对定位面板），展开时同样要
+   临时放开单行裁剪，收起后恢复 overflow 滚动约束。 */
+.editor-bubble[data-font-menu-open="true"] {
+  overflow: visible;
+}
 /* 编辑器统一图标：尺寸由 EditorIcon 控制，颜色继承 currentColor。 */
 .editor-icon {
   display: inline-flex;
@@ -747,6 +752,7 @@
   .kdoc-ui-select-chevron {
   color: currentColor;
   opacity: 0.9;
+  transform: rotate(180deg);
 }
 .editor-bubble .editor-bubble-select:focus-visible {
   outline: 2px solid var(--kdoc-editor-accent);
@@ -4793,56 +4799,6 @@
     width: 16px;
     height: 16px;
     color: var(--kdoc-editor-accent);
-  }
-
-  .kdoc-ui-select-content.editor-bubble-select-content {
-    gap: 2px;
-    padding: 4px;
-    border-radius: 8px;
-    border: 1px solid var(--kdoc-editor-border);
-    background: var(--kdoc-editor-surface);
-    color: var(--kdoc-editor-text);
-    box-shadow:
-      0 10px 15px -3px rgb(15 23 42 / 0.1),
-      0 4px 6px -4px rgb(15 23 42 / 0.06);
-  }
-
-  .kdoc-ui-select-content.editor-bubble-select-content .kdoc-ui-select-item {
-    justify-content: flex-start;
-    height: 28px;
-    min-height: 28px;
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: 12px;
-    line-height: 1.25;
-    font-weight: 400;
-    gap: 0;
-  }
-
-  .kdoc-ui-select-content.editor-bubble-select-content
-    .kdoc-ui-select-item:hover,
-  .kdoc-ui-select-content.editor-bubble-select-content
-    .kdoc-ui-select-item:focus-visible {
-    background: var(--kdoc-editor-hover);
-    color: var(--kdoc-editor-text);
-  }
-
-  .kdoc-ui-select-content.editor-bubble-select-content
-    .kdoc-ui-select-item--selected {
-    background: var(--kdoc-editor-recessed);
-    color: var(--kdoc-editor-text);
-    font-weight: 500;
-  }
-
-  .kdoc-ui-select-content.editor-bubble-select-content
-    .kdoc-ui-select-item--selected:hover,
-  .kdoc-ui-select-content.editor-bubble-select-content
-    .kdoc-ui-select-item--selected:focus-visible {
-    background: var(--kdoc-editor-hover);
-  }
-
-  .kdoc-ui-select-content.editor-bubble-select-content .kdoc-ui-select-check {
-    display: none;
   }
 }
 

@@ -310,7 +310,10 @@ test("EditorPrimitives expose data-slot & SVG icons and styles.css harmonizes .e
     css,
     /\.kdoc-ui-select-item\s*\{[^}]*min-height:\s*32px;[^}]*font-size:\s*13px;/s,
   );
-  assert.match(css, /\.kdoc-ui-select-content\.editor-bubble-select-content/);
+  assert.match(
+    css,
+    /\.editor-bubble\s+\.editor-bubble-select\[aria-expanded="true"\]\s+\.kdoc-ui-select-chevron\s*\{[^}]*transform:\s*rotate\(180deg\);/s,
+  );
   assert.match(css, /\.kdoc-classic-popover--compact/);
 
   const themeCss = fs.readFileSync(themePath, "utf8");

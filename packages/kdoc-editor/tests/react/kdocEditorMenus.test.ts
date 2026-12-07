@@ -765,7 +765,7 @@ describe("KdocEditor menu UX regressions", () => {
     }
   });
 
-  test("bubble font-size trigger prevents mousedown focus theft and renders compact popover", async () => {
+  test("bubble font-size trigger prevents mousedown focus theft and renders in-bubble listbox", async () => {
     const doc = {
       type: "doc",
       content: [
@@ -833,11 +833,43 @@ describe("KdocEditor menu UX regressions", () => {
         trigger.click();
       });
 
-      const popover = document.body.querySelector<HTMLElement>(
-        ".editor-bubble-select-content",
+      // 字号下拉与文字类型下拉同构：面板渲染在气泡内（role=listbox），不再走 portal。
+      const bubble = trigger.closest(".editor-bubble");
+      const listbox = bubble?.querySelector<HTMLElement>('[role="listbox"]');
+      assert.ok(listbox, "font-size dropdown renders inside the bubble");
+      assert.equal(
+        listbox.querySelectorAll("[role='option']").length,
+        8,
+        "默认字号 + 7 档字号",
       );
-      assert.ok(popover, "compact font-size popover rendered in portal");
-      assert.equal(popover.style.minWidth, "92px");
+      assert.ok(
+        trigger.getAttribute("aria-expanded") === "true",
+        "trigger reflects expanded state",
+      );
+
+      const option20 = [
+        ...listbox.querySelectorAll<HTMLElement>("[role='option']"),
+      ].find((el) => el.textContent === "20");
+      assert.ok(option20, "option 20 rendered");
+
+      await act(async () => {
+        option20!.click();
+      });
+
+      assert.equal(
+        trigger.getAttribute("aria-expanded"),
+        "false",
+        "menu closes after picking a size",
+      );
+      assert.ok(
+        !trigger.closest(".editor-bubble")?.querySelector('[role="listbox"]'),
+        "listbox unmounted after pick",
+      );
+      assert.match(
+        trigger.textContent ?? "",
+        /20/,
+        "trigger label reflects applied font size",
+      );
     } finally {
       mounted.unmount();
     }
