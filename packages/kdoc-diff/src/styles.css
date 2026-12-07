@@ -1,0 +1,1226 @@
+/* Standalone KDoc Diff Stylesheet (`@docfabric/kdoc-diff/styles.css`).
+ *
+ * Self-contained presentation for multi-view semantic document diff (unified,
+ * split, source, outline, fullscreen) without Tailwind CSS or host UI libraries.
+ * Uses `--kdoc-diff-*` design tokens falling back to `--console-*` and built-in
+ * light/dark palettes.
+ */
+@import "@docfabric/kdoc-renderer/styles.css";
+
+.kdoc-diff {
+  --kdoc-diff-bg: var(--console-surface, #ffffff);
+  --kdoc-diff-surface: var(--console-surface, #ffffff);
+  --kdoc-diff-subtle: var(--console-sidebar, #f3f6f4);
+  --kdoc-diff-hover: var(--console-hover, #e9eeea);
+  --kdoc-diff-selected: var(--console-selected, #e1efe7);
+  --kdoc-diff-selection-border: var(--console-selection-line, #b9d7c6);
+  --kdoc-diff-border: var(--console-line, #d8e1dc);
+  --kdoc-diff-control-border: var(--console-control-line, #bdccc3);
+  --kdoc-diff-text: var(--console-ink, #1a2821);
+  --kdoc-diff-secondary: var(--console-secondary, #394b41);
+  --kdoc-diff-muted: var(--console-muted, #516459);
+  --kdoc-diff-accent: var(--console-accent, #1a5e48);
+  --kdoc-diff-accent-strong: var(--console-accent-strong, #124836);
+  --kdoc-diff-accent-fg: var(--console-on-accent, #ffffff);
+  --kdoc-diff-selected-fg: var(--kdoc-diff-accent-strong);
+  --kdoc-diff-ring: var(--ring, var(--kdoc-diff-accent));
+  --kdoc-diff-shadow-sm: 0 2px 8px rgb(15 23 42 / 0.05);
+  --kdoc-diff-shadow-md: 0 10px 28px rgb(15 23 42 / 0.14);
+  --kdoc-diff-shadow-lg: 0 24px 60px rgb(15 23 42 / 0.36);
+
+  --diff-add-bg: var(--success-surface, #ecfdf5);
+  --diff-add-border: var(--success-border, #a7f3d0);
+  --diff-add-fg: var(--success-surface-foreground, #065f46);
+  --diff-add-strong: rgba(16, 185, 129, 0.24);
+  --diff-del-bg: var(--destructive-surface, #fef2f2);
+  --diff-del-border: var(--destructive-border, #fecaca);
+  --diff-del-fg: var(--destructive-surface-foreground, #991b1b);
+  --diff-del-strong: rgba(239, 68, 68, 0.24);
+  --diff-mod-bg: var(--warning-surface, #fffbeb);
+  --diff-mod-border: var(--warning-border, #fde68a);
+  --diff-mod-fg: var(--warning-surface-foreground, #92400e);
+  --diff-move-bg: var(--info-surface, #eff6ff);
+  --diff-move-border: var(--info-border, #bfdbfe);
+  --diff-move-fg: var(--info-surface-foreground, #1e40af);
+
+  --kdoc-diff-info-bg: var(--info-surface, #eff6ff);
+  --kdoc-diff-info-border: var(--info-border, #bfdbfe);
+  --kdoc-diff-info-fg: var(--info-surface-foreground, #1e40af);
+
+  --kdoc-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  color: var(--kdoc-diff-text);
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    "Noto Sans SC",
+    "PingFang SC",
+    sans-serif;
+}
+
+.kdoc-diff *,
+.kdoc-diff *::before,
+.kdoc-diff *::after {
+  box-sizing: border-box;
+}
+
+[data-console-appearance="dark"] .kdoc-diff,
+[data-mode="dark"] .kdoc-diff,
+[data-theme="dark"] .kdoc-diff,
+.kdoc-diff[data-kdoc-diff-theme="dark"] {
+  --kdoc-diff-bg: var(--console-surface, #181f1c);
+  --kdoc-diff-surface: var(--console-surface, #181f1c);
+  --kdoc-diff-subtle: var(--console-sidebar, #141a17);
+  --kdoc-diff-hover: var(--console-hover, #202925);
+  --kdoc-diff-selected: var(--console-selected, #193a2d);
+  --kdoc-diff-selection-border: var(--console-selection-line, #2e634d);
+  --kdoc-diff-border: var(--console-line, #2e3a34);
+  --kdoc-diff-control-border: var(--console-control-line, #42544b);
+  --kdoc-diff-text: var(--console-ink, #ebf2ee);
+  --kdoc-diff-secondary: var(--console-secondary, #bdccc4);
+  --kdoc-diff-muted: var(--console-muted, #8d9f95);
+  --kdoc-diff-accent: var(--console-accent, #4ac191);
+  --kdoc-diff-accent-strong: var(--console-accent-strong, #36a679);
+  --kdoc-diff-accent-fg: var(--console-on-accent, #0e1612);
+  --kdoc-diff-selected-fg: var(--kdoc-diff-text);
+  --kdoc-diff-shadow-sm: 0 2px 10px rgb(0 0 0 / 0.35);
+  --kdoc-diff-shadow-md: 0 12px 32px rgb(0 0 0 / 0.5);
+  --kdoc-diff-shadow-lg: 0 24px 60px rgb(0 0 0 / 0.65);
+
+  --diff-add-bg: var(--success-surface, #132b20);
+  --diff-add-border: var(--success-border, #1f5c3f);
+  --diff-add-fg: var(--success-surface-foreground, #86efac);
+  --diff-add-strong: rgba(52, 211, 153, 0.28);
+  --diff-del-bg: var(--destructive-surface, #36171a);
+  --diff-del-border: var(--destructive-border, #7f1d1d);
+  --diff-del-fg: var(--destructive-surface-foreground, #fecaca);
+  --diff-del-strong: rgba(248, 113, 113, 0.28);
+  --diff-mod-bg: var(--warning-surface, #2e220d);
+  --diff-mod-border: var(--warning-border, #78480f);
+  --diff-mod-fg: var(--warning-surface-foreground, #fde68a);
+  --diff-move-bg: var(--info-surface, #112636);
+  --diff-move-border: var(--info-border, #1e4b73);
+  --diff-move-fg: var(--info-surface-foreground, #bae6fd);
+
+  --kdoc-diff-info-bg: var(--info-surface, #112636);
+  --kdoc-diff-info-border: var(--info-border, #1e4b73);
+  --kdoc-diff-info-fg: var(--info-surface-foreground, #bae6fd);
+}
+
+@media (prefers-color-scheme: dark) {
+  .kdoc-diff[data-kdoc-diff-theme="auto"] {
+    --kdoc-diff-bg: var(--console-surface, #181f1c);
+    --kdoc-diff-surface: var(--console-surface, #181f1c);
+    --kdoc-diff-subtle: var(--console-sidebar, #141a17);
+    --kdoc-diff-hover: var(--console-hover, #202925);
+    --kdoc-diff-selected: var(--console-selected, #193a2d);
+    --kdoc-diff-selection-border: var(--console-selection-line, #2e634d);
+    --kdoc-diff-border: var(--console-line, #2e3a34);
+    --kdoc-diff-control-border: var(--console-control-line, #42544b);
+    --kdoc-diff-text: var(--console-ink, #ebf2ee);
+    --kdoc-diff-secondary: var(--console-secondary, #bdccc4);
+    --kdoc-diff-muted: var(--console-muted, #8d9f95);
+    --kdoc-diff-accent: var(--console-accent, #4ac191);
+    --kdoc-diff-accent-strong: var(--console-accent-strong, #36a679);
+    --kdoc-diff-accent-fg: var(--console-on-accent, #0e1612);
+    --kdoc-diff-selected-fg: var(--kdoc-diff-text);
+    --diff-add-bg: var(--success-surface, #132b20);
+    --diff-add-border: var(--success-border, #1f5c3f);
+    --diff-add-fg: var(--success-surface-foreground, #86efac);
+    --diff-add-strong: rgba(52, 211, 153, 0.28);
+    --diff-del-bg: var(--destructive-surface, #36171a);
+    --diff-del-border: var(--destructive-border, #7f1d1d);
+    --diff-del-fg: var(--destructive-surface-foreground, #fecaca);
+    --diff-del-strong: rgba(248, 113, 113, 0.28);
+    --diff-mod-bg: var(--warning-surface, #2e220d);
+    --diff-mod-border: var(--warning-border, #78480f);
+    --diff-mod-fg: var(--warning-surface-foreground, #fde68a);
+    --diff-move-bg: var(--info-surface, #112636);
+    --diff-move-border: var(--info-border, #1e4b73);
+    --diff-move-fg: var(--info-surface-foreground, #bae6fd);
+    --kdoc-diff-info-bg: var(--info-surface, #112636);
+    --kdoc-diff-info-border: var(--info-border, #1e4b73);
+    --kdoc-diff-info-fg: var(--info-surface-foreground, #bae6fd);
+  }
+}
+
+/* Bridge standalone diff tokens into nested `.kdoc-body` content */
+.kdoc-diff .kdoc-body,
+.kdoc-diff-body.kdoc-body {
+  --kdoc-text: var(--kdoc-diff-text);
+  --kdoc-muted: var(--kdoc-diff-muted);
+  --kdoc-border: var(--kdoc-diff-border);
+  --kdoc-container: var(--kdoc-diff-subtle);
+  --kdoc-page: var(--kdoc-diff-bg);
+  --kdoc-brand: var(--kdoc-diff-accent);
+  --kdoc-link: var(--kdoc-diff-accent-strong);
+  --kdoc-inline-bg: var(--kdoc-diff-subtle);
+  --kdoc-inline-border: var(--kdoc-diff-border);
+  --kdoc-table-header-bg: var(--kdoc-diff-subtle);
+  --kdoc-table-border: var(--kdoc-diff-border);
+  --kdoc-tabs-bg: var(--kdoc-diff-surface);
+  --kdoc-tabs-bar-bg: var(--kdoc-diff-subtle);
+  --kdoc-tabs-border: var(--kdoc-diff-border);
+  --kdoc-tabs-text: var(--kdoc-diff-muted);
+  --kdoc-tabs-hover-bg: var(--kdoc-diff-hover);
+  --kdoc-tabs-active-bg: var(--kdoc-diff-surface);
+  --kdoc-tabs-active-color: var(--kdoc-diff-accent-strong);
+  --kdoc-tabs-active-indicator: var(--kdoc-diff-accent);
+  --kdoc-details-bg: var(--kdoc-diff-surface);
+  --kdoc-details-border: var(--kdoc-diff-border);
+  --kdoc-details-summary-hover: var(--kdoc-diff-accent-strong);
+  --kdoc-snippet-bg: var(--kdoc-diff-subtle);
+  --kdoc-snippet-border: var(--kdoc-diff-border);
+  --kdoc-snippet-label-color: var(--kdoc-diff-muted);
+  --kdoc-ref-bg: var(--kdoc-diff-surface);
+  --kdoc-ref-border: var(--kdoc-diff-border);
+  --kdoc-ref-badge-bg: var(--kdoc-diff-selected);
+  --kdoc-ref-badge-fg: var(--kdoc-diff-selected-fg);
+  --kdoc-attachment-bg: var(--kdoc-diff-surface);
+  --kdoc-attachment-border: var(--kdoc-diff-border);
+}
+
+[data-console-appearance="dark"] .kdoc-diff .kdoc-body,
+[data-mode="dark"] .kdoc-diff .kdoc-body,
+[data-theme="dark"] .kdoc-diff .kdoc-body,
+.kdoc-diff[data-kdoc-diff-theme="dark"] .kdoc-body {
+  --kdoc-link: var(--kdoc-diff-accent);
+  --kdoc-tabs-active-color: var(--kdoc-diff-accent);
+  --kdoc-inline-bg: rgb(148 163 184 / 0.14);
+  --kdoc-inline-border: rgb(148 163 184 / 0.28);
+  --kdoc-quote-bg: rgb(148 163 184 / 0.08);
+  --kdoc-quote-border: var(--kdoc-diff-accent);
+  --kdoc-callout-info-accent: var(--diff-move-fg);
+  --kdoc-callout-info-bg: var(--diff-move-bg);
+  --kdoc-callout-tip-accent: var(--diff-add-fg);
+  --kdoc-callout-tip-bg: var(--diff-add-bg);
+  --kdoc-callout-warning-accent: var(--diff-mod-fg);
+  --kdoc-callout-warning-bg: var(--diff-mod-bg);
+  --kdoc-callout-danger-accent: var(--diff-del-fg);
+  --kdoc-callout-danger-bg: var(--diff-del-bg);
+  --kdoc-tok-kw: #c084fc;
+  --kdoc-tok-str: #86efac;
+  --kdoc-tok-num: #fcd34d;
+  --kdoc-tok-com: #8b949e;
+  --kdoc-tok-fn: #93c5fd;
+  --kdoc-tok-key: #7dd3fc;
+  --kdoc-tok-pun: #cbd5e1;
+}
+
+/* Self-contained UI primitives (zero external UI library or Tailwind runtime) */
+.kdoc-diff-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kdoc-diff-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kdoc-diff-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kdoc-diff-text);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+  padding: 0.28rem 0.55rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.kdoc-diff-btn[data-size="icon-xs"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+}
+
+.kdoc-diff-btn[data-variant="ghost"] {
+  background: transparent;
+  color: var(--kdoc-diff-secondary);
+}
+
+.kdoc-diff-btn[data-variant="ghost"]:hover:not(:disabled) {
+  background: var(--kdoc-diff-hover);
+  color: var(--kdoc-diff-text);
+}
+
+.kdoc-diff-btn[data-variant="secondary"] {
+  background: var(--kdoc-diff-selected);
+  border-color: var(--kdoc-diff-selection-border);
+  color: var(--kdoc-diff-selected-fg);
+  font-weight: 600;
+}
+
+.kdoc-diff-btn[data-variant="outline"] {
+  background: var(--kdoc-diff-surface);
+  border-color: var(--kdoc-diff-control-border);
+  color: var(--kdoc-diff-text);
+}
+
+.kdoc-diff-btn[data-variant="outline"]:hover:not(:disabled) {
+  background: var(--kdoc-diff-hover);
+}
+
+.kdoc-diff-btn[data-variant="default"] {
+  background: var(--kdoc-diff-accent);
+  border-color: var(--kdoc-diff-accent);
+  color: var(--kdoc-diff-accent-fg);
+}
+
+.kdoc-diff-btn[data-variant="default"]:hover:not(:disabled) {
+  background: var(--kdoc-diff-accent-strong);
+}
+
+.kdoc-diff-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.kdoc-diff-btn:focus-visible {
+  outline: 2px solid var(--kdoc-diff-ring);
+  outline-offset: 2px;
+}
+
+.kdoc-diff-stat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--kdoc-diff-border);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.kdoc-diff-stat-badge[data-variant="outline"] {
+  background: var(--kdoc-diff-subtle);
+  color: var(--kdoc-diff-muted);
+}
+
+.kdoc-diff-stat-badge[data-variant="success"] {
+  background: var(--diff-add-bg);
+  border-color: var(--diff-add-border);
+  color: var(--diff-add-fg);
+}
+
+.kdoc-diff-stat-badge[data-variant="warning"] {
+  background: var(--diff-mod-bg);
+  border-color: var(--diff-mod-border);
+  color: var(--diff-mod-fg);
+}
+
+.kdoc-diff-stat-badge[data-variant="info"] {
+  background: var(--diff-move-bg);
+  border-color: var(--diff-move-border);
+  color: var(--diff-move-fg);
+}
+
+.kdoc-diff-stat-badge[data-variant="destructive"] {
+  background: var(--diff-del-bg);
+  border-color: var(--diff-del-border);
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-toc-badge {
+  flex-shrink: 0;
+  padding: 0 0.375rem;
+  font-size: 0.625rem;
+}
+
+/* Fullscreen modes */
+.kdoc-diff.kdoc-diff-fullscreen {
+  position: fixed;
+  inset: 0.75rem;
+  z-index: 60;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 12px;
+  background: var(--kdoc-diff-bg);
+  box-shadow: var(--kdoc-diff-shadow-lg);
+  overflow: hidden;
+}
+
+.kdoc-diff.kdoc-diff-fullscreen .kdoc-diff-workspace,
+.kdoc-diff.kdoc-diff-host-fullscreen .kdoc-diff-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kdoc-diff.kdoc-diff-fullscreen .kdoc-diff-body,
+.kdoc-diff.kdoc-diff-host-fullscreen .kdoc-diff-body {
+  max-height: none;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.kdoc-diff.kdoc-diff-host-fullscreen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Sticky toolbar */
+.kdoc-diff-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 10px;
+  background: var(--kdoc-diff-surface);
+  box-shadow: var(--kdoc-diff-shadow-sm);
+}
+
+.kdoc-diff-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+
+.kdoc-diff-versions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--kdoc-diff-text);
+  min-width: 0;
+}
+
+.kdoc-diff-version-label {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kdoc-diff-version-arrow {
+  color: var(--kdoc-diff-muted);
+}
+
+.kdoc-diff-view-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-diff-border);
+  background: var(--kdoc-diff-subtle);
+}
+
+.kdoc-diff-stats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kdoc-diff-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kdoc-diff-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.kdoc-diff-stepper-count {
+  min-width: 3.2rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--kdoc-diff-muted);
+}
+
+.kdoc-diff-outline-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* Notices & empty banner */
+.kdoc-diff-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--kdoc-diff-info-border);
+  border-radius: 8px;
+  background: var(--kdoc-diff-info-bg);
+  color: var(--kdoc-diff-info-fg);
+  font-size: 0.75rem;
+}
+
+.kdoc-diff-empty-banner {
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 8px;
+  background: var(--kdoc-diff-subtle);
+  color: var(--kdoc-diff-muted);
+  font-size: 0.8125rem;
+}
+
+/* Workspace & outline */
+.kdoc-diff-workspace {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.kdoc-diff-toc-sidebar {
+  width: 15rem;
+  flex-shrink: 0;
+  position: sticky;
+  top: 5.5rem;
+  max-height: 65vh;
+  overflow-y: auto;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 10px;
+  background: var(--kdoc-diff-surface);
+  padding: 0.5rem;
+}
+
+.kdoc-diff-toc-popover {
+  margin-top: 0.25rem;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 10px;
+  background: var(--kdoc-diff-surface);
+  color: var(--kdoc-diff-text);
+  padding: 0.5rem;
+  max-height: 280px;
+  overflow-y: auto;
+  box-shadow: var(--kdoc-diff-shadow-md);
+}
+
+.kdoc-diff-toc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.2rem 0.35rem 0.45rem;
+  border-bottom: 1px solid var(--kdoc-diff-border);
+  margin-bottom: 0.35rem;
+}
+
+.kdoc-diff-toc-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.kdoc-diff-toc-empty {
+  margin: 0;
+  padding: 0.65rem 0.35rem;
+  font-size: 0.75rem;
+  color: var(--kdoc-diff-muted);
+}
+
+.kdoc-diff-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kdoc-diff-toc-level-2 .kdoc-diff-toc-item {
+  padding-left: 1rem;
+}
+
+.kdoc-diff-toc-level-3 .kdoc-diff-toc-item {
+  padding-left: 1.65rem;
+}
+
+.kdoc-diff-toc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  height: auto;
+  font-size: 0.75rem;
+  padding: 0.3rem 0.45rem;
+  white-space: normal;
+  text-align: left;
+}
+
+.kdoc-diff-toc-item.is-active {
+  background: var(--kdoc-diff-selected);
+  color: var(--kdoc-diff-text);
+  font-weight: 600;
+}
+
+.kdoc-diff-toc-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Diff body */
+.kdoc-diff-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 10px;
+  background: var(--kdoc-diff-surface);
+  padding: 0.9rem 1rem;
+  overflow-x: hidden;
+}
+
+.kdoc-diff-body:focus-visible {
+  outline: 2px solid var(--kdoc-diff-ring);
+  outline-offset: 2px;
+}
+
+.kdoc-diff-unified-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.kdoc-diff-slot {
+  min-width: 0;
+  border-radius: 8px;
+  transition: box-shadow 0.2s ease;
+}
+
+.kdoc-diff-slot.is-diff-focused,
+.kdoc-diff-split-row.is-diff-focused {
+  outline: 2px solid var(--kdoc-diff-ring);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.kdoc-diff-block {
+  position: relative;
+  min-width: 0;
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+}
+
+.kdoc-diff-block-nested {
+  padding: 0.2rem 0.45rem;
+}
+
+.kdoc-diff-status-added {
+  background: color-mix(in srgb, var(--diff-add-bg) 60%, transparent);
+}
+
+.kdoc-diff-status-removed {
+  background: color-mix(in srgb, var(--diff-del-bg) 60%, transparent);
+}
+
+.kdoc-diff-status-modified {
+  background: color-mix(in srgb, var(--diff-mod-bg) 42%, transparent);
+}
+
+.kdoc-diff-status-moved {
+  background: color-mix(in srgb, var(--diff-move-bg) 48%, transparent);
+}
+
+.kdoc-diff-block-content > :first-child {
+  margin-top: 0;
+}
+
+.kdoc-diff-block-content > :last-child {
+  margin-bottom: 0;
+}
+
+.kdoc-diff-block-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.kdoc-diff-status-pill,
+.kdoc-diff-type-chip,
+.kdoc-diff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid var(--kdoc-diff-border);
+}
+
+.kdoc-diff-type-chip {
+  background: var(--kdoc-diff-subtle);
+  color: var(--kdoc-diff-muted);
+}
+
+.kdoc-diff-status-pill-added {
+  background: var(--diff-add-bg);
+  border-color: var(--diff-add-border);
+  color: var(--diff-add-fg);
+}
+
+.kdoc-diff-status-pill-removed {
+  background: var(--diff-del-bg);
+  border-color: var(--diff-del-border);
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-status-pill-modified {
+  background: var(--diff-mod-bg);
+  border-color: var(--diff-mod-border);
+  color: var(--diff-mod-fg);
+}
+
+.kdoc-diff-status-pill-moved {
+  background: var(--diff-move-bg);
+  border-color: var(--diff-move-border);
+  color: var(--diff-move-fg);
+}
+
+.kdoc-diff-badge {
+  background: var(--kdoc-diff-subtle);
+  color: var(--kdoc-diff-secondary);
+  font-weight: 500;
+}
+
+/* Dual-channel inline diff markers */
+.kdoc-diff-del {
+  background: var(--diff-del-strong);
+  color: var(--diff-del-fg);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  border-radius: 3px;
+  padding: 0 0.15rem;
+}
+
+.kdoc-diff-ins {
+  background: var(--diff-add-strong);
+  color: var(--diff-add-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+  border-radius: 3px;
+  padding: 0 0.15rem;
+}
+
+.kdoc-diff-del-block {
+  text-decoration: line-through;
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-ins-block {
+  text-decoration: none;
+  color: var(--diff-add-fg);
+  box-shadow: inset 0 -1.5px 0 var(--diff-add-border);
+}
+
+/* WCAG AA overrides on dark code surfaces */
+.kdoc-diff-source-scroll .kdoc-diff-del,
+.kdoc-diff-source-scroll .kdoc-diff-del-block,
+.kdoc-diff-code-scroll .kdoc-diff-del,
+.kdoc-diff-code-scroll .kdoc-diff-del-block {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.28);
+}
+
+.kdoc-diff-source-scroll .kdoc-diff-ins,
+.kdoc-diff-source-scroll .kdoc-diff-ins-block,
+.kdoc-diff-code-scroll .kdoc-diff-ins,
+.kdoc-diff-code-scroll .kdoc-diff-ins-block {
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.26);
+  box-shadow: inset 0 -1.5px 0 rgba(167, 243, 208, 0.6);
+}
+
+/* Fold bars */
+.kdoc-diff-context-fold {
+  border: 1px dashed var(--kdoc-diff-border);
+  border-radius: 8px;
+  background: var(--kdoc-diff-subtle);
+}
+
+.kdoc-diff-context-fold-btn,
+.kdoc-diff-fold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: auto;
+  border: 0;
+  background: transparent;
+  color: var(--kdoc-diff-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.375rem 0.65rem;
+  cursor: pointer;
+}
+
+.kdoc-diff-fold-btn:hover,
+.kdoc-diff-context-fold-btn:hover {
+  background: var(--kdoc-diff-hover);
+  color: var(--kdoc-diff-text);
+}
+
+/* Split view grid */
+.kdoc-diff-split-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.kdoc-diff-split-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--kdoc-diff-border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kdoc-diff-muted);
+}
+
+.kdoc-diff-split-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.kdoc-diff-split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.kdoc-diff-split-cell {
+  min-width: 0;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 8px;
+  padding: 0.4rem 0.5rem;
+  background: var(--kdoc-diff-surface);
+  overflow-x: auto;
+}
+
+.kdoc-diff-split-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.6rem;
+  color: var(--kdoc-diff-muted);
+  font-size: 0.75rem;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    color-mix(in srgb, var(--kdoc-diff-border) 45%, transparent) 6px,
+    color-mix(in srgb, var(--kdoc-diff-border) 45%, transparent) 12px
+  );
+}
+
+.kdoc-diff-split-fold-span {
+  width: 100%;
+}
+
+/* Table diff */
+.kdoc-diff-table {
+  min-width: 360px;
+}
+
+.kdoc-diff-table-gutter {
+  width: 1.75rem;
+  text-align: center !important;
+  font-family: var(--kdoc-mono);
+  font-weight: 700;
+  user-select: none;
+}
+
+.kdoc-diff-row-added {
+  background: var(--diff-add-bg);
+}
+
+.kdoc-diff-row-removed {
+  background: var(--diff-del-bg);
+}
+
+.kdoc-diff-cell-modified {
+  background: color-mix(in srgb, var(--diff-mod-bg) 55%, transparent);
+}
+
+.kdoc-diff-col-added,
+.kdoc-diff-cell-added {
+  background: var(--diff-add-bg);
+}
+
+.kdoc-diff-col-removed,
+.kdoc-diff-cell-removed {
+  background: var(--diff-del-bg);
+}
+
+.kdoc-diff-cell-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+.kdoc-diff-ins-block:has(.kdoc-diff-cell-blocks),
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) {
+  display: block;
+  box-shadow: none;
+  text-decoration: none;
+}
+
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) .kdoc-p,
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) .kdoc-heading,
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) .kdoc-list-item {
+  text-decoration: line-through;
+}
+
+.kdoc-diff-cell-blocks > .kdoc-p,
+.kdoc-diff-cell-blocks > .kdoc-heading,
+.kdoc-diff-cell-blocks > .kdoc-list,
+.kdoc-diff-cell-blocks > .kdoc-tasklist,
+.kdoc-diff-cell-blocks > .kdoc-callout,
+.kdoc-diff-cell-blocks > .kdoc-blockquote {
+  margin-top: var(--kdoc-gap-cell-flow, 0.35rem);
+  margin-bottom: var(--kdoc-gap-cell-flow, 0.35rem);
+}
+
+.kdoc-diff-cell-blocks > :first-child {
+  margin-top: 0;
+}
+
+.kdoc-diff-cell-blocks > :last-child {
+  margin-bottom: 0;
+}
+
+.kdoc-diff-cell-blocks .kdoc-diff-block {
+  padding: 0.12rem 0.3rem;
+}
+
+.kdoc-diff-cell-blocks .kdoc-diff-block + .kdoc-diff-block {
+  margin-top: 0.2rem;
+}
+
+.kdoc-diff-table-rebuilt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kdoc-diff-table-rebuilt-banner {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--diff-mod-border);
+  border-radius: 6px;
+  background: var(--diff-mod-bg);
+  color: var(--diff-mod-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.kdoc-diff-table-rebuilt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.kdoc-diff-table-pane-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.kdoc-diff-pane-removed {
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-pane-added {
+  color: var(--diff-add-fg);
+}
+
+/* Code block & source Git diff */
+.kdoc-diff-code,
+.kdoc-diff-source-scroll {
+  --kdoc-code-bg: #0f172a;
+  --kdoc-code-bar: #162033;
+  --kdoc-code-border: #25334a;
+  --kdoc-code-text: #e2e8f0;
+  --kdoc-code-muted: #94a3b8;
+  --kdoc-code-badge-bg: rgba(255, 255, 255, 0.08);
+  --kdoc-tok-kw: #93c5fd;
+  --kdoc-tok-str: #86efac;
+  --kdoc-tok-num: #fcd34d;
+  --kdoc-tok-com: #94a3b8;
+  --kdoc-tok-fn: #c4b5fd;
+  --kdoc-tok-key: #7dd3fc;
+  --kdoc-tok-pun: #cbd5e1;
+}
+
+.kdoc-diff-code-scroll,
+.kdoc-diff-source-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 0;
+}
+
+.kdoc-diff-source-scroll {
+  border: 1px solid var(--kdoc-code-border, #25334a);
+  border-radius: 8px;
+  background: var(--kdoc-code-bg, #0f172a);
+  color: var(--kdoc-code-text, #e2e8f0);
+}
+
+.kdoc-diff-code-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--kdoc-mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.kdoc-diff-code-ln {
+  width: 2.75rem;
+  padding: 0.1rem 0.45rem;
+  text-align: right;
+  color: var(--kdoc-code-muted, #94a3b8);
+  user-select: none;
+  border-right: 1px solid rgba(148, 163, 184, 0.2);
+  font-variant-numeric: tabular-nums;
+}
+
+.kdoc-diff-code-gutter {
+  width: 1.5rem;
+  text-align: center;
+  user-select: none;
+  font-weight: 700;
+}
+
+.kdoc-diff-code-src {
+  padding: 0.1rem 0.65rem;
+  white-space: pre;
+}
+
+.kdoc-diff-code-line-added {
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.kdoc-diff-code-line-added .kdoc-diff-code-gutter {
+  color: #6ee7b7;
+}
+
+.kdoc-diff-code-line-removed {
+  background: rgba(239, 68, 68, 0.18);
+}
+
+.kdoc-diff-code-line-removed .kdoc-diff-code-gutter {
+  color: #fca5a5;
+}
+
+.kdoc-diff-code-fold-row {
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.kdoc-diff-code-fold-btn {
+  color: #cbd5e1;
+}
+
+.kdoc-diff-code-fold-btn:hover {
+  background: rgba(148, 163, 184, 0.22);
+  color: #ffffff;
+}
+
+.kdoc-diff-code-stats {
+  display: inline-flex;
+  gap: 0.4rem;
+  font-family: var(--kdoc-mono);
+  font-size: 0.75rem;
+}
+
+.kdoc-diff-code-stat-add {
+  color: #6ee7b7;
+}
+
+.kdoc-diff-code-stat-del {
+  color: #fca5a5;
+}
+
+/* Lists, tabs, images, snippets, mermaid */
+.kdoc-diff-inline-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.25rem;
+}
+
+.kdoc-diff-tabs-bar {
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kdoc-diff-tabs-list {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+}
+
+.kdoc-diff-tab-marker {
+  display: inline-block;
+  margin-right: 0.3rem;
+  font-weight: 700;
+}
+
+.kdoc-diff-tab-marker-added {
+  color: var(--diff-add-fg);
+}
+
+.kdoc-diff-tab-marker-removed {
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-tab-marker-modified,
+.kdoc-diff-tab-marker-moved_and_modified {
+  color: var(--diff-mod-fg);
+}
+
+.kdoc-diff-tabs-expand-btn,
+.kdoc-diff-snippet-toggle {
+  appearance: none;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 6px;
+  background: var(--kdoc-diff-surface);
+  color: var(--kdoc-diff-text);
+  padding: 0.2rem 0.55rem;
+  margin: 0.3rem 0.5rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kdoc-diff-tabs.is-expanded-all
+  > .kdoc-tabs-panels
+  > .kdoc-tab
+  > .kdoc-tab-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.kdoc-diff-tabs.is-expanded-all .kdoc-diff-tab-panel + .kdoc-diff-tab-panel {
+  border-top: 1px dashed var(--kdoc-diff-border);
+}
+
+.kdoc-diff-image-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.kdoc-diff-image-card {
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--kdoc-diff-border);
+  border-radius: 8px;
+}
+
+.kdoc-diff-image-removed {
+  border-color: var(--diff-del-border);
+  background: var(--diff-del-bg);
+}
+
+.kdoc-diff-image-added {
+  border-color: var(--diff-add-border);
+  background: var(--diff-add-bg);
+}
+
+.kdoc-diff-image-role {
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.kdoc-diff-asset-placeholder {
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--kdoc-diff-border);
+  border-radius: 6px;
+  background: var(--kdoc-diff-subtle);
+  color: var(--kdoc-diff-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.kdoc-diff .kdoc-snippet-revision,
+.kdoc-diff .kdoc-diff-snippet-meta {
+  color: var(--kdoc-diff-muted, var(--muted-foreground, #475569));
+}
+
+.kdoc-diff-snippet-body {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--kdoc-diff-border);
+}
+
+.kdoc-diff-mermaid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kdoc-diff-mermaid-source {
+  margin: 0;
+}
+
+.kdoc-diff-empty-note {
+  color: var(--kdoc-diff-muted);
+  font-size: 0.75rem;
+  padding: 0.25rem 0;
+}
+
+@media (max-width: 768px) {
+  .kdoc-diff-split-header,
+  .kdoc-diff-split-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

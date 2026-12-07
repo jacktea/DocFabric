@@ -31,7 +31,7 @@ const readRepoFile = (relPath: string) =>
   fs.readFileSync(path.join(repoRoot, relPath), "utf8");
 
 test("P2-T102 diff HTML keeps a spec-conformant tablist and focusable scroll regions", () => {
-  const renderer = readRepoFile("packages/kdoc-editor/src/core/diffRender.ts");
+  const renderer = readRepoFile("packages/kdoc-diff/src/core/diffRender.ts");
 
   // tablist 只包住页签按钮组，「展开全部变更页签」留在同级工具位。
   assert.match(
