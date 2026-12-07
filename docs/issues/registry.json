@@ -595,13 +595,7 @@
       "id": "P2-E28",
       "phase": 2,
       "title": "嵌套容器块交互闭环、规则约束与全链路导出治理（2026-12-06 立项）",
-      "issue_ids": [
-        "P2-T127",
-        "P2-T128",
-        "P2-T129",
-        "P2-T130",
-        "P2-T131"
-      ],
+      "issue_ids": ["P2-T127", "P2-T128", "P2-T129", "P2-T130", "P2-T131"],
       "path": "phase-2/README.md#p2-e28"
     },
     {
@@ -4498,10 +4492,12 @@
       "phase": 2,
       "epic": "P2-E29",
       "title": "HTML↔KDoc 双向编解码器与统一 KdocResourceAdapter 外部资源底座",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T131"],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T132.md",
       "path": "phase-2/P2-T132.md",
       "handoff": "handoffs/P2-T132-next-session.md"
     },
@@ -4510,55 +4506,68 @@
       "phase": 2,
       "epic": "P2-E29",
       "title": "独立可集成文档对比包 @docfabric/kdoc-diff（纯核心 + 自包含 UI + React/Vanilla/WC）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T132"],
-      "owner": null,
-      "path": "phase-2/P2-T133.md"
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T133.md",
+      "path": "phase-2/P2-T133.md",
+      "handoff": "handoffs/P2-T133-next-session.md"
     },
     {
       "id": "P2-T134",
       "phase": 2,
       "epic": "P2-E29",
       "title": "@docfabric/kdoc-editor 传统富文本模式（ClassicToolbar / ClassicEditorShell 与能力预设）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T132"],
-      "owner": null,
-      "path": "phase-2/P2-T134.md"
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T134.md",
+      "path": "phase-2/P2-T134.md",
+      "handoff": "handoffs/P2-T134-next-session.md"
     },
     {
       "id": "P2-T135",
       "phase": 2,
       "epic": "P2-E29",
       "title": "可嵌入 @docfabric/kdoc-editor 去耦合与跨框架适配（mountKdocEditor & <kdoc-editor>）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T134"],
-      "owner": null,
-      "path": "phase-2/P2-T135.md"
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T135.md",
+      "path": "phase-2/P2-T135.md",
+      "handoff": "handoffs/P2-T135-next-session.md"
     },
     {
       "id": "P2-T136",
       "phase": 2,
       "epic": "P2-E29",
       "title": "DocFabric admin-web 回接（迁移 @docfabric/kdoc-diff、块式/传统切换与 UI 边界对齐）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T133", "P2-T135"],
-      "owner": null,
-      "path": "phase-2/P2-T136.md"
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T136.md",
+      "path": "phase-2/P2-T136.md",
+      "handoff": "handoffs/P2-T136-next-session.md"
     },
     {
       "id": "P2-T137",
       "phase": 2,
       "epic": "P2-E29",
       "title": "传统富文本模式、可嵌入编辑器与独立文档对比全链路联合验收与批次收口",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": ["P2-T136"],
       "owner": null,
-      "path": "phase-2/P2-T137.md"
+      "path": "phase-2/P2-T137.md",
+      "handoff": "handoffs/P2-T137-next-session.md"
     }
   ],
   "gates": [
