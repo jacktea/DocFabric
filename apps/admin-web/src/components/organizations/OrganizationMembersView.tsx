@@ -14,10 +14,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Input,
   Select,
   SelectContent,
@@ -50,6 +48,7 @@ import {
   ConfirmAction,
   copyTextToClipboard,
   DataTable,
+  DialogTitleWithHelp,
   FormField,
   ListPage,
   Section,
@@ -809,12 +808,15 @@ export const OrganizationMembersView: React.FC<
           }}
         >
           <DialogHeader>
-            <DialogTitle>添加组织成员</DialogTitle>
-            <DialogDescription>
-              {addMode === "create"
-                ? "创建本地账号并加入组织；初始密码请通过安全渠道交付，首次登录必须修改。"
-                : NO_INVITATION_NOTE}
-            </DialogDescription>
+            <DialogTitleWithHelp
+              help={
+                addMode === "create"
+                  ? "创建本地账号并加入组织；初始密码请通过安全渠道交付，首次登录必须修改。"
+                  : NO_INVITATION_NOTE
+              }
+            >
+              添加组织成员
+            </DialogTitleWithHelp>
           </DialogHeader>
 
           <form
@@ -1064,10 +1066,9 @@ export const OrganizationMembersView: React.FC<
           }}
         >
           <DialogHeader>
-            <DialogTitle>编辑账号资料</DialogTitle>
-            <DialogDescription>
-              仅当该账号只属于当前组织时，组织管理员才能修改资料。
-            </DialogDescription>
+            <DialogTitleWithHelp help="仅当该账号只属于当前组织时，组织管理员才能修改资料。">
+              编辑账号资料
+            </DialogTitleWithHelp>
           </DialogHeader>
 
           <form
@@ -1186,14 +1187,11 @@ export const OrganizationMembersView: React.FC<
           }}
         >
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitleWithHelp help="重置会撤销该账号全部会话并强制下次登录修改密码。留空则由服务器生成临时密码，只显示一次。">
               {resetTarget
                 ? `重置 ${resetTarget.displayName} 的密码`
                 : "重置成员密码"}
-            </DialogTitle>
-            <DialogDescription>
-              重置会撤销该账号全部会话并强制下次登录修改密码。留空则由服务器生成临时密码，只显示一次。
-            </DialogDescription>
+            </DialogTitleWithHelp>
           </DialogHeader>
 
           <form

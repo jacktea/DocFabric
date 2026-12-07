@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@docfabric/ui";
-import { FormField, ModalDialog } from "../patterns/index.ts";
+import { FormField, HelpTip, ModalDialog } from "../patterns/index.ts";
 import { queuePendingLiveTranslation } from "./pendingVariantTranslation.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { localePattern } from "../spaces/SpaceMetadataFields.tsx";
@@ -268,7 +268,13 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
     <ModalDialog
       label="添加语言变体"
       title="添加语言变体"
-      description="在同一篇文档下新增语言变体：共享统一树节点位置与 Document ID，各自拥有独立的草稿与审校修订流水线。"
+      titleAction={
+        <HelpTip
+          label="查看语言变体说明"
+          side="bottom"
+          content="在同一篇文档下新增语言变体：共享统一树节点位置与 Document ID，各自拥有独立的草稿与审校修订流水线。"
+        />
+      }
       layout="panel"
       size="md"
       flushBody

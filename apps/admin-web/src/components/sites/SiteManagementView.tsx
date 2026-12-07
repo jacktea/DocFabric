@@ -46,10 +46,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Field,
   FieldDescription,
   FieldLabel,
@@ -66,6 +64,7 @@ import {
   CopyableId,
   DataTable,
   DetailPage,
+  DialogTitleWithHelp,
   FilterToolbar,
   FormActions,
   FormField,
@@ -883,10 +882,9 @@ export function SiteManagementView({
             >
               <OverlayFocusRestorer />
               <DialogHeader>
-                <DialogTitle>新建站点</DialogTitle>
-                <DialogDescription>
-                  模板只初始化草稿，创建后可自由调整配置。
-                </DialogDescription>
+                <DialogTitleWithHelp help="模板只初始化草稿，创建后可自由调整配置。">
+                  新建站点
+                </DialogTitleWithHelp>
               </DialogHeader>
               <form
                 className="flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -1658,11 +1656,9 @@ export function SiteManagementView({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>停用线上服务</DialogTitle>
-              <DialogDescription>
-                停用后公开读取立即返回不可用，匿名访客无法再访问本站；历史
-                发布版本、候选制品与编校数据不会被删除，构建与激活能力不受影响。该操作不可撤销，恢复服务需后续合同扩展。
-              </DialogDescription>
+              <DialogTitleWithHelp help="停用后公开读取立即返回不可用，匿名访客无法再访问本站；历史发布版本、候选制品与编校数据不会被删除，构建与激活能力不受影响。该操作不可撤销，恢复服务需后续合同扩展。">
+                停用线上服务
+              </DialogTitleWithHelp>
             </DialogHeader>
             <form
               className="flex min-h-0 flex-1 flex-col overflow-hidden"

@@ -700,6 +700,12 @@
       "evidence": "docs/issues/evidence/P2-T056.md"
     },
     {
+      "path": "apps/admin-web/src/components/patterns/DialogTitleWithHelp.tsx",
+      "issue": "user-report-2026-12-07-dialog-help-tips",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/user-report-2026-12-07-dialog-help-tips.md"
+    },
+    {
       "path": "apps/admin-web/src/components/patterns/FilterToolbar.tsx",
       "issue": "P2-T056",
       "status": "Done",

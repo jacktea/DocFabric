@@ -7,10 +7,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Input,
   Popover,
   PopoverContent,
@@ -19,6 +17,7 @@ import {
 } from "@docfabric/ui";
 import type { OperatorUser } from "../../types.ts";
 import { useAuth } from "../../auth/AuthProvider.tsx";
+import { DialogTitleWithHelp } from "../patterns/DialogTitleWithHelp.tsx";
 import { FormField } from "../patterns/FormField.tsx";
 import { PasswordStrengthHint } from "../patterns/PasswordStrengthHint.tsx";
 import { ThemeOptionList } from "./ThemeSwitcher.tsx";
@@ -218,10 +217,9 @@ export const UserMenu: React.FC<{
           }}
         >
           <DialogHeader>
-            <DialogTitle>修改密码</DialogTitle>
-            <DialogDescription>
-              更新当前账号的登录密码，保存后当前会话将保持有效。
-            </DialogDescription>
+            <DialogTitleWithHelp help="更新当前账号的登录密码，保存后当前会话将保持有效。">
+              修改密码
+            </DialogTitleWithHelp>
           </DialogHeader>
 
           <form

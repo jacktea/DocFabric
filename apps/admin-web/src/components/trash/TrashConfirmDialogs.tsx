@@ -6,7 +6,12 @@ import {
   ConsoleIcon,
   Input,
 } from "@docfabric/ui";
-import { ConfirmAction, FormField, ModalDialog } from "../patterns/index.ts";
+import {
+  ConfirmAction,
+  FormField,
+  HelpTip,
+  ModalDialog,
+} from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 
 export interface PurgeConfirmDialogProps {
@@ -95,7 +100,13 @@ export const EmptyTrashDialog: React.FC<EmptyTrashDialogProps> = ({
     <ModalDialog
       label={title}
       title={title}
-      description="将永久清除当前回收站内的所有可见且有编辑权限的条目（含历史修订与审校记录），不可恢复；已发布的线上站点与历史回滚不受影响。"
+      titleAction={
+        <HelpTip
+          label="查看彻底删除说明"
+          side="bottom"
+          content="将永久清除当前回收站内的所有可见且有编辑权限的条目（含历史修订与审校记录），不可恢复；已发布的线上站点与历史回滚不受影响。"
+        />
+      }
       layout="panel"
       size="md"
       fallbackFocusElement={fallbackFocusElement}

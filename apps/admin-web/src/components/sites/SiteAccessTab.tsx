@@ -18,10 +18,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Label,
   RadioGroup,
   RadioGroupItem,
@@ -30,6 +28,7 @@ import { cn } from "@docfabric/ui/lib/utils";
 import {
   AsyncState,
   CopyableId,
+  DialogTitleWithHelp,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
@@ -776,11 +775,9 @@ export function SiteAccessTab({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>确认公开访问风险</DialogTitle>
-              <DialogDescription>
-                你即将确认：本公开站点当前固定发布的以下非 Public
-                分类内容可被匿名读者直接阅读。确认按当前精确范围存储：范围扩大后需重新确认；确认不会被静默放宽。
-              </DialogDescription>
+              <DialogTitleWithHelp help="你即将确认：本公开站点当前固定发布的以下非 Public 分类内容可被匿名读者直接阅读。确认按当前精确范围存储：范围扩大后需重新确认；确认不会被静默放宽。">
+                确认公开访问风险
+              </DialogTitleWithHelp>
             </DialogHeader>
             <DialogBody>
               <ul

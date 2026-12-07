@@ -58,6 +58,34 @@ const DIALOG_SIZE_CLASS = {
 export type DialogSize = keyof typeof DIALOG_SIZE_CLASS;
 export type DialogLayout = "default" | "panel";
 
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled]):not([type='hidden'])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "[tabindex]:not([tabindex='-1'])",
+].join(",");
+
+/**
+ * Help affordances in the header are secondary: when they happen to be the
+ * first tabbable element, opening the dialog should still land on the primary
+ * control instead of the "?" trigger (which would also pop its tooltip).
+ */
+function firstNonHelpTabbable(container: HTMLElement): HTMLElement | null {
+  const tabbables = Array.from(
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+  ).filter(
+    (element) => element.tabIndex >= 0 && element.getClientRects().length,
+  );
+  if (tabbables.length === 0) return null;
+  if (!tabbables[0].matches("[data-dialog-help-tip]")) return null;
+  return (
+    tabbables.find((element) => !element.matches("[data-dialog-help-tip]")) ??
+    null
+  );
+}
+
 function DialogContent({
   className,
   overlayClassName,
@@ -66,6 +94,7 @@ function DialogContent({
   unpositioned = false,
   size,
   layout = "default",
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
@@ -78,6 +107,16 @@ function DialogContent({
   const resolvedSize: DialogSize =
     size ?? (unpositioned && !isPanel ? "md" : "lg");
   const sizeClass = DIALOG_SIZE_CLASS[resolvedSize];
+
+  const handleOpenAutoFocus = (event: Event) => {
+    onOpenAutoFocus?.(event);
+    if (event.defaultPrevented) return;
+    if (!(event.target instanceof HTMLElement)) return;
+    const next = firstNonHelpTabbable(event.target);
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+  };
 
   const closeButton = showCloseButton && (
     <DialogPrimitive.Close
@@ -114,6 +153,7 @@ function DialogContent({
                 "flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 shadow-xl",
               className,
             )}
+            onOpenAutoFocus={handleOpenAutoFocus}
             {...props}
           >
             {children}
@@ -139,6 +179,7 @@ function DialogContent({
           sizeClass,
           className,
         )}
+        onOpenAutoFocus={handleOpenAutoFocus}
         {...props}
       >
         {children}

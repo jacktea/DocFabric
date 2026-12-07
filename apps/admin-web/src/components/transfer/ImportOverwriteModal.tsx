@@ -17,7 +17,7 @@ import {
   Switch,
   toast,
 } from "@docfabric/ui";
-import { FormField, ModalDialog } from "../patterns/index.ts";
+import { FormField, HelpTip, ModalDialog } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { ContentConflictDialog } from "../editor/ContentConflictDialog.tsx";
 import type { SaveDraft } from "../../services/editorService.ts";
@@ -353,7 +353,13 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
           ? "导入覆盖当前草稿（步骤 1/2：上传与预检）"
           : "导入覆盖当前草稿（步骤 2/2：KdocDiffView 差异对比）"
       }
-      description={`目标文档「${documentTitle}」· 语言 ${locale}。仅替换草稿正文（WorkingCopy body），不更改标题/受众，不生成修订或发布。`}
+      titleAction={
+        <HelpTip
+          label="查看覆盖导入说明"
+          side="bottom"
+          content={`目标文档「${documentTitle}」· 语言 ${locale}。仅替换草稿正文（WorkingCopy body），不更改标题/受众，不生成修订或发布。`}
+        />
+      }
       layout="panel"
       size="4xl"
       showCloseButton={!previewing && !applying}

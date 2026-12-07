@@ -10,10 +10,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Field,
   FieldDescription,
   FieldLabel,
@@ -51,6 +49,7 @@ import {
   ConfirmAction,
   CopyableId,
   copyTextToClipboard,
+  DialogTitleWithHelp,
   FormActions,
   FormField,
   ListPage,
@@ -489,14 +488,15 @@ const RuntimeEditorDialog: React.FC<RuntimeEditorDialogProps> = ({
         >
           <OverlayFocusRestorer />
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitleWithHelp
+              help={
+                mode === "create"
+                  ? "托管多站点运行时承接组织内所有站点的默认入口；外部静态运行时用于 CDN/OSS 导出。"
+                  : "对外基址与路由模式会改变新生成的默认入口；历史不可变发布快照不会被改写。"
+              }
+            >
               {mode === "create" ? "新建站点渲染器" : "编辑站点渲染器"}
-            </DialogTitle>
-            <DialogDescription>
-              {mode === "create"
-                ? "托管多站点运行时承接组织内所有站点的默认入口；外部静态运行时用于 CDN/OSS 导出。"
-                : "对外基址与路由模式会改变新生成的默认入口；历史不可变发布快照不会被改写。"}
-            </DialogDescription>
+            </DialogTitleWithHelp>
           </DialogHeader>
 
           <form

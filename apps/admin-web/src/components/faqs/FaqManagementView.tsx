@@ -30,10 +30,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Input,
   Tabs,
   TabsContent,
@@ -45,6 +43,7 @@ import {
   AsyncState,
   ConfirmAction,
   DataTable,
+  DialogTitleWithHelp,
   FilterToolbar,
   FormActions,
   FormField,
@@ -1704,10 +1703,9 @@ export const CategoryManagerDialog: React.FC<{
         showCloseButton={!busy && !creating}
       >
         <DialogHeader>
-          <DialogTitle>FAQ 分类管理</DialogTitle>
-          <DialogDescription>
-            每条 FAQ 可归入多个分类，用于组织与筛选。
-          </DialogDescription>
+          <DialogTitleWithHelp help="每条 FAQ 可归入多个分类，用于组织与筛选。">
+            FAQ 分类管理
+          </DialogTitleWithHelp>
         </DialogHeader>
         <DialogBody>
           {writable && (

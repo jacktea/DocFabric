@@ -6,10 +6,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Input,
   Select,
   SelectContent,
@@ -17,7 +15,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@docfabric/ui";
-import { ConfirmAction, FormActions, FormField } from "../patterns/index.ts";
+import {
+  ConfirmAction,
+  DialogTitleWithHelp,
+  FormActions,
+  FormField,
+} from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import type { CoreCreateSnippet } from "../../services/snippetService.ts";
 
@@ -104,8 +107,9 @@ export function CreateSnippetModal({
         }}
       >
         <DialogHeader>
-          <DialogTitle>新建复用内容</DialogTitle>
-          <DialogDescription>创建初始语言的 KDoc 工作副本。</DialogDescription>
+          <DialogTitleWithHelp help="创建初始语言的 KDoc 工作副本。">
+            新建复用内容
+          </DialogTitleWithHelp>
         </DialogHeader>
         <form
           onSubmit={submit}

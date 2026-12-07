@@ -16,6 +16,7 @@ import {
 import {
   AsyncState,
   copyTextToClipboard,
+  HelpTip,
   ModalDialog,
   StatusBadge,
 } from "../patterns/index.ts";
@@ -93,7 +94,11 @@ export const ContentConflictDialog: React.FC<ContentConflictDialogProps> = ({
     <ModalDialog
       label="当前草稿已更新，本地输入已保留"
       title={title}
-      description={description}
+      titleAction={
+        description ? (
+          <HelpTip label="查看冲突说明" side="bottom" content={description} />
+        ) : undefined
+      }
       layout="panel"
       size="4xl"
       onClose={onClose}

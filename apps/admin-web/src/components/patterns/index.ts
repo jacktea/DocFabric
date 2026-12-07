@@ -2,6 +2,7 @@ export * from "./AsyncState.tsx";
 export * from "./ConfirmAction.tsx";
 export * from "./CopyableId.tsx";
 export * from "./DataTable.tsx";
+export * from "./DialogTitleWithHelp.tsx";
 export * from "./FilterToolbar.tsx";
 export * from "./FormActions.tsx";
 export * from "./FormField.tsx";

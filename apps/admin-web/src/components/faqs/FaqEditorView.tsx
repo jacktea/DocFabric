@@ -35,6 +35,7 @@ import type { JSONContent } from "@tiptap/core";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { ConfirmAction } from "../patterns/ConfirmAction.tsx";
 import { copyTextToClipboard } from "../patterns/CopyableId.tsx";
+import { HelpTip } from "../patterns/HelpTip.tsx";
 import { ModalDialog } from "../patterns/ModalDialog.tsx";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { Alert, AlertDescription } from "@docfabric/ui/components/alert";
@@ -3198,7 +3199,13 @@ const AddLocaleDialog: React.FC<{
     <ModalDialog
       label="添加语言变体"
       title="添加语言变体"
-      description="同一 FAQ 的不同语言版本各自维护草稿与编校状态，内容不会自动复制。"
+      titleAction={
+        <HelpTip
+          label="查看语言变体说明"
+          side="bottom"
+          content="同一 FAQ 的不同语言版本各自维护草稿与编校状态，内容不会自动复制。"
+        />
+      }
       layout="panel"
       size="md"
       onClose={onClose}

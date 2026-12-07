@@ -10,7 +10,7 @@ import {
   RadioGroupItem,
   Skeleton,
 } from "@docfabric/ui";
-import { ModalDialog, StatusBadge } from "../patterns/index.ts";
+import { HelpTip, ModalDialog, StatusBadge } from "../patterns/index.ts";
 import {
   describeSiteBindingKind,
   HttpTrashService,
@@ -257,7 +257,13 @@ export const DeleteDocumentModal: React.FC<DeleteDocumentModalProps> = ({
     <ModalDialog
       label="删除文档"
       title={`删除文档「${documentTitle}」`}
-      description="删除后将移入空间回收站，不会影响已激活的线上站点，可随时还原。"
+      titleAction={
+        <HelpTip
+          label="查看删除说明"
+          side="bottom"
+          content="删除后将移入空间回收站，不会影响已激活的线上站点，可随时还原。"
+        />
+      }
       layout="panel"
       size="lg"
       fallbackFocusElement={fallbackFocusElement}
@@ -576,7 +582,13 @@ export const DeleteApiDefinitionModal: React.FC<
     <ModalDialog
       label="删除 API 文档"
       title={`删除 API 文档「${definition.name}」`}
-      description="删除后将移入项目 API 回收站并立即释放内部标识（slug）；不会影响已激活的线上站点与历史发布快照，可随时还原。"
+      titleAction={
+        <HelpTip
+          label="查看删除说明"
+          side="bottom"
+          content="删除后将移入项目 API 回收站并立即释放内部标识（slug）；不会影响已激活的线上站点与历史发布快照，可随时还原。"
+        />
+      }
       layout="panel"
       size="lg"
       fallbackFocusElement={fallbackFocusElement}
@@ -781,7 +793,13 @@ export const DeleteFaqModal: React.FC<DeleteFaqModalProps> = ({
     <ModalDialog
       label="删除 FAQ"
       title="删除 FAQ"
-      description="删除后将移入项目 FAQ 回收站，不会影响已激活的线上站点，可随时还原。"
+      titleAction={
+        <HelpTip
+          label="查看删除说明"
+          side="bottom"
+          content="删除后将移入项目 FAQ 回收站，不会影响已激活的线上站点，可随时还原。"
+        />
+      }
       layout="panel"
       size="md"
       fallbackFocusElement={fallbackFocusElement}

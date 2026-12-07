@@ -60,10 +60,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Field,
   FieldDescription,
   FieldLabel,
@@ -74,6 +72,7 @@ import {
 import {
   AsyncState,
   DataTable,
+  DialogTitleWithHelp,
   FilterToolbar,
   ListPage,
   OverlayFocusRestorer,
@@ -996,10 +995,9 @@ function CreateApiDefinitionDialog({
         aria-describedby={undefined}
       >
         <DialogHeader>
-          <DialogTitle>新建 API 定义</DialogTitle>
-          <DialogDescription>
-            Definition 是项目级身份，不归 Space；创建后可导入不可变修订。
-          </DialogDescription>
+          <DialogTitleWithHelp help="Definition 是项目级身份，不归 Space；创建后可导入不可变修订。">
+            新建 API 定义
+          </DialogTitleWithHelp>
         </DialogHeader>
         <form
           className="flex min-h-0 flex-1 flex-col overflow-hidden"

@@ -12,15 +12,14 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Label,
 } from "@docfabric/ui";
 import {
   AsyncState,
   CopyableId,
+  DialogTitleWithHelp,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
@@ -575,12 +574,9 @@ export function PublicationBuildPanel({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitleWithHelp help="删除后将一并清理该构建记录、候选制品及其切换历史记录，且不可恢复。">
                 确认删除{formatBuildPrefix(deleteTarget.number)}
-              </DialogTitle>
-              <DialogDescription>
-                删除后将一并清理该构建记录、候选制品及其切换历史记录，且不可恢复。
-              </DialogDescription>
+              </DialogTitleWithHelp>
             </DialogHeader>
             <DialogBody>
               <p className="text-xs text-muted-foreground">

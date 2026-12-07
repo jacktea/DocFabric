@@ -6,10 +6,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Field,
   FieldDescription,
   FieldLabel,
@@ -51,6 +49,7 @@ import {
 import {
   AsyncState,
   ConfirmAction,
+  DialogTitleWithHelp,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
@@ -1458,11 +1457,9 @@ export function SiteEntrypointsTab({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>添加访问入口</DialogTitle>
-              <DialogDescription>
-                自定义域名或外部静态地址在验证前不会成为主入口；已被本站点撤销的入口请用「还原」，其他站点占用的域名与路径不能复用。平台地址由
-                slug 与运行时派生，不在此处创建。
-              </DialogDescription>
+              <DialogTitleWithHelp help="自定义域名或外部静态地址在验证前不会成为主入口；已被本站点撤销的入口请用「还原」，其他站点占用的域名与路径不能复用。平台地址由 slug 与运行时派生，不在此处创建。">
+                添加访问入口
+              </DialogTitleWithHelp>
             </DialogHeader>
             <form
               className="flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -1725,10 +1722,9 @@ export function SiteEntrypointsTab({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>彻底删除并释放此地址？</DialogTitle>
-              <DialogDescription>
-                这是不可恢复的终态操作：释放后其他站点可以登记该地址，旧链接或书签可能显示新内容。
-              </DialogDescription>
+              <DialogTitleWithHelp help="这是不可恢复的终态操作：释放后其他站点可以登记该地址，旧链接或书签可能显示新内容。">
+                彻底删除并释放此地址？
+              </DialogTitleWithHelp>
             </DialogHeader>
             <form
               className="flex min-h-0 flex-1 flex-col overflow-hidden"

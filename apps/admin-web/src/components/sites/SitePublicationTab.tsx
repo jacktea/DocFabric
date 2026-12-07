@@ -21,13 +21,12 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
 } from "@docfabric/ui";
 import {
   AsyncState,
+  DialogTitleWithHelp,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
@@ -880,12 +879,9 @@ export function SitePublicationTab({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitleWithHelp help="删除后将一并清理该快照关联的非线上构建记录与构建制品，且不可恢复。">
                 确认删除快照 #{deleteTarget.number ?? "—"}
-              </DialogTitle>
-              <DialogDescription>
-                删除后将一并清理该快照关联的非线上构建记录与构建制品，且不可恢复。
-              </DialogDescription>
+              </DialogTitleWithHelp>
             </DialogHeader>
             <DialogBody>
               <p className="text-xs text-muted-foreground">
@@ -949,17 +945,17 @@ export function SitePublicationTab({
                 >
                   <OverlayFocusRestorer />
                   <DialogHeader>
-                    <DialogTitle>确认生成发布快照</DialogTitle>
-                    <DialogDescription>
-                      将按当前来源、导航、主题与语言策略冻结一份不可变
-                      发布版本，并固定精确已批准修订。生成不会激活，线上指针保持{" "}
-                      {activePublication
-                        ? activeSeq
-                          ? `快照 #${activeSeq}`
-                          : "当前线上快照"
-                        : "无"}
-                      。
-                    </DialogDescription>
+                    <DialogTitleWithHelp
+                      help={`将按当前来源、导航、主题与语言策略冻结一份不可变发布版本，并固定精确已批准修订。生成不会激活，线上指针保持${
+                        activePublication
+                          ? activeSeq
+                            ? `快照 #${activeSeq}`
+                            : "当前线上快照"
+                          : "无"
+                      }。`}
+                    >
+                      确认生成发布快照
+                    </DialogTitleWithHelp>
                   </DialogHeader>
                   {showRiskBody && (
                     <DialogBody>

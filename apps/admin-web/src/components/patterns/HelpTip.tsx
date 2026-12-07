@@ -43,6 +43,7 @@ export function HelpTip({
             variant="ghost"
             size="icon-xs"
             aria-label={label}
+            data-dialog-help-tip="true"
             className={cn(
               "shrink-0 rounded-full text-muted-foreground hover:text-foreground",
               className,

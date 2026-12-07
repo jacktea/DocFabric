@@ -22,10 +22,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Field,
   FieldDescription,
   FieldLabel,
@@ -41,6 +39,7 @@ import {
   AsyncState,
   ConfirmAction,
   CopyableId,
+  DialogTitleWithHelp,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
@@ -2093,13 +2092,9 @@ export function SiteThemeTab({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitleWithHelp help="以完整桌面或移动端比例检视站点头部导航、Hero 区域与正文排版（草稿实时渲染，未激活发布）。">
                 放大预览：{activePreset.zhLabel}（{site.value.draft.name}）
-              </DialogTitle>
-              <DialogDescription>
-                以完整桌面或移动端比例检视站点头部导航、Hero
-                区域与正文排版（草稿实时渲染，未激活发布）。
-              </DialogDescription>
+              </DialogTitleWithHelp>
             </DialogHeader>
             <DialogBody className="space-y-3 p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2204,14 +2199,11 @@ export function SiteThemeTab({
           <DialogContent layout="panel" size="md">
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>切换模板并处理现有自定义配色</DialogTitle>
-              <DialogDescription>
-                当前草稿已覆写 {overriddenCount(draftOverrides)}{" "}
-                项颜色令牌。切换到「
-                {themePresetLabel(pendingTemplateSwitch)}（
-                {SITE_TEMPLATE_CATALOG[pendingTemplateSwitch].zhLabel}
-                ）」时，请选择如何处理这些自定义配色：
-              </DialogDescription>
+              <DialogTitleWithHelp
+                help={`当前草稿已覆写 ${overriddenCount(draftOverrides)} 项颜色令牌。切换到「${themePresetLabel(pendingTemplateSwitch)}（${SITE_TEMPLATE_CATALOG[pendingTemplateSwitch].zhLabel}）」时，请选择如何处理这些自定义配色：`}
+              >
+                切换模板并处理现有自定义配色
+              </DialogTitleWithHelp>
             </DialogHeader>
             <DialogBody>
               <p className="text-xs leading-relaxed text-muted-foreground">

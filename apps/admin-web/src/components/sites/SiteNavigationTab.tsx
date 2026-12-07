@@ -15,10 +15,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Input,
   RadioGroup,
   RadioGroupItem,
@@ -31,6 +29,7 @@ import {
 import {
   AsyncState,
   CopyableId,
+  DialogTitleWithHelp,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
@@ -1266,10 +1265,9 @@ export function SiteNavigationTab({
         >
           <OverlayFocusRestorer />
           <DialogHeader>
-            <DialogTitle>导入知识库结构</DialogTitle>
-            <DialogDescription>
-              按知识空间中已组织的文件夹与文档层级一键导入站点导航，导入后仍可在站点中自由调整顺序、改名或重组。
-            </DialogDescription>
+            <DialogTitleWithHelp help="按知识空间中已组织的文件夹与文档层级一键导入站点导航，导入后仍可在站点中自由调整顺序、改名或重组。">
+              导入知识库结构
+            </DialogTitleWithHelp>
           </DialogHeader>
           <DialogBody className="space-y-4 text-sm">
             <div className="space-y-1.5">

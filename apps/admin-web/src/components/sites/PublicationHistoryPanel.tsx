@@ -14,15 +14,14 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Label,
   Textarea,
 } from "@docfabric/ui";
 import {
   CopyableId,
+  DialogTitleWithHelp,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
@@ -738,11 +737,9 @@ export function PublicationHistoryPanel({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>确认回滚历史制品</DialogTitle>
-              <DialogDescription>
-                回滚复用完整历史包，不重新构建；源草稿与未发布审核保持独立。已移除历史
-                URL 不保证自动重定向。
-              </DialogDescription>
+              <DialogTitleWithHelp help="回滚复用完整历史包，不重新构建；源草稿与未发布审核保持独立。已移除历史 URL 不保证自动重定向。">
+                确认回滚历史制品
+              </DialogTitleWithHelp>
             </DialogHeader>
             <DialogBody>
               <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3 text-xs">
@@ -836,13 +833,10 @@ export function PublicationHistoryPanel({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitleWithHelp help="删除后将一并清理该构建记录、保留制品及其关联的激活与回滚记录，且不可恢复（对应快照仍保留）。">
                 确认删除{formatBuildPrefix(deleteBuildTarget.build.buildNo)}
                 历史记录
-              </DialogTitle>
-              <DialogDescription>
-                删除后将一并清理该构建记录、保留制品及其关联的激活与回滚记录，且不可恢复（对应快照仍保留）。
-              </DialogDescription>
+              </DialogTitleWithHelp>
             </DialogHeader>
             <DialogBody>
               <p className="text-xs text-muted-foreground">
@@ -888,11 +882,11 @@ export function PublicationHistoryPanel({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>确认删除回滚记录</DialogTitle>
-              <DialogDescription>
-                将永久移除 {formatBuildPrefix(deleteRollbackTarget.buildNo)}{" "}
-                的这条回滚记录，不影响当前线上服务。
-              </DialogDescription>
+              <DialogTitleWithHelp
+                help={`将永久移除 ${formatBuildPrefix(deleteRollbackTarget.buildNo)} 的这条回滚记录，不影响当前线上服务。`}
+              >
+                确认删除回滚记录
+              </DialogTitleWithHelp>
             </DialogHeader>
             <DialogBody>
               <p className="text-xs text-muted-foreground">

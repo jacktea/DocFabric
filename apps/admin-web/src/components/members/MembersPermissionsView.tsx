@@ -16,10 +16,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Label,
   RadioGroup,
   RadioGroupItem,
@@ -95,6 +93,7 @@ import {
   ConfirmAction,
   CopyableId,
   DataTable,
+  DialogTitleWithHelp,
   FilterToolbar,
   FormField,
   OverlayFocusRestorer,
@@ -2152,11 +2151,11 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         >
           <OverlayFocusRestorer />
           <DialogHeader>
-            <DialogTitle>添加项目成员或团队</DialogTitle>
-            <DialogDescription>
-              将同组织内的成员或团队加入「{currentProject.name}
-              」并分配默认角色。
-            </DialogDescription>
+            <DialogTitleWithHelp
+              help={`将同组织内的成员或团队加入「${currentProject.name}」并分配默认角色。`}
+            >
+              添加项目成员或团队
+            </DialogTitleWithHelp>
           </DialogHeader>
           <form
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -2356,12 +2355,11 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         >
           <OverlayFocusRestorer />
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitleWithHelp
+              help={`调整「${editTarget?.name}」在当前项目中的直接授予角色。`}
+            >
               修改{editTarget?.kind === "team" ? "团队" : "成员"}角色
-            </DialogTitle>
-            <DialogDescription>
-              调整「{editTarget?.name}」在当前项目中的直接授予角色。
-            </DialogDescription>
+            </DialogTitleWithHelp>
           </DialogHeader>
           {editTarget && (
             <form
@@ -2491,10 +2489,9 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         <DialogContent layout="panel" size="xl" aria-describedby={undefined}>
           <OverlayFocusRestorer />
           <DialogHeader>
-            <DialogTitle>项目角色与权限说明</DialogTitle>
-            <DialogDescription>
-              项目内置四类固定角色。知识空间和文档默认继承项目角色，也可在「空间与文档权限」中单独收窄。
-            </DialogDescription>
+            <DialogTitleWithHelp help="项目内置四类固定角色。知识空间和文档默认继承项目角色，也可在「空间与文档权限」中单独收窄。">
+              项目角色与权限说明
+            </DialogTitleWithHelp>
           </DialogHeader>
           <DialogBody className="space-y-4">
             <div

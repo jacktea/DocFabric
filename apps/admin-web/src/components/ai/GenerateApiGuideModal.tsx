@@ -58,7 +58,12 @@ import { randomId } from "../../utils/randomId.ts";
 import { MethodBadge } from "../api/ApiContractOperationsTab.tsx";
 import { LOCALE_PRESETS } from "../common/localeCatalog.ts";
 import { TranslationProgressCard } from "../editor/TranslationProgressCard.tsx";
-import { FormField, ModalDialog, StatusBadge } from "../patterns/index.ts";
+import {
+  FormField,
+  HelpTip,
+  ModalDialog,
+  StatusBadge,
+} from "../patterns/index.ts";
 import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
 import {
   GUIDE_AUDIENCE_OPTIONS,
@@ -719,10 +724,16 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
               ? "正在生成 OpenAPI 入门指南"
               : "AI 生成 OpenAPI 入门指南"
       }
-      description={
-        projectName
-          ? `锁定「${projectName}」API 修订 #${effectiveRevision} 契约生成结构化指南；生成后需人工预览确认才会新建文档草稿，绝不覆盖已有草稿或自动发布。`
-          : `锁定 API 修订 #${effectiveRevision} 契约生成结构化指南；生成后需人工预览确认才会新建文档草稿，绝不覆盖已有草稿或自动发布。`
+      titleAction={
+        <HelpTip
+          label="查看入门指南生成说明"
+          side="bottom"
+          content={
+            projectName
+              ? `锁定「${projectName}」API 修订 #${effectiveRevision} 契约生成结构化指南；生成后需人工预览确认才会新建文档草稿，绝不覆盖已有草稿或自动发布。`
+              : `锁定 API 修订 #${effectiveRevision} 契约生成结构化指南；生成后需人工预览确认才会新建文档草稿，绝不覆盖已有草稿或自动发布。`
+          }
+        />
       }
       layout="panel"
       size={modalSize}

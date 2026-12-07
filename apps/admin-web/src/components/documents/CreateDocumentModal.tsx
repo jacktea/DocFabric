@@ -23,10 +23,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Input,
   Select,
   SelectContent,
@@ -34,7 +32,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@docfabric/ui";
-import { ConfirmAction, FormActions, FormField } from "../patterns/index.ts";
+import {
+  ConfirmAction,
+  DialogTitleWithHelp,
+  FormActions,
+  FormField,
+} from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
@@ -254,10 +257,9 @@ export function CreateDocumentModal({
         }}
       >
         <DialogHeader>
-          <DialogTitle>新建知识文档</DialogTitle>
-          <DialogDescription>
-            选择所属空间、目录位置与初始语言受众。
-          </DialogDescription>
+          <DialogTitleWithHelp help="选择所属空间、目录位置与初始语言受众。">
+            新建知识文档
+          </DialogTitleWithHelp>
         </DialogHeader>
         <form
           onSubmit={submit}

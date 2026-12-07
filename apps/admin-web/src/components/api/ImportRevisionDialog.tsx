@@ -27,13 +27,14 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Textarea,
 } from "@docfabric/ui";
-import { OverlayFocusRestorer } from "../patterns/index.ts";
+import {
+  DialogTitleWithHelp,
+  OverlayFocusRestorer,
+} from "../patterns/index.ts";
 
 const ACCEPTED_EXTENSIONS = ".yaml,.yml,.json";
 
@@ -168,13 +169,12 @@ export function ImportRevisionDialog({
           <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
             <ConsoleIcon name="upload" size={18} />
           </span>
-          <div className="min-w-0 flex-1 space-y-1">
-            <DialogTitle>导入 API 定义新修订</DialogTitle>
-            <DialogDescription>
-              为 {definition.name}（{definition.slug}
-              ）产生一个不可变快照。预解析不写入；
-              导入不会改变既有修订，也不会改变当前激活的发布版本。
-            </DialogDescription>
+          <div className="min-w-0 flex-1">
+            <DialogTitleWithHelp
+              help={`为 ${definition.name}（${definition.slug}）产生一个不可变快照。预解析不写入；导入不会改变既有修订，也不会改变当前激活的发布版本。`}
+            >
+              导入 API 定义新修订
+            </DialogTitleWithHelp>
           </div>
         </DialogHeader>
 

@@ -14,10 +14,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Input,
   Select,
   SelectContent,
@@ -47,6 +45,7 @@ import {
   ConfirmAction,
   copyTextToClipboard,
   DataTable,
+  DialogTitleWithHelp,
   FormField,
   ListPage,
   Section,
@@ -440,10 +439,9 @@ export const ApiTokensView: React.FC<{
           }}
         >
           <DialogHeader>
-            <DialogTitle>签发组织 API 令牌</DialogTitle>
-            <DialogDescription>
-              令牌权限等同所选组织成员在当前组织的角色，原始值仅在签发后显示一次。
-            </DialogDescription>
+            <DialogTitleWithHelp help="令牌权限等同所选组织成员在当前组织的角色，原始值仅在签发后显示一次。">
+              签发组织 API 令牌
+            </DialogTitleWithHelp>
           </DialogHeader>
 
           <form

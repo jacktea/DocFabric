@@ -51,7 +51,12 @@ import type {
   ReferenceDocument,
   SaveDraft,
 } from "../../services/editorService.ts";
-import { FormField, ModalDialog, StatusBadge } from "../patterns/index.ts";
+import {
+  FormField,
+  HelpTip,
+  ModalDialog,
+  StatusBadge,
+} from "../patterns/index.ts";
 import { TranslationProgressCard } from "./TranslationProgressCard.tsx";
 
 export interface VariantTranslationModalProps {
@@ -358,7 +363,13 @@ export const VariantTranslationModal: React.FC<
           ? `预览并应用 AI 译文（→ ${currentLocale}）`
           : `从其他语言 AI 译入「${currentLocale}」`
       }
-      description={`将所选来源语言变体整篇翻译为当前语言「${currentLocale}」，保留代码块、图片/附件引用、文档/片段链接与表格属性；结果暂存后仅在你确认时写入「${currentLocale}」草稿，绝不自动提审或发布。`}
+      titleAction={
+        <HelpTip
+          label="查看 AI 译入说明"
+          side="bottom"
+          content={`将所选来源语言变体整篇翻译为当前语言「${currentLocale}」，保留代码块、图片/附件引用、文档/片段链接与表格属性；结果暂存后仅在你确认时写入「${currentLocale}」草稿，绝不自动提审或发布。`}
+        />
+      }
       layout="panel"
       size={isStagedReady ? "4xl" : "lg"}
       onClose={onClose}

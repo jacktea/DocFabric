@@ -35,6 +35,7 @@ import {
   copyTextToClipboard,
   DetailHeader,
   DetailTabs,
+  HelpTip,
   ModalDialog,
   StatusBadge,
 } from "../patterns/index.ts";
@@ -1577,7 +1578,13 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         <ModalDialog
           label="未保存的草稿更改"
           title="存在未保存的文档更改"
-          description={`即将执行「${pendingTransition.label}」。请先选择如何处理当前未保存的草稿内容：`}
+          titleAction={
+            <HelpTip
+              label="查看待执行操作"
+              side="bottom"
+              content={`即将执行「${pendingTransition.label}」。请先选择如何处理当前未保存的草稿内容：`}
+            />
+          }
           layout="panel"
           size="md"
           onClose={() => {

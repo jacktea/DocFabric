@@ -42,7 +42,12 @@ import {
   sortCategoriesForDisplay,
   splitCategoriesByLifecycle,
 } from "../faqs/faqList.ts";
-import { FormField, ModalDialog, StatusBadge } from "../patterns/index.ts";
+import {
+  FormField,
+  HelpTip,
+  ModalDialog,
+  StatusBadge,
+} from "../patterns/index.ts";
 import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
 import {
   buildCommitFaqDraftsPayload,
@@ -612,10 +617,16 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
               ? "正在生成候选 FAQ 草稿"
               : "从文档 AI 生成 FAQ 草稿"
       }
-      description={
-        projectName
-          ? `基于「${projectName}」文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提审或发布。`
-          : "基于所选文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提审或发布。"
+      titleAction={
+        <HelpTip
+          label="查看 FAQ 草稿生成说明"
+          side="bottom"
+          content={
+            projectName
+              ? `基于「${projectName}」文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提审或发布。`
+              : "基于所选文档正文提取常见问题与答案（仅读正文，不读取批注）；生成后需人工预览勾选才会创建草稿，绝不自动提审或发布。"
+          }
+        />
       }
       layout="panel"
       size={modalSize}

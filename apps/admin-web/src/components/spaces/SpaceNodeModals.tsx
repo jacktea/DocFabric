@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@docfabric/ui";
-import { FormField, ModalDialog } from "../patterns/index.ts";
+import { FormField, HelpTip, ModalDialog } from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import {
   contentSlugHint,
@@ -124,7 +124,13 @@ export const CreateFolderModal: React.FC<{
     <ModalDialog
       label="新建文件夹"
       title="新建文件夹"
-      description="文件夹仅用于结构归类与层级组织，不形成独立权限边界。文件夹只能置于空间根目录或其他文件夹之下。"
+      titleAction={
+        <HelpTip
+          label="查看文件夹规则"
+          side="bottom"
+          content="文件夹仅用于结构归类与层级组织，不形成独立权限边界。文件夹只能置于空间根目录或其他文件夹之下。"
+        />
+      }
       layout="panel"
       size="md"
       flushBody
@@ -266,7 +272,13 @@ export const RenameFolderModal: React.FC<{
     <ModalDialog
       label="编辑文件夹"
       title="编辑文件夹"
-      description="修改文件夹名称与可读 Slug（携带强 ETag 并发校验）。"
+      titleAction={
+        <HelpTip
+          label="查看编辑说明"
+          side="bottom"
+          content="修改文件夹名称与可读 Slug（携带强 ETag 并发校验）。"
+        />
+      }
       layout="panel"
       size="md"
       flushBody
@@ -403,10 +415,16 @@ export const MoveNodeModal: React.FC<{
     <ModalDialog
       label="移动位置"
       title={`移动「${nodeLabel(node)}」`}
-      description={
-        node.kind === "folder"
-          ? "选择新的父级目录。文件夹仅允许位于空间根目录或其他文件夹下，已自动过滤文档节点。"
-          : "选择新的父级位置（支持空间根目录、文件夹或父文档之下）。"
+      titleAction={
+        <HelpTip
+          label="查看移动规则"
+          side="bottom"
+          content={
+            node.kind === "folder"
+              ? "选择新的父级目录。文件夹仅允许位于空间根目录或其他文件夹下，已自动过滤文档节点。"
+              : "选择新的父级位置（支持空间根目录、文件夹或父文档之下）。"
+          }
+        />
       }
       layout="panel"
       size="md"
@@ -520,7 +538,13 @@ export const DeleteFolderModal: React.FC<{
     <ModalDialog
       label="删除空文件夹"
       title={`删除文件夹「${folder.name ?? folder.nodeId}」`}
-      description="仅允许删除空且未被任何发布站点内容来源或导航引用的文件夹；系统绝不会静默级联删除子文档。"
+      titleAction={
+        <HelpTip
+          label="查看删除限制"
+          side="bottom"
+          content="仅允许删除空且未被任何发布站点内容来源或导航引用的文件夹；系统绝不会静默级联删除子文档。"
+        />
+      }
       layout="panel"
       size="md"
       onClose={onClose}

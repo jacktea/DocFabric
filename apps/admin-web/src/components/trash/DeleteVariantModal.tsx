@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Alert, AlertDescription, Button, ConsoleIcon } from "@docfabric/ui";
-import { ModalDialog, StatusBadge } from "../patterns/index.ts";
+import { HelpTip, ModalDialog, StatusBadge } from "../patterns/index.ts";
 
 export interface DeleteVariantModalProps {
   open: boolean;
@@ -60,7 +60,13 @@ export const DeleteVariantModal: React.FC<DeleteVariantModalProps> = ({
     <ModalDialog
       label={`删除语言（${locale}）`}
       title={`删除语言「${locale}」`}
-      description={`从${entityNoun}「${entityTitle}」中移除该语言变体，并移入已删除语言区。`}
+      titleAction={
+        <HelpTip
+          label="查看删除说明"
+          side="bottom"
+          content={`从${entityNoun}「${entityTitle}」中移除该语言变体，并移入已删除语言区。`}
+        />
+      }
       layout="panel"
       size="md"
       fallbackFocusElement={fallbackFocusElement}

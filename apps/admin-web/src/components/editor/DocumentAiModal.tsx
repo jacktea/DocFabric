@@ -53,7 +53,7 @@ import {
 } from "../../services/assetService.ts";
 import { FixtureSnippetService } from "../../services/snippetService.ts";
 import { createPreviewHost } from "../../editor/previewHost.ts";
-import { ModalDialog, StatusBadge } from "../patterns/index.ts";
+import { HelpTip, ModalDialog, StatusBadge } from "../patterns/index.ts";
 
 export const DOCUMENT_AI_ACTIONS: readonly {
   action: KdocAiAction;
@@ -422,7 +422,13 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
     <ModalDialog
       label="整篇文档 AI 操作"
       title={`AI 整篇文档处理（${locale}）`}
-      description="对当前整篇文档正文执行重写、改写、润色、扩写、精简、语气调整或结构化排版；结果预览确认后写入当前草稿，支持 Ctrl+Z 撤销，绝不自动提审或发布。"
+      titleAction={
+        <HelpTip
+          label="查看整篇 AI 处理说明"
+          side="bottom"
+          content="对当前整篇文档正文执行重写、改写、润色、扩写、精简、语气调整或结构化排版；结果预览确认后写入当前草稿，支持 Ctrl+Z 撤销，绝不自动提审或发布。"
+        />
+      }
       layout="panel"
       size={wide ? "4xl" : "lg"}
       onClose={() => {

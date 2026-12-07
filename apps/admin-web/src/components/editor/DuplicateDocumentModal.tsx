@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@docfabric/ui";
-import { FormField, ModalDialog } from "../patterns/index.ts";
+import { FormField, HelpTip, ModalDialog } from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import type {
   DuplicateDocumentInput,
@@ -209,7 +209,13 @@ export const DuplicateDocumentModal: React.FC<DuplicateDocumentModalProps> = ({
     <ModalDialog
       label="复制文档"
       title="复制文档"
-      description="创建一份独立演进的文档副本（自动重映射所有 KDoc 块 ID 与文内锚点链接）。"
+      titleAction={
+        <HelpTip
+          label="查看复制说明"
+          side="bottom"
+          content="创建一份独立演进的文档副本（自动重映射所有 KDoc 块 ID 与文内锚点链接）。"
+        />
+      }
       layout="panel"
       size="lg"
       flushBody

@@ -46,14 +46,13 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
 } from "@docfabric/ui";
 import {
   AsyncState,
   CopyableId,
+  DialogTitleWithHelp,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
@@ -909,11 +908,9 @@ function SitePreviewSession({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>确认公开范围并生成预览</DialogTitle>
-              <DialogDescription>
-                当前站点为公开访问模式，包含非 Public
-                受众内容。确认公开范围后将立即生成草稿预览（不会影响线上服务）。
-              </DialogDescription>
+              <DialogTitleWithHelp help="当前站点为公开访问模式，包含非 Public 受众内容。确认公开范围后将立即生成草稿预览（不会影响线上服务）。">
+                确认公开范围并生成预览
+              </DialogTitleWithHelp>
             </DialogHeader>
             <DialogBody>
               <InlineAudienceRiskBlock

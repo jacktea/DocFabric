@@ -11,7 +11,12 @@ import {
   toast,
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
-import { FormField, ModalDialog, StatusBadge } from "../patterns/index.ts";
+import {
+  FormField,
+  HelpTip,
+  ModalDialog,
+  StatusBadge,
+} from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import {
   contentSlugHint,
@@ -499,7 +504,13 @@ export const ImportSpaceWizardModal: React.FC<ImportSpaceWizardModalProps> = ({
               : "导入新建文档（步骤 2/2：校验告警与元数据确认）"
             : "导入完成"
       }
-      description="支持单篇 Markdown (.md)、Word (.docx) 与带图目录树 Markdown 压缩包 (.zip)；导入后仅生成草稿，不会自动提审或发布。"
+      titleAction={
+        <HelpTip
+          label="查看导入支持范围"
+          side="bottom"
+          content="支持单篇 Markdown (.md)、Word (.docx) 与带图目录树 Markdown 压缩包 (.zip)；导入后仅生成草稿，不会自动提审或发布。"
+        />
+      }
       layout="panel"
       size="3xl"
       showCloseButton={!previewing && !committing}

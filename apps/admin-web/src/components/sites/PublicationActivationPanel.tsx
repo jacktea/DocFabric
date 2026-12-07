@@ -12,12 +12,14 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
 } from "@docfabric/ui";
-import { OverlayFocusRestorer, StatusBadge } from "../patterns/index.ts";
+import {
+  DialogTitleWithHelp,
+  OverlayFocusRestorer,
+  StatusBadge,
+} from "../patterns/index.ts";
 import { activationChanges, ACTIVATION_WARNINGS } from "./siteActivation.ts";
 import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 import {
@@ -379,10 +381,9 @@ export function PublicationActivationPanel({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>确认激活发布版本</DialogTitle>
-              <DialogDescription>
-                此操作切换完整不可变制品；若权限或线上基线已变化，将拒绝本次确认。
-              </DialogDescription>
+              <DialogTitleWithHelp help="此操作切换完整不可变制品；若权限或线上基线已变化，将拒绝本次确认。">
+                确认激活发布版本
+              </DialogTitleWithHelp>
             </DialogHeader>
             <DialogBody>
               <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3 text-xs">

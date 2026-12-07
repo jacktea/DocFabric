@@ -8,10 +8,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Input,
   Label,
   Textarea,
@@ -36,6 +34,7 @@ import {
 import {
   AsyncState,
   CopyableId,
+  DialogTitleWithHelp,
   FormActions,
   FormField,
   ListPage,
@@ -636,10 +635,9 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
           }}
         >
           <DialogHeader>
-            <DialogTitle>新建团队</DialogTitle>
-            <DialogDescription>
-              团队名称在同一组织内唯一；创建后可添加组织成员。
-            </DialogDescription>
+            <DialogTitleWithHelp help="团队名称在同一组织内唯一；创建后可添加组织成员。">
+              新建团队
+            </DialogTitleWithHelp>
           </DialogHeader>
 
           <form

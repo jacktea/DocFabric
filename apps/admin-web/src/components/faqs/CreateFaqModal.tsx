@@ -7,10 +7,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Input,
   Select,
   SelectContent,
@@ -20,7 +18,12 @@ import {
   Textarea,
 } from "@docfabric/ui";
 import type { CoreCreateFaq } from "../../services/faqService.ts";
-import { ConfirmAction, FormActions, FormField } from "../patterns/index.ts";
+import {
+  ConfirmAction,
+  DialogTitleWithHelp,
+  FormActions,
+  FormField,
+} from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
 
@@ -129,10 +132,9 @@ export function CreateFaqModal({
         }}
       >
         <DialogHeader>
-          <DialogTitle>新建 FAQ</DialogTitle>
-          <DialogDescription>
-            创建项目级常见问题的初始工作副本。
-          </DialogDescription>
+          <DialogTitleWithHelp help="创建项目级常见问题的初始工作副本。">
+            新建 FAQ
+          </DialogTitleWithHelp>
         </DialogHeader>
         <form
           onSubmit={submit}

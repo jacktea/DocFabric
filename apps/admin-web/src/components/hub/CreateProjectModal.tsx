@@ -7,10 +7,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   Input,
   Label,
   RadioGroup,
@@ -26,6 +24,7 @@ import {
   defaultProjectService,
   type ProjectService,
 } from "../../services/projectService.ts";
+import { DialogTitleWithHelp } from "../patterns/DialogTitleWithHelp.tsx";
 import { FormField } from "../patterns/FormField.tsx";
 
 interface CreateProjectModalProps {
@@ -123,10 +122,11 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
         }}
       >
         <DialogHeader>
-          <DialogTitle>新建项目</DialogTitle>
-          <DialogDescription>
-            在「{currentOrg.name}」组织下创建知识库与发布渠道项目
-          </DialogDescription>
+          <DialogTitleWithHelp
+            help={`在「${currentOrg.name}」组织下创建知识库与发布渠道项目`}
+          >
+            新建项目
+          </DialogTitleWithHelp>
         </DialogHeader>
 
         <form
