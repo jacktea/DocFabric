@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { getActiveElementInRoot } from "../../core/domRoot.ts";
 import {
   Dialog,
   DialogBody,
@@ -8,18 +9,15 @@ import {
   DialogHeader,
   DialogTitle,
   type DialogSize,
-} from "@docfabric/ui/components/dialog";
+} from "./EditorPrimitives.tsx";
 
 /**
  * Shared editor dialog surface.
  *
  * Every editor dialog (link, document reference, submit, archive, history,
- * locale/collection/version pickers, comparison) is hosted by the console
- * `@docfabric/ui` Dialog so Portal stacking, scroll lock, focus trapping, Esc
- * dismissal and the shared panel proportions match the rest of the admin
- * console. The previous focused control is captured before Radix autofocus
- * commits and restored on close, which keeps the ProseMirror selection and its
- * toolbar focus path intact.
+ * locale/collection/version pickers, comparison) is hosted by the self-contained
+ * EditorPrimitives Dialog so Portal stacking, focus trapping, Esc dismissal
+ * and the panel proportions stay consistent in both admin-web and Shadow DOM.
  */
 export function EditorDialog({
   title,
@@ -41,10 +39,8 @@ export function EditorDialog({
   const restoreRef = useRef<HTMLElement | null>(null);
   const capturedRef = useRef(false);
   if (typeof document !== "undefined" && !capturedRef.current) {
-    restoreRef.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+    const active = getActiveElementInRoot(document);
+    restoreRef.current = active instanceof HTMLElement ? active : null;
     capturedRef.current = true;
   }
   // Controlled callers unmount the dialog on close; Radix's onCloseAutoFocus
@@ -93,7 +89,9 @@ export function EditorDialog({
           children
         ) : (
           <>
-            <DialogBody className="overflow-x-hidden">{children}</DialogBody>
+            <DialogBody className="kdoc-ui-dialog-body-scroll">
+              {children}
+            </DialogBody>
             {footer && <DialogFooter>{footer}</DialogFooter>}
           </>
         )}

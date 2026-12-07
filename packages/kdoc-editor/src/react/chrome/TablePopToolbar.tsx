@@ -22,7 +22,7 @@ import { selectionAlign, setAlign, type BlockAlign } from "../../core/index.ts";
 import { convertSelectedBlocks } from "../../core/index.ts";
 import type { BlockConvertTarget } from "../../core/index.ts";
 import { FillColorControl, TextColorControl } from "./ColorPickerPanels.tsx";
-import { Button } from "@docfabric/ui/components/button";
+import { Button } from "./EditorPrimitives.tsx";
 import { BorderControl } from "./BorderPanel.tsx";
 import { EditorIcon } from "./EditorIcon.tsx";
 import { IconButton } from "./IconButton.tsx";

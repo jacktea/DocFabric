@@ -11,5 +11,8 @@ export * from "./chrome/TablePopToolbar.tsx";
 export * from "./chrome/ColorPickerPanels.tsx";
 export * from "./chrome/BorderPanel.tsx";
 export * from "./chrome/KdocDiffView.tsx";
+export * from "./chrome/ClassicToolbar.tsx";
+export * from "./BlockEditorShell.tsx";
+export * from "./ClassicEditorShell.tsx";
 export * from "./KdocEditor.tsx";
 export * from "./useKdocEditor.ts";

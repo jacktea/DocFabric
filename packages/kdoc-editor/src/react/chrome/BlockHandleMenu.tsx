@@ -19,7 +19,8 @@ import {
   type BorderState,
   type InsertMenuEntry,
 } from "../../core/index.ts";
-import { Button } from "@docfabric/ui/components/button";
+import { getActiveElementInRoot } from "../../core/domRoot.ts";
+import { Button } from "./EditorPrimitives.tsx";
 import { BorderPanelContent } from "./BorderPanel.tsx";
 import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
 import { TableGridPicker } from "./TableGridPicker.tsx";
@@ -367,9 +368,9 @@ export function BlockHandleMenu({
       ),
     ];
     if (buttons.length === 0) return;
-    const current = buttons.indexOf(
-      document.activeElement as HTMLButtonElement,
-    );
+    const activeEl = getActiveElementInRoot(container);
+    const current =
+      activeEl instanceof HTMLButtonElement ? buttons.indexOf(activeEl) : -1;
     const next =
       current === -1
         ? delta === 1

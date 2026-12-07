@@ -52,17 +52,27 @@ import {
   repairDocumentLinkRanges,
 } from "./documentLinks.ts";
 import { markdownToHtml } from "./markdownPaste.ts";
+import { getActiveElementInRoot } from "./domRoot.ts";
 import {
   tableEditingPlugin,
   nextCell,
+  insertTableRowAbove,
   insertTableRowBelow,
+  insertTableColumnBefore,
+  insertTableColumnAfter,
+  deleteTableRow,
+  deleteTableColumn,
+  mergeTableCells,
+  splitTableCells,
+  isInTableContext,
 } from "./tableCommands.ts";
+import { executeClassicBlockToggle } from "./classicToolbar.ts";
 import {
   columnResizePlugin,
   resolvedTableColumnWidths,
 } from "./tableColumnResize.ts";
 import { imageFilesOf } from "./imageUpload.ts";
-import type { ImageDisplayRef } from "./imageDisplay.ts";
+import { createImageDisplayRef, type ImageDisplayRef } from "./imageDisplay.ts";
 import type { AttachmentDisplayRef } from "./attachmentDisplay.ts";
 import type { AttachmentActions } from "./attachmentNodeView.ts";
 import { AttachmentNodeView } from "./attachmentNodeView.ts";
@@ -87,7 +97,10 @@ import { createMarkdownInputExtension } from "./markdownInput.ts";
 import {
   CALLOUT_LABELS,
   KDOC_ZH_LABELS,
+  isSafeRenderImageSrc,
   kdocUiLabels,
+  type KdocImageSourceMode,
+  type KdocResourceAdapter,
   type KdocUiLabels,
 } from "@docfabric/kdoc-renderer";
 
@@ -676,13 +689,13 @@ export const editorStatePlugins = (
           const calloutEl = titleEl.closest("aside.kdoc-callout");
           if (!calloutEl || !view.dom.contains(calloutEl)) return false;
 
-          const active = document.activeElement;
+          const active = getActiveElementInRoot(view.dom);
           if (
             active &&
-            typeof (active as HTMLElement).blur === "function" &&
+            typeof active.blur === "function" &&
             !view.dom.contains(active)
           ) {
-            (active as HTMLElement).blur();
+            active.blur();
           }
 
           const bodyEl =
@@ -865,6 +878,10 @@ export interface EditorExtensionOptions {
   locale?: string;
   /** 共享 UI 标签容器（供宿主切换 locale 时就地刷新，无需重建编辑器）。 */
   uiLabelsRef?: { current: KdocUiLabels };
+  /** 双轨图片模式：DocFabric Core 默认 "asset-only"；外部嵌入可选 "external-allowed"。 */
+  imageSourceMode?: KdocImageSourceMode;
+  /** 统一外部资源适配器（P2-T132）；缺省保持原有 assetService / previewHost 口径。 */
+  resourceAdapter?: KdocResourceAdapter | null;
 }
 
 export const createEditorExtensions = (
@@ -879,7 +896,19 @@ export const createEditorExtensions = (
     restriction,
     locale,
     uiLabelsRef,
+    imageSourceMode,
+    resourceAdapter,
   } = options;
+  const effectiveImageSourceMode: KdocImageSourceMode =
+    imageSourceMode ?? resourceAdapter?.imageSourceMode ?? "asset-only";
+  const effectiveImageDisplay =
+    imageDisplay ??
+    (resourceAdapter
+      ? createImageDisplayRef(null, {
+          resourceAdapter,
+          imageSourceMode: effectiveImageSourceMode,
+        })
+      : undefined);
   const effectiveLabelsRef: { current: KdocUiLabels } = uiLabelsRef ?? {
     current: locale ? kdocUiLabels(locale) : KDOC_ZH_LABELS,
   };
@@ -1339,7 +1368,14 @@ export const createEditorExtensions = (
         selectable: true,
         addAttributes: () =>
           attrs(
-            ["id", ...properties],
+            [
+              "id",
+              ...properties,
+              ...(name === "image" &&
+              effectiveImageSourceMode === "external-allowed"
+                ? ["src"]
+                : []),
+            ],
             name === "mathBlock"
               ? { id: null, latex: "", align: null }
               : name === "mermaidBlock"
@@ -1353,7 +1389,10 @@ export const createEditorExtensions = (
                       width: null,
                       align: null,
                     }
-                  : { id: null },
+                  : name === "image" &&
+                      effectiveImageSourceMode === "external-allowed"
+                    ? { id: null, assetId: null, src: null }
+                    : { id: null },
           ),
         ...(name === "mathBlock"
           ? {
@@ -1487,7 +1526,7 @@ export const createEditorExtensions = (
         // P2-T017：仅 image 挂显示期 NodeView（真实字节/诚实占位）；文档
         // JSON 仍只含 id/assetId/altText 与 P2-T030 显示 attrs，NodeView 不
         // 改变序列化形状。
-        ...(name === "image" && imageDisplay
+        ...(name === "image" && effectiveImageDisplay
           ? {
               // P2-T025：NodeView 另需 view.editable 判定只读态点击预览；
               // P2-T030：拖拽缩放经 getPos + view.dispatch 一次性回写 attrs。
@@ -1500,7 +1539,7 @@ export const createEditorExtensions = (
                 }) =>
                   new ImageNodeView(
                     props as ConstructorParameters<typeof ImageNodeView>[0],
-                    imageDisplay,
+                    effectiveImageDisplay,
                   ),
             }
           : {}),
@@ -1561,7 +1600,63 @@ export const createEditorExtensions = (
             text,
           ];
           const uiLabels = effectiveLabelsRef.current;
-          if (name === "image") return missing(uiLabels.missingImage);
+          if (name === "image") {
+            const safeSrc =
+              effectiveImageSourceMode === "external-allowed" &&
+              typeof node.attrs.src === "string"
+                ? isSafeRenderImageSrc(node.attrs.src, { allowRelative: true })
+                : null;
+            if (safeSrc) {
+              const alt =
+                typeof node.attrs.altText === "string"
+                  ? node.attrs.altText
+                  : "";
+              const align =
+                node.attrs.align === "center" || node.attrs.align === "right"
+                  ? node.attrs.align
+                  : "left";
+              const sizeCss = [
+                ...(typeof node.attrs.width === "number"
+                  ? [`width: ${node.attrs.width}px`]
+                  : []),
+                ...(typeof node.attrs.height === "number"
+                  ? [`height: ${node.attrs.height}px`]
+                  : []),
+              ].join("; ");
+              return [
+                "figure",
+                {
+                  class: "kdoc-image",
+                  "data-block-id": blockId,
+                  "data-node": name,
+                  contenteditable: "false",
+                  ...(align !== "left"
+                    ? { style: `text-align: ${align}` }
+                    : {}),
+                },
+                [
+                  "img",
+                  {
+                    class: "kdoc-image-img",
+                    src: safeSrc,
+                    alt,
+                    loading: "lazy",
+                    ...(sizeCss ? { style: sizeCss } : {}),
+                  },
+                ],
+                ...(alt
+                  ? [
+                      [
+                        "figcaption",
+                        { class: "kdoc-image-caption" },
+                        alt,
+                      ] as DOMOutputSpec,
+                    ]
+                  : []),
+              ];
+            }
+            return missing(uiLabels.missingImage);
+          }
           if (name === "attachment") return missing(uiLabels.missingAttachment);
           if (name === "apiRef") return missing(uiLabels.apiRefUnavailable);
           if (name === "snippetRef")
@@ -1904,6 +1999,70 @@ export const createEditorExtensions = (
           "Mod-b": () => this.editor.commands.toggleMark("bold"),
           "Mod-i": () => this.editor.commands.toggleMark("italic"),
           "Mod-u": () => this.editor.commands.toggleMark("underline"),
+          "Mod-Shift-x": () => this.editor.commands.toggleMark("strike"),
+          "Mod-e": () => this.editor.commands.toggleMark("code"),
+          // P2-T134: 传统富文本与块模式共享标题/列表/引用/代码块快捷键（受 nestingPolicy 与 restriction 约束）。
+          "Mod-Alt-0": () =>
+            executeClassicBlockToggle(this.editor, "paragraph", restriction),
+          "Mod-Alt-1": () =>
+            executeClassicBlockToggle(this.editor, "heading-1", restriction),
+          "Mod-Alt-2": () =>
+            executeClassicBlockToggle(this.editor, "heading-2", restriction),
+          "Mod-Alt-3": () =>
+            executeClassicBlockToggle(this.editor, "heading-3", restriction),
+          "Mod-Alt-4": () =>
+            executeClassicBlockToggle(this.editor, "heading-4", restriction),
+          "Mod-Shift-7": () =>
+            executeClassicBlockToggle(this.editor, "orderedList", restriction),
+          "Mod-Shift-8": () =>
+            executeClassicBlockToggle(this.editor, "bulletList", restriction),
+          "Mod-Shift-9": () =>
+            executeClassicBlockToggle(this.editor, "taskList", restriction),
+          "Mod-Shift-b": () =>
+            executeClassicBlockToggle(this.editor, "blockquote", restriction),
+          "Mod-Alt-c": () =>
+            executeClassicBlockToggle(this.editor, "codeBlock", restriction),
+          // P2-T134: 传统表格行列与单元格合并/拆分快捷键。
+          "Mod-Enter": () =>
+            hasTable &&
+            isInTableContext(this.editor.state) &&
+            insertTableRowBelow(this.editor),
+          "Mod-Shift-Enter": () =>
+            hasTable &&
+            isInTableContext(this.editor.state) &&
+            insertTableRowAbove(this.editor),
+          "Mod-Alt-ArrowUp": () =>
+            hasTable &&
+            isInTableContext(this.editor.state) &&
+            insertTableRowAbove(this.editor),
+          "Mod-Alt-ArrowDown": () =>
+            hasTable &&
+            isInTableContext(this.editor.state) &&
+            insertTableRowBelow(this.editor),
+          "Mod-Alt-ArrowLeft": () =>
+            hasTable &&
+            isInTableContext(this.editor.state) &&
+            insertTableColumnBefore(this.editor),
+          "Mod-Alt-ArrowRight": () =>
+            hasTable &&
+            isInTableContext(this.editor.state) &&
+            insertTableColumnAfter(this.editor),
+          "Mod-Alt-Backspace": () =>
+            hasTable &&
+            isInTableContext(this.editor.state) &&
+            deleteTableRow(this.editor),
+          "Mod-Alt-Shift-Backspace": () =>
+            hasTable &&
+            isInTableContext(this.editor.state) &&
+            deleteTableColumn(this.editor),
+          "Mod-Alt-m": () =>
+            hasTable &&
+            isInTableContext(this.editor.state) &&
+            mergeTableCells(this.editor),
+          "Mod-Alt-Shift-m": () =>
+            hasTable &&
+            isInTableContext(this.editor.state) &&
+            splitTableCells(this.editor),
           "Shift-Enter": () =>
             this.editor.commands.insertContent({ type: "hardBreak" }),
           Enter: () =>
@@ -2187,7 +2346,7 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
     // 一律剥掉；其余值不做静默修正——非法值原样交给适配器 fail-closed，
     // 编辑器 schema 永不单方面放宽合同。
     const attrs: Record<string, unknown> = { ...value.attrs };
-    for (const key of ["width", "height", "align"] as const)
+    for (const key of ["width", "height", "align", "src", "assetId"] as const)
       if (attrs[key] === null || attrs[key] === undefined) delete attrs[key];
     value.attrs = attrs;
   }

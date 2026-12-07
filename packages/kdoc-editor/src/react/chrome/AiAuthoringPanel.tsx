@@ -9,19 +9,24 @@ import {
 import type { JSONContent } from "@tiptap/core";
 import { attachKdocMermaid, attachKdocTabs } from "@docfabric/kdoc-renderer";
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
-import { Alert, AlertDescription } from "@docfabric/ui/components/alert";
-import { Badge } from "@docfabric/ui/components/badge";
-import { Button } from "@docfabric/ui/components/button";
-import { Label } from "@docfabric/ui/components/label";
 import {
+  Alert,
+  AlertDescription,
+  Badge,
+  Button,
+  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@docfabric/ui/components/select";
-import { Switch } from "@docfabric/ui/components/switch";
-import { Textarea } from "@docfabric/ui/components/textarea";
+  Switch,
+  Textarea,
+} from "./EditorPrimitives.tsx";
+import {
+  getActiveElementInRoot,
+  resolveEditorRootNode,
+} from "../../core/domRoot.ts";
 import {
   KDOC_AI_INSERT_ACTIONS,
   KDOC_AI_SELECTION_ACTIONS,
@@ -189,11 +194,12 @@ export function AiAuthoringPanel({
     });
     const onWindowKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      // 若子下拉菜单（如 Radix Select/Popover）已打开，交由子浮层优先处理 Esc。
-      const active = document.activeElement;
+      // 若子下拉菜单（Select）已打开，交由子浮层优先处理 Esc。
+      const rootNode = resolveEditorRootNode(instructionRef.current);
+      const active = getActiveElementInRoot(instructionRef.current);
       if (
-        active?.closest("[data-radix-popper-content-wrapper]") ||
-        document.querySelector('[role="listbox"][data-state="open"]')
+        active?.closest("[role='listbox']") ||
+        rootNode?.querySelector('[role="listbox"]')
       ) {
         return;
       }

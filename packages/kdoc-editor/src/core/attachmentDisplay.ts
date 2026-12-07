@@ -10,6 +10,7 @@
 // 与 air-editor attachment 的差异：air-editor 在节点 attrs 里存 fileName/
 // fileSize（其 schema 允许）；KDoc 封闭合同不允许，因此卡片元数据全部来自
 // 素材库实时读取，文档 JSON 保持只有 id/assetId。
+import type { KdocResourceAdapter } from "@docfabric/kdoc-renderer";
 import type { KdocAssetService, KdocAssetVersion } from "./services.ts";
 
 export interface AttachmentMeta {
@@ -45,15 +46,21 @@ export function attachmentPlaceholderReason(err: unknown) {
 }
 
 export interface AttachmentDisplayContext {
-  assetService: KdocAssetService;
+  assetService?: KdocAssetService | null;
+  resourceAdapter?: KdocResourceAdapter | null;
   /** assetId → 元数据（会话缓存；只有 ready 态入缓存）。 */
   cache: Map<string, AttachmentMeta>;
 }
 
 export function createAttachmentDisplayContext(
-  assetService: KdocAssetService,
+  assetService?: KdocAssetService | null,
+  resourceAdapter?: KdocResourceAdapter | null,
 ): AttachmentDisplayContext {
-  return { assetService, cache: new Map() };
+  return {
+    assetService: assetService ?? null,
+    resourceAdapter: resourceAdapter ?? null,
+    cache: new Map(),
+  };
 }
 
 /** 稳定引用，扩展工厂闭包不随渲染重建仍读到最新 service。 */
@@ -62,9 +69,12 @@ export interface AttachmentDisplayRef {
 }
 
 export function createAttachmentDisplayRef(
-  assetService: KdocAssetService,
+  assetService?: KdocAssetService | null,
+  resourceAdapter?: KdocResourceAdapter | null,
 ): AttachmentDisplayRef {
-  return { current: createAttachmentDisplayContext(assetService) };
+  return {
+    current: createAttachmentDisplayContext(assetService, resourceAdapter),
+  };
 }
 
 export async function resolveAttachmentMeta(
@@ -73,6 +83,31 @@ export async function resolveAttachmentMeta(
 ): Promise<AttachmentDisplayState> {
   const cached = context.cache.get(assetId);
   if (cached) return { kind: "ready", meta: cached };
+  if (!context.assetService) {
+    if (context.resourceAdapter?.resolveAttachment) {
+      try {
+        const resolved = await context.resourceAdapter.resolveAttachment({
+          assetId,
+        });
+        if (resolved) {
+          const meta: AttachmentMeta = {
+            name: resolved.name,
+            mediaType: resolved.mediaType ?? "application/octet-stream",
+            byteSize: resolved.byteSize,
+            version: 1,
+          };
+          context.cache.set(assetId, meta);
+          return { kind: "ready", meta };
+        }
+      } catch (err) {
+        return {
+          kind: "placeholder",
+          reason: attachmentPlaceholderReason(err),
+        };
+      }
+    }
+    return { kind: "placeholder", reason: "unavailable" };
+  }
   try {
     const asset = (await context.assetService.getAsset(assetId)).value;
     const version: number = asset.currentVersion;

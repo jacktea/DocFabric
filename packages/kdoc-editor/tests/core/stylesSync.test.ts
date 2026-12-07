@@ -1,0 +1,47 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { KDOC_EDITOR_SHADOW_CSS } from "../../dist/web-component/shadowCss.js";
+
+const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const rendererCss = readFileSync(
+  join(pkgRoot, "../kdoc-renderer/src/styles.css"),
+  "utf8",
+);
+const themeCss = readFileSync(join(pkgRoot, "src/core/theme.css"), "utf8");
+const editorCss = readFileSync(join(pkgRoot, "src/core/styles.css"), "utf8");
+
+test("shadowCss stays synced with kdoc-renderer/styles.css, theme.css, and core/styles.css without @imports", () => {
+  assert.doesNotMatch(KDOC_EDITOR_SHADOW_CSS, /^@import\s+/m);
+
+  const strippedRenderer = rendererCss.replace(
+    /^@import\s+"[^"]+";\s*\n?/gm,
+    "",
+  );
+  const strippedEditor = editorCss.replace(/^@import\s+"[^"]+";\s*\n?/gm, "");
+  assert.ok(
+    KDOC_EDITOR_SHADOW_CSS.includes(strippedRenderer),
+    "shadowCss must include latest kdoc-renderer/src/styles.css",
+  );
+  assert.ok(
+    KDOC_EDITOR_SHADOW_CSS.includes(strippedEditor),
+    "shadowCss must include latest core/styles.css",
+  );
+
+  // :host holds base light tokens in Shadow DOM so host-level overrides cascade cleanly
+  assert.match(KDOC_EDITOR_SHADOW_CSS, /^:host\s*\{/m);
+  assert.ok(
+    KDOC_EDITOR_SHADOW_CSS.includes(':host([theme="dark"])'),
+    "shadowCss must support :host([theme='dark'])",
+  );
+  assert.ok(
+    KDOC_EDITOR_SHADOW_CSS.includes(':host([theme="auto"])'),
+    "shadowCss must support :host([theme='auto'])",
+  );
+  assert.ok(
+    themeCss.includes(".kdoc-editor-portals"),
+    "theme.css must bridge variables onto portal containers",
+  );
+});

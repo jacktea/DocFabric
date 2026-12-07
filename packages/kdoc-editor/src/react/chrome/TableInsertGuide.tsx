@@ -11,7 +11,7 @@ import {
   moveTableRow,
   moveTableColumn,
 } from "../../core/index.ts";
-import { Button } from "@docfabric/ui/components/button";
+import { Button } from "./EditorPrimitives.tsx";
 import { EditorIcon } from "./EditorIcon.tsx";
 
 interface TableInsertGuideProps {

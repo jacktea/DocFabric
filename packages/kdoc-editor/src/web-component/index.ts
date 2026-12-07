@@ -1,0 +1,598 @@
+// Shadow DOM 隔离的 <kdoc-editor> Web Component（@docfabric/kdoc-editor/web-component）。
+// 所有样式通过内置样式表注入 ShadowRoot，弹层/取色器/Dialog 自动挂载在 ShadowRoot 内部，
+// 通过 composed: true 自定义事件（kdoc-ready / kdoc-change / kdoc-import-warnings）与宿主通信。
+import type {
+  KdocHtmlImportWarning,
+  KdocImageSourceMode,
+  KdocResourceAdapter,
+} from "@docfabric/kdoc-renderer";
+import type { KDocDocument } from "@docfabric/kdoc-tiptap";
+import type { JSONContent } from "@tiptap/core";
+import type { AttachmentDisplayRef } from "../core/attachmentDisplay.ts";
+import type { ImageDisplayRef } from "../core/imageDisplay.ts";
+import type { KdocPreviewHostRef } from "../core/kdocPreview.ts";
+import type {
+  KdocEditorInput,
+  KdocEditorTheme,
+  KdocEditorValue,
+  KdocEditorValueFormat,
+} from "../core/valueCodec.ts";
+import type { KdocEditorAiAssistant } from "../core/aiAuthoring.ts";
+import {
+  mountKdocEditor,
+  type AttachmentActions,
+  type EditorBlockRestriction,
+  type ImageAssetSizeHint,
+  type KdocEditorChrome,
+  type KdocEditorInstance,
+  type KdocEditorMode,
+  type KdocEditorPreset,
+  type KdocEditorVanillaOptions,
+  type KdocEditorVariant,
+  type KdocInsertKind,
+} from "../vanilla/index.ts";
+import { KDOC_EDITOR_SHADOW_CSS } from "./shadowCss.ts";
+
+const BaseHTMLElement: typeof HTMLElement =
+  typeof HTMLElement !== "undefined"
+    ? HTMLElement
+    : (class {} as unknown as typeof HTMLElement);
+
+function parseBooleanAttr(
+  el: HTMLElement,
+  attr: string,
+  defaultValue: boolean,
+): boolean {
+  if (!el.hasAttribute(attr)) return defaultValue;
+  const raw = el.getAttribute(attr);
+  if (raw === null || raw === "" || raw === "true" || raw === attr) return true;
+  if (raw === "false") return false;
+  return defaultValue;
+}
+
+function parseValueAttr(
+  raw: string | null,
+  format?: KdocEditorValueFormat,
+): KdocEditorInput | undefined {
+  if (raw === null) return undefined;
+  if (format === "html") return raw;
+  const trimmed = raw.trim();
+  if (
+    (format === "kdoc" || format === "tiptap" || !format) &&
+    trimmed.startsWith("{")
+  ) {
+    try {
+      return JSON.parse(trimmed) as KdocEditorInput;
+    } catch {
+      return raw;
+    }
+  }
+  return raw;
+}
+
+export class KdocEditorElement extends BaseHTMLElement {
+  static get observedAttributes(): string[] {
+    return [
+      "value",
+      "value-format",
+      "input-format",
+      "variant",
+      "preset",
+      "readonly",
+      "theme",
+      "locale",
+      "aria-label",
+      "empty-hint",
+      "image-source-mode",
+      "sticky-header",
+    ];
+  }
+
+  private _shadow: ShadowRoot | null = null;
+  private _mountTarget: HTMLDivElement | null = null;
+  private _instance: KdocEditorInstance | null = null;
+  private _suppressAttrValueSync = false;
+
+  private _value: KdocEditorInput | undefined;
+  private _valueFormat: KdocEditorValueFormat | undefined;
+  private _inputFormat: KdocEditorValueFormat | undefined;
+  private _variant: KdocEditorVariant = "block";
+  private _preset: KdocEditorPreset = "classic-standard";
+  private _readOnly = false;
+  private _mode: KdocEditorMode = "edit";
+  private _theme: KdocEditorTheme = "light";
+  private _locale = "zh-CN";
+  private _ariaLabel: string | undefined;
+  private _emptyHint: string | undefined;
+  private _stickyHeader = true;
+  private _toolbarWidth: number | undefined;
+  private _imageSourceMode: KdocImageSourceMode | undefined;
+  private _resourceAdapter: KdocResourceAdapter | undefined;
+  private _restriction: EditorBlockRestriction | undefined;
+  private _chrome: KdocEditorChrome | undefined;
+  private _aiAssistant: KdocEditorAiAssistant | undefined;
+  private _imageDisplay: ImageDisplayRef | undefined;
+  private _attachmentDisplay: AttachmentDisplayRef | undefined;
+  private _attachmentActions: { current: AttachmentActions | null } | undefined;
+  private _previewHost: KdocPreviewHostRef | undefined;
+  private _insertKinds: readonly KdocInsertKind[] | undefined;
+  private _uploadImage: KdocEditorVanillaOptions["uploadImage"];
+  private _importExternalImage: KdocEditorVanillaOptions["importExternalImage"];
+  private _onRequestAsset: KdocEditorVanillaOptions["onRequestAsset"];
+
+  constructor() {
+    super();
+    if (typeof this.attachShadow === "function") {
+      this._shadow = this.attachShadow({ mode: "open" });
+    }
+  }
+
+  connectedCallback(): void {
+    this.ensureShadowMounted();
+  }
+
+  disconnectedCallback(): void {
+    if (this._instance) {
+      this._instance.destroy();
+      this._instance = null;
+    }
+  }
+
+  attributeChangedCallback(
+    name: string,
+    _oldValue: string | null,
+    newValue: string | null,
+  ): void {
+    switch (name) {
+      case "value": {
+        if (this._suppressAttrValueSync) return;
+        const parsed = parseValueAttr(
+          newValue,
+          this._valueFormat ?? this._inputFormat,
+        );
+        this._value = parsed;
+        if (this._instance && parsed !== undefined) {
+          this._instance.setValue(
+            parsed,
+            this._valueFormat ?? this._inputFormat,
+          );
+        }
+        return;
+      }
+      case "value-format":
+        this._valueFormat =
+          newValue === "kdoc" || newValue === "tiptap" || newValue === "html"
+            ? newValue
+            : undefined;
+        break;
+      case "input-format":
+        this._inputFormat =
+          newValue === "kdoc" || newValue === "tiptap" || newValue === "html"
+            ? newValue
+            : undefined;
+        break;
+      case "variant":
+        this._variant = newValue === "classic" ? "classic" : "block";
+        break;
+      case "preset":
+        this._preset =
+          newValue === "classic-full" ? "classic-full" : "classic-standard";
+        break;
+      case "readonly":
+        this._readOnly = parseBooleanAttr(this, "readonly", false);
+        break;
+      case "theme":
+        this._theme =
+          newValue === "dark" || newValue === "auto" ? newValue : "light";
+        break;
+      case "locale":
+        this._locale = newValue ?? "zh-CN";
+        break;
+      case "aria-label":
+        this._ariaLabel = newValue ?? undefined;
+        break;
+      case "empty-hint":
+        this._emptyHint = newValue ?? undefined;
+        break;
+      case "image-source-mode":
+        this._imageSourceMode =
+          newValue === "asset-only" || newValue === "external-allowed"
+            ? newValue
+            : undefined;
+        break;
+      case "sticky-header":
+        this._stickyHeader = parseBooleanAttr(this, "sticky-header", true);
+        break;
+    }
+    this.syncMount();
+  }
+
+  get value(): KdocEditorInput | undefined {
+    if (this._instance) {
+      return this._instance.getJSON() ?? this._value;
+    }
+    return this._value;
+  }
+  set value(val: KdocEditorInput | undefined) {
+    this._value = val;
+    if (this._instance && val !== undefined) {
+      this._instance.setValue(val, this._valueFormat ?? this._inputFormat);
+    }
+  }
+
+  get valueFormat(): KdocEditorValueFormat | undefined {
+    return this._valueFormat ?? this._inputFormat;
+  }
+  set valueFormat(val: KdocEditorValueFormat | undefined) {
+    this._valueFormat = val;
+    this.syncMount();
+  }
+
+  get inputFormat(): KdocEditorValueFormat | undefined {
+    return this._inputFormat ?? this._valueFormat;
+  }
+  set inputFormat(val: KdocEditorValueFormat | undefined) {
+    this._inputFormat = val;
+    this.syncMount();
+  }
+
+  get variant(): KdocEditorVariant {
+    return this._variant;
+  }
+  set variant(val: KdocEditorVariant) {
+    this._variant = val;
+    this.syncMount();
+  }
+
+  get preset(): KdocEditorPreset {
+    return this._preset;
+  }
+  set preset(val: KdocEditorPreset) {
+    this._preset = val;
+    this.syncMount();
+  }
+
+  get readOnly(): boolean {
+    return this._readOnly;
+  }
+  set readOnly(val: boolean) {
+    this._readOnly = Boolean(val);
+    this.syncMount();
+  }
+
+  get mode(): KdocEditorMode {
+    return this._mode;
+  }
+  set mode(val: KdocEditorMode) {
+    this._mode = val;
+    this.syncMount();
+  }
+
+  get theme(): KdocEditorTheme {
+    return this._theme;
+  }
+  set theme(val: KdocEditorTheme) {
+    this._theme = val;
+    this.syncMount();
+  }
+
+  get locale(): string {
+    return this._locale;
+  }
+  set locale(val: string) {
+    this._locale = val;
+    this.syncMount();
+  }
+
+  get imageSourceMode(): KdocImageSourceMode | undefined {
+    return this._imageSourceMode;
+  }
+  set imageSourceMode(val: KdocImageSourceMode | undefined) {
+    this._imageSourceMode = val;
+    this.syncMount();
+  }
+
+  get resourceAdapter(): KdocResourceAdapter | undefined {
+    return this._resourceAdapter;
+  }
+  set resourceAdapter(val: KdocResourceAdapter | undefined) {
+    this._resourceAdapter = val;
+    this.syncMount();
+  }
+
+  get restriction(): EditorBlockRestriction | undefined {
+    return this._restriction;
+  }
+  set restriction(val: EditorBlockRestriction | undefined) {
+    this._restriction = val;
+    this.syncMount();
+  }
+
+  get chrome(): KdocEditorChrome | undefined {
+    return this._chrome;
+  }
+  set chrome(val: KdocEditorChrome | undefined) {
+    this._chrome = val;
+    this.syncMount();
+  }
+
+  get aiAssistant(): KdocEditorAiAssistant | undefined {
+    return this._aiAssistant;
+  }
+  set aiAssistant(val: KdocEditorAiAssistant | undefined) {
+    this._aiAssistant = val;
+    this.syncMount();
+  }
+
+  get imageDisplay(): ImageDisplayRef | undefined {
+    return this._imageDisplay;
+  }
+  set imageDisplay(val: ImageDisplayRef | undefined) {
+    this._imageDisplay = val;
+    this.syncMount();
+  }
+
+  get attachmentDisplay(): AttachmentDisplayRef | undefined {
+    return this._attachmentDisplay;
+  }
+  set attachmentDisplay(val: AttachmentDisplayRef | undefined) {
+    this._attachmentDisplay = val;
+    this.syncMount();
+  }
+
+  get attachmentActions(): { current: AttachmentActions | null } | undefined {
+    return this._attachmentActions;
+  }
+  set attachmentActions(
+    val: { current: AttachmentActions | null } | undefined,
+  ) {
+    this._attachmentActions = val;
+    this.syncMount();
+  }
+
+  get previewHost(): KdocPreviewHostRef | undefined {
+    return this._previewHost;
+  }
+  set previewHost(val: KdocPreviewHostRef | undefined) {
+    this._previewHost = val;
+    this.syncMount();
+  }
+
+  get insertKinds(): readonly KdocInsertKind[] | undefined {
+    return this._insertKinds;
+  }
+  set insertKinds(val: readonly KdocInsertKind[] | undefined) {
+    this._insertKinds = val;
+    this.syncMount();
+  }
+
+  get uploadImage(): KdocEditorVanillaOptions["uploadImage"] {
+    return this._uploadImage;
+  }
+  set uploadImage(val: KdocEditorVanillaOptions["uploadImage"]) {
+    this._uploadImage = val;
+    this.syncMount();
+  }
+
+  get importExternalImage(): KdocEditorVanillaOptions["importExternalImage"] {
+    return this._importExternalImage;
+  }
+  set importExternalImage(
+    val: KdocEditorVanillaOptions["importExternalImage"],
+  ) {
+    this._importExternalImage = val;
+    this.syncMount();
+  }
+
+  get onRequestAsset(): KdocEditorVanillaOptions["onRequestAsset"] {
+    return this._onRequestAsset;
+  }
+  set onRequestAsset(val: KdocEditorVanillaOptions["onRequestAsset"]) {
+    this._onRequestAsset = val;
+    this.syncMount();
+  }
+
+  getJSON(): JSONContent | null {
+    return this._instance?.getJSON() ?? null;
+  }
+
+  getKdoc(): KDocDocument {
+    if (!this._instance) {
+      throw new Error("<kdoc-editor> is not mounted yet");
+    }
+    return this._instance.getKdoc();
+  }
+
+  getHtml(): string {
+    return this._instance?.getHtml() ?? "";
+  }
+
+  async getHtmlAsync(): Promise<string> {
+    if (!this._instance) return "";
+    return await this._instance.getHtmlAsync();
+  }
+
+  getValue(): KdocEditorValue {
+    if (!this._instance) {
+      throw new Error("<kdoc-editor> is not mounted yet");
+    }
+    return this._instance.getValue();
+  }
+
+  setValue(input: KdocEditorInput, format?: KdocEditorValueFormat): boolean {
+    this._value = input;
+    return this._instance?.setValue(input, format) ?? false;
+  }
+
+  setHtml(html: string): boolean {
+    this._value = html;
+    return this._instance?.setHtml(html) ?? false;
+  }
+
+  insertImage(
+    assetId: string,
+    altText?: string,
+    assetVersion?: number,
+    sizeHint?: ImageAssetSizeHint,
+  ): void {
+    this._instance?.insertImage(assetId, altText, assetVersion, sizeHint);
+  }
+
+  insertExternalImage(
+    src: string,
+    altText?: string,
+    sizeHint?: ImageAssetSizeHint,
+  ): void {
+    this._instance?.insertExternalImage(src, altText, sizeHint);
+  }
+
+  override focus(): void {
+    this._instance?.focus();
+  }
+
+  undo(): void {
+    this._instance?.undo();
+  }
+
+  redo(): void {
+    this._instance?.redo();
+  }
+
+  canUndo(): boolean {
+    return this._instance?.canUndo() ?? false;
+  }
+
+  canRedo(): boolean {
+    return this._instance?.canRedo() ?? false;
+  }
+
+  private emitEvent<T>(name: string, detail: T): void {
+    if (
+      typeof CustomEvent === "undefined" ||
+      typeof this.dispatchEvent !== "function"
+    ) {
+      return;
+    }
+    this.dispatchEvent(
+      new CustomEvent(name, {
+        detail,
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  private buildOptions(): KdocEditorVanillaOptions {
+    const attrValue =
+      this._value !== undefined
+        ? this._value
+        : parseValueAttr(
+            this.getAttribute("value"),
+            this._valueFormat ?? this._inputFormat,
+          );
+    return {
+      value: attrValue,
+      valueFormat: this._valueFormat ?? this._inputFormat,
+      variant: this._variant,
+      preset: this._preset,
+      readOnly: this._readOnly,
+      mode: this._mode,
+      theme: this._theme,
+      locale: this._locale,
+      stickyHeader: this._stickyHeader,
+      ...(this._ariaLabel !== undefined ? { ariaLabel: this._ariaLabel } : {}),
+      ...(this._emptyHint !== undefined ? { emptyHint: this._emptyHint } : {}),
+      ...(this._toolbarWidth !== undefined
+        ? { toolbarWidth: this._toolbarWidth }
+        : {}),
+      ...(this._imageSourceMode !== undefined
+        ? { imageSourceMode: this._imageSourceMode }
+        : {}),
+      ...(this._resourceAdapter !== undefined
+        ? { resourceAdapter: this._resourceAdapter }
+        : {}),
+      ...(this._restriction !== undefined
+        ? { restriction: this._restriction }
+        : {}),
+      ...(this._chrome !== undefined ? { chrome: this._chrome } : {}),
+      ...(this._aiAssistant !== undefined
+        ? { aiAssistant: this._aiAssistant }
+        : {}),
+      ...(this._imageDisplay !== undefined
+        ? { imageDisplay: this._imageDisplay }
+        : {}),
+      ...(this._attachmentDisplay !== undefined
+        ? { attachmentDisplay: this._attachmentDisplay }
+        : {}),
+      ...(this._attachmentActions !== undefined
+        ? { attachmentActions: this._attachmentActions }
+        : {}),
+      ...(this._previewHost !== undefined
+        ? { previewHost: this._previewHost }
+        : {}),
+      ...(this._insertKinds !== undefined
+        ? { insertKinds: this._insertKinds }
+        : {}),
+      ...(this._uploadImage !== undefined
+        ? { uploadImage: this._uploadImage }
+        : {}),
+      ...(this._importExternalImage !== undefined
+        ? { importExternalImage: this._importExternalImage }
+        : {}),
+      ...(this._onRequestAsset !== undefined
+        ? { onRequestAsset: this._onRequestAsset }
+        : {}),
+      onReady: () => {
+        this.emitEvent("kdoc-ready", { ready: true });
+      },
+      onValueChange: (val: KdocEditorValue) => {
+        this.emitEvent("kdoc-change", val);
+      },
+      onImportWarnings: (warnings: readonly KdocHtmlImportWarning[]) => {
+        this.emitEvent("kdoc-import-warnings", { warnings });
+      },
+    };
+  }
+
+  private ensureShadowMounted(): void {
+    if (!this._shadow) return;
+    if (!this._mountTarget) {
+      const doc = this.ownerDocument;
+      const styleEl = doc.createElement("style");
+      styleEl.setAttribute("data-kdoc-editor-shadow-style", "");
+      styleEl.textContent = KDOC_EDITOR_SHADOW_CSS;
+
+      const mountTarget = doc.createElement("div");
+      mountTarget.className = "kdoc-editor-shadow-root";
+
+      this._shadow.innerHTML = "";
+      this._shadow.append(styleEl, mountTarget);
+      this._mountTarget = mountTarget;
+    }
+    if (!this._instance) {
+      this._instance = mountKdocEditor(this._mountTarget, this.buildOptions());
+    }
+  }
+
+  private syncMount(): void {
+    if (!this._instance) return;
+    const opts = this.buildOptions();
+    const { value: _omitValue, ...nonValuePatch } = opts;
+    this._instance.update(nonValuePatch);
+  }
+}
+
+export function defineKdocEditorElement(tagName = "kdoc-editor"): void {
+  if (typeof customElements === "undefined") return;
+  if (!customElements.get(tagName)) {
+    customElements.define(tagName, KdocEditorElement);
+  }
+}
+
+defineKdocEditorElement();
+
+export { KDOC_EDITOR_SHADOW_CSS };
+export type {
+  KdocEditorInstance,
+  KdocEditorVanillaOptions,
+} from "../vanilla/index.ts";

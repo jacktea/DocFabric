@@ -1,4 +1,4 @@
-import { Button } from "@docfabric/ui/components/button";
+import { Button } from "./EditorPrimitives.tsx";
 import type { Editor } from "@tiptap/core";
 import {
   beginBlockDrag,

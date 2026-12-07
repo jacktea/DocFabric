@@ -20,6 +20,7 @@ import {
   EDITOR_VISIBILITY_SYNC_EVENT,
   isDomNodeVisibleInEditor,
 } from "./domVisibility.ts";
+import { getActiveElementInRoot, isEventInsideNode } from "./domRoot.ts";
 
 interface NodeViewConstructorProps {
   node: ProseMirrorNode;
@@ -366,10 +367,7 @@ export class CodeBlockNodeView implements NodeView {
           this.suppressBlurCommit = false;
           return;
         }
-        if (
-          typeof document !== "undefined" &&
-          document.activeElement === input
-        ) {
+        if (getActiveElementInRoot(input) === input) {
           return;
         }
         const nextLang = sanitizeCodeLanguageInput(input.value);
@@ -399,8 +397,7 @@ export class CodeBlockNodeView implements NodeView {
     if (!this.onDocPointerDown && typeof document !== "undefined") {
       this.onDocPointerDown = (e: PointerEvent) => {
         if (!this.menuOpen) return;
-        const target = e.target as Node | null;
-        if (target && this.langControlWrap.contains(target)) return;
+        if (isEventInsideNode(e, this.langControlWrap)) return;
         this.suppressBlurCommit = true;
         if (this.langInput) {
           const nextLang = sanitizeCodeLanguageInput(this.langInput.value);
@@ -537,7 +534,10 @@ export class CodeBlockNodeView implements NodeView {
     if (pos === undefined || !this.view.editable) return;
     const current = this.currentLanguage() || undefined;
     if (current === nextLang) {
-      if (this.langInput && document.activeElement !== this.langInput) {
+      if (
+        this.langInput &&
+        getActiveElementInRoot(this.langInput) !== this.langInput
+      ) {
         this.langInput.value = nextLang ?? "";
       }
       return;
@@ -645,10 +645,7 @@ export class CodeBlockNodeView implements NodeView {
     this.wrapBtn.title = wrapLabel;
 
     if (this.langInput) {
-      if (
-        typeof document === "undefined" ||
-        document.activeElement !== this.langInput
-      ) {
+      if (getActiveElementInRoot(this.langInput) !== this.langInput) {
         this.langInput.value = language;
       }
       const isPlainOrUnknown =

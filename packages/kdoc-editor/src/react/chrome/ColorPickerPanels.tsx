@@ -28,8 +28,12 @@ import {
   textColorPresets,
   type Hsv,
 } from "../../core/index.ts";
-import { Button } from "@docfabric/ui/components/button";
-import { Input } from "@docfabric/ui/components/input";
+import { isEventInsideNode } from "../../core/domRoot.ts";
+import {
+  Button,
+  Input,
+  useKdocEditorPortalContainer,
+} from "./EditorPrimitives.tsx";
 import { EditorIcon } from "./EditorIcon.tsx";
 
 const DEFAULT_COLOR_NOTE = "文字颜色保持不透明（P2-T033 定案）";
@@ -578,6 +582,7 @@ export function FloatingCards({
   children: React.ReactNode;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
+  const portalContainer = useKdocEditorPortalContainer(anchor);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -614,10 +619,8 @@ export function FloatingCards({
     // "点表格能关、点别处关不掉"的根因）。触发按钮自身除外，交给它的
     // onClick 做开合切换。Esc 同样关闭。
     const handle = (event: Event) => {
-      const target = event.target as Node | null;
-      if (!target) return;
-      if (rowRef.current?.contains(target)) return;
-      if (anchor.contains(target)) return;
+      if (isEventInsideNode(event, rowRef.current)) return;
+      if (isEventInsideNode(event, anchor)) return;
       onClose();
     };
     const downEvent = "PointerEvent" in window ? "pointerdown" : "mousedown";
@@ -632,10 +635,12 @@ export function FloatingCards({
     };
   }, [anchor, onClose]);
 
+  if (!portalContainer) return null;
+
   return createPortal(
     <div
       ref={rowRef}
-      className="fixed z-[999] flex items-start gap-2"
+      className="kdoc-floating-cards"
       style={
         pos
           ? { top: pos.top, left: pos.left }
@@ -644,7 +649,7 @@ export function FloatingCards({
     >
       {children}
     </div>,
-    document.body,
+    portalContainer,
   );
 }
 
@@ -676,12 +681,14 @@ export function TextColorControl({
   highlight,
   alphaNote,
   onOpenChange,
+  disabled = false,
 }: {
   color: string;
   onColor: (hex: string) => void;
   highlight: HighlightControl;
   alphaNote?: string;
   onOpenChange?: (open: boolean) => void;
+  disabled?: boolean;
 }) {
   const { open, anchorRef, close, toggle } = usePickerState(onOpenChange);
   const [customOpen, setCustomOpen] = useState<"text" | "highlight" | null>(
@@ -691,6 +698,9 @@ export function TextColorControl({
     setCustomOpen(null);
     close();
   };
+  useEffect(() => {
+    if (disabled && open) closeAll();
+  }, [disabled, open]);
   const current = normalizeHex(color);
   const highlightCurrent = normalizeHex(highlight.color) ?? highlightColor;
   return (
@@ -699,9 +709,11 @@ export function TextColorControl({
         variant="ghost"
         ref={anchorRef}
         type="button"
+        disabled={disabled}
+        aria-disabled={disabled ? "true" : undefined}
         title="文字颜色与背景高亮"
         aria-label="文字颜色与背景高亮"
-        aria-expanded={open}
+        aria-expanded={disabled ? false : open}
         onMouseDown={(e) => e.preventDefault()}
         onClick={toggle}
         className={`editor-icon-button has-chevron${open ? " is-active" : ""}`}
@@ -758,6 +770,7 @@ export function FillColorControl({
   onOpacity,
   label = "单元格底色",
   onOpenChange,
+  disabled = false,
 }: {
   color: string;
   opacity?: number;
@@ -765,9 +778,16 @@ export function FillColorControl({
   onOpacity: (opacity: number) => void;
   label?: string;
   onOpenChange?: (open: boolean) => void;
+  disabled?: boolean;
 }) {
   const { open, anchorRef, close, toggle } = usePickerState(onOpenChange);
   const [customOpen, setCustomOpen] = useState(false);
+  useEffect(() => {
+    if (disabled && open) {
+      setCustomOpen(false);
+      close();
+    }
+  }, [disabled, open]);
   const current = normalizeHex(color);
   return (
     <>
@@ -775,9 +795,11 @@ export function FillColorControl({
         variant="ghost"
         ref={anchorRef}
         type="button"
+        disabled={disabled}
+        aria-disabled={disabled ? "true" : undefined}
         title="单元格背景色"
         aria-label="单元格背景色"
-        aria-expanded={open}
+        aria-expanded={disabled ? false : open}
         onMouseDown={(e) => e.preventDefault()}
         onClick={toggle}
         className={`editor-icon-button${open ? " is-active" : ""}`}

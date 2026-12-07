@@ -1,9 +1,9 @@
-import type { ButtonHTMLAttributes } from "react";
-import { Button } from "@docfabric/ui/components/button";
+import type { ComponentProps } from "react";
+import { Button } from "./EditorPrimitives.tsx";
 import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
 
 export interface IconButtonProps extends Omit<
-  ButtonHTMLAttributes<HTMLButtonElement>,
+  ComponentProps<"button">,
   "children" | "title"
 > {
   icon: EditorIconName;
@@ -25,9 +25,9 @@ export interface IconButtonProps extends Omit<
  * 工具栏统一的图标按钮：28px 方形热区、hover/pressed/disabled/危险色状态
  * 一致。所有图标按钮都应使用它，避免各工具栏出现不同尺寸和状态样式。
  *
- * The control is a shared `@docfabric/ui` Button (ghost/sm) so toolbar chrome
- * inherits the console focus ring, disabled and pressed semantics; the editor
- * stylesheet keeps the 28px editor-density override and colour accents.
+ * The control uses the self-contained `@docfabric/kdoc-editor` Button
+ * primitive so toolbar chrome preserves focus ring, disabled and pressed
+ * semantics without requiring an external UI kit or Tailwind host config.
  */
 export function IconButton({
   icon,
@@ -51,6 +51,7 @@ export function IconButton({
       title={title ?? label}
       aria-label={label}
       aria-pressed={pressed}
+      aria-disabled={rest.disabled ? "true" : rest["aria-disabled"]}
       data-editor-icon-button=""
       className={`editor-icon-button${withChevron ? " has-chevron" : ""}${
         tone === "danger" ? " is-danger" : ""

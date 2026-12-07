@@ -3,8 +3,8 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
-} from "@docfabric/ui/components/dialog";
-import { Button } from "@docfabric/ui/components/button";
+  Button,
+} from "./EditorPrimitives.tsx";
 import { resolveImageDisplay, type ImageDisplayRef } from "../../core/index.ts";
 import { assetPreviews } from "../../core/assetPreviewStore.ts";
 
@@ -16,7 +16,7 @@ export interface ImageCropTarget {
 
 interface ImageCropModalProps {
   target: ImageCropTarget;
-  imageDisplay: ImageDisplayRef;
+  imageDisplay?: ImageDisplayRef;
   onClose: () => void;
   onCropComplete: (croppedDataUrl: string) => void;
 }
@@ -54,6 +54,7 @@ export function ImageCropModal({
   } | null>(null);
 
   useEffect(() => {
+    if (!imageDisplay) return;
     let canceled = false;
     void (async () => {
       const res = await resolveImageDisplay(
@@ -201,24 +202,23 @@ export function ImageCropModal({
         unpositioned
         size="full"
         showCloseButton={false}
-        overlayClassName="bg-transparent backdrop-blur-none"
-        className="console-palette image-lightbox border-0 bg-transparent p-0 shadow-none"
+        overlayClassName="kdoc-lightbox-overlay"
+        className="image-lightbox kdoc-lightbox-content"
         aria-describedby={undefined}
       >
-        <DialogTitle className="sr-only">裁剪图片</DialogTitle>
-        <button
+        <DialogTitle className="kdoc-sr-only">裁剪图片</DialogTitle>
+        <Button
           type="button"
+          variant="ghost"
           className="image-lightbox-backdrop"
           onClick={onClose}
           aria-label="关闭裁剪"
         />
-        <div className="relative z-10 bg-card text-card-foreground rounded-xl shadow-2xl border border-border p-6 max-w-2xl w-full flex flex-col gap-4">
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <h3 className="font-semibold text-base text-foreground">
-              裁剪图片
-            </h3>
-            <div className="flex items-center space-x-2 text-xs">
-              <span className="text-muted-foreground">比例：</span>
+        <div className="kdoc-crop-card">
+          <div className="kdoc-crop-header">
+            <h3 className="kdoc-crop-title">裁剪图片</h3>
+            <div className="kdoc-crop-ratios">
+              <span className="kdoc-crop-label">比例：</span>
               {(["free", "1:1", "4:3", "16:9"] as const).map((r) => (
                 <Button
                   key={r}
@@ -233,27 +233,22 @@ export function ImageCropModal({
             </div>
           </div>
 
-          <div
-            ref={containerRef}
-            className="relative max-h-[60vh] flex items-center justify-center bg-slate-950/90 rounded-lg overflow-hidden select-none"
-          >
+          <div ref={containerRef} className="kdoc-crop-stage">
             {imageUrl ? (
               <img
                 ref={imgRef}
                 src={imageUrl}
                 alt="裁剪预览"
-                className="max-h-[55vh] max-w-full object-contain pointer-events-none"
+                className="kdoc-crop-img"
               />
             ) : (
-              <div className="py-20 text-slate-400 text-sm">
-                正在加载图片...
-              </div>
+              <div className="kdoc-crop-loading">正在加载图片...</div>
             )}
 
             {/* 裁剪遮罩与选择框 */}
             {imageUrl && (
               <div
-                className="absolute border-2 border-primary bg-primary/15 cursor-move"
+                className="kdoc-crop-selection"
                 style={{
                   left: `${crop.x * 100}%`,
                   top: `${crop.y * 100}%`,
@@ -264,26 +259,26 @@ export function ImageCropModal({
               >
                 {/* 四个顶角调整手柄 */}
                 <span
-                  className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-background border-2 border-primary rounded-full cursor-nwse-resize"
+                  className="kdoc-crop-handle kdoc-crop-handle--nw"
                   onPointerDown={(e) => handlePointerDown(e, "nw")}
                 />
                 <span
-                  className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-background border-2 border-primary rounded-full cursor-nesw-resize"
+                  className="kdoc-crop-handle kdoc-crop-handle--ne"
                   onPointerDown={(e) => handlePointerDown(e, "ne")}
                 />
                 <span
-                  className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-background border-2 border-primary rounded-full cursor-nesw-resize"
+                  className="kdoc-crop-handle kdoc-crop-handle--sw"
                   onPointerDown={(e) => handlePointerDown(e, "sw")}
                 />
                 <span
-                  className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-background border-2 border-primary rounded-full cursor-nwse-resize"
+                  className="kdoc-crop-handle kdoc-crop-handle--se"
                   onPointerDown={(e) => handlePointerDown(e, "se")}
                 />
               </div>
             )}
           </div>
 
-          <div className="flex items-center justify-end space-x-3 pt-2">
+          <div className="kdoc-crop-footer">
             <Button type="button" variant="ghost" onClick={onClose}>
               取消
             </Button>

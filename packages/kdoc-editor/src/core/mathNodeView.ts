@@ -22,6 +22,7 @@ import {
   EDITOR_VISIBILITY_SYNC_EVENT,
   isDomNodeVisibleInEditor,
 } from "./domVisibility.ts";
+import { isEventInsideNode, resolvePortalContainer } from "./domRoot.ts";
 import { shortId } from "./shortId.ts";
 
 const defaultBlockId = () => `b_${shortId()}`;
@@ -487,12 +488,10 @@ function mountInlineMathPopover(
   };
 
   const onDocPointerDown = (event: PointerEvent) => {
-    const target = event.target as Node | null;
-    if (!target) return;
     const marker = options.marker();
     if (
-      popover.contains(target) ||
-      (marker instanceof Node && marker.contains(target))
+      isEventInsideNode(event, popover) ||
+      (marker instanceof Node && isEventInsideNode(event, marker))
     ) {
       return;
     }
@@ -644,7 +643,9 @@ export class InlineMathNodeView {
     if (!this.view.editable || this.mountedPopover) return;
     const latex = getLatexAttr(this.node);
     const host =
-      this.dom.closest<HTMLElement>("[data-kdoc-editor]") ?? document.body;
+      this.dom.closest<HTMLElement>("[data-kdoc-editor]") ??
+      resolvePortalContainer(this.dom) ??
+      document.body;
     const pos = this.resolvePos();
     const canConvertToBlock =
       pos !== null &&
@@ -765,6 +766,7 @@ export function openInlineMathCreationPopover(
   const host =
     options.host ??
     view.dom.closest<HTMLElement>("[data-kdoc-editor]") ??
+    resolvePortalContainer(view.dom) ??
     document.body;
 
   const makeRect = (

@@ -18,6 +18,7 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Selection, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { dispatchEditorVisibilitySync } from "./domVisibility.ts";
+import { getActiveElementInRoot } from "./domRoot.ts";
 
 const labelOfSection = (section: Element): string =>
   section.querySelector(".kdoc-tab-label")?.textContent ?? "";
@@ -85,14 +86,14 @@ export class TabsNodeView {
     // 当前在编辑器外的工具条输入框（如顶部「标签页」改名框），先失焦提交
     // 当前页签的修改，避免切换页签后丢失或写错目标。
     this.bar.addEventListener("mousedown", (event) => {
-      const active = document.activeElement;
+      const active = getActiveElementInRoot(this.bar);
       if (
         active &&
-        typeof (active as HTMLElement).blur === "function" &&
+        typeof active.blur === "function" &&
         this.view &&
         !this.view.dom.contains(active)
       ) {
-        (active as HTMLElement).blur();
+        active.blur();
       }
       event.preventDefault();
     });
@@ -231,17 +232,15 @@ export class TabsNodeView {
     const changed = prev !== null && prev !== next;
     if (prev !== next) this.dom.setAttribute("data-kdoc-tabs-active", next);
     if (changed && this.dom.isConnected) {
-      if (typeof document !== "undefined") {
-        const activeEl = document.activeElement as HTMLElement | null;
-        if (
-          activeEl &&
-          typeof activeEl.blur === "function" &&
-          this.contentDOM.contains(activeEl)
-        ) {
-          const activePanel = sections[this.active];
-          if (!activePanel || !activePanel.contains(activeEl)) {
-            activeEl.blur();
-          }
+      const activeEl = getActiveElementInRoot(this.contentDOM);
+      if (
+        activeEl &&
+        typeof activeEl.blur === "function" &&
+        this.contentDOM.contains(activeEl)
+      ) {
+        const activePanel = sections[this.active];
+        if (!activePanel || !activePanel.contains(activeEl)) {
+          activeEl.blur();
         }
       }
       dispatchEditorVisibilitySync(this.view?.dom ?? this.dom);

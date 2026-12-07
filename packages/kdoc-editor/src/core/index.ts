@@ -7,6 +7,8 @@ export * from "./blockInsert.ts";
 export * from "./blockMenu.ts";
 export * from "./blockRail.ts";
 export * from "./domVisibility.ts";
+export * from "./domRoot.ts";
+export * from "./valueCodec.ts";
 export * from "./nestedBlockRail.ts";
 export * from "./nestingPolicy.ts";
 export * from "./insertAnchorHighlight.ts";
@@ -20,6 +22,7 @@ export * from "./slashMenu.ts";
 export * from "./floatingPosition.ts";
 export * from "./bubbleContext.ts";
 export * from "./blockFormat.ts";
+export * from "./classicToolbar.ts";
 export * from "./blockLink.ts";
 export * from "./blockHighlight.ts";
 export * from "./trailingLine.ts";
@@ -54,3 +57,41 @@ export * from "./aiAuthoring.ts";
 export * from "./annotationAnchor.ts";
 export * from "./annotationHighlight.ts";
 export * from "./snippetCopy.ts";
+export {
+  ALLOWED_INLINE_IMAGE_MIME_TYPES,
+  DEFAULT_INLINE_BASE64_MAX_BYTES,
+  MAX_HOST_UPLOAD_BYTES,
+  createExternalUrlResourceAdapter,
+  createHostUploadResourceAdapter,
+  createInlineBase64ResourceAdapter,
+  createResourceAdapterFromPreviewHost,
+  htmlToKdoc,
+  isSafeExternalImageSrc,
+  isSafeInlineImageDataUrl,
+  isSafeRenderImageSrc,
+  kdocToHtml,
+  kdocToHtmlAsync,
+  kdocToHtmlDetailedAsync,
+  normalizeKdocNesting,
+} from "@docfabric/kdoc-renderer";
+export type {
+  ExternalImageSrcValidationOptions,
+  ExternalUrlResourceAdapterOptions,
+  HostAssetResolutionPayload,
+  HostUploadResourceAdapterOptions,
+  HtmlToKdocOptions,
+  HtmlToKdocResult,
+  InlineBase64ResourceAdapterOptions,
+  InlineImageDataUrlResult,
+  InlineImageDataUrlValidationOptions,
+  KdocHtmlImportWarning,
+  KdocHtmlImportWarningCode,
+  KdocPreviewHostLike,
+  KdocToHtmlDetailedResult,
+  KdocToHtmlOptions,
+  KdocUploadServiceLike,
+  NestingFlattenCode,
+  NestingFlattenEvent,
+  NestingNormalizeContext,
+  PreviewHostResourceAdapterOptions,
+} from "@docfabric/kdoc-renderer";

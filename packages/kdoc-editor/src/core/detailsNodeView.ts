@@ -18,6 +18,7 @@ import {
   dispatchEditorVisibilitySync,
   moveSelectionOutOfContainer,
 } from "./domVisibility.ts";
+import { getActiveElementInRoot } from "./domRoot.ts";
 
 const summaryOf = (node: ProseMirrorNode): string =>
   typeof node.attrs.summary === "string" && node.attrs.summary
@@ -59,14 +60,14 @@ export class DetailsNodeView {
     // stopEvent 让 PM 不处理 summary 上的事件）。若焦点当前在顶部工具条
     // 标题输入框，先失焦提交后再切换。
     this.summary.addEventListener("mousedown", (event) => {
-      const active = document.activeElement;
+      const active = getActiveElementInRoot(this.summary);
       if (
         active &&
-        typeof (active as HTMLElement).blur === "function" &&
+        typeof active.blur === "function" &&
         this.view &&
         !this.view.dom.contains(active)
       ) {
-        (active as HTMLElement).blur();
+        active.blur();
       }
       event.preventDefault();
     });
@@ -96,15 +97,13 @@ export class DetailsNodeView {
    * 防止折叠后指向隐藏区域的表格导轨、选区气泡与局部手柄滞留。
    */
   private clearHiddenSelectionAndFocus() {
-    if (typeof document !== "undefined") {
-      const active = document.activeElement as HTMLElement | null;
-      if (
-        active &&
-        typeof active.blur === "function" &&
-        this.contentDOM.contains(active)
-      ) {
-        active.blur();
-      }
+    const active = getActiveElementInRoot(this.contentDOM);
+    if (
+      active &&
+      typeof active.blur === "function" &&
+      this.contentDOM.contains(active)
+    ) {
+      active.blur();
     }
     const view = this.view;
     if (!view || view.isDestroyed || !view.editable) return;

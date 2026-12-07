@@ -5,7 +5,7 @@
 // 边框），「无」= 显式 borderStyle:"none"（明确不画边框）。两者必须可区分，
 // 因此面板同时提供「恢复默认」。颜色/粗细/透明度选择会把未设置的样式提升为
 // 实线，避免"选了颜色却看不到边框"。
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BORDER_WIDTH_OPTIONS,
   DEFAULT_BORDER_COLOR,
@@ -19,7 +19,7 @@ import {
   isContractOpacity,
   normalizeHex,
 } from "../../core/index.ts";
-import { Button } from "@docfabric/ui/components/button";
+import { Button } from "./EditorPrimitives.tsx";
 import { CustomColorPanel, FloatingCards } from "./ColorPickerPanels.tsx";
 import { EditorIcon } from "./EditorIcon.tsx";
 
@@ -256,12 +256,14 @@ export function BorderControl({
   onReset,
   label = "边框",
   onOpenChange,
+  disabled = false,
 }: {
   value: BorderState;
   onChange: (next: BorderState) => void;
   onReset: () => void;
   label?: string;
   onOpenChange?: (open: boolean) => void;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement>(null);
@@ -269,7 +271,11 @@ export function BorderControl({
     setOpen(false);
     onOpenChange?.(false);
   };
+  useEffect(() => {
+    if (disabled && open) close();
+  }, [disabled, open]);
   const toggle = () => {
+    if (disabled) return;
     if (open) close();
     else {
       setOpen(true);
@@ -282,9 +288,11 @@ export function BorderControl({
         variant="ghost"
         ref={anchorRef}
         type="button"
+        disabled={disabled}
+        aria-disabled={disabled ? "true" : undefined}
         title={label}
         aria-label={label}
-        aria-expanded={open}
+        aria-expanded={disabled ? false : open}
         onMouseDown={(e) => e.preventDefault()}
         onClick={toggle}
         className={`editor-icon-button has-chevron${open ? " is-active" : ""}`}

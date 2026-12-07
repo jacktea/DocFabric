@@ -19,6 +19,7 @@ import {
 } from "@docfabric/kdoc-renderer";
 import type { KdocPreviewHostRef } from "./kdocPreview.ts";
 import { prepareKdocPreview } from "./kdocPreview.ts";
+import { getActiveElementInRoot, isEventInsideNode } from "./domRoot.ts";
 
 const attrString = (attrs: Record<string, unknown>, key: string) =>
   typeof attrs[key] === "string" ? (attrs[key] as string) : "";
@@ -408,7 +409,7 @@ export class DocumentRefNodeView {
       });
       this.dom.addEventListener("focusout", () => {
         window.setTimeout(() => {
-          if (this.dom.contains(document.activeElement)) return;
+          if (this.dom.contains(getActiveElementInRoot(this.dom))) return;
           this.close(false);
         }, 0);
       });
@@ -571,7 +572,7 @@ export class DocumentRefNodeView {
   }
 
   private outsidePointer = (event: PointerEvent) => {
-    if (!this.dom.contains(event.target as Node | null)) this.close(false);
+    if (!isEventInsideNode(event, this.dom)) this.close(false);
   };
 
   // A fixed layer must stay anchored to its marker while the editor scroller

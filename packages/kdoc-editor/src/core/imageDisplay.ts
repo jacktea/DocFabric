@@ -20,6 +20,11 @@
 // - 记录同时绑定 assetId：撤销/重做把节点换回另一素材时，旧版本记录
 //   不跨素材误用。
 
+import {
+  isSafeRenderImageSrc,
+  type KdocImageSourceMode,
+  type KdocResourceAdapter,
+} from "@docfabric/kdoc-renderer";
 import { assetPreviews, isImageMediaType } from "./assetPreviewStore.ts";
 import type { KdocAssetService } from "./services.ts";
 
@@ -90,10 +95,13 @@ export function createImageDisplayRecord(): ImageDisplayRecord {
  * 未接线（测试/离线路径）时 NodeView 不响应点击预览。
  */
 export interface ImageDisplayContext {
-  assetService: KdocAssetService;
+  assetService?: KdocAssetService | null;
   record: ImageDisplayRecord;
+  resourceAdapter?: KdocResourceAdapter | null;
+  imageSourceMode?: KdocImageSourceMode;
   onPreview?: (info: {
     assetId: string;
+    src?: string;
     altText?: string;
     blockId: string;
   }) => void;
@@ -105,9 +113,24 @@ export interface ImageDisplayRef {
 }
 
 export function createImageDisplayRef(
-  assetService: KdocAssetService,
+  assetService?: KdocAssetService | null,
+  options?: {
+    resourceAdapter?: KdocResourceAdapter | null;
+    imageSourceMode?: KdocImageSourceMode;
+  },
 ): ImageDisplayRef {
-  return { current: { assetService, record: createImageDisplayRecord() } };
+  return {
+    current: {
+      assetService: assetService ?? null,
+      record: createImageDisplayRecord(),
+      ...(options?.resourceAdapter !== undefined
+        ? { resourceAdapter: options.resourceAdapter }
+        : {}),
+      ...(options?.imageSourceMode !== undefined
+        ? { imageSourceMode: options.imageSourceMode }
+        : {}),
+    },
+  };
 }
 
 const errorStatus = (err: unknown): number =>
@@ -131,6 +154,9 @@ export async function resolveImageDisplay(
   altText: string | undefined,
   blockId: string | null,
 ): Promise<ImageDisplayState> {
+  if (!context.assetService) {
+    return { kind: "placeholder", reason: "unavailable", pinned: false };
+  }
   const pinnedVersion = blockId
     ? context.record.pinnedVersion(blockId, assetId)
     : undefined;
@@ -157,7 +183,7 @@ export async function resolveImageDisplay(
   const key = `${assetId}:${version}`;
   try {
     const { mediaType } = await assetPreviews.load(key, () =>
-      context.assetService.getAssetVersionContent(assetId, version),
+      context.assetService!.getAssetVersionContent(assetId, version),
     );
     if (!isImageMediaType(mediaType))
       return {
@@ -193,4 +219,95 @@ export async function resolveImageDisplay(
       pinned,
     };
   }
+}
+
+export type ImageNodeDisplayResolution = ImageDisplayState & {
+  release?: () => void;
+};
+
+/**
+ * 双轨图片显示解析：默认 `asset-only` 走既有 `assetService` / `assetPreviews` 路径；
+ * 传入 `resourceAdapter` 或启用 `imageSourceMode: "external-allowed"` 时支持安全外部 `src`。
+ */
+export async function resolveImageNodeDisplay(
+  context: ImageDisplayContext,
+  attrs: { assetId?: string; src?: string; altText?: string },
+  blockId: string | null,
+): Promise<ImageNodeDisplayResolution> {
+  const mode: KdocImageSourceMode =
+    context.imageSourceMode ??
+    context.resourceAdapter?.imageSourceMode ??
+    "asset-only";
+
+  if (attrs.assetId && context.assetService) {
+    return resolveImageDisplay(context, attrs.assetId, attrs.altText, blockId);
+  }
+
+  if (context.resourceAdapter) {
+    if (mode === "asset-only" && !attrs.assetId) {
+      return { kind: "placeholder", reason: "unavailable", pinned: false };
+    }
+    try {
+      const resolved = await context.resourceAdapter.resolveImage({
+        ...(attrs.assetId ? { assetId: attrs.assetId } : {}),
+        ...(mode === "external-allowed" && attrs.src ? { src: attrs.src } : {}),
+        ...(attrs.altText !== undefined ? { altText: attrs.altText } : {}),
+      });
+      if (resolved.status === "ready" && resolved.src) {
+        const safe = isSafeRenderImageSrc(resolved.src, {
+          allowRelative: true,
+        });
+        if (!safe) {
+          resolved.release?.();
+          return { kind: "placeholder", reason: "denied", pinned: false };
+        }
+        const semantics = imageAltSemantics(
+          attrs.altText,
+          resolved.altText ?? "",
+        );
+        return {
+          kind: "image",
+          url: safe,
+          mediaType: resolved.mediaType ?? "image/png",
+          version: 1,
+          pinned: false,
+          alt: semantics.alt,
+          altSource: semantics.source,
+          ...(resolved.release ? { release: resolved.release } : {}),
+        };
+      }
+      resolved.release?.();
+      return {
+        kind: "placeholder",
+        reason:
+          resolved.status === "denied"
+            ? "denied"
+            : resolved.status === "failed"
+              ? "failed"
+              : "unavailable",
+        pinned: false,
+      };
+    } catch {
+      return { kind: "placeholder", reason: "failed", pinned: false };
+    }
+  }
+
+  if (mode === "external-allowed" && attrs.src) {
+    const safe = isSafeRenderImageSrc(attrs.src, { allowRelative: true });
+    if (!safe) {
+      return { kind: "placeholder", reason: "denied", pinned: false };
+    }
+    const semantics = imageAltSemantics(attrs.altText, "");
+    return {
+      kind: "image",
+      url: safe,
+      mediaType: "image/png",
+      version: 1,
+      pinned: false,
+      alt: semantics.alt,
+      altSource: semantics.source,
+    };
+  }
+
+  return { kind: "placeholder", reason: "unavailable", pinned: false };
 }

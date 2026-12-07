@@ -11,7 +11,7 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { EditorState, NodeSelection, type Transaction } from "@tiptap/pm/state";
 import { assetPreviews } from "./assetPreviewStore.ts";
 import {
-  resolveImageDisplay,
+  resolveImageNodeDisplay,
   type ImageDisplayRef,
   type ImageDisplayState,
 } from "./imageDisplay.ts";
@@ -54,6 +54,8 @@ export class ImageNodeView {
   private generation = 0;
   /** 当前持有的共享 objectURL 引用（(assetId, version) 缓存键）。 */
   private acquiredKey: string | null = null;
+  /** 统一 KdocResourceAdapter 返回的资源释放回调。 */
+  private adapterRelease: (() => void) | null = null;
   /** 最近一次解析出的媒体类型（用于无尺寸 SVG 渲染期半宽兜底）。 */
   private resolvedMediaType: string | null = null;
   private body: HTMLElement;
@@ -114,29 +116,39 @@ export class ImageNodeView {
   }
 
   private renderMeta() {
-    const { assetId, altText } = this.node.attrs as {
+    const { assetId, src, altText } = this.node.attrs as {
       assetId?: string;
+      src?: string;
       altText?: string;
     };
     this.meta.textContent = "";
     const label = document.createElement("span");
     label.className = "image-block-label";
-    label.textContent = `图片 Asset · ${assetId ?? ""}`;
+    label.textContent =
+      assetId !== undefined && assetId !== null && assetId !== ""
+        ? `图片 Asset · ${assetId}`
+        : src && src.trim().toLowerCase().startsWith("data:")
+          ? "内联图片 (Base64)"
+          : src
+            ? "外部图片 URL"
+            : "图片 Asset · ";
     const caliber = document.createElement("span");
     caliber.className = "image-block-caliber";
     caliber.setAttribute("data-image-caliber", "");
     const pinned =
-      assetId !== undefined
+      assetId !== undefined && assetId !== null
         ? this.ref.current.record.pinnedVersion(this.blockId, assetId)
         : undefined;
     caliber.textContent =
-      pinned !== undefined
-        ? `显示 v${pinned}（本次所选）`
-        : "显示素材最新版本（重开后口径）";
+      assetId !== undefined && assetId !== null && assetId !== ""
+        ? pinned !== undefined
+          ? `显示 v${pinned}（本次所选）`
+          : "显示素材最新版本（重开后口径）"
+        : "外部资源（external-allowed）";
     const alt = document.createElement("span");
     alt.className = "image-block-alt";
     alt.textContent =
-      altText === undefined
+      altText === undefined || altText === null
         ? "AltText 继承素材默认"
         : altText === ""
           ? "AltText 显式空（装饰图片）"
@@ -439,6 +451,14 @@ export class ImageNodeView {
       assetPreviews.release(this.acquiredKey);
       this.acquiredKey = null;
     }
+    if (this.adapterRelease) {
+      try {
+        this.adapterRelease();
+      } catch {
+        // ignore cleanup errors
+      }
+      this.adapterRelease = null;
+    }
   }
 
   private showLoading() {
@@ -460,6 +480,9 @@ export class ImageNodeView {
     if (this.ref.current.onPreview) {
       this.ref.current.onPreview({
         assetId: String(this.node.attrs.assetId ?? ""),
+        ...(typeof this.node.attrs.src === "string"
+          ? { src: this.node.attrs.src }
+          : {}),
         altText: this.node.attrs.altText,
         blockId: this.blockId,
       });
@@ -585,29 +608,55 @@ export class ImageNodeView {
   }
 
   private async resolve() {
-    const { assetId, altText } = this.node.attrs as {
+    const { assetId, src, altText } = this.node.attrs as {
       assetId?: string;
+      src?: string;
       altText?: string;
     };
-    if (assetId === undefined) return;
+    if (
+      (assetId === undefined || assetId === null) &&
+      (src === undefined || src === null)
+    ) {
+      return;
+    }
     const generation = ++this.generation;
     const previousKey = this.acquiredKey;
+    const previousAdapterRelease = this.adapterRelease;
     this.acquiredKey = null;
-    const state = await resolveImageDisplay(
+    this.adapterRelease = null;
+    const state = await resolveImageNodeDisplay(
       this.ref.current,
-      assetId,
-      altText,
+      {
+        ...(typeof assetId === "string" ? { assetId } : {}),
+        ...(typeof src === "string" ? { src } : {}),
+        ...(typeof altText === "string" ? { altText } : {}),
+      },
       this.blockId || null,
     );
     if (generation !== this.generation) {
       // 解析期间节点已更新/销毁：立即释放本次获取的引用，不触碰 DOM。
-      if (state.kind === "image")
+      if (state.release) {
+        state.release();
+      } else if (state.kind === "image" && assetId) {
         assetPreviews.release(`${assetId}:${state.version}`);
+      }
       return;
     }
     if (previousKey) assetPreviews.release(previousKey);
-    if (state.kind === "image")
-      this.acquiredKey = `${assetId}:${state.version}`;
+    if (previousAdapterRelease) {
+      try {
+        previousAdapterRelease();
+      } catch {
+        // ignore cleanup errors
+      }
+    }
+    if (state.kind === "image") {
+      if (state.release) {
+        this.adapterRelease = state.release;
+      } else if (assetId && this.ref.current.assetService) {
+        this.acquiredKey = `${assetId}:${state.version}`;
+      }
+    }
     this.apply(state);
   }
 
@@ -637,8 +686,11 @@ export class ImageNodeView {
         img.alt = String(next.altText ?? "");
       }
     }
-    // 只有在真正切换了 assetId（更换了新素材）时才重新 resolve
-    if (prev.assetId !== next.assetId && next.assetId) {
+    // 只有在真正切换了 assetId 或外部 src 时才重新 resolve
+    if (
+      (prev.assetId !== next.assetId && next.assetId) ||
+      (prev.src !== next.src && next.src)
+    ) {
       this.releaseAcquired();
       this.showLoading();
       void this.resolve();

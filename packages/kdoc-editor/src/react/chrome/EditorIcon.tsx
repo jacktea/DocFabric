@@ -21,6 +21,8 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <g stroke="var(--editor-icon-accent, currentColor)">\n    <path d="M5 3a2 2 0 0 0-2 2"/>\n    <path d="M19 3a2 2 0 0 1 2 2"/>\n    <path d="M21 19a2 2 0 0 1-2 2"/>\n    <path d="M5 21a2 2 0 0 1-2-2"/>\n    <path d="M9 3h1"/>\n    <path d="M14 3h1"/>\n    <path d="M9 21h1"/>\n    <path d="M14 21h1"/>\n    <path d="M3 9v1"/>\n    <path d="M21 9v1"/>\n    <path d="M3 14v1"/>\n    <path d="M21 14v1"/>\n  </g>\n</svg>',
   "bullet-list":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="9" y1="6" x2="20" y2="6"/>\n  <line x1="9" y1="12" x2="20" y2="12"/>\n  <line x1="9" y1="18" x2="20" y2="18"/>\n  <circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/>\n  <circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/>\n  <circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/>\n</svg>',
+  "clear-format":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M4 7V4h16v3"/>\n  <path d="M5 20h6"/>\n  <path d="M13 4 8 20"/>\n  <path d="m15 15 5 5"/>\n  <path d="m20 15-5 5"/>\n</svg>',
   callout:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="5" y1="5" x2="5" y2="19"/>\n  <line x1="9" y1="7" x2="20" y2="7"/>\n  <line x1="9" y1="12" x2="18" y2="12"/>\n  <line x1="9" y1="17" x2="15" y2="17"/>\n</svg>',
   "chevron-down":
@@ -112,6 +114,18 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <path d="M9 5v14H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".22" stroke="none"/>\n  <path d="M9 3v18"/>\n  <path d="M9 9h12"/>\n  <path d="M9 15h12"/>\n</svg>',
   "table-header-row":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <path d="M5 3h14a2 2 0 0 1 2 2v4H3V5a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".22" stroke="none"/>\n  <path d="M3 9h18"/>\n  <path d="M9 9v12"/>\n  <path d="M15 9v12"/>\n</svg>',
+  "table-row-above":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M3 11h18"/>\n  <path d="M3 16h18"/>\n  <rect x="3" y="11" width="18" height="10" rx="1.5"/>\n  <path d="M12 3v5"/>\n  <path d="M9.5 5.5h5"/>\n</svg>',
+  "table-row-below":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M3 8h18"/>\n  <rect x="3" y="3" width="18" height="10" rx="1.5"/>\n  <path d="M12 16v5"/>\n  <path d="M9.5 18.5h5"/>\n</svg>',
+  "table-row-delete":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="5" width="18" height="14" rx="2"/>\n  <path d="M3 10h18"/>\n  <path d="M3 14h18"/>\n  <path d="m10 15.5 4 4"/>\n  <path d="m14 15.5-4 4"/>\n</svg>',
+  "table-col-before":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="11" y="3" width="10" height="18" rx="1.5"/>\n  <path d="M16 3v18"/>\n  <path d="M5.5 9.5v5"/>\n  <path d="M3 12h5"/>\n</svg>',
+  "table-col-after":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="10" height="18" rx="1.5"/>\n  <path d="M8 3v18"/>\n  <path d="M18.5 9.5v5"/>\n  <path d="M16 12h5"/>\n</svg>',
+  "table-col-delete":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="5" y="3" width="14" height="18" rx="2"/>\n  <path d="M10 3v18"/>\n  <path d="M14 3v18"/>\n  <path d="m15.5 10 4 4"/>\n  <path d="m19.5 10-4 4"/>\n</svg>',
   // 2026-11-23：Steps/Tabs 插入菜单图标（冻结原型「知识块」组）。
   steps:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <circle cx="5" cy="6" r="2"/>\n  <circle cx="5" cy="12" r="2"/>\n  <circle cx="5" cy="18" r="2"/>\n  <line x1="10" y1="6" x2="20" y2="6"/>\n  <line x1="10" y1="12" x2="20" y2="12"/>\n  <line x1="10" y1="18" x2="20" y2="18"/>\n</svg>',
@@ -130,6 +144,8 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M3 6h18"/>\n  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>\n  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>\n  <line x1="10" y1="11" x2="10" y2="17"/>\n  <line x1="14" y1="11" x2="14" y2="17"/>\n</svg>',
   underline:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M6 4v6a6 6 0 0 0 12 0V4"/>\n  <line x1="4" y1="20" x2="20" y2="20"/>\n</svg>',
+  redo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M21 7v6h-6"/>\n  <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/>\n</svg>',
+  undo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M3 7v6h6"/>\n  <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>\n</svg>',
   unlink:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="m18.84 12.25 1.72-1.71a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/>\n  <path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/>\n  <line x1="8" y1="2" x2="8" y2="5"/>\n  <line x1="2" y1="8" x2="5" y2="8"/>\n  <line x1="16" y1="19" x2="16" y2="22"/>\n  <line x1="19" y1="16" x2="22" y2="16"/>\n</svg>',
   x: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="18" y1="6" x2="6" y2="18"/>\n  <line x1="6" y1="6" x2="18" y2="18"/>\n</svg>',

@@ -8,6 +8,9 @@
 
 :where(
   [data-kdoc-editor],
+  .kdoc-editor-portals,
+  .kdoc-ui-dialog-content,
+  .kdoc-floating-cards,
   .document-editor,
   .snippet-body-preview,
   .kdoc-diff,
@@ -151,9 +154,16 @@
   --kdoc-editor-annotation-block-active-bg: rgb(245 158 11 / 0.18);
 }
 
-:where([data-console-appearance="dark"], [data-mode="dark"])
+:where(
+    [data-console-appearance="dark"],
+    [data-mode="dark"],
+    [data-kdoc-editor-theme="dark"]
+  )
   :where(
     [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-ui-dialog-content,
+    .kdoc-floating-cards,
     .document-editor,
     .snippet-body-preview,
     .kdoc-diff,
@@ -161,7 +171,8 @@
     .kdoc-math-inline-popover,
     .editor-workspace,
     [data-slot="dialog-content"]
-  ) {
+  ),
+[data-kdoc-editor][data-kdoc-editor-theme="dark"] {
   --kdoc-editor-page: var(--console-surface, #181f1c);
   --kdoc-editor-surface: var(--console-surface, #181f1c);
   --kdoc-editor-surface-channels: var(--console-surface-channels, 24 31 28);
@@ -350,7 +361,8 @@
    `.kdoc-body` light-token rule even when Vite emits the two CSS files in a
    different order. */
 html[data-console-appearance="dark"] .kdoc-body,
-[data-mode="dark"] .kdoc-body {
+[data-mode="dark"] .kdoc-body,
+[data-kdoc-editor-theme="dark"] .kdoc-body {
   --kdoc-code-copied-fg: #4ade80;
   --kdoc-tok-kw: #c084fc;
   --kdoc-tok-str: #86efac;
@@ -359,4 +371,49 @@ html[data-console-appearance="dark"] .kdoc-body,
   --kdoc-tok-fn: #93c5fd;
   --kdoc-tok-key: #7dd3fc;
   --kdoc-tok-pun: #cbd5e1;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-kdoc-editor][data-kdoc-editor-theme="auto"],
+  :where([data-kdoc-editor-theme="auto"]) .kdoc-editor-portals {
+    --kdoc-editor-page: var(--console-surface, #181f1c);
+    --kdoc-editor-surface: var(--console-surface, #181f1c);
+    --kdoc-editor-surface-channels: var(--console-surface-channels, 24 31 28);
+    --kdoc-editor-recessed: var(--console-sidebar, #141a17);
+    --kdoc-editor-subtle: var(--console-canvas, #101513);
+    --kdoc-editor-hover: var(--console-hover, #202925);
+    --kdoc-editor-selected: var(--console-selected, #193a2d);
+    --kdoc-editor-selection-border: var(--console-selection-line, #2e634d);
+    --kdoc-editor-border: var(--console-line, #2e3a34);
+    --kdoc-editor-control-border: var(--console-control-line, #42544b);
+    --kdoc-editor-text: var(--console-ink, #ebf2ee);
+    --kdoc-editor-secondary: var(--console-secondary, #bdccc4);
+    --kdoc-editor-muted: var(--console-muted, #8d9f95);
+    --kdoc-editor-placeholder: var(--console-muted, #8d9f95);
+    --kdoc-editor-accent: var(--console-accent, #4ac191);
+    --kdoc-editor-accent-strong: var(--console-accent-strong, #36a679);
+    --kdoc-editor-accent-channels: var(--console-accent-channels, 74 193 145);
+    --kdoc-editor-accent-fg: var(--console-on-accent, #0e1612);
+    --kdoc-editor-link: var(--console-accent, #4ac191);
+    --kdoc-editor-danger: var(--destructive, #f87171);
+    --kdoc-editor-danger-bg: var(--destructive-surface, #36171a);
+    --kdoc-editor-danger-fg: var(--destructive-surface-foreground, #fecaca);
+    --kdoc-editor-danger-border: var(--destructive-border, #7f1d1d);
+    --kdoc-editor-warning: var(--warning, #f59e0b);
+    --kdoc-editor-shadow-sm: 0 6px 18px rgb(0 0 0 / 0.42);
+    --kdoc-editor-shadow-md:
+      0 12px 32px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.35);
+    --kdoc-editor-shadow-lg: 0 16px 40px rgb(0 0 0 / 0.58);
+  }
+
+  [data-kdoc-editor-theme="auto"] .kdoc-body {
+    --kdoc-code-copied-fg: #4ade80;
+    --kdoc-tok-kw: #c084fc;
+    --kdoc-tok-str: #86efac;
+    --kdoc-tok-num: #fcd34d;
+    --kdoc-tok-com: #8b949e;
+    --kdoc-tok-fn: #93c5fd;
+    --kdoc-tok-key: #7dd3fc;
+    --kdoc-tok-pun: #cbd5e1;
+  }
 }

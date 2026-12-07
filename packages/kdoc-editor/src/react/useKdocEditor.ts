@@ -23,6 +23,7 @@ export interface KdocEditorOptions {
     | "onCreate"
     | "onUpdate"
     | "onSelectionUpdate"
+    | "onTransaction"
     | "onFocus"
     | "onBlur"
     | "onDestroy"

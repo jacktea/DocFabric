@@ -2,6 +2,11 @@
 // Internal chrome widgets stay behind the `@docfabric/kdoc-editor/react`
 // subpath so the package boundary keeps workflow UI in the host.
 export { KdocEditor } from "./react/KdocEditor.tsx";
+export {
+  createExternalUrlResourceAdapter,
+  createHostUploadResourceAdapter,
+  createInlineBase64ResourceAdapter,
+} from "@docfabric/kdoc-renderer";
 export type {
   AnnotationAnchor,
   AnnotationAnchorContext,
@@ -24,9 +29,18 @@ export type {
   KdocEditorAiAssistant,
   KdocEditorChrome,
   KdocEditorHandle,
+  KdocEditorInput,
   KdocEditorMode,
+  KdocEditorPreset,
   KdocEditorProps,
+  KdocEditorTheme,
+  KdocEditorValue,
+  KdocEditorValueFormat,
+  KdocEditorVariant,
+  KdocHtmlImportWarning,
+  KdocImageSourceMode,
   KdocInsertKind,
+  KdocResourceAdapter,
   ResolvedAnnotationAnchor,
   ResolvedAnnotationState,
   ResolvedAnnotationTier,

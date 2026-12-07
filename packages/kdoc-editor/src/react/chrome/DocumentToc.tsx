@@ -14,8 +14,9 @@ import {
   type DocumentTocItem,
   type TocFloatingLayout,
 } from "../../core/toc.ts";
+import { isEventInsideNode } from "../../core/domRoot.ts";
 import { revealTabSection } from "../../core/tabsNodeView.ts";
-import { Button } from "@docfabric/ui/components/button";
+import { Button } from "./EditorPrimitives.tsx";
 import { EditorIcon } from "./EditorIcon.tsx";
 
 function resolveStage(stageElement: HTMLElement | null): HTMLElement | null {
@@ -149,8 +150,7 @@ export function DocumentToc({
   useEffect(() => {
     if (collapsed || !layout?.overlay) return;
     const handleOutsidePointer = (event: Event) => {
-      const target = event.target;
-      if (target instanceof Node && asideRef.current?.contains(target)) {
+      if (isEventInsideNode(event, asideRef.current)) {
         return;
       }
       updateCollapsed(true);

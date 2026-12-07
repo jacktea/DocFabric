@@ -18,6 +18,7 @@ import {
   EDITOR_VISIBILITY_SYNC_EVENT,
   isDomNodeVisibleInEditor,
 } from "./domVisibility.ts";
+import { isEventInsideNode } from "./domRoot.ts";
 import type { EditorHostHooks } from "./extensions.ts";
 import {
   IMAGE_MAX_PX,
@@ -495,8 +496,7 @@ export class DrawingBlockNodeView {
       this.alignTriggerBtn?.setAttribute("aria-expanded", "true");
     }
     this.onDocPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && this.toolbar.contains(target)) return;
+      if (isEventInsideNode(event, this.toolbar)) return;
       this.closeMenus();
     };
     this.onDocKeyDown = (event: KeyboardEvent) => {

@@ -1,6 +1,6 @@
 // 图片 lightbox（P2-T025）。能力吸收自 air-editor 的 ImagePreview
 // （portal 浮层 + Esc + body 滚动锁 + 焦点还原），实现走 DocFabric 自研
-// 组件约定：共享 @docfabric/ui Dialog 承担焦点循环/Esc/焦点恢复；字节经共享
+// 组件约定：自研无障碍 Dialog 承担焦点循环/Esc/焦点恢复（支持 Shadow DOM Portal）；字节经共享
 // assetPreviews store 的 (assetId, version) 引用计数取 Blob URL，关闭即
 // release，绝不把端点 URL 直接塞进 <img src>。解析逻辑复用 imageDisplay
 // 的 resolveImageDisplay（会话 pin 版本口径与 NodeView 一致）。
@@ -9,8 +9,8 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
-} from "@docfabric/ui/components/dialog";
-import { Button } from "@docfabric/ui/components/button";
+  Button,
+} from "./EditorPrimitives.tsx";
 import { assetPreviews } from "../../core/assetPreviewStore.ts";
 import { resolveImageDisplay, type ImageDisplayRef } from "../../core/index.ts";
 
@@ -28,7 +28,7 @@ export interface ImageLightboxTarget {
 
 interface ImageLightboxProps {
   target: ImageLightboxTarget;
-  imageDisplay: ImageDisplayRef;
+  imageDisplay?: ImageDisplayRef;
   onClose: () => void;
 }
 
@@ -53,6 +53,10 @@ export function ImageLightbox({
         url: target.directSrc,
         alt: target.altText ?? "",
       });
+      return;
+    }
+    if (!imageDisplay) {
+      setState({ error: "未配置图片资源读取适配器" });
       return;
     }
     let generation = 0;
@@ -118,13 +122,14 @@ export function ImageLightbox({
         unpositioned
         size="full"
         showCloseButton={false}
-        overlayClassName="bg-transparent backdrop-blur-none"
-        className="console-palette image-lightbox border-0 bg-transparent p-0 shadow-none"
+        overlayClassName="kdoc-lightbox-overlay"
+        className="image-lightbox kdoc-lightbox-content"
         aria-describedby={undefined}
       >
-        <DialogTitle className="sr-only">图片预览</DialogTitle>
-        <button
+        <DialogTitle className="kdoc-sr-only">图片预览</DialogTitle>
+        <Button
           type="button"
+          variant="ghost"
           className="image-lightbox-backdrop"
           aria-label="关闭图片预览"
           onClick={onClose}

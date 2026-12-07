@@ -20,6 +20,7 @@ import {
   type KDocNode,
 } from "@docfabric/kdoc-renderer";
 import type { Editor } from "@tiptap/core";
+import { isEventInsideNode } from "../../core/domRoot.ts";
 import {
   EDITOR_VISIBILITY_SYNC_EVENT,
   isDomNodeVisibleInEditor,
@@ -142,10 +143,9 @@ export function LinkPreviewPopover({
     editorDom?.addEventListener(EDITOR_VISIBILITY_SYNC_EVENT, onVisibilitySync);
     editorDom?.addEventListener("toggle", onVisibilitySync, true);
     const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
       if (
-        target instanceof Node &&
-        (cardRef.current?.contains(target) || trigger.contains(target))
+        isEventInsideNode(event, cardRef.current) ||
+        isEventInsideNode(event, trigger)
       )
         return;
       onClose();
