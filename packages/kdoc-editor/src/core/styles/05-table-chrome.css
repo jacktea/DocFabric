@@ -1,0 +1,461 @@
+/* P2-E07: prosemirror-tables CellSelection 选中高亮——连续无缝浅蓝背景，杜绝内部 box-shadow 间隙 */
+.tiptap th.selectedCell,
+.tiptap td.selectedCell {
+  background-color: var(--kdoc-editor-selected) !important;
+  border-color: var(--kdoc-editor-selection-border) !important;
+  box-shadow: none !important;
+}
+
+/* P2-T031: 列宽拖拽手柄——真实列边界右缘的窄条（Decoration widget 挂在
+   单元格内容末尾，靠 td/th 的 position:relative 锚定）。只读态隐藏：
+   装饰函数读不到 editable，CSS 门闩 + pointer 守卫双保险（P2-T030 同款）。 */
+/* columnResizePlugin 在单元格末尾注入 .column-resize-handle 装饰节点，会抢走
+   :last-child 导致最后一个正文块保留 --kdoc-gap-cell-flow 下边距、行高虚增。 */
+.kdoc-body .kdoc-td > :has(+ .column-resize-handle:last-child),
+.kdoc-body .kdoc-th > :has(+ .column-resize-handle:last-child) {
+  margin-bottom: 0;
+}
+.tiptap td,
+.tiptap th {
+  position: relative;
+}
+.tiptap .column-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -4px;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 3;
+}
+/* 最右列手柄不越出表格右缘，避免撑出 3px 横向溢出使 .kdoc-table-scroll 产生滚动间隙。 */
+.tiptap .column-resize-handle[data-last-column="true"] {
+  right: 0;
+  width: 6px;
+}
+.tiptap .column-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: transparent;
+  pointer-events: none;
+  transition: background-color 120ms ease;
+}
+.tiptap .column-resize-handle[data-last-column="true"]::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.tiptap .column-resize-handle:hover::after,
+.tiptap .column-resize-handle[data-column-active="true"]::after {
+  background: var(--kdoc-editor-accent);
+}
+.tiptap .column-resize-handle[data-resizing="true"]::after {
+  background: var(--kdoc-editor-accent-strong);
+  width: 3px;
+}
+.tiptap[contenteditable="false"] .column-resize-handle {
+  display: none;
+}
+
+/* P2-T129：编辑态容器内嵌套表格的导轨与外置手柄呼吸边距（只读/预览与读者端零影响）。 */
+.tiptap:not([contenteditable="false"])
+  :is(
+    .kdoc-details-body,
+    .kdoc-tab-body,
+    .kdoc-callout-body,
+    .kdoc-step,
+    .kdoc-blockquote,
+    .kdoc-list-item,
+    .kdoc-task-body
+  )
+  > .kdoc-table-scroll {
+  margin-top: 2.25rem;
+  margin-left: 1.5rem;
+}
+
+/* ── Table Insert Guide (TableInsertGuide.tsx) ───────────────────────────── */
+
+.table-insert-guide-container {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  user-select: none;
+}
+
+.kdoc-table-guide-corner {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 8px;
+  height: 8px;
+  border-top-left-radius: 8px;
+  pointer-events: none;
+  background: var(--kdoc-editor-recessed);
+  transition: background-color 140ms ease;
+}
+
+.kdoc-table-guide-col-tray {
+  position: absolute;
+  top: -8px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  overflow: hidden;
+  border-top-right-radius: 8px;
+  pointer-events: auto;
+  background: var(--kdoc-editor-recessed);
+  transition: background-color 140ms ease;
+}
+
+.kdoc-table-guide-col-track {
+  display: flex;
+  height: 100%;
+}
+
+.kdoc-table-guide-row-tray {
+  position: absolute;
+  top: 0;
+  left: -8px;
+  width: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-bottom-left-radius: 8px;
+  pointer-events: auto;
+  background: var(--kdoc-editor-recessed);
+  transition: background-color 140ms ease;
+}
+
+.kdoc-table-guide-corner.is-all-selected,
+.kdoc-table-guide-col-tray.is-all-selected,
+.kdoc-table-guide-row-tray.is-all-selected {
+  background: var(--kdoc-editor-selected);
+}
+
+.kdoc-table-guide-handle {
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.kdoc-table-guide-handle--col {
+  height: 100%;
+}
+
+.kdoc-table-guide-handle--row {
+  width: 100%;
+}
+
+.kdoc-table-guide-handle:hover {
+  background: var(--kdoc-editor-hover);
+}
+
+.kdoc-table-guide-handle.is-dragging {
+  background: rgb(var(--kdoc-editor-accent-channels) / 0.25);
+  cursor: grabbing;
+}
+
+.kdoc-table-guide-selected-bar {
+  position: absolute;
+  inset: 0;
+  background: var(--kdoc-editor-accent);
+}
+
+.kdoc-table-guide-drop-line {
+  position: absolute;
+  z-index: 40;
+  pointer-events: none;
+  background: var(--kdoc-editor-accent);
+  box-shadow: var(--kdoc-editor-shadow-sm);
+}
+
+.kdoc-table-guide-drop-line--col {
+  top: -8px;
+  width: 2px;
+}
+
+.kdoc-table-guide-drop-line--row {
+  left: -8px;
+  height: 2px;
+}
+
+.kdoc-table-guide-insert-anchor {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.kdoc-table-guide-insert-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--kdoc-editor-control-border);
+  pointer-events: none;
+}
+
+.kdoc-ui-btn.kdoc-table-guide-insert-btn {
+  position: relative;
+  z-index: 40;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--kdoc-editor-accent);
+  color: var(--kdoc-editor-accent-fg);
+  box-shadow: var(--kdoc-editor-shadow-sm);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease;
+}
+
+.kdoc-ui-btn.kdoc-table-guide-insert-btn:hover:not(:disabled) {
+  background: var(--kdoc-editor-accent-strong);
+  transform: scale(1.1);
+}
+
+.kdoc-ui-btn.kdoc-table-guide-insert-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.kdoc-table-guide-insert-line {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+  background: var(--kdoc-editor-accent);
+  opacity: 0.9;
+  box-shadow: var(--kdoc-editor-shadow-sm);
+}
+
+.kdoc-table-guide-insert-line--col {
+  top: 16px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+}
+
+.kdoc-table-guide-insert-line--row {
+  left: 16px;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+}
+
+/* ── Table Pop Toolbar (TablePopToolbar.tsx) ─────────────────────────────── */
+
+.table-pop-toolbar {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.kdoc-table-pop-sep {
+  display: inline-block;
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--kdoc-editor-border);
+}
+
+.kdoc-table-pop-sep--h {
+  height: 1px;
+  margin: 2px 0;
+  background: var(--kdoc-editor-border);
+}
+
+.kdoc-table-pop-group {
+  position: relative;
+}
+
+.kdoc-table-pop-menu {
+  box-sizing: border-box;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 6px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  min-width: 92px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  box-shadow: var(--kdoc-editor-shadow-md);
+  animation: kdoc-pop-in 100ms ease-out;
+}
+
+.kdoc-table-pop-menu--align {
+  margin-top: 8px;
+  flex-direction: row;
+  gap: 4px;
+  min-width: 0;
+  border-radius: 12px;
+  box-shadow: var(--kdoc-editor-shadow-lg);
+}
+
+.kdoc-table-pop-menu--more {
+  left: auto;
+  right: 0;
+  min-width: 104px;
+}
+
+.kdoc-ui-btn.kdoc-table-pop-item {
+  width: 100%;
+  justify-content: flex-start;
+  height: 28px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-ui-btn.kdoc-table-pop-item:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover);
+}
+
+.kdoc-ui-btn.kdoc-table-pop-item--h1 {
+  font-weight: 600;
+}
+
+.kdoc-ui-btn.kdoc-table-pop-item--h2,
+.kdoc-ui-btn.kdoc-table-pop-item--h3 {
+  font-weight: 500;
+}
+
+.kdoc-ui-btn.kdoc-table-pop-item--code {
+  font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+
+.kdoc-ui-btn.kdoc-table-pop-item--danger {
+  color: var(--kdoc-editor-danger);
+  font-weight: 500;
+}
+
+.kdoc-ui-btn.kdoc-table-pop-item--danger:hover:not(:disabled) {
+  background: var(--kdoc-editor-danger-bg);
+  color: var(--kdoc-editor-danger-fg);
+}
+
+.kdoc-ui-btn.kdoc-table-pop-align-item {
+  height: auto;
+  padding: 4px 10px;
+  gap: 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-ui-btn.kdoc-table-pop-align-item:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover);
+}
+
+.kdoc-ui-btn.kdoc-table-pop-align-item.is-active {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent-strong);
+  font-weight: 500;
+}
+
+/* ── Table Grid Picker (TableGridPicker.tsx) ─────────────────────────────── */
+
+.kdoc-table-grid-picker-anchor {
+  position: absolute;
+  z-index: 50;
+}
+
+.table-grid-picker {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 50;
+  width: 288px;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  user-select: none;
+  animation: kdoc-pop-in 100ms ease-out;
+}
+
+.kdoc-table-grid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.kdoc-table-grid-title {
+  font-weight: 500;
+  color: var(--kdoc-editor-secondary);
+}
+
+.kdoc-table-grid-dims {
+  font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-table-grid-matrix {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-subtle);
+  cursor: pointer;
+}
+
+.kdoc-table-grid-cell {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--kdoc-editor-border) 70%, transparent);
+  cursor: pointer;
+  transition: background-color 75ms ease;
+}
+
+.kdoc-table-grid-cell:hover {
+  background: var(--kdoc-editor-control-border);
+}
+
+.kdoc-table-grid-cell.is-active,
+.kdoc-table-grid-cell.is-active:hover {
+  background: rgb(var(--kdoc-editor-accent-channels) / 0.45);
+}

@@ -133,11 +133,20 @@ describe("@docfabric/kdoc-editor/web-component (<kdoc-editor>)", () => {
         'button[data-classic-action="image"]',
       );
       assert.ok(imgBtn && !imgBtn.disabled);
+      imgBtn.focus();
       imgBtn.click();
       await flushTimers();
 
       const portalLayer = el.shadowRoot.querySelector(
         "[data-kdoc-editor-portals]",
+      );
+      const dialogOverlay = portalLayer?.querySelector<HTMLElement>(
+        ".kdoc-ui-dialog-overlay",
+      );
+      assert.equal(dialogOverlay?.getAttribute("data-kdoc-editor-portal"), "");
+      assert.equal(
+        dialogOverlay?.getAttribute("data-kdoc-editor-theme"),
+        "dark",
       );
       assert.ok(
         portalLayer?.querySelector('[role="dialog"]'),
@@ -149,10 +158,15 @@ describe("@docfabric/kdoc-editor/web-component (<kdoc-editor>)", () => {
         "Shadow DOM dialog must not leak portals to document.body",
       );
 
-      portalLayer
-        ?.querySelector<HTMLButtonElement>(".kdoc-ui-dialog-close")
-        ?.click();
+      document.dispatchEvent(
+        new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
       await flushTimers();
+      assert.equal(
+        el.shadowRoot.activeElement === imgBtn,
+        true,
+        "Escape inside Shadow DOM dialog must restore focus to the internal trigger button",
+      );
 
       el.insertExternalImage("https://cdn.example.com/wc.png", "WC Image");
       await flushTimers();

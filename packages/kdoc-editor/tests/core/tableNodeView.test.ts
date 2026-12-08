@@ -24,8 +24,12 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
+  Dialog,
+  DialogContent,
+  DialogTitle,
   KdocEditorThemeContext,
 } from "../../dist/react/chrome/EditorPrimitives.js";
+import { FloatingCards } from "../../dist/react/chrome/ColorPickerPanels.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const stylesPath = path.resolve(here, "../../src/core/styles.css");
@@ -274,6 +278,7 @@ test("EditorPrimitives expose data-slot & SVG icons and styles.css harmonizes .e
       ".kdoc-ui-select-content",
     );
     assert.equal(portalContent?.getAttribute("data-kdoc-editor-theme"), "dark");
+    assert.equal(portalContent?.getAttribute("data-kdoc-editor-portal"), "");
     assert.equal(portalContent?.getAttribute("data-slot"), "select-content");
     assert.ok(
       portalContent?.classList.contains("editor-bubble-select-content"),
@@ -319,10 +324,89 @@ test("EditorPrimitives expose data-slot & SVG icons and styles.css harmonizes .e
   const themeCss = fs.readFileSync(themePath, "utf8");
   assert.match(
     themeCss,
-    /\.kdoc-ui-select-content\[data-kdoc-editor-theme="dark"\]/,
+    /\[data-kdoc-editor-portal\]\[data-kdoc-editor-theme="dark"\]/,
   );
   assert.match(
     themeCss,
-    /\.kdoc-ui-dialog-overlay\[data-kdoc-editor-theme="dark"\]/,
+    /\[data-kdoc-editor-portal\]\[data-kdoc-editor-theme="light"\]/,
   );
+});
+
+test("DialogContent and FloatingCards emit unified data-kdoc-editor-portal and inherit or forward theme", async () => {
+  const domEnv = setupDom();
+  try {
+    const anchor = domEnv.win.document.createElement("button");
+    domEnv.win.document.body.appendChild(anchor);
+    const container = domEnv.win.document.createElement("div");
+    domEnv.win.document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        React.createElement(
+          KdocEditorThemeContext.Provider,
+          { value: "dark" },
+          React.createElement(
+            React.Fragment,
+            null,
+            React.createElement(
+              Dialog,
+              { open: true },
+              React.createElement(
+                DialogContent,
+                null,
+                React.createElement(DialogTitle, null, "Portal Dialog"),
+              ),
+            ),
+            React.createElement(
+              FloatingCards,
+              { anchor, onClose: () => {}, deps: null },
+              React.createElement("div", null, "Card"),
+            ),
+          ),
+        ),
+      );
+    });
+
+    const dialogOverlay = domEnv.win.document.querySelector<HTMLElement>(
+      ".kdoc-ui-dialog-overlay",
+    );
+    assert.equal(dialogOverlay?.getAttribute("data-kdoc-editor-portal"), "");
+    assert.equal(dialogOverlay?.getAttribute("data-kdoc-editor-theme"), "dark");
+
+    const floatingCards = domEnv.win.document.querySelector<HTMLElement>(
+      ".kdoc-floating-cards",
+    );
+    assert.equal(floatingCards?.getAttribute("data-kdoc-editor-portal"), "");
+    assert.equal(floatingCards?.getAttribute("data-kdoc-editor-theme"), "dark");
+
+    await act(async () => {
+      root.render(
+        React.createElement(
+          KdocEditorThemeContext.Provider,
+          { value: undefined },
+          React.createElement(
+            FloatingCards,
+            { anchor, onClose: () => {}, deps: null },
+            React.createElement("div", null, "Inherited"),
+          ),
+        ),
+      );
+    });
+    const inheritedCards = domEnv.win.document.querySelector<HTMLElement>(
+      ".kdoc-floating-cards",
+    );
+    assert.equal(inheritedCards?.getAttribute("data-kdoc-editor-portal"), "");
+    assert.equal(
+      inheritedCards?.hasAttribute("data-kdoc-editor-theme"),
+      false,
+      "inherited theme must not hardcode data-kdoc-editor-theme='light'",
+    );
+
+    await act(async () => {
+      root.unmount();
+    });
+  } finally {
+    domEnv.restore();
+  }
 });

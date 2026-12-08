@@ -46,13 +46,20 @@ Renders inside an open `ShadowRoot` with embedded styling (`KDOC_EDITOR_SHADOW_C
 ## Boundary & Host Services
 
 - `src/core`: framework-agnostic editor core (KDoc ↔ Tiptap adapter wiring, HTML codec, DOM root/Shadow DOM helpers, extension/block registry, NodeViews, theme/styles). It must not import `apps/admin-web` modules or depend on `@docfabric/ui` / Radix primitives.
-- `src/react`: self-contained interaction shell (`KdocEditor`, `BlockEditorShell`, `ClassicEditorShell`) built from internal `.kdoc-ui-*` primitives and CSS variables (`--kdoc-editor-*`, `--console-*` fallback).
+- `src/react`: self-contained interaction shell (`KdocEditor`, `BlockEditorShell`, `ClassicEditorShell`) built from pure semantic `.kdoc-ui-*` primitives (zero Tailwind utilities, zero `tw-animate-css`, zero `:where(...)` / `@layer` wrappers) and CSS variables (`--kdoc-editor-*`, `--console-*` fallback).
 - `src/vanilla` & `src/web-component`: cross-framework adapters wrapping `KdocEditor`.
 - Optional host capability slots (`imageDisplay`, `attachmentDisplay`, `previewHost`, `resourceAdapter`, `uploadImage`, `onRequestAsset`, `onRequestDocumentRef`, `onRequestSnippetRef`, `aiAssistant`, `annotations`) degrade cleanly when unconfigured.
 
-## Host Layout
+## Styling Architecture, Portals & Theme Modes
 
-For block-rail mode inside a host scroll stage, mount inside an `.editor-page` element (`position: relative`) reserving at least 48px on the left for the block rail (both document and FAQ hosts use a 64px left gutter).
+- **Zero-Tailwind Stylesheet Pipeline**: Source partials live in `src/core/styles/01-primitives.css` through `06-classic-shell.css` (unlayered `(0,1,0)` selectors with `01-primitives.css` loaded first so specialized chrome overrides primitives deterministically). Run `pnpm --filter @docfabric/kdoc-editor generate:styles` after editing CSS partials or `src/core/theme.css` to regenerate `src/core/styles.css` (`./styles.css`) and `src/web-component/shadowCss.ts`, and `pnpm --filter @docfabric/kdoc-editor check:styles` to verify synchronization and dark/`auto` token parity.
+- **Unified Portal & Focus Restoration**: Popovers, dropdowns, floating color/border panels, dialogs, and inline math popovers mount through `<KdocEditorPortal>` (`data-kdoc-editor-portal=""` + `data-kdoc-editor-theme`), resolving to `ShadowRoot` inside `<kdoc-editor>` and `document.body` in Light DOM. `DialogContent` captures external focus before `autoFocus` and restores focus synchronously on unmount across Light DOM and Shadow DOM.
+- **Theme Inheritance vs Explicit Control**: `KdocEditor` leaves `theme` `undefined` by default so host `.dark` / `[data-theme="dark"]` / `[data-console-appearance="dark"]` or `[data-mode="dark"]` tokens cascade cleanly. Passing `theme="dark"`, `theme="auto"` (prefers-color-scheme), or explicit `theme="light"` (pure literal light reset resilient inside dark hosts) pins the surface and portals. `<kdoc-editor>` defaults its `theme` attribute to `"light"`.
+
+## Host Layout & Standalone Block Rail
+
+- **Inside `.editor-page` (DocFabric Console)**: Mount inside `.editor-page` (`position: relative`); `.editor-page` owns the 64px left gutter and resets `--kdoc-editor-rail-gutter: 0px` and `--kdoc-editor-rail-top-gutter: 0px`.
+- **Standalone `variant="block"`**: `.kdoc-editor-shell` sets `data-has-rail="true"` when editable and `chrome.blockRail` is active (`!disabled && chromeOptions.blockRail`), automatically reserving `--kdoc-editor-rail-gutter` (`64px`, `52px` at `<=640px`) and `--kdoc-editor-rail-top-gutter` (`40px`) on `.editor-body` so outer handles and first-block table column-0 handles are never clipped. Read-only / preview / `classic` shells set `data-has-rail="false"` with `0px` rail gutter.
 
 ## Standards & Extension Guide
 

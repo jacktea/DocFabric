@@ -575,7 +575,11 @@ async function axeZero(page, label, includeSelector = null) {
       blocking.map((v) => ({
         id: v.id,
         impact: v.impact,
-        nodes: v.nodes.slice(0, 3).map((n) => n.html.slice(0, 240)),
+        nodes: v.nodes.slice(0, 3).map((n) => ({
+          html: n.html.slice(0, 180),
+          target: n.target,
+          data: n.any?.[0]?.data,
+        })),
       })),
     )}`,
   );
@@ -661,6 +665,7 @@ const HOST_CONFLICT_CSS = `
 * { margin: 0; font-size: 10px; }
 table { border: 5px solid red; }
 h1, h2, h3 { color: magenta; }
+button { background: rgb(255, 165, 0); padding: 14px; border: 3px solid rgb(220, 38, 38); margin: 8px; }
 `;
 
 function hostCss() {
@@ -860,7 +865,7 @@ async function sceneS1() {
           for (const section of ["react-full", "vanilla", "wc"]) {
             const scope =
               section === "wc"
-                ? page.locator("kdoc-editor").first()
+                ? page.locator("#section-wc kdoc-editor")
                 : page.locator(`#section-${section}`);
             const actions = await scope
               .locator("[data-classic-action]")
@@ -1070,8 +1075,328 @@ async function sceneS1() {
             100,
           );
 
-          // 功能动作：仅桌面宽度执行完整工具条序列
+          // 非 @layer 全局冲突 button 规则免疫：.kdoc-ui-btn 自持盒模型与外观，不被橙色填充/3px 红框/14px 内边距/8px 外边距污染
+          const btnStyle = await page
+            .locator('#section-react-full [data-classic-action="bold"]')
+            .first()
+            .evaluate((el) => {
+              const cs = getComputedStyle(el);
+              return {
+                bg: cs.backgroundColor,
+                padTop: cs.paddingTop,
+                marginTop: cs.marginTop,
+                borderTop: cs.borderTopColor,
+              };
+            });
+          assert.notEqual(
+            btnStyle.bg,
+            "rgb(255, 165, 0)",
+            "editor button resists host global button background",
+          );
+          assert.notEqual(
+            btnStyle.padTop,
+            "14px",
+            "editor button resists host global button padding",
+          );
+          assert.equal(
+            btnStyle.marginTop,
+            "0px",
+            "editor button resets host global button margin",
+          );
+
+          // 独立无 .editor-page 的 block 形态三载体：自动左侧轨留白、首块表格外置与第 1 列子块手柄不被裁切
+          const expectedGutter = viewport.width <= 640 ? "52px" : "64px";
+          for (const blockSec of [
+            "block-react",
+            "block-vanilla",
+            "block-wc",
+          ]) {
+            const shellMetrics = await page.evaluate((id) => {
+              const hostEl = document.querySelector(`#section-${id}`);
+              const root =
+                id === "block-wc"
+                  ? hostEl?.querySelector("kdoc-editor")?.shadowRoot
+                  : hostEl;
+              const shell = root?.querySelector(".kdoc-editor-shell");
+              const body = root?.querySelector(".editor-body");
+              return {
+                hasRail: shell?.getAttribute("data-has-rail"),
+                paddingLeft: body ? getComputedStyle(body).paddingLeft : null,
+                katexCount: root?.querySelectorAll(".katex").length ?? 0,
+                katexErrors: root?.querySelectorAll(".katex-error").length ?? 0,
+              };
+            }, blockSec);
+            assert.equal(
+              shellMetrics.hasRail,
+              "true",
+              `${blockSec} sets data-has-rail=true`,
+            );
+            assert.equal(
+              shellMetrics.paddingLeft,
+              expectedGutter,
+              `${blockSec} standalone block applies ${expectedGutter} rail gutter`,
+            );
+            assert.ok(
+              shellMetrics.katexCount >= 2 && shellMetrics.katexErrors === 0,
+              `${blockSec} renders inline + block KaTeX without errors (count=${shellMetrics.katexCount})`,
+            );
+
+            // 悬停首块表格单元格并检查外置手柄 + 第 1 列内嵌子块手柄坐标均 >= 0
+            if (blockSec === "block-wc") {
+              const wcCell = page.locator("#section-block-wc kdoc-editor td").first();
+              await wcCell.scrollIntoViewIfNeeded();
+              await wcCell.hover();
+              await page.waitForTimeout(250);
+              const handleRects = await page.evaluate(() => {
+                const sr = document.querySelector("#section-block-wc kdoc-editor")?.shadowRoot;
+                const outer = sr?.querySelector(".block-handle--outer");
+                const inner = sr?.querySelector('[data-testid="nested-block-handle"]');
+                const editorRect = sr?.querySelector(".kdoc-editor-shell")?.getBoundingClientRect();
+                const oRect = outer?.getBoundingClientRect();
+                const iRect = inner?.getBoundingClientRect();
+                return {
+                  editorLeft: editorRect?.left ?? -1,
+                  editorTop: editorRect?.top ?? -1,
+                  outer: oRect ? { left: oRect.left, top: oRect.top, width: oRect.width } : null,
+                  inner: iRect ? { left: iRect.left, top: iRect.top, width: iRect.width } : null,
+                };
+              });
+              assert.ok(handleRects.outer && handleRects.outer.width > 0, "WC first-table outer handle visible");
+              assert.ok(handleRects.inner && handleRects.inner.width > 0, "WC first-table col-0 inner handle visible");
+              assert.ok(
+                handleRects.outer.left >= handleRects.editorLeft - 1 &&
+                  handleRects.outer.top >= 0 &&
+                  handleRects.inner.left >= handleRects.editorLeft - 1 &&
+                  handleRects.inner.top >= 0,
+                `WC first-table handles not clipped: ${JSON.stringify(handleRects)}`,
+              );
+            } else {
+              const sec = page.locator(`#section-${blockSec}`);
+              const cell = sec.locator("td").first();
+              await cell.scrollIntoViewIfNeeded();
+              await cell.hover();
+              await page.waitForTimeout(250);
+              const handleRects = await sec.evaluate((root) => {
+                const shell = root.querySelector(".kdoc-editor-shell");
+                const outer = root.querySelector(".block-handle--outer");
+                const inner = root.querySelector('[data-testid="nested-block-handle"]');
+                const sRect = shell?.getBoundingClientRect();
+                const oRect = outer?.getBoundingClientRect();
+                const iRect = inner?.getBoundingClientRect();
+                return {
+                  editorLeft: sRect?.left ?? -1,
+                  outer: oRect ? { left: oRect.left, top: oRect.top, width: oRect.width } : null,
+                  inner: iRect ? { left: iRect.left, top: iRect.top, width: iRect.width } : null,
+                };
+              });
+              assert.ok(handleRects.outer && handleRects.outer.width > 0, `${blockSec} first-table outer handle visible`);
+              assert.ok(handleRects.inner && handleRects.inner.width > 0, `${blockSec} first-table col-0 inner handle visible`);
+              assert.ok(
+                handleRects.outer.left >= handleRects.editorLeft - 1 &&
+                  handleRects.outer.top >= 0 &&
+                  handleRects.inner.left >= handleRects.editorLeft - 1 &&
+                  handleRects.inner.top >= 0,
+                `${blockSec} first-table handles not clipped: ${JSON.stringify(handleRects)}`,
+              );
+            }
+          }
+
+          // 独立 block 只读模式不留轨道空白
+          const readonlyMetrics = await page.locator("#section-block-readonly").evaluate((root) => {
+            const shell = root.querySelector(".kdoc-editor-shell");
+            const body = root.querySelector(".editor-body");
+            return {
+              hasRail: shell?.getAttribute("data-has-rail"),
+              paddingLeft: body ? getComputedStyle(body).paddingLeft : null,
+            };
+          });
+          assert.equal(readonlyMetrics.hasRail, "false", "standalone readonly block sets data-has-rail=false");
+          assert.equal(readonlyMetrics.paddingLeft, "0px", "standalone readonly block has zero left gutter");
+
+          // DocumentToc 在无 .editor-page 时进入 overlay 浮层形态，可展开与收起
+          const toc = page.locator('#section-block-react [data-testid="editor-toc"]');
+          assert.equal(await toc.getAttribute("data-toc-overlay"), "true", "standalone DocumentToc uses overlay mode");
+          await toc.locator('[data-testid="editor-toc-toggle"]').click();
+          await page.waitForTimeout(150);
+          assert.equal(await toc.getAttribute("data-toc-collapsed"), "false", "standalone DocumentToc expands");
+          await toc.locator('[data-testid="editor-toc-toggle"]').click();
+          await page.waitForTimeout(150);
+          assert.equal(await toc.getAttribute("data-toc-collapsed"), "true", "standalone DocumentToc collapses");
+
+          // 功能动作：仅桌面宽度执行完整工具条与浮层/Portal/主题三态验收
           if (viewport.width === 1440) {
+            // 独立 block 下 TableInsertGuide 8px 托盘 + TablePopToolbar 水平排布 + AI 面板控件样式
+            const blockReact = page.locator("#section-block-react");
+            await blockReact.locator("td").first().scrollIntoViewIfNeeded();
+            await blockReact.locator("td").first().click();
+            await blockReact.locator(".table-insert-guide-container").waitFor({ timeout: 10000 });
+            const traySizes = await blockReact.locator(".table-insert-guide-container").evaluate((root) => {
+              const colTray = root.querySelector('[title*="选中第 1 列"]')?.parentElement;
+              const rowTray = root.querySelector('[title*="选中第 1 行"]')?.parentElement;
+              return {
+                topTrayHeight: colTray ? Math.round(colTray.getBoundingClientRect().height) : 0,
+                leftTrayWidth: rowTray ? Math.round(rowTray.getBoundingClientRect().width) : 0,
+              };
+            });
+            assert.equal(traySizes.topTrayHeight, 8, "TableInsertGuide top tray height 8px");
+            assert.equal(traySizes.leftTrayWidth, 8, "TableInsertGuide left tray width 8px");
+
+            const blkColRail = blockReact.locator('[title*="选中第 1 列"]').first();
+            await blkColRail.dispatchEvent("pointerdown", { button: 0 });
+            await page.evaluate(() =>
+              window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, button: 0 })),
+            );
+            await blockReact.locator(".table-pop-toolbar").waitFor({ timeout: 10000 });
+            const popRowCheck = await blockReact.locator(".table-pop-toolbar").evaluate((bar) => {
+              const buttons = Array.from(bar.querySelectorAll('button[data-slot="button"]'))
+                .map((b) => b.getBoundingClientRect())
+                .filter((r) => r.width > 0 && r.height > 0);
+              const tops = buttons.map((r) => r.top);
+              return {
+                count: buttons.length,
+                topSpread: tops.length ? Math.max(...tops) - Math.min(...tops) : 999,
+              };
+            });
+            assert.ok(
+              popRowCheck.count >= 6 && popRowCheck.topSpread <= 6,
+              `TablePopToolbar buttons stay in one horizontal row: ${JSON.stringify(popRowCheck)}`,
+            );
+
+            // AI 写作面板（Switch 与 Textarea 可见边框和底色）
+            const aiPara = blockReact.locator('[data-block-id="s1_blk_ai_p"]');
+            await aiPara.scrollIntoViewIfNeeded();
+            await aiPara.hover();
+            await page.waitForTimeout(200);
+            await blockReact.locator(".block-handle--outer button").first().click({ force: true });
+            const aiMenuBtn = blockReact.locator('[data-testid="block-menu-ai-btn"]');
+            await aiMenuBtn.waitFor({ timeout: 10000 });
+            await aiMenuBtn.click();
+            const aiPanel = page.locator('[data-testid="kdoc-ai-panel"]').first();
+            await aiPanel.waitFor({ timeout: 10000 });
+            const aiControlStyles = await aiPanel.evaluate((panel) => {
+              const sw = panel.querySelector('[role="switch"]');
+              const ta = panel.querySelector('[data-testid="kdoc-ai-instruction"]');
+              return {
+                switchBg: sw ? getComputedStyle(sw).backgroundColor : null,
+                textareaBorder: ta ? getComputedStyle(ta).borderTopWidth : null,
+                textareaBg: ta ? getComputedStyle(ta).backgroundColor : null,
+              };
+            });
+            assert.ok(
+              aiControlStyles.switchBg && aiControlStyles.switchBg !== "rgba(0, 0, 0, 0)",
+              `AI Switch has non-transparent background: ${aiControlStyles.switchBg}`,
+            );
+            assert.ok(
+              aiControlStyles.textareaBorder && aiControlStyles.textareaBorder !== "0px",
+              `AI Textarea has visible border: ${aiControlStyles.textareaBorder}`,
+            );
+            await aiPanel.locator('[data-testid="kdoc-ai-close"]').click();
+
+            // Light DOM theme="dark" 浮动卡片（TextColorControl + BorderControl）接收暗色 Portal 主题
+            const darkSec = page.locator("#section-lightdom-dark");
+            await darkSec.locator("p").first().scrollIntoViewIfNeeded();
+            await page.evaluate(() => {
+              window.__p2t137.s1.handles["lightdom-dark"].focus();
+              window.__p2t137.s1.selectText("lightdom-dark", "p", 0, 4);
+            });
+            await page.waitForTimeout(150);
+            await darkSec.locator('button[aria-label="文字颜色与背景高亮"]').click();
+            const darkColorPortal = page
+              .locator('.kdoc-floating-cards[data-kdoc-editor-portal][data-kdoc-editor-theme="dark"]')
+              .first();
+            await darkColorPortal.waitFor({ timeout: 10000 });
+            const darkColorCardBg = await darkColorPortal
+              .locator('[data-testid="color-preset-card"]')
+              .evaluate((el) => getComputedStyle(el).backgroundColor);
+            assert.notEqual(
+              darkColorCardBg,
+              "rgb(255, 255, 255)",
+              `Light DOM theme=dark ColorPicker uses dark card background (got ${darkColorCardBg})`,
+            );
+            if (theme === "light") {
+              await shot(page, `s1-lightdom-dark-picker-${viewport.name}`);
+            }
+            await page.keyboard.press("Escape");
+
+            await darkSec.locator("td").first().click();
+            await darkSec.locator(".table-insert-guide-container").waitFor({ timeout: 10000 });
+            await darkSec.locator('[title*="选中第 1 列"]').first().dispatchEvent("pointerdown", { button: 0 });
+            await page.evaluate(() =>
+              window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, button: 0 })),
+            );
+            await darkSec.locator(".table-pop-toolbar").waitFor({ timeout: 10000 });
+            await darkSec.locator('button[aria-label="单元格边框"]').click();
+            const darkBorderPortal = page
+              .locator('.kdoc-floating-cards[data-kdoc-editor-portal][data-kdoc-editor-theme="dark"]')
+              .first();
+            await darkBorderPortal.waitFor({ timeout: 10000 });
+            const darkBorderBg = await darkBorderPortal
+              .locator('[data-testid="border-panel"]')
+              .evaluate((el) => getComputedStyle(el).backgroundColor);
+            assert.notEqual(
+              darkBorderBg,
+              "rgb(255, 255, 255)",
+              `Light DOM theme=dark BorderPanel uses dark background (got ${darkBorderBg})`,
+            );
+            await page.keyboard.press("Escape");
+
+            // 暗黑宿主内显式 theme="light" 浅色复位（编辑器表面 + 弹窗）
+            const explicitLightSec = page.locator("#section-darkhost-explicit-light");
+            await explicitLightSec.scrollIntoViewIfNeeded();
+            const explicitLightShellBg = await explicitLightSec
+              .locator(".kdoc-editor-shell")
+              .evaluate((el) => getComputedStyle(el).backgroundColor);
+            assert.equal(
+              explicitLightShellBg,
+              "rgb(255, 255, 255)",
+              "dark-host explicit theme=light editor resets to pure light surface",
+            );
+            await explicitLightSec.locator('button[data-classic-action="image"]').click();
+            const explicitLightDialog = page
+              .locator('.kdoc-ui-dialog-overlay[data-kdoc-editor-portal][data-kdoc-editor-theme="light"]')
+              .first();
+            await explicitLightDialog.waitFor({ timeout: 10000 });
+            const explicitLightDialogBg = await explicitLightDialog
+              .locator(".kdoc-ui-dialog-content")
+              .evaluate((el) => getComputedStyle(el).backgroundColor);
+            assert.equal(
+              explicitLightDialogBg,
+              "rgb(255, 255, 255)",
+              "dark-host explicit theme=light dialog resets to pure light background",
+            );
+            await page.keyboard.press("Escape");
+
+            // Shadow DOM <kdoc-editor> 内部触发按钮打开弹窗 -> Esc 后焦点精准归还内部触发按钮
+            await page.locator("#section-wc kdoc-editor").scrollIntoViewIfNeeded();
+            await page.evaluate(() => {
+              const wc = document.querySelector("#section-wc kdoc-editor");
+              const imgBtn = wc?.shadowRoot?.querySelector('button[data-classic-action="image"]');
+              imgBtn?.focus();
+              imgBtn?.click();
+            });
+            await page.waitForFunction(() => {
+              const wc = document.querySelector("#section-wc kdoc-editor");
+              return Boolean(wc?.shadowRoot?.querySelector('[data-kdoc-editor-portals] [role="dialog"]'));
+            });
+            const bodyPortalLeakCount = await page.locator("body > [data-kdoc-editor-portal]").count();
+            assert.equal(
+              bodyPortalLeakCount,
+              0,
+              "Shadow DOM dialog portal must not leak into document.body",
+            );
+            await page.keyboard.press("Escape");
+            await page.waitForTimeout(150);
+            const focusRestored = await page.evaluate(() => {
+              const wc = document.querySelector("#section-wc kdoc-editor");
+              const imgBtn = wc?.shadowRoot?.querySelector('button[data-classic-action="image"]');
+              return wc?.shadowRoot?.activeElement === imgBtn;
+            });
+            assert.equal(
+              focusRestored,
+              true,
+              "Shadow DOM dialog Escape restores shadowRoot.activeElement to internal image trigger",
+            );
+
             const vanilla = page.locator("#section-vanilla");
             const kdocState = () =>
               page.evaluate(() => window.__p2t137.s1.getKdoc("vanilla"));
@@ -2038,7 +2363,8 @@ function buildWorkspaceArtifacts(includeTs = true) {
 /* --------------------------------------------------------------- AI mock */
 
 let auxiliaryAIServer = null;
-const aiMock = { translateBatches: 0, authoringBatches: 0, prompts: [] };
+let mockGuideApiDefinitionId = null;
+const aiMock = { translateBatches: 0, authoringBatches: 0, guideBatches: 0, prompts: [] };
 
 async function startAiMock() {
   const server = http.createServer((request, response) => {
@@ -2052,12 +2378,61 @@ async function startAiMock() {
         parsed = {};
       }
       const messages = Array.isArray(parsed.messages) ? parsed.messages : [];
+      const systemPrompt = String(
+        messages.find((m) => m?.role === "system")?.content ?? "",
+      );
       const lastUser = String(
         [...messages].reverse().find((m) => m?.role === "user")?.content ?? "",
       );
       aiMock.prompts.push({ user: lastUser.slice(0, 400), stream: Boolean(parsed.stream) });
       if (!request.url.startsWith("/v1/chat/completions")) {
         response.writeHead(404).end();
+        return;
+      }
+      if (systemPrompt.includes("getting-started") && !parsed.stream) {
+        aiMock.guideBatches += 1;
+        const apiId = mockGuideApiDefinitionId ?? "api_mock";
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(
+          JSON.stringify({
+            model: "mock-chat",
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    title: "Pets API 入门指南",
+                    suggestedSlug: "pets-api-getting-started",
+                    body: {
+                      schema: "kdoc",
+                      version: 1,
+                      type: "document",
+                      content: [
+                        {
+                          type: "heading",
+                          id: "g_h1",
+                          attrs: { level: 1 },
+                          content: [{ type: "text", text: "Pets API 入门指南" }],
+                        },
+                        {
+                          type: "paragraph",
+                          id: "g_p1",
+                          content: [{ type: "text", text: "通过以下端点快速开始调用。" }],
+                        },
+                        {
+                          type: "apiRef",
+                          id: "g_ref_ok",
+                          attrs: { apiDefinitionId: apiId, operationId: "listPets" },
+                        },
+                      ],
+                    },
+                  }),
+                },
+                finish_reason: "stop",
+              },
+            ],
+            usage: { prompt_tokens: 18, completion_tokens: 24, total_tokens: 42 },
+          }),
+        );
         return;
       }
       let translated = null;
@@ -3285,7 +3660,17 @@ async function sceneS5() {
         JSON.stringify(faqDraft.body.answer).includes('"italic"'),
         "FAQ classic toolbar edit persisted",
       );
-      markPass("FAQ：传统工具栏编辑保存 200，FAQ 约束隐藏 details/snippetRef/documentRef");
+      await toggleEditorVariant(adminPage, "block");
+      assert.equal(
+        await adminPage
+          .locator("[data-kdoc-editor]")
+          .first()
+          .getAttribute("data-variant"),
+        "block",
+        "FAQ restores block variant cleanly",
+      );
+      await toggleEditorVariant(adminPage, "classic");
+      markPass("FAQ：block↔classic 切换与传统工具栏编辑保存 200，FAQ 约束隐藏 details/snippetRef/documentRef");
 
       // FAQ review entry
       const faqReviewButton = adminPage
@@ -3364,7 +3749,17 @@ async function sceneS5() {
         JSON.stringify(snippetDraft.body.body).includes('"underline"'),
         "Snippet classic toolbar edit persisted",
       );
-      markPass("Snippet：传统工具栏编辑保存 200，详情块可用且不提供文档引用");
+      await toggleEditorVariant(adminPage, "block");
+      assert.equal(
+        await adminPage
+          .locator("[data-kdoc-editor]")
+          .first()
+          .getAttribute("data-variant"),
+        "block",
+        "Snippet restores block variant cleanly",
+      );
+      await toggleEditorVariant(adminPage, "classic");
+      markPass("Snippet：block↔classic 切换与传统工具栏编辑保存 200，详情块可用且不提供文档引用");
 
       const snippetReview = adminPage
         .getByRole("button", { name: "审阅修订", exact: true })
@@ -3458,6 +3853,23 @@ async function sceneS5() {
       await adminPage
         .locator('[data-testid="doc-ai-ready-preview"]')
         .waitFor({ timeout: 60000 });
+      await adminPage.getByRole("tab", { name: "效果预览" }).click();
+      await adminPage
+        .locator('[data-testid="doc-ai-ready-preview"] .kdoc-editor-shell')
+        .first()
+        .waitFor({ timeout: 30000 });
+      const docAiPreviewMetrics = await adminPage
+        .locator('[data-testid="doc-ai-ready-preview"] .kdoc-editor-shell')
+        .first()
+        .evaluate((shell) => {
+          const body = shell.querySelector(".editor-body");
+          return {
+            hasRail: shell.getAttribute("data-has-rail"),
+            paddingLeft: body ? getComputedStyle(body).paddingLeft : null,
+          };
+        });
+      assert.equal(docAiPreviewMetrics.hasRail, "false", "DocumentAiModal readonly preview disables rail");
+      assert.equal(docAiPreviewMetrics.paddingLeft, "0px", "DocumentAiModal readonly preview has 0px left padding");
       await adminPage.getByRole("tab", { name: "修改对比" }).click();
       await adminPage
         .locator('[data-testid="doc-ai-ready-preview"] [data-kdoc-diff]')
@@ -3487,6 +3899,23 @@ async function sceneS5() {
       await adminPage
         .locator('[data-testid="translation-staged-preview"]')
         .waitFor({ timeout: 90000 });
+      await adminPage.getByRole("tab", { name: "译文只读预览" }).click();
+      await adminPage
+        .locator('[data-testid="translation-staged-preview"] .kdoc-editor-shell')
+        .first()
+        .waitFor({ timeout: 30000 });
+      const transPreviewMetrics = await adminPage
+        .locator('[data-testid="translation-staged-preview"] .kdoc-editor-shell')
+        .first()
+        .evaluate((shell) => {
+          const body = shell.querySelector(".editor-body");
+          return {
+            hasRail: shell.getAttribute("data-has-rail"),
+            paddingLeft: body ? getComputedStyle(body).paddingLeft : null,
+          };
+        });
+      assert.equal(transPreviewMetrics.hasRail, "false", "VariantTranslationModal readonly preview disables rail");
+      assert.equal(transPreviewMetrics.paddingLeft, "0px", "VariantTranslationModal readonly preview has 0px left padding");
       await adminPage.getByRole("tab", { name: "块级对比" }).click();
       await adminPage
         .locator('[data-testid="translation-staged-preview"] [data-kdoc-diff]')
@@ -3500,7 +3929,75 @@ async function sceneS5() {
       await shot(adminPage, "s5-translation-diff");
       await adminPage.keyboard.press("Escape");
       await adminPage.waitForTimeout(300);
-      markPass("VariantTranslationModal：AI 译入暂存预览复用 @docfabric/kdoc-diff");
+      markPass("VariantTranslationModal：AI 译入暂存预览复用 @docfabric/kdoc-diff + 只读预览无轨");
+
+      // GenerateApiGuideModal
+      const apiDefRes = await ok(
+        adminCookie,
+        "POST",
+        `/projects/${projectId}/api-definitions`,
+        { name: "P2T137 Pets API", slug: "p2t137-pets-api" },
+      );
+      const guideApiDefId = apiDefRes.body.apiDefinitionId;
+      mockGuideApiDefinitionId = guideApiDefId;
+      const openApiSpec = JSON.stringify({
+        openapi: "3.0.3",
+        info: { title: "Pets API", version: "1.0.0" },
+        paths: {
+          "/pets": {
+            get: {
+              operationId: "listPets",
+              summary: "List pets",
+              responses: { "200": { description: "ok" } },
+            },
+          },
+        },
+      });
+      await ok(
+        adminCookie,
+        "POST",
+        `/api-definitions/${guideApiDefId}/revisions`,
+        { document: openApiSpec },
+      );
+      await navigate(
+        adminPage,
+        adminHash(`/projects/${projectId}/api?apiDefinitionId=${guideApiDefId}`),
+      );
+      await adminPage
+        .locator('[data-testid="api-detail-generate-guide-btn"]')
+        .waitFor({ timeout: 30000 });
+      await adminPage
+        .locator('[data-testid="api-detail-generate-guide-btn"]')
+        .click();
+      await adminPage
+        .locator('[data-testid="guide-gen-pick-op-listPets"]')
+        .waitFor({ timeout: 30000 });
+      await adminPage
+        .locator('[data-testid="guide-gen-pick-op-listPets"]')
+        .click();
+      await adminPage
+        .locator('[data-testid="guide-gen-start-btn"]')
+        .click();
+      await adminPage
+        .locator('[data-testid="guide-gen-kdoc-preview"] .kdoc-editor-shell')
+        .first()
+        .waitFor({ timeout: 90000 });
+      const guidePreviewMetrics = await adminPage
+        .locator('[data-testid="guide-gen-kdoc-preview"] .kdoc-editor-shell')
+        .first()
+        .evaluate((shell) => {
+          const body = shell.querySelector(".editor-body");
+          return {
+            hasRail: shell.getAttribute("data-has-rail"),
+            paddingLeft: body ? getComputedStyle(body).paddingLeft : null,
+          };
+        });
+      assert.equal(guidePreviewMetrics.hasRail, "false", "GenerateApiGuideModal readonly preview disables rail");
+      assert.equal(guidePreviewMetrics.paddingLeft, "0px", "GenerateApiGuideModal readonly preview has 0px left padding");
+      await shot(adminPage, "s5-api-guide-preview");
+      await adminPage.keyboard.press("Escape");
+      await adminPage.waitForTimeout(300);
+      markPass("GenerateApiGuideModal：API 指南只读预览无多余左留白");
 
       // ContentConflictDialog
       await navigate(adminPage, docUrl(docConflict.documentId));

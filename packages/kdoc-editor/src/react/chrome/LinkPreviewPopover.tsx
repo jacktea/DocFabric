@@ -31,6 +31,7 @@ import {
   type DocumentLinkRequest,
 } from "../../core/documentLinks.ts";
 import type { KdocPreviewHostRef } from "../../core/kdocPreview.ts";
+import { KdocEditorPortal } from "./EditorPrimitives.tsx";
 
 const sourceLabel = (source: "live" | "draft" | "approved" | undefined) =>
   source === "approved"
@@ -211,8 +212,9 @@ export function LinkPreviewPopover({
   const canEdit = editable && Boolean(occurrenceId);
 
   return (
-    <div
+    <KdocEditorPortal
       ref={cardRef}
+      anchorEl={trigger}
       className="kdoc-ref-popover kdoc-link-popover"
       role="dialog"
       aria-label={state?.title ? `文档预览：${state.title}` : "文档预览"}
@@ -274,6 +276,6 @@ export function LinkPreviewPopover({
           </button>
         ) : null}
       </div>
-    </div>
+    </KdocEditorPortal>
   );
 }

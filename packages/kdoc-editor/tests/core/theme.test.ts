@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { verifyThemeTokenParity } from "../../../../scripts/generate-kdoc-editor-styles.mjs";
 
 const pkg = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
@@ -83,4 +84,10 @@ test("editor styles no longer hardcode legacy purple/blue hex fallbacks", () => 
       `legacy hardcoded color ${legacyHex} must use --kdoc-editor-* tokens`,
     );
   }
+});
+
+test("auto dark media query matches dark theme tokens 100% and explicit light theme resets with literals", () => {
+  verifyThemeTokenParity(themeCss);
+  assert.match(themeCss, /\[data-kdoc-editor-theme="light"\] \.kdoc-body/);
+  assert.match(themeCss, /@media \(prefers-color-scheme: dark\)/);
 });

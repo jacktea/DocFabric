@@ -518,7 +518,7 @@ export function TableInsertGuide({
       ref={containerRef}
       // 层级低于编辑器气泡（.editor-bubble z-index 8）：表格操作气泡悬在
       // 表头上方，若导轨在上会拦截气泡按钮（合并/拆分等）的点击。
-      className="table-insert-guide-container absolute pointer-events-none select-none z-[5]"
+      className="table-insert-guide-container"
       style={{
         top: guide.tableRect.top,
         left: guide.tableRect.left,
@@ -529,18 +529,14 @@ export function TableInsertGuide({
       {/* 顶部列导轨：浅灰圆角底衬紧贴表格上缘，承载列选择 / 拖动排序。 */}
       <div
         aria-hidden
-        className={`absolute -top-2 -left-2 h-2 w-2 rounded-tl-[8px] pointer-events-none transition-colors ${
-          selKind?.type === "all" ? "bg-[#e8f0fe]" : "bg-[#eff0f1]"
-        }`}
+        className={`kdoc-table-guide-corner${selKind?.type === "all" ? " is-all-selected" : ""}`}
       />
       <div
-        className={`absolute -top-2 left-0 right-0 h-2 overflow-hidden rounded-tr-[8px] pointer-events-auto transition-colors ${
-          selKind?.type === "all" ? "bg-[#e8f0fe]" : "bg-[#eff0f1]"
-        }`}
+        className={`kdoc-table-guide-col-tray${selKind?.type === "all" ? " is-all-selected" : ""}`}
         style={{ width: guide.tableRect.width }}
       >
         <div
-          className="flex h-full"
+          className="kdoc-table-guide-col-track"
           style={{
             width: guide.fullTableWidth,
             transform: guide.scrollOffsetX
@@ -555,11 +551,7 @@ export function TableInsertGuide({
             return (
               <div
                 key={`top-col-${col.index}`}
-                className={`relative h-full shrink-0 transition-colors cursor-pointer ${
-                  isBeingDragged
-                    ? "bg-primary/25 cursor-grabbing"
-                    : "hover:bg-muted"
-                }`}
+                className={`kdoc-table-guide-handle kdoc-table-guide-handle--col${isBeingDragged ? " is-dragging" : ""}`}
                 style={{ width: col.width }}
                 title={
                   guide.canReorderColumns
@@ -568,8 +560,10 @@ export function TableInsertGuide({
                 }
                 onPointerDown={(e) => handleColPointerDown(e, col.index)}
               >
-                {/* 选中时的深蓝色指示条：覆盖整个状态条 */}
-                {isSelected && <div className="absolute inset-0 bg-primary" />}
+                {/* 选中时的指示条：覆盖整个状态条 */}
+                {isSelected && (
+                  <div className="kdoc-table-guide-selected-bar" />
+                )}
               </div>
             );
           })}
@@ -587,7 +581,7 @@ export function TableInsertGuide({
           if (left < -1 || left > guide.tableRect.width + 1) return null;
           return (
             <div
-              className="absolute -top-2 w-0.5 bg-primary z-40 pointer-events-none shadow-md"
+              className="kdoc-table-guide-drop-line kdoc-table-guide-drop-line--col"
               style={{
                 left,
                 height: guide.tableRect.height + 8,
@@ -598,9 +592,7 @@ export function TableInsertGuide({
 
       {/* 左侧行导轨：与顶部同一块灰色圆角托盘的左缘 */}
       <div
-        className={`absolute top-0 -left-2 w-2 flex flex-col overflow-hidden rounded-bl-[8px] pointer-events-auto transition-colors ${
-          selKind?.type === "all" ? "bg-[#e8f0fe]" : "bg-[#eff0f1]"
-        }`}
+        className={`kdoc-table-guide-row-tray${selKind?.type === "all" ? " is-all-selected" : ""}`}
         style={{ height: guide.tableRect.height }}
       >
         {guide.rows.map((row) => {
@@ -610,17 +602,13 @@ export function TableInsertGuide({
           return (
             <div
               key={`left-row-${row.index}`}
-              className={`relative w-full shrink-0 transition-colors cursor-pointer ${
-                isBeingDragged
-                  ? "bg-primary/25 cursor-grabbing"
-                  : "hover:bg-muted"
-              }`}
+              className={`kdoc-table-guide-handle kdoc-table-guide-handle--row${isBeingDragged ? " is-dragging" : ""}`}
               style={{ height: row.height }}
               title={`选中第 ${row.index + 1} 行（可拖动调整位置）`}
               onPointerDown={(e) => handleRowPointerDown(e, row.index)}
             >
-              {/* 选中时的深蓝色指示条：覆盖整个状态条 */}
-              {isSelected && <div className="absolute inset-0 bg-primary" />}
+              {/* 选中时的指示条：覆盖整个状态条 */}
+              {isSelected && <div className="kdoc-table-guide-selected-bar" />}
             </div>
           );
         })}
@@ -629,7 +617,7 @@ export function TableInsertGuide({
       {/* 行拖拽时的实时插入指示线 */}
       {dragRow && guide.rows[dragRow.targetIndex] && (
         <div
-          className="absolute -left-2 h-0.5 bg-primary z-40 pointer-events-none shadow-md"
+          className="kdoc-table-guide-drop-line kdoc-table-guide-drop-line--row"
           style={{
             top:
               dragRow.targetIndex > dragRow.fromIndex
@@ -656,7 +644,7 @@ export function TableInsertGuide({
         return (
           <div
             key={boundary.key}
-            className="absolute pointer-events-auto flex items-center justify-center cursor-pointer z-30"
+            className="kdoc-table-guide-insert-anchor"
             style={{
               left: localX - 8,
               top: -24,
@@ -667,9 +655,7 @@ export function TableInsertGuide({
             onMouseLeave={() => setHoveredCol(null)}
           >
             {/* 未 hover 时仅显示托盘外侧的小灰点 */}
-            {!isHovered && (
-              <div className="w-1 h-1 rounded-full bg-[#bbbfc3] pointer-events-none" />
-            )}
+            {!isHovered && <div className="kdoc-table-guide-insert-dot" />}
 
             {/* hover 时出现插入加号按钮覆盖小圆点 */}
             {isHovered && (
@@ -678,7 +664,7 @@ export function TableInsertGuide({
                   type="button"
                   variant="default"
                   size="icon-xs"
-                  className="w-4 h-4 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 text-xs font-bold leading-none z-40"
+                  className="kdoc-table-guide-insert-btn"
                   title="在此处插入列"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -689,7 +675,7 @@ export function TableInsertGuide({
                 </Button>
                 {/* 贯穿表格的垂直参考对齐线 */}
                 <div
-                  className="absolute top-[16px] left-1/2 -translate-x-1/2 w-0.5 bg-primary/90 z-20 pointer-events-none shadow-sm"
+                  className="kdoc-table-guide-insert-line kdoc-table-guide-insert-line--col"
                   style={{ height: guide.tableRect.height + 8 }}
                 />
               </>
@@ -712,7 +698,7 @@ export function TableInsertGuide({
         return (
           <div
             key={boundary.key}
-            className="absolute pointer-events-auto flex items-center justify-center cursor-pointer z-30"
+            className="kdoc-table-guide-insert-anchor"
             style={{
               left: -24,
               top: boundary.y - 8,
@@ -723,9 +709,7 @@ export function TableInsertGuide({
             onMouseLeave={() => setHoveredRow(null)}
           >
             {/* 未 hover 时仅显示托盘外侧的小灰点 */}
-            {!isHovered && (
-              <div className="w-1 h-1 rounded-full bg-[#bbbfc3] pointer-events-none" />
-            )}
+            {!isHovered && <div className="kdoc-table-guide-insert-dot" />}
 
             {/* hover 时出现插入加号按钮覆盖小圆点 */}
             {isHovered && (
@@ -734,7 +718,7 @@ export function TableInsertGuide({
                   type="button"
                   variant="default"
                   size="icon-xs"
-                  className="w-4 h-4 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 text-xs font-bold leading-none z-40"
+                  className="kdoc-table-guide-insert-btn"
                   title="在此处插入行"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -745,7 +729,7 @@ export function TableInsertGuide({
                 </Button>
                 {/* 贯穿表格的水平参考对齐线 */}
                 <div
-                  className="absolute left-[16px] top-1/2 -translate-y-1/2 h-0.5 bg-primary/90 z-20 pointer-events-none shadow-sm"
+                  className="kdoc-table-guide-insert-line kdoc-table-guide-insert-line--row"
                   style={{ width: guide.tableRect.width + 8 }}
                 />
               </>

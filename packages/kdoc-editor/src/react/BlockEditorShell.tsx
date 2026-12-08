@@ -1539,7 +1539,7 @@ export function BlockEditorShell({
                 data-testid="slash-menu"
                 style={slashStyle}
               >
-                <span className="text-slate-400 text-xs px-1 py-0.5">
+                <span className="editor-slash-empty">
                   无匹配的插入项（Esc 关闭）
                 </span>
               </div>
@@ -1580,7 +1580,7 @@ export function BlockEditorShell({
       )}
       {tablePicker && !disabled && (
         <div
-          className="absolute z-50"
+          className="kdoc-table-grid-picker-anchor"
           style={{ top: tablePicker.top, left: tablePicker.left }}
         >
           <TableGridPicker

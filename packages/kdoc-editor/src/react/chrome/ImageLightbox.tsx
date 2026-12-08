@@ -127,9 +127,8 @@ export function ImageLightbox({
         aria-describedby={undefined}
       >
         <DialogTitle className="kdoc-sr-only">图片预览</DialogTitle>
-        <Button
+        <button
           type="button"
-          variant="ghost"
           className="image-lightbox-backdrop"
           aria-label="关闭图片预览"
           onClick={onClose}

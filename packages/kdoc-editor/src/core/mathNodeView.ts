@@ -71,8 +71,7 @@ export class MathBlockNodeView {
 
     this.preview = document.createElement("div");
     this.preview.className = "kdoc-math-block-preview";
-    this.preview.tabIndex = 0;
-    this.preview.setAttribute("role", "button");
+    this.preview.setAttribute("aria-roledescription", "LaTeX 块级公式");
 
     this.badge = document.createElement("span");
     this.badge.className = "kdoc-math-edit-badge";
@@ -246,6 +245,13 @@ export class MathBlockNodeView {
       normalizeAlign(this.node.attrs.align),
     );
     this.dom.setAttribute("data-latex", getLatexAttr(this.node));
+    if (this.view.editable) {
+      this.preview.tabIndex = 0;
+      this.preview.setAttribute("role", "button");
+    } else {
+      this.preview.removeAttribute("tabindex");
+      this.preview.removeAttribute("role");
+    }
   }
 
   private renderFormula(latex: string) {
@@ -272,7 +278,10 @@ export class MathBlockNodeView {
         : "LaTeX 公式语法有误";
     }
     this.previewBody.innerHTML = rendered.html;
-    this.preview.setAttribute("aria-label", `LaTeX 块级公式：${latex}`);
+    this.preview.setAttribute(
+      "title",
+      trimmed ? `LaTeX 块级公式：${latex}` : "点击输入 LaTeX 块级公式",
+    );
   }
 
   private openEditor() {
@@ -369,6 +378,7 @@ export class MathBlockNodeView {
 
 interface InlineMathPopoverOptions {
   host: HTMLElement;
+  theme?: string | null;
   marker: () => HTMLElement;
   initialLatex: string;
   title?: string;
@@ -391,6 +401,10 @@ function mountInlineMathPopover(
 ): MountedInlineMathPopover {
   const popover = document.createElement("div");
   popover.className = "kdoc-math-inline-popover";
+  popover.setAttribute("data-kdoc-editor-portal", "");
+  if (options.theme) {
+    popover.setAttribute("data-kdoc-editor-theme", options.theme);
+  }
   popover.setAttribute("role", "dialog");
   popover.setAttribute("aria-label", options.title ?? "编辑行内公式");
 
@@ -587,8 +601,7 @@ export class InlineMathNodeView {
     this.dom.className = "kdoc-math-inline kdoc-math-inline-editor";
     this.dom.setAttribute("contenteditable", "false");
     this.dom.setAttribute("data-node", "inlineMath");
-    this.dom.tabIndex = 0;
-    this.dom.setAttribute("role", "button");
+    this.dom.setAttribute("aria-roledescription", "行内公式");
 
     this.renderSpan = document.createElement("span");
     this.renderSpan.className = "kdoc-math-inline-render";
@@ -627,7 +640,14 @@ export class InlineMathNodeView {
   private renderNode() {
     const latex = getLatexAttr(this.node);
     this.dom.setAttribute("data-latex", latex);
-    this.dom.setAttribute("aria-label", `行内公式：${latex}`);
+    this.dom.setAttribute("title", `行内公式：${latex}`);
+    if (this.view.editable) {
+      this.dom.tabIndex = 0;
+      this.dom.setAttribute("role", "button");
+    } else {
+      this.dom.removeAttribute("tabindex");
+      this.dom.removeAttribute("role");
+    }
     const rendered = renderLatexToHtml(latex, { displayMode: false });
     if (rendered.ok) {
       this.dom.removeAttribute("data-math-error");
@@ -642,10 +662,11 @@ export class InlineMathNodeView {
   private openPopover() {
     if (!this.view.editable || this.mountedPopover) return;
     const latex = getLatexAttr(this.node);
-    const host =
-      this.dom.closest<HTMLElement>("[data-kdoc-editor]") ??
-      resolvePortalContainer(this.dom) ??
-      document.body;
+    const host = resolvePortalContainer(this.dom) ?? document.body;
+    const theme =
+      this.dom
+        .closest<HTMLElement>("[data-kdoc-editor-theme]")
+        ?.getAttribute("data-kdoc-editor-theme") ?? null;
     const pos = this.resolvePos();
     const canConvertToBlock =
       pos !== null &&
@@ -653,6 +674,7 @@ export class InlineMathNodeView {
 
     this.mountedPopover = mountInlineMathPopover({
       host,
+      theme,
       marker: () => this.dom,
       initialLatex: latex,
       title: "行内 LaTeX 公式",
@@ -764,10 +786,11 @@ export function openInlineMathCreationPopover(
 ): () => void {
   if (!view.editable || view.isDestroyed) return () => {};
   const host =
-    options.host ??
-    view.dom.closest<HTMLElement>("[data-kdoc-editor]") ??
-    resolvePortalContainer(view.dom) ??
-    document.body;
+    options.host ?? resolvePortalContainer(view.dom) ?? document.body;
+  const theme =
+    view.dom
+      .closest<HTMLElement>("[data-kdoc-editor-theme]")
+      ?.getAttribute("data-kdoc-editor-theme") ?? null;
 
   const makeRect = (
     left: number,
@@ -806,6 +829,7 @@ export function openInlineMathCreationPopover(
   let handle: MountedInlineMathPopover | null = null;
   handle = mountInlineMathPopover({
     host,
+    theme,
     marker: virtualMarker,
     initialLatex: options.initialLatex ?? "",
     title: "插入行内 LaTeX 公式",

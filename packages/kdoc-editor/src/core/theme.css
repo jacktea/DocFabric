@@ -6,18 +6,14 @@
  * directly without modifying `@docfabric/kdoc-renderer` layout rules.
  */
 
+/* @shadow-host-base */
 :where(
   [data-kdoc-editor],
+  [data-kdoc-editor-portal],
   .kdoc-editor-portals,
-  .kdoc-ui-select-content,
-  .kdoc-ui-dialog-overlay,
-  .kdoc-ui-dialog-content,
-  .kdoc-floating-cards,
   .document-editor,
   .snippet-body-preview,
   .kdoc-diff,
-  .kdoc-link-popover,
-  .kdoc-math-inline-popover,
   .editor-workspace,
   [data-slot="dialog-content"]
 ) {
@@ -159,27 +155,25 @@
 :where(
     [data-console-appearance="dark"],
     [data-mode="dark"],
+    [data-theme="dark"],
+    .dark,
     [data-kdoc-editor-theme="dark"]
   )
   :where(
     [data-kdoc-editor],
+    [data-kdoc-editor-portal],
     .kdoc-editor-portals,
-    .kdoc-ui-select-content,
-    .kdoc-ui-dialog-overlay,
-    .kdoc-ui-dialog-content,
-    .kdoc-floating-cards,
     .document-editor,
     .snippet-body-preview,
     .kdoc-diff,
-    .kdoc-link-popover,
-    .kdoc-math-inline-popover,
     .editor-workspace,
     [data-slot="dialog-content"]
   ),
+/* @shadow-host-dark */
 [data-kdoc-editor][data-kdoc-editor-theme="dark"],
-.kdoc-ui-select-content[data-kdoc-editor-theme="dark"],
-.kdoc-ui-dialog-overlay[data-kdoc-editor-theme="dark"],
-.kdoc-ui-dialog-overlay[data-kdoc-editor-theme="dark"] .kdoc-ui-dialog-content {
+[data-kdoc-editor-portal][data-kdoc-editor-theme="dark"],
+[data-kdoc-editor-portal][data-kdoc-editor-theme="dark"]
+  .kdoc-ui-dialog-content {
   --kdoc-editor-page: var(--console-surface, #181f1c);
   --kdoc-editor-surface: var(--console-surface, #181f1c);
   --kdoc-editor-surface-channels: var(--console-surface-channels, 24 31 28);
@@ -277,14 +271,14 @@
 }
 
 /* Bridge standalone editor theme variables into `.kdoc-body` inside editor,
-   snippet preview, diff, and modal surfaces. Site preview/reader surfaces do
-   not load `@docfabric/kdoc-editor`, keeping reader tokens isolated. */
+   portal, snippet preview, diff, and modal surfaces. Site preview/reader
+   surfaces do not load `@docfabric/kdoc-editor`, keeping reader tokens isolated. */
 :where(
     [data-kdoc-editor],
+    [data-kdoc-editor-portal],
     .document-editor,
     .snippet-body-preview,
     .kdoc-diff,
-    .kdoc-link-popover,
     .editor-workspace,
     [data-slot="dialog-content"]
   )
@@ -363,12 +357,11 @@
    container-qualified selector above never sees a `[data-kdoc-editor]`/
    `[data-slot="dialog-content"]` *ancestor* of `.kdoc-body` in every surface.
    Bind the dark syntax palette directly to any `.kdoc-body` under a dark
-   console so light tokens (#1d4ed8) can never land on a dark code surface.
-   The explicit `html[...]`/attribute specificity beats the renderer's base
-   `.kdoc-body` light-token rule even when Vite emits the two CSS files in a
-   different order. */
+   console so light tokens (#1d4ed8) can never land on a dark code surface. */
 html[data-console-appearance="dark"] .kdoc-body,
 [data-mode="dark"] .kdoc-body,
+[data-theme="dark"] .kdoc-body,
+.dark .kdoc-body,
 [data-kdoc-editor-theme="dark"] .kdoc-body {
   --kdoc-code-copied-fg: #4ade80;
   --kdoc-tok-kw: #c084fc;
@@ -381,10 +374,10 @@ html[data-console-appearance="dark"] .kdoc-body,
 }
 
 @media (prefers-color-scheme: dark) {
+  /* @shadow-host-auto */
   [data-kdoc-editor][data-kdoc-editor-theme="auto"],
-  .kdoc-ui-select-content[data-kdoc-editor-theme="auto"],
-  .kdoc-ui-dialog-overlay[data-kdoc-editor-theme="auto"],
-  .kdoc-ui-dialog-overlay[data-kdoc-editor-theme="auto"]
+  [data-kdoc-editor-portal][data-kdoc-editor-theme="auto"],
+  [data-kdoc-editor-portal][data-kdoc-editor-theme="auto"]
     .kdoc-ui-dialog-content,
   :where([data-kdoc-editor-theme="auto"]) .kdoc-editor-portals {
     --kdoc-editor-page: var(--console-surface, #181f1c);
@@ -395,26 +388,95 @@ html[data-console-appearance="dark"] .kdoc-body,
     --kdoc-editor-hover: var(--console-hover, #202925);
     --kdoc-editor-selected: var(--console-selected, #193a2d);
     --kdoc-editor-selection-border: var(--console-selection-line, #2e634d);
+
     --kdoc-editor-border: var(--console-line, #2e3a34);
     --kdoc-editor-control-border: var(--console-control-line, #42544b);
+
     --kdoc-editor-text: var(--console-ink, #ebf2ee);
     --kdoc-editor-secondary: var(--console-secondary, #bdccc4);
     --kdoc-editor-muted: var(--console-muted, #8d9f95);
     --kdoc-editor-placeholder: var(--console-muted, #8d9f95);
+
     --kdoc-editor-accent: var(--console-accent, #4ac191);
     --kdoc-editor-accent-strong: var(--console-accent-strong, #36a679);
     --kdoc-editor-accent-channels: var(--console-accent-channels, 74 193 145);
     --kdoc-editor-accent-fg: var(--console-on-accent, #0e1612);
     --kdoc-editor-link: var(--console-accent, #4ac191);
+
     --kdoc-editor-danger: var(--destructive, #f87171);
     --kdoc-editor-danger-bg: var(--destructive-surface, #36171a);
     --kdoc-editor-danger-fg: var(--destructive-surface-foreground, #fecaca);
     --kdoc-editor-danger-border: var(--destructive-border, #7f1d1d);
     --kdoc-editor-warning: var(--warning, #f59e0b);
+
     --kdoc-editor-shadow-sm: 0 6px 18px rgb(0 0 0 / 0.42);
     --kdoc-editor-shadow-md:
       0 12px 32px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.35);
     --kdoc-editor-shadow-lg: 0 16px 40px rgb(0 0 0 / 0.58);
+
+    --kdoc-editor-quote-border: var(--kdoc-editor-accent);
+    --kdoc-editor-quote-bg: color-mix(
+      in srgb,
+      var(--kdoc-editor-selected) 30%,
+      var(--kdoc-editor-surface)
+    );
+
+    --kdoc-editor-inline-code-bg: rgb(148 163 184 / 0.14);
+    --kdoc-editor-inline-code-border: rgb(148 163 184 / 0.28);
+
+    --kdoc-editor-step-bg: var(--kdoc-editor-selected);
+    --kdoc-editor-step-color: var(--kdoc-editor-accent);
+    --kdoc-editor-step-border: var(--kdoc-editor-selection-border);
+    --kdoc-editor-step-line: var(--kdoc-editor-border);
+
+    --kdoc-editor-tabs-active-color: var(--kdoc-editor-accent);
+    --kdoc-editor-details-summary-hover: var(--kdoc-editor-accent);
+
+    --kdoc-editor-snippet-bg: color-mix(
+      in srgb,
+      var(--kdoc-editor-recessed) 68%,
+      var(--kdoc-editor-surface)
+    );
+    --kdoc-editor-snippet-badge-fg: var(--kdoc-editor-accent);
+    --kdoc-editor-ref-badge-fg: var(--kdoc-editor-accent);
+
+    --kdoc-editor-mark-bg: rgb(250 204 21 / 0.28);
+    --kdoc-editor-mark-fg: var(--kdoc-editor-text);
+
+    --kdoc-editor-callout-info-accent: var(--info-surface-foreground, #bae6fd);
+    --kdoc-editor-callout-info-bg: var(--info-surface, #112636);
+    --kdoc-editor-callout-tip-accent: var(
+      --success-surface-foreground,
+      #86efac
+    );
+    --kdoc-editor-callout-tip-bg: var(--success-surface, #132b20);
+    --kdoc-editor-callout-warning-accent: var(
+      --warning-surface-foreground,
+      #fde68a
+    );
+    --kdoc-editor-callout-warning-bg: var(--warning-surface, #2e220d);
+    --kdoc-editor-callout-danger-accent: var(
+      --destructive-surface-foreground,
+      #fecaca
+    );
+    --kdoc-editor-callout-danger-bg: var(--destructive-surface, #36171a);
+
+    --kdoc-editor-anchor-highlight-bg: rgb(
+      var(--kdoc-editor-accent-channels) / 0.18
+    );
+
+    --kdoc-editor-annotation-bg: rgb(245 158 11 / 0.22);
+    --kdoc-editor-annotation-underline: #fbbf24;
+    --kdoc-editor-annotation-overlap-bg: rgb(245 158 11 / 0.34);
+    --kdoc-editor-annotation-active-bg: rgb(245 158 11 / 0.4);
+    --kdoc-editor-annotation-active-underline: #fde68a;
+    --kdoc-editor-annotation-active-ring: rgb(251 191 36 / 0.38);
+    --kdoc-editor-annotation-resolved-bg: rgb(148 163 184 / 0.22);
+    --kdoc-editor-annotation-resolved-underline: #cbd5e1;
+    --kdoc-editor-annotation-block-border: rgb(251 191 36 / 0.65);
+    --kdoc-editor-annotation-block-bg: rgb(245 158 11 / 0.12);
+    --kdoc-editor-annotation-block-active-border: #fbbf24;
+    --kdoc-editor-annotation-block-active-bg: rgb(245 158 11 / 0.24);
   }
 
   [data-kdoc-editor-theme="auto"] .kdoc-body {
@@ -427,4 +489,193 @@ html[data-console-appearance="dark"] .kdoc-body,
     --kdoc-tok-key: #7dd3fc;
     --kdoc-tok-pun: #cbd5e1;
   }
+}
+
+/* Explicit light theme override: uses pure literal light values (never reading
+   host `--console-*` / `--info-surface` variables) so `<KdocEditor theme="light" />`
+   and all of its portals render cleanly in light mode even inside a dark host. */
+/* @shadow-host-light */
+[data-kdoc-editor][data-kdoc-editor-theme="light"],
+[data-kdoc-editor-portal][data-kdoc-editor-theme="light"],
+[data-kdoc-editor-portal][data-kdoc-editor-theme="light"]
+  .kdoc-ui-dialog-content,
+:where([data-kdoc-editor-theme="light"]) .kdoc-editor-portals {
+  --kdoc-editor-page: #ffffff;
+  --kdoc-editor-surface: #ffffff;
+  --kdoc-editor-surface-channels: 255 255 255;
+  --kdoc-editor-recessed: #eef2ef;
+  --kdoc-editor-subtle: #f4f6f4;
+  --kdoc-editor-hover: #e9eeea;
+  --kdoc-editor-selected: #e1efe7;
+  --kdoc-editor-selection-border: #b9d7c6;
+
+  --kdoc-editor-border: #dbe2dd;
+  --kdoc-editor-control-border: #bdccc3;
+
+  --kdoc-editor-text: #1a2821;
+  --kdoc-editor-secondary: #394b41;
+  --kdoc-editor-muted: #516459;
+  --kdoc-editor-placeholder: #64748b;
+
+  --kdoc-editor-accent: #1a5e48;
+  --kdoc-editor-accent-strong: #124836;
+  --kdoc-editor-accent-channels: 26 94 72;
+  --kdoc-editor-accent-fg: #ffffff;
+  --kdoc-editor-link: #124836;
+
+  --kdoc-editor-danger: #dc2626;
+  --kdoc-editor-danger-bg: #fef2f2;
+  --kdoc-editor-danger-fg: #991b1b;
+  --kdoc-editor-danger-border: #fecaca;
+  --kdoc-editor-warning: #b45309;
+  --kdoc-editor-warning-channels: 245 158 11;
+
+  --kdoc-editor-shadow-sm: 0 4px 12px rgb(15 23 42 / 0.1);
+  --kdoc-editor-shadow-md:
+    0 10px 28px rgb(15 23 42 / 0.12), 0 2px 6px rgb(15 23 42 / 0.05);
+  --kdoc-editor-shadow-lg: 0 14px 36px rgb(15 23 42 / 0.18);
+  --kdoc-editor-toast-bg: #1c2333;
+  --kdoc-editor-toast-fg: #e2e8f0;
+  --kdoc-editor-lightbox-backdrop: rgb(15 23 42 / 0.72);
+
+  --kdoc-editor-quote-border: color-mix(in srgb, #1a5e48 65%, #dbe2dd);
+  --kdoc-editor-quote-bg: color-mix(in srgb, #e1efe7 36%, #ffffff);
+
+  --kdoc-editor-inline-code-bg: #eef2ef;
+  --kdoc-editor-inline-code-border: #dbe2dd;
+
+  --kdoc-editor-step-bg: #e1efe7;
+  --kdoc-editor-step-color: #124836;
+  --kdoc-editor-step-border: #b9d7c6;
+  --kdoc-editor-step-line: #bdccc3;
+
+  --kdoc-editor-tabs-bg: #ffffff;
+  --kdoc-editor-tabs-bar-bg: #eef2ef;
+  --kdoc-editor-tabs-border: #dbe2dd;
+  --kdoc-editor-tabs-text: #516459;
+  --kdoc-editor-tabs-hover-bg: #e9eeea;
+  --kdoc-editor-tabs-active-bg: #ffffff;
+  --kdoc-editor-tabs-active-color: #124836;
+  --kdoc-editor-tabs-active-indicator: #1a5e48;
+
+  --kdoc-editor-details-bg: #ffffff;
+  --kdoc-editor-details-border: #dbe2dd;
+  --kdoc-editor-details-summary-hover: #124836;
+
+  --kdoc-editor-snippet-bg: color-mix(in srgb, #eef2ef 52%, #ffffff);
+  --kdoc-editor-snippet-border: #dbe2dd;
+  --kdoc-editor-snippet-label-color: #516459;
+  --kdoc-editor-snippet-badge-bg: #e1efe7;
+  --kdoc-editor-snippet-badge-fg: #124836;
+  --kdoc-editor-snippet-action-bg: #ffffff;
+  --kdoc-editor-snippet-action-border: #bdccc3;
+  --kdoc-editor-snippet-action-fg: #394b41;
+
+  --kdoc-editor-ref-bg: #ffffff;
+  --kdoc-editor-ref-border: #dbe2dd;
+  --kdoc-editor-ref-badge-bg: #e1efe7;
+  --kdoc-editor-ref-badge-fg: #124836;
+
+  --kdoc-editor-attachment-bg: #ffffff;
+  --kdoc-editor-attachment-border: #dbe2dd;
+
+  --kdoc-editor-table-header-bg: #eef2ef;
+  --kdoc-editor-table-border: #dbe2dd;
+
+  --kdoc-editor-mark-bg: #fef08a;
+  --kdoc-editor-mark-fg: #111827;
+
+  --kdoc-editor-callout-info-accent: #1e40af;
+  --kdoc-editor-callout-info-bg: #eff6ff;
+  --kdoc-editor-callout-tip-accent: #047857;
+  --kdoc-editor-callout-tip-bg: #ecfdf5;
+  --kdoc-editor-callout-warning-accent: #b45309;
+  --kdoc-editor-callout-warning-bg: #fffbeb;
+  --kdoc-editor-callout-danger-accent: #b91c1c;
+  --kdoc-editor-callout-danger-bg: #fef2f2;
+
+  --kdoc-editor-math-hover-bg: #e9eeea;
+  --kdoc-editor-math-error: #991b1b;
+  --kdoc-editor-anchor-highlight-bg: rgb(26 94 72 / 0.12);
+
+  --kdoc-editor-annotation-bg: rgb(245 158 11 / 0.16);
+  --kdoc-editor-annotation-underline: #b45309;
+  --kdoc-editor-annotation-overlap-bg: rgb(245 158 11 / 0.28);
+  --kdoc-editor-annotation-active-bg: rgb(217 119 6 / 0.34);
+  --kdoc-editor-annotation-active-underline: #92400e;
+  --kdoc-editor-annotation-active-ring: rgb(217 119 6 / 0.32);
+  --kdoc-editor-annotation-resolved-bg: rgb(100 116 139 / 0.16);
+  --kdoc-editor-annotation-resolved-underline: #475569;
+  --kdoc-editor-annotation-block-border: rgb(217 119 6 / 0.65);
+  --kdoc-editor-annotation-block-bg: rgb(245 158 11 / 0.08);
+  --kdoc-editor-annotation-block-active-border: #b45309;
+  --kdoc-editor-annotation-block-active-bg: rgb(245 158 11 / 0.18);
+}
+
+[data-kdoc-editor][data-kdoc-editor-theme="light"] .kdoc-body,
+[data-kdoc-editor-portal][data-kdoc-editor-theme="light"] .kdoc-body,
+html[data-console-appearance="dark"]
+  [data-kdoc-editor-theme="light"]
+  .kdoc-body,
+[data-mode="dark"] [data-kdoc-editor-theme="light"] .kdoc-body,
+[data-theme="dark"] [data-kdoc-editor-theme="light"] .kdoc-body,
+.dark [data-kdoc-editor-theme="light"] .kdoc-body {
+  --kdoc-text: #1a2821;
+  --kdoc-muted: #516459;
+  --kdoc-border: #dbe2dd;
+  --kdoc-container: #eef2ef;
+  --kdoc-page: #ffffff;
+  --kdoc-brand: #1a5e48;
+  --kdoc-link: #124836;
+  --kdoc-inline-bg: #eef2ef;
+  --kdoc-inline-border: #dbe2dd;
+  --kdoc-quote-border: color-mix(in srgb, #1a5e48 65%, #dbe2dd);
+  --kdoc-quote-bg: color-mix(in srgb, #e1efe7 36%, #ffffff);
+  --kdoc-mark-bg: #fef08a;
+  --kdoc-mark-text: #111827;
+  --kdoc-popover-shadow: 0 14px 36px rgb(15 23 42 / 0.18);
+  --kdoc-anchor-highlight-bg: rgb(26 94 72 / 0.12);
+  --kdoc-callout-info-accent: #1e40af;
+  --kdoc-callout-info-bg: #eff6ff;
+  --kdoc-callout-tip-accent: #047857;
+  --kdoc-callout-tip-bg: #ecfdf5;
+  --kdoc-callout-warning-accent: #b45309;
+  --kdoc-callout-warning-bg: #fffbeb;
+  --kdoc-callout-danger-accent: #b91c1c;
+  --kdoc-callout-danger-bg: #fef2f2;
+  --kdoc-step-bg: #e1efe7;
+  --kdoc-step-color: #124836;
+  --kdoc-step-border: #b9d7c6;
+  --kdoc-step-line: #bdccc3;
+  --kdoc-tabs-bg: #ffffff;
+  --kdoc-tabs-bar-bg: #eef2ef;
+  --kdoc-tabs-border: #dbe2dd;
+  --kdoc-tabs-text: #516459;
+  --kdoc-tabs-hover-bg: #e9eeea;
+  --kdoc-tabs-active-bg: #ffffff;
+  --kdoc-tabs-active-color: #124836;
+  --kdoc-tabs-active-indicator: #1a5e48;
+  --kdoc-details-bg: #ffffff;
+  --kdoc-details-border: #dbe2dd;
+  --kdoc-details-summary-hover: #124836;
+  --kdoc-snippet-bg: color-mix(in srgb, #eef2ef 52%, #ffffff);
+  --kdoc-snippet-border: #dbe2dd;
+  --kdoc-snippet-label-color: #516459;
+  --kdoc-ref-bg: #ffffff;
+  --kdoc-ref-border: #dbe2dd;
+  --kdoc-ref-badge-bg: #e1efe7;
+  --kdoc-ref-badge-fg: #124836;
+  --kdoc-attachment-bg: #ffffff;
+  --kdoc-attachment-border: #dbe2dd;
+  --kdoc-table-header-bg: #eef2ef;
+  --kdoc-table-border: #dbe2dd;
+  --kdoc-math-error: #991b1b;
+  --kdoc-code-copied-fg: #047857;
+  --kdoc-tok-kw: #7c3aed;
+  --kdoc-tok-str: #047857;
+  --kdoc-tok-num: #b45309;
+  --kdoc-tok-com: #64748b;
+  --kdoc-tok-fn: #1d4ed8;
+  --kdoc-tok-key: #0369a1;
+  --kdoc-tok-pun: #475569;
 }

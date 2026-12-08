@@ -75,10 +75,20 @@ test("TableInsertGuide uses 8px row/col handler trays", () => {
     new URL("../../src/react/chrome/TableInsertGuide.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(guideSrc, /-top-2 left-0 right-0 h-2/);
-  assert.match(guideSrc, /top-0 -left-2 w-2/);
-  assert.doesNotMatch(guideSrc, /-top-3 left-0 right-0 h-3/);
-  assert.doesNotMatch(guideSrc, /top-0 -left-3 w-3/);
+  const stylesSrc = readFileSync(
+    new URL("../../src/core/styles.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(guideSrc, /kdoc-table-guide-col-tray/);
+  assert.match(guideSrc, /kdoc-table-guide-row-tray/);
+  assert.match(
+    stylesSrc,
+    /\.kdoc-table-guide-col-tray\s*\{[^}]*top:\s*-8px;[^}]*height:\s*8px;/s,
+  );
+  assert.match(
+    stylesSrc,
+    /\.kdoc-table-guide-row-tray\s*\{[^}]*left:\s*-8px;[^}]*width:\s*8px;/s,
+  );
 });
 
 test("kdoc-editor-shell stays static inside .editor-page so overlays align with pageRect", () => {
@@ -96,7 +106,7 @@ test("kdoc-editor-shell stays static inside .editor-page so overlays align with 
   );
 });
 
-test("self-contained .kdoc-ui-* primitives live in @layer components and portal select/dialog targets receive theme tokens", () => {
+test("self-contained .kdoc-ui-* primitives are unlayered before specialized chrome and portal targets receive theme tokens", () => {
   const stylesSrc = readFileSync(
     new URL("../../src/core/styles.css", import.meta.url),
     "utf8",
@@ -114,18 +124,19 @@ test("self-contained .kdoc-ui-* primitives live in @layer components and portal 
     "utf8",
   );
 
-  // @layer components wraps .kdoc-ui-btn / .kdoc-ui-select-* / .kdoc-ui-dialog-*
-  assert.match(stylesSrc, /@layer components\s*\{\s*\.kdoc-ui-btn\b/);
-  assert.match(
-    stylesSrc,
-    /@layer components\s*\{\s*\.kdoc-ui-dialog-overlay\b/,
-  );
+  // 未分层 + 禁用 :where(.kdoc-ui-*) 降特异度，且原语位于专用组件之前
+  assert.doesNotMatch(stylesSrc, /@layer\b/);
+  assert.doesNotMatch(stylesSrc, /:where\(\s*\.kdoc-ui-/);
 
-  // 本包 CSS 常先于宿主 Tailwind 注入：必须自带标准层序声明，否则 components
-  // 被注册为最低层，Tailwind preflight 会压掉原语边框/背景（AI 面板回归项）。
-  assert.match(
-    stylesSrc,
-    /@layer\s+properties,\s*theme,\s*base,\s*components,\s*utilities;/,
+  const uiBtnIdx = stylesSrc.indexOf(".kdoc-ui-btn {");
+  const iconBtnIdx = stylesSrc.indexOf(".editor-icon-button {");
+  const classicSelectIdx = stylesSrc.indexOf(
+    ".kdoc-classic-toolbar .kdoc-classic-select-btn {",
+  );
+  assert.ok(uiBtnIdx >= 0, "expected .kdoc-ui-btn base rule");
+  assert.ok(
+    uiBtnIdx < iconBtnIdx && uiBtnIdx < classicSelectIdx,
+    ".kdoc-ui-btn primitives must appear before specialized component overrides",
   );
 
   // Select trigger must not stretch to 100% inside flex toolbars; bubble select stays 28px compact
@@ -143,16 +154,22 @@ test("self-contained .kdoc-ui-* primitives live in @layer components and portal 
     /\.editor-bubble\s+\.editor-bubble-select\s*\{[^}]*white-space:\s*nowrap;/,
   );
 
-  // Light and dark theme rules bind tokens onto portaled SelectContent and DialogOverlay
-  const lightWhere = themeSrc.match(/:where\([\s\S]*?\)\s*\{/)?.[0] ?? "";
-  assert.match(lightWhere, /\.kdoc-ui-select-content/);
-  assert.match(lightWhere, /\.kdoc-ui-dialog-overlay/);
-  const darkWhere =
-    themeSrc.match(
-      /\[data-console-appearance="dark"\][\s\S]*?:where\(([\s\S]*?)\)/,
-    )?.[1] ?? "";
-  assert.match(darkWhere, /\.kdoc-ui-select-content/);
-  assert.match(darkWhere, /\.kdoc-ui-dialog-overlay/);
+  // Light, dark, auto, and explicit light theme rules bind tokens onto [data-kdoc-editor-portal]
+  const lightWhere =
+    themeSrc.match(/:where\(\s*\[data-kdoc-editor\][\s\S]*?\)\s*\{/)?.[0] ?? "";
+  assert.match(lightWhere, /\[data-kdoc-editor-portal\]/);
+  assert.match(
+    themeSrc,
+    /\[data-kdoc-editor-portal\]\[data-kdoc-editor-theme="dark"\]/,
+  );
+  assert.match(
+    themeSrc,
+    /\[data-kdoc-editor-portal\]\[data-kdoc-editor-theme="auto"\]/,
+  );
+  assert.match(
+    themeSrc,
+    /\[data-kdoc-editor-portal\]\[data-kdoc-editor-theme="light"\]/,
+  );
 
   // Icon triggers in ColorPickerPanels and BorderPanel explicitly match 28px icon-sm height
   assert.match(
@@ -169,20 +186,30 @@ test("self-contained .kdoc-ui-* primitives live in @layer components and portal 
   );
 });
 
-test("image lightbox backdrop neutralizes the shared button size so it fills the viewport", () => {
+test("image lightbox backdrop uses a native button and fills the viewport", () => {
+  const lightboxSrc = readFileSync(
+    new URL("../../src/react/chrome/ImageLightbox.tsx", import.meta.url),
+    "utf8",
+  );
   const stylesSrc = readFileSync(
     new URL("../../src/core/styles.css", import.meta.url),
     "utf8",
+  );
+  assert.match(
+    lightboxSrc,
+    /<button[\s\S]*?className="image-lightbox-backdrop"/,
+  );
+  assert.doesNotMatch(
+    lightboxSrc,
+    /<Button[\s\S]*?className="image-lightbox-backdrop"/,
   );
   const rule =
     /\.image-lightbox-backdrop\s*\{([\s\S]*?)\}/.exec(stylesSrc)?.[1] ?? "";
   assert.match(rule, /position:\s*absolute;/);
   assert.match(rule, /inset:\s*0;/);
-  // ghost Button 的 size-default 固定 34px 高度会覆盖 inset:0 的 bottom，
-  // 必须显式 height:auto + padding:0 才能铺满视口。
-  assert.match(rule, /height:\s*auto;/);
   assert.match(rule, /padding:\s*0;/);
   assert.match(rule, /border-radius:\s*0;/);
+  assert.doesNotMatch(rule, /height:\s*34px/);
 });
 
 test("image bubble toolbar keeps replace and fullscreen icons semantically distinct", () => {

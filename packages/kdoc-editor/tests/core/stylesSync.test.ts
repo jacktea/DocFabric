@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { KDOC_EDITOR_SHADOW_CSS } from "../../dist/web-component/shadowCss.js";
 import { KDOC_KATEX_SHADOW_CSS } from "../../../kdoc-renderer/src/katexAssets.ts";
+import { buildKdocEditorStyleArtifacts } from "../../../../scripts/generate-kdoc-editor-styles.mjs";
 
 const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const rendererCss = readFileSync(
@@ -42,9 +43,23 @@ test("shadowCss stays synced with kdoc-renderer/styles.css, theme.css, and core/
     "shadowCss must support :host([theme='auto'])",
   );
   assert.ok(
+    KDOC_EDITOR_SHADOW_CSS.includes(':host([theme="light"])'),
+    "shadowCss must support :host([theme='light'])",
+  );
+  assert.ok(
     themeCss.includes(".kdoc-editor-portals"),
     "theme.css must bridge variables onto portal containers",
   );
+});
+
+test("generated styles.css and shadowCss.ts match source partials and theme.css deterministically", async () => {
+  const { stylesCss, shadowCssTs } = await buildKdocEditorStyleArtifacts();
+  const shadowTsDisk = readFileSync(
+    join(pkgRoot, "src/web-component/shadowCss.ts"),
+    "utf8",
+  );
+  assert.equal(editorCss, stylesCss);
+  assert.equal(shadowTsDisk, shadowCssTs);
 });
 
 test("shadowCss embeds KaTeX layout rules so Shadow DOM math matches light DOM", () => {

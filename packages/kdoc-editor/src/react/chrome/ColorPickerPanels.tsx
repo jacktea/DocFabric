@@ -11,7 +11,6 @@
 // - 文字颜色本身保持不透明（文字 alpha 会损害可读性，见 Issue 定案），
 //   因此文字颜色自定义面板的 A 滑杆仍禁用并注明。
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   colorWithOpacity,
   cssRgba,
@@ -29,21 +28,13 @@ import {
   type Hsv,
 } from "../../core/index.ts";
 import { isEventInsideNode } from "../../core/domRoot.ts";
-import {
-  Button,
-  Input,
-  useKdocEditorPortalContainer,
-} from "./EditorPrimitives.tsx";
+import { Button, Input, KdocEditorPortal } from "./EditorPrimitives.tsx";
 import { EditorIcon } from "./EditorIcon.tsx";
 
 const DEFAULT_COLOR_NOTE = "文字颜色保持不透明（P2-T033 定案）";
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-[11px] font-medium text-slate-500 mb-2 px-0.5">
-      {children}
-    </div>
-  );
+  return <div className="kdoc-color-section-title">{children}</div>;
 }
 
 function NoColorSwatch({
@@ -60,9 +51,7 @@ function NoColorSwatch({
       title="无"
       aria-label="无"
       aria-pressed={active}
-      className={`flex h-[30px] w-[30px] items-center justify-center rounded-md border bg-card text-muted-foreground transition-transform hover:scale-105 ${
-        active ? "ring-2 ring-ring border-transparent" : "border-border"
-      }`}
+      className={`kdoc-color-swatch${active ? " is-active" : ""}`}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onSelect}
     >
@@ -89,9 +78,7 @@ function FillSwatch({
       title={label}
       aria-label={label}
       aria-pressed={active}
-      className={`h-[30px] w-[30px] rounded-md border transition-transform hover:scale-105 ${
-        active ? "ring-2 ring-ring border-transparent" : "border-border"
-      }`}
+      className={`kdoc-color-swatch${active ? " is-active" : ""}`}
       style={{ backgroundColor: color }}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onSelect}
@@ -117,9 +104,7 @@ function LetterSwatch({
       title={label}
       aria-label={`文字颜色 ${label}`}
       aria-pressed={active}
-      className={`flex h-[30px] w-[30px] items-center justify-center rounded-md border bg-card text-[13px] font-semibold leading-none transition-transform hover:scale-105 ${
-        active ? "ring-2 ring-ring border-transparent" : "border-border"
-      }`}
+      className={`kdoc-color-swatch kdoc-color-swatch--letter${active ? " is-active" : ""}`}
       style={{ color }}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onSelect}
@@ -145,11 +130,7 @@ function PlusTile({
       title={title}
       aria-label={title}
       aria-expanded={active}
-      className={`flex h-[30px] w-[30px] items-center justify-center rounded-md text-lg leading-none transition-colors ${
-        active
-          ? "bg-accent text-primary ring-2 ring-ring"
-          : "bg-muted text-muted-foreground hover:bg-muted/80"
-      }`}
+      className={`kdoc-color-plus-tile${active ? " is-active" : ""}`}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
     >
@@ -244,12 +225,12 @@ export function CustomColorPanel({
   return (
     <div
       data-testid="custom-color-panel"
-      className="w-[278px] shrink-0 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xl"
+      className="kdoc-color-panel kdoc-color-panel--custom"
     >
       <div
         ref={svRef}
         data-testid="color-sv"
-        className="relative h-[150px] w-full cursor-crosshair overflow-hidden rounded-lg"
+        className="kdoc-color-hsv"
         style={{
           background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${hsv.h} 100% 50%))`,
         }}
@@ -263,7 +244,7 @@ export function CustomColorPanel({
         }}
       >
         <span
-          className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(15,23,42,0.35)]"
+          className="kdoc-color-hsv-cursor"
           style={{
             left: `${hsv.s}%`,
             top: `${100 - hsv.v}%`,
@@ -272,19 +253,19 @@ export function CustomColorPanel({
         />
       </div>
 
-      <div className="mt-3 flex items-center gap-2">
+      <div className="kdoc-color-slider-row">
         <span
-          className="h-6 w-6 shrink-0 rounded-full border border-slate-200"
+          className="kdoc-color-preview-dot"
           style={{ backgroundColor: cssRgba(currentHex, effectiveAlpha) }}
         />
-        <div className="flex-1">
+        <div className="kdoc-color-slider-track">
           <input
             type="range"
             min={0}
             max={360}
             value={hsv.h}
             aria-label="色相"
-            className="color-range h-3 w-full"
+            className="color-range kdoc-color-slider-input"
             style={{
               background:
                 "linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)",
@@ -294,14 +275,14 @@ export function CustomColorPanel({
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-center gap-2">
-        <span className="color-checker relative h-6 w-6 shrink-0 rounded-full border border-slate-200">
+      <div className="kdoc-color-slider-row kdoc-color-slider-row--tight">
+        <span className="color-checker kdoc-color-preview-dot">
           <span
-            className="absolute inset-0 rounded-full"
+            className="kdoc-color-preview-dot-fill"
             style={{ backgroundColor: cssRgba(currentHex, alpha) }}
           />
         </span>
-        <div className="flex-1">
+        <div className="kdoc-color-slider-track">
           <input
             type="range"
             min={1}
@@ -309,7 +290,7 @@ export function CustomColorPanel({
             value={effectiveAlpha}
             disabled={!alphaEnabled}
             aria-label="不透明度"
-            className={`color-range h-3 w-full ${alphaEnabled ? "" : "opacity-40"}`}
+            className={`color-range kdoc-color-slider-input${alphaEnabled ? "" : " is-disabled"}`}
             style={{
               background: `linear-gradient(to right, transparent, ${currentHex})`,
             }}
@@ -317,44 +298,40 @@ export function CustomColorPanel({
           />
         </div>
       </div>
-      {!alphaEnabled && (
-        <p className="mt-1.5 text-[10px] leading-4 text-slate-400">
-          {alphaNote}
-        </p>
-      )}
+      {!alphaEnabled && <p className="kdoc-color-note">{alphaNote}</p>}
 
-      <div className="mt-3 flex items-end gap-1">
-        <label className="flex flex-col gap-0.5">
+      <div className="kdoc-color-inputs">
+        <label className="kdoc-color-input-field">
           <Input
             value={hexInput}
             aria-label="HEX"
             spellCheck={false}
-            className="w-[72px] uppercase"
+            className="kdoc-color-hex-input"
             onChange={(e) => setHexInput(e.target.value)}
             onBlur={(e) => commitHex(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") commitHex(e.currentTarget.value);
             }}
           />
-          <span className="text-center text-[10px] text-slate-400">HEX</span>
+          <span className="kdoc-color-input-caption">HEX</span>
         </label>
         {(["r", "g", "b"] as const).map((part) => (
-          <label key={part} className="flex flex-col gap-0.5">
+          <label key={part} className="kdoc-color-input-field">
             <Input
               type="number"
               min={0}
               max={255}
               value={rgb[part]}
               aria-label={part.toUpperCase()}
-              className="w-[33px] px-1"
+              className="kdoc-color-rgb-input"
               onChange={(e) => commitRgb(part, e.target.value)}
             />
-            <span className="text-center text-[10px] text-slate-400">
+            <span className="kdoc-color-input-caption">
               {part.toUpperCase()}
             </span>
           </label>
         ))}
-        <label className="flex flex-col gap-0.5">
+        <label className="kdoc-color-input-field">
           <Input
             type="number"
             min={1}
@@ -362,10 +339,10 @@ export function CustomColorPanel({
             value={effectiveAlpha}
             disabled={!alphaEnabled}
             aria-label="A%"
-            className="w-[38px] px-1"
+            className="kdoc-color-alpha-input"
             onChange={(e) => commitAlpha(Number(e.target.value))}
           />
-          <span className="text-center text-[10px] text-slate-400">A%</span>
+          <span className="kdoc-color-input-caption">A%</span>
         </label>
       </div>
     </div>
@@ -403,10 +380,10 @@ function TextColorPresetCard({
   return (
     <div
       data-testid="color-preset-card"
-      className="w-[350px] shrink-0 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xl"
+      className="kdoc-color-panel kdoc-color-panel--preset"
     >
       <SectionLabel>文字颜色</SectionLabel>
-      <div className="flex flex-wrap gap-1">
+      <div className="kdoc-color-swatch-grid">
         {textColorPresets.map((preset) => (
           <LetterSwatch
             key={preset.value}
@@ -417,10 +394,10 @@ function TextColorPresetCard({
           />
         ))}
       </div>
-      <div className="mt-2 flex items-center gap-1">
+      <div className="kdoc-color-swatch-row">
         <span
           title={current ? `当前颜色 ${current}` : "当前颜色"}
-          className="flex h-[30px] w-[30px] items-center justify-center rounded-md border border-slate-200 bg-white text-[13px] font-semibold leading-none"
+          className="kdoc-color-current-letter"
           style={{ color: current ?? undefined }}
         >
           A
@@ -432,10 +409,10 @@ function TextColorPresetCard({
         />
       </div>
 
-      <div className="mt-4">
+      <div className="kdoc-color-section-spaced">
         <SectionLabel>背景颜色</SectionLabel>
       </div>
-      <div className="flex flex-wrap gap-1">
+      <div className="kdoc-color-swatch-grid">
         <NoColorSwatch
           active={!highlight.active}
           onSelect={highlight.onClear}
@@ -456,8 +433,8 @@ function TextColorPresetCard({
         />
       </div>
 
-      <div className="mt-3 flex items-center gap-2">
-        <span className="text-[11px] text-slate-500">不透明度</span>
+      <div className="kdoc-color-slider-row">
+        <span className="kdoc-color-slider-label">不透明度</span>
         <input
           type="range"
           min={1}
@@ -465,19 +442,15 @@ function TextColorPresetCard({
           value={highlight.opacity}
           disabled={!highlight.active}
           aria-label="文字背景不透明度"
-          className={`color-range h-3 flex-1 ${highlight.active ? "" : "opacity-40"}`}
+          className={`color-range kdoc-color-slider-track kdoc-color-slider-input${highlight.active ? "" : " is-disabled"}`}
           style={{
             background: `linear-gradient(to right, transparent, ${highlightCurrent})`,
           }}
           onChange={(e) => highlight.onOpacity(Number(e.target.value))}
         />
-        <span className="w-9 text-right text-[11px] text-slate-500">
-          {highlight.opacity}%
-        </span>
+        <span className="kdoc-color-slider-value">{highlight.opacity}%</span>
       </div>
-      <p className="mt-2 text-[10px] leading-4 text-slate-400">
-        透明度作用于背景，不影响文字本身。
-      </p>
+      <p className="kdoc-color-note">透明度作用于背景，不影响文字本身。</p>
     </div>
   );
 }
@@ -504,10 +477,10 @@ function FillColorPresetCard({
   return (
     <div
       data-testid="color-preset-card"
-      className="w-[350px] shrink-0 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xl"
+      className="kdoc-color-panel kdoc-color-panel--preset"
     >
       <SectionLabel>{label}</SectionLabel>
-      <div className="flex flex-wrap gap-1">
+      <div className="kdoc-color-swatch-grid">
         <NoColorSwatch
           active={!current}
           onSelect={() => onColor(null, opacity)}
@@ -522,7 +495,7 @@ function FillColorPresetCard({
           />
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-1">
+      <div className="kdoc-color-swatch-row--wrap">
         {fillDarkPresets.map((preset) => (
           <FillSwatch
             key={preset.value}
@@ -539,8 +512,8 @@ function FillColorPresetCard({
         />
       </div>
 
-      <div className="mt-4 border-t border-slate-100 pt-3">
-        <div className="flex items-center justify-between text-[11px] text-slate-500">
+      <div className="kdoc-color-divider-section">
+        <div className="kdoc-color-divider-head">
           <span>不透明度</span>
           <span>{opacity}%</span>
         </div>
@@ -551,15 +524,13 @@ function FillColorPresetCard({
           value={opacity}
           disabled={!current}
           aria-label="不透明度"
-          className={`color-range mt-1 h-3 w-full ${current ? "" : "opacity-40"}`}
+          className={`color-range kdoc-color-slider-input${current ? "" : " is-disabled"}`}
           style={{
             background: `linear-gradient(to right, transparent, ${current ?? "#000000"})`,
           }}
           onChange={(e) => onOpacity(Number(e.target.value))}
         />
-        <p className="mt-1 text-[10px] leading-4 text-slate-400">
-          透明度作用于底色，不影响文字。
-        </p>
+        <p className="kdoc-color-note">透明度作用于底色，不影响文字。</p>
       </div>
     </div>
   );
@@ -582,7 +553,6 @@ export function FloatingCards({
   children: React.ReactNode;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
-  const portalContainer = useKdocEditorPortalContainer(anchor);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -626,7 +596,10 @@ export function FloatingCards({
     const downEvent = "PointerEvent" in window ? "pointerdown" : "mousedown";
     document.addEventListener(downEvent, handle, true);
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onClose();
+      }
     };
     document.addEventListener("keydown", handleKey, true);
     return () => {
@@ -635,11 +608,10 @@ export function FloatingCards({
     };
   }, [anchor, onClose]);
 
-  if (!portalContainer) return null;
-
-  return createPortal(
-    <div
+  return (
+    <KdocEditorPortal
       ref={rowRef}
+      anchorEl={anchor}
       className="kdoc-floating-cards"
       style={
         pos
@@ -648,8 +620,7 @@ export function FloatingCards({
       }
     >
       {children}
-    </div>,
-    portalContainer,
+    </KdocEditorPortal>
   );
 }
 

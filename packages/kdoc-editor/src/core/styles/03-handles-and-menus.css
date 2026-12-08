@@ -1,0 +1,755 @@
+/* Floating block handle: merged single button aligned to the block's left
+   gutter. Empty paragraphs render `+`; populated blocks render `[type + 6-dots]`. */
+.block-handle {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  transform: translateX(-100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms ease;
+}
+.block-handle.is-visible,
+.block-handle:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.block-handle .block-handle-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  margin: 0;
+  font-family: inherit;
+  border-radius: 6px;
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-secondary);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+.block-handle .block-handle-btn.is-empty {
+  width: 24px;
+  padding: 0;
+}
+.block-handle .block-handle-btn.is-block {
+  gap: 2px;
+  padding: 0 4px 0 5px;
+  cursor: grab;
+}
+.block-handle .block-handle-btn.is-block:active {
+  cursor: grabbing;
+}
+.block-handle .block-handle-type {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.block-handle .block-handle-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--kdoc-editor-muted);
+}
+.block-handle .block-handle-btn:hover,
+.block-handle .block-handle-btn.is-open,
+.block-handle .block-handle-btn[aria-expanded="true"] {
+  background: var(--kdoc-editor-selected);
+  border-color: var(--kdoc-editor-selection-border);
+  color: var(--kdoc-editor-accent);
+}
+.block-handle .block-handle-btn:hover .block-handle-grip,
+.block-handle .block-handle-btn.is-open .block-handle-grip {
+  color: var(--kdoc-editor-accent);
+}
+.block-handle .block-handle-btn:focus-visible {
+  outline: 2px solid var(--kdoc-editor-accent);
+  outline-offset: 1px;
+}
+.block-handle.block-handle--inner,
+.block-handle.block-handle--mid {
+  z-index: 6;
+}
+.block-handle.block-handle--inner.is-compact .block-handle-btn,
+.block-handle.block-handle--mid.is-compact .block-handle-btn {
+  background: var(--kdoc-editor-surface);
+  box-shadow: var(--kdoc-editor-shadow-sm);
+}
+.block-handle.block-handle--outer.is-raised {
+  z-index: 4;
+}
+.tiptap .kdoc-insert-anchor-active {
+  background: rgb(var(--kdoc-editor-accent-channels) / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(var(--kdoc-editor-accent-channels) / 0.45);
+  border-radius: 6px;
+}
+/* Block-specific contextual toolbar (Code/Table/Callout/Image/Snippet). */
+.block-toolbar {
+  position: absolute;
+  z-index: 5;
+  transform: translateY(-100%);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  max-width: 100%;
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  border: 1px solid var(--kdoc-editor-border);
+  border-radius: 6px;
+  box-shadow: var(--kdoc-editor-shadow-sm);
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.block-toolbar:empty {
+  display: none !important;
+}
+.editor-menu {
+  position: absolute;
+  z-index: 10;
+  width: 230px;
+  max-width: calc(100% - 8px);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  border: 1px solid var(--kdoc-editor-border);
+  border-radius: 8px;
+  box-shadow: var(--kdoc-editor-shadow-md);
+  padding: 5px;
+}
+.editor-menu:not(.editor-block-menu) button {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kdoc-editor-text);
+  font-family: inherit;
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 13px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.editor-menu:not(.editor-block-menu) button:hover,
+.editor-menu:not(.editor-block-menu) button:focus {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
+}
+.editor-menu button:focus-visible {
+  outline: 2px solid var(--kdoc-editor-accent);
+  outline-offset: -2px;
+}
+/* 飞书风格块菜单（`+` 插入分类面板 & 有内容操作面板 + 二级弹出子菜单） */
+.editor-menu.editor-block-menu {
+  --editor-menu-padding: 6px;
+  z-index: 20;
+  width: 252px;
+  max-width: calc(100vw - 16px);
+  padding: var(--editor-menu-padding);
+  border: 1px solid var(--kdoc-editor-border);
+  border-radius: 10px;
+  box-shadow: var(--kdoc-editor-shadow-md);
+}
+.editor-menu-scroll {
+  max-height: min(460px, 72vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  /* 横向负边距抵消菜单内边距，让滚动条贴住菜单边框而不是浮在内容区内侧；
+     滚动区再补回内边距，内容位置保持不变。 */
+  margin-inline: calc(-1 * var(--editor-menu-padding, 6px));
+  padding-inline: var(--editor-menu-padding, 6px);
+}
+.editor-menu-section {
+  padding: 2px 0;
+}
+.editor-menu-section-title {
+  padding: 4px 8px 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--kdoc-editor-muted);
+  user-select: none;
+}
+.editor-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  padding: 2px 4px 4px;
+}
+.editor-block-menu button.editor-menu-grid-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kdoc-editor-text);
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.editor-block-menu button.editor-menu-grid-btn:hover,
+.editor-block-menu button.editor-menu-grid-btn:focus-visible {
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
+}
+.editor-block-menu button.editor-menu-grid-btn.is-active,
+.editor-block-menu button.editor-menu-grid-btn.is-active:disabled {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
+  opacity: 1;
+  cursor: default;
+}
+.editor-block-menu
+  button.editor-menu-grid-btn.is-active
+  .editor-menu-item-icon {
+  color: var(--kdoc-editor-accent);
+}
+.editor-menu-divider {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--kdoc-editor-border);
+}
+.editor-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.editor-block-menu button.editor-menu-list-btn {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kdoc-editor-text);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.editor-block-menu button.editor-menu-list-btn:hover,
+.editor-block-menu button.editor-menu-list-btn:focus-visible,
+.editor-block-menu button.editor-menu-list-btn.is-submenu-open {
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
+}
+.editor-block-menu button.editor-menu-list-btn.is-active {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
+  font-weight: 500;
+}
+.editor-block-menu button.editor-menu-list-btn.is-danger:hover,
+.editor-block-menu button.editor-menu-list-btn.is-danger:focus-visible {
+  background: var(--kdoc-editor-danger-bg);
+  color: var(--kdoc-editor-danger-fg);
+}
+.editor-block-menu
+  button.editor-menu-list-btn.is-danger:hover
+  .editor-menu-item-icon,
+.editor-block-menu
+  button.editor-menu-list-btn.is-danger:focus-visible
+  .editor-menu-item-icon {
+  color: var(--kdoc-editor-danger-fg);
+}
+.editor-menu-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--kdoc-editor-secondary);
+}
+.block-handle .block-handle-type {
+  color: var(--kdoc-editor-secondary);
+}
+.editor-menu-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor-menu-item-chevron {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--kdoc-editor-muted);
+}
+.editor-menu.editor-block-menu.editor-submenu {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 6px);
+  z-index: 25;
+}
+.editor-menu.editor-block-menu.editor-submenu--compact {
+  width: 172px;
+}
+.editor-menu-switch {
+  margin-left: auto;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--kdoc-editor-control-border);
+  display: inline-flex;
+  align-items: center;
+  transition: background 120ms ease;
+}
+.editor-menu-switch.is-on {
+  background: var(--kdoc-editor-accent);
+}
+.editor-menu-switch-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--kdoc-editor-accent-fg);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+  transition: transform 120ms ease;
+}
+.editor-menu-switch.is-on .editor-menu-switch-thumb {
+  transform: translateX(12px);
+}
+.editor-submenu::before,
+.editor-submenu-table::before,
+.editor-submenu-border::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: -10px;
+  width: 12px;
+}
+.editor-submenu[data-side="left"]::before,
+.editor-submenu-table[data-side="left"]::before,
+.editor-submenu-border[data-side="left"]::before {
+  left: auto;
+  right: -10px;
+}
+.editor-submenu-table,
+.editor-submenu-border {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 6px);
+  z-index: 30;
+}
+/* Bubble is absolutely anchored above the selection so appearing and
+   disappearing never shifts the document under the pointer. */
+.editor-bubble {
+  position: absolute;
+  z-index: 8;
+  transform: translate(-50%, calc(-100% - 8px));
+  display: flex;
+  /* 文本格式工具必须始终单行；页面很窄时改为横向滚动，不能折成两行。 */
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  width: fit-content;
+  max-width: calc(100% - 8px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  border: 1px solid var(--kdoc-editor-border);
+  box-shadow: var(--kdoc-editor-shadow-sm);
+  border-radius: 8px;
+  padding: 4px;
+}
+.editor-floating-toolbar {
+  border-color: var(--kdoc-editor-border);
+  box-shadow: var(--kdoc-editor-shadow-sm);
+  color: var(--kdoc-editor-secondary);
+}
+.editor-bubble::-webkit-scrollbar {
+  display: none;
+}
+/* 首次挂载时布局 effect 还没写入 left/top；先隐藏，定位完成后再显示。 */
+.editor-bubble:not([data-placed="true"]) {
+  visibility: hidden;
+}
+/* 选区贴近可见区域顶部时气泡翻转到选区下方，避免遮挡页头/面包屑。 */
+.editor-bubble[data-placement="below"] {
+  transform: translate(-50%, 8px);
+}
+.editor-bubble[data-placement="hidden"] {
+  visibility: hidden;
+}
+.editor-bubble[data-bubble-context="table"],
+.editor-bubble[data-bubble-context="image"] {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+/* 表格/图片气泡内含绝对定位下拉菜单（文本类型、对齐、更多），不能被
+   单行滚动用的 overflow 裁掉；单行约束只作用于正文文本气泡。 */
+.editor-bubble[data-bubble-context="table"],
+.editor-bubble[data-bubble-context="image"],
+.editor-bubble[data-bubble-context="attachment"] {
+  overflow: visible;
+}
+/* 正文字号下拉与文字类型下拉同构（气泡内绝对定位面板），展开时同样要
+   临时放开单行裁剪，收起后恢复 overflow 滚动约束。 */
+.editor-bubble[data-font-menu-open="true"] {
+  overflow: visible;
+}
+/* 编辑器统一图标：尺寸由 EditorIcon 控制，颜色继承 currentColor。 */
+.editor-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+.editor-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 统一图标按钮：气泡、表格工具栏、块手柄菜单共用同一热区与状态。 */
+.editor-icon-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--kdoc-editor-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.editor-icon-button:hover {
+  background: var(--kdoc-editor-hover);
+}
+.editor-icon-button[aria-pressed="true"],
+.editor-icon-button.is-active {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
+}
+.editor-icon-button.is-danger:hover {
+  background: var(--kdoc-editor-danger-bg);
+  color: var(--kdoc-editor-danger-fg);
+}
+.editor-icon-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.editor-icon-button:disabled:hover {
+  background: transparent;
+}
+.editor-icon-button.has-chevron {
+  width: auto;
+  padding: 0 4px 0 6px;
+}
+.editor-icon-button:focus-visible {
+  outline: 2px solid var(--kdoc-editor-accent);
+  outline-offset: 1px;
+}
+/* 横向滚动容器会裁掉外扩的 focus ring，气泡内改为内缩。 */
+.editor-bubble .editor-icon-button:focus-visible {
+  outline-offset: -2px;
+}
+.editor-icon-chevron {
+  color: var(--kdoc-editor-muted);
+}
+.editor-bubble-sep {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--kdoc-editor-border);
+}
+/* P2-T029: closed color palette / font-size dropdown (no free color picker). */
+.editor-bubble .editor-bubble-select {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: auto;
+  height: 28px;
+  margin: 0;
+  gap: 4px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  /* 标签必须单行：气泡 width: fit-content 会受可视空间约束，取消 flex 收缩后
+     仍要靠 min-content 撑住气泡宽度，禁止逐字换行（靠近右边缘选区的回归项）。 */
+  white-space: nowrap;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--kdoc-editor-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.editor-bubble .editor-bubble-select:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
+}
+.editor-bubble .editor-bubble-select[aria-expanded="true"],
+.editor-bubble .editor-bubble-select[aria-expanded="true"]:hover {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
+}
+.editor-bubble
+  .editor-bubble-select[aria-expanded="true"]
+  .kdoc-ui-select-chevron {
+  color: currentColor;
+  opacity: 0.9;
+  transform: rotate(180deg);
+}
+.editor-bubble .editor-bubble-select:focus-visible {
+  outline: 2px solid var(--kdoc-editor-accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+/* P2-T021: the bubble stays MOUNTED while the selection exists (blurring the
+   editor must not unmount it under a moving keyboard focus — Shift+Tab from
+   the selection reaches it). When the editor is not focused and the link
+   dialog is closed it is visually idle and inert; focusing it makes it
+   reappear, Escape hands the focus back to the text. */
+.editor-bubble.is-idle {
+  opacity: 0;
+  pointer-events: none;
+}
+/* P2-T021 的 idle 语义保持不变（编辑器失焦时视觉隐藏且不可点），但正在
+   气泡内进行的指针交互与键盘焦点必须让它恢复可点：失焦发生在 mousedown
+   与 click 之间，若不加这两个例外，第一次点击会被 pointer-events:none 吞掉。 */
+.editor-bubble.is-idle:focus-within,
+.editor-bubble.is-idle[data-pointer-active="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* P2-T028 slash palette (filtered Insert Menu) + bubble context extras. */
+.slash-menu {
+  max-height: 300px;
+  overflow-y: auto;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+}
+.slash-menu button {
+  text-align: left;
+}
+.slash-menu button.is-active,
+.slash-menu button:hover {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
+}
+.editor-bubble-href {
+  font-size: 11px;
+  color: var(--kdoc-editor-secondary);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 2px;
+}
+
+.editor-slash-empty {
+  display: block;
+  padding: 2px 4px;
+  font-size: 12px;
+  color: var(--kdoc-editor-muted);
+}
+
+/* ── Block & Selection Contextual Chrome ───────────────────────────────── */
+
+.kdoc-context-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.kdoc-context-row--compact {
+  gap: 6px;
+}
+
+.kdoc-context-title {
+  font-weight: 600;
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-context-code {
+  font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-context-hint {
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-context-select-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  color: var(--kdoc-editor-secondary);
+}
+
+.kdoc-context-align-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--kdoc-editor-border);
+}
+
+.kdoc-context-annotate-slot {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+}
+
+.kdoc-ui-input.kdoc-attr-input {
+  width: 144px;
+  height: 28px;
+}
+
+.kdoc-ui-input.kdoc-attr-input--wide {
+  width: 176px;
+  height: 28px;
+}
+
+/* 选区气泡字号下拉菜单 */
+.kdoc-bubble-menu-wrap {
+  position: relative;
+}
+
+.kdoc-bubble-menu {
+  box-sizing: border-box;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 6px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  min-width: 92px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  box-shadow: var(--kdoc-editor-shadow-md);
+  animation: kdoc-pop-in 100ms ease-out;
+}
+
+.kdoc-ui-btn.kdoc-bubble-menu-item {
+  width: 100%;
+  justify-content: flex-start;
+  height: 28px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-ui-btn.kdoc-bubble-menu-item:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover);
+}
+
+.kdoc-ui-btn.kdoc-bubble-menu-item.is-active {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent-strong);
+  font-weight: 500;
+}
+
+/* 图片悬浮气泡工具栏 */
+.kdoc-image-bubble {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.kdoc-toolbar-sep {
+  display: inline-block;
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--kdoc-editor-border);
+}
+
+.kdoc-image-align-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--kdoc-editor-recessed);
+}
+
+.kdoc-ui-btn.kdoc-image-align-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-ui-btn.kdoc-image-align-btn:hover:not(:disabled) {
+  background: transparent;
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-ui-btn.kdoc-image-align-btn.is-active {
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-accent);
+  font-weight: 600;
+  box-shadow: var(--kdoc-editor-shadow-sm);
+}

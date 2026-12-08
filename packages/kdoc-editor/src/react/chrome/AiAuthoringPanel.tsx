@@ -588,22 +588,19 @@ export function AiAuthoringPanel({
         style={panelStyle}
         onKeyDown={handlePanelKeyDown}
       >
-        <div className="flex items-center gap-2 text-xs">
-          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+        <div className="kdoc-ai-direct-bar">
+          <span className="kdoc-ai-sparkle-pill">
             <EditorIcon name="sparkles" size={12} />
           </span>
-          <span
-            className="font-medium text-foreground whitespace-nowrap"
-            aria-live="polite"
-          >
+          <span className="kdoc-ai-direct-label" aria-live="polite">
             AI 正在实时写入正文…
           </span>
           <Button
             type="button"
             variant="outline"
-            size="xs"
+            size="2xs"
             data-testid="kdoc-ai-stop"
-            className="h-6 rounded-full px-2.5 text-[11px]"
+            className="kdoc-ai-pill-btn"
             onClick={stopStreaming}
           >
             中止生成
@@ -611,9 +608,9 @@ export function AiAuthoringPanel({
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="2xs"
             data-testid="kdoc-ai-cancel"
-            className="h-6 rounded-full px-2 text-[11px]"
+            className="kdoc-ai-pill-btn"
             onClick={handleClose}
           >
             取消
@@ -636,17 +633,17 @@ export function AiAuthoringPanel({
       style={panelStyle}
       onKeyDown={handlePanelKeyDown}
     >
-      <div className="kdoc-ai-panel-header flex items-center justify-between gap-2 border-b border-border pb-2.5">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+      <div className="kdoc-ai-panel-header kdoc-ai-head">
+        <div className="kdoc-ai-head-main">
+          <span className="kdoc-ai-head-icon">
             <EditorIcon name="sparkles" size={14} />
           </span>
-          <span className="text-xs font-semibold text-foreground truncate">
+          <span className="kdoc-ai-head-title">
             {anchor.mode === "insert"
               ? "AI 起草与结构化生成"
               : "AI 选区改写与优化"}
           </span>
-          <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+          <Badge variant="outline" compact>
             {isDirectInsertMode ? "实时写入正文" : "预览确认后写入"}
           </Badge>
         </div>
@@ -664,13 +661,13 @@ export function AiAuthoringPanel({
 
       <div className="kdoc-ai-panel-body">
         {(status === "streaming" || status === "ready") && !controlsExpanded ? (
-          <div className="mt-2.5 space-y-2">
-            <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-[11px]">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+          <div className="kdoc-ai-section">
+            <div className="kdoc-ai-summary-bar">
+              <div className="kdoc-ai-summary-main">
+                <Badge variant="secondary" compact>
                   {actionLabel}
                 </Badge>
-                <span className="text-muted-foreground truncate">
+                <span className="kdoc-ai-summary-text">
                   {instruction.trim()
                     ? `指令：${instruction.trim()}`
                     : anchor.selectedText
@@ -682,9 +679,9 @@ export function AiAuthoringPanel({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="xs"
+                  size="2xs"
                   data-testid="kdoc-ai-toggle-controls"
-                  className="h-6 shrink-0 px-2 text-[11px]"
+                  className="kdoc-ai-adjust-btn"
                   onClick={() => setControlsExpanded(true)}
                 >
                   调整参数
@@ -693,7 +690,7 @@ export function AiAuthoringPanel({
             </div>
             {showKnowledgeFallbackNotice ? (
               <p
-                className="rounded-md border border-border bg-muted/30 px-2.5 py-1.5 text-[11px] leading-snug text-muted-foreground"
+                className="kdoc-ai-notice-box"
                 data-testid="kdoc-ai-knowledge-degraded"
               >
                 {contextMeta?.knowledgeRequested &&
@@ -704,7 +701,7 @@ export function AiAuthoringPanel({
             ) : (
               useProjectKnowledge && (
                 <p
-                  className="rounded-md border border-primary/25 bg-accent/40 px-2.5 py-1.5 text-[11px] leading-snug text-primary"
+                  className="kdoc-ai-notice-box kdoc-ai-notice-box--ready"
                   data-testid="kdoc-ai-knowledge-ready"
                 >
                   已结合项目知识库生成
@@ -718,17 +715,17 @@ export function AiAuthoringPanel({
         ) : (
           <>
             {anchor.selectedText && (
-              <div className="mt-2.5 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-[11px] text-muted-foreground">
-                <span className="font-medium text-foreground">当前选区：</span>
-                <span className="line-clamp-2 break-words">
+              <div className="kdoc-ai-excerpt-box">
+                <span className="kdoc-ai-excerpt-label">当前选区：</span>
+                <span className="kdoc-ai-excerpt-text">
                   {anchor.selectedText}
                 </span>
               </div>
             )}
 
-            <div className="mt-2.5 space-y-2.5">
+            <div className="kdoc-ai-section kdoc-ai-section--controls">
               <div
-                className="flex flex-wrap gap-1"
+                className="kdoc-ai-action-grid"
                 role="group"
                 aria-label="AI 动作选择"
               >
@@ -743,11 +740,7 @@ export function AiAuthoringPanel({
                       aria-pressed={active}
                       data-testid={`kdoc-ai-action-${item.action}`}
                       disabled={status === "streaming"}
-                      className={
-                        active
-                          ? "border-primary/40 bg-accent text-accent-foreground font-medium"
-                          : "text-xs"
-                      }
+                      className={`kdoc-ai-action-btn${active ? " is-active" : ""}`}
                       onClick={() => setAction(item.action)}
                     >
                       {item.label}
@@ -757,10 +750,10 @@ export function AiAuthoringPanel({
               </div>
 
               {action === "tone" && (
-                <div className="flex items-center gap-2">
+                <div className="kdoc-ai-field-row">
                   <Label
                     htmlFor="kdoc-ai-tone-select"
-                    className="text-xs text-muted-foreground shrink-0"
+                    className="kdoc-ai-field-label"
                   >
                     目标语气
                   </Label>
@@ -773,7 +766,7 @@ export function AiAuthoringPanel({
                       id="kdoc-ai-tone-select"
                       size="sm"
                       aria-label="目标语气"
-                      className="w-44 text-xs"
+                      className="kdoc-ai-select--tone"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -789,10 +782,10 @@ export function AiAuthoringPanel({
               )}
 
               {action === "translate_selection" && (
-                <div className="flex items-center gap-2">
+                <div className="kdoc-ai-field-row">
                   <Label
                     htmlFor="kdoc-ai-target-locale"
-                    className="text-xs text-muted-foreground shrink-0"
+                    className="kdoc-ai-field-label"
                   >
                     翻译目标语言
                   </Label>
@@ -805,7 +798,7 @@ export function AiAuthoringPanel({
                       id="kdoc-ai-target-locale"
                       size="sm"
                       aria-label="翻译目标语言"
-                      className="w-52 text-xs"
+                      className="kdoc-ai-select--locale"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -821,18 +814,16 @@ export function AiAuthoringPanel({
               )}
 
               {action === "structurize" && structurizeHints.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1">
-                  <span className="text-[11px] text-muted-foreground mr-1">
-                    目标结构块：
-                  </span>
+                <div className="kdoc-ai-hint-row">
+                  <span className="kdoc-ai-hint-label">目标结构块：</span>
                   {structurizeHints.map((hint) => (
                     <Button
                       key={hint.kind}
                       type="button"
                       variant="ghost"
-                      size="xs"
+                      size="2xs"
                       disabled={status === "streaming"}
-                      className="h-6 px-2 text-[11px] border border-border"
+                      className="kdoc-ai-hint-chip"
                       onClick={() => setInstruction(hint.instruction)}
                     >
                       {hint.label}
@@ -841,10 +832,10 @@ export function AiAuthoringPanel({
                 </div>
               )}
 
-              <div className="space-y-1">
+              <div className="kdoc-ai-textarea-group">
                 <Label
                   htmlFor="kdoc-ai-instruction"
-                  className="text-xs text-muted-foreground"
+                  className="kdoc-ai-field-label"
                 >
                   补充指令{action === "draft" ? "（起草建议必填）" : "（可选）"}
                 </Label>
@@ -860,7 +851,7 @@ export function AiAuthoringPanel({
                       ? "描述要起草的段落、步骤或结构化内容（Ctrl/Cmd + Enter 生成）…"
                       : "可选补充要求，例如：保持术语一致、控制在两段以内…"
                   }
-                  className="min-h-14 text-xs"
+                  className="kdoc-ai-textarea"
                   onChange={(e) => setInstruction(e.target.value)}
                   onKeyDown={(e) => {
                     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -871,11 +862,11 @@ export function AiAuthoringPanel({
                 />
               </div>
 
-              <div className="rounded-md border border-border bg-muted/30 px-2.5 py-2 space-y-1">
-                <div className="flex items-center justify-between gap-2">
+              <div className="kdoc-ai-knowledge-card">
+                <div className="kdoc-ai-knowledge-head">
                   <Label
                     htmlFor="kdoc-ai-use-knowledge"
-                    className="text-xs font-medium text-foreground cursor-pointer"
+                    className="kdoc-ai-knowledge-label"
                   >
                     参考项目知识库
                   </Label>
@@ -889,7 +880,7 @@ export function AiAuthoringPanel({
                 </div>
                 {showKnowledgeFallbackNotice ? (
                   <p
-                    className="text-[11px] leading-snug text-muted-foreground"
+                    className="kdoc-ai-knowledge-note"
                     data-testid="kdoc-ai-knowledge-degraded"
                   >
                     {contextMeta?.knowledgeRequested &&
@@ -899,7 +890,7 @@ export function AiAuthoringPanel({
                   </p>
                 ) : (
                   <p
-                    className="text-[11px] leading-snug text-primary"
+                    className="kdoc-ai-knowledge-note kdoc-ai-knowledge-note--ready"
                     data-testid="kdoc-ai-knowledge-ready"
                   >
                     项目知识库已就绪（按当前成员 Space 权限检索参考片段）
@@ -918,23 +909,21 @@ export function AiAuthoringPanel({
           <Alert
             variant="destructive"
             role="alert"
-            className="mt-2.5 py-2"
+            className="kdoc-ai-alert"
             data-testid="kdoc-ai-error"
           >
-            <AlertDescription className="text-xs">
-              {errorInfo.message}
-            </AlertDescription>
+            <AlertDescription>{errorInfo.message}</AlertDescription>
           </Alert>
         )}
 
         {(status === "streaming" || status === "ready") && (
           <div
-            className="kdoc-ai-preview-card mt-2.5 rounded-md border border-border bg-surface p-2.5 space-y-2"
+            className="kdoc-ai-preview-card"
             aria-live="polite"
             data-testid="kdoc-ai-preview"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-              <span className="font-medium text-foreground">
+            <div className="kdoc-ai-preview-head">
+              <span className="kdoc-ai-preview-title">
                 {status === "streaming"
                   ? "正在实时生成内容…"
                   : "生成结果预览（确认后写入正文）"}
@@ -1010,11 +999,11 @@ export function AiAuthoringPanel({
               canReplace &&
               previewTab === "diff" && (
                 <div
-                  className="kdoc-ai-diff-preview space-y-2"
+                  className="kdoc-ai-diff-preview"
                   data-testid="kdoc-ai-diff-preview"
                 >
                   {sourceCompareText === previewSummaryText ? (
-                    <p className="rounded-md border border-border bg-muted/30 px-2.5 py-2 text-xs text-muted-foreground">
+                    <p className="kdoc-ai-diff-same-note">
                       生成文本与当前选区内容一致。
                     </p>
                   ) : (
@@ -1074,7 +1063,7 @@ export function AiAuthoringPanel({
                         <div className="kdoc-ai-diff-card-head">
                           <span>原文</span>
                         </div>
-                        <div className="kdoc-ai-diff-body text-muted-foreground">
+                        <div className="kdoc-ai-diff-body kdoc-ai-diff-body--muted">
                           {sourceCompareText || "（空）"}
                         </div>
                       </div>
@@ -1093,7 +1082,7 @@ export function AiAuthoringPanel({
               )}
 
             {citations.length > 0 && (
-              <div className="border-t border-border pt-1.5 text-[11px] text-muted-foreground">
+              <div className="kdoc-ai-citations-note">
                 已参考 {citations.length} 条项目知识片段
               </div>
             )}
@@ -1101,8 +1090,8 @@ export function AiAuthoringPanel({
         )}
       </div>
 
-      <div className="kdoc-ai-panel-footer mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="kdoc-ai-panel-footer">
+        <div className="kdoc-ai-footer-actions">
           {(status === "idle" || (status === "ready" && controlsExpanded)) && (
             <Button
               type="button"

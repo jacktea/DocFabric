@@ -36,6 +36,48 @@ export function useKdocEditorPortalContainer(
   return null;
 }
 
+export interface KdocEditorPortalProps extends React.HTMLAttributes<HTMLDivElement> {
+  anchorEl?: HTMLElement | null;
+  theme?: KdocEditorTheme;
+}
+
+/**
+ * 编辑器统一 Portal 包装器：
+ * - Shadow DOM 下挂载至 ShadowRoot 内的 `[data-kdoc-editor-portals]`，Light DOM 下挂载至 `ownerDocument.body`；
+ * - 统一输出 `data-kdoc-editor-portal=""` 与 `data-kdoc-editor-theme`（显式 prop > KdocEditorThemeContext > 祖先属性；未传时不硬写 `"light"`，以便继承宿主外观）。
+ */
+export const KdocEditorPortal = React.forwardRef<
+  HTMLDivElement,
+  KdocEditorPortalProps
+>(function KdocEditorPortal(
+  { anchorEl, theme: themeProp, children, ...props },
+  ref,
+) {
+  const portalContainer = useKdocEditorPortalContainer(anchorEl);
+  const contextTheme = React.useContext(KdocEditorThemeContext);
+  const resolvedTheme =
+    themeProp ??
+    contextTheme ??
+    (anchorEl
+      ?.closest("[data-kdoc-editor-theme]")
+      ?.getAttribute("data-kdoc-editor-theme") as KdocEditorTheme | null) ??
+    undefined;
+
+  if (!portalContainer) return null;
+
+  return createPortal(
+    <div
+      ref={ref}
+      data-kdoc-editor-portal=""
+      data-kdoc-editor-theme={resolvedTheme}
+      {...props}
+    >
+      {children}
+    </div>,
+    portalContainer,
+  );
+});
+
 const cx = (...parts: Array<string | false | null | undefined>): string =>
   parts.filter(Boolean).join(" ");
 
@@ -49,7 +91,7 @@ export type EditorUiButtonVariant =
   | "link";
 
 export type EditorUiButtonSize =
-  "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm";
+  "default" | "2xs" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm";
 
 export interface EditorUiButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: EditorUiButtonVariant;
@@ -125,17 +167,24 @@ export const Label = React.forwardRef<
 
 export interface EditorUiBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?: "default" | "secondary" | "outline" | "destructive";
+  compact?: boolean;
 }
 
 export function Badge({
   className,
   variant = "default",
+  compact = false,
   ...props
 }: EditorUiBadgeProps) {
   return (
     <span
       data-variant={variant}
-      className={cx("kdoc-ui-badge", `kdoc-ui-badge--${variant}`, className)}
+      className={cx(
+        "kdoc-ui-badge",
+        `kdoc-ui-badge--${variant}`,
+        compact && "kdoc-ui-badge--compact",
+        className,
+      )}
       {...props}
     />
   );
@@ -444,14 +493,6 @@ export function SelectContent({
   children?: React.ReactNode;
 }) {
   const ctx = React.useContext(SelectContext);
-  const contextTheme = React.useContext(KdocEditorThemeContext);
-  const resolvedTheme =
-    contextTheme ??
-    ctx?.triggerRef.current
-      ?.closest("[data-kdoc-editor-theme]")
-      ?.getAttribute("data-kdoc-editor-theme") ??
-    undefined;
-  const portalContainer = useKdocEditorPortalContainer(ctx?.triggerRef.current);
   const [coords, setCoords] = React.useState<{
     top: number;
     left: number;
@@ -526,15 +567,15 @@ export function SelectContent({
     options[nextIndex]?.focus({ preventScroll: true });
   };
 
-  if (!ctx?.open || !portalContainer) return null;
+  if (!ctx?.open) return null;
 
-  return createPortal(
-    <div
+  return (
+    <KdocEditorPortal
       ref={ctx.contentRef}
+      anchorEl={ctx.triggerRef.current}
       id={ctx.listboxId}
       role="listbox"
       data-slot="select-content"
-      data-kdoc-editor-theme={resolvedTheme}
       className={cx("kdoc-ui-select-content", className)}
       style={
         coords
@@ -549,8 +590,7 @@ export function SelectContent({
       onKeyDown={handleListboxKeyDown}
     >
       {children}
-    </div>,
-    portalContainer,
+    </KdocEditorPortal>
   );
 }
 
@@ -693,16 +733,31 @@ export function DialogContent({
   ...props
 }: EditorUiDialogContentProps) {
   const ctx = React.useContext(DialogContext);
-  const resolvedTheme = React.useContext(KdocEditorThemeContext);
   const portalContainer = useKdocEditorPortalContainer();
   const panelRef = React.useRef<HTMLDivElement | null>(null);
   const previousFocusRef = React.useRef<HTMLElement | null>(null);
+  const onCloseAutoFocusRef = React.useRef(onCloseAutoFocus);
+  onCloseAutoFocusRef.current = onCloseAutoFocus;
+  const onEscapeKeyDownRef = React.useRef(onEscapeKeyDown);
+  onEscapeKeyDownRef.current = onEscapeKeyDown;
 
-  React.useEffect(() => {
-    if (!ctx?.open) return;
+  const useIsomorphicLayoutEffect =
+    typeof document !== "undefined" ? React.useLayoutEffect : React.useEffect;
+
+  React.useInsertionEffect(() => {
+    if (!ctx?.open || typeof document === "undefined") return;
     previousFocusRef.current = getActiveElementInRoot(
       portalContainer ?? document,
     );
+  }, [ctx?.open, portalContainer]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!ctx?.open) return;
+    if (!previousFocusRef.current) {
+      previousFocusRef.current = getActiveElementInRoot(
+        portalContainer ?? document,
+      );
+    }
 
     const rafId =
       typeof window !== "undefined"
@@ -721,7 +776,8 @@ export function DialogContent({
         window.cancelAnimationFrame(rafId);
       }
       let prevented = false;
-      if (onCloseAutoFocus && typeof Event !== "undefined") {
+      const closeHandler = onCloseAutoFocusRef.current;
+      if (closeHandler && typeof Event !== "undefined") {
         const fakeEvent = {
           defaultPrevented: false,
           preventDefault() {
@@ -729,7 +785,7 @@ export function DialogContent({
             fakeEvent.defaultPrevented = true;
           },
         };
-        onCloseAutoFocus(fakeEvent as unknown as Event);
+        closeHandler(fakeEvent as unknown as Event);
       }
       if (!prevented) {
         const prev = previousFocusRef.current;
@@ -739,16 +795,19 @@ export function DialogContent({
       }
       previousFocusRef.current = null;
     };
-  }, [ctx?.open, initialFocusRef, onCloseAutoFocus, portalContainer]);
+  }, [ctx?.open, initialFocusRef, portalContainer]);
+
+  const onOpenChangeRef = React.useRef(ctx?.onOpenChange);
+  onOpenChangeRef.current = ctx?.onOpenChange;
 
   React.useEffect(() => {
     if (!ctx?.open || typeof document === "undefined") return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        onEscapeKeyDown?.(event);
+        onEscapeKeyDownRef.current?.(event);
         if (!event.defaultPrevented) {
-          ctx.onOpenChange?.(false);
+          onOpenChangeRef.current?.(false);
         }
         return;
       }
@@ -778,13 +837,12 @@ export function DialogContent({
     };
     document.addEventListener("keydown", onKeyDown, true);
     return () => document.removeEventListener("keydown", onKeyDown, true);
-  }, [ctx, onEscapeKeyDown]);
+  }, [ctx?.open]);
 
-  if (!ctx?.open || !portalContainer) return null;
+  if (!ctx?.open) return null;
 
-  return createPortal(
-    <div
-      data-kdoc-editor-theme={resolvedTheme}
+  return (
+    <KdocEditorPortal
       className={cx("kdoc-ui-dialog-overlay", overlayClassName)}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -826,8 +884,7 @@ export function DialogContent({
           </button>
         )}
       </div>
-    </div>,
-    portalContainer,
+    </KdocEditorPortal>
   );
 }
 
@@ -844,10 +901,11 @@ export function DialogTitle({
   ...props
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   const ctx = React.useContext(DialogContext);
+  const setHasTitle = ctx?.setHasTitle;
   React.useEffect(() => {
-    ctx?.setHasTitle(true);
-    return () => ctx?.setHasTitle(false);
-  }, [ctx]);
+    setHasTitle?.(true);
+    return () => setHasTitle?.(false);
+  }, [setHasTitle]);
   return (
     <h2
       id={id ?? ctx?.titleId}
@@ -863,10 +921,11 @@ export function DialogDescription({
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   const ctx = React.useContext(DialogContext);
+  const setHasDescription = ctx?.setHasDescription;
   React.useEffect(() => {
-    ctx?.setHasDescription(true);
-    return () => ctx?.setHasDescription(false);
-  }, [ctx]);
+    setHasDescription?.(true);
+    return () => setHasDescription?.(false);
+  }, [setHasDescription]);
   return (
     <p
       id={id ?? ctx?.descriptionId}

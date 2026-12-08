@@ -56,9 +56,10 @@ test("index.css uses CSS-first @theme inline tokens, explicit @source coverage, 
   assert.match(css, /@import\s+"tailwindcss"\s+source\(none\);/);
   assert.match(css, /@source\s+"\.\.\/index\.html";/);
   assert.match(css, /@source\s+"\.\/\*\*\/\*\.\{ts,tsx\}";/);
-  assert.match(
+  assert.doesNotMatch(
     css,
-    /@source\s+"\.\.\/\.\.\/\.\.\/packages\/kdoc-editor\/src\/\*\*\/\*\.\{ts,tsx\}";/,
+    /@source\s+"[^"]*packages\/kdoc-editor/,
+    "admin-web must not scan kdoc-editor sources for Tailwind utilities",
   );
   assert.match(
     css,

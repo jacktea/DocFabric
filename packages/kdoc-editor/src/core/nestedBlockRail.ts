@@ -476,10 +476,10 @@ export function computeDualTrackHandlePositions(params: {
       // （`[cellLeft - 4, cellLeft + 4]`）保持至少 4px 净空，绝不覆盖列宽拖拽热区。
       const left =
         innerBox.inFirstTableCol && typeof innerBox.tableLeft === "number"
-          ? Math.max(20, innerBox.tableLeft - 26)
+          ? Math.max(innerWidth, innerBox.tableLeft - 26)
           : innerBox.inFirstTableCol === false &&
               typeof innerBox.cellLeft === "number"
-            ? Math.max(20, innerBox.cellLeft - 8)
+            ? Math.max(innerWidth, innerBox.cellLeft - 8)
             : innerBox.left - 4;
       inner = {
         top: innerBox.top + innerBox.line - HANDLE_SIZE / 2,

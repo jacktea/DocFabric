@@ -1,0 +1,283 @@
+.kdoc-editor-shell[data-variant="classic"] {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--kdoc-editor-border);
+  border-radius: 10px;
+  background: var(--kdoc-editor-page);
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-editor-shell[data-variant="classic"][data-editor-mode="preview"] {
+  border-color: transparent;
+  background: transparent;
+}
+
+.kdoc-classic-shell-chrome {
+  position: relative;
+  z-index: 15;
+}
+
+.kdoc-classic-toolbar {
+  box-sizing: border-box;
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  border-bottom: 1px solid var(--kdoc-editor-border);
+  border-radius: 10px 10px 0 0;
+}
+
+.kdoc-classic-toolbar.is-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.kdoc-classic-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 4px;
+  padding: 6px 10px;
+  min-height: 40px;
+}
+
+.kdoc-classic-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.kdoc-classic-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--kdoc-editor-border);
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
+.kdoc-classic-dropdown-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.kdoc-classic-toolbar .kdoc-classic-select-btn {
+  box-sizing: border-box;
+  height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  gap: 4px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--kdoc-editor-text);
+  border-radius: 6px;
+}
+
+.kdoc-classic-toolbar .kdoc-classic-select-btn--sm {
+  padding: 0 6px;
+}
+
+.kdoc-classic-toolbar .kdoc-classic-select-btn:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover);
+}
+
+.kdoc-classic-toolbar .kdoc-classic-select-btn.is-active {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent-strong);
+}
+
+.kdoc-classic-select-label {
+  min-width: 36px;
+  text-align: left;
+}
+
+.kdoc-classic-popover {
+  box-sizing: border-box;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  min-width: 172px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  border: 1px solid var(--kdoc-editor-border);
+  border-radius: 8px;
+  box-shadow: var(--kdoc-editor-shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kdoc-classic-popover--wide {
+  min-width: 216px;
+}
+
+.kdoc-classic-popover--compact {
+  min-width: 92px;
+  width: max-content;
+  border-radius: 8px;
+  box-shadow:
+    0 10px 15px -3px rgb(15 23 42 / 0.1),
+    0 4px 6px -4px rgb(15 23 42 / 0.06);
+  padding: 4px;
+  gap: 2px;
+}
+
+.kdoc-classic-popover--right {
+  left: auto;
+  right: 0;
+}
+
+.kdoc-classic-popover--flush {
+  min-width: 0;
+  padding: 0;
+  overflow: visible;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kdoc-classic-toolbar .kdoc-classic-menu-item {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--kdoc-editor-text);
+  border-radius: 6px;
+}
+
+.kdoc-classic-toolbar .kdoc-classic-menu-item:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover);
+}
+
+.kdoc-classic-toolbar .kdoc-classic-menu-item.is-active {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent-strong);
+  font-weight: 600;
+}
+
+.kdoc-classic-toolbar .kdoc-classic-popover--compact .kdoc-classic-menu-item {
+  justify-content: flex-start;
+  height: 28px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.kdoc-classic-toolbar
+  .kdoc-classic-popover--compact
+  .kdoc-classic-menu-item:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-classic-toolbar
+  .kdoc-classic-popover--compact
+  .kdoc-classic-menu-item.is-active {
+  background: var(--kdoc-editor-recessed);
+  color: var(--kdoc-editor-text);
+  font-weight: 500;
+}
+
+.kdoc-classic-toolbar .kdoc-classic-menu-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.kdoc-classic-menu-hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-classic-more-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 1px solid var(--kdoc-editor-border);
+  margin-top: 2px;
+}
+
+.kdoc-classic-more-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-classic-more-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.kdoc-classic-toolbar .kdoc-classic-pill {
+  height: 24px;
+  min-width: 28px;
+  padding: 0 6px;
+  font-size: 11px;
+  border-radius: 5px;
+  border: 1px solid var(--kdoc-editor-border);
+}
+
+.kdoc-classic-toolbar .kdoc-classic-pill.is-active {
+  background: var(--kdoc-editor-selected);
+  border-color: var(--kdoc-editor-selection-border);
+  color: var(--kdoc-editor-accent-strong);
+}
+
+.kdoc-classic-context-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 5px 10px;
+  border-top: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-subtle);
+}
+
+.kdoc-classic-table-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.kdoc-classic-context-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--kdoc-editor-muted);
+  margin-right: 4px;
+}
+
+.kdoc-classic-contextual-slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.kdoc-classic-canvas {
+  box-sizing: border-box;
+  padding: 36px 28px 24px;
+  min-height: 280px;
+}
+
+.kdoc-editor-shell[data-variant="classic"][data-editor-mode="preview"]
+  .kdoc-classic-canvas {
+  padding: 0;
+}
+
+.kdoc-classic-toolbar .editor-icon-button[aria-disabled="true"],
+.kdoc-classic-toolbar .editor-icon-button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}

@@ -186,7 +186,7 @@ export function TablePopToolbar({
   return (
     <div
       ref={containerRef}
-      className="table-pop-toolbar editor-floating-toolbar flex items-center space-x-1 py-1 px-2 bg-white border rounded-lg select-none z-30 whitespace-nowrap"
+      className="table-pop-toolbar editor-floating-toolbar"
     >
       {/* 单元格合并 / 拆分 (统一图标按钮) */}
       <IconButton
@@ -222,10 +222,10 @@ export function TablePopToolbar({
         onOpenChange={handlePickerOpenChange}
       />
 
-      <span className="w-px h-4 bg-slate-200 mx-0.5" />
+      <span className="kdoc-table-pop-sep" />
 
       {/* 文字类型 (统一图标 + 下拉) */}
-      <div className="relative">
+      <div className="kdoc-table-pop-group">
         <IconButton
           icon="text-type"
           label="文本类型"
@@ -238,12 +238,12 @@ export function TablePopToolbar({
         />
 
         {openDropdown === "type" && (
-          <div className="absolute top-full left-0 mt-1.5 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg p-1 z-50 w-max min-w-[92px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100">
+          <div className="kdoc-table-pop-menu">
             <Button
               variant="ghost"
               size="xs"
               type="button"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              className="kdoc-table-pop-item"
               onClick={() => handleSetType("paragraph")}
             >
               正文
@@ -252,7 +252,7 @@ export function TablePopToolbar({
               variant="ghost"
               size="xs"
               type="button"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-semibold transition-colors"
+              className="kdoc-table-pop-item kdoc-table-pop-item--h1"
               onClick={() => handleSetType("heading-1")}
             >
               标题 1
@@ -261,7 +261,7 @@ export function TablePopToolbar({
               variant="ghost"
               size="xs"
               type="button"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-medium transition-colors"
+              className="kdoc-table-pop-item kdoc-table-pop-item--h2"
               onClick={() => handleSetType("heading-2")}
             >
               标题 2
@@ -270,7 +270,7 @@ export function TablePopToolbar({
               variant="ghost"
               size="xs"
               type="button"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-medium transition-colors"
+              className="kdoc-table-pop-item kdoc-table-pop-item--h3"
               onClick={() => handleSetType("heading-3")}
             >
               标题 3
@@ -279,7 +279,7 @@ export function TablePopToolbar({
               variant="ghost"
               size="xs"
               type="button"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              className="kdoc-table-pop-item"
               onClick={() => handleSetType("bulletList")}
             >
               无序列表
@@ -288,7 +288,7 @@ export function TablePopToolbar({
               variant="ghost"
               size="xs"
               type="button"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              className="kdoc-table-pop-item"
               onClick={() => handleSetType("orderedList")}
             >
               有序列表
@@ -297,7 +297,7 @@ export function TablePopToolbar({
               variant="ghost"
               size="xs"
               type="button"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              className="kdoc-table-pop-item"
               onClick={() => handleSetType("taskList")}
             >
               任务列表
@@ -306,7 +306,7 @@ export function TablePopToolbar({
               variant="ghost"
               size="xs"
               type="button"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-mono font-normal transition-colors"
+              className="kdoc-table-pop-item kdoc-table-pop-item--code"
               onClick={() => handleSetType("codeBlock")}
             >
               代码块
@@ -316,7 +316,7 @@ export function TablePopToolbar({
       </div>
 
       {/* 文字对齐 (统一图标 + 下拉) */}
-      <div className="relative">
+      <div className="kdoc-table-pop-group">
         <IconButton
           icon={alignIcon}
           label="文本对齐"
@@ -329,7 +329,7 @@ export function TablePopToolbar({
         />
 
         {openDropdown === "align" && (
-          <div className="absolute top-full left-0 mt-2 bg-card text-card-foreground border border-border rounded-xl shadow-2xl p-1 z-50 flex gap-1 animate-in fade-in zoom-in-95 duration-100">
+          <div className="kdoc-table-pop-menu kdoc-table-pop-menu--align">
             {(
               [
                 ["left", "居左", "左对齐"],
@@ -341,11 +341,7 @@ export function TablePopToolbar({
                 variant="ghost"
                 key={align}
                 type="button"
-                className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition-colors hover:bg-muted ${
-                  currentAlign === align
-                    ? "bg-accent font-medium text-accent-foreground"
-                    : ""
-                }`}
+                className={`kdoc-table-pop-align-item${currentAlign === align ? " is-active" : ""}`}
                 title={title}
                 aria-pressed={currentAlign === align}
                 onClick={() => handleSetAlign(align)}
@@ -358,7 +354,7 @@ export function TablePopToolbar({
         )}
       </div>
 
-      <span className="w-px h-4 bg-border mx-0.5" />
+      <span className="kdoc-table-pop-sep" />
 
       {/* 加粗 */}
       <IconButton
@@ -439,10 +435,10 @@ export function TablePopToolbar({
         onOpenChange={handlePickerOpenChange}
       />
 
-      <span className="w-px h-4 bg-slate-200 mx-0.5" />
+      <span className="kdoc-table-pop-sep" />
 
       {/* 快捷更多操作 (统一图标 + 下拉) */}
-      <div className="relative">
+      <div className="kdoc-table-pop-group">
         <IconButton
           icon="more-horizontal"
           label="表格更多设置"
@@ -457,14 +453,14 @@ export function TablePopToolbar({
           <div
             role="menu"
             aria-label="表格更多设置"
-            className="absolute top-full right-0 mt-1.5 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg p-1 z-50 w-max min-w-[104px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+            className="kdoc-table-pop-menu kdoc-table-pop-menu--more"
           >
             <Button
               variant="ghost"
               size="xs"
               type="button"
               role="menuitem"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              className="kdoc-table-pop-item"
               onClick={() => {
                 toggleTableHeaderRow(editor);
                 setOpenDropdown(null);
@@ -478,7 +474,7 @@ export function TablePopToolbar({
               size="xs"
               type="button"
               role="menuitem"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              className="kdoc-table-pop-item"
               onClick={() => {
                 toggleTableHeaderColumn(editor);
                 setOpenDropdown(null);
@@ -493,7 +489,7 @@ export function TablePopToolbar({
               type="button"
               role="menuitem"
               disabled={tablePos === null}
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              className="kdoc-table-pop-item"
               onClick={() => {
                 if (tablePos !== null) {
                   distributeTableColumnsEvenly(editor, tablePos);
@@ -504,13 +500,13 @@ export function TablePopToolbar({
             >
               <span>均分列宽</span>
             </Button>
-            <div className="h-px bg-border my-0.5" />
+            <div className="kdoc-table-pop-sep--h" />
             <Button
               variant="ghost"
               size="xs"
               type="button"
               role="menuitem"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              className="kdoc-table-pop-item"
               onClick={() => {
                 deleteTableRow(editor);
                 setOpenDropdown(null);
@@ -524,7 +520,7 @@ export function TablePopToolbar({
               size="xs"
               type="button"
               role="menuitem"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              className="kdoc-table-pop-item"
               onClick={() => {
                 deleteTableColumn(editor);
                 setOpenDropdown(null);
@@ -533,13 +529,13 @@ export function TablePopToolbar({
             >
               <span>删除当前列</span>
             </Button>
-            <div className="h-px bg-border my-0.5" />
+            <div className="kdoc-table-pop-sep--h" />
             <Button
               variant="ghost"
               size="xs"
               type="button"
               role="menuitem"
-              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-destructive/10 text-destructive text-xs font-medium transition-colors"
+              className="kdoc-table-pop-item kdoc-table-pop-item--danger"
               onClick={() => {
                 removeTable(editor);
                 setOpenDropdown(null);
@@ -554,7 +550,7 @@ export function TablePopToolbar({
 
       {canAnnotate && onAnnotateSelection && (
         <>
-          <span className="w-px h-4 bg-slate-200 mx-0.5" />
+          <span className="kdoc-table-pop-sep" />
           <IconButton
             icon="comment"
             label="划词批注"

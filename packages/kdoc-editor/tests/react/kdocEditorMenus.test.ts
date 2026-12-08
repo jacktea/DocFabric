@@ -1,5 +1,6 @@
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { Window } from "happy-dom";
 import * as React from "react";
 import { act } from "react";
@@ -200,9 +201,20 @@ describe("KdocEditor menu UX regressions", () => {
       assert.ok(paragraphBtn, "expected paragraph item in text-type dropdown");
       const dropdown = paragraphBtn.parentElement;
       assert.ok(dropdown);
-      assert.doesNotMatch(dropdown.className, /\bw-36\b/);
-      assert.match(dropdown.className, /\bmin-w-\[92px\]/);
-      assert.match(paragraphBtn.className, /\bjustify-start\b/);
+      assert.ok(dropdown.classList.contains("kdoc-table-pop-menu"));
+      assert.ok(paragraphBtn.classList.contains("kdoc-table-pop-item"));
+      const stylesCss = fs.readFileSync(
+        new URL("../../src/core/styles.css", import.meta.url),
+        "utf8",
+      );
+      assert.match(
+        stylesCss,
+        /\.kdoc-table-pop-menu\s*\{[^}]*min-width:\s*92px;/s,
+      );
+      assert.match(
+        stylesCss,
+        /\.kdoc-ui-btn\.kdoc-table-pop-item\s*\{[^}]*justify-content:\s*flex-start;/s,
+      );
     } finally {
       mounted.unmount();
     }

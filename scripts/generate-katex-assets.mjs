@@ -33,6 +33,7 @@ function readKatexVersion() {
   return String(pkg.version);
 }
 
+/** @param {string} fontPath */
 function woff2DataUrl(fontPath) {
   const bytes = fs.readFileSync(fontPath);
   return `${MEDIA_TYPE}${bytes.toString("base64")}`;
@@ -106,6 +107,7 @@ export function buildKatexAssetSources() {
   };
 }
 
+/** @param {{ version: string; shadowCss: string; fontFacesCss: string }} input */
 export function renderKatexAssetsModule({ version, shadowCss, fontFacesCss }) {
   return `// AUTO-GENERATED FILE — do not edit by hand.
 // Source: katex@${version} (katex/dist/katex.min.css and katex/dist/fonts/*.woff2).
@@ -126,7 +128,8 @@ export const KDOC_KATEX_FONT_FACES_CSS = ${JSON.stringify(fontFacesCss)};
 `;
 }
 
-/** Format the generated module with the repo's prettier config so `lint` stays green. */
+/** Format the generated module with the repo's prettier config so `lint` stays green.
+ * @param {string} source */
 async function formatKatexAssetsModule(source) {
   const prettier = await import("prettier");
   return prettier.format(source, { filepath: outputPath });

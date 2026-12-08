@@ -533,7 +533,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onReady,
       editable = true,
       mode = "edit",
-      theme = "light",
+      theme,
       variant = "block",
       preset = "classic-standard",
       stickyHeader = true,
@@ -609,6 +609,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         };
     const preview = mode === "preview";
     const disabled = preview || !editable;
+    const hasRail = !disabled && chromeOptions.blockRail;
     const aiEnabled = Boolean(aiAssistant?.enabled && !disabled);
     const canAnnotate = Boolean(onRequestCreateAnnotation);
     const viewerClassicAnnotationBubble =
@@ -1980,7 +1981,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       }
       const forceAfter = placement === true || placement === "after";
       if (kind === "image") {
-        closeAllShellOverlays();
+        const opensExternalDialog =
+          !callbacksRef.current.onRequestAsset &&
+          imageSourceModeRef.current === "external-allowed";
+        closeAllShellOverlays(!opensExternalDialog);
         pendingInsertAnchor.current = anchor ?? null;
         pendingInsertPlacement.current = placement;
         if (callbacksRef.current.onRequestAsset) {
@@ -2752,8 +2756,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       return (
         <>
           {editor.isActive("callout") && (
-            <div className="text-xs">
-              <label className="flex items-center gap-1.5">
+            <div className="kdoc-context-row kdoc-context-row--compact">
+              <label className="kdoc-context-select-label">
                 提示类型{" "}
                 <Select
                   value={editor.getAttributes("callout").kind}
@@ -2783,12 +2787,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             </div>
           )}
           {editor.isActive("attachment") && (
-            <div
-              className="flex items-center space-x-2 text-xs"
-              data-testid="attachment-toolbar"
-            >
-              <span className="font-semibold text-slate-700">附件 Asset:</span>
-              <span className="font-mono text-slate-500">
+            <div className="kdoc-context-row" data-testid="attachment-toolbar">
+              <span className="kdoc-context-title">附件 Asset:</span>
+              <span className="kdoc-context-code">
                 {editor.getAttributes("attachment").assetId}
               </span>
               <IconButton
@@ -2818,17 +2819,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   });
                 }}
               />
-              <span className="text-slate-400">
+              <span className="kdoc-context-hint">
                 显示素材最新版本（重开后口径）
               </span>
             </div>
           )}
           {editor.isActive("tab") && (
-            <div
-              className="flex items-center gap-2 text-xs"
-              data-testid="tab-toolbar"
-            >
-              <span className="font-semibold text-slate-700">标签页</span>
+            <div className="kdoc-context-row" data-testid="tab-toolbar">
+              <span className="kdoc-context-title">标签页</span>
               <TabLabelField editor={editor} />
               <Button
                 variant="outline"
@@ -2842,11 +2840,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             </div>
           )}
           {editor.isActive("details") && (
-            <div
-              className="flex items-center gap-2 text-xs"
-              data-testid="details-toolbar"
-            >
-              <span className="font-semibold text-slate-700">折叠块</span>
+            <div className="kdoc-context-row" data-testid="details-toolbar">
+              <span className="kdoc-context-title">折叠块</span>
               <DetailsSummaryField editor={editor} />
             </div>
           )}
@@ -2861,13 +2856,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   : "center";
               return (
                 <div
-                  className="flex items-center gap-2 text-xs"
+                  className="kdoc-context-row"
                   data-testid="math-block-toolbar"
                 >
-                  <span className="font-semibold text-slate-700">
-                    LaTeX 公式
-                  </span>
-                  <div className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
+                  <span className="kdoc-context-title">LaTeX 公式</span>
+                  <div className="kdoc-context-align-group">
                     {(["left", "center", "right"] as const).map((align) => (
                       <Button
                         key={align}
@@ -2949,13 +2942,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   : "center";
               return (
                 <div
-                  className="flex items-center gap-2 text-xs"
+                  className="kdoc-context-row"
                   data-testid="mermaid-block-toolbar"
                 >
-                  <span className="font-semibold text-slate-700">
-                    Mermaid 图表
-                  </span>
-                  <div className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
+                  <span className="kdoc-context-title">Mermaid 图表</span>
+                  <div className="kdoc-context-align-group">
                     {(["left", "center", "right"] as const).map((align) => (
                       <Button
                         key={align}
@@ -3018,9 +3009,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               );
             })()}
           {editor.isActive("snippetRef") && (
-            <div className="flex items-center space-x-2 text-xs">
-              <span className="font-semibold text-slate-700">复用片段:</span>
-              <span className="font-mono text-slate-500">
+            <div className="kdoc-context-row">
+              <span className="kdoc-context-title">复用片段:</span>
+              <span className="kdoc-context-code">
                 {editor.getAttributes("snippetRef").snippetId}
               </span>
               {(() => {
@@ -3034,7 +3025,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     number | undefined) ?? 1;
                 if (approved && approved.length > 0)
                   return (
-                    <label className="text-slate-600 ml-1 flex items-center gap-1">
+                    <label className="kdoc-context-select-label">
                       已批准修订:
                       <Select
                         value={
@@ -3069,7 +3060,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     </label>
                   );
                 return (
-                  <span className="text-slate-400">
+                  <span className="kdoc-context-hint">
                     修订 #{current}（已批准修订列表不可用）
                   </span>
                 );
@@ -3082,7 +3073,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               editor.isActive("mathBlock") ||
               editor.isActive("mermaidBlock") ||
               editor.isActive("snippetRef")) && (
-              <div className="ml-auto flex items-center pl-2">
+              <div className="kdoc-context-annotate-slot">
                 <IconButton
                   icon="comment"
                   label="添加批注"
@@ -3395,7 +3386,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             }}
             onOpenChange={setColorPickerOpen}
           />
-          <div className="relative" ref={fontSizeMenuRef}>
+          <div className="kdoc-bubble-menu-wrap" ref={fontSizeMenuRef}>
             <button
               type="button"
               aria-label="字号"
@@ -3416,7 +3407,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               <div
                 role="listbox"
                 aria-label="字号"
-                className="absolute top-full left-0 mt-1.5 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg p-1 z-50 w-max min-w-[92px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+                className="kdoc-bubble-menu"
                 onKeyDown={(e) => {
                   if (e.key === "Escape") setFontSizeMenuOpen(false);
                 }}
@@ -3439,11 +3430,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       type="button"
                       role="option"
                       aria-selected={active}
-                      className={`w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors${
-                        active
-                          ? " bg-accent font-medium text-accent-foreground"
-                          : ""
-                      }`}
+                      className={`kdoc-bubble-menu-item${active ? " is-active" : ""}`}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
                         applyTextStyle({
@@ -3594,7 +3581,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               const attrs = attrsOf();
               const current = imageAlignOf(attrs.align);
               return (
-                <div className="editor-floating-toolbar flex items-center space-x-1 py-1 px-2 bg-white border rounded-lg select-none z-30 whitespace-nowrap">
+                <div className="kdoc-image-bubble editor-floating-toolbar">
                   {chromeOptions.imageCrop && (
                     <IconButton
                       icon="crop"
@@ -3663,9 +3650,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       });
                     }}
                   />
-                  <span className="w-px h-4 bg-slate-200 mx-0.5" />
+                  <span className="kdoc-toolbar-sep" />
                   <div
-                    className="flex items-center space-x-0.5 bg-slate-100/90 p-0.5 rounded-lg"
+                    className="kdoc-image-align-group"
                     data-image-align-group=""
                   >
                     {imageAligns.map((align: ImageAlign) => (
@@ -3679,11 +3666,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                         data-image-align={align}
                         title={`图片${imageAlignLabels[align]}`}
                         aria-label={imageAlignLabels[align]}
-                        className={`w-6 h-6 flex items-center justify-center rounded-md text-xs transition-colors cursor-pointer ${
-                          current === align
-                            ? "bg-card text-primary shadow-sm font-semibold"
-                            : "text-muted-foreground hover:text-foreground"
-                        }`}
+                        className={`kdoc-image-align-btn${current === align ? " is-active" : ""}`}
                         onClick={() =>
                           editor.commands.updateAttributes("image", {
                             align: imageAlignAttr(align),
@@ -3694,7 +3677,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       </Button>
                     ))}
                   </div>
-                  <span className="w-px h-4 bg-border mx-0.5" />
+                  <span className="kdoc-toolbar-sep" />
                   <IconButton
                     icon="copy"
                     label="复制链接"
@@ -3864,6 +3847,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             data-kdoc-editor=""
             data-kdoc-editor-theme={theme}
             data-variant={variant}
+            data-has-rail={hasRail ? "true" : "false"}
             data-preset={isClassic ? preset : undefined}
             data-editor-mode={mode}
             data-can-annotate={canAnnotate ? "true" : undefined}
@@ -3909,7 +3893,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                 onImageAction={(actionMode) => {
                   if (actionMode === "upload") insert("image-upload");
                   else if (actionMode === "url") {
-                    closeAllShellOverlays();
+                    closeAllShellOverlays(false);
                     pendingInsertAnchor.current = null;
                     pendingInsertPlacement.current = false;
                     setExternalImageError("");
@@ -4302,7 +4286,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     }}
                   >
                     <form
-                      className="flex min-h-0 flex-1 flex-col overflow-hidden"
+                      className="kdoc-link-dialog-form"
                       onSubmit={(e) => {
                         e.preventDefault();
                         const href = String(
@@ -4328,8 +4312,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       }}
                     >
                       <DialogBody>
-                        <div className="space-y-3">
-                          <div className="space-y-1.5">
+                        <div className="kdoc-dialog-field-group">
+                          <div className="kdoc-dialog-field">
                             <Label htmlFor="kdoc-insert-link-href">
                               链接地址
                             </Label>
@@ -4346,14 +4330,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                               }}
                             />
                             {linkError ? (
-                              <p
-                                role="alert"
-                                className="text-xs text-destructive-surface-foreground"
-                              >
+                              <p role="alert" className="kdoc-dialog-error">
                                 {linkError}
                               </p>
                             ) : (
-                              <p className="text-xs text-muted-foreground">
+                              <p className="kdoc-link-dialog-hint">
                                 {linkHeadings.length > 0
                                   ? "输入外部网页（http/https）、邮件地址（mailto:），或直接点击下方本页章节。"
                                   : "输入外部网页（http/https）或邮件地址（mailto:）。"}
@@ -4361,11 +4342,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                             )}
                           </div>
                           {linkHeadings.length > 0 && (
-                            <div className="space-y-1.5 pt-1">
-                              <div className="text-xs font-medium text-muted-foreground">
+                            <div className="kdoc-link-headings-section">
+                              <div className="kdoc-link-headings-title">
                                 本页章节（点击直接链接）
                               </div>
-                              <div className="max-h-40 overflow-y-auto rounded-md border border-border p-1 space-y-0.5">
+                              <div className="kdoc-link-headings-list">
                                 {linkHeadings.map((item) => {
                                   const active =
                                     currentHref === `#${item.blockId}`;
@@ -4375,7 +4356,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                                       type="button"
                                       variant={active ? "secondary" : "ghost"}
                                       size="sm"
-                                      className="h-auto w-full justify-start break-words px-2 py-1 text-left text-xs font-normal"
+                                      className="kdoc-link-heading-item"
                                       style={{
                                         paddingInlineStart: 8 + item.depth * 12,
                                       }}
@@ -4391,7 +4372,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                                         setLinkOpen(false);
                                       }}
                                     >
-                                      <span className="min-w-0 truncate">
+                                      <span className="kdoc-link-heading-text">
                                         {item.text}
                                       </span>
                                     </Button>
@@ -4577,7 +4558,7 @@ function BlockAttrTextField({
   ariaLabel,
   placeholder,
   maxLength = 80,
-  className = "h-7 w-36",
+  className = "kdoc-attr-input",
 }: {
   editor: Editor;
   nodeName: string;
@@ -4630,7 +4611,7 @@ function TabLabelField({ editor }: { editor: Editor }) {
       attrName="label"
       ariaLabel="标签页名称"
       maxLength={80}
-      className="h-7 w-36"
+      className="kdoc-attr-input"
     />
   );
 }
@@ -4644,7 +4625,7 @@ function DetailsSummaryField({ editor }: { editor: Editor }) {
       ariaLabel="折叠块标题"
       placeholder="输入折叠块标题"
       maxLength={120}
-      className="h-7 w-44"
+      className="kdoc-attr-input--wide"
     />
   );
 }

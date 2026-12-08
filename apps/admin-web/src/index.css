@@ -7,7 +7,6 @@
 @source "../index.html";
 @source "./**/*.{ts,tsx}";
 @source not "./tests";
-@source "../../../packages/kdoc-editor/src/**/*.{ts,tsx}";
 /* Shared @docfabric/ui package source coverage (P2-T055). */
 @source "../../../packages/ui/src/**/*.{ts,tsx}";
 

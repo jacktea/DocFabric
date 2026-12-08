@@ -16,7 +16,6 @@
 // （页面不加载任何页面级 CSS，字体由组件注入 host document）。
 import fs from "node:fs";
 import http from "node:http";
-import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -223,6 +222,7 @@ function waitForMath() {
 waitForMath();
 `;
 
+/** @param {string} rendererCss @param {boolean} wcOnly */
 function demoPage(rendererCss, wcOnly) {
   const css = wcOnly
     ? ""
@@ -304,6 +304,7 @@ async function buildBundle() {
   return bundle;
 }
 
+/** @param {string} bundle */
 function startServer(bundle) {
   const rendererCss = fs.readFileSync(
     path.join(repoRoot, "packages/kdoc-renderer/src/styles.css"),
@@ -314,7 +315,7 @@ function startServer(bundle) {
     "packages/kdoc-renderer/node_modules/katex/dist",
   );
   const server = http.createServer((request, response) => {
-    const url = new URL(request.url, "http://127.0.0.1");
+    const url = new URL(request.url ?? "/", "http://127.0.0.1");
     if (url.pathname === "/host.js") {
       response.writeHead(200, { "Content-Type": "text/javascript" });
       response.end(bundle);
@@ -354,7 +355,8 @@ function startServer(bundle) {
   });
   return new Promise((resolve) => {
     server.listen(fixedPort, "127.0.0.1", () => {
-      const { port } = server.address();
+      const addr = server.address();
+      const port = typeof addr === "object" && addr ? addr.port : 0;
       resolve({ server, port });
     });
   });

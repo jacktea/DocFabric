@@ -29,7 +29,9 @@
     "./theme.css": "./src/core/theme.css"
   },
   "scripts": {
-    "lint": "prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit",
+    "generate:styles": "node ../../scripts/generate-kdoc-editor-styles.mjs write",
+    "check:styles": "node ../../scripts/generate-kdoc-editor-styles.mjs check",
+    "lint": "node ../../scripts/generate-kdoc-editor-styles.mjs check && prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit",
     "format": "prettier --write package.json tsconfig.json src tests README.md",
     "build": "tsc",
     "test": "tsc && node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts tests/react/*.test.ts tests/vanilla/*.test.ts tests/web-component/*.test.ts"

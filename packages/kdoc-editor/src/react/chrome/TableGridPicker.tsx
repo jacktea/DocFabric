@@ -38,18 +38,16 @@ export function TableGridPicker({
   return (
     <div
       ref={containerRef}
-      className="table-grid-picker editor-floating-toolbar bg-white border rounded-lg p-3.5 w-72 select-none z-50 animate-in fade-in zoom-in-95 duration-100"
+      className="table-grid-picker editor-floating-toolbar"
       onMouseLeave={() => {
         if (!isDragging) {
           setHovered({ r: 0, c: 0 });
         }
       }}
     >
-      <div className="flex items-center justify-between text-xs mb-3 px-1">
-        <span className="font-medium text-slate-700 text-xs">
-          插入支持富文本的表格
-        </span>
-        <span className="font-mono text-slate-600 font-semibold text-xs tracking-wide">
+      <div className="kdoc-table-grid-header">
+        <span className="kdoc-table-grid-title">插入支持富文本的表格</span>
+        <span className="kdoc-table-grid-dims">
           {hovered.c > 0 && hovered.r > 0
             ? `${hovered.c} x ${hovered.r}`
             : "请选择"}
@@ -57,7 +55,7 @@ export function TableGridPicker({
       </div>
 
       <div
-        className="grid gap-1 bg-muted p-2.5 rounded-lg border border-border cursor-pointer"
+        className="kdoc-table-grid-matrix"
         style={{
           gridTemplateColumns: `repeat(${maxCols}, minmax(0, 1fr))`,
         }}
@@ -74,9 +72,7 @@ export function TableGridPicker({
                 type="button"
                 data-table-grid-cell={`${r}x${c}`}
                 aria-label={`${c} 列 × ${r} 行`}
-                className={`w-5 h-5 rounded-[2px] transition-colors duration-75 cursor-pointer ${
-                  isSelected ? "bg-primary/45" : "bg-border/70 hover:bg-border"
-                }`}
+                className={`kdoc-table-grid-cell${isSelected ? " is-active" : ""}`}
                 onMouseEnter={() => setHovered({ r, c })}
                 onClick={() => {
                   onSelect(r, c);

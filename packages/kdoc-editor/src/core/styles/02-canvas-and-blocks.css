@@ -1,0 +1,2726 @@
+.document-editor {
+  color: var(--kdoc-editor-text);
+}
+.document-editor button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+/* 编辑器正文（contenteditable + tabindex=0）是文本输入面：光标即焦点指示，
+   宿主 shell 的全局焦点外框在这里属于视觉噪声，显式关闭，否则点击正文会
+   出现一圈包裹整篇内容的边框；同理关闭编辑态下表格横向滚动容器的焦点外框。 */
+[data-kdoc-editor] .tiptap:focus-visible,
+[data-kdoc-editor]
+  .tiptap:not([contenteditable="false"])
+  .kdoc-table-scroll:focus,
+[data-kdoc-editor]
+  .tiptap:not([contenteditable="false"])
+  .kdoc-table-scroll:focus-visible {
+  outline: none;
+}
+/* 编辑器 body 内原生控件（无自带 focus ring 的）保留一条兜底焦点线；
+   data-slot 标记的 ui 组件自带 focus ring，不再叠加第二层外框。 */
+[data-kdoc-editor]
+  :where(button, a[href], input, select, textarea):not(
+    [data-slot]
+  ):focus-visible {
+  outline: 2px solid var(--kdoc-editor-accent);
+  outline-offset: 3px;
+}
+.editor-context {
+  width: 220px;
+  flex-shrink: 0;
+}
+.context-occurrence {
+  display: block;
+  width: 100%;
+  height: auto;
+  white-space: normal;
+  text-align: left;
+  border: 1px solid var(--kdoc-editor-border);
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+  background: var(--kdoc-editor-surface);
+}
+.context-occurrence.active {
+  color: var(--kdoc-editor-accent-strong);
+  background: var(--kdoc-editor-selected);
+  border-color: var(--kdoc-editor-selection-border);
+}
+.context-occurrence small {
+  font-size: 10px;
+  opacity: 0.65;
+}
+.editor-page {
+  position: relative;
+}
+/* P2-T034：正文列宽与读者端 `.article-container`（820px）一致。页面
+   max-w-[924px] = 64（左侧块手柄区）+ 820（正文）+ 40（右内边距）。 */
+.editor-canvas .editor-page {
+  padding-left: 64px;
+}
+.tiptap {
+  position: relative;
+  outline: none;
+  min-height: 280px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* 文档底部常驻空行（widget decoration，不写入 KDoc）：最后一块不是空段落
+   时提供可点击的落点，保证正文下方永远至少有一行可继续输入。 */
+.kdoc-trailing-line {
+  height: 1.75em;
+  cursor: text;
+}
+.tiptap[contenteditable="false"] .kdoc-trailing-line {
+  display: none;
+}
+/* Empty-document hint rendered inside the first paragraph: zero-height float
+   keeps the text from shifting the moment real content appears. */
+.editor-body[data-empty="true"] .tiptap > p:first-child::before {
+  content: var(--kdoc-empty-hint, "从这里开始。输入内容，或输入 “/” 插入内容…");
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--kdoc-editor-placeholder);
+  font-size: inherit;
+}
+.tiptap[contenteditable="false"] .block-handle {
+  display: none;
+}
+/* P2-T017: inline real-image display inside the image reference block. The
+   node stays an atom in a contenteditable=false wrapper; only Blob URLs from
+   the shared preview store reach <img src> (endpoint URLs cannot carry the
+   Authorization header). Unreachable assets render honest placeholders. */
+.tiptap .image-block {
+  padding: 0;
+  position: relative;
+  background: transparent;
+  border: none;
+}
+.tiptap .image-block .image-block-meta {
+  display: none;
+}
+.tiptap .image-block .image-block-caliber {
+  color: var(--kdoc-editor-accent);
+}
+.tiptap .image-block .image-block-body {
+  min-height: 22px;
+}
+.tiptap .image-block .image-figure {
+  display: inline-block;
+  vertical-align: top;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.tiptap .image-block .image-wrapper {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+.tiptap .image-block .image-block-body img.image-block-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+.tiptap .image-block .image-block-placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px dashed var(--kdoc-editor-control-border);
+  border-radius: 4px;
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.tiptap .image-block .image-block-placeholder[title] {
+  cursor: pointer;
+}
+.tiptap .image-block .image-block-placeholder[title]:hover {
+  color: var(--kdoc-editor-accent);
+  border-color: var(--kdoc-editor-accent);
+}
+.tiptap:not([contenteditable="false"])
+  .image-block:not(.image-block-selected)
+  .image-figure:hover
+  .image-wrapper {
+  outline: 2px solid rgb(var(--console-accent-channels, 59 130 246) / 0.45);
+  outline-offset: 1px;
+}
+.image-block-selected {
+  outline: none;
+}
+.image-block-selected .image-wrapper {
+  outline: 2px solid var(--kdoc-editor-accent);
+  outline-offset: 1px;
+}
+.image-block-selected img.image-block-img {
+  outline: none;
+}
+/* P2-T030: 四个顶点的 resize handles (nw, ne, sw, se)，骑在图片 wrapper 四个角上 */
+.tiptap .image-block .image-resize-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--kdoc-editor-surface);
+  border: 2px solid var(--kdoc-editor-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  z-index: 10;
+  touch-action: none;
+}
+.tiptap .image-block .image-resize-handle-nw {
+  top: -5px;
+  left: -5px;
+  cursor: nwse-resize;
+}
+.tiptap .image-block .image-resize-handle-ne {
+  top: -5px;
+  right: -5px;
+  cursor: nesw-resize;
+}
+.tiptap .image-block .image-resize-handle-sw {
+  bottom: -5px;
+  left: -5px;
+  cursor: nesw-resize;
+}
+.tiptap .image-block .image-resize-handle-se {
+  bottom: -5px;
+  right: -5px;
+  cursor: nwse-resize;
+}
+.tiptap .image-block:not(.image-block-selected) .image-resize-handle {
+  display: none;
+}
+/* 图片下方描述展示与输入，在图片下方正中央；无描述且未选中时不占位 */
+.tiptap .image-block .image-block-caption {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+.tiptap .image-block .image-block-caption:empty {
+  display: none;
+}
+.tiptap .image-block .image-caption-text {
+  text-align: center;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 4px;
+  line-height: 1.5;
+}
+.tiptap .image-block .image-caption-text:hover {
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-secondary);
+}
+.tiptap .image-block .image-caption-placeholder {
+  color: var(--kdoc-editor-muted);
+}
+.tiptap .image-block .image-caption-input {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--kdoc-editor-text);
+  text-align: center;
+  border: 1px solid var(--kdoc-editor-control-border);
+  border-radius: 4px;
+  padding: 3px 8px;
+  margin-top: 0.5rem;
+  outline: none;
+  width: 60%;
+  max-width: 320px;
+  background: var(--kdoc-editor-surface);
+}
+.tiptap .image-block .image-caption-input:focus {
+  border-color: var(--kdoc-editor-accent);
+  box-shadow: 0 0 0 2px rgb(var(--kdoc-editor-accent-channels) / 0.2);
+}
+
+/* P2-T021 block links: the deep-link target flashes a temporary outline
+   highlight (scrollIntoView + class added by the editor, removed after
+   2.6s). Purely visual — never written into the KDoc — and works the same
+   in the working editor and the read-only preview. Outline only, so no
+   block's layout or its own background shifts while it flashes. */
+.block-highlight {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+  animation: block-highlight-fade 2.6s ease-out forwards;
+}
+@keyframes block-highlight-fade {
+  0%,
+  55% {
+    outline-color: #f59e0b;
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+/* P8-T008: inside the flashing block, the exact text range or inline node
+   that carries the located reference gets a filled inline decoration, so a
+   link in the middle of a long paragraph is visible at locate time without
+   hunting for the character. View-layer only (inline decoration), never
+   written into the KDoc, and cleared together with the block flash. */
+.block-inline-highlight {
+  background-color: rgba(245, 158, 11, 0.24);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.6);
+  border-radius: 2px;
+  animation: block-inline-highlight-fade 2.6s ease-out forwards;
+}
+@keyframes block-inline-highlight-fade {
+  0%,
+  55% {
+    background-color: rgba(245, 158, 11, 0.24);
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.6);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 1px transparent;
+  }
+}
+/* P2-T021: transient confirmation after copying a block link (a success
+   notice, not an alert); floats in the page corner and clears itself. */
+.block-link-toast {
+  position: absolute;
+  z-index: 12;
+  top: 8px;
+  right: 0;
+  max-width: 100%;
+  background: var(--kdoc-editor-toast-bg);
+  color: var(--kdoc-editor-toast-fg);
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 8px 12px;
+  box-shadow: var(--kdoc-editor-shadow-md);
+}
+@media (max-width: 1279px) {
+  .editor-context {
+    width: 180px;
+  }
+}
+@media (max-width: 1000px) {
+  .editor-title {
+    font-size: 24px;
+  }
+}
+
+/* P2-T010 Snippet read-only body preview (management Inspector, revision
+   history). P2-T034：内容排版与编辑器/读者同源（共享 `.kdoc-body`），
+   这里只清掉内嵌画布的最小高度与内边距。 */
+.snippet-body-preview .tiptap {
+  padding: 0;
+  min-height: 0;
+}
+
+/* P2-T026 attachment file card (air-editor AttachmentWrapper capability on
+   the self-built component stack; metadata resolved at runtime).
+   P2-T034：卡片主体复用共享 `.kdoc-attachment`（名称 + mediaType），这里
+   只保留选中态与作者操作按钮。 */
+.tiptap .attachment-block {
+  padding: 0;
+  margin: var(--kdoc-gap-block, 1.25rem) 0;
+}
+.tiptap .attachment-block .kdoc-attachment {
+  margin: 0;
+}
+.attachment-card {
+  max-width: 560px;
+}
+.attachment-block-selected .attachment-card {
+  border-color: var(--kdoc-editor-accent);
+  box-shadow: 0 0 0 2px rgb(var(--kdoc-editor-accent-channels) / 0.18);
+}
+.attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tiptap[contenteditable="false"] .attachment-actions {
+  display: none;
+}
+.attachment-action {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-secondary);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+.attachment-action:hover {
+  background: var(--kdoc-editor-selected);
+  border-color: var(--kdoc-editor-accent);
+  color: var(--kdoc-editor-accent-strong);
+}
+.attachment-card[data-attachment-state="placeholder"] .attachment-name {
+  color: var(--kdoc-editor-danger-fg);
+  font-weight: 500;
+}
+
+/* P2-T096：snippetRef 编辑态块头操作栏（只读态 / 读者端不出现）。 */
+.kdoc-body .kdoc-snippet-label.kdoc-snippet-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  text-transform: none;
+  letter-spacing: normal;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--kdoc-editor-snippet-border);
+}
+.kdoc-snippet-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  min-width: 0;
+}
+.kdoc-snippet-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background: var(--kdoc-editor-snippet-badge-bg);
+  color: var(--kdoc-editor-snippet-badge-fg);
+}
+.kdoc-snippet-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kdoc-editor-text);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kdoc-snippet-revision {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--kdoc-editor-muted);
+}
+/* 差异视图内的片段卡片底色偏亮（--console-selected/#f5f3ff），#64748b 只有
+ * 4.34:1；这里改用更深的中性前景，保证 WCAG AA。 */
+.kdoc-diff .kdoc-snippet-revision,
+.kdoc-diff .kdoc-diff-snippet-meta {
+  color: var(--muted-foreground, #475569);
+}
+.kdoc-snippet-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-inline-start: auto;
+}
+.kdoc-snippet-action {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+  border: 1px solid var(--kdoc-editor-snippet-action-border);
+  background: var(--kdoc-editor-snippet-action-bg);
+  color: var(--kdoc-editor-snippet-action-fg);
+  border-radius: 5px;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+.kdoc-snippet-action:hover:not(:disabled) {
+  background: var(--kdoc-editor-selected);
+  border-color: var(--kdoc-editor-accent);
+  color: var(--kdoc-editor-snippet-badge-fg);
+}
+.kdoc-snippet-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.kdoc-snippet-action[hidden] {
+  display: none;
+}
+.tiptap[contenteditable="false"] .kdoc-snippet-actions,
+.ProseMirror[contenteditable="false"] .kdoc-snippet-actions {
+  display: none;
+}
+
+/* 编辑态链接文本的可点击暗示：documentLink mark（span.kdoc-link）与
+   页内/外链 a.kdoc-link 一律显示指针；预览/读者端 <a> 天然如此，这里补
+   编辑态的 span。 */
+[data-kdoc-editor] span.kdoc-link {
+  cursor: pointer;
+}
+
+/* 编辑态页签面板可见性：由 TabsNodeView 自有的 data-kdoc-tabs-active 属性
+   驱动（读者端静态 HTML 用 [hidden] + attachKdocTabs，两者互不影响）。
+   【绝不】在 PM 管理的面板元素上写属性——contentDOM 内的属性变更会被
+   ProseMirror 当作内容变更触发重绘乒乓（页面卡死根因，见
+   docs/issues/evidence/editor-polish-2026-11-26.md）。CSS 无法按属性值
+   参数化 nth-child，这里枚举 0..11；超过 12 个页签时全部可见（优雅降级，
+   编辑能力不受限）。 */
+.kdoc-tabs[data-kdoc-tabs-active] > .kdoc-tabs-panels > .kdoc-tab {
+  display: none;
+}
+.kdoc-tabs[data-kdoc-tabs-active]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(n + 13) {
+  display: block;
+}
+.kdoc-tabs[data-kdoc-tabs-active="0"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(1),
+.kdoc-tabs[data-kdoc-tabs-active="1"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(2),
+.kdoc-tabs[data-kdoc-tabs-active="2"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(3),
+.kdoc-tabs[data-kdoc-tabs-active="3"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(4),
+.kdoc-tabs[data-kdoc-tabs-active="4"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(5),
+.kdoc-tabs[data-kdoc-tabs-active="5"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(6),
+.kdoc-tabs[data-kdoc-tabs-active="6"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(7),
+.kdoc-tabs[data-kdoc-tabs-active="7"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(8),
+.kdoc-tabs[data-kdoc-tabs-active="8"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(9),
+.kdoc-tabs[data-kdoc-tabs-active="9"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(10),
+.kdoc-tabs[data-kdoc-tabs-active="10"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(11),
+.kdoc-tabs[data-kdoc-tabs-active="11"]
+  > .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(12) {
+  display: block;
+}
+
+/* ============================================================================
+ * P2-T100: KdocDiffView 多视图差异对比样式（融合 / 并排 / 源码 / 全屏）
+ * 严格使用语义 token，适配明暗双主题、色觉无障碍双通道与 1440/1280/390 零溢出。
+ * ========================================================================== */
+.kdoc-diff {
+  --diff-add-bg: var(--success-surface, #ecfdf5);
+  --diff-add-border: var(--success-border, #a7f3d0);
+  --diff-add-fg: var(--success-surface-foreground, #065f46);
+  --diff-add-strong: rgba(16, 185, 129, 0.24);
+  --diff-del-bg: var(--destructive-surface, #fef2f2);
+  --diff-del-border: var(--destructive-border, #fecaca);
+  --diff-del-fg: var(--destructive-surface-foreground, #991b1b);
+  --diff-del-strong: rgba(239, 68, 68, 0.24);
+  --diff-mod-bg: var(--warning-surface, #fffbeb);
+  --diff-mod-border: var(--warning-border, #fde68a);
+  --diff-mod-fg: var(--warning-surface-foreground, #92400e);
+  --diff-move-bg: var(--info-surface, #eff6ff);
+  --diff-move-border: var(--info-border, #bfdbfe);
+  --diff-move-fg: var(--info-surface-foreground, #1e40af);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  color: var(--foreground, #1a2821);
+}
+
+[data-console-appearance="dark"] .kdoc-diff,
+[data-mode="dark"] .kdoc-diff {
+  --diff-add-strong: rgba(52, 211, 153, 0.28);
+  --diff-del-strong: rgba(248, 113, 113, 0.28);
+}
+
+.kdoc-diff.kdoc-diff-fullscreen {
+  position: fixed;
+  inset: 0.75rem;
+  z-index: 60;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 12px;
+  background: var(--card, #ffffff);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.36);
+  overflow: hidden;
+}
+
+.kdoc-diff.kdoc-diff-fullscreen .kdoc-diff-workspace,
+.kdoc-diff.kdoc-diff-host-fullscreen .kdoc-diff-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kdoc-diff.kdoc-diff-fullscreen .kdoc-diff-body,
+.kdoc-diff.kdoc-diff-host-fullscreen .kdoc-diff-body {
+  max-height: none;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.kdoc-diff.kdoc-diff-host-fullscreen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 吸顶控制栏 */
+.kdoc-diff-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 10px;
+  background: var(--card, #ffffff);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.kdoc-diff-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+
+.kdoc-diff-versions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground, #1a2821);
+  min-width: 0;
+}
+
+.kdoc-diff-version-label {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kdoc-diff-version-arrow {
+  color: var(--muted-foreground, #64748b);
+}
+
+.kdoc-diff-view-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #d8e1dc);
+  background: var(--muted, #f3f6f4);
+}
+
+.kdoc-diff-stats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kdoc-diff-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kdoc-diff-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.kdoc-diff-stepper-count {
+  min-width: 3.2rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground, #64748b);
+}
+
+.kdoc-diff-outline-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* 提示横幅 */
+.kdoc-diff-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--info-border, #bfdbfe);
+  border-radius: 8px;
+  background: var(--info-surface, #eff6ff);
+  color: var(--info-surface-foreground, #1e40af);
+  font-size: 0.75rem;
+}
+
+.kdoc-diff-empty-banner {
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 8px;
+  background: var(--muted, #f3f6f4);
+  color: var(--muted-foreground, #516459);
+  font-size: 0.8125rem;
+}
+
+/* 工作区与目录 */
+.kdoc-diff-workspace {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.kdoc-diff-toc-sidebar {
+  width: 15rem;
+  flex-shrink: 0;
+  position: sticky;
+  top: 5.5rem;
+  max-height: 65vh;
+  overflow-y: auto;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 10px;
+  background: var(--card, #ffffff);
+  padding: 0.5rem;
+}
+
+.kdoc-diff-toc-popover {
+  margin-top: 0.25rem;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 10px;
+  background: var(--popover, #ffffff);
+  color: var(--popover-foreground, #1a2821);
+  padding: 0.5rem;
+  max-height: 280px;
+  overflow-y: auto;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+}
+
+.kdoc-diff-toc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.2rem 0.35rem 0.45rem;
+  border-bottom: 1px solid var(--border, #d8e1dc);
+  margin-bottom: 0.35rem;
+}
+
+.kdoc-diff-toc-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.kdoc-diff-toc-empty {
+  margin: 0;
+  padding: 0.65rem 0.35rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground, #64748b);
+}
+
+.kdoc-diff-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kdoc-diff-toc-level-2 .kdoc-diff-toc-item {
+  padding-left: 1rem;
+}
+
+.kdoc-diff-toc-level-3 .kdoc-diff-toc-item {
+  padding-left: 1.65rem;
+}
+
+.kdoc-diff-toc-item {
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+
+.kdoc-diff-toc-item.is-active {
+  background: var(--accent, #e1efe7);
+  color: var(--accent-foreground, #1a2821);
+  font-weight: 600;
+}
+
+.kdoc-diff-toc-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 正文容器 */
+.kdoc-diff-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 10px;
+  background: var(--card, #ffffff);
+  padding: 0.9rem 1rem;
+  overflow-x: hidden;
+}
+
+.kdoc-diff-body:focus-visible {
+  outline: 2px solid var(--ring, #1a5e48);
+  outline-offset: 2px;
+}
+
+.kdoc-diff-unified-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.kdoc-diff-slot {
+  min-width: 0;
+  border-radius: 8px;
+  transition: box-shadow 0.2s ease;
+}
+
+.kdoc-diff-slot.is-diff-focused,
+.kdoc-diff-split-row.is-diff-focused {
+  outline: 2px solid var(--ring, #1a5e48);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* 块容器（通过语义底色与状态徽标区分变更，不叠加左侧高亮条） */
+.kdoc-diff-block {
+  position: relative;
+  min-width: 0;
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+}
+
+.kdoc-diff-block-nested {
+  padding: 0.2rem 0.45rem;
+}
+
+.kdoc-diff-status-added {
+  background: color-mix(in srgb, var(--diff-add-bg) 60%, transparent);
+}
+
+.kdoc-diff-status-removed {
+  background: color-mix(in srgb, var(--diff-del-bg) 60%, transparent);
+}
+
+.kdoc-diff-status-modified {
+  background: color-mix(in srgb, var(--diff-mod-bg) 42%, transparent);
+}
+
+.kdoc-diff-status-moved {
+  background: color-mix(in srgb, var(--diff-move-bg) 48%, transparent);
+}
+
+.kdoc-diff-block-content > :first-child {
+  margin-top: 0;
+}
+
+.kdoc-diff-block-content > :last-child {
+  margin-bottom: 0;
+}
+
+.kdoc-diff-block-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.kdoc-diff-status-pill,
+.kdoc-diff-type-chip,
+.kdoc-diff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid var(--border, #d8e1dc);
+}
+
+.kdoc-diff-type-chip {
+  background: var(--muted, #f3f6f4);
+  color: var(--muted-foreground, #516459);
+}
+
+.kdoc-diff-status-pill-added {
+  background: var(--diff-add-bg);
+  border-color: var(--diff-add-border);
+  color: var(--diff-add-fg);
+}
+
+.kdoc-diff-status-pill-removed {
+  background: var(--diff-del-bg);
+  border-color: var(--diff-del-border);
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-status-pill-modified {
+  background: var(--diff-mod-bg);
+  border-color: var(--diff-mod-border);
+  color: var(--diff-mod-fg);
+}
+
+.kdoc-diff-status-pill-moved {
+  background: var(--diff-move-bg);
+  border-color: var(--diff-move-border);
+  color: var(--diff-move-fg);
+}
+
+.kdoc-diff-badge {
+  background: var(--secondary, #eef2ef);
+  color: var(--secondary-foreground, #394b41);
+  font-weight: 500;
+}
+
+/* 行内色觉双通道标记：<del> 删除线 + 红底；<ins> 下划线着重框 + 绿底 */
+.kdoc-diff-del {
+  background: var(--diff-del-strong);
+  color: var(--diff-del-fg);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  border-radius: 3px;
+  padding: 0 0.15rem;
+}
+
+.kdoc-diff-ins {
+  background: var(--diff-add-strong);
+  color: var(--diff-add-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+  border-radius: 3px;
+  padding: 0 0.15rem;
+}
+
+.kdoc-diff-del-block {
+  text-decoration: line-through;
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-ins-block {
+  text-decoration: none;
+  color: var(--diff-add-fg);
+  box-shadow: inset 0 -1.5px 0 var(--diff-add-border);
+}
+
+/* 源码 / 代码 Git Diff 画布本身是深色代码底（--kdoc-code-bg）：行内红删绿增
+ * 必须切换为浅色前景，否则浅色主题的 --diff-del-fg/--diff-add-fg 落在深色
+ * 代码底上只有 2.1～2.3:1，违反 WCAG AA。叠加后的底色与前景均实测 >= 7:1。 */
+.kdoc-diff-source-scroll .kdoc-diff-del,
+.kdoc-diff-source-scroll .kdoc-diff-del-block,
+.kdoc-diff-code-scroll .kdoc-diff-del,
+.kdoc-diff-code-scroll .kdoc-diff-del-block {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.28);
+}
+
+.kdoc-diff-source-scroll .kdoc-diff-ins,
+.kdoc-diff-source-scroll .kdoc-diff-ins-block,
+.kdoc-diff-code-scroll .kdoc-diff-ins,
+.kdoc-diff-code-scroll .kdoc-diff-ins-block {
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.26);
+  box-shadow: inset 0 -1.5px 0 rgba(167, 243, 208, 0.6);
+}
+
+/* 折叠提示条 */
+.kdoc-diff-context-fold {
+  border: 1px dashed var(--border, #d8e1dc);
+  border-radius: 8px;
+  background: var(--muted, #f3f6f4);
+}
+
+.kdoc-diff-context-fold-btn,
+.kdoc-diff-fold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground, #516459);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+}
+
+.kdoc-diff-fold-btn:hover {
+  background: var(--accent, #e1efe7);
+  color: var(--foreground, #1a2821);
+}
+
+/* 对齐行网格双栏（并排模式） */
+.kdoc-diff-split-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.kdoc-diff-split-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border, #d8e1dc);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground, #516459);
+}
+
+.kdoc-diff-split-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.kdoc-diff-split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.kdoc-diff-split-cell {
+  min-width: 0;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 8px;
+  padding: 0.4rem 0.5rem;
+  background: var(--card, #ffffff);
+  overflow-x: auto;
+}
+
+.kdoc-diff-split-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.6rem;
+  color: var(--muted-foreground, #64748b);
+  font-size: 0.75rem;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    color-mix(in srgb, var(--border, #d8e1dc) 45%, transparent) 6px,
+    color-mix(in srgb, var(--border, #d8e1dc) 45%, transparent) 12px
+  );
+}
+
+.kdoc-diff-split-fold-span {
+  width: 100%;
+}
+
+/* 表格 Diff */
+.kdoc-diff-table {
+  min-width: 360px;
+}
+
+.kdoc-diff-table-gutter {
+  width: 1.75rem;
+  text-align: center !important;
+  font-family: var(--kdoc-mono);
+  font-weight: 700;
+  user-select: none;
+}
+
+.kdoc-diff-row-added {
+  background: var(--diff-add-bg);
+}
+
+.kdoc-diff-row-removed {
+  background: var(--diff-del-bg);
+}
+
+.kdoc-diff-cell-modified {
+  background: color-mix(in srgb, var(--diff-mod-bg) 55%, transparent);
+}
+
+.kdoc-diff-col-added,
+.kdoc-diff-cell-added {
+  background: var(--diff-add-bg);
+}
+
+.kdoc-diff-col-removed,
+.kdoc-diff-cell-removed {
+  background: var(--diff-del-bg);
+}
+
+.kdoc-diff-cell-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+.kdoc-diff-ins-block:has(.kdoc-diff-cell-blocks),
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) {
+  display: block;
+  box-shadow: none;
+  text-decoration: none;
+}
+
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) .kdoc-p,
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) .kdoc-heading,
+.kdoc-diff-del-block:has(.kdoc-diff-cell-blocks) .kdoc-list-item {
+  text-decoration: line-through;
+}
+
+.kdoc-diff-cell-blocks > .kdoc-p,
+.kdoc-diff-cell-blocks > .kdoc-heading,
+.kdoc-diff-cell-blocks > .kdoc-list,
+.kdoc-diff-cell-blocks > .kdoc-tasklist,
+.kdoc-diff-cell-blocks > .kdoc-callout,
+.kdoc-diff-cell-blocks > .kdoc-blockquote {
+  margin-top: var(--kdoc-gap-cell-flow, 0.35rem);
+  margin-bottom: var(--kdoc-gap-cell-flow, 0.35rem);
+}
+
+.kdoc-diff-cell-blocks > :first-child {
+  margin-top: 0;
+}
+
+.kdoc-diff-cell-blocks > :last-child {
+  margin-bottom: 0;
+}
+
+.kdoc-diff-cell-blocks .kdoc-diff-block {
+  padding: 0.12rem 0.3rem;
+}
+
+.kdoc-diff-cell-blocks .kdoc-diff-block + .kdoc-diff-block {
+  margin-top: 0.2rem;
+}
+
+.kdoc-diff-table-rebuilt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kdoc-diff-table-rebuilt-banner {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--diff-mod-border);
+  border-radius: 6px;
+  background: var(--diff-mod-bg);
+  color: var(--diff-mod-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.kdoc-diff-table-rebuilt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.kdoc-diff-table-pane-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.kdoc-diff-pane-removed {
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-pane-added {
+  color: var(--diff-add-fg);
+}
+
+/* 代码块与源码 Git Diff（深色画布固定 tokens，保证红删绿增 WCAG AA 对比度） */
+.kdoc-diff-code,
+.kdoc-diff-source-scroll {
+  --kdoc-code-bg: #0f172a;
+  --kdoc-code-bar: #162033;
+  --kdoc-code-border: #25334a;
+  --kdoc-code-text: #e2e8f0;
+  --kdoc-code-muted: #94a3b8;
+  --kdoc-code-badge-bg: rgba(255, 255, 255, 0.08);
+  --kdoc-tok-kw: #93c5fd;
+  --kdoc-tok-str: #86efac;
+  --kdoc-tok-num: #fcd34d;
+  --kdoc-tok-com: #94a3b8;
+  --kdoc-tok-fn: #c4b5fd;
+  --kdoc-tok-key: #7dd3fc;
+  --kdoc-tok-pun: #cbd5e1;
+}
+
+.kdoc-diff-code-scroll,
+.kdoc-diff-source-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 0;
+}
+
+.kdoc-diff-source-scroll {
+  border: 1px solid var(--kdoc-code-border, #25334a);
+  border-radius: 8px;
+  background: var(--kdoc-code-bg, #0f172a);
+  color: var(--kdoc-code-text, #e2e8f0);
+}
+
+.kdoc-diff-code-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--kdoc-mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.kdoc-diff-code-ln {
+  width: 2.75rem;
+  padding: 0.1rem 0.45rem;
+  text-align: right;
+  color: var(--kdoc-code-muted, #94a3b8);
+  user-select: none;
+  border-right: 1px solid rgba(148, 163, 184, 0.2);
+  font-variant-numeric: tabular-nums;
+}
+
+.kdoc-diff-code-gutter {
+  width: 1.5rem;
+  text-align: center;
+  user-select: none;
+  font-weight: 700;
+}
+
+.kdoc-diff-code-src {
+  padding: 0.1rem 0.65rem;
+  white-space: pre;
+}
+
+.kdoc-diff-code-line-added {
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.kdoc-diff-code-line-added .kdoc-diff-code-gutter {
+  color: #6ee7b7;
+}
+
+.kdoc-diff-code-line-removed {
+  background: rgba(239, 68, 68, 0.18);
+}
+
+.kdoc-diff-code-line-removed .kdoc-diff-code-gutter {
+  color: #fca5a5;
+}
+
+.kdoc-diff-code-fold-row {
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.kdoc-diff-code-fold-btn {
+  color: #cbd5e1;
+}
+
+.kdoc-diff-code-fold-btn:hover {
+  background: rgba(148, 163, 184, 0.22);
+  color: #ffffff;
+}
+
+.kdoc-diff-code-stats {
+  display: inline-flex;
+  gap: 0.4rem;
+  font-family: var(--kdoc-mono);
+  font-size: 0.75rem;
+}
+
+.kdoc-diff-code-stat-add {
+  color: #6ee7b7;
+}
+
+.kdoc-diff-code-stat-del {
+  color: #fca5a5;
+}
+
+/* 列表 / 选项卡 / 图片 / 资源增强 */
+.kdoc-diff-inline-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.25rem;
+}
+
+.kdoc-diff-tabs-bar {
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kdoc-diff-tabs-list {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+}
+
+.kdoc-diff-tab-marker {
+  display: inline-block;
+  margin-right: 0.3rem;
+  font-weight: 700;
+}
+
+.kdoc-diff-tab-marker-added {
+  color: var(--diff-add-fg);
+}
+
+.kdoc-diff-tab-marker-removed {
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-tab-marker-modified,
+.kdoc-diff-tab-marker-moved_and_modified {
+  color: var(--diff-mod-fg);
+}
+
+.kdoc-diff-tabs-expand-btn,
+.kdoc-diff-snippet-toggle {
+  appearance: none;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 6px;
+  background: var(--card, #ffffff);
+  color: var(--foreground, #1a2821);
+  padding: 0.2rem 0.55rem;
+  margin: 0.3rem 0.5rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kdoc-diff-tabs.is-expanded-all
+  > .kdoc-tabs-panels
+  > .kdoc-tab
+  > .kdoc-tab-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.kdoc-diff-tabs.is-expanded-all .kdoc-diff-tab-panel + .kdoc-diff-tab-panel {
+  border-top: 1px dashed var(--border, #d8e1dc);
+}
+
+.kdoc-diff-image-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.kdoc-diff-image-card {
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 8px;
+}
+
+.kdoc-diff-image-removed {
+  border-color: var(--diff-del-border);
+  background: var(--diff-del-bg);
+}
+
+.kdoc-diff-image-added {
+  border-color: var(--diff-add-border);
+  background: var(--diff-add-bg);
+}
+
+.kdoc-diff-image-role {
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.kdoc-diff-asset-placeholder {
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--border, #d8e1dc);
+  border-radius: 6px;
+  background: var(--muted, #f3f6f4);
+  color: var(--muted-foreground, #516459);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.kdoc-diff-snippet-body {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--border, #d8e1dc);
+}
+
+/* 粘贴外部图片时的视图层占位指示 */
+.kdoc-image-import-placeholder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0.75rem 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px dashed var(--kdoc-editor-control-border);
+  border-radius: 8px;
+  background: var(--kdoc-editor-recessed);
+  color: var(--kdoc-editor-muted);
+  font-size: 0.8125rem;
+  user-select: none;
+}
+
+.kdoc-image-import-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--kdoc-editor-accent);
+  flex-shrink: 0;
+  animation: kdoc-import-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes kdoc-import-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 预览模式只读排版优化：隐藏编辑态底部虚拟空行提示与图片资产元信息行 */
+[data-kdoc-editor][data-editor-mode="preview"] .kdoc-trailing-line {
+  display: none;
+}
+
+[data-kdoc-editor][data-editor-mode="preview"] .image-block-meta {
+  display: none;
+}
+
+/* LaTeX 公式编辑视图（mathBlock & inlineMath） */
+.kdoc-math-block-editor {
+  position: relative;
+  border: 1px solid transparent;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+[data-kdoc-editor][data-editor-mode="edit"] .kdoc-math-block-editor:hover,
+[data-kdoc-editor][data-editor-mode="edit"] .kdoc-math-block-editor.is-editing {
+  border-color: var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-math-hover-bg);
+}
+
+.kdoc-math-block-preview {
+  position: relative;
+  min-height: 2.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.kdoc-math-block-editor[data-math-align="left"] .kdoc-math-block-preview {
+  justify-content: flex-start;
+}
+
+.kdoc-math-block-editor[data-math-align="right"] .kdoc-math-block-preview {
+  justify-content: flex-end;
+}
+
+.kdoc-math-block-editor[data-math-align="left"] .kdoc-math-block-render,
+.kdoc-math-block-editor[data-math-align="left"] .katex-display,
+.kdoc-math-block-editor[data-math-align="left"] .katex-display > .katex {
+  text-align: left;
+}
+
+.kdoc-math-block-editor[data-math-align="center"] .kdoc-math-block-render,
+.kdoc-math-block-editor[data-math-align="center"] .katex-display,
+.kdoc-math-block-editor[data-math-align="center"] .katex-display > .katex {
+  text-align: center;
+}
+
+.kdoc-math-block-editor[data-math-align="right"] .kdoc-math-block-render,
+.kdoc-math-block-editor[data-math-align="right"] .katex-display,
+.kdoc-math-block-editor[data-math-align="right"] .katex-display > .katex {
+  text-align: right;
+}
+
+[data-kdoc-editor][data-editor-mode="preview"] .kdoc-math-block-preview {
+  cursor: default;
+}
+
+.kdoc-math-block-render {
+  width: 100%;
+  padding-block: 0.2rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.kdoc-math-block-editor .katex-display {
+  margin: 0;
+}
+
+.kdoc-math-edit-badge {
+  position: absolute;
+  top: -0.25rem;
+  right: 0;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--kdoc-editor-surface);
+  border: 1px solid var(--kdoc-editor-control-border);
+  color: var(--kdoc-editor-muted);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+[data-kdoc-editor][data-editor-mode="edit"]
+  .kdoc-math-block-editor:hover
+  .kdoc-math-edit-badge,
+[data-kdoc-editor][data-editor-mode="edit"]
+  .kdoc-math-block-editor:focus-within
+  .kdoc-math-edit-badge {
+  opacity: 1;
+}
+
+[data-kdoc-editor][data-editor-mode="preview"] .kdoc-math-edit-badge {
+  display: none;
+}
+
+.kdoc-math-source-panel {
+  margin-top: 0.625rem;
+  padding-top: 0.625rem;
+  border-top: 1px dashed var(--kdoc-editor-border);
+  text-align: left;
+}
+
+.kdoc-math-source-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.kdoc-math-source-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-math-source-hint {
+  font-size: 0.6875rem;
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-math-source-actions,
+.kdoc-math-inline-actions {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.kdoc-math-textarea,
+.kdoc-math-inline-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--kdoc-editor-control-border);
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.kdoc-math-textarea:focus,
+.kdoc-math-inline-input:focus {
+  outline: 2px solid var(--kdoc-editor-accent);
+  outline-offset: 1px;
+}
+
+.kdoc-math-source-error {
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--kdoc-editor-math-error);
+}
+
+.kdoc-math-btn {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  border-radius: 5px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.kdoc-math-btn-primary {
+  border-color: var(--kdoc-editor-accent);
+  background: var(--kdoc-editor-accent);
+  color: var(--kdoc-editor-accent-fg);
+}
+
+[data-kdoc-editor][data-editor-mode="edit"] .kdoc-math-inline-editor {
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+[data-kdoc-editor][data-editor-mode="edit"] .kdoc-math-inline-editor:hover,
+[data-kdoc-editor][data-editor-mode="edit"]
+  .kdoc-math-inline-editor:focus-visible {
+  background: var(--kdoc-editor-selected);
+  outline: 1px solid var(--kdoc-editor-accent);
+}
+
+/* Mermaid 图表编辑视图 & Diff 视图样式（mermaidBlock） */
+.kdoc-mermaid-block-editor {
+  position: relative;
+  border: 1px solid var(--kdoc-editor-control-border);
+  border-radius: 8px;
+  background: var(--kdoc-editor-surface);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+[data-kdoc-editor][data-editor-mode="edit"] .kdoc-mermaid-block-editor:hover,
+[data-kdoc-editor][data-editor-mode="edit"]
+  .kdoc-mermaid-block-editor.is-editing {
+  border-color: var(--kdoc-editor-accent);
+}
+
+.kdoc-mermaid-block-editor .kdoc-mermaid-preview {
+  position: relative;
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+[data-kdoc-editor][data-editor-mode="preview"]
+  .kdoc-mermaid-block-editor
+  .kdoc-mermaid-preview {
+  cursor: default;
+}
+
+.kdoc-mermaid-block-editor[data-mermaid-align="left"] .kdoc-mermaid-preview {
+  justify-content: flex-start;
+}
+
+.kdoc-mermaid-block-editor[data-mermaid-align="right"] .kdoc-mermaid-preview {
+  justify-content: flex-end;
+}
+
+.kdoc-mermaid-editor-panel {
+  border-top: 1px solid var(--kdoc-editor-control-border);
+  padding: 0.75rem;
+  background: var(--kdoc-editor-hover);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kdoc-mermaid-editor-panel[hidden] {
+  display: none;
+}
+
+.kdoc-mermaid-editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kdoc-mermaid-type-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-mermaid-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.kdoc-mermaid-chip {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.kdoc-mermaid-chip:hover {
+  border-color: var(--kdoc-editor-accent);
+}
+
+.kdoc-mermaid-source-input {
+  width: 100%;
+  min-height: 6rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.kdoc-mermaid-error-banner {
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  background: rgba(220, 38, 38, 0.08);
+  color: #b91c1c;
+  font-size: 0.75rem;
+}
+
+.kdoc-mermaid-error-banner[hidden] {
+  display: none;
+}
+
+.kdoc-mermaid-editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kdoc-mermaid-editor-hint {
+  font-size: 0.6875rem;
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-mermaid-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.kdoc-mermaid-btn {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-mermaid-btn-done {
+  border-color: transparent;
+  background: var(--kdoc-editor-accent);
+  color: var(--kdoc-editor-surface);
+}
+
+.kdoc-diff-mermaid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kdoc-diff-mermaid-source {
+  margin: 0;
+}
+
+/* 编辑器内 CodeBlock 语言输入控件与下拉联想菜单 */
+.kdoc-code.is-lang-open {
+  position: relative;
+  z-index: 25;
+}
+
+.kdoc-code-lang-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.kdoc-code-lang-input {
+  width: 10.5rem;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: var(--kdoc-code-badge-bg);
+  color: var(--kdoc-code-text);
+  font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 24px;
+  outline: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.kdoc-code-lang-input::placeholder {
+  color: var(--kdoc-code-muted);
+}
+
+.kdoc-code-lang-input:hover {
+  border-color: var(--kdoc-code-border);
+}
+
+.kdoc-code-lang-input:focus {
+  background: var(--kdoc-editor-surface);
+  border-color: var(--kdoc-editor-accent);
+  box-shadow: 0 0 0 2px rgb(var(--kdoc-editor-accent-channels) / 0.16);
+}
+
+.kdoc-code-lang-input[data-unknown-lang] {
+  color: var(--kdoc-code-muted);
+}
+
+.kdoc-code-lang-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  width: 228px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--kdoc-editor-border);
+  border-radius: 8px;
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  box-shadow: var(--kdoc-editor-shadow-md);
+}
+
+.kdoc-code-lang-menu[hidden] {
+  display: none;
+}
+
+.kdoc-code-lang-option {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--kdoc-editor-text);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kdoc-code-lang-option:hover,
+.kdoc-code-lang-option.is-active {
+  background: var(--kdoc-editor-hover);
+}
+
+.kdoc-code-lang-option.is-selected {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent-strong);
+  font-weight: 500;
+}
+
+.kdoc-code-lang-id {
+  font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11px;
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-code-mermaid-btn {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+  height: 24px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--kdoc-editor-control-border);
+  border-radius: 5px;
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.kdoc-code-mermaid-btn:hover {
+  background: var(--kdoc-editor-selected);
+  border-color: var(--kdoc-editor-selection-border);
+  color: var(--kdoc-editor-accent-strong);
+}
+
+.kdoc-code-mermaid-btn[hidden] {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .kdoc-diff-split-header,
+  .kdoc-diff-split-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* P2-T117: 纯视图层批注高亮（划词与整块），浅/深双模式满足 WCAG AA。 */
+.kdoc-annotation-range {
+  background-color: var(--kdoc-editor-annotation-bg);
+  border-bottom: 2px solid var(--kdoc-editor-annotation-underline);
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.kdoc-annotation-range.kdoc-annotation-overlap {
+  background-color: var(--kdoc-editor-annotation-overlap-bg);
+}
+
+.kdoc-annotation-range.kdoc-annotation-resolved {
+  background-color: var(--kdoc-editor-annotation-resolved-bg);
+  border-bottom: 2px dashed var(--kdoc-editor-annotation-resolved-underline);
+}
+
+.kdoc-annotation-range.kdoc-annotation-active {
+  background-color: var(--kdoc-editor-annotation-active-bg);
+  border-bottom-color: var(--kdoc-editor-annotation-active-underline);
+  box-shadow: 0 0 0 2px var(--kdoc-editor-annotation-active-ring);
+}
+
+/* 批注起草态：点击「批注」后焦点进入侧栏、原生选区消失，用临时
+   Decoration 保持选中范围可见；提交或取消后由宿主清除。 */
+.kdoc-annotation-range.kdoc-annotation-draft {
+  background-color: var(--kdoc-editor-annotation-active-bg);
+  border-bottom: 2px dashed var(--kdoc-editor-annotation-active-underline);
+  box-shadow: 0 0 0 2px var(--kdoc-editor-annotation-active-ring);
+  cursor: text;
+}
+
+.kdoc-annotation-block {
+  background-color: var(--kdoc-editor-annotation-block-bg);
+  outline: 1.5px solid var(--kdoc-editor-annotation-block-border);
+  outline-offset: 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    outline-color 140ms ease;
+}
+
+.kdoc-annotation-block.kdoc-annotation-overlap {
+  background-color: var(--kdoc-editor-annotation-overlap-bg);
+}
+
+.kdoc-annotation-block.kdoc-annotation-resolved {
+  background-color: var(--kdoc-editor-annotation-resolved-bg);
+  outline-style: dashed;
+  outline-color: var(--kdoc-editor-annotation-resolved-underline);
+}
+
+.kdoc-annotation-block.kdoc-annotation-active {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px solid var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+}
+
+.kdoc-annotation-block.kdoc-annotation-draft {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px dashed var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+  cursor: text;
+}
+
+.kdoc-annotation-range.kdoc-annotation-pulse,
+.kdoc-annotation-block.kdoc-annotation-pulse {
+  animation: kdoc-annotation-pulse-flash 1.6s ease-out;
+}
+
+@keyframes kdoc-annotation-pulse-flash {
+  0% {
+    box-shadow: 0 0 0 4px var(--kdoc-editor-annotation-active-ring);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* 只读/Viewer 轻量「批注」气泡按钮样式 */
+.editor-bubble[data-bubble-context="annotation"] {
+  padding: 3px 6px;
+  gap: 4px;
+}
+
+.editor-bubble-comment-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--kdoc-editor-text);
+  white-space: nowrap;
+}
+
+.editor-bubble-comment-btn:hover {
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-accent-strong);
+}
+
+/* 宿主未启用批注回调时，隐藏代码块与画板工具条内的「添加批注」按钮。 */
+[data-kdoc-editor]:not([data-can-annotate="true"]) .kdoc-code-annotate,
+[data-kdoc-editor]:not([data-can-annotate="true"]) .kdoc-drawing-annotate {
+  display: none;
+}
+
+/* 批注高亮 / 块链接闪烁 / AI 锚点高亮：从整行 <figure> 收窄到 .kdoc-drawing-frame，
+   避免缩小画板后高亮框与背景色铺满整行空白区域。 */
+.kdoc-drawing-editor.kdoc-annotation-block,
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-overlap,
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-resolved,
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-active,
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-draft,
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-pulse,
+.kdoc-drawing-editor.block-highlight,
+.kdoc-drawing-editor.kdoc-ai-block-highlight {
+  background-color: transparent;
+  outline: none;
+  box-shadow: none;
+  animation: none;
+  cursor: default;
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block .kdoc-drawing-frame {
+  background-color: var(--kdoc-editor-annotation-block-bg);
+  outline: 1.5px solid var(--kdoc-editor-annotation-block-border);
+  outline-offset: 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    outline-color 140ms ease;
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-overlap
+  .kdoc-drawing-frame {
+  background-color: var(--kdoc-editor-annotation-overlap-bg);
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-resolved
+  .kdoc-drawing-frame {
+  background-color: var(--kdoc-editor-annotation-resolved-bg);
+  outline-style: dashed;
+  outline-color: var(--kdoc-editor-annotation-resolved-underline);
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-active
+  .kdoc-drawing-frame {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px solid var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-draft
+  .kdoc-drawing-frame {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px dashed var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+  cursor: text;
+}
+
+.kdoc-drawing-editor.kdoc-annotation-block.kdoc-annotation-pulse
+  .kdoc-drawing-frame {
+  animation: kdoc-annotation-pulse-flash 1.6s ease-out;
+}
+
+.kdoc-drawing-editor.block-highlight .kdoc-drawing-frame {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+  border-radius: 6px;
+  animation: block-highlight-fade 2.6s ease-out forwards;
+}
+
+.kdoc-drawing-editor.kdoc-ai-block-highlight .kdoc-drawing-frame {
+  outline: 1.5px solid rgb(var(--kdoc-editor-accent-channels) / 0.45);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* 图片 / 表格 / 附件块级高亮收窄：
+   避免调整尺寸或定宽后，批注高亮/块链接闪烁/AI 锚点高亮铺满整行空白。 */
+.image-block.kdoc-annotation-block,
+.image-block.kdoc-annotation-block.kdoc-annotation-overlap,
+.image-block.kdoc-annotation-block.kdoc-annotation-resolved,
+.image-block.kdoc-annotation-block.kdoc-annotation-active,
+.image-block.kdoc-annotation-block.kdoc-annotation-draft,
+.image-block.kdoc-annotation-block.kdoc-annotation-pulse,
+.image-block.block-highlight,
+.image-block.kdoc-ai-block-highlight,
+.attachment-block.kdoc-annotation-block,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-overlap,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-resolved,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-active,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-draft,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-pulse,
+.attachment-block.block-highlight,
+.attachment-block.kdoc-ai-block-highlight,
+.kdoc-table-scroll.kdoc-annotation-block,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-overlap,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-resolved,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-active,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-draft,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-pulse,
+.kdoc-table-scroll.block-highlight,
+.kdoc-table-scroll.kdoc-ai-block-highlight {
+  background-color: transparent;
+  outline: none;
+  box-shadow: none;
+  animation: none;
+  cursor: default;
+}
+
+[data-kdoc-editor][data-editor-mode="edit"] .kdoc-callout-title,
+[data-kdoc-editor][data-can-annotate="true"] .kdoc-callout-title {
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 表格滚动容器预留 4px 内边距并用负外边距抵消，避免 > .kdoc-table 的 outline 被 overflow-x:auto 裁切，
+   同时不改变表格本身坐标与 scrollWrapper.clientWidth 列宽测量语义。 */
+.kdoc-body .kdoc-table-scroll.kdoc-annotation-block,
+.kdoc-body .kdoc-table-scroll.block-highlight,
+.kdoc-body .kdoc-table-scroll.kdoc-ai-block-highlight {
+  padding: 4px;
+  margin: calc(var(--kdoc-gap-block, 1.25rem) - 4px) -4px;
+}
+
+.image-block.kdoc-annotation-block .image-figure,
+.attachment-block.kdoc-annotation-block .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block > .kdoc-table {
+  background-color: var(--kdoc-editor-annotation-block-bg);
+  outline: 1.5px solid var(--kdoc-editor-annotation-block-border);
+  outline-offset: 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    outline-color 140ms ease;
+}
+
+.image-block.kdoc-annotation-block.kdoc-annotation-overlap .image-figure,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-overlap
+  .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-overlap > .kdoc-table {
+  background-color: var(--kdoc-editor-annotation-overlap-bg);
+}
+
+.image-block.kdoc-annotation-block.kdoc-annotation-resolved .image-figure,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-resolved
+  .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-resolved
+  > .kdoc-table {
+  background-color: var(--kdoc-editor-annotation-resolved-bg);
+  outline-style: dashed;
+  outline-color: var(--kdoc-editor-annotation-resolved-underline);
+}
+
+.image-block.kdoc-annotation-block.kdoc-annotation-active .image-figure,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-active .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-active > .kdoc-table {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px solid var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+}
+
+.image-block.kdoc-annotation-block.kdoc-annotation-draft .image-figure,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-draft .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-draft > .kdoc-table {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px dashed var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+  cursor: text;
+}
+
+.image-block.kdoc-annotation-block.kdoc-annotation-pulse .image-figure,
+.attachment-block.kdoc-annotation-block.kdoc-annotation-pulse .attachment-card,
+.kdoc-table-scroll.kdoc-annotation-block.kdoc-annotation-pulse > .kdoc-table {
+  animation: kdoc-annotation-pulse-flash 1.6s ease-out;
+}
+
+.image-block.block-highlight .image-figure,
+.attachment-block.block-highlight .attachment-card,
+.kdoc-table-scroll.block-highlight > .kdoc-table {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+  border-radius: 6px;
+  animation: block-highlight-fade 2.6s ease-out forwards;
+}
+
+.image-block.kdoc-ai-block-highlight .image-figure,
+.attachment-block.kdoc-ai-block-highlight .attachment-card,
+.kdoc-table-scroll.kdoc-ai-block-highlight > .kdoc-table {
+  outline: 1.5px solid rgb(var(--kdoc-editor-accent-channels) / 0.45);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* 画板内容块编辑器视图（drawingBlock） */
+.kdoc-drawing-editor {
+  position: relative;
+  margin: 0.75rem 0;
+  text-align: center;
+  cursor: default;
+}
+
+.kdoc-drawing-editor[data-drawing-align="left"] {
+  text-align: left;
+}
+
+.kdoc-drawing-editor[data-drawing-align="center"] {
+  text-align: center;
+}
+
+.kdoc-drawing-editor[data-drawing-align="right"] {
+  text-align: right;
+}
+
+.kdoc-drawing-frame {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  vertical-align: top;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.kdoc-drawing-surface-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.kdoc-body .kdoc-drawing-editor .kdoc-drawing-surface,
+.kdoc-drawing-editor .kdoc-drawing-surface {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 220px;
+  max-height: 620px;
+  padding: 16px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 1px solid var(--kdoc-editor-control-border, #e2e8f0);
+  background: #ffffff;
+  box-shadow: none;
+  line-height: 1.4;
+  cursor: grab;
+  user-select: none;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+[data-mode="dark"] .kdoc-body .kdoc-drawing-editor .kdoc-drawing-surface,
+[data-mode="dark"] .kdoc-drawing-editor .kdoc-drawing-surface,
+.dark .kdoc-body .kdoc-drawing-editor .kdoc-drawing-surface,
+.dark .kdoc-drawing-editor .kdoc-drawing-surface {
+  background: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.36);
+}
+
+.kdoc-drawing-surface.is-panning {
+  cursor: grabbing;
+}
+
+.kdoc-drawing-surface-wrap:hover .kdoc-drawing-surface,
+.kdoc-drawing-editor.ProseMirror-selectednode .kdoc-drawing-surface,
+.kdoc-drawing-editor:focus-within .kdoc-drawing-surface,
+.kdoc-drawing-editor.is-menu-open .kdoc-drawing-surface,
+.kdoc-drawing-editor.is-resizing .kdoc-drawing-surface {
+  border-color: var(--kdoc-editor-accent, #3b82f6);
+  box-shadow: 0 0 0 1px var(--kdoc-editor-accent, #3b82f6);
+}
+
+.kdoc-drawing-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.kdoc-drawing-editor .kdoc-drawing-img {
+  display: block;
+  max-width: 100%;
+  max-height: 580px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  transform-origin: center center;
+  transition: transform 80ms ease-out;
+}
+
+.kdoc-drawing-surface.is-panning .kdoc-drawing-img {
+  transition: none;
+}
+
+/* 顶部居中悬浮工具栏（hover / 选中 / 菜单展开时显示） */
+.kdoc-drawing-toolbar {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 24;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-control-border, #e2e8f0);
+  background: var(--kdoc-editor-surface, #ffffff);
+  color: var(--kdoc-editor-text, #1f2329);
+  box-shadow: var(
+    --kdoc-editor-shadow-popover,
+    0 6px 20px rgba(15, 23, 42, 0.12)
+  );
+  white-space: nowrap;
+}
+
+.kdoc-drawing-toolbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 12px;
+}
+
+.kdoc-drawing-toolbar.is-toolbar-inside {
+  top: 8px;
+  bottom: auto;
+}
+
+.kdoc-drawing-toolbar.is-toolbar-inside::after {
+  display: none;
+}
+
+.kdoc-drawing-surface-wrap:hover .kdoc-drawing-toolbar,
+.kdoc-drawing-editor.ProseMirror-selectednode .kdoc-drawing-toolbar,
+.kdoc-drawing-editor:focus-within .kdoc-drawing-toolbar,
+.kdoc-drawing-editor.is-menu-open .kdoc-drawing-toolbar {
+  display: inline-flex;
+}
+
+.kdoc-drawing-toolbar-sep {
+  display: inline-block;
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: var(--kdoc-editor-control-border, #e2e8f0);
+  flex-shrink: 0;
+}
+
+.kdoc-drawing-btn {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kdoc-editor-text, #1f2329);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 100ms ease,
+    color 100ms ease;
+}
+
+.kdoc-drawing-btn-icon {
+  width: 28px;
+  padding: 0;
+}
+
+.kdoc-drawing-btn:hover:not(:disabled) {
+  background: var(--kdoc-editor-hover, rgba(15, 23, 42, 0.06));
+}
+
+.kdoc-drawing-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.kdoc-drawing-btn.is-active,
+.kdoc-drawing-btn.is-copied {
+  color: var(--kdoc-editor-accent, #2563eb);
+  background: var(--kdoc-editor-hover, rgba(37, 99, 235, 0.08));
+}
+
+.kdoc-drawing-zoom-label {
+  min-width: 44px;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.kdoc-drawing-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.kdoc-drawing-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.kdoc-drawing-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.kdoc-drawing-dropdown-trigger {
+  gap: 2px;
+  padding: 0 6px;
+}
+
+.kdoc-drawing-dropdown-trigger .kdoc-drawing-icon:last-child {
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+}
+
+.kdoc-drawing-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 172px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-control-border, #e2e8f0);
+  background: var(--kdoc-editor-surface, #ffffff);
+  box-shadow: var(
+    --kdoc-editor-shadow-popover,
+    0 8px 24px rgba(15, 23, 42, 0.14)
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kdoc-drawing-dropdown-menu[hidden] {
+  display: none;
+}
+
+.kdoc-drawing-align-menu {
+  min-width: 120px;
+}
+
+.kdoc-drawing-menu-item {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kdoc-editor-text, #1f2329);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kdoc-drawing-menu-item:hover {
+  background: var(--kdoc-editor-hover, rgba(15, 23, 42, 0.06));
+}
+
+.kdoc-drawing-menu-item.is-active {
+  color: var(--kdoc-editor-accent, #2563eb);
+  font-weight: 600;
+}
+
+/* 预览块尺寸拖拽手柄（同图片块） */
+.kdoc-drawing-resize-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--kdoc-editor-surface, #ffffff);
+  border: 2px solid var(--kdoc-editor-accent, #3b82f6);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  z-index: 10;
+  touch-action: none;
+  display: none;
+}
+
+.kdoc-drawing-surface-wrap:hover .kdoc-drawing-resize-handle,
+.kdoc-drawing-editor.ProseMirror-selectednode .kdoc-drawing-resize-handle,
+.kdoc-drawing-editor:focus-within .kdoc-drawing-resize-handle,
+.kdoc-drawing-editor.is-resizing .kdoc-drawing-resize-handle,
+.kdoc-drawing-editor.is-menu-open .kdoc-drawing-resize-handle {
+  display: block;
+}
+
+.kdoc-drawing-resize-handle-nw {
+  top: -5px;
+  left: -5px;
+  cursor: nwse-resize;
+}
+
+.kdoc-drawing-resize-handle-ne {
+  top: -5px;
+  right: -5px;
+  cursor: nesw-resize;
+}
+
+.kdoc-drawing-resize-handle-sw {
+  bottom: -5px;
+  left: -5px;
+  cursor: nesw-resize;
+}
+
+.kdoc-drawing-resize-handle-se {
+  bottom: -5px;
+  right: -5px;
+  cursor: nwse-resize;
+}
+
+.kdoc-drawing-resize-handle-w {
+  top: 50%;
+  left: -5px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.kdoc-drawing-resize-handle-e {
+  top: 50%;
+  right: -5px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.kdoc-drawing-resize-handle-s {
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+/* 底部正中央画板描述（同图片 Block） */
+.kdoc-drawing-caption-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.kdoc-drawing-caption-wrap:empty {
+  display: none;
+}
+
+.kdoc-drawing-caption-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--kdoc-editor-muted, #64748b);
+  text-align: center;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.kdoc-drawing-caption-text:hover {
+  background: var(--kdoc-editor-hover, rgba(15, 23, 42, 0.06));
+  color: var(--kdoc-editor-secondary, #475569);
+}
+
+.kdoc-drawing-caption-placeholder {
+  color: var(--kdoc-editor-muted, #94a3b8);
+}
+
+.kdoc-drawing-caption-input {
+  box-sizing: border-box;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--kdoc-editor-text, #1f2329);
+  text-align: center;
+  border: 1px solid var(--kdoc-editor-control-border, #cbd5e1);
+  border-radius: 4px;
+  padding: 3px 8px;
+  outline: none;
+  width: min(320px, calc(100% - 16px));
+  background: var(--kdoc-editor-surface, #ffffff);
+}
+
+.kdoc-drawing-caption-input:focus,
+[data-kdoc-editor] .kdoc-drawing-caption-input:focus-visible {
+  outline: none;
+  border-color: var(--kdoc-editor-accent, #3b82f6);
+  box-shadow: 0 0 0 2px
+    rgb(var(--kdoc-editor-accent-channels, 59 130 246) / 0.2);
+}
+
+.kdoc-drawing-skeleton,
+.kdoc-drawing-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: 240px;
+  min-height: 140px;
+  padding: 1rem 1.25rem;
+  font-size: 0.875rem;
+  color: var(--kdoc-editor-muted);
+  line-height: 1.4;
+}
+
+.kdoc-drawing-retry {
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+}
+
+/* --------------------------------------------------- Classic rich-text mode */
+/* 独立嵌入（无外层 .editor-page 舞台）时由 .kdoc-editor-shell 自身担任定位容器；
+   位于 .editor-page 内时，块手柄、表格导轨、选区气泡、斜杠菜单与 AI 面板等浮层
+   均以 .editor-page 为坐标系，此处必须保持 position: static，禁止抢占包含块
+   导致浮层整体偏移页面内边距与头部高度。 */
+.kdoc-editor-shell {
+  position: relative;
+}
+
+.kdoc-editor-shell[data-kdoc-editor-theme] {
+  background: var(--kdoc-editor-page);
+  color: var(--kdoc-editor-text);
+}
+
+.editor-page .kdoc-editor-shell {
+  position: static;
+}
+
+/* 独立嵌入（无外层 .editor-page）开启块轨（!disabled && blockRail）时，由 shell
+   自身预留左侧块轨与首块表格外置手柄顶部空间，确保普通块手柄、首块外置表格手柄
+   与表格第 1 列子块手柄不被容器边缘裁切；位于 .editor-page 纸面壳内或只读/classic
+   形态下不追加留白，避免破坏 admin-web 纸面排版与三个只读 AI 预览弹窗。 */
+.kdoc-editor-shell[data-has-rail="true"] > .editor-body {
+  padding-left: var(--kdoc-editor-rail-gutter, 64px);
+  padding-top: var(--kdoc-editor-rail-top-gutter, 40px);
+}
+
+@media (max-width: 640px) {
+  .kdoc-editor-shell[data-has-rail="true"] > .editor-body {
+    padding-left: var(--kdoc-editor-rail-gutter, 52px);
+  }
+}
+
+.editor-page .kdoc-editor-shell[data-has-rail="true"] {
+  --kdoc-editor-rail-gutter: 0px;
+  --kdoc-editor-rail-top-gutter: 0px;
+}
+
+.editor-page .kdoc-editor-shell[data-has-rail="true"] > .editor-body {
+  padding-left: 0;
+  padding-top: 0;
+}

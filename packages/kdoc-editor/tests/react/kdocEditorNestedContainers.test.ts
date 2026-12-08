@@ -846,13 +846,13 @@ describe("KdocEditor nested container authoring & dual-track handles", () => {
 
       // Test add column & add row + buttons on nested table
       const colDot = container.querySelector<HTMLElement>(
-        '.table-insert-guide-container [class*="z-30"]',
+        ".table-insert-guide-container .kdoc-table-guide-insert-anchor",
       )!;
       assert.ok(colDot, "expected guide dot container");
       // Trigger hover on first col boundary (top: -24px) & click + button
       const colBoundaries = Array.from(
         container.querySelectorAll<HTMLElement>(
-          ".table-insert-guide-container > div.absolute.pointer-events-auto.flex",
+          ".table-insert-guide-container > .kdoc-table-guide-insert-anchor",
         ),
       );
       const firstColDot = colBoundaries.find((el) => el.style.top === "-24px");

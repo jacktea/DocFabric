@@ -535,9 +535,208 @@ const DIFF_V2_HTML = `
 
 /* ---------------------------------------------------------------- S1 layout */
 
+const BLOCK_FIRST_TABLE_MATH_DOC = kdocDocument([
+  {
+    type: "table",
+    id: "s1_blk_first_table",
+    content: [
+      {
+        type: "tableRow",
+        id: "s1_blk_tr1",
+        content: [
+          {
+            type: "tableCell",
+            id: "s1_blk_td1",
+            content: [paragraph("s1_blk_td1_p", "首块首列单元格")],
+          },
+          {
+            type: "tableCell",
+            id: "s1_blk_td2",
+            content: [paragraph("s1_blk_td2_p", "首块次列单元格")],
+          },
+        ],
+      },
+      {
+        type: "tableRow",
+        id: "s1_blk_tr2",
+        content: [
+          {
+            type: "tableCell",
+            id: "s1_blk_td3",
+            content: [paragraph("s1_blk_td3_p", "第二行首列")],
+          },
+          {
+            type: "tableCell",
+            id: "s1_blk_td4",
+            content: [paragraph("s1_blk_td4_p", "第二行次列")],
+          },
+        ],
+      },
+    ],
+  },
+  heading("s1_blk_h2", 2, "独立块式章节与数学公式"),
+  {
+    type: "paragraph",
+    id: "s1_blk_math_p",
+    content: [
+      { type: "text", text: "行内公式示例：" },
+      { type: "inlineMath", attrs: { latex: "E = mc^2" } },
+      { type: "text", text: "，支持块级与行内 KaTeX 渲染。" },
+    ],
+  },
+  {
+    type: "mathBlock",
+    id: "s1_blk_math_block",
+    attrs: {
+      latex: "\\int_0^1 x^2 \\, dx = \\frac{1}{3}",
+      align: "center",
+    },
+  },
+  paragraph("s1_blk_ai_p", "用于验证独立 block 形态 AI 写作面板与控件视觉边界。"),
+]);
+
+const mockAiAssistant = {
+  enabled: true,
+  locale: "zh-CN",
+  knowledgeAssistantEnabled: false,
+  async stream(
+    _req: AnyRecord,
+    handlers: {
+      onDelta: (t: string) => void;
+      onKdocPreview: (doc: AnyRecord) => void;
+      onDone: (meta?: AnyRecord) => void;
+    },
+  ) {
+    handlers.onDelta("正在生成预览…");
+    handlers.onKdocPreview(
+      kdocDocument([paragraph("s1_ai_preview_p", "AI 改写预览结果")]),
+    );
+    handlers.onDone({
+      finishReason: "stop",
+      contextMeta: { knowledgeRequested: false, knowledgeAvailable: false },
+    });
+  },
+};
+
 function renderS1() {
   mountS1React("react-standard", "classic-standard");
   mountS1React("react-full", "classic-full");
+
+  const blockReactMount = section(
+    "React · 独立 block 形态（首块表格 + ToC + KaTeX + AI）",
+    "section-block-react",
+  );
+  createRoot(blockReactMount).render(
+    createElement(KdocEditor, {
+      ref: (instance: unknown) => {
+        if (instance) registerSectionApi("block-react", instance as Handle, {});
+      },
+      variant: "block",
+      theme,
+      chrome: { toc: true },
+      aiAssistant: mockAiAssistant as never,
+      imageSourceMode: "external-allowed",
+      valueFormat: "kdoc",
+      defaultValue: BLOCK_FIRST_TABLE_MATH_DOC,
+      ariaLabel: "独立 block React 正文",
+    }),
+  );
+
+  const blockVanilla = mountVanilla("block-vanilla", {
+    variant: "block",
+    theme,
+    valueFormat: "kdoc",
+    value: BLOCK_FIRST_TABLE_MATH_DOC,
+    imageSourceMode: "external-allowed",
+    ariaLabel: "独立 block Vanilla 正文",
+  });
+  registerSectionApi("block-vanilla", blockVanilla, {});
+
+  const blockWcMount = section(
+    "Web Component · 独立 block Shadow DOM（首块表格 + KaTeX）",
+    "section-block-wc",
+  );
+  const blockWc = document.createElement("kdoc-editor") as KdocEditorElement;
+  blockWc.setAttribute("variant", "block");
+  blockWc.setAttribute("theme", theme);
+  blockWc.setAttribute("image-source-mode", "external-allowed");
+  blockWc.setAttribute("aria-label", "独立 block WC 正文");
+  blockWc.style.cssText = "display:block;width:100%";
+  blockWcMount.appendChild(blockWc);
+  (blockWc as unknown as AnyRecord).valueFormat = "kdoc";
+  (blockWc as unknown as AnyRecord).value = BLOCK_FIRST_TABLE_MATH_DOC;
+  registerSectionApi("block-wc", blockWc as unknown as Handle, {});
+
+  const blockReadonlyMount = section(
+    "React · 独立 block 只读预览（零轨道留白）",
+    "section-block-readonly",
+  );
+  createRoot(blockReadonlyMount).render(
+    createElement(KdocEditor, {
+      ref: (instance: unknown) => {
+        if (instance) {
+          registerSectionApi("block-readonly", instance as Handle, {});
+        }
+      },
+      variant: "block",
+      editable: false,
+      mode: "preview",
+      theme,
+      imageSourceMode: "external-allowed",
+      valueFormat: "kdoc",
+      defaultValue: BLOCK_FIRST_TABLE_MATH_DOC,
+      ariaLabel: "独立 block 只读正文",
+    }),
+  );
+
+  const lightDomDarkMount = section(
+    "React · Light DOM 显式 dark 主题（浮层/取色器 Portal 闭环）",
+    "section-lightdom-dark",
+  );
+  createRoot(lightDomDarkMount).render(
+    createElement(KdocEditor, {
+      ref: (instance: unknown) => {
+        if (instance) registerSectionApi("lightdom-dark", instance as Handle, {});
+      },
+      variant: "classic",
+      preset: "classic-full",
+      theme: "dark",
+      imageSourceMode: "external-allowed",
+      valueFormat: "html",
+      defaultValue:
+        "<p>暗色浮层探测段落</p><table><tbody><tr><td>暗色格1</td><td>暗色格2</td></tr></tbody></table>",
+      ariaLabel: "Light DOM 暗色主题正文",
+    }),
+  );
+
+  const darkHostWrapperMount = section(
+    "React · 暗黑宿主内显式 light 复位",
+    "section-darkhost-explicit-light",
+  );
+  const darkHostBox = document.createElement("div");
+  darkHostBox.className = "dark";
+  darkHostBox.setAttribute("data-console-appearance", "dark");
+  darkHostBox.setAttribute("data-mode", "dark");
+  darkHostBox.style.cssText =
+    "background:#0b0f0d;color:#f1f5f9;padding:12px;border-radius:8px;" +
+    "--console-surface:#0b0f0d;--console-ink:#f1f5f9;--console-sidebar:#111714;--console-canvas:#0b0f0d;";
+  darkHostWrapperMount.appendChild(darkHostBox);
+  createRoot(darkHostBox).render(
+    createElement(KdocEditor, {
+      ref: (instance: unknown) => {
+        if (instance) {
+          registerSectionApi("darkhost-explicit-light", instance as Handle, {});
+        }
+      },
+      variant: "classic",
+      preset: "classic-standard",
+      theme: "light",
+      imageSourceMode: "external-allowed",
+      valueFormat: "html",
+      defaultValue: "<p>暗黑宿主强制浅色段落</p>",
+      ariaLabel: "暗黑宿主浅色正文",
+    }),
+  );
 
   const vanillaWarnings: AnyRecord[] = [];
   const vanilla = mountVanilla("vanilla", {

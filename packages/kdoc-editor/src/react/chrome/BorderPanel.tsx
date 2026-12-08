@@ -53,9 +53,7 @@ function Swatch({
       title={label}
       aria-label={label}
       aria-pressed={active}
-      className={`h-[26px] w-[26px] rounded-md border transition-transform hover:scale-105 ${
-        active ? "ring-2 ring-ring border-transparent" : "border-border"
-      }`}
+      className={`kdoc-border-swatch${active ? " is-active" : ""}`}
       style={{ backgroundColor: color }}
       onClick={onSelect}
     />
@@ -87,18 +85,13 @@ export function BorderPanelContent({
       }),
     );
   return (
-    <div
-      data-testid="border-panel"
-      className="w-[320px] shrink-0 rounded-2xl border border-border bg-card text-card-foreground p-4 shadow-2xl"
-    >
-      <div className="mb-2 flex items-center justify-between">
-        <div className="text-[11px] font-medium text-muted-foreground">
-          {label}
-        </div>
+    <div data-testid="border-panel" className="kdoc-border-panel">
+      <div className="kdoc-border-head">
+        <div className="kdoc-border-title">{label}</div>
         <Button
           variant="ghost"
           type="button"
-          className="text-[11px] text-muted-foreground hover:text-primary"
+          className="kdoc-border-reset"
           onClick={() => {
             setCustomOpen(false);
             onReset();
@@ -108,18 +101,14 @@ export function BorderPanelContent({
         </Button>
       </div>
 
-      <div className="flex gap-1">
+      <div className="kdoc-border-row">
         {STYLE_OPTIONS.map((option) => (
           <Button
             variant="ghost"
             key={option.value}
             type="button"
             aria-pressed={value.style === option.value}
-            className={`h-8 flex-1 rounded-md border text-xs transition-colors ${
-              value.style === option.value
-                ? "border-primary bg-accent text-accent-foreground font-medium"
-                : "border-border text-muted-foreground hover:bg-muted"
-            }`}
+            className={`kdoc-border-chip${value.style === option.value ? " is-active" : ""}`}
             onClick={() => onChange(withPatch(value, { style: option.value }))}
           >
             {option.label}
@@ -127,8 +116,8 @@ export function BorderPanelContent({
         ))}
       </div>
 
-      <div className="mt-3 text-[11px] text-muted-foreground">粗细</div>
-      <div className="mt-1 flex gap-1">
+      <div className="kdoc-border-section-label">粗细</div>
+      <div className="kdoc-border-row kdoc-border-row--spaced">
         {BORDER_WIDTH_OPTIONS.map((width) => (
           <Button
             variant="ghost"
@@ -136,11 +125,7 @@ export function BorderPanelContent({
             type="button"
             disabled={!enabled}
             aria-pressed={value.width === width}
-            className={`h-8 flex-1 rounded-md border text-xs transition-colors ${
-              value.width === width
-                ? "border-primary bg-accent text-accent-foreground font-medium"
-                : "border-border text-muted-foreground hover:bg-muted"
-            } ${enabled ? "" : "opacity-40 cursor-not-allowed"}`}
+            className={`kdoc-border-chip${value.width === width ? " is-active" : ""}`}
             onClick={() => onChange(withPatch(value, { width }))}
           >
             {width}px
@@ -148,8 +133,8 @@ export function BorderPanelContent({
         ))}
       </div>
 
-      <div className="mt-3 text-[11px] text-muted-foreground">颜色</div>
-      <div className="mt-1 flex flex-wrap gap-1">
+      <div className="kdoc-border-section-label">颜色</div>
+      <div className="kdoc-border-swatch-grid">
         {fillLightPresets.map((preset) => (
           <Swatch
             key={preset.value}
@@ -174,19 +159,15 @@ export function BorderPanelContent({
           title="自定义边框颜色"
           aria-label="自定义边框颜色"
           aria-expanded={customOpen}
-          className={`flex h-[26px] w-[26px] items-center justify-center rounded-md text-lg leading-none transition-colors ${
-            customOpen
-              ? "bg-accent text-primary ring-2 ring-ring"
-              : "bg-muted text-muted-foreground hover:bg-muted/80"
-          }`}
+          className={`kdoc-border-plus-tile${customOpen ? " is-active" : ""}`}
           onClick={() => setCustomOpen((prev) => !prev)}
         >
           +
         </Button>
       </div>
 
-      <div className="mt-3 flex items-center gap-2">
-        <span className="text-[11px] text-muted-foreground">不透明度</span>
+      <div className="kdoc-color-slider-row">
+        <span className="kdoc-color-slider-label">不透明度</span>
         <input
           type="range"
           min={1}
@@ -194,7 +175,7 @@ export function BorderPanelContent({
           value={value.opacity}
           disabled={!enabled}
           aria-label="边框不透明度"
-          className={`color-range h-3 flex-1 ${enabled ? "" : "opacity-40"}`}
+          className={`color-range kdoc-color-slider-track kdoc-color-slider-input${enabled ? "" : " is-disabled"}`}
           style={{
             background: `linear-gradient(to right, transparent, ${currentColor})`,
           }}
@@ -202,15 +183,13 @@ export function BorderPanelContent({
             onChange(withPatch(value, { opacity: Number(e.target.value) }))
           }
         />
-        <span className="w-9 text-right text-[11px] text-slate-500">
-          {value.opacity}%
-        </span>
+        <span className="kdoc-color-slider-value">{value.opacity}%</span>
       </div>
 
-      <div className="mt-3 rounded-md border border-slate-100 bg-slate-50 px-3 py-2">
-        <div className="text-[10px] text-slate-400">预览</div>
+      <div className="kdoc-border-preview-box">
+        <div className="kdoc-border-preview-label">预览</div>
         <div
-          className="mt-1 h-6 rounded"
+          className="kdoc-border-preview-line"
           style={{
             border: enabled
               ? `${value.width}px ${value.style} ${colorWithOpacity(currentColor, value.opacity)}`
@@ -222,7 +201,7 @@ export function BorderPanelContent({
       </div>
 
       {customOpen && (
-        <div className="mt-3 border-t border-slate-100 pt-3">
+        <div className="kdoc-border-custom-wrap">
           <CustomColorPanel
             value={currentColor}
             alphaEnabled
