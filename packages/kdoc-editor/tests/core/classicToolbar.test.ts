@@ -646,7 +646,17 @@ describe("classic & table keyboard shortcuts", () => {
             .tr.setSelection(TextSelection.create(h.getState().doc, d3Pos)),
         ),
     );
-    assert.equal(h.runShortcut("Mod-Shift-b"), false);
+    // Depth 3 blocks Mod-Shift-b. ProseMirror may consume the blocked chord
+    // through the unsuffixed Mod-b bold fallback on platforms where Shift
+    // keeps a lowercase key name (Linux/Windows), so assert the observable
+    // outcome — the deep paragraph stays unconverted — instead of pinning the
+    // platform-dependent handler return value.
+    const beforeBlockedShortcut = JSON.stringify(h.getState().doc.toJSON());
+    h.runShortcut("Mod-Shift-b");
+    assert.equal(
+      JSON.stringify(h.getState().doc.toJSON()),
+      beforeBlockedShortcut,
+    );
   });
 
   test("table row/column & cell merge/split shortcuts work inside table context", () => {
