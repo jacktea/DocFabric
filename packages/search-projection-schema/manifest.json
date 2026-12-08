@@ -65,7 +65,10 @@
       ".svelte"
     ],
     "forbiddenPatterns": ["meili", ":7700"],
-    "exemptPrefixes": ["packages/search-projection-schema/"]
+    "exemptPrefixes": [
+      "packages/search-projection-schema/",
+      "packages/kdoc-renderer/src/katexAssets.ts"
+    ]
   },
   "projections": [
     {
