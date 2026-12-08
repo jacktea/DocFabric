@@ -164,4 +164,38 @@ describe("@docfabric/kdoc-diff/web-component <kdoc-diff> (happy-dom)", () => {
 
     (el as unknown as HTMLElement).remove();
   });
+
+  test("injects embedded KaTeX @font-face rules and shadow KaTeX layout CSS", async () => {
+    const el = win.document.createElement(
+      "kdoc-diff",
+    ) as unknown as KdocDiffElementType;
+    win.document.body.appendChild(el);
+    await flush();
+
+    try {
+      const fontStyles = win.document.querySelectorAll(
+        "style[data-kdoc-katex-fonts]",
+      );
+      assert.equal(
+        fontStyles.length,
+        1,
+        "font faces must be injected once per document",
+      );
+      assert.match(
+        fontStyles[0].textContent ?? "",
+        /src:url\(data:font\/woff2;base64,/,
+      );
+
+      const shadowStyle = el.shadowRoot?.querySelector(
+        "style[data-kdoc-diff-styles]",
+      );
+      assert.ok(
+        shadowStyle?.textContent?.includes(".katex .katex-mathml{"),
+        "shadow stylesheet must hide the KaTeX MathML copy",
+      );
+    } finally {
+      (el as unknown as HTMLElement).remove();
+      await flush();
+    }
+  });
 });

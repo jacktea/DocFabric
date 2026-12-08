@@ -1,6 +1,7 @@
 // Shadow DOM 隔离的 <kdoc-editor> Web Component（@docfabric/kdoc-editor/web-component）。
 // 所有样式通过内置样式表注入 ShadowRoot，弹层/取色器/Dialog 自动挂载在 ShadowRoot 内部，
 // 通过 composed: true 自定义事件（kdoc-ready / kdoc-change / kdoc-import-warnings）与宿主通信。
+import { ensureKdocKatexFonts } from "@docfabric/kdoc-renderer";
 import type {
   KdocHtmlImportWarning,
   KdocImageSourceMode,
@@ -128,6 +129,7 @@ export class KdocEditorElement extends BaseHTMLElement {
   }
 
   connectedCallback(): void {
+    ensureKdocKatexFonts(this.ownerDocument);
     this.ensureShadowMounted();
   }
 

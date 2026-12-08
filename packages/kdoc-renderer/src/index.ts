@@ -89,6 +89,16 @@ export {
 export { renderLatexToHtml } from "./math.ts";
 export type { LatexRenderOptions, LatexRenderResult } from "./math.ts";
 export {
+  KDOC_KATEX_FONT_FACES_CSS,
+  KDOC_KATEX_SHADOW_CSS,
+  KDOC_KATEX_VERSION,
+} from "./katexAssets.ts";
+export {
+  KDOC_KATEX_FONT_STYLE_ATTR,
+  KDOC_KATEX_FONT_STYLE_ID,
+  ensureKdocKatexFonts,
+} from "./katexFonts.ts";
+export {
   attachKdocMermaid,
   canonicalMermaidCode,
   detectMermaidDiagramType,

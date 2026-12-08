@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { KDOC_DIFF_SHADOW_CSS } from "../dist/web-component/shadowCss.js";
+import { KDOC_KATEX_SHADOW_CSS } from "../../kdoc-renderer/src/katexAssets.ts";
 
 const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const css = readFileSync(join(pkgRoot, "src/styles.css"), "utf8");
@@ -91,4 +92,13 @@ test("shadowCss stays synced with kdoc-renderer/styles.css and kdoc-diff/styles.
   const strippedDiff = css.replace(/^@import\s+"[^"]+";\s*\n?/gm, "");
   assert.ok(KDOC_DIFF_SHADOW_CSS.includes(strippedRenderer));
   assert.ok(KDOC_DIFF_SHADOW_CSS.includes(strippedDiff));
+});
+
+test("shadowCss embeds KaTeX layout rules so Shadow DOM math matches light DOM", () => {
+  assert.ok(
+    KDOC_DIFF_SHADOW_CSS.startsWith(KDOC_KATEX_SHADOW_CSS),
+    "KaTeX layout rules must lead the shadow stylesheet",
+  );
+  assert.ok(KDOC_DIFF_SHADOW_CSS.includes(".katex .katex-mathml{"));
+  assert.doesNotMatch(KDOC_DIFF_SHADOW_CSS, /@font-face/);
 });

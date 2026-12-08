@@ -175,4 +175,42 @@ describe("@docfabric/kdoc-editor/web-component (<kdoc-editor>)", () => {
       await flushTimers();
     }
   });
+
+  test("injects embedded KaTeX @font-face rules into the host document once", async () => {
+    const first = document.createElement(
+      "kdoc-editor",
+    ) as KdocEditorElementType;
+    const second = document.createElement(
+      "kdoc-editor",
+    ) as KdocEditorElementType;
+    document.body.append(first, second);
+    await flushTimers();
+
+    try {
+      const fontStyles = document.querySelectorAll(
+        "style[data-kdoc-katex-fonts]",
+      );
+      assert.equal(
+        fontStyles.length,
+        1,
+        "font faces must be injected once per document",
+      );
+      const css = fontStyles[0].textContent ?? "";
+      assert.equal((css.match(/@font-face/g) ?? []).length >= 20, true);
+      assert.match(css, /src:url\(data:font\/woff2;base64,/);
+
+      const shadowStyle = first.shadowRoot?.querySelector(
+        "style[data-kdoc-editor-shadow-style]",
+      );
+      assert.ok(
+        shadowStyle?.textContent?.includes(".katex .katex-mathml{"),
+        "shadow stylesheet must hide the KaTeX MathML copy",
+      );
+      assert.doesNotMatch(shadowStyle?.textContent ?? "", /@font-face/);
+    } finally {
+      first.remove();
+      second.remove();
+      await flushTimers();
+    }
+  });
 });

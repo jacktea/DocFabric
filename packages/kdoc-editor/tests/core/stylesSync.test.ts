@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { KDOC_EDITOR_SHADOW_CSS } from "../../dist/web-component/shadowCss.js";
+import { KDOC_KATEX_SHADOW_CSS } from "../../../kdoc-renderer/src/katexAssets.ts";
 
 const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const rendererCss = readFileSync(
@@ -44,4 +45,16 @@ test("shadowCss stays synced with kdoc-renderer/styles.css, theme.css, and core/
     themeCss.includes(".kdoc-editor-portals"),
     "theme.css must bridge variables onto portal containers",
   );
+});
+
+test("shadowCss embeds KaTeX layout rules so Shadow DOM math matches light DOM", () => {
+  assert.ok(
+    KDOC_EDITOR_SHADOW_CSS.startsWith(KDOC_KATEX_SHADOW_CSS),
+    "KaTeX layout rules must lead the shadow stylesheet",
+  );
+  assert.ok(
+    KDOC_EDITOR_SHADOW_CSS.includes(".katex .katex-mathml{"),
+    "shadow CSS must hide the KaTeX MathML accessibility copy",
+  );
+  assert.doesNotMatch(KDOC_EDITOR_SHADOW_CSS, /@font-face/);
 });

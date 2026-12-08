@@ -1,5 +1,6 @@
 // Shadow DOM 隔离的 <kdoc-diff> Web Component（@docfabric/kdoc-diff/web-component）。
 // 零 React、零外部 CSS 污染：全部对比交互、全屏、折叠、大纲与自定义事件在 Shadow Root 内闭合。
+import { ensureKdocKatexFonts } from "@docfabric/kdoc-renderer";
 import type {
   KdocHtmlImportWarning,
   KdocImageSourceMode,
@@ -85,6 +86,7 @@ export class KdocDiffElement extends BaseHTMLElement {
   }
 
   connectedCallback(): void {
+    ensureKdocKatexFonts(this.ownerDocument);
     this.ensureShadowMounted();
   }
 
