@@ -945,6 +945,168 @@ function buildCrossBlockRanges(
   return ranges;
 }
 
+function sameBlockPrefixHint(prefix: string): string {
+  const nl = prefix.lastIndexOf("\n");
+  return nl >= 0 ? prefix.slice(nl + 1) : prefix;
+}
+
+function sameBlockSuffixHint(suffix: string): string {
+  const nl = suffix.indexOf("\n");
+  return nl >= 0 ? suffix.slice(0, nl) : suffix;
+}
+
+function findPrefixBoundaryEnds(
+  text: string,
+  prefixHint: string,
+  minLen: number,
+): Array<{ end: number; matchLen: number }> {
+  if (!prefixHint) return [];
+  const maxProbe = Math.min(prefixHint.length, 16);
+  const floor = Math.min(prefixHint.length, minLen);
+  for (let len = maxProbe; len >= floor; len -= 1) {
+    const probe = sliceUtf16Tail(prefixHint, len);
+    if (!probe) continue;
+    const starts = findAllExactOccurrences(text, probe);
+    if (starts.length > 0) {
+      return starts.map((s) => ({
+        end: s + probe.length,
+        matchLen: probe.length,
+      }));
+    }
+  }
+  return [];
+}
+
+function findSuffixBoundaryStarts(
+  text: string,
+  suffixHint: string,
+  minLen: number,
+): Array<{ start: number; matchLen: number }> {
+  if (!suffixHint) return [];
+  const maxProbe = Math.min(suffixHint.length, 16);
+  const floor = Math.min(suffixHint.length, minLen);
+  for (let len = maxProbe; len >= floor; len -= 1) {
+    const probe = sliceUtf16Head(suffixHint, len);
+    if (!probe) continue;
+    const starts = findAllExactOccurrences(text, probe);
+    if (starts.length > 0) {
+      return starts.map((s) => ({ start: s, matchLen: probe.length }));
+    }
+  }
+  return [];
+}
+
+function bigramDiceSimilarity(a: string, b: string): number {
+  const normA = a.replace(/\s+/g, "");
+  const normB = b.replace(/\s+/g, "");
+  if (!normA || !normB) return 0;
+  if (normA === normB) return 1;
+  if (normA.length < 2 || normB.length < 2) {
+    for (const ch of normA) {
+      if (normB.includes(ch)) return 0.5;
+    }
+    return 0;
+  }
+  const counts = new Map<string, number>();
+  for (let i = 0; i < normA.length - 1; i += 1) {
+    const bg = normA.slice(i, i + 2);
+    counts.set(bg, (counts.get(bg) ?? 0) + 1);
+  }
+  let intersection = 0;
+  for (let i = 0; i < normB.length - 1; i += 1) {
+    const bg = normB.slice(i, i + 2);
+    const c = counts.get(bg) ?? 0;
+    if (c > 0) {
+      intersection += 1;
+      counts.set(bg, c - 1);
+    }
+  }
+  return (2 * intersection) / (normA.length - 1 + (normB.length - 1));
+}
+
+function resolveBracketedModifiedTextRange(
+  block: IndexedTextBlock,
+  anchor: AnnotationTextRangeAnchor,
+): { start: number; end: number } | null {
+  if (!block.text) return null;
+  const pHint = sameBlockPrefixHint(anchor.prefix);
+  const sHint = sameBlockSuffixHint(anchor.suffix);
+
+  const pMatches =
+    pHint.length >= 2 ? findPrefixBoundaryEnds(block.text, pHint, 4) : [];
+  const sMatches =
+    sHint.length >= 2 ? findSuffixBoundaryStarts(block.text, sHint, 4) : [];
+
+  // 1) 前后上下文均可定位且中间存在非空修改内容
+  if (pMatches.length > 0 && sMatches.length > 0) {
+    let best: {
+      start: number;
+      end: number;
+      score: number;
+      distance: number;
+    } | null = null;
+    for (const pm of pMatches) {
+      for (const sm of sMatches) {
+        if (sm.start <= pm.end) continue;
+        const score = pm.matchLen + sm.matchLen;
+        const distance =
+          Math.abs(pm.end - anchor.startOffset) +
+          Math.abs(sm.start - anchor.endOffset);
+        if (
+          !best ||
+          score > best.score ||
+          (score === best.score && distance < best.distance)
+        ) {
+          best = { start: pm.end, end: sm.start, score, distance };
+        }
+      }
+    }
+    if (best) return { start: best.start, end: best.end };
+  }
+
+  // 2) 起始处无前置文本（位于块首）且后置上下文可定位
+  if (anchor.startOffset === 0 && pHint === "" && sHint.length >= 3) {
+    const singleSuffix = findSuffixBoundaryStarts(block.text, sHint, 6);
+    const valid = singleSuffix
+      .filter((sm) => sm.start > 0)
+      .sort(
+        (a, b) =>
+          Math.abs(a.start - anchor.endOffset) -
+          Math.abs(b.start - anchor.endOffset),
+      );
+    if (valid[0]) {
+      return { start: 0, end: valid[0].start };
+    }
+  }
+
+  // 3) 末尾无后置文本（位于块尾）且前置上下文可定位
+  if (anchor.suffix === "" && sHint === "" && pHint.length >= 3) {
+    const singlePrefix = findPrefixBoundaryEnds(block.text, pHint, 6);
+    const valid = singlePrefix
+      .filter((pm) => pm.end < block.text.length)
+      .sort(
+        (a, b) =>
+          Math.abs(a.end - anchor.startOffset) -
+          Math.abs(b.end - anchor.startOffset),
+      );
+    if (valid[0]) {
+      return { start: valid[0].end, end: block.text.length };
+    }
+  }
+
+  // 4) 整段无前后缀时（单句整段划词），若原文仅做局部增改（仍有较高字符重叠）保留整段高亮
+  if (
+    anchor.prefix === "" &&
+    anchor.suffix === "" &&
+    anchor.startOffset === 0 &&
+    bigramDiceSimilarity(block.text, anchor.exactText) >= 0.35
+  ) {
+    return { start: 0, end: block.text.length };
+  }
+
+  return null;
+}
+
 function resolveSingleBlockTextRange(
   index: DocumentBlockIndex,
   block: IndexedTextBlock,
@@ -984,7 +1146,24 @@ function resolveSingleBlockTextRange(
         }))
       : findWhitespaceNormalizedMatches(block.text, anchor.exactText);
 
-  if (rawCandidates.length === 0) return null;
+  if (rawCandidates.length === 0) {
+    const bracketed = resolveBracketedModifiedTextRange(block, anchor);
+    if (!bracketed) return null;
+    const pmFrom = block.offsetToPmPos(bracketed.start, "start");
+    const pmTo = block.offsetToPmPos(bracketed.end, "end");
+    if (pmTo <= pmFrom) return null;
+    return {
+      tier: "L2",
+      ranges: [
+        {
+          blockId: block.blockId,
+          from: pmFrom,
+          to: pmTo,
+          kind: "text_range",
+        },
+      ],
+    };
+  }
 
   const scored: ScoredCandidate[] = rawCandidates.map(({ start, end }) => {
     const actualPrefix = getPrefixBefore(index.textBlocks, block.index, start);
@@ -1180,6 +1359,26 @@ function resolveCrossBlockTextRange(
           }),
         );
         if (bestFirst) resolvedStartOffset = bestFirst.start;
+      } else {
+        const pHint = sameBlockPrefixHint(anchor.prefix);
+        if (pHint.length >= 3) {
+          const pMatches = findPrefixBoundaryEnds(startBlock.text, pHint, 4);
+          const valid = pMatches
+            .filter((pm) => pm.end < startBlock.text.length)
+            .sort(
+              (a, b) =>
+                Math.abs(a.end - anchor.startOffset) -
+                Math.abs(b.end - anchor.startOffset),
+            );
+          if (valid[0]) resolvedStartOffset = valid[0].end;
+        } else if (
+          anchor.startOffset === 0 &&
+          pHint === "" &&
+          startBlock.text.length > 0 &&
+          bigramDiceSimilarity(startBlock.text, firstLine) >= 0.35
+        ) {
+          resolvedStartOffset = 0;
+        }
       }
     }
 
@@ -1209,6 +1408,26 @@ function resolveCrossBlockTextRange(
           }),
         );
         if (bestLast) resolvedEndOffset = bestLast.end;
+      } else {
+        const sHint = sameBlockSuffixHint(anchor.suffix);
+        if (sHint.length >= 3) {
+          const sMatches = findSuffixBoundaryStarts(endBlock.text, sHint, 4);
+          const valid = sMatches
+            .filter((sm) => sm.start > 0)
+            .sort(
+              (a, b) =>
+                Math.abs(a.start - anchor.endOffset) -
+                Math.abs(b.start - anchor.endOffset),
+            );
+          if (valid[0]) resolvedEndOffset = valid[0].start;
+        } else if (
+          anchor.suffix === "" &&
+          sHint === "" &&
+          endBlock.text.length > 0 &&
+          bigramDiceSimilarity(endBlock.text, lastLine) >= 0.35
+        ) {
+          resolvedEndOffset = endBlock.text.length;
+        }
       }
     }
 

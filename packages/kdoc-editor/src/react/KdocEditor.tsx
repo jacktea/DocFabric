@@ -39,6 +39,7 @@ import { closeHistory, undo, redo } from "@tiptap/pm/history";
 import { shortId } from "../core/shortId.ts";
 import {
   allowedConvertTargetsAt,
+  annotationHighlightKey,
   applyAiPreviewToEditor,
   applyInlineMathTransaction,
   applyWholeDocumentKdocToEditor,
@@ -103,6 +104,7 @@ import {
   revealTabSection,
   safeNodeAt,
   scrollToAnnotationInEditor,
+  scrollToDraftAnnotationInEditor,
   selectionDeepestBlockPos,
   selectOrConvertInlineMath,
   setAiAnchorHighlight,
@@ -398,6 +400,10 @@ export interface KdocEditorProps {
   onAnnotationAnchorsResolved?: (
     resolved: readonly ResolvedAnnotationAnchor[],
   ) => void;
+  /** 用户编辑正文将某条未解决划词批注的文字全部删除时触发。 */
+  onAnnotationsTextDeleted?: (threadIds: readonly string[]) => void;
+  /** 用户编辑正文将正在起草的划词批注文字全部删除时触发。 */
+  onDraftAnnotationTextDeleted?: () => void;
 }
 
 export interface KdocEditorHandle {
@@ -434,6 +440,7 @@ export interface KdocEditorHandle {
   updateSnippetRevision(blockId: unknown, revision: number): void;
   scrollToBlock(blockId: string): boolean;
   scrollToAnnotation(threadId: string): boolean;
+  scrollToDraftAnnotation(): boolean;
   setLiveStream(live: { text: string; streaming: boolean } | null): void;
   replaceKdocDocument(kdocDoc: unknown): boolean;
   appendKdocDocument(kdocDoc: unknown): boolean;
@@ -574,6 +581,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onRequestCreateAnnotation,
       onSelectAnnotationThreads,
       onAnnotationAnchorsResolved,
+      onAnnotationsTextDeleted,
+      onDraftAnnotationTextDeleted,
     },
     ref,
   ) {
@@ -753,6 +762,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onRequestCreateAnnotation,
       onSelectAnnotationThreads,
       onAnnotationAnchorsResolved,
+      onAnnotationsTextDeleted,
+      onDraftAnnotationTextDeleted,
     });
     callbacksRef.current = {
       onChange,
@@ -771,6 +782,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onRequestCreateAnnotation,
       onSelectAnnotationThreads,
       onAnnotationAnchorsResolved,
+      onAnnotationsTextDeleted,
+      onDraftAnnotationTextDeleted,
     };
     const previewHostPropRef = useRef(previewHost);
     previewHostPropRef.current = previewHost;
@@ -872,6 +885,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const aiRestoreFocusRef = useRef<HTMLElement | null>(null);
 
     const suppressUpdateEmitRef = useRef(false);
+    const pendingDeletedAnnotationThreadIdsRef = useRef<Set<string>>(new Set());
+    const pendingDeletedDraftRef = useRef(false);
     const rootRef = useRef<HTMLDivElement>(null);
     const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
     const setRootNode = useCallback((node: HTMLDivElement | null) => {
@@ -1056,9 +1071,29 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           if (!transaction.docChanged) return;
           syncToc(e);
           syncContextual(e);
-          const resolved = getAnnotationHighlightState(e.state)?.resolved;
-          if (resolved) notifyResolvedIfChanged(resolved);
+          const hlState = getAnnotationHighlightState(e.state);
+          if (hlState?.resolved) notifyResolvedIfChanged(hlState.resolved);
           if (!e.isEditable || suppressUpdateEmitRef.current) return;
+          if (transaction.getMeta("addToHistory") !== false) {
+            if (hlState?.deletedTextThreadIds.length) {
+              if (e.view?.composing) {
+                for (const id of hlState.deletedTextThreadIds) {
+                  pendingDeletedAnnotationThreadIdsRef.current.add(id);
+                }
+              } else {
+                callbacksRef.current.onAnnotationsTextDeleted?.(
+                  hlState.deletedTextThreadIds,
+                );
+              }
+            }
+            if (hlState?.draftTextDeleted) {
+              if (e.view?.composing) {
+                pendingDeletedDraftRef.current = true;
+              } else {
+                callbacksRef.current.onDraftAnnotationTextDeleted?.();
+              }
+            }
+          }
           const nextJson = editorJSON(e);
           callbacksRef.current.onChange?.(nextJson);
           const {
@@ -1187,6 +1222,52 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       focusedResolvedAnnotationThreadId,
       notifyResolvedIfChanged,
     ]);
+
+    useEffect(() => {
+      if (!editor || editor.isDestroyed || !editor.view?.dom) return;
+      const dom = editor.view.dom;
+      const handleCompositionEnd = () => {
+        window.setTimeout(() => {
+          if (editor.isDestroyed || !editor.view || editor.view.composing) {
+            return;
+          }
+          const hlState = getAnnotationHighlightState(editor.state);
+          if (
+            pendingDeletedAnnotationThreadIdsRef.current.size > 0 &&
+            hlState
+          ) {
+            const stillDeleted = Array.from(
+              pendingDeletedAnnotationThreadIdsRef.current,
+            ).filter((id) => {
+              const found = hlState.resolved.find((r) => r.threadId === id);
+              return (
+                found &&
+                found.status === "open" &&
+                found.resolvedState === "detached"
+              );
+            });
+            pendingDeletedAnnotationThreadIdsRef.current.clear();
+            if (stillDeleted.length > 0) {
+              callbacksRef.current.onAnnotationsTextDeleted?.(stillDeleted);
+            }
+          } else {
+            pendingDeletedAnnotationThreadIdsRef.current.clear();
+          }
+          if (pendingDeletedDraftRef.current && hlState) {
+            pendingDeletedDraftRef.current = false;
+            if (hlState.draftAnchor && hlState.draftRanges.length === 0) {
+              callbacksRef.current.onDraftAnnotationTextDeleted?.();
+            }
+          } else {
+            pendingDeletedDraftRef.current = false;
+          }
+        }, 0);
+      };
+      dom.addEventListener("compositionend", handleCompositionEnd);
+      return () => {
+        dom.removeEventListener("compositionend", handleCompositionEnd);
+      };
+    }, [editor]);
 
     useEffect(
       () => () => {
@@ -2499,6 +2580,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             pulseTimerRef: annotationPulseTimerRef,
           });
         },
+        scrollToDraftAnnotation() {
+          return scrollToDraftAnnotationInEditor(editor, {
+            pulse: true,
+            pulseTimerRef: annotationPulseTimerRef,
+          });
+        },
         setLiveStream(live) {
           externalLiveStreamRef.current = live;
           setDocumentLiveStream(editor, live);
@@ -2588,7 +2675,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             );
             const tr = editor.state.tr
               .replaceWith(0, editor.state.doc.content.size, parsedDoc.content)
-              .setMeta("addToHistory", false);
+              .setMeta("addToHistory", false)
+              .setMeta(annotationHighlightKey, { resetLiveAnchors: true });
             suppressUpdateEmitRef.current = true;
             try {
               editor.view.dispatch(tr);
@@ -2618,7 +2706,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             );
             const tr = editor.state.tr
               .replaceWith(0, editor.state.doc.content.size, parsedDoc.content)
-              .setMeta("addToHistory", false);
+              .setMeta("addToHistory", false)
+              .setMeta(annotationHighlightKey, { resetLiveAnchors: true });
             suppressUpdateEmitRef.current = true;
             try {
               editor.view.dispatch(tr);

@@ -10,7 +10,9 @@ import {
   Plugin,
   PluginKey,
   type EditorState,
+  type Transaction,
 } from "@tiptap/pm/state";
+import type { StepMap } from "@tiptap/pm/transform";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import {
   resolveAnnotationAnchors,
@@ -31,11 +33,16 @@ export interface AnnotationHighlightPluginState {
   activeThreadId: string | null;
   focusedResolvedThreadId: string | null;
   pulseThreadId: string | null;
+  draftPulse: boolean;
   resolved: readonly ResolvedAnnotationAnchor[];
   /** 正在起草的新批注锚点；仅用于临时视图高亮，不参与线程命中。 */
   draftAnchor: AnnotationAnchor | null;
   /** 草稿锚点解析后的正文区间；失锚时为空。 */
   draftRanges: readonly AnnotationHighlightRange[];
+  /** 最近一次用户编辑事务中因划词正文全部删除而失锚的未解决线程 ID。 */
+  deletedTextThreadIds: readonly string[];
+  /** 最近一次用户编辑事务中是否将正在起草的划词正文全部删除。 */
+  draftTextDeleted: boolean;
 }
 
 export interface AnnotationHighlightMeta {
@@ -43,8 +50,11 @@ export interface AnnotationHighlightMeta {
   activeThreadId?: string | null;
   focusedResolvedThreadId?: string | null;
   pulseThreadId?: string | null;
+  draftPulse?: boolean;
   /** 传入或清空（null）正在起草的批注锚点临时高亮。 */
   draftAnchor?: AnnotationAnchor | null;
+  /** 整篇替换或重置文档时强制基于原始锚点重新解析，不沿用实时映射坐标。 */
+  resetLiveAnchors?: boolean;
 }
 
 export interface AnnotationClickHit {
@@ -89,10 +99,287 @@ function isThreadVisible(
   }
   return (
     item.status === "open" ||
-    item.threadId === state.activeThreadId ||
     item.threadId === state.focusedResolvedThreadId ||
     item.threadId === state.pulseThreadId
   );
+}
+
+function anchorsEqual(a: AnnotationAnchor, b: AnnotationAnchor): boolean {
+  if (a.kind !== b.kind) return false;
+  if (a.kind === "block" && b.kind === "block") {
+    return (
+      a.blockId === b.blockId &&
+      a.blockType === b.blockType &&
+      a.excerpt === b.excerpt
+    );
+  }
+  if (a.kind === "text_range" && b.kind === "text_range") {
+    return (
+      a.startBlockId === b.startBlockId &&
+      a.endBlockId === b.endBlockId &&
+      a.exactText === b.exactText &&
+      a.prefix === b.prefix &&
+      a.suffix === b.suffix &&
+      a.startOffset === b.startOffset &&
+      a.endOffset === b.endOffset
+    );
+  }
+  return false;
+}
+
+function mapSpanAcrossStep(
+  stepMap: StepMap,
+  span: { from: number; to: number },
+): { from: number; to: number } | null {
+  const changes: Array<{
+    oldStart: number;
+    oldEnd: number;
+    newStart: number;
+    newEnd: number;
+  }> = [];
+  stepMap.forEach((oldStart, oldEnd, newStart, newEnd) => {
+    changes.push({ oldStart, oldEnd, newStart, newEnd });
+  });
+  if (changes.length === 0) return span;
+  if (changes.length !== 1) {
+    const nf = stepMap.map(span.from, 1);
+    const nt = stepMap.map(span.to, -1);
+    return nt > nf ? { from: nf, to: nt } : null;
+  }
+  const { oldStart, oldEnd, newStart, newEnd } = changes[0];
+  let nf: number;
+  let nt: number;
+  if (
+    oldEnd < span.from ||
+    (oldEnd === span.from && oldStart === oldEnd) ||
+    oldStart > span.to ||
+    (oldStart === span.to && oldStart === oldEnd) ||
+    (oldStart === oldEnd && oldStart > span.from && oldStart < span.to)
+  ) {
+    nf = stepMap.map(span.from, 1);
+    nt = stepMap.map(span.to, -1);
+  } else if (newEnd === newStart) {
+    nf = stepMap.map(span.from, 1);
+    nt = stepMap.map(span.to, -1);
+  } else if (oldStart <= span.from && oldEnd >= span.to) {
+    nf = newStart;
+    nt = newEnd;
+  } else if (oldStart > span.from && oldEnd < span.to) {
+    nf = span.from;
+    nt = stepMap.map(span.to, 1);
+  } else if (oldStart === span.from && oldEnd < span.to) {
+    nf = newStart;
+    nt = stepMap.map(span.to, -1);
+  } else if (oldStart > span.from && oldEnd === span.to) {
+    nf = stepMap.map(span.from, 1);
+    nt = newEnd;
+  } else {
+    nf = stepMap.map(span.from, 1);
+    nt = stepMap.map(span.to, -1);
+  }
+  return nt > nf ? { from: nf, to: nt } : null;
+}
+
+function collectTextBlockRangesInSpan(
+  doc: ProseMirrorNode,
+  from: number,
+  to: number,
+): AnnotationHighlightRange[] {
+  const clampedFrom = Math.max(0, Math.min(doc.content.size, from));
+  const clampedTo = Math.max(clampedFrom, Math.min(doc.content.size, to));
+  if (clampedTo <= clampedFrom) return [];
+  const out: AnnotationHighlightRange[] = [];
+  doc.nodesBetween(clampedFrom, clampedTo, (node, pos) => {
+    if (!node.isTextblock) return true;
+    const blockId = typeof node.attrs?.id === "string" ? node.attrs.id : "";
+    const contentStart = pos + 1;
+    const contentEnd = pos + node.nodeSize - 1;
+    const segFrom = Math.max(clampedFrom, contentStart);
+    const segTo = Math.min(clampedTo, contentEnd);
+    if (segTo > segFrom) {
+      out.push({
+        blockId: blockId || `__pos_${pos}`,
+        from: segFrom,
+        to: segTo,
+        kind: "text_range",
+      });
+    }
+    return false;
+  });
+  return out;
+}
+
+function mapTextRangesThroughTransaction(
+  tr: Transaction,
+  prevRanges: readonly AnnotationHighlightRange[],
+): AnnotationHighlightRange[] {
+  let spans = prevRanges
+    .filter((r) => r.kind === "text_range" && r.to > r.from)
+    .map((r) => ({ from: r.from, to: r.to }));
+  if (spans.length === 0) return [];
+  for (const stepMap of tr.mapping.maps) {
+    const nextSpans: Array<{ from: number; to: number }> = [];
+    for (const span of spans) {
+      const mapped = mapSpanAcrossStep(stepMap, span);
+      if (mapped) nextSpans.push(mapped);
+    }
+    spans = nextSpans;
+    if (spans.length === 0) return [];
+  }
+  const merged: AnnotationHighlightRange[] = [];
+  for (const span of spans) {
+    for (const seg of collectTextBlockRangesInSpan(
+      tr.doc,
+      span.from,
+      span.to,
+    )) {
+      const last = merged[merged.length - 1];
+      if (last && last.blockId === seg.blockId && seg.from <= last.to) {
+        last.to = Math.max(last.to, seg.to);
+      } else {
+        merged.push({ ...seg });
+      }
+    }
+  }
+  return merged;
+}
+
+function areRangesValidInDoc(
+  doc: ProseMirrorNode,
+  ranges: readonly AnnotationHighlightRange[],
+): boolean {
+  if (ranges.length === 0) return false;
+  const max = doc.content.size;
+  return ranges.every((r) => r.from >= 0 && r.to > r.from && r.to <= max);
+}
+
+function sortResolvedAnchors(
+  items: readonly ResolvedAnnotationAnchor[],
+): ResolvedAnnotationAnchor[] {
+  return items
+    .map((item, inputOrder) => ({ item, inputOrder }))
+    .sort((a, b) => {
+      if (a.item.resolvedState !== b.item.resolvedState) {
+        return a.item.resolvedState === "anchored" ? -1 : 1;
+      }
+      if (a.item.resolvedState === "anchored") {
+        if (a.item.documentOrder !== b.item.documentOrder) {
+          return a.item.documentOrder - b.item.documentOrder;
+        }
+        const aTo = a.item.ranges[0]?.to ?? 0;
+        const bTo = b.item.ranges[0]?.to ?? 0;
+        if (aTo !== bTo) return aTo - bTo;
+      }
+      return a.inputOrder - b.inputOrder;
+    })
+    .map((entry) => entry.item);
+}
+
+function resolveWithLivePreservation(
+  tr: Transaction,
+  threads: readonly AnnotationThreadInput[],
+  prevResolved: readonly ResolvedAnnotationAnchor[],
+  options: { docChanged: boolean; resetLiveAnchors: boolean },
+): {
+  resolved: ResolvedAnnotationAnchor[];
+  deletedTextThreadIds: string[];
+} {
+  if (options.resetLiveAnchors) {
+    return {
+      resolved: resolveAnnotationAnchors(tr.doc, threads),
+      deletedTextThreadIds: [],
+    };
+  }
+  const prevById = new Map(prevResolved.map((item) => [item.threadId, item]));
+  const deletedTextThreadIds: string[] = [];
+  const nextItems: ResolvedAnnotationAnchor[] = [];
+  const trackDeleted =
+    options.docChanged && tr.getMeta("addToHistory") !== false;
+
+  for (const thread of threads) {
+    const prev = prevById.get(thread.threadId);
+    const sameAnchor = Boolean(
+      prev && anchorsEqual(prev.anchor, thread.anchor),
+    );
+
+    if (!options.docChanged) {
+      if (
+        prev &&
+        sameAnchor &&
+        prev.resolvedState === "anchored" &&
+        areRangesValidInDoc(tr.doc, prev.ranges)
+      ) {
+        nextItems.push({
+          ...prev,
+          thread,
+          status: thread.status,
+        });
+      } else {
+        const fresh = resolveAnnotationAnchors(tr.doc, [thread])[0];
+        if (fresh) nextItems.push(fresh);
+      }
+      continue;
+    }
+
+    if (
+      prev &&
+      sameAnchor &&
+      thread.anchor.kind === "text_range" &&
+      prev.resolvedState === "anchored" &&
+      prev.ranges.length > 0
+    ) {
+      const mappedRanges = mapTextRangesThroughTransaction(tr, prev.ranges);
+      if (mappedRanges.length > 0) {
+        const l1Check = resolveAnnotationAnchors(tr.doc, [thread])[0];
+        const tier =
+          l1Check &&
+          l1Check.resolvedState === "anchored" &&
+          l1Check.tier === "L1" &&
+          l1Check.ranges.length === mappedRanges.length &&
+          l1Check.ranges.every(
+            (r, i) =>
+              r.from === mappedRanges[i].from && r.to === mappedRanges[i].to,
+          )
+            ? "L1"
+            : prev.tier === "L1"
+              ? "L2"
+              : prev.tier;
+        nextItems.push({
+          thread,
+          threadId: thread.threadId,
+          status: thread.status,
+          anchor: thread.anchor,
+          resolvedState: "anchored",
+          tier,
+          ranges: mappedRanges,
+          documentOrder: mappedRanges[0].from,
+        });
+      } else {
+        if (trackDeleted && thread.status === "open") {
+          deletedTextThreadIds.push(thread.threadId);
+        }
+        nextItems.push({
+          thread,
+          threadId: thread.threadId,
+          status: thread.status,
+          anchor: thread.anchor,
+          resolvedState: "detached",
+          tier: "L3",
+          ranges: [],
+          documentOrder: Number.POSITIVE_INFINITY,
+        });
+      }
+      continue;
+    }
+
+    const fresh = resolveAnnotationAnchors(tr.doc, [thread])[0];
+    if (fresh) nextItems.push(fresh);
+  }
+
+  return {
+    resolved: sortResolvedAnchors(nextItems),
+    deletedTextThreadIds,
+  };
 }
 
 const ANNOTATION_DRAFT_THREAD_ID = "__annotation_draft__";
@@ -138,13 +425,17 @@ export const annotationHighlightPlugin = (
         activeThreadId: null,
         focusedResolvedThreadId: null,
         pulseThreadId: null,
+        draftPulse: false,
         resolved: [],
         draftAnchor: null,
         draftRanges: [],
+        deletedTextThreadIds: [],
+        draftTextDeleted: false,
       }),
       apply(tr, value): AnnotationHighlightPluginState {
         const meta = tr.getMeta(annotationHighlightKey) as
           AnnotationHighlightMeta | undefined;
+        const resetLiveAnchors = Boolean(meta?.resetLiveAnchors);
         if (meta !== undefined) {
           const threads = meta.threads ?? value.threads;
           const activeThreadId =
@@ -159,33 +450,115 @@ export const annotationHighlightPlugin = (
             meta.pulseThreadId !== undefined
               ? meta.pulseThreadId
               : value.pulseThreadId;
+          const draftPulse =
+            meta.draftPulse !== undefined ? meta.draftPulse : value.draftPulse;
           const draftAnchor =
             meta.draftAnchor !== undefined
               ? meta.draftAnchor
               : value.draftAnchor;
-          const resolved =
-            meta.threads !== undefined || tr.docChanged
-              ? resolveAnnotationAnchors(tr.doc, threads)
-              : value.resolved;
-          const draftRanges =
-            meta.draftAnchor !== undefined || tr.docChanged
-              ? resolveDraftRanges(tr.doc, draftAnchor)
-              : value.draftRanges;
+
+          let resolved = value.resolved;
+          let deletedTextThreadIds: string[] = [];
+          if (meta.threads !== undefined || tr.docChanged || resetLiveAnchors) {
+            const next = resolveWithLivePreservation(
+              tr,
+              threads,
+              value.resolved,
+              {
+                docChanged: tr.docChanged,
+                resetLiveAnchors,
+              },
+            );
+            resolved = next.resolved;
+            deletedTextThreadIds = next.deletedTextThreadIds;
+          }
+
+          let draftRanges = value.draftRanges;
+          let draftTextDeleted = false;
+          const sameDraftAnchor = Boolean(
+            draftAnchor &&
+            value.draftAnchor &&
+            anchorsEqual(draftAnchor, value.draftAnchor),
+          );
+          if (!draftAnchor) {
+            draftRanges = [];
+          } else if (resetLiveAnchors || !sameDraftAnchor) {
+            draftRanges = resolveDraftRanges(tr.doc, draftAnchor);
+          } else if (tr.docChanged) {
+            if (
+              draftAnchor.kind === "text_range" &&
+              value.draftRanges.length > 0
+            ) {
+              const mapped = mapTextRangesThroughTransaction(
+                tr,
+                value.draftRanges,
+              );
+              draftRanges = mapped;
+              if (mapped.length === 0 && tr.getMeta("addToHistory") !== false) {
+                draftTextDeleted = true;
+              }
+            } else {
+              draftRanges = resolveDraftRanges(tr.doc, draftAnchor);
+            }
+          }
+
           return {
             threads,
             activeThreadId,
             focusedResolvedThreadId,
             pulseThreadId,
+            draftPulse: draftAnchor ? draftPulse : false,
             resolved,
             draftAnchor,
             draftRanges,
+            deletedTextThreadIds,
+            draftTextDeleted,
           };
         }
         if (tr.docChanged) {
+          const next = resolveWithLivePreservation(
+            tr,
+            value.threads,
+            value.resolved,
+            {
+              docChanged: true,
+              resetLiveAnchors: false,
+            },
+          );
+          let draftRanges: readonly AnnotationHighlightRange[] = [];
+          let draftTextDeleted = false;
+          if (value.draftAnchor) {
+            if (
+              value.draftAnchor.kind === "text_range" &&
+              value.draftRanges.length > 0
+            ) {
+              draftRanges = mapTextRangesThroughTransaction(
+                tr,
+                value.draftRanges,
+              );
+              if (
+                draftRanges.length === 0 &&
+                tr.getMeta("addToHistory") !== false
+              ) {
+                draftTextDeleted = true;
+              }
+            } else {
+              draftRanges = resolveDraftRanges(tr.doc, value.draftAnchor);
+            }
+          }
           return {
             ...value,
-            resolved: resolveAnnotationAnchors(tr.doc, value.threads),
-            draftRanges: resolveDraftRanges(tr.doc, value.draftAnchor),
+            resolved: next.resolved,
+            draftRanges,
+            deletedTextThreadIds: next.deletedTextThreadIds,
+            draftTextDeleted,
+          };
+        }
+        if (value.deletedTextThreadIds.length > 0 || value.draftTextDeleted) {
+          return {
+            ...value,
+            deletedTextThreadIds: [],
+            draftTextDeleted: false,
           };
         }
         return value;
@@ -371,6 +744,9 @@ export function annotationHighlightDecorations(
   // 3. 正在起草的批注锚点：与正式线程高亮分开渲染，使用独立样式与标记，
   // 保证在气泡点击、焦点移入侧栏后选区视觉不丢失。
   if (draftVisible) {
+    const draftPulseClass = pluginState.draftPulse
+      ? " kdoc-annotation-pulse"
+      : "";
     for (const range of pluginState.draftRanges) {
       const from = Math.max(0, Math.min(docSize, range.from));
       const to = Math.max(from, Math.min(docSize, range.to));
@@ -380,14 +756,14 @@ export function annotationHighlightDecorations(
         if (!node || from + node.nodeSize !== to) continue;
         decorations.push(
           Decoration.node(from, to, {
-            class: "kdoc-annotation-block kdoc-annotation-draft",
+            class: `kdoc-annotation-block kdoc-annotation-draft${draftPulseClass}`,
             "data-annotation-draft": "true",
           }),
         );
       } else {
         decorations.push(
           Decoration.inline(from, to, {
-            class: "kdoc-annotation-range kdoc-annotation-draft",
+            class: `kdoc-annotation-range kdoc-annotation-draft${draftPulseClass}`,
             "data-annotation-draft": "true",
           }),
         );
@@ -503,6 +879,73 @@ function findDomElementForThread(
   return null;
 }
 
+function findDomElementForDraft(
+  view: EditorView,
+  draftRanges: readonly AnnotationHighlightRange[],
+): HTMLElement | null {
+  const draftEl = view.dom.querySelector<HTMLElement>(
+    '[data-annotation-draft="true"]',
+  );
+  if (draftEl) return draftEl;
+
+  const firstRange = draftRanges[0];
+  if (!firstRange) return null;
+  if (firstRange.kind === "block") {
+    const dom = view.nodeDOM(firstRange.from);
+    if (dom instanceof HTMLElement) return dom;
+  }
+  try {
+    const domAt = view.domAtPos(
+      Math.min(firstRange.from + 1, view.state.doc.content.size),
+    );
+    const el =
+      domAt.node instanceof HTMLElement ? domAt.node : domAt.node.parentElement;
+    if (el) return el;
+  } catch {
+    // ignore invalid position during async unmount
+  }
+  return null;
+}
+
+/**
+ * 滚动至正在起草的批注正文锚点并触发可选脉冲高亮（不进撤销历史）。
+ */
+export function scrollToDraftAnnotationInEditor(
+  editor: Editor | null | undefined,
+  options: { pulse?: boolean; pulseTimerRef?: { current: number } } = {},
+): boolean {
+  if (!editor || editor.isDestroyed || !editor.view) return false;
+  const pluginState = annotationHighlightKey.getState(editor.view.state);
+  if (!pluginState?.draftAnchor || pluginState.draftRanges.length === 0) {
+    return false;
+  }
+
+  if (options.pulse !== false) {
+    if (options.pulseTimerRef?.current) {
+      window.clearTimeout(options.pulseTimerRef.current);
+      options.pulseTimerRef.current = 0;
+    }
+    setAnnotationHighlightState(editor, {
+      draftPulse: true,
+      pulseThreadId: null,
+    });
+    if (options.pulseTimerRef) {
+      options.pulseTimerRef.current = window.setTimeout(() => {
+        if (!editor.isDestroyed) {
+          setAnnotationHighlightState(editor, { draftPulse: false });
+        }
+        if (options.pulseTimerRef) options.pulseTimerRef.current = 0;
+      }, 1800);
+    }
+  }
+
+  const el = findDomElementForDraft(editor.view, pluginState.draftRanges);
+  if (!el) return false;
+  revealTabSection(el);
+  el.scrollIntoView?.({ block: "center" });
+  return true;
+}
+
 /**
  * 滚动至指定批注的正文锚点并触发可选脉冲高亮（不进撤销历史）。
  * 若目标落在折叠页签内，自动切开对应页签。
@@ -525,7 +968,10 @@ export function scrollToAnnotationInEditor(
       window.clearTimeout(options.pulseTimerRef.current);
       options.pulseTimerRef.current = 0;
     }
-    setAnnotationHighlightState(editor, { pulseThreadId: threadId });
+    setAnnotationHighlightState(editor, {
+      pulseThreadId: threadId,
+      draftPulse: false,
+    });
     if (options.pulseTimerRef) {
       options.pulseTimerRef.current = window.setTimeout(() => {
         if (!editor.isDestroyed) {

@@ -53,6 +53,7 @@ export interface DocumentAnnotationSidebarProps {
   deepLinkFocus?: { threadId: string; seq: number } | null;
   onSelectThread: (thread: DocumentAnnotationThread) => void;
   draftRequest: AnnotationDraftRequest | null;
+  onFocusDraft?: () => void;
   onCancelDraft: () => void;
   editorDirty?: boolean;
   archived?: boolean;
@@ -113,6 +114,7 @@ export const DocumentAnnotationSidebar: React.FC<
   deepLinkFocus = null,
   onSelectThread,
   draftRequest,
+  onFocusDraft,
   onCancelDraft,
   editorDirty = false,
   archived = false,
@@ -370,19 +372,41 @@ export const DocumentAnnotationSidebar: React.FC<
     }
   };
 
-  const selectThreadAndExpand = (thread: DocumentAnnotationThread) => {
+  const selectThreadAndExpand = (
+    thread: DocumentAnnotationThread,
+    options?: { forceLocate?: boolean },
+  ) => {
     setThreadExpansion((prev) =>
       prev[thread.threadId] === true
         ? prev
         : { ...prev, [thread.threadId]: true },
     );
-    // 已是当前激活批注时不重复聚焦，避免点击评论正文导致正文区反复滚动。
-    if (thread.threadId !== activeThreadId) onSelectThread(thread);
+    // 已是当前激活的未解决批注且点击落在评论区时避免反复滚动；
+    // 点击卡片标题/引文/外框或已解决批注时始终执行文档跳转定位。
+    if (
+      options?.forceLocate ||
+      thread.threadId !== activeThreadId ||
+      thread.status === "resolved"
+    ) {
+      onSelectThread(thread);
+    }
+  };
+
+  const hasExpandedSelectionInside = (container: HTMLElement): boolean => {
+    const selection =
+      typeof window !== "undefined" ? window.getSelection() : null;
+    return Boolean(
+      selection &&
+      !selection.isCollapsed &&
+      selection.rangeCount > 0 &&
+      container.contains(selection.getRangeAt(0).commonAncestorContainer),
+    );
   };
 
   const handleThreadCardClick = (
     event: React.MouseEvent<HTMLDivElement>,
     thread: DocumentAnnotationThread,
+    commentsRegionId: string,
   ) => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
@@ -395,19 +419,32 @@ export const DocumentAnnotationSidebar: React.FC<
       return;
     }
     // 在卡片内拖选文字复制时不要顺手切换激活批注。
-    const selection =
-      typeof window !== "undefined" ? window.getSelection() : null;
+    if (hasExpandedSelectionInside(event.currentTarget)) {
+      return;
+    }
+    const clickedInsideComments = Boolean(
+      target.closest(`#${CSS.escape(commentsRegionId)}`),
+    );
+    selectThreadAndExpand(thread, {
+      forceLocate: !clickedInsideComments || thread.status === "resolved",
+    });
+  };
+
+  const handleDraftCardClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!onFocusDraft) return;
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
     if (
-      selection &&
-      !selection.isCollapsed &&
-      selection.rangeCount > 0 &&
-      event.currentTarget.contains(
-        selection.getRangeAt(0).commonAncestorContainer,
+      target.closest(
+        "button, a, input, textarea, select, label, [role='button']",
       )
     ) {
       return;
     }
-    selectThreadAndExpand(thread);
+    if (hasExpandedSelectionInside(event.currentTarget)) {
+      return;
+    }
+    onFocusDraft();
   };
 
   const renderThreadCard = (item: OrderedAnnotationThreadItem) => {
@@ -435,7 +472,9 @@ export const DocumentAnnotationSidebar: React.FC<
         data-testid={`annotation-thread-${thread.threadId}`}
         data-annotation-state={resolvedState}
         data-annotation-expanded={isExpanded ? "true" : "false"}
-        onClick={(event) => handleThreadCardClick(event, thread)}
+        onClick={(event) =>
+          handleThreadCardClick(event, thread, commentsRegionId)
+        }
         className={`cursor-pointer rounded-lg border p-3 transition-colors ${
           isActive
             ? "border-primary bg-accent/25 ring-1 ring-primary/30"
@@ -449,7 +488,7 @@ export const DocumentAnnotationSidebar: React.FC<
             size="xs"
             data-testid={`annotation-thread-focus-${thread.threadId}`}
             className="h-auto min-w-0 flex-1 justify-start gap-1.5 px-1 py-0.5 text-left hover:bg-transparent"
-            onClick={() => selectThreadAndExpand(thread)}
+            onClick={() => selectThreadAndExpand(thread, { forceLocate: true })}
           >
             <span className="truncate text-xs font-semibold text-foreground">
               {thread.createdBy?.displayName ?? "已移除成员"}
@@ -918,7 +957,10 @@ export const DocumentAnnotationSidebar: React.FC<
       {draftRequest && !readOnly && (
         <div
           data-testid="annotation-draft-card"
-          className="space-y-2.5 rounded-lg border border-primary/50 bg-accent/20 p-3"
+          onClick={handleDraftCardClick}
+          className={`space-y-2.5 rounded-lg border border-primary/50 bg-accent/20 p-3 ${
+            onFocusDraft ? "cursor-pointer" : ""
+          }`}
         >
           {(() => {
             const quoteInfo = formatAnnotationAnchorQuote(draftRequest.anchor);
@@ -928,16 +970,36 @@ export const DocumentAnnotationSidebar: React.FC<
             return (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <Badge variant="info" className="px-1.5 py-0 text-[10px]">
-                    {quoteInfo.kindLabel}
-                  </Badge>
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <Badge variant="info" className="px-1.5 py-0 text-[10px]">
+                      {quoteInfo.kindLabel}
+                    </Badge>
+                    {onFocusDraft && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        data-testid="annotation-draft-focus"
+                        aria-label="定位到正文中的批注位置"
+                        title="定位到正文中的批注位置"
+                        className="h-5 gap-1 px-1.5 text-[11px] text-primary hover:bg-primary/10"
+                        onClick={() => onFocusDraft()}
+                      >
+                        <ConsoleIcon name="search" size={12} />
+                        <span>定位正文</span>
+                      </Button>
+                    )}
+                  </div>
                   {contextLabel && (
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="shrink-0 text-[10px] text-muted-foreground">
                       {contextLabel}
                     </span>
                   )}
                 </div>
-                <div className="rounded-md border border-border/60 bg-muted/50 px-2.5 py-1.5 text-[11px] text-muted-foreground line-clamp-3 break-words">
+                <div
+                  title={onFocusDraft ? "点击定位到正文" : undefined}
+                  className="rounded-md border border-border/60 bg-muted/50 px-2.5 py-1.5 text-[11px] text-muted-foreground line-clamp-3 break-words"
+                >
                   “{quoteInfo.quote}”
                 </div>
               </>

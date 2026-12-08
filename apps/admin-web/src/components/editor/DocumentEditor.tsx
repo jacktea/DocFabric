@@ -1583,6 +1583,11 @@ function EditorWorkspace({
   >([]);
   const [draftAnnotationRequest, setDraftAnnotationRequest] =
     useState<AnnotationDraftRequest | null>(null);
+  const resolvedFocusTimerRef = useRef<number>(0);
+  const deletingByTextRemovalRef = useRef<Set<string>>(new Set());
+  const annotationThreadsRef =
+    useRef<DocumentAnnotationThread[]>(annotationThreads);
+  annotationThreadsRef.current = annotationThreads;
   const [overlapSelection, setOverlapSelection] = useState<{
     hits: readonly AnnotationClickHit[];
     context: AnnotationSelectContext;
@@ -1663,16 +1668,41 @@ function EditorWorkspace({
     [annotationThreads],
   );
 
+  useEffect(() => {
+    return () => {
+      if (resolvedFocusTimerRef.current) {
+        window.clearTimeout(resolvedFocusTimerRef.current);
+        resolvedFocusTimerRef.current = 0;
+      }
+    };
+  }, []);
+
+  const clearResolvedFocusTimer = useCallback(() => {
+    if (resolvedFocusTimerRef.current) {
+      window.clearTimeout(resolvedFocusTimerRef.current);
+      resolvedFocusTimerRef.current = 0;
+    }
+  }, []);
+
   const focusAnnotationThread = useCallback(
     (
       threadId: string,
       status?: "open" | "resolved",
       options?: { fromDeepLink?: boolean },
     ) => {
+      clearResolvedFocusTimer();
       setActiveAnnotationThreadId(threadId);
-      setFocusedResolvedAnnotationThreadId(
-        status === "resolved" ? threadId : null,
-      );
+      if (status === "resolved") {
+        setFocusedResolvedAnnotationThreadId(threadId);
+        resolvedFocusTimerRef.current = window.setTimeout(() => {
+          setFocusedResolvedAnnotationThreadId((curr) =>
+            curr === threadId ? null : curr,
+          );
+          resolvedFocusTimerRef.current = 0;
+        }, 2600);
+      } else {
+        setFocusedResolvedAnnotationThreadId(null);
+      }
       openAnnotationSidebar();
       if (options?.fromDeepLink && status) {
         setAnnotationFilter(status);
@@ -1689,8 +1719,12 @@ function EditorWorkspace({
         kdocRef.current?.scrollToAnnotation(threadId);
       }
     },
-    [openAnnotationSidebar],
+    [clearResolvedFocusTimer, openAnnotationSidebar],
   );
+
+  const handleFocusDraftAnnotation = useCallback(() => {
+    kdocRef.current?.scrollToDraftAnnotation();
+  }, []);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -1936,12 +1970,14 @@ function EditorWorkspace({
       );
       replaceAnnotationThread(updated.value);
       if (focusedResolvedAnnotationThreadId === thread.threadId) {
+        clearResolvedFocusTimer();
         setFocusedResolvedAnnotationThreadId(null);
       }
       emitAnnotationInboxChanged({ projectId });
     },
     [
       annotationService,
+      clearResolvedFocusTimer,
       d.documentId,
       focusedResolvedAnnotationThreadId,
       projectId,
@@ -1957,10 +1993,21 @@ function EditorWorkspace({
         thread.etag,
       );
       replaceAnnotationThread(updated.value);
+      if (focusedResolvedAnnotationThreadId === thread.threadId) {
+        clearResolvedFocusTimer();
+        setFocusedResolvedAnnotationThreadId(null);
+      }
       setAnnotationFilter("open");
       emitAnnotationInboxChanged({ projectId });
     },
-    [annotationService, d.documentId, projectId, replaceAnnotationThread],
+    [
+      annotationService,
+      clearResolvedFocusTimer,
+      d.documentId,
+      focusedResolvedAnnotationThreadId,
+      projectId,
+      replaceAnnotationThread,
+    ],
   );
 
   const handleDeleteAnnotationThread = useCallback(
@@ -1976,10 +2023,79 @@ function EditorWorkspace({
       if (activeAnnotationThreadId === thread.threadId) {
         setActiveAnnotationThreadId(null);
       }
+      if (focusedResolvedAnnotationThreadId === thread.threadId) {
+        clearResolvedFocusTimer();
+        setFocusedResolvedAnnotationThreadId(null);
+      }
       emitAnnotationInboxChanged({ projectId });
     },
-    [activeAnnotationThreadId, annotationService, d.documentId, projectId],
+    [
+      activeAnnotationThreadId,
+      annotationService,
+      clearResolvedFocusTimer,
+      d.documentId,
+      focusedResolvedAnnotationThreadId,
+      projectId,
+    ],
   );
+
+  const handleAnnotationsTextDeleted = useCallback(
+    (threadIds: readonly string[]) => {
+      if (isAnnotationReadOnly || threadIds.length === 0) return;
+      const targets = threadIds
+        .map((id) =>
+          annotationThreadsRef.current.find((t) => t.threadId === id),
+        )
+        .filter(
+          (t): t is DocumentAnnotationThread =>
+            Boolean(t) &&
+            t!.status === "open" &&
+            t!.canDelete &&
+            t!.anchor.kind === "text_range" &&
+            !deletingByTextRemovalRef.current.has(t!.threadId),
+        );
+      if (targets.length === 0) return;
+
+      const targetIds = new Set(targets.map((t) => t.threadId));
+      for (const id of targetIds) {
+        deletingByTextRemovalRef.current.add(id);
+      }
+      setAnnotationThreads((prev) =>
+        prev.filter((t) => !targetIds.has(t.threadId)),
+      );
+      setActiveAnnotationThreadId((curr) =>
+        curr && targetIds.has(curr) ? null : curr,
+      );
+
+      for (const thread of targets) {
+        void annotationService
+          .deleteThread(d.documentId, thread.threadId, thread.etag)
+          .then(() => {
+            emitAnnotationInboxChanged({ projectId });
+          })
+          .catch((err: unknown) => {
+            setAnnotationThreads((prev) =>
+              prev.some((t) => t.threadId === thread.threadId)
+                ? prev
+                : [thread, ...prev],
+            );
+            toast.error(
+              err instanceof Error
+                ? err.message
+                : "划词内容已清空，但同步删除批注失败。",
+            );
+          })
+          .finally(() => {
+            deletingByTextRemovalRef.current.delete(thread.threadId);
+          });
+      }
+    },
+    [annotationService, d.documentId, isAnnotationReadOnly, projectId],
+  );
+
+  const handleDraftAnnotationTextDeleted = useCallback(() => {
+    setDraftAnnotationRequest(null);
+  }, []);
   const aiAuthoringEnabled = Boolean(
     projectAiSettings?.organizationAiEnabled &&
     projectAiSettings?.authoringEnabled,
@@ -4150,6 +4266,10 @@ function EditorWorkspace({
               }
               onSelectAnnotationThreads={handleSelectAnnotationThreads}
               onAnnotationAnchorsResolved={setResolvedAnchors}
+              onAnnotationsTextDeleted={
+                isAnnotationReadOnly ? undefined : handleAnnotationsTextDeleted
+              }
+              onDraftAnnotationTextDeleted={handleDraftAnnotationTextDeleted}
               emptyHint="从这里开始。输入内容，或输入 “/” 插入内容…"
             />
           </div>
@@ -5634,6 +5754,7 @@ function EditorWorkspace({
             focusAnnotationThread(thread.threadId, thread.status)
           }
           draftRequest={draftAnnotationRequest}
+          onFocusDraft={handleFocusDraftAnnotation}
           onCancelDraft={() => setDraftAnnotationRequest(null)}
           editorDirty={s.dirty}
           archived={s.snapshot.frozen}

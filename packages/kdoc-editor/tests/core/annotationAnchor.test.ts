@@ -675,4 +675,40 @@ describe("annotationAnchor: 3-tier relocation & document ordering", () => {
     assert.deepEqual(resolved[2].ranges, []);
     assert.deepEqual(resolved[3].ranges, []);
   });
+
+  test("keeps bracketed modified text anchored in L2 when annotated substring is edited", () => {
+    const original = makeDoc([
+      {
+        type: "paragraph",
+        attrs: { id: "p-edit" },
+        content: [{ type: "text", text: "第一段可供划词批注的正文内容" }],
+      },
+    ]);
+    const extracted = extractAnnotationAnchorFromSelection(
+      original,
+      TextSelection.create(original, 6, 10),
+    );
+    assert.ok(extracted.ok && extracted.anchor);
+
+    const thread: AnnotationThreadInput = {
+      threadId: "at_edited",
+      status: "open",
+      anchor: extracted.anchor,
+    };
+
+    const modified = makeDoc([
+      {
+        type: "paragraph",
+        attrs: { id: "p-edit" },
+        content: [{ type: "text", text: "第一段可供修改后的文字的正文内容" }],
+      },
+    ]);
+    const [resolved] = resolveAnnotationAnchors(modified, [thread]);
+    assert.equal(resolved.resolvedState, "anchored");
+    assert.equal(resolved.tier, "L2");
+    assert.equal(
+      modified.textBetween(resolved.ranges[0].from, resolved.ranges[0].to, ""),
+      "修改后的文字",
+    );
+  });
 });

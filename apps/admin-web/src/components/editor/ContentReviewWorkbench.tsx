@@ -352,6 +352,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
   } | null>(null);
   const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
   const pulseTimerRef = useRef<number>(0);
+  const resolvedFocusTimerRef = useRef<number>(0);
 
   const openAnnotationCount = useMemo(
     () =>
@@ -504,6 +505,9 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
       if (pulseTimerRef.current) {
         window.clearTimeout(pulseTimerRef.current);
       }
+      if (resolvedFocusTimerRef.current) {
+        window.clearTimeout(resolvedFocusTimerRef.current);
+      }
     };
   }, []);
 
@@ -512,9 +516,21 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
     status?: "open" | "resolved",
   ) => {
     setActiveAnnotationThreadId(threadId);
-    setFocusedResolvedAnnotationThreadId(
-      status === "resolved" ? threadId : null,
-    );
+    if (resolvedFocusTimerRef.current) {
+      window.clearTimeout(resolvedFocusTimerRef.current);
+      resolvedFocusTimerRef.current = 0;
+    }
+    if (status === "resolved") {
+      setFocusedResolvedAnnotationThreadId(threadId);
+      resolvedFocusTimerRef.current = window.setTimeout(() => {
+        setFocusedResolvedAnnotationThreadId((curr) =>
+          curr === threadId ? null : curr,
+        );
+        resolvedFocusTimerRef.current = 0;
+      }, 2600);
+    } else {
+      setFocusedResolvedAnnotationThreadId(null);
+    }
     setPulseAnnotationThreadId(threadId);
     if (pulseTimerRef.current) {
       window.clearTimeout(pulseTimerRef.current);
@@ -534,6 +550,22 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
     } else if (!scrollToReviewAnnotationInDom(fullBody.current, threadId)) {
       setPendingScrollThreadId(threadId);
     }
+  };
+
+  const focusDraftReviewAnnotation = () => {
+    if (!draftAnnotationRequest) return;
+    const blockId =
+      draftAnnotationRequest.anchor.kind === "block"
+        ? draftAnnotationRequest.anchor.blockId
+        : draftAnnotationRequest.anchor.startBlockId;
+    if (diffViewMode !== "full") {
+      setDiffViewMode("full");
+      return;
+    }
+    const target = fullBody.current?.querySelector<HTMLElement>(
+      `[data-block-id="${CSS.escape(blockId)}"]`,
+    );
+    target?.scrollIntoView?.({ block: "center", behavior: "smooth" });
   };
 
   const handleFullBodySelectionProbe = () => {
@@ -1547,6 +1579,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                   focusReviewAnnotationThread(thread.threadId, thread.status)
                 }
                 draftRequest={draftAnnotationRequest}
+                onFocusDraft={focusDraftReviewAnnotation}
                 onCancelDraft={() => setDraftAnnotationRequest(null)}
                 editorDirty={Boolean(isDraftTarget && draftTarget?.dirty)}
                 archived={annotations.archived}
@@ -1588,6 +1621,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
             focusReviewAnnotationThread(thread.threadId, thread.status)
           }
           draftRequest={draftAnnotationRequest}
+          onFocusDraft={focusDraftReviewAnnotation}
           onCancelDraft={() => setDraftAnnotationRequest(null)}
           editorDirty={Boolean(isDraftTarget && draftTarget?.dirty)}
           archived={annotations.archived}

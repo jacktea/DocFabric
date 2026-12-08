@@ -548,6 +548,27 @@ describe("KdocEditor annotations integration", () => {
       assert.match(draftSpan.className, /kdoc-annotation-draft/);
       assert.equal(draftSpan.getAttribute("data-annotation-thread-ids"), null);
 
+      // 起草态未发布时可通过 scrollToDraftAnnotation 定位到正文并触发脉冲高亮
+      let scrolled = false;
+      const origScroll = win.HTMLElement.prototype.scrollIntoView;
+      win.HTMLElement.prototype.scrollIntoView = () => {
+        scrolled = true;
+      };
+      try {
+        await act(async () => {
+          const ok = editorRef.current?.scrollToDraftAnnotation();
+          assert.equal(ok, true);
+        });
+        assert.equal(scrolled, true);
+        const pulsedDraft = container.querySelector<HTMLElement>(
+          '[data-annotation-draft="true"]',
+        );
+        assert.ok(pulsedDraft);
+        assert.match(pulsedDraft.className, /kdoc-annotation-pulse/);
+      } finally {
+        win.HTMLElement.prototype.scrollIntoView = origScroll;
+      }
+
       // 整块批注起草态同样保持可见。
       await renderWithDraft(blockAnchor);
       const draftBlock = container.querySelector<HTMLElement>(
@@ -565,6 +586,124 @@ describe("KdocEditor annotations integration", () => {
       // 起草态刷新走 addToHistory:false，不产生脏标记或撤销步骤。
       assert.equal(changeEvents.length, 0);
       assert.equal(editorRef.current?.canUndo(), false);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      await flushPendingTimers();
+      container.remove();
+    }
+  });
+
+  test("triggers onAnnotationsTextDeleted only when all annotated text is deleted in editor", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root: Root = createRoot(container);
+    const editorRef = React.createRef<KdocEditorHandle>();
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+
+    const deletedBatches: Array<readonly string[]> = [];
+    let draftDeletedCount = 0;
+    const threads: AnnotationThreadInput[] = [
+      {
+        threadId: "at_del_1",
+        status: "open",
+        anchor: {
+          kind: "text_range",
+          startBlockId: "b_para0001",
+          endBlockId: "b_para0001",
+          exactText: "划词批注",
+          prefix: "第一段可供",
+          suffix: "的正文内容",
+          startOffset: 5,
+          endOffset: 9,
+        },
+      },
+    ];
+    const draftAnchor: AnnotationAnchor = {
+      kind: "text_range",
+      startBlockId: "b_para0001",
+      endBlockId: "b_para0001",
+      exactText: "第一段",
+      prefix: "",
+      suffix: "可供划词批注的正文内容",
+      startOffset: 0,
+      endOffset: 3,
+    };
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(KdocEditor, {
+            ref: editorRef,
+            value: sampleDoc,
+            editable: true,
+            mode: "edit",
+            annotations: threads,
+            draftAnnotationAnchor: draftAnchor,
+            onAnnotationsTextDeleted: (ids) => deletedBatches.push(ids),
+            onDraftAnnotationTextDeleted: () => {
+              draftDeletedCount += 1;
+            },
+            imageDisplay,
+            attachmentDisplay,
+            previewHost,
+          }),
+        );
+      });
+      await flushPendingTimers();
+
+      const tableHost = container.querySelector<
+        HTMLElement & {
+          pmViewDesc?: {
+            spec?: {
+              view?: {
+                state: {
+                  tr: {
+                    insertText: (
+                      text: string,
+                      from: number,
+                      to?: number,
+                    ) => unknown;
+                    delete: (from: number, to: number) => unknown;
+                  };
+                };
+                dispatch: (tr: unknown) => void;
+              };
+            };
+          };
+        }
+      >(".kdoc-table-scroll");
+      const view = tableHost?.pmViewDesc?.spec?.view;
+      assert.ok(view, "ProseMirror EditorView should be attached");
+
+      // 修改划词内部文字（部分替换）：高亮保留且绝不触发删除
+      await act(async () => {
+        view.dispatch(view.state.tr.insertText("新文字", 6, 10));
+      });
+      await flushPendingTimers();
+      assert.equal(deletedBatches.length, 0);
+      assert.equal(draftDeletedCount, 0);
+      const editedSpan = container.querySelector<HTMLElement>(
+        '[data-annotation-thread-ids="at_del_1"]',
+      );
+      assert.ok(editedSpan, "highlight must remain after text modification");
+      assert.equal(editedSpan.textContent, "新文字");
+
+      // 把划词文字全部删除（6..9）：立即触发 onAnnotationsTextDeleted
+      await act(async () => {
+        view.dispatch(view.state.tr.delete(6, 9));
+      });
+      await flushPendingTimers();
+      assert.deepEqual(deletedBatches, [["at_del_1"]]);
+      assert.equal(draftDeletedCount, 0);
+
+      // 删除起草中批注的文字（1..4）：触发 onDraftAnnotationTextDeleted
+      await act(async () => {
+        view.dispatch(view.state.tr.delete(1, 4));
+      });
+      await flushPendingTimers();
+      assert.equal(draftDeletedCount, 1);
     } finally {
       await act(async () => {
         root.unmount();

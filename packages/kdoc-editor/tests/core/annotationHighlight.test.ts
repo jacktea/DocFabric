@@ -397,4 +397,105 @@ describe("annotationHighlight: decorations, overlap, zero history & click hits",
       "annotation",
     );
   });
+
+  test("keeps open text_range highlight on partial edits/replacements, and reports deletedTextThreadIds only when all text is deleted", () => {
+    let state = applyMeta(buildState(), {
+      threads: sampleThreads,
+    }).state;
+
+    // 1. 修改划词内容（在 "ABCDEF" 内部插入、部分删除、整段替换成新词），高亮不能消失
+    state = state.apply(state.tr.insertText("XYZ", 3)); // "ABXYZCDEFGHIJKL"
+    let hl = annotationHighlightKey.getState(state)!;
+    assert.deepEqual(hl.deletedTextThreadIds, []);
+    let open1 = hl.resolved.find((r) => r.threadId === "at_open_1")!;
+    assert.equal(open1.resolvedState, "anchored");
+    assert.equal(
+      state.doc.textBetween(open1.ranges[0].from, open1.ranges[0].to, ""),
+      "ABXYZCDEF",
+    );
+
+    // 即使随后 React 触发只改 activeThreadId / threads 的非文档事务，实时映射范围仍保留
+    state = applyMeta(state, {
+      threads: sampleThreads,
+      activeThreadId: "at_open_1",
+    }).state;
+    hl = annotationHighlightKey.getState(state)!;
+    open1 = hl.resolved.find((r) => r.threadId === "at_open_1")!;
+    assert.equal(open1.resolvedState, "anchored");
+    assert.equal(
+      state.doc.textBetween(open1.ranges[0].from, open1.ranges[0].to, ""),
+      "ABXYZCDEF",
+    );
+
+    // 选中并替换为新内容：依然保留高亮
+    state = state.apply(
+      state.tr.insertText("新划词", open1.ranges[0].from, open1.ranges[0].to),
+    );
+    hl = annotationHighlightKey.getState(state)!;
+    assert.deepEqual(hl.deletedTextThreadIds, []);
+    open1 = hl.resolved.find((r) => r.threadId === "at_open_1")!;
+    assert.equal(open1.resolvedState, "anchored");
+    assert.equal(
+      state.doc.textBetween(open1.ranges[0].from, open1.ranges[0].to, ""),
+      "新划词",
+    );
+
+    // 2. 把该划词批注的所有文字全部删除：标记为待删除线程
+    state = state.apply(
+      state.tr.delete(open1.ranges[0].from, open1.ranges[0].to),
+    );
+    hl = annotationHighlightKey.getState(state)!;
+    assert.deepEqual(hl.deletedTextThreadIds, ["at_open_1"]);
+    assert.equal(
+      hl.resolved.find((r) => r.threadId === "at_open_1")?.resolvedState,
+      "detached",
+    );
+
+    // 非文档事务立即清空一次性 deletedTextThreadIds
+    state = applyMeta(state, { activeThreadId: null }).state;
+    assert.deepEqual(
+      annotationHighlightKey.getState(state)!.deletedTextThreadIds,
+      [],
+    );
+  });
+
+  test("resolved annotation only highlights while focusedResolvedThreadId or pulseThreadId is set, never permanently via activeThreadId", () => {
+    const base = buildState();
+    const { state } = applyMeta(base, {
+      threads: sampleThreads,
+      activeThreadId: "at_resolved_1",
+      focusedResolvedThreadId: null,
+      pulseThreadId: null,
+    });
+    const summaryOnlyActive = summarizeDecos(
+      annotationHighlightDecorations(state),
+    );
+    assert.equal(
+      summaryOnlyActive.some((s) => (s.ids ?? "").includes("at_resolved_1")),
+      false,
+    );
+
+    const { state: focusedState } = applyMeta(state, {
+      focusedResolvedThreadId: "at_resolved_1",
+    });
+    const summaryFocused = summarizeDecos(
+      annotationHighlightDecorations(focusedState),
+    );
+    assert.equal(
+      summaryFocused.some((s) => (s.ids ?? "").includes("at_resolved_1")),
+      true,
+    );
+
+    const { state: clearedState } = applyMeta(focusedState, {
+      focusedResolvedThreadId: null,
+      pulseThreadId: null,
+    });
+    const summaryCleared = summarizeDecos(
+      annotationHighlightDecorations(clearedState),
+    );
+    assert.equal(
+      summaryCleared.some((s) => (s.ids ?? "").includes("at_resolved_1")),
+      false,
+    );
+  });
 });

@@ -721,8 +721,13 @@ test("P2-T118 UI & integration contracts: safe rendering, Viewer/archive gating,
   // 单条批注卡片：整卡点击命中 + 按线程纵向折叠评论/回复区域。
   assert.match(
     sidebarSrc,
-    /onClick=\{\(event\) => handleThreadCardClick\(event, thread\)\}/,
+    /onClick=\{\(event\) =>\s*handleThreadCardClick\(event, thread, commentsRegionId\)\s*\}/,
   );
+  // 草稿批注卡片未填写内容/未发布时仍支持点击卡片或定位按钮跳转正文。
+  assert.match(sidebarSrc, /onFocusDraft\?: \(\) => void/);
+  assert.match(sidebarSrc, /onClick=\{handleDraftCardClick\}/);
+  assert.match(sidebarSrc, /data-testid="annotation-draft-focus"/);
+  assert.match(sidebarSrc, /thread\.status === "resolved"/);
   assert.match(sidebarSrc, /aria-expanded=\{isExpanded\}/);
   assert.match(
     sidebarSrc,
@@ -783,7 +788,19 @@ test("P2-T118 UI & integration contracts: safe rendering, Viewer/archive gating,
   assert.match(docEditorSrc, /onRequestCreateAnnotation=/);
   assert.match(docEditorSrc, /onSelectAnnotationThreads=/);
   assert.match(docEditorSrc, /onAnnotationAnchorsResolved=/);
+  assert.match(docEditorSrc, /onAnnotationsTextDeleted=/);
+  assert.match(docEditorSrc, /onDraftAnnotationTextDeleted=/);
+  assert.match(docEditorSrc, /scrollToDraftAnnotation/);
+  assert.match(docEditorSrc, /resolvedFocusTimerRef/);
   assert.match(docEditorSrc, /properties\.dismiss\(\)/);
+
+  const reviewAnchorSrc = readAdminSrc(
+    "components/editor/reviewAnnotationAnchor.ts",
+  );
+  assert.match(
+    reviewAnchorSrc,
+    /const isVisible =\s*item\.status === "open" \|\| isFocusedResolved \|\| isPulse;/,
+  );
 
   const reviewSrc = readAdminSrc("components/editor/RevisionReview.tsx");
   assert.match(reviewSrc, /annotationService/);
@@ -803,6 +820,8 @@ test("P2-T118 UI & integration contracts: safe rendering, Viewer/archive gating,
   assert.match(workbenchSrc, /data-testid="review-approve-confirm-dialog"/);
   assert.match(workbenchSrc, /批准操作不会自动解决或关闭这些批注/);
   assert.match(workbenchSrc, /data-testid="review-selection-annotate-btn"/);
+  assert.match(workbenchSrc, /resolvedFocusTimerRef/);
+  assert.match(workbenchSrc, /onFocusDraft=\{focusDraftReviewAnnotation\}/);
 
   // Zero pollution in site-renderer and transfer components
   const rendererFiles = fs

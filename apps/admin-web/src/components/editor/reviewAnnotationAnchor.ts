@@ -380,8 +380,7 @@ export function applyReviewHighlightsToDom(
     const isActive = item.threadId === options.activeThreadId;
     const isFocusedResolved = item.threadId === options.focusedResolvedThreadId;
     const isPulse = item.threadId === options.pulseThreadId;
-    const isVisible =
-      item.status === "open" || isActive || isFocusedResolved || isPulse;
+    const isVisible = item.status === "open" || isFocusedResolved || isPulse;
     if (!isVisible) continue;
 
     for (const r of item.ranges) {
