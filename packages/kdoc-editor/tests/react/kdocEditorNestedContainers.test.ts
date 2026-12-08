@@ -413,6 +413,15 @@ describe("KdocEditor nested container authoring & dual-track handles", () => {
       await act(async () => {
         await flushPendingTimers();
       });
+      const tableMenuLabels = Array.from(
+        container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
+      ).map((button) => button.textContent?.trim() ?? "");
+      for (const label of ["切换表头行", "切换表头列", "均分列宽"]) {
+        assert.ok(
+          tableMenuLabels.some((text) => text.includes(label)),
+          `expected ${label} menuitem after hiding classic table bar`,
+        );
+      }
       const deleteTableBtn = Array.from(
         container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
       ).find((b) => b.textContent?.includes("删除整个表格"));

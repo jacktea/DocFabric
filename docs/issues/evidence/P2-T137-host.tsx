@@ -105,6 +105,8 @@ const S1_HTML = `
 <p>这是一段用于验收经典工具栏的正文，包含 <strong>加粗</strong>、<em>斜体</em> 与 <code>行内代码</code>。</p>
 <ul><li>列表条目一</li><li>列表条目二</li></ul>
 <table><tbody><tr><td>单元格 A</td><td>单元格 B</td></tr><tr><td>单元格 C</td><td>单元格 D</td></tr></tbody></table>
+<details><summary>组件快捷交互（折叠块）</summary><p>折叠块正文，用于验证浮动组件工具栏。</p></details>
+<p><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="160" height="80" alt="组件快捷交互图片" /></p>
 `;
 
 const TABLE_ONLY_HTML = `

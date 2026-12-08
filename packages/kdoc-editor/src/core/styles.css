@@ -4440,7 +4440,7 @@
 }
 
 .kdoc-classic-canvas {
-  padding: 20px 24px;
+  padding: 36px 28px 24px;
   min-height: 280px;
 }
 
@@ -5193,4 +5193,3672 @@
   bottom: -6px;
   right: -6px;
   cursor: nwse-resize;
+}
+
+/* ==========================================================================
+ * Zero-Tailwind host compatibility utilities (generated)
+ * --------------------------------------------------------------------------
+ * The editor chrome uses Tailwind utility classes. These scoped rules keep
+ * the same layout/spacing/typography when the package is embedded in a host
+ * that does not ship Tailwind (React / mount / Shadow DOM).
+ * ========================================================================== */
+@layer properties;
+:where(
+  [data-kdoc-editor],
+  .kdoc-editor-portals,
+  .kdoc-floating-cards,
+  .kdoc-ui-select-content,
+  .kdoc-ui-dialog-overlay,
+  .kdoc-ui-dialog-content,
+  .kdoc-link-popover,
+  .kdoc-math-inline-popover
+) {
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+  --color-slate-50: oklch(98.4% 0.003 247.858);
+  --color-slate-100: oklch(96.8% 0.007 247.896);
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(44.6% 0.043 257.281);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
+  --color-white: #fff;
+  --spacing: 0.25rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-sm: 0.875rem;
+  --text-sm--line-height: calc(1.25 / 0.875);
+  --text-lg: 1.125rem;
+  --text-lg--line-height: calc(1.75 / 1.125);
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --tracking-wide: 0.025em;
+  --leading-snug: 1.375;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  --color-primary: var(--kdoc-editor-accent);
+  --color-primary-foreground: var(--kdoc-editor-accent-fg);
+  --color-accent: var(--kdoc-editor-selected);
+  --color-accent-foreground: var(--kdoc-editor-text);
+  --color-muted: var(--kdoc-editor-recessed);
+  --color-muted-foreground: var(--kdoc-editor-muted);
+  --color-border: var(--kdoc-editor-border);
+  --color-card: var(--kdoc-editor-surface);
+  --color-card-foreground: var(--kdoc-editor-text);
+  --color-popover: var(--kdoc-editor-surface);
+  --color-popover-foreground: var(--kdoc-editor-text);
+  --color-foreground: var(--kdoc-editor-text);
+  --color-ring: var(--kdoc-editor-accent);
+  --color-destructive: var(--kdoc-editor-danger);
+  --color-destructive-surface-foreground: var(--kdoc-editor-danger-fg);
+  --color-surface: var(--kdoc-editor-surface);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .pointer-events-auto {
+  pointer-events: auto;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .pointer-events-none {
+  pointer-events: none;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .absolute {
+  position: absolute;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .fixed {
+  position: fixed;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .relative {
+  position: relative;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .sticky {
+  position: sticky;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .inset-0 {
+  inset: 0px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .-top-2 {
+  top: calc(var(--spacing) * -2);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .top-0 {
+  top: 0px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .top-1\/2 {
+  top: calc(1 / 2 * 100%);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .top-\[16px\] {
+  top: 16px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .top-full {
+  top: 100%;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .right-0 {
+  right: 0px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .-left-2 {
+  left: calc(var(--spacing) * -2);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .left-0 {
+  left: 0px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .left-1\/2 {
+  left: calc(1 / 2 * 100%);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .left-\[16px\] {
+  left: 16px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .z-20 {
+  z-index: 20;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .z-30 {
+  z-index: 30;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .z-40 {
+  z-index: 40;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .z-50 {
+  z-index: 50;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .z-\[5\] {
+  z-index: 5;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .mx-0\.5 {
+  margin-inline: calc(var(--spacing) * 0.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .my-0\.5 {
+  margin-block: calc(var(--spacing) * 0.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .mt-1 {
+  margin-top: var(--spacing);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .mt-1\.5 {
+  margin-top: calc(var(--spacing) * 1.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .mt-2 {
+  margin-top: calc(var(--spacing) * 2);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .mt-2\.5 {
+  margin-top: calc(var(--spacing) * 2.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .mt-3 {
+  margin-top: calc(var(--spacing) * 3);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .mt-4 {
+  margin-top: calc(var(--spacing) * 4);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .mr-1 {
+  margin-right: var(--spacing);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .mb-2 {
+  margin-bottom: calc(var(--spacing) * 2);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .mb-3 {
+  margin-bottom: calc(var(--spacing) * 3);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .ml-1 {
+  margin-left: var(--spacing);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .ml-auto {
+  margin-left: auto;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .line-clamp-2 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .flex {
+  display: flex;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .grid {
+  display: grid;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .inline-flex {
+  display: inline-flex;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-0\.5 {
+  height: calc(var(--spacing) * 0.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-1 {
+  height: var(--spacing);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-2 {
+  height: calc(var(--spacing) * 2);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-3 {
+  height: calc(var(--spacing) * 3);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-4 {
+  height: calc(var(--spacing) * 4);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-5 {
+  height: calc(var(--spacing) * 5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-6 {
+  height: calc(var(--spacing) * 6);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-7 {
+  height: calc(var(--spacing) * 7);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-8 {
+  height: calc(var(--spacing) * 8);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-9 {
+  height: calc(var(--spacing) * 9);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-\[26px\] {
+  height: 26px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-\[30px\] {
+  height: 30px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-\[150px\] {
+  height: 150px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-auto {
+  height: auto;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-full {
+  height: 100%;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .h-px {
+  height: 1px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .max-h-40 {
+  max-height: calc(var(--spacing) * 40);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .min-h-0 {
+  min-height: 0px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .min-h-14 {
+  min-height: calc(var(--spacing) * 14);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-0\.5 {
+  width: calc(var(--spacing) * 0.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-1 {
+  width: var(--spacing);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-2 {
+  width: calc(var(--spacing) * 2);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-4 {
+  width: calc(var(--spacing) * 4);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-5 {
+  width: calc(var(--spacing) * 5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-6 {
+  width: calc(var(--spacing) * 6);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-7 {
+  width: calc(var(--spacing) * 7);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-8 {
+  width: calc(var(--spacing) * 8);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-9 {
+  width: calc(var(--spacing) * 9);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-36 {
+  width: calc(var(--spacing) * 36);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-44 {
+  width: calc(var(--spacing) * 44);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-52 {
+  width: calc(var(--spacing) * 52);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-72 {
+  width: calc(var(--spacing) * 72);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-\[26px\] {
+  width: 26px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-\[30px\] {
+  width: 30px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-\[33px\] {
+  width: 33px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-\[38px\] {
+  width: 38px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-\[72px\] {
+  width: 72px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-\[278px\] {
+  width: 278px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-\[320px\] {
+  width: 320px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-\[350px\] {
+  width: 350px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-full {
+  width: 100%;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-max {
+  width: max-content;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .w-px {
+  width: 1px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .min-w-0 {
+  min-width: 0px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .min-w-\[92px\] {
+  min-width: 92px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .min-w-\[104px\] {
+  min-width: 104px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .flex-1 {
+  flex: 1;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .shrink-0 {
+  flex-shrink: 0;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .-translate-x-1\/2 {
+  --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+  translate: var(--tw-translate-x) var(--tw-translate-y);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .-translate-y-1\/2 {
+  --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
+  translate: var(--tw-translate-x) var(--tw-translate-y);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .cursor-crosshair {
+  cursor: crosshair;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .cursor-grabbing {
+  cursor: grabbing;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .cursor-not-allowed {
+  cursor: not-allowed;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .cursor-pointer {
+  cursor: pointer;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .flex-col {
+  flex-direction: column;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .flex-wrap {
+  flex-wrap: wrap;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .items-center {
+  align-items: center;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .items-end {
+  align-items: flex-end;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .justify-between {
+  justify-content: space-between;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .justify-center {
+  justify-content: center;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .justify-start {
+  justify-content: flex-start;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .gap-0\.5 {
+  gap: calc(var(--spacing) * 0.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .gap-1 {
+  gap: var(--spacing);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .gap-1\.5 {
+  gap: calc(var(--spacing) * 1.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .gap-2 {
+  gap: calc(var(--spacing) * 2);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  :where(.space-y-0\.5 > :not(:last-child)) {
+  --tw-space-y-reverse: 0;
+  margin-block-start: calc(
+    calc(var(--spacing) * 0.5) * var(--tw-space-y-reverse)
+  );
+  margin-block-end: calc(
+    calc(var(--spacing) * 0.5) * calc(1 - var(--tw-space-y-reverse))
+  );
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  :where(.space-y-1 > :not(:last-child)) {
+  --tw-space-y-reverse: 0;
+  margin-block-start: calc(var(--spacing) * var(--tw-space-y-reverse));
+  margin-block-end: calc(var(--spacing) * calc(1 - var(--tw-space-y-reverse)));
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  :where(.space-y-1\.5 > :not(:last-child)) {
+  --tw-space-y-reverse: 0;
+  margin-block-start: calc(
+    calc(var(--spacing) * 1.5) * var(--tw-space-y-reverse)
+  );
+  margin-block-end: calc(
+    calc(var(--spacing) * 1.5) * calc(1 - var(--tw-space-y-reverse))
+  );
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  :where(.space-y-2 > :not(:last-child)) {
+  --tw-space-y-reverse: 0;
+  margin-block-start: calc(
+    calc(var(--spacing) * 2) * var(--tw-space-y-reverse)
+  );
+  margin-block-end: calc(
+    calc(var(--spacing) * 2) * calc(1 - var(--tw-space-y-reverse))
+  );
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  :where(.space-y-2\.5 > :not(:last-child)) {
+  --tw-space-y-reverse: 0;
+  margin-block-start: calc(
+    calc(var(--spacing) * 2.5) * var(--tw-space-y-reverse)
+  );
+  margin-block-end: calc(
+    calc(var(--spacing) * 2.5) * calc(1 - var(--tw-space-y-reverse))
+  );
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  :where(.space-y-3 > :not(:last-child)) {
+  --tw-space-y-reverse: 0;
+  margin-block-start: calc(
+    calc(var(--spacing) * 3) * var(--tw-space-y-reverse)
+  );
+  margin-block-end: calc(
+    calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse))
+  );
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  :where(.space-x-0\.5 > :not(:last-child)) {
+  --tw-space-x-reverse: 0;
+  margin-inline-start: calc(
+    calc(var(--spacing) * 0.5) * var(--tw-space-x-reverse)
+  );
+  margin-inline-end: calc(
+    calc(var(--spacing) * 0.5) * calc(1 - var(--tw-space-x-reverse))
+  );
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  :where(.space-x-1 > :not(:last-child)) {
+  --tw-space-x-reverse: 0;
+  margin-inline-start: calc(var(--spacing) * var(--tw-space-x-reverse));
+  margin-inline-end: calc(var(--spacing) * calc(1 - var(--tw-space-x-reverse)));
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  :where(.space-x-2 > :not(:last-child)) {
+  --tw-space-x-reverse: 0;
+  margin-inline-start: calc(
+    calc(var(--spacing) * 2) * var(--tw-space-x-reverse)
+  );
+  margin-inline-end: calc(
+    calc(var(--spacing) * 2) * calc(1 - var(--tw-space-x-reverse))
+  );
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .overflow-hidden {
+  overflow: hidden;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .overflow-y-auto {
+  overflow-y: auto;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .rounded {
+  border-radius: 0.25rem;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .rounded-2xl {
+  border-radius: var(--radius-2xl);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .rounded-\[2px\] {
+  border-radius: 2px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .rounded-full {
+  border-radius: calc(infinity * 1px);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .rounded-lg {
+  border-radius: var(--radius-lg);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .rounded-md {
+  border-radius: var(--radius-md);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .rounded-xl {
+  border-radius: var(--radius-xl);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .rounded-tl-\[8px\] {
+  border-top-left-radius: 8px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .rounded-tr-\[8px\] {
+  border-top-right-radius: 8px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .rounded-bl-\[8px\] {
+  border-bottom-left-radius: 8px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border {
+  border-style: var(--tw-border-style);
+  border-width: 1px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-2 {
+  border-style: var(--tw-border-style);
+  border-width: 2px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-t {
+  border-top-style: var(--tw-border-style);
+  border-top-width: 1px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-b {
+  border-bottom-style: var(--tw-border-style);
+  border-bottom-width: 1px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-border {
+  border-color: var(--color-border);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-primary {
+  border-color: var(--color-primary);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-primary\/25 {
+  border-color: var(--color-primary);
+  @supports (color: color-mix(in lab, red, red)) {
+    border-color: color-mix(in oklab, var(--color-primary) 25%, transparent);
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-primary\/40 {
+  border-color: var(--color-primary);
+  @supports (color: color-mix(in lab, red, red)) {
+    border-color: color-mix(in oklab, var(--color-primary) 40%, transparent);
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-slate-100 {
+  border-color: var(--color-slate-100);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-slate-200 {
+  border-color: var(--color-slate-200);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-slate-200\/90 {
+  border-color: color-mix(in srgb, oklch(92.9% 0.013 255.508) 90%, transparent);
+  @supports (color: color-mix(in lab, red, red)) {
+    border-color: color-mix(in oklab, var(--color-slate-200) 90%, transparent);
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-transparent {
+  border-color: transparent;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .border-white {
+  border-color: var(--color-white);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-\[\#bbbfc3\] {
+  background-color: #bbbfc3;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-\[\#e8f0fe\] {
+  background-color: #e8f0fe;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-\[\#eff0f1\] {
+  background-color: #eff0f1;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-accent {
+  background-color: var(--color-accent);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-accent\/40 {
+  background-color: var(--color-accent);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(in oklab, var(--color-accent) 40%, transparent);
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-border {
+  background-color: var(--color-border);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-border\/70 {
+  background-color: var(--color-border);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(in oklab, var(--color-border) 70%, transparent);
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-card {
+  background-color: var(--color-card);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-muted {
+  background-color: var(--color-muted);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-muted\/30 {
+  background-color: var(--color-muted);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(in oklab, var(--color-muted) 30%, transparent);
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-muted\/40 {
+  background-color: var(--color-muted);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(in oklab, var(--color-muted) 40%, transparent);
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-muted\/80 {
+  background-color: var(--color-muted);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(in oklab, var(--color-muted) 80%, transparent);
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-popover {
+  background-color: var(--color-popover);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-primary {
+  background-color: var(--color-primary);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-primary\/25 {
+  background-color: var(--color-primary);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 25%,
+      transparent
+    );
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-primary\/45 {
+  background-color: var(--color-primary);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 45%,
+      transparent
+    );
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-primary\/90 {
+  background-color: var(--color-primary);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 90%,
+      transparent
+    );
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-slate-50 {
+  background-color: var(--color-slate-50);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-slate-100 {
+  background-color: var(--color-slate-100);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-slate-100\/90 {
+  background-color: color-mix(
+    in srgb,
+    oklch(96.8% 0.007 247.896) 90%,
+    transparent
+  );
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(
+      in oklab,
+      var(--color-slate-100) 90%,
+      transparent
+    );
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-slate-200 {
+  background-color: var(--color-slate-200);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-surface {
+  background-color: var(--color-surface);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .bg-white {
+  background-color: var(--color-white);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .p-0\.5 {
+  padding: calc(var(--spacing) * 0.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .p-1 {
+  padding: var(--spacing);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .p-2\.5 {
+  padding: calc(var(--spacing) * 2.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .p-3\.5 {
+  padding: calc(var(--spacing) * 3.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .p-4 {
+  padding: calc(var(--spacing) * 4);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .px-0\.5 {
+  padding-inline: calc(var(--spacing) * 0.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .px-1 {
+  padding-inline: var(--spacing);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .px-1\.5 {
+  padding-inline: calc(var(--spacing) * 1.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .px-2 {
+  padding-inline: calc(var(--spacing) * 2);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .px-2\.5 {
+  padding-inline: calc(var(--spacing) * 2.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .px-3 {
+  padding-inline: calc(var(--spacing) * 3);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .py-0 {
+  padding-block: 0px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .py-0\.5 {
+  padding-block: calc(var(--spacing) * 0.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .py-1 {
+  padding-block: var(--spacing);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .py-1\.5 {
+  padding-block: calc(var(--spacing) * 1.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .py-2 {
+  padding-block: calc(var(--spacing) * 2);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .py-2\.5 {
+  padding-block: calc(var(--spacing) * 2.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .pt-1 {
+  padding-top: var(--spacing);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .pt-1\.5 {
+  padding-top: calc(var(--spacing) * 1.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .pt-2 {
+  padding-top: calc(var(--spacing) * 2);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .pt-2\.5 {
+  padding-top: calc(var(--spacing) * 2.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .pt-3 {
+  padding-top: calc(var(--spacing) * 3);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .pb-2\.5 {
+  padding-bottom: calc(var(--spacing) * 2.5);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .pl-2 {
+  padding-left: calc(var(--spacing) * 2);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-center {
+  text-align: center;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-left {
+  text-align: left;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-right {
+  text-align: right;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .font-mono {
+  font-family: var(--font-mono);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-lg {
+  font-size: var(--text-lg);
+  line-height: var(--tw-leading, var(--text-lg--line-height));
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-sm {
+  font-size: var(--text-sm);
+  line-height: var(--tw-leading, var(--text-sm--line-height));
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-xs {
+  font-size: var(--text-xs);
+  line-height: var(--tw-leading, var(--text-xs--line-height));
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-\[10px\] {
+  font-size: 10px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-\[11px\] {
+  font-size: 11px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-\[13px\] {
+  font-size: 13px;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .leading-4 {
+  --tw-leading: calc(var(--spacing) * 4);
+  line-height: calc(var(--spacing) * 4);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .leading-none {
+  --tw-leading: 1;
+  line-height: 1;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .leading-snug {
+  --tw-leading: var(--leading-snug);
+  line-height: var(--leading-snug);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .font-bold {
+  --tw-font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-bold);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .font-medium {
+  --tw-font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-medium);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .font-normal {
+  --tw-font-weight: var(--font-weight-normal);
+  font-weight: var(--font-weight-normal);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .font-semibold {
+  --tw-font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-semibold);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .tracking-wide {
+  --tw-tracking: var(--tracking-wide);
+  letter-spacing: var(--tracking-wide);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .break-words {
+  overflow-wrap: break-word;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .whitespace-nowrap {
+  white-space: nowrap;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-accent-foreground {
+  color: var(--color-accent-foreground);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-card-foreground {
+  color: var(--color-card-foreground);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-destructive {
+  color: var(--color-destructive);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-destructive-surface-foreground {
+  color: var(--color-destructive-surface-foreground);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-foreground {
+  color: var(--color-foreground);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-muted-foreground {
+  color: var(--color-muted-foreground);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-popover-foreground {
+  color: var(--color-popover-foreground);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-primary {
+  color: var(--color-primary);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-primary-foreground {
+  color: var(--color-primary-foreground);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-slate-400 {
+  color: var(--color-slate-400);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-slate-500 {
+  color: var(--color-slate-500);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-slate-600 {
+  color: var(--color-slate-600);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .text-slate-700 {
+  color: var(--color-slate-700);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .opacity-40 {
+  opacity: 40%;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .opacity-100 {
+  opacity: 100%;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .shadow-2xl {
+  --tw-shadow: 0 25px 50px -12px var(--tw-shadow-color, rgb(0 0 0 / 0.25));
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .shadow-lg {
+  --tw-shadow:
+    0 10px 15px -3px var(--tw-shadow-color, rgb(0 0 0 / 0.1)),
+    0 4px 6px -4px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .shadow-md {
+  --tw-shadow:
+    0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1)),
+    0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .shadow-sm {
+  --tw-shadow:
+    0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)),
+    0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .ring-2 {
+  --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0
+    calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .ring-ring {
+  --tw-ring-color: var(--color-ring);
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .transition-colors {
+  transition-property:
+    color, background-color, border-color, outline-color, text-decoration-color,
+    fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
+  transition-timing-function: var(
+    --tw-ease,
+    var(--default-transition-timing-function)
+  );
+  transition-duration: var(--tw-duration, var(--default-transition-duration));
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .transition-transform {
+  transition-property: transform, translate, scale, rotate;
+  transition-timing-function: var(
+    --tw-ease,
+    var(--default-transition-timing-function)
+  );
+  transition-duration: var(--tw-duration, var(--default-transition-duration));
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .duration-75 {
+  --tw-duration: 75ms;
+  transition-duration: 75ms;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .duration-100 {
+  --tw-duration: 100ms;
+  transition-duration: 100ms;
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .select-none {
+  -webkit-user-select: none;
+  user-select: none;
+}
+@media (hover: hover) {
+  :where(
+      [data-kdoc-editor],
+      .kdoc-editor-portals,
+      .kdoc-floating-cards,
+      .kdoc-ui-select-content,
+      .kdoc-ui-dialog-overlay,
+      .kdoc-ui-dialog-content,
+      .kdoc-link-popover,
+      .kdoc-math-inline-popover
+    )
+    .hover\:scale-105:hover {
+    --tw-scale-x: 105%;
+    --tw-scale-y: 105%;
+    --tw-scale-z: 105%;
+    scale: var(--tw-scale-x) var(--tw-scale-y);
+  }
+  :where(
+      [data-kdoc-editor],
+      .kdoc-editor-portals,
+      .kdoc-floating-cards,
+      .kdoc-ui-select-content,
+      .kdoc-ui-dialog-overlay,
+      .kdoc-ui-dialog-content,
+      .kdoc-link-popover,
+      .kdoc-math-inline-popover
+    )
+    .hover\:scale-110:hover {
+    --tw-scale-x: 110%;
+    --tw-scale-y: 110%;
+    --tw-scale-z: 110%;
+    scale: var(--tw-scale-x) var(--tw-scale-y);
+  }
+  :where(
+      [data-kdoc-editor],
+      .kdoc-editor-portals,
+      .kdoc-floating-cards,
+      .kdoc-ui-select-content,
+      .kdoc-ui-dialog-overlay,
+      .kdoc-ui-dialog-content,
+      .kdoc-link-popover,
+      .kdoc-math-inline-popover
+    )
+    .hover\:bg-border:hover {
+    background-color: var(--color-border);
+  }
+  :where(
+      [data-kdoc-editor],
+      .kdoc-editor-portals,
+      .kdoc-floating-cards,
+      .kdoc-ui-select-content,
+      .kdoc-ui-dialog-overlay,
+      .kdoc-ui-dialog-content,
+      .kdoc-link-popover,
+      .kdoc-math-inline-popover
+    )
+    .hover\:bg-destructive\/10:hover {
+    background-color: var(--color-destructive);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    :where(
+        [data-kdoc-editor],
+        .kdoc-editor-portals,
+        .kdoc-floating-cards,
+        .kdoc-ui-select-content,
+        .kdoc-ui-dialog-overlay,
+        .kdoc-ui-dialog-content,
+        .kdoc-link-popover,
+        .kdoc-math-inline-popover
+      )
+      .hover\:bg-destructive\/10:hover {
+      background-color: color-mix(
+        in oklab,
+        var(--color-destructive) 10%,
+        transparent
+      );
+    }
+  }
+  :where(
+      [data-kdoc-editor],
+      .kdoc-editor-portals,
+      .kdoc-floating-cards,
+      .kdoc-ui-select-content,
+      .kdoc-ui-dialog-overlay,
+      .kdoc-ui-dialog-content,
+      .kdoc-link-popover,
+      .kdoc-math-inline-popover
+    )
+    .hover\:bg-muted:hover {
+    background-color: var(--color-muted);
+  }
+  :where(
+      [data-kdoc-editor],
+      .kdoc-editor-portals,
+      .kdoc-floating-cards,
+      .kdoc-ui-select-content,
+      .kdoc-ui-dialog-overlay,
+      .kdoc-ui-dialog-content,
+      .kdoc-link-popover,
+      .kdoc-math-inline-popover
+    )
+    .hover\:bg-muted\/80:hover {
+    background-color: var(--color-muted);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    :where(
+        [data-kdoc-editor],
+        .kdoc-editor-portals,
+        .kdoc-floating-cards,
+        .kdoc-ui-select-content,
+        .kdoc-ui-dialog-overlay,
+        .kdoc-ui-dialog-content,
+        .kdoc-link-popover,
+        .kdoc-math-inline-popover
+      )
+      .hover\:bg-muted\/80:hover {
+      background-color: color-mix(
+        in oklab,
+        var(--color-muted) 80%,
+        transparent
+      );
+    }
+  }
+  :where(
+      [data-kdoc-editor],
+      .kdoc-editor-portals,
+      .kdoc-floating-cards,
+      .kdoc-ui-select-content,
+      .kdoc-ui-dialog-overlay,
+      .kdoc-ui-dialog-content,
+      .kdoc-link-popover,
+      .kdoc-math-inline-popover
+    )
+    .hover\:bg-primary\/90:hover {
+    background-color: var(--color-primary);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    :where(
+        [data-kdoc-editor],
+        .kdoc-editor-portals,
+        .kdoc-floating-cards,
+        .kdoc-ui-select-content,
+        .kdoc-ui-dialog-overlay,
+        .kdoc-ui-dialog-content,
+        .kdoc-link-popover,
+        .kdoc-math-inline-popover
+      )
+      .hover\:bg-primary\/90:hover {
+      background-color: color-mix(
+        in oklab,
+        var(--color-primary) 90%,
+        transparent
+      );
+    }
+  }
+  :where(
+      [data-kdoc-editor],
+      .kdoc-editor-portals,
+      .kdoc-floating-cards,
+      .kdoc-ui-select-content,
+      .kdoc-ui-dialog-overlay,
+      .kdoc-ui-dialog-content,
+      .kdoc-link-popover,
+      .kdoc-math-inline-popover
+    )
+    .hover\:text-foreground:hover {
+    color: var(--color-foreground);
+  }
+  :where(
+      [data-kdoc-editor],
+      .kdoc-editor-portals,
+      .kdoc-floating-cards,
+      .kdoc-ui-select-content,
+      .kdoc-ui-dialog-overlay,
+      .kdoc-ui-dialog-content,
+      .kdoc-link-popover,
+      .kdoc-math-inline-popover
+    )
+    .hover\:text-primary:hover {
+    color: var(--color-primary);
+  }
+}
+:where(
+    [data-kdoc-editor],
+    .kdoc-editor-portals,
+    .kdoc-floating-cards,
+    .kdoc-ui-select-content,
+    .kdoc-ui-dialog-overlay,
+    .kdoc-ui-dialog-content,
+    .kdoc-link-popover,
+    .kdoc-math-inline-popover
+  )
+  .active\:scale-95:active {
+  --tw-scale-x: 95%;
+  --tw-scale-y: 95%;
+  --tw-scale-z: 95%;
+  scale: var(--tw-scale-x) var(--tw-scale-y);
+}
+@property --tw-translate-x {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-z {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-space-y-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-space-x-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-leading {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-tracking {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-inset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-ring-inset {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-offset-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --tw-ring-offset-color {
+  syntax: "*";
+  inherits: false;
+  initial-value: #fff;
+}
+@property --tw-ring-offset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-duration {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-scale-x {
+  syntax: "*";
+  inherits: false;
+  initial-value: 1;
+}
+@property --tw-scale-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: 1;
+}
+@property --tw-scale-z {
+  syntax: "*";
+  inherits: false;
+  initial-value: 1;
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: block))) or
+    ((-moz-orient: inline) and (not (color: rgb(from red r g b)))) {
+    :where(
+        [data-kdoc-editor],
+        .kdoc-editor-portals,
+        .kdoc-floating-cards,
+        .kdoc-ui-select-content,
+        .kdoc-ui-dialog-overlay,
+        .kdoc-ui-dialog-content,
+        .kdoc-link-popover,
+        .kdoc-math-inline-popover
+      )
+      *,
+    :where(
+        [data-kdoc-editor],
+        .kdoc-editor-portals,
+        .kdoc-floating-cards,
+        .kdoc-ui-select-content,
+        .kdoc-ui-dialog-overlay,
+        .kdoc-ui-dialog-content,
+        .kdoc-link-popover,
+        .kdoc-math-inline-popover
+      )
+      ::before,
+    :where(
+        [data-kdoc-editor],
+        .kdoc-editor-portals,
+        .kdoc-floating-cards,
+        .kdoc-ui-select-content,
+        .kdoc-ui-dialog-overlay,
+        .kdoc-ui-dialog-content,
+        .kdoc-link-popover,
+        .kdoc-math-inline-popover
+      )
+      ::after,
+    :where(
+        [data-kdoc-editor],
+        .kdoc-editor-portals,
+        .kdoc-floating-cards,
+        .kdoc-ui-select-content,
+        .kdoc-ui-dialog-overlay,
+        .kdoc-ui-dialog-content,
+        .kdoc-link-popover,
+        .kdoc-math-inline-popover
+      )
+      ::backdrop {
+      --tw-translate-x: 0;
+      --tw-translate-y: 0;
+      --tw-translate-z: 0;
+      --tw-space-y-reverse: 0;
+      --tw-space-x-reverse: 0;
+      --tw-border-style: solid;
+      --tw-leading: initial;
+      --tw-font-weight: initial;
+      --tw-tracking: initial;
+      --tw-shadow: 0 0 #0000;
+      --tw-shadow-color: initial;
+      --tw-shadow-alpha: 100%;
+      --tw-inset-shadow: 0 0 #0000;
+      --tw-inset-shadow-color: initial;
+      --tw-inset-shadow-alpha: 100%;
+      --tw-ring-color: initial;
+      --tw-ring-shadow: 0 0 #0000;
+      --tw-inset-ring-color: initial;
+      --tw-inset-ring-shadow: 0 0 #0000;
+      --tw-ring-inset: initial;
+      --tw-ring-offset-width: 0px;
+      --tw-ring-offset-color: #fff;
+      --tw-ring-offset-shadow: 0 0 #0000;
+      --tw-duration: initial;
+      --tw-scale-x: 1;
+      --tw-scale-y: 1;
+      --tw-scale-z: 1;
+    }
+  }
+}
+
+:where(
+  [data-kdoc-editor],
+  .kdoc-editor-portals,
+  .kdoc-floating-cards,
+  .kdoc-ui-select-content,
+  .kdoc-ui-dialog-overlay,
+  .kdoc-ui-dialog-content,
+  .kdoc-link-popover,
+  .kdoc-math-inline-popover
+) {
+  --color-white: var(--kdoc-editor-surface);
+  --color-slate-50: var(--kdoc-editor-subtle);
+  --color-slate-100: var(--kdoc-editor-recessed);
+  --color-slate-200: var(--kdoc-editor-border);
+  --color-slate-300: var(--kdoc-editor-control-border);
+  --color-slate-400: var(--kdoc-editor-muted);
+  --color-slate-500: var(--kdoc-editor-muted);
+  --color-slate-600: var(--kdoc-editor-secondary);
+  --color-slate-700: var(--kdoc-editor-text);
+  --color-slate-800: var(--kdoc-editor-text);
+  --color-slate-900: var(--kdoc-editor-text);
+  --color-black: #0f172a;
 }

@@ -925,6 +925,110 @@ async function sceneS1() {
             }
           }
 
+          // 传统模式默认恢复浮动交互：选区气泡 / 表格导轨与弹层 / 组件块浮条 / 图片气泡
+          const classicFloat = page.locator("#section-react-full");
+          assert.equal(
+            await classicFloat.locator(".block-handle").count(),
+            0,
+            "classic mode keeps block rail/handles disabled",
+          );
+
+          await page.evaluate(() =>
+            window.__p2t137.s1.handles["react-full"].focus(),
+          );
+          await page.waitForTimeout(200);
+          await page.evaluate(() =>
+            window.__p2t137.s1.selectText("react-full", "p", 0, 4),
+          );
+          await classicFloat
+            .locator('.editor-bubble[data-bubble-context="text"]')
+            .waitFor({ timeout: 10000 });
+          assert.ok(
+            (await classicFloat
+              .locator('.editor-bubble[data-bubble-context="text"]')
+              .count()) >= 1,
+            "classic text selection bubble visible",
+          );
+
+          await classicFloat
+            .locator("td")
+            .first()
+            .evaluate((el) => el.scrollIntoView({ block: "center" }));
+          await page.waitForTimeout(100);
+          await classicFloat.locator("td").first().click();
+          await classicFloat
+            .locator(".table-insert-guide-container")
+            .waitFor({ timeout: 10000 });
+          assert.equal(
+            await classicFloat
+              .locator('[data-testid="classic-table-bar"]')
+              .count(),
+            0,
+            "classic top table context bar hidden when floating table guide is enabled",
+          );
+          const colRail = classicFloat
+            .locator('[title*="选中第 1 列"]')
+            .first();
+          await colRail.dispatchEvent("pointerdown", { button: 0 });
+          await page.evaluate(() =>
+            window.dispatchEvent(
+              new PointerEvent("pointerup", { bubbles: true, button: 0 }),
+            ),
+          );
+          await classicFloat
+            .locator(
+              '.editor-bubble[data-bubble-context="table"] .table-pop-toolbar',
+            )
+            .waitFor({ timeout: 10000 });
+          assert.ok(
+            (await classicFloat.locator(".table-pop-toolbar").count()) >= 1,
+            "classic table column selection opens floating TablePopToolbar",
+          );
+
+          await classicFloat
+            .locator("details")
+            .first()
+            .evaluate((el) => el.scrollIntoView({ block: "center" }));
+          await page.waitForTimeout(100);
+          await page.evaluate(() => {
+            const details = document.querySelector(
+              "#section-react-full details",
+            );
+            if (details) details.open = true;
+          });
+          await page.evaluate(() =>
+            window.__p2t137.s1.handles["react-full"].focus(),
+          );
+          await page.waitForTimeout(200);
+          await page.evaluate(() =>
+            window.__p2t137.s1.selectText("react-full", "details p", 0, 4),
+          );
+          await classicFloat
+            .locator('.block-toolbar [data-testid="details-toolbar"]')
+            .waitFor({ timeout: 10000 });
+          assert.equal(
+            await classicFloat.locator(".kdoc-classic-contextual-slot").count(),
+            0,
+            "classic floating block toolbar replaces duplicate contextual slot",
+          );
+
+          await classicFloat
+            .locator("img.image-block-img")
+            .first()
+            .evaluate((el) => el.scrollIntoView({ block: "center" }));
+          await page.waitForTimeout(100);
+          await classicFloat.locator("img.image-block-img").first().click();
+          await classicFloat
+            .locator('.editor-bubble[data-bubble-context="image"]')
+            .waitFor({ timeout: 10000 });
+          assert.equal(
+            await classicFloat
+              .locator('[data-testid="classic-image-bar"]')
+              .count(),
+            0,
+            "classic floating image bubble replaces duplicate classic-image-bar",
+          );
+
           // Shadow DOM 样式免疫（冲突 CSS 不穿透）
           const isolation = await page.evaluate(() =>
             window.__p2t137.s1.isolationProbe(),
@@ -1079,8 +1183,13 @@ async function sceneS1() {
             assert.ok(state.types.includes("table"), "table inserted via grid");
             await page.waitForTimeout(200);
             assert.ok(
-              (await vanilla.locator('[data-testid="classic-table-bar"]').count()) >= 1,
-              "classic table context bar appears",
+              (await vanilla.locator(".table-insert-guide-container").count()) >= 1,
+              "floating table guide appears after table insertion",
+            );
+            assert.equal(
+              await vanilla.locator('[data-testid="classic-table-bar"]').count(),
+              0,
+              "duplicate classic table context bar stays hidden",
             );
 
             // 清除格式
@@ -2989,6 +3098,15 @@ async function sceneS5() {
       );
 
       await selectTextInEditor(adminPage, "文档正文", "p2t137-li1-p", 0, 4);
+      await adminPage
+        .locator('.editor-bubble[data-bubble-context="text"]')
+        .waitFor({ timeout: 10000 });
+      assert.ok(
+        (await adminPage
+          .locator('.editor-bubble[data-bubble-context="text"]')
+          .count()) >= 1,
+        "classic mode restores floating text bubble in admin editor",
+      );
       await clickClassicAction(adminPage, "bold");
       await adminPage.waitForTimeout(1500);
       const saveButton = adminPage

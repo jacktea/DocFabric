@@ -51,7 +51,7 @@
      - `ClassicEditorShell` + `ClassicToolbar`：顶部固定（sticky/docked）传统富文本工具栏，全部操作复用 `src/core/` 命令层与 `nestingPolicy` 实时禁用/隐藏非法嵌套按钮。
 2. **布局变体与能力预设**：
    - `KdocEditorProps` 新增 `variant?: "block" | "classic"`（默认 `"block"`，保持既有调用零破坏）与 `preset?: "classic-standard" | "classic-full"`：
-     - `variant="classic"` 默认配置 `blockRail: false`、`drag: false`、`slashMenu: false`（`slashMenu` 与 `selectionBubble` 可由宿主经 `chrome` 显式开启），无需宿主预留 48px/64px 左侧块轨边距；
+     - `variant="classic"` 默认关闭 `blockRail` / `blockMenu` / `drag`（块左侧 `+`、块操作手柄与拖拽排序）与 `slashMenu`；`selectionBubble`、`blockToolbar`、`tableGuide` 默认开启（2026-12-08 增补，见文末 Addendum），无需宿主预留 48px/64px 左侧块轨边距；
      - **`classic-standard`（通用富文本预设）**：覆盖段落、H1–H4、加粗/斜体/下划线/删除线/行内代码、字号/文字颜色/高亮、对齐与缩进、无序/有序/任务列表、引用、分割线、链接、表格（含行列增删/合并拆分/表头/均匀列宽等刚需快捷操作）、图片、撤销/重做与清除格式；屏蔽 DocFabric 内部专属块（`snippetRef`/`documentRef`/`apiRef`/`drawingBlock`）；
      - **`classic-full`（全量 KDoc 预设）**：在标准工具栏基础上增加「插入组件」分组下拉，开放 `callout`、`details`、`tabs`、`steps`、`codeBlock`、`mathBlock`、`mermaidBlock`、`attachment` 等全部 KDoc 高级块（受 `nestingPolicy` 与宿主 `restriction` 实时约束）。
    - 支持宿主在编辑期无损切换 `variant`（不重建底层 KDoc 文档语义，保留当前内容与滚动焦点）。
@@ -128,3 +128,21 @@
 - 实施计划：[embeddable-editor-and-diff-plan.md](../plans/embeddable-editor-and-diff-plan.md)
 - 实施批次：`P2-E29`（[P2-T132](../issues/phase-2/P2-T132.md)～[P2-T137](../issues/phase-2/P2-T137.md)）
 - 后续延展方向：独立 npm 公共/私有仓库自动发版流水线、Vue/Svelte 薄包装示例与 Phase 9 `P9-E01`（Yjs 实时协同）。
+
+---
+
+## Addendum 2026-12-08 — 传统模式恢复浮动交互（仅保留块轨/手柄/拖拽关闭）
+
+**背景**：初版 `variant="classic"` 为突出「纯顶部工具栏」形态，默认同时关闭了选区气泡、表格行列导轨/列选择浮层与组件块浮动工具栏。真实使用中，划词格式、表格行列操作与 `callout`/`details`/`tabs` 等组件快捷操作仍依赖浮动反馈；仅靠顶栏会显著增加操作路径，且与现代块式模式的行为不一致。
+
+**决策**：`variant="classic"` 继续保留顶部固定 `ClassicToolbar`，并默认恢复以下浮动交互：
+
+- `selectionBubble`：划词浮动气泡（文本/链接/表格/图片/批注）；
+- `blockToolbar`：组件块浮动快捷工具栏（`callout`/`details`/`tabs`/`steps`/`formula`/`mermaid`/`attachment`/`snippetRef` 等）；
+- `tableGuide`：表格外缘行列导轨、列/行选择浮层 `TablePopToolbar` 与插入/拖拽辅助控件。
+
+仅默认关闭块左侧 `+`、块操作手柄与拖拽排序（`blockRail` / `blockMenu` / `drag`）以及 `/` 斜杠菜单（`slashMenu`）。宿主仍可通过 `chrome` 逐项关闭：`selectionBubble: false` 回退顶栏图片条与块上下文槽，`blockToolbar: false` 回退 `ClassicToolbar` 上下文槽，`tableGuide: false` 回退仅顶栏表格条。
+
+**收益**：传统模式与现代块式共享同一套浮动操作心智，减少格式/表格/组件操作路径；`classic-standard` / `classic-full` 预设、嵌套约束与顶部工具栏能力不变。**代价**：浮动工具栏需与吸顶 `ClassicToolbar` 做碰撞避让（选区气泡上方冲突时翻转到下方），并需在验收中同时覆盖浮动交互与 `chrome` 关闭后的回退路径。
+
+**影响**：`KdocEditorChrome` 新增 `blockToolbar` / `tableGuide`；`ClassicToolbar` 新增 `showImageContextBar`（当浮动图片气泡启用时避免顶栏图片条重复）与 `showTableContextBar`（`tableGuide` 开启时隐藏重复的顶栏表格条，仅 `tableGuide:false` 回退）。验收宿主页与 S1/S5 用例已补充文本气泡、表格导轨/浮层、组件块浮条、图片气泡与顶栏无重复的断言。零 Tailwind 宿主暴露的样式缺口通过 `packages/kdoc-editor/src/core/styles.css` 末尾的**作用域限定 Tailwind utility 兼容层**修复（同时嵌入 Shadow DOM `shadowCss.ts`，语义色映射 `--kdoc-editor-*`），确保 `TablePopToolbar`、`TableGridPicker`、`TableInsertGuide`、图片气泡与 `block-toolbar` 上下文内容在外部宿主中保持与 admin 一致的水平布局；`TableInsertGuide` 监听页面滚动重算坐标，`TableGridPicker` 按视口剩余空间翻转/夹取。

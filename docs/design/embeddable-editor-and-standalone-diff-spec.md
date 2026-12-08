@@ -166,9 +166,17 @@ export interface KdocResourceAdapter {
 | 顶部固定工具栏 | 无 | 有（`role="toolbar"`，分组分隔，窄屏自动折行或收入「更多」菜单） |
 | 左侧块轨（`+` / 6 点拖拽） | 开启（含容器内双轨） | 默认关闭（可按 `chrome` 覆写） |
 | `/` 斜杠命令 | 默认开启 | 默认关闭（可通过 `chrome.slashMenu: true` 开启） |
-| 选区气泡 | 默认开启 | 默认关闭（常用格式均在顶栏；可通过 `chrome.selectionBubble: true` 开启） |
-| 容器内操作 | 内外双轨 `+` 与菜单 | 光标位于 `details`/`tabs`/`tableCell`/`callout` 等容器内时，顶部工具栏直接按 `nestingPolicy` 实时启用/禁用合法插块与删块命令 |
-| 表格操作 | `TableInsertGuide` + `TablePopToolbar` | 顶栏表格下拉（网格插表）+ 选中表格时保留轻量上下文表格条（加删行列、合并拆分、表头切换、列宽均匀分布、单事务保底删表） |
+| 选区气泡 | 默认开启 | 默认开启（与块式共享同一浮动选区气泡；可通过 `chrome.selectionBubble: false` 关闭并回退到顶栏） |
+| 容器内操作 | 内外双轨 `+` 与菜单 | 保留浮动组件快捷工具栏（`details`/`tabs`/`callout` 等），同时顶部工具栏按 `nestingPolicy` 实时启用/禁用合法插块与删块命令；`chrome.blockToolbar: false` 时回退到顶栏上下文槽 |
+| 表格操作 | `TableInsertGuide` + `TablePopToolbar` | 顶栏表格下拉（网格插表）+ `TableInsertGuide` 行列导轨 + 列/行选择浮层 `TablePopToolbar`（合并拆分、边框/底色、表头行/列切换、均分列宽、删行列/删表）；表格操作由表格自身承担，**不再重复渲染顶栏上下文表格条**；`chrome.tableGuide: false` 时回退为仅顶栏表格条（无浮动导轨） |
+
+> 表格插入网格选择器按触发器与视口剩余空间翻转/夹取（下方不足时翻到上方，左右夹取到视口内），并随页面滚动重新定位。
+
+> 2026-12-08 默认值调整：`variant="classic"` 仅默认关闭块左侧 `+`、块操作手柄与拖拽排序（`blockRail` / `blockMenu` / `drag`）以及 `/` 斜杠菜单（`slashMenu`）；`selectionBubble`、`blockToolbar`、`tableGuide` 默认开启。宿主可用 `chrome` 单独关闭任一浮动交互，关闭后回退到顶栏对应能力。
+
+> 零 Tailwind 宿主：`packages/kdoc-editor/src/core/styles.css` 提供作用域限定的 Tailwind utility 兼容层（覆盖编辑器根与 `.kdoc-floating-cards` / `.kdoc-ui-select-content` / `.kdoc-ui-dialog-content` 等 Portal 根，语义色映射 `--kdoc-editor-*`），并同步嵌入 Shadow DOM 的 `shadowCss.ts`。新增浮动 chrome 标记时需同步补充该兼容层，避免外部宿主样式退化。
+
+> Shadow DOM 数学渲染：`<kdoc-editor>` / `<kdoc-diff>` 的 shadow 样式内嵌 KaTeX 布局规则（`katex.min.css` 去掉 `@font-face`），组件连接时再向宿主 `document.head` 注入一次内嵌 woff2 data URL 的 `@font-face`（Shadow DOM 规范忽略 shadow tree 内的 `@font-face`）。生成物为 `packages/kdoc-renderer/src/katexAssets.ts`，用 `node scripts/generate-katex-assets.mjs write|check` 与安装的 katex 版本同步；若只注入字体而缺少布局规则，`.katex-mathml` 无障碍副本不会被视觉隐藏，公式会出现两份（HTML 版 + 纯文本 MathML）。
 
 ### 5.2 工具栏分组与能力预设
 

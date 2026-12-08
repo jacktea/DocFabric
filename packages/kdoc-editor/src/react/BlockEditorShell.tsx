@@ -102,6 +102,8 @@ export interface BlockEditorShellProps {
   chrome: {
     blockRail: boolean;
     blockMenu: boolean;
+    blockToolbar: boolean;
+    tableGuide: boolean;
     slashMenu: boolean;
     selectionBubble: boolean;
     drag: boolean;
@@ -947,7 +949,17 @@ export function BlockEditorShell({
         page.closest<HTMLElement>(".editor-canvas") ??
         findScrollParent(rootRef.current);
       const boundsRect = scrollContainer?.getBoundingClientRect();
-      const viewTop = Math.max(boundsRect ? boundsRect.top : 0, 0);
+      const classicToolbar = rootRef.current?.querySelector<HTMLElement>(
+        ".kdoc-classic-toolbar",
+      );
+      const toolbarBottom = classicToolbar
+        ? classicToolbar.getBoundingClientRect().bottom
+        : 0;
+      const viewTop = Math.max(
+        boundsRect ? boundsRect.top : 0,
+        toolbarBottom,
+        0,
+      );
       const viewBottom = Math.min(
         boundsRect ? boundsRect.bottom : window.innerHeight,
         window.innerHeight,
@@ -1143,7 +1155,16 @@ export function BlockEditorShell({
       el.style.left = `${Math.min(Math.max(bubbleAnchor.left, min), max)}px`;
 
       const height = el.offsetHeight;
-      const viewTop = Math.min(Math.max(bounds.top, 0), window.innerHeight);
+      const classicToolbar = rootRef.current?.querySelector<HTMLElement>(
+        ".kdoc-classic-toolbar",
+      );
+      const toolbarBottom = classicToolbar
+        ? classicToolbar.getBoundingClientRect().bottom
+        : 0;
+      const viewTop = Math.min(
+        Math.max(bounds.top, toolbarBottom, 0),
+        window.innerHeight,
+      );
       const viewBottom = Math.min(bounds.bottom, window.innerHeight);
       const aboveTop = pageRect.top + bubbleAnchor.top - height - 8;
       const belowBottom = pageRect.top + bubbleAnchor.bottom + 8 + height;
@@ -1443,7 +1464,7 @@ export function BlockEditorShell({
         />
       )}
       {!disabled &&
-        chrome.blockMenu &&
+        chrome.blockToolbar &&
         contextual &&
         selectionVisible &&
         selectionBlock && (
@@ -1550,7 +1571,7 @@ export function BlockEditorShell({
             </div>
           );
         })()}
-      {!disabled && chrome.blockMenu && (
+      {!disabled && chrome.tableGuide && (
         <TableInsertGuide
           editor={editor}
           editorElement={stageOf(rootRef.current)}

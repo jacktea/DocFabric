@@ -351,6 +351,9 @@ export function TableInsertGuide({
     editor.on("selectionUpdate", updateGuides);
     editor.on("transaction", updateGuides);
     window.addEventListener("resize", updateGuides);
+    // 经典模式独立宿主中页面级滚动不会触发 editorElement 的 scroll；
+    // 捕获阶段监听 window，保证导轨坐标随页面滚动同步，避免整体上移错位。
+    window.addEventListener("scroll", updateGuides, true);
     window.addEventListener("table-column-resizing", updateGuides);
 
     return () => {
@@ -365,6 +368,7 @@ export function TableInsertGuide({
       editor.off("selectionUpdate", updateGuides);
       editor.off("transaction", updateGuides);
       window.removeEventListener("resize", updateGuides);
+      window.removeEventListener("scroll", updateGuides, true);
       window.removeEventListener("table-column-resizing", updateGuides);
     };
   }, [editor, editorElement]);

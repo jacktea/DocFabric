@@ -1,9 +1,11 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
@@ -101,6 +103,9 @@ export interface ClassicToolbarProps {
   onAnnotateBlock?: (blockId: string) => void;
   onAnnotate?: () => void;
   onOpenAi?: (triggerEl?: HTMLElement | null) => void;
+  showImageContextBar?: boolean;
+  /** 关闭后不再渲染顶栏表格快捷条；由 TableInsertGuide/TablePopToolbar 承担（默认 true）。 */
+  showTableContextBar?: boolean;
   renderContextualContent?: () => ReactNode;
 }
 
@@ -149,13 +154,19 @@ export function ClassicToolbar({
   onAnnotateBlock,
   onAnnotate,
   onOpenAi,
+  showImageContextBar = true,
+  showTableContextBar = true,
   renderContextualContent,
 }: ClassicToolbarProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const tablePopoverRef = useRef<HTMLDivElement>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number>(0);
   const [openDropdown, setOpenDropdown] = useState<ClassicDropdownId>(null);
+  const [tablePopoverStyle, setTablePopoverStyle] = useState<
+    CSSProperties | undefined
+  >(undefined);
 
   useEffect(() => {
     if (typeof toolbarWidth === "number") return;
@@ -194,6 +205,53 @@ export function ClassicToolbar({
       return null;
     });
   }, []);
+
+  // 表格网格选择器远大于普通菜单：按触发器与视口剩余空间翻转/夹取，
+  // 避免在窄屏或页面底部打开时被裁出可视区域。
+  useLayoutEffect(() => {
+    if (openDropdown !== "table") {
+      setTablePopoverStyle(undefined);
+      return;
+    }
+    const place = () => {
+      const trigger = triggerRefs.current.table;
+      const popover = tablePopoverRef.current;
+      if (!trigger || !popover) return;
+      const triggerRect = trigger.getBoundingClientRect();
+      const width = popover.offsetWidth || 318;
+      const height = popover.offsetHeight || 316;
+      const padding = 8;
+      let top = triggerRect.bottom + 4;
+      let clamped = false;
+      if (top + height > window.innerHeight - padding) {
+        const above = triggerRect.top - height - 4;
+        if (above >= padding) {
+          top = above;
+        } else {
+          top = Math.max(padding, window.innerHeight - height - padding);
+          clamped = true;
+        }
+      }
+      const maxLeft = Math.max(padding, window.innerWidth - width - padding);
+      const left = Math.min(Math.max(triggerRect.left, padding), maxLeft);
+      setTablePopoverStyle({
+        position: "fixed",
+        top: `${Math.round(top)}px`,
+        left: `${Math.round(left)}px`,
+        maxHeight: clamped
+          ? `${Math.max(160, window.innerHeight - top - padding)}px`
+          : undefined,
+        overflowY: clamped ? "auto" : undefined,
+      });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [openDropdown]);
 
   useEffect(() => {
     if (!openDropdown) return;
@@ -410,11 +468,10 @@ export function ClassicToolbar({
       resolvedCaps.insertComponents.length > 0);
 
   const contextualNode = !readOnly ? renderContextualContent?.() : null;
+  const showImageBar = showImageContextBar && Boolean(snapshot.selectedImage);
+  const showTableBar = showTableContextBar && Boolean(snapshot.table);
   const showContextBar =
-    !readOnly &&
-    (Boolean(snapshot.table) ||
-      Boolean(snapshot.selectedImage) ||
-      Boolean(contextualNode));
+    !readOnly && (showTableBar || showImageBar || Boolean(contextualNode));
 
   return (
     <div
@@ -1061,8 +1118,15 @@ export function ClassicToolbar({
                   />
                   {openDropdown === "table" && snapshot.gates.table.enabled && (
                     <div
+                      ref={tablePopoverRef}
                       data-classic-popover="true"
+                      data-placement={
+                        tablePopoverStyle?.position === "fixed"
+                          ? "floating"
+                          : undefined
+                      }
                       className="kdoc-classic-popover kdoc-classic-popover--flush"
+                      style={tablePopoverStyle}
                     >
                       <TableGridPicker
                         onSelect={(rows, cols) => {
@@ -1578,7 +1642,7 @@ export function ClassicToolbar({
       {/* 经典上下文快捷条：表格行列合并删表 / 选中图片 / 结构容器设置 */}
       {showContextBar && (
         <div className="kdoc-classic-context-bar">
-          {snapshot.table && (
+          {showTableBar && snapshot.table && (
             <div
               className="kdoc-classic-table-bar"
               role="toolbar"
@@ -1735,7 +1799,7 @@ export function ClassicToolbar({
             </div>
           )}
 
-          {snapshot.selectedImage && (
+          {showImageBar && snapshot.selectedImage && (
             <div
               className="kdoc-classic-table-bar"
               role="toolbar"

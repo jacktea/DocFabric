@@ -204,13 +204,34 @@ describe("ClassicEditorShell & ClassicToolbar", () => {
       assert.equal(toolbar.dataset.sticky, "true");
       assert.ok(toolbar.classList.contains("is-sticky"));
 
-      // No block rail, no table insert guide, no floating selection bubble
+      // No left block rail/handles/drag, no slash menu, and floating selection bubble stays enabled
       assert.equal(mounted.container.querySelector(".block-handle"), null);
-      assert.equal(
-        mounted.container.querySelector(".table-insert-guide"),
-        null,
-      );
       assert.equal(mounted.container.querySelector(".editor-bubble"), null);
+
+      // Selecting text in classic mode opens the floating selection bubble
+      const tiptap = mounted.container.querySelector<HTMLElement>(".tiptap")!;
+      const p = tiptap.querySelector("p")!;
+      await act(async () => {
+        tiptap.focus();
+        const range = document.createRange();
+        const textNode = p.firstChild!;
+        range.setStart(textNode, 0);
+        range.setEnd(textNode, 4);
+        const sel = win.getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.dispatchEvent(new Event("selectionchange"));
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      const textBubble = mounted.container.querySelector<HTMLElement>(
+        '.editor-bubble[data-bubble-context="text"]',
+      );
+      assert.ok(
+        textBubble,
+        "classic mode retains floating text selection bubble",
+      );
 
       // classic-standard hides insert-components dropdown
       assert.equal(
@@ -221,8 +242,6 @@ describe("ClassicEditorShell & ClassicToolbar", () => {
       );
 
       // Typing `/` in classic mode does not open slash menu
-      const tiptap = mounted.container.querySelector<HTMLElement>(".tiptap")!;
-      const p = tiptap.querySelector("p")!;
       await act(async () => {
         tiptap.focus();
         selectTextIn(p, 0);
@@ -407,6 +426,11 @@ describe("ClassicEditorShell & ClassicToolbar", () => {
       type: "doc",
       content: [
         {
+          type: "paragraph",
+          attrs: { id: "p_top" },
+          content: [{ type: "text", text: "StickyCollisionCheck" }],
+        },
+        {
           type: "table",
           attrs: { id: "t_nest" },
           content: [
@@ -484,6 +508,7 @@ describe("ClassicEditorShell & ClassicToolbar", () => {
         value: doc,
         variant: "classic",
         preset: "classic-full",
+        imageSourceMode: "external-allowed",
         editable: true,
         mode: "edit",
         imageDisplay,
@@ -519,9 +544,14 @@ describe("ClassicEditorShell & ClassicToolbar", () => {
       assert.equal(tableBtn.disabled, true);
       assert.equal(tableBtn.getAttribute("aria-disabled"), "true");
       assert.match(tableBtn.title, /表格/);
-      assert.ok(
+      assert.equal(
         mounted.container.querySelector('[data-testid="classic-table-bar"]'),
-        "classic table context bar appears inside table",
+        null,
+        "classic table context bar hidden when floating table guide is enabled",
+      );
+      assert.ok(
+        mounted.container.querySelector(".table-insert-guide-container"),
+        "floating table guide appears inside table",
       );
 
       // 2) In tabs: insert-components disables tabs
@@ -625,6 +655,7 @@ describe("ClassicEditorShell & ClassicToolbar", () => {
         value: doc,
         variant: "classic",
         preset: "classic-standard",
+        chrome: { tableGuide: false },
         editable: true,
         mode: "edit",
         imageDisplay,
@@ -944,6 +975,11 @@ describe("ClassicEditorShell & ClassicToolbar", () => {
     const doc: JSONContent = {
       type: "doc",
       content: [
+        {
+          type: "paragraph",
+          attrs: { id: "p_top" },
+          content: [{ type: "text", text: "StickyCollisionCheck" }],
+        },
         {
           type: "table",
           attrs: { id: "t_paste" },
@@ -1276,6 +1312,390 @@ describe("ClassicEditorShell & ClassicToolbar", () => {
         ),
         null,
         "archived read-only editor hides annotation creation button",
+      );
+    } finally {
+      mounted.unmount();
+    }
+  });
+
+  test("variant=classic retains TableInsertGuide, TablePopToolbar, floating block-toolbar, image bubble, and sticky-toolbar collision flip", async () => {
+    const doc: JSONContent = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "p_top" },
+          content: [{ type: "text", text: "StickyCollisionCheck" }],
+        },
+        {
+          type: "table",
+          attrs: { id: "t_float" },
+          content: [
+            {
+              type: "tableRow",
+              attrs: { id: "tr_f1" },
+              content: [
+                {
+                  type: "tableCell",
+                  attrs: { id: "td_f1" },
+                  content: [
+                    {
+                      type: "paragraph",
+                      attrs: { id: "p_f1" },
+                      content: [{ type: "text", text: "CellA" }],
+                    },
+                  ],
+                },
+                {
+                  type: "tableCell",
+                  attrs: { id: "td_f2" },
+                  content: [
+                    {
+                      type: "paragraph",
+                      attrs: { id: "p_f2" },
+                      content: [{ type: "text", text: "CellB" }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "details",
+          attrs: { id: "det_float", summary: "细节块" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p_det" },
+              content: [{ type: "text", text: "InsideDetails" }],
+            },
+          ],
+        },
+        {
+          type: "image",
+          attrs: {
+            id: "img_float",
+            src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+            altText: "图",
+          },
+        },
+      ],
+    };
+
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const editorRef = React.createRef<KdocEditorHandle>();
+    const mounted = mount(
+      React.createElement(KdocEditor, {
+        ref: editorRef,
+        value: doc,
+        variant: "classic",
+        preset: "classic-full",
+        imageSourceMode: "external-allowed",
+        editable: true,
+        mode: "edit",
+        imageDisplay,
+        attachmentDisplay,
+        previewHost,
+      }),
+    );
+
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const tiptap = mounted.container.querySelector<HTMLElement>(".tiptap")!;
+      assert.equal(
+        mounted.container.querySelector(".block-handle"),
+        null,
+        "classic mode keeps left block handles disabled",
+      );
+
+      // 1) Cursor inside table renders TableInsertGuide + classic-table-bar, and selecting column opens TablePopToolbar
+      const cellP = tiptap.querySelector('p[data-block-id="p_f1"]')!;
+      await act(async () => {
+        tiptap.focus();
+        selectTextIn(cellP, 0);
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const guide = mounted.container.querySelector<HTMLElement>(
+        ".table-insert-guide-container",
+      );
+      assert.ok(guide, "classic mode retains TableInsertGuide");
+      assert.equal(
+        mounted.container.querySelector('[data-testid="classic-table-bar"]'),
+        null,
+        "classic mode hides duplicate top classic-table-bar",
+      );
+
+      const colRail =
+        guide.querySelector<HTMLElement>('[title*="选中第 1 列"]')!;
+      assert.ok(colRail, "TableInsertGuide column selector exists");
+      await act(async () => {
+        colRail.dispatchEvent(
+          new win.PointerEvent("pointerdown", { bubbles: true, button: 0 }),
+        );
+        window.dispatchEvent(
+          new win.PointerEvent("pointerup", { bubbles: true, button: 0 }),
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      const tableBubble = mounted.container.querySelector<HTMLElement>(
+        '.editor-bubble[data-bubble-context="table"] .table-pop-toolbar',
+      );
+      assert.ok(
+        tableBubble,
+        "selecting table column in classic mode opens floating TablePopToolbar",
+      );
+
+      // 2) Cursor inside details renders floating .block-toolbar without duplicating it in ClassicToolbar
+      const detailsEl = tiptap.querySelector<HTMLDetailsElement>(
+        'details[data-block-id="det_float"]',
+      )!;
+      detailsEl.open = true;
+      const detP = tiptap.querySelector('p[data-block-id="p_det"]')!;
+      await act(async () => {
+        selectTextIn(detP, 0);
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      const floatingBlockToolbar =
+        mounted.container.querySelector<HTMLElement>(".block-toolbar");
+      assert.ok(
+        floatingBlockToolbar?.querySelector('[data-testid="details-toolbar"]'),
+        "classic mode renders floating .block-toolbar for details",
+      );
+      assert.equal(
+        mounted.container.querySelectorAll('[data-testid="details-toolbar"]')
+          .length,
+        1,
+        "details toolbar is not duplicated inside ClassicToolbar",
+      );
+      assert.equal(
+        mounted.container.querySelector(".kdoc-classic-contextual-slot"),
+        null,
+      );
+
+      // 3) Clicking image opens floating image bubble without duplicating classic-image-bar
+      const imgEl = tiptap.querySelector<HTMLElement>(
+        '[data-block-id="img_float"] img.image-block-img',
+      )!;
+      assert.ok(imgEl, "image-block-img rendered");
+      await act(async () => {
+        imgEl.click();
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.ok(
+        mounted.container.querySelector(
+          '.editor-bubble[data-bubble-context="image"]',
+        ),
+        "classic mode retains floating image toolbar bubble",
+      );
+      assert.equal(
+        mounted.container.querySelector('[data-testid="classic-image-bar"]'),
+        null,
+        "classic-image-bar is omitted when floating image bubble is enabled",
+      );
+
+      // 4) Sticky classic toolbar bottom boundary flips selection bubble below when aboveTop would collide
+      const shell =
+        mounted.container.querySelector<HTMLElement>("[data-kdoc-editor]")!;
+      const classicToolbar = mounted.container.querySelector<HTMLElement>(
+        '[data-testid="classic-toolbar"]',
+      )!;
+      const pTop = tiptap.querySelector<HTMLElement>(
+        'p[data-block-id="p_top"]',
+      )!;
+      const originalGetClientRects = win.Range.prototype.getClientRects;
+      const originalOffsetWidth = Object.getOwnPropertyDescriptor(
+        win.HTMLElement.prototype,
+        "offsetWidth",
+      );
+      const originalOffsetHeight = Object.getOwnPropertyDescriptor(
+        win.HTMLElement.prototype,
+        "offsetHeight",
+      );
+      Object.defineProperty(shell, "getBoundingClientRect", {
+        configurable: true,
+        value: () => ({
+          top: 0,
+          left: 0,
+          right: 900,
+          bottom: 800,
+          width: 900,
+          height: 800,
+        }),
+      });
+      Object.defineProperty(classicToolbar, "getBoundingClientRect", {
+        configurable: true,
+        value: () => ({
+          top: 0,
+          left: 0,
+          right: 900,
+          bottom: 44,
+          width: 900,
+          height: 44,
+        }),
+      });
+      Object.defineProperty(pTop, "getBoundingClientRect", {
+        configurable: true,
+        value: () => ({
+          top: 56,
+          left: 28,
+          right: 400,
+          bottom: 76,
+          width: 372,
+          height: 20,
+        }),
+      });
+      win.Range.prototype.getClientRects = function () {
+        if (pTop.contains(this.startContainer)) {
+          const rect = {
+            top: 56,
+            bottom: 76,
+            left: 28,
+            right: 120,
+            width: 92,
+            height: 20,
+          } as DOMRect;
+          const rects = [rect];
+          return Object.assign(rects, {
+            item: (index: number) => rects[index] ?? null,
+          }) as unknown as DOMRectList;
+        }
+        return originalGetClientRects.call(this);
+      };
+      Object.defineProperty(win.HTMLElement.prototype, "offsetWidth", {
+        configurable: true,
+        get() {
+          return (this as HTMLElement).classList?.contains("editor-bubble")
+            ? 200
+            : 0;
+        },
+      });
+      Object.defineProperty(win.HTMLElement.prototype, "offsetHeight", {
+        configurable: true,
+        get() {
+          return (this as HTMLElement).classList?.contains("editor-bubble")
+            ? 36
+            : 0;
+        },
+      });
+      try {
+        await act(async () => {
+          tiptap.focus();
+          const range = document.createRange();
+          const textNode = pTop.firstChild!;
+          range.setStart(textNode, 0);
+          range.setEnd(textNode, 6);
+          const sel = win.getSelection()!;
+          sel.removeAllRanges();
+          sel.addRange(range);
+          document.dispatchEvent(new Event("selectionchange"));
+        });
+        await act(async () => {
+          await flushPendingTimers();
+        });
+        const textBubbleNearToolbar =
+          mounted.container.querySelector<HTMLElement>(
+            '.editor-bubble[data-bubble-context="text"]',
+          );
+        assert.ok(textBubbleNearToolbar);
+        assert.equal(
+          textBubbleNearToolbar.dataset.placement,
+          "below",
+          "selection bubble flips below when above placement would overlap sticky classic toolbar",
+        );
+      } finally {
+        win.Range.prototype.getClientRects = originalGetClientRects;
+        if (originalOffsetWidth) {
+          Object.defineProperty(
+            win.HTMLElement.prototype,
+            "offsetWidth",
+            originalOffsetWidth,
+          );
+        }
+        if (originalOffsetHeight) {
+          Object.defineProperty(
+            win.HTMLElement.prototype,
+            "offsetHeight",
+            originalOffsetHeight,
+          );
+        }
+        delete (shell as unknown as { getBoundingClientRect?: unknown })
+          .getBoundingClientRect;
+        delete (
+          classicToolbar as unknown as { getBoundingClientRect?: unknown }
+        ).getBoundingClientRect;
+        delete (pTop as unknown as { getBoundingClientRect?: unknown })
+          .getBoundingClientRect;
+      }
+
+      // 5) Explicit chrome opt-out disables floating toolbars and restores ClassicToolbar fallback bars
+      mounted.rerender(
+        React.createElement(KdocEditor, {
+          ref: editorRef,
+          value: doc,
+          variant: "classic",
+          preset: "classic-full",
+          chrome: {
+            selectionBubble: false,
+            blockToolbar: false,
+            tableGuide: false,
+          },
+          editable: true,
+          mode: "edit",
+          imageDisplay,
+          attachmentDisplay,
+          previewHost,
+        }),
+      );
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.equal(
+        mounted.container.querySelector(".table-insert-guide-container"),
+        null,
+      );
+      assert.equal(mounted.container.querySelector(".block-toolbar"), null);
+      assert.equal(mounted.container.querySelector(".editor-bubble"), null);
+
+      await act(async () => {
+        selectTextIn(
+          mounted.container.querySelector<HTMLElement>(
+            'p[data-block-id="p_f1"]',
+          )!,
+          0,
+        );
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.ok(
+        mounted.container.querySelector('[data-testid="classic-table-bar"]'),
+        "tableGuide:false restores top classic-table-bar fallback",
+      );
+
+      await act(async () => {
+        selectTextIn(detP, 0);
+      });
+      await act(async () => {
+        await flushPendingTimers();
+      });
+      assert.ok(
+        mounted.container.querySelector(
+          '.kdoc-classic-contextual-slot [data-testid="details-toolbar"]',
+        ),
+        "disabling blockToolbar falls back to ClassicToolbar contextual slot",
       );
     } finally {
       mounted.unmount();

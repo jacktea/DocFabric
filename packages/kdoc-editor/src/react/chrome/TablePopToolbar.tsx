@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import type { Editor } from "@tiptap/core";
+import { findTable } from "@tiptap/pm/tables";
 import {
   canMergeTableCells,
   canSplitTableCells,
@@ -12,9 +13,12 @@ import {
   setCellBorder,
   deleteTableRow,
   deleteTableColumn,
+  distributeTableColumnsEvenly,
   isDomNodeVisibleInEditor,
   removeTable,
   tableSelectionKind,
+  toggleTableHeaderColumn,
+  toggleTableHeaderRow,
 } from "../../core/index.ts";
 import { UNSET_BORDER } from "../../core/index.ts";
 import { highlightColor, isContractOpacity } from "../../core/index.ts";
@@ -79,6 +83,7 @@ export function TablePopToolbar({
   const currentBgOpacity = currentCellBackgroundOpacity(editor.state);
   const currentBorder = currentCellBorder(editor.state);
   const selKind = tableSelectionKind(editor.state);
+  const tablePos = findTable(editor.state.selection.$from)?.pos ?? null;
   const currentAlign = selectionAlign(editor.state);
   const alignIcon = currentAlign
     ? (
@@ -454,6 +459,52 @@ export function TablePopToolbar({
             aria-label="表格更多设置"
             className="absolute top-full right-0 mt-1.5 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg p-1 z-50 w-max min-w-[104px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
           >
+            <Button
+              variant="ghost"
+              size="xs"
+              type="button"
+              role="menuitem"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              onClick={() => {
+                toggleTableHeaderRow(editor);
+                setOpenDropdown(null);
+                onDone?.();
+              }}
+            >
+              <span>切换表头行</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              type="button"
+              role="menuitem"
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              onClick={() => {
+                toggleTableHeaderColumn(editor);
+                setOpenDropdown(null);
+                onDone?.();
+              }}
+            >
+              <span>切换表头列</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              type="button"
+              role="menuitem"
+              disabled={tablePos === null}
+              className="w-full justify-start h-7 px-2.5 py-1 rounded-md hover:bg-muted text-xs font-normal transition-colors"
+              onClick={() => {
+                if (tablePos !== null) {
+                  distributeTableColumnsEvenly(editor, tablePos);
+                }
+                setOpenDropdown(null);
+                onDone?.();
+              }}
+            >
+              <span>均分列宽</span>
+            </Button>
+            <div className="h-px bg-border my-0.5" />
             <Button
               variant="ghost"
               size="xs"

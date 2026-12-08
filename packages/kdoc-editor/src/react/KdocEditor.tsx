@@ -257,6 +257,10 @@ export type KdocInsertKind = readonly [kind: string, label: string];
 export interface KdocEditorChrome {
   blockRail?: boolean;
   blockMenu?: boolean;
+  /** 块上方上下文浮动工具栏（Callout/折叠块/标签页/公式/Mermaid/附件/复用片段）。 */
+  blockToolbar?: boolean;
+  /** 表格外缘行列导轨与拖拽/快捷插行插列辅助控件（TableInsertGuide）。 */
+  tableGuide?: boolean;
   slashMenu?: boolean;
   selectionBubble?: boolean;
   drag?: boolean;
@@ -578,8 +582,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       ? {
           blockRail: false,
           blockMenu: false,
+          blockToolbar: true,
+          tableGuide: true,
           slashMenu: false,
-          selectionBubble: false,
+          selectionBubble: true,
           drag: false,
           uploadOverlay: true,
           imageLightbox: true,
@@ -590,6 +596,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       : {
           blockRail: true,
           blockMenu: true,
+          blockToolbar: true,
+          tableGuide: true,
           slashMenu: true,
           selectionBubble: true,
           drag: true,
@@ -609,6 +617,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       !isClassic ||
       chromeOptions.blockRail ||
       chromeOptions.blockMenu ||
+      chromeOptions.blockToolbar ||
+      chromeOptions.tableGuide ||
       chromeOptions.slashMenu ||
       chromeOptions.selectionBubble ||
       viewerClassicAnnotationBubble;
@@ -3948,7 +3958,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   }
                   openAiSession(triggerMode, { blockPos, coords });
                 }}
-                renderContextualContent={renderContextualToolbar}
+                showImageContextBar={!chromeOptions.selectionBubble}
+                showTableContextBar={!chromeOptions.tableGuide}
+                renderContextualContent={
+                  chromeOptions.blockToolbar
+                    ? undefined
+                    : renderContextualToolbar
+                }
               />
             )}
             {mountBlockShell && (
@@ -3965,6 +3981,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                 chrome={{
                   blockRail: chromeOptions.blockRail,
                   blockMenu: chromeOptions.blockMenu,
+                  blockToolbar: chromeOptions.blockToolbar,
+                  tableGuide: chromeOptions.tableGuide,
                   slashMenu: chromeOptions.slashMenu,
                   selectionBubble:
                     chromeOptions.selectionBubble ||
