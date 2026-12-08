@@ -1701,4 +1701,247 @@ describe("ClassicEditorShell & ClassicToolbar", () => {
       mounted.unmount();
     }
   });
+
+  test("clamps narrow-viewport 更多 popover inside viewport instead of clipping off the left edge", async () => {
+    const doc: JSONContent = {
+      type: "doc",
+      content: [{ type: "paragraph", attrs: { id: "p_clamp" } }],
+    };
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const mounted = mount(
+      React.createElement(KdocEditor, {
+        value: doc,
+        variant: "classic",
+        preset: "classic-full",
+        toolbarWidth: 360,
+        editable: true,
+        mode: "edit",
+        imageDisplay,
+        attachmentDisplay,
+        previewHost,
+      }),
+    );
+
+    const origInnerWidth = window.innerWidth;
+    const origInnerHeight = window.innerHeight;
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 380,
+    });
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      value: 800,
+    });
+
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const moreTrigger = mounted.container.querySelector<HTMLButtonElement>(
+        '[data-testid="classic-toolbar-more"]',
+      )!;
+      assert.ok(moreTrigger, "expected 更多 trigger in narrow classic mode");
+
+      // Simulate trigger wrapped onto row 2 near left edge (right=150 < menu width 248)
+      moreTrigger.getBoundingClientRect = () =>
+        ({
+          top: 120,
+          bottom: 148,
+          left: 122,
+          right: 150,
+          width: 28,
+          height: 28,
+          x: 122,
+          y: 120,
+          toJSON: () => ({}),
+        }) as DOMRect;
+
+      await act(async () => {
+        moreTrigger.click();
+      });
+
+      const moreMenu = mounted.container.querySelector<HTMLElement>(
+        '[data-testid="classic-toolbar-more-menu"]',
+      )!;
+      assert.ok(moreMenu, "expected 更多 menu to open");
+      // Mock menu layout dimensions and fire resize so place() reads non-zero box
+      Object.defineProperty(moreMenu, "offsetWidth", {
+        configurable: true,
+        value: 248,
+      });
+      Object.defineProperty(moreMenu, "offsetHeight", {
+        configurable: true,
+        value: 360,
+      });
+
+      await act(async () => {
+        window.dispatchEvent(new Event("resize"));
+      });
+
+      assert.equal(moreMenu.style.position, "fixed");
+      assert.equal(moreMenu.style.left, "8px");
+      assert.equal(moreMenu.style.right, "auto");
+      assert.equal(moreMenu.style.top, "152px");
+    } finally {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        value: origInnerWidth,
+      });
+      Object.defineProperty(window, "innerHeight", {
+        configurable: true,
+        value: origInnerHeight,
+      });
+      mounted.unmount();
+    }
+  });
+
+  test("measures 更多 popover under fixed positioning so scrolling never causes a horizontal jump", async () => {
+    const doc: JSONContent = {
+      type: "doc",
+      content: [{ type: "paragraph", attrs: { id: "p_scroll_drift" } }],
+    };
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const mounted = mount(
+      React.createElement(KdocEditor, {
+        value: doc,
+        variant: "classic",
+        preset: "classic-full",
+        toolbarWidth: 360,
+        editable: true,
+        mode: "edit",
+        imageDisplay,
+        attachmentDisplay,
+        previewHost,
+      }),
+    );
+
+    const origInnerWidth = window.innerWidth;
+    const origInnerHeight = window.innerHeight;
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 1280,
+    });
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      value: 800,
+    });
+
+    const origOffsetWidthDesc = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "offsetWidth",
+    );
+    const origOffsetHeightDesc = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "offsetHeight",
+    );
+    // Simulate `.kdoc-classic-popover--wide` shrinking to 224px while `position: absolute`
+    // inside the 28px trigger wrapper and expanding to 248px under `position: fixed`.
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+      configurable: true,
+      get() {
+        if (
+          this instanceof HTMLElement &&
+          this.getAttribute("data-testid") === "classic-toolbar-more-menu"
+        ) {
+          return this.style.position === "fixed" ? 248 : 224;
+        }
+        return origOffsetWidthDesc?.get?.call(this) ?? 0;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+      configurable: true,
+      get() {
+        if (
+          this instanceof HTMLElement &&
+          this.getAttribute("data-testid") === "classic-toolbar-more-menu"
+        ) {
+          return 360;
+        }
+        return origOffsetHeightDesc?.get?.call(this) ?? 0;
+      },
+    });
+
+    try {
+      await act(async () => {
+        await flushPendingTimers();
+      });
+
+      const moreTrigger = mounted.container.querySelector<HTMLButtonElement>(
+        '[data-testid="classic-toolbar-more"]',
+      )!;
+      assert.ok(moreTrigger, "expected 更多 trigger in narrow classic mode");
+
+      let triggerTop = 360;
+      moreTrigger.getBoundingClientRect = () =>
+        ({
+          top: triggerTop,
+          bottom: triggerTop + 28,
+          left: 597,
+          right: 625,
+          width: 28,
+          height: 28,
+          x: 597,
+          y: triggerTop,
+          toJSON: () => ({}),
+        }) as DOMRect;
+
+      await act(async () => {
+        moreTrigger.click();
+      });
+
+      const moreMenu = mounted.container.querySelector<HTMLElement>(
+        '[data-testid="classic-toolbar-more-menu"]',
+      )!;
+      assert.ok(moreMenu, "expected 更多 menu to open");
+      // Initial layout already aligns right edge with trigger (625 - 248 = 377)
+      assert.equal(moreMenu.style.position, "fixed");
+      assert.equal(moreMenu.style.left, "377px");
+      assert.equal(moreMenu.style.top, "392px");
+
+      // Internal scroll inside the menu does not shift left/top
+      await act(async () => {
+        moreMenu.dispatchEvent(new Event("scroll", { bubbles: false }));
+      });
+      assert.equal(moreMenu.style.left, "377px");
+      assert.equal(moreMenu.style.top, "392px");
+
+      // Outer page scroll tracks trigger vertically while keeping horizontal alignment exact
+      triggerTop = 240;
+      await act(async () => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      assert.equal(moreMenu.style.left, "377px");
+      assert.equal(moreMenu.style.top, "272px");
+    } finally {
+      if (origOffsetWidthDesc) {
+        Object.defineProperty(
+          HTMLElement.prototype,
+          "offsetWidth",
+          origOffsetWidthDesc,
+        );
+      } else {
+        delete (HTMLElement.prototype as { offsetWidth?: unknown }).offsetWidth;
+      }
+      if (origOffsetHeightDesc) {
+        Object.defineProperty(
+          HTMLElement.prototype,
+          "offsetHeight",
+          origOffsetHeightDesc,
+        );
+      } else {
+        delete (HTMLElement.prototype as { offsetHeight?: unknown })
+          .offsetHeight;
+      }
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        value: origInnerWidth,
+      });
+      Object.defineProperty(window, "innerHeight", {
+        configurable: true,
+        value: origInnerHeight,
+      });
+      mounted.unmount();
+    }
+  });
 });

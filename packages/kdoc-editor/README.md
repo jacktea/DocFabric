@@ -61,6 +61,14 @@ Renders inside an open `ShadowRoot` with embedded styling (`KDOC_EDITOR_SHADOW_C
 - **Inside `.editor-page` (DocFabric Console)**: Mount inside `.editor-page` (`position: relative`); `.editor-page` owns the 64px left gutter and resets `--kdoc-editor-rail-gutter: 0px` and `--kdoc-editor-rail-top-gutter: 0px`.
 - **Standalone `variant="block"`**: `.kdoc-editor-shell` sets `data-has-rail="true"` when editable and `chrome.blockRail` is active (`!disabled && chromeOptions.blockRail`), automatically reserving `--kdoc-editor-rail-gutter` (`64px`, `52px` at `<=640px`) and `--kdoc-editor-rail-top-gutter` (`40px`) on `.editor-body` so outer handles and first-block table column-0 handles are never clipped. Read-only / preview / `classic` shells set `data-has-rail="false"` with `0px` rail gutter.
 
+## One-Command Acceptance Demo
+
+`node scripts/classic-editor-demo.mjs` builds the workspace packages, bundles a zero-Tailwind host page, and starts a local server with React / Vanilla / Shadow DOM classic editors side by side. On-page controls cover theme switching (including explicit light inside a dark host), toolbar breakpoints, conflicting host global CSS, and sample content reset.
+
+- Three-form page: `http://127.0.0.1:<port>/`
+- Shadow-DOM self-contained (`?wc=only`): `http://127.0.0.1:<port>/?wc=only`
+- Dark start: `http://127.0.0.1:<port>/?theme=dark`
+
 ## Standards & Extension Guide
 
 - [KDoc Editor Engine Spec](../../docs/design/kdoc-editor/spec.md)

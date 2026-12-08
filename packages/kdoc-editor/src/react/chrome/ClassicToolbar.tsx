@@ -161,12 +161,12 @@ export function ClassicToolbar({
   const rootRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const tablePopoverRef = useRef<HTMLDivElement>(null);
+  const activePopoverRef = useRef<HTMLDivElement>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number>(0);
   const [openDropdown, setOpenDropdown] = useState<ClassicDropdownId>(null);
-  const [tablePopoverStyle, setTablePopoverStyle] = useState<
-    CSSProperties | undefined
-  >(undefined);
+  const [popoverStyle, setPopoverStyle] = useState<CSSProperties | undefined>(
+    undefined,
+  );
 
   useEffect(() => {
     if (typeof toolbarWidth === "number") return;
@@ -206,52 +206,193 @@ export function ClassicToolbar({
     });
   }, []);
 
-  // 表格网格选择器远大于普通菜单：按触发器与视口剩余空间翻转/夹取，
-  // 避免在窄屏或页面底部打开时被裁出可视区域。
+  const effectiveWidth =
+    typeof toolbarWidth === "number" ? toolbarWidth : measuredWidth;
+  const breakpoint: ClassicToolbarBreakpoint =
+    resolveClassicToolbarBreakpoint(effectiveWidth);
+  const overflowSet = classicOverflowItemsForBreakpoint(breakpoint);
+  const inOverflow = (id: ClassicOverflowItemId) => overflowSet.has(id);
+
+  // 所有下拉弹层（含「更多」、插入组件、表格网格等）统一按触发器与视口剩余
+  // 空间定位（position: fixed + 视口夹取），既逃逸宿主卡片 overflow: hidden
+  // 裁切，又防止窄视口下靠左/靠右/靠底溢出口外。
   useLayoutEffect(() => {
-    if (openDropdown !== "table") {
-      setTablePopoverStyle(undefined);
+    if (!openDropdown) {
+      setPopoverStyle(undefined);
       return;
     }
-    const place = () => {
-      const trigger = triggerRefs.current.table;
-      const popover = tablePopoverRef.current;
-      if (!trigger || !popover) return;
-      const triggerRect = trigger.getBoundingClientRect();
-      const width = popover.offsetWidth || 318;
-      const height = popover.offsetHeight || 316;
-      const padding = 8;
-      let top = triggerRect.bottom + 4;
-      let clamped = false;
-      if (top + height > window.innerHeight - padding) {
-        const above = triggerRect.top - height - 4;
-        if (above >= padding) {
-          top = above;
+    const padding = 8;
+    const gap = 4;
+    const computePlacement = (
+      triggerRect: DOMRect,
+      width: number,
+      height: number,
+    ) => {
+      const availWidth = Math.max(120, window.innerWidth - padding * 2);
+      const effectivePopWidth = Math.min(width, availWidth);
+      const preferredLeft =
+        openDropdown === "more"
+          ? triggerRect.right - effectivePopWidth
+          : triggerRect.left;
+      const maxLeft = Math.max(
+        padding,
+        window.innerWidth - effectivePopWidth - padding,
+      );
+      const left = Math.min(Math.max(preferredLeft, padding), maxLeft);
+
+      const spaceBelow =
+        window.innerHeight - padding - (triggerRect.bottom + gap);
+      const spaceAbove = triggerRect.top - gap - padding;
+      let top = triggerRect.bottom + gap;
+      let maxHeight: number | undefined;
+      if (height > spaceBelow) {
+        if (spaceAbove >= height) {
+          top = triggerRect.top - gap - height;
+        } else if (spaceAbove > spaceBelow) {
+          maxHeight = Math.max(120, Math.floor(spaceAbove));
+          top = Math.max(
+            padding,
+            triggerRect.top - gap - Math.min(height, maxHeight),
+          );
         } else {
-          top = Math.max(padding, window.innerHeight - height - padding);
-          clamped = true;
+          maxHeight = Math.max(120, Math.floor(spaceBelow));
+          top = Math.max(padding, triggerRect.bottom + gap);
         }
       }
-      const maxLeft = Math.max(padding, window.innerWidth - width - padding);
-      const left = Math.min(Math.max(triggerRect.left, padding), maxLeft);
-      setTablePopoverStyle({
+      if (top < padding) {
+        top = padding;
+        maxHeight = Math.max(120, Math.floor(window.innerHeight - padding * 2));
+      }
+      return { availWidth, left, top, maxHeight };
+    };
+    const isSameStyle = (
+      a: CSSProperties | undefined,
+      b: CSSProperties,
+    ): boolean =>
+      Boolean(a) &&
+      a!.position === b.position &&
+      a!.top === b.top &&
+      a!.left === b.left &&
+      a!.right === b.right &&
+      a!.maxWidth === b.maxWidth &&
+      a!.maxHeight === b.maxHeight &&
+      a!.overflowY === b.overflowY;
+    const place = () => {
+      const trigger = triggerRefs.current[openDropdown];
+      const popover = activePopoverRef.current;
+      if (!trigger || !popover) return;
+      const triggerRect = trigger.getBoundingClientRect();
+
+      // 在 `position: fixed` 且清除历史内联 maxWidth/maxHeight 的真实视口包含块下
+      // 测量弹层尺寸：否则 `.kdoc-classic-popover--wide` 首次渲染为 `position: absolute;
+      // right: 0` 时会按 28px 触发器包裹容器收缩成 224px，切为 `fixed` 后才撑开到 248px，
+      // 导致首次打开右偏 24px 并在第一次滚轮滚动后突然左跳归位。
+      const prevScrollTop = popover.scrollTop;
+      const prevScrollLeft = popover.scrollLeft;
+      const prevInline = {
+        position: popover.style.position,
+        top: popover.style.top,
+        left: popover.style.left,
+        right: popover.style.right,
+        maxWidth: popover.style.maxWidth,
+        maxHeight: popover.style.maxHeight,
+        overflowY: popover.style.overflowY,
+      };
+      popover.style.position = "fixed";
+      popover.style.top = "0px";
+      popover.style.left = "0px";
+      popover.style.right = "auto";
+      popover.style.maxWidth = "";
+      popover.style.maxHeight = "";
+      popover.style.overflowY = "";
+
+      let popRect = popover.getBoundingClientRect();
+      let width = popover.offsetWidth || popRect.width;
+      let height = popover.offsetHeight || popRect.height;
+
+      if (
+        triggerRect.width === 0 &&
+        triggerRect.height === 0 &&
+        width === 0 &&
+        height === 0
+      ) {
+        Object.assign(popover.style, prevInline);
+        popover.scrollTop = prevScrollTop;
+        popover.scrollLeft = prevScrollLeft;
+        return;
+      }
+
+      let placed = computePlacement(triggerRect, width, height);
+      if (placed.maxHeight !== undefined || width > placed.availWidth) {
+        if (width > placed.availWidth) {
+          popover.style.maxWidth = `${Math.round(placed.availWidth)}px`;
+        }
+        if (placed.maxHeight !== undefined) {
+          popover.style.maxHeight = `${placed.maxHeight}px`;
+          if (openDropdown === "table") {
+            popover.style.overflowY = "auto";
+          }
+        }
+        popRect = popover.getBoundingClientRect();
+        const nextWidth = popover.offsetWidth || popRect.width;
+        const nextHeight = popover.offsetHeight || popRect.height;
+        if (nextWidth !== width || nextHeight !== height) {
+          width = nextWidth;
+          height = nextHeight;
+          placed = computePlacement(triggerRect, width, height);
+        }
+      }
+
+      Object.assign(popover.style, prevInline);
+      popover.scrollTop = prevScrollTop;
+      popover.scrollLeft = prevScrollLeft;
+
+      const nextStyle: CSSProperties = {
         position: "fixed",
-        top: `${Math.round(top)}px`,
-        left: `${Math.round(left)}px`,
-        maxHeight: clamped
-          ? `${Math.max(160, window.innerHeight - top - padding)}px`
-          : undefined,
-        overflowY: clamped ? "auto" : undefined,
-      });
+        top: `${Math.round(placed.top)}px`,
+        left: `${Math.round(placed.left)}px`,
+        right: "auto",
+        ...(width > placed.availWidth
+          ? { maxWidth: `${Math.round(placed.availWidth)}px` }
+          : {}),
+        ...(placed.maxHeight !== undefined
+          ? {
+              maxHeight: `${placed.maxHeight}px`,
+              ...(openDropdown === "table" ? { overflowY: "auto" } : {}),
+            }
+          : {}),
+      };
+      setPopoverStyle((prev) =>
+        isSameStyle(prev, nextStyle) ? prev : nextStyle,
+      );
+    };
+    const handleScroll = (event: Event) => {
+      const popover = activePopoverRef.current;
+      const target = event.target;
+      if (
+        popover &&
+        target instanceof Node &&
+        (target === popover || popover.contains(target))
+      ) {
+        return;
+      }
+      place();
     };
     place();
     window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
+    window.addEventListener("scroll", handleScroll, true);
+    const rootNode = rootRef.current?.getRootNode?.();
+    const shadowRoot =
+      typeof ShadowRoot !== "undefined" && rootNode instanceof ShadowRoot
+        ? rootNode
+        : null;
+    shadowRoot?.addEventListener("scroll", handleScroll, true);
     return () => {
       window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("scroll", handleScroll, true);
+      shadowRoot?.removeEventListener("scroll", handleScroll, true);
     };
-  }, [openDropdown]);
+  }, [openDropdown, breakpoint]);
 
   useEffect(() => {
     if (!openDropdown) return;
@@ -275,13 +416,6 @@ export function ClassicToolbar({
     };
   }, [openDropdown, closeDropdown]);
 
-  const effectiveWidth =
-    typeof toolbarWidth === "number" ? toolbarWidth : measuredWidth;
-  const breakpoint: ClassicToolbarBreakpoint =
-    resolveClassicToolbarBreakpoint(effectiveWidth);
-  const overflowSet = classicOverflowItemsForBreakpoint(breakpoint);
-  const inOverflow = (id: ClassicOverflowItemId) => overflowSet.has(id);
-
   const resolvedCaps = useMemo(
     () =>
       resolveClassicToolbarCapabilities({
@@ -300,6 +434,7 @@ export function ClassicToolbar({
 
   const toggleDropdown = (id: Exclude<ClassicDropdownId, null>) => {
     if (readOnly) return;
+    setPopoverStyle(undefined);
     setOpenDropdown((prev) => (prev === id ? null : id));
   };
 
@@ -482,6 +617,7 @@ export function ClassicToolbar({
       data-sticky={stickyHeader ? "true" : "false"}
       data-breakpoint={breakpoint}
       data-readonly={readOnly ? "true" : "false"}
+      data-popover-open={openDropdown ? "true" : undefined}
     >
       <div
         ref={rowRef}
@@ -552,9 +688,12 @@ export function ClassicToolbar({
               </Button>
               {openDropdown === "blockStyle" && !readOnly && (
                 <div
+                  ref={activePopoverRef}
                   role="menu"
                   aria-label="段落与标题样式"
+                  data-classic-popover="true"
                   className="kdoc-classic-popover"
+                  style={popoverStyle}
                   onKeyDown={handleMenuKeyDown}
                 >
                   {resolvedCaps.blockStyles.map((opt) => {
@@ -713,9 +852,12 @@ export function ClassicToolbar({
               </Button>
               {openDropdown === "fontSize" && !inlineDisabled && (
                 <div
+                  ref={activePopoverRef}
                   role="menu"
                   aria-label="字号"
+                  data-classic-popover="true"
                   className="kdoc-classic-popover kdoc-classic-popover--compact"
+                  style={popoverStyle}
                   onKeyDown={handleMenuKeyDown}
                 >
                   <Button
@@ -790,6 +932,7 @@ export function ClassicToolbar({
               {!inOverflow("align") && (
                 <div className="kdoc-classic-dropdown-wrap">
                   <IconButton
+                    ref={setTriggerRef("align")}
                     icon={ALIGN_ICONS[alignActive]}
                     label="对齐方式"
                     title={
@@ -811,9 +954,12 @@ export function ClassicToolbar({
                   />
                   {openDropdown === "align" && !alignDisabled && (
                     <div
+                      ref={activePopoverRef}
                       role="menu"
                       aria-label="对齐方式"
+                      data-classic-popover="true"
                       className="kdoc-classic-popover"
+                      style={popoverStyle}
                       onKeyDown={handleMenuKeyDown}
                     >
                       {blockAligns.map((align) => {
@@ -1065,9 +1211,12 @@ export function ClassicToolbar({
                       />
                       {openDropdown === "image" && !readOnly && hasMenu && (
                         <div
+                          ref={activePopoverRef}
                           role="menu"
                           aria-label="插入图片方式"
+                          data-classic-popover="true"
                           className="kdoc-classic-popover"
+                          style={popoverStyle}
                           onKeyDown={handleMenuKeyDown}
                         >
                           {imageActions.map((act) => (
@@ -1118,15 +1267,15 @@ export function ClassicToolbar({
                   />
                   {openDropdown === "table" && snapshot.gates.table.enabled && (
                     <div
-                      ref={tablePopoverRef}
+                      ref={activePopoverRef}
                       data-classic-popover="true"
                       data-placement={
-                        tablePopoverStyle?.position === "fixed"
+                        popoverStyle?.position === "fixed"
                           ? "floating"
                           : undefined
                       }
                       className="kdoc-classic-popover kdoc-classic-popover--flush"
-                      style={tablePopoverStyle}
+                      style={popoverStyle}
                     >
                       <TableGridPicker
                         onSelect={(rows, cols) => {
@@ -1180,10 +1329,13 @@ export function ClassicToolbar({
                 </Button>
                 {openDropdown === "insertComponents" && !readOnly && (
                   <div
+                    ref={activePopoverRef}
                     role="menu"
                     aria-label="插入组件"
+                    data-classic-popover="true"
                     data-testid="classic-insert-components-menu"
                     className="kdoc-classic-popover kdoc-classic-popover--wide"
+                    style={popoverStyle}
                     onKeyDown={handleMenuKeyDown}
                   >
                     {resolvedCaps.insertComponents.map((item) => {
@@ -1290,10 +1442,13 @@ export function ClassicToolbar({
               />
               {openDropdown === "more" && !readOnly && (
                 <div
+                  ref={activePopoverRef}
                   role="menu"
                   aria-label="更多工具"
+                  data-classic-popover="true"
                   data-testid="classic-toolbar-more-menu"
                   className="kdoc-classic-popover kdoc-classic-popover--right kdoc-classic-popover--wide"
+                  style={popoverStyle}
                   onKeyDown={handleMenuKeyDown}
                 >
                   {inOverflow("underline") && resolvedCaps.allowUnderline && (

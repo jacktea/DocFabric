@@ -235,3 +235,43 @@ test("image bubble toolbar keeps replace and fullscreen icons semantically disti
   assert.match(imageBubble, /imageDisplay\.current\.onPreview/);
   assert.match(imageBubble, /icon="replace"/);
 });
+
+test("color picker panels align with border panel proportions and classic popovers keep non-shrinking items & thin scrollbars", () => {
+  const stylesSrc = readFileSync(
+    new URL("../../src/core/styles.css", import.meta.url),
+    "utf8",
+  );
+  const colorPickerSrc = readFileSync(
+    new URL("../../src/react/chrome/ColorPickerPanels.tsx", import.meta.url),
+    "utf8",
+  );
+
+  // Color preset panels use compact 24px swatches & 312px width (matching BorderPanel's 320px/26px scale)
+  assert.match(
+    stylesSrc,
+    /\.kdoc-color-panel--preset\s*\{[^}]*width:\s*312px;/s,
+  );
+  assert.match(
+    stylesSrc,
+    /\.kdoc-ui-btn\.kdoc-color-swatch\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;/s,
+  );
+  assert.match(
+    colorPickerSrc,
+    /FillColorPresetCard[\s\S]*?className="kdoc-color-slider-row kdoc-color-slider-row--flush"/,
+  );
+
+  // Classic popovers never flex-shrink items/sections when overflowing and style slim rounded scrollbars
+  assert.match(
+    stylesSrc,
+    /\.kdoc-classic-popover\s*\{[^}]*scrollbar-width:\s*thin;[^}]*scrollbar-color:/s,
+  );
+  assert.match(stylesSrc, /\.kdoc-classic-popover::-webkit-scrollbar-thumb/);
+  assert.match(
+    stylesSrc,
+    /\.kdoc-classic-toolbar\s+\.kdoc-classic-menu-item\s*\{[^}]*flex-shrink:\s*0;[^}]*height:\s*30px;/s,
+  );
+  assert.match(
+    stylesSrc,
+    /\.kdoc-classic-more-section\s*\{[^}]*flex-shrink:\s*0;/s,
+  );
+});

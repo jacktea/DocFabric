@@ -382,12 +382,37 @@
   max-height: 320px;
   overflow-y: auto;
   scrollbar-width: thin;
+  scrollbar-color: var(--kdoc-editor-control-border) transparent;
   border-radius: 12px;
   border: 1px solid var(--kdoc-editor-border);
   background: var(--kdoc-editor-surface);
   color: var(--kdoc-editor-text);
   box-shadow: var(--kdoc-editor-shadow-lg);
   padding: 4px;
+}
+
+.kdoc-ui-select-content::-webkit-scrollbar,
+.kdoc-ui-dialog-body::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.kdoc-ui-select-content::-webkit-scrollbar-track,
+.kdoc-ui-dialog-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kdoc-ui-select-content::-webkit-scrollbar-thumb,
+.kdoc-ui-dialog-body::-webkit-scrollbar-thumb {
+  background-color: var(--kdoc-editor-control-border);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.kdoc-ui-select-content::-webkit-scrollbar-thumb:hover,
+.kdoc-ui-dialog-body::-webkit-scrollbar-thumb:hover {
+  background-color: var(--kdoc-editor-muted);
 }
 
 .kdoc-ui-select-item {
@@ -558,6 +583,8 @@
   box-sizing: border-box;
   padding: 16px 18px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--kdoc-editor-control-border) transparent;
 }
 
 .kdoc-ui-dialog-body-scroll {
@@ -617,6 +644,15 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+}
+
+@media (max-width: 640px) {
+  .kdoc-floating-cards {
+    flex-wrap: wrap;
+    overflow-y: auto;
+  }
 }
 /* ── Partial: 02-canvas-and-blocks.css ───────────────────────────────────────────── */
 
@@ -3509,10 +3545,35 @@
   max-height: min(460px, 72vh);
   overflow-y: auto;
   scrollbar-width: thin;
+  scrollbar-color: var(--kdoc-editor-control-border) transparent;
   /* 横向负边距抵消菜单内边距，让滚动条贴住菜单边框而不是浮在内容区内侧；
      滚动区再补回内边距，内容位置保持不变。 */
   margin-inline: calc(-1 * var(--editor-menu-padding, 6px));
   padding-inline: var(--editor-menu-padding, 6px);
+}
+
+.editor-menu-scroll::-webkit-scrollbar,
+.slash-menu::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.editor-menu-scroll::-webkit-scrollbar-track,
+.slash-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.editor-menu-scroll::-webkit-scrollbar-thumb,
+.slash-menu::-webkit-scrollbar-thumb {
+  background-color: var(--kdoc-editor-control-border);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.editor-menu-scroll::-webkit-scrollbar-thumb:hover,
+.slash-menu::-webkit-scrollbar-thumb:hover {
+  background-color: var(--kdoc-editor-muted);
 }
 .editor-menu-section {
   padding: 2px 0;
@@ -3911,6 +3972,8 @@
 .slash-menu {
   max-height: 300px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--kdoc-editor-control-border) transparent;
   min-width: 180px;
   display: flex;
   flex-direction: column;
@@ -4342,8 +4405,8 @@
 .color-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
   background: #ffffff;
   border: 2px solid #ffffff;
@@ -5208,8 +5271,8 @@
 .kdoc-color-panel {
   box-sizing: border-box;
   flex-shrink: 0;
-  padding: 16px;
-  border-radius: 16px;
+  padding: 14px;
+  border-radius: 12px;
   border: 1px solid var(--kdoc-editor-border);
   background: var(--kdoc-editor-surface);
   color: var(--kdoc-editor-text);
@@ -5217,23 +5280,23 @@
 }
 
 .kdoc-color-panel--custom {
-  width: 278px;
+  width: 268px;
 }
 
 .kdoc-color-panel--preset {
-  width: 350px;
+  width: 312px;
 }
 
 .kdoc-color-section-title {
-  margin-bottom: 8px;
-  padding: 0 2px;
+  margin-bottom: 6px;
+  padding: 0;
   font-size: 11px;
   font-weight: 500;
   color: var(--kdoc-editor-muted);
 }
 
 .kdoc-color-section-spaced {
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .kdoc-color-swatch-grid {
@@ -5246,19 +5309,19 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .kdoc-color-swatch-row--wrap {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .kdoc-ui-btn.kdoc-color-swatch {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border-radius: 6px;
   border: 1px solid var(--kdoc-editor-border);
@@ -5275,7 +5338,7 @@
 }
 
 .kdoc-ui-btn.kdoc-color-swatch--letter {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
 }
@@ -5290,25 +5353,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   border-radius: 6px;
   border: 1px solid var(--kdoc-editor-border);
   background: var(--kdoc-editor-surface);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
 }
 
 .kdoc-ui-btn.kdoc-color-plus-tile {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border-radius: 6px;
   border: 1px solid transparent;
   background: var(--kdoc-editor-subtle);
   color: var(--kdoc-editor-muted);
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1;
 }
 
@@ -5325,7 +5388,7 @@
 .kdoc-color-hsv {
   position: relative;
   width: 100%;
-  height: 150px;
+  height: 136px;
   overflow: hidden;
   border-radius: 8px;
   cursor: crosshair;
@@ -5346,11 +5409,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .kdoc-color-slider-row--tight {
-  margin-top: 10px;
+  margin-top: 8px;
+}
+
+.kdoc-color-slider-row--flush {
+  margin-top: 0;
 }
 
 .kdoc-color-preview-dot {
@@ -5442,8 +5509,8 @@
 }
 
 .kdoc-color-divider-section {
-  margin-top: 16px;
-  padding-top: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid var(--kdoc-editor-border);
 }
 
@@ -6464,6 +6531,10 @@
   z-index: 15;
 }
 
+.kdoc-classic-shell-chrome:has([data-popover-open="true"]) {
+  z-index: 45;
+}
+
 .kdoc-classic-toolbar {
   box-sizing: border-box;
   background: var(--kdoc-editor-surface);
@@ -6476,6 +6547,10 @@
   position: sticky;
   top: 0;
   z-index: 20;
+}
+
+.kdoc-classic-toolbar[data-popover-open="true"] {
+  z-index: 45;
 }
 
 .kdoc-classic-toolbar-row {
@@ -6545,21 +6620,46 @@
   left: 0;
   z-index: 40;
   min-width: 172px;
-  max-height: 320px;
+  max-height: min(360px, 72vh);
+  overflow-x: hidden;
   overflow-y: auto;
-  padding: 4px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--kdoc-editor-control-border) transparent;
+  padding: 6px;
   background: var(--kdoc-editor-surface);
   color: var(--kdoc-editor-text);
   border: 1px solid var(--kdoc-editor-border);
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: var(--kdoc-editor-shadow-md);
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
+.kdoc-classic-popover::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.kdoc-classic-popover::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kdoc-classic-popover::-webkit-scrollbar-thumb {
+  background-color: var(--kdoc-editor-control-border);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.kdoc-classic-popover::-webkit-scrollbar-thumb:hover {
+  background-color: var(--kdoc-editor-muted);
+}
+
 .kdoc-classic-popover--wide {
-  min-width: 216px;
+  min-width: 224px;
+  max-width: 248px;
 }
 
 .kdoc-classic-popover--compact {
@@ -6588,10 +6688,11 @@
 }
 
 .kdoc-classic-toolbar .kdoc-classic-menu-item {
+  flex-shrink: 0;
   width: 100%;
   justify-content: flex-start;
   gap: 8px;
-  height: 28px;
+  height: 30px;
   padding: 0 8px;
   font-size: 12px;
   font-weight: 400;
@@ -6646,15 +6747,17 @@
 }
 
 .kdoc-classic-more-section {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 4px 6px;
+  gap: 2px;
+  padding: 6px 0 2px;
   border-top: 1px solid var(--kdoc-editor-border);
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
 .kdoc-classic-more-label {
+  padding: 2px 8px 4px;
   font-size: 11px;
   font-weight: 500;
   color: var(--kdoc-editor-muted);
@@ -6663,15 +6766,17 @@
 .kdoc-classic-more-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
+  padding: 0 8px 4px;
 }
 
 .kdoc-classic-toolbar .kdoc-classic-pill {
-  height: 24px;
-  min-width: 28px;
-  padding: 0 6px;
-  font-size: 11px;
-  border-radius: 5px;
+  flex-shrink: 0;
+  height: 26px;
+  min-width: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 6px;
   border: 1px solid var(--kdoc-editor-border);
 }
 

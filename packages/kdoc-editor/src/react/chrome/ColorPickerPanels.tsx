@@ -55,7 +55,7 @@ function NoColorSwatch({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onSelect}
     >
-      <EditorIcon name="no-color" size={16} />
+      <EditorIcon name="no-color" size={14} />
     </Button>
   );
 }
@@ -134,7 +134,7 @@ function PlusTile({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
     >
-      <EditorIcon name="plus" size={14} />
+      <EditorIcon name="plus" size={13} />
     </Button>
   );
 }
@@ -513,23 +513,23 @@ function FillColorPresetCard({
       </div>
 
       <div className="kdoc-color-divider-section">
-        <div className="kdoc-color-divider-head">
-          <span>不透明度</span>
-          <span>{opacity}%</span>
+        <div className="kdoc-color-slider-row kdoc-color-slider-row--flush">
+          <span className="kdoc-color-slider-label">不透明度</span>
+          <input
+            type="range"
+            min={1}
+            max={100}
+            value={opacity}
+            disabled={!current}
+            aria-label="不透明度"
+            className={`color-range kdoc-color-slider-track kdoc-color-slider-input${current ? "" : " is-disabled"}`}
+            style={{
+              background: `linear-gradient(to right, transparent, ${current ?? "#000000"})`,
+            }}
+            onChange={(e) => onOpacity(Number(e.target.value))}
+          />
+          <span className="kdoc-color-slider-value">{opacity}%</span>
         </div>
-        <input
-          type="range"
-          min={1}
-          max={100}
-          value={opacity}
-          disabled={!current}
-          aria-label="不透明度"
-          className={`color-range kdoc-color-slider-input${current ? "" : " is-disabled"}`}
-          style={{
-            background: `linear-gradient(to right, transparent, ${current ?? "#000000"})`,
-          }}
-          onChange={(e) => onOpacity(Number(e.target.value))}
-        />
         <p className="kdoc-color-note">透明度作用于底色，不影响文字。</p>
       </div>
     </div>
