@@ -334,6 +334,13 @@
       "note": "Unified immutable revision history modal routing to full-page ContentReviewWorkbench across Document, FAQ, and Snippet."
     },
     {
+      "path": "apps/admin-web/src/components/editor/RestoreRevisionDialog.tsx",
+      "issue": "user-report-2026-12-08-restore-revision-draft",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/user-report-2026-12-08-restore-revision-draft.md",
+      "note": "Shared confirmation dialog for restoring an immutable historical revision into the current WorkingCopy draft across Document, FAQ, and Snippet."
+    },
+    {
       "path": "apps/admin-web/src/components/editor/DocumentEditor.tsx",
       "issue": "P2-T064",
       "status": "Done",

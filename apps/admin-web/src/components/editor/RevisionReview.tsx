@@ -17,7 +17,10 @@ import {
 } from "../../services/editorService.ts";
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
 import type { InlineHighlightTarget } from "@docfabric/kdoc-editor/core";
+import { toast } from "@docfabric/ui";
 import { AsyncState, CopyableId, StatusBadge } from "../patterns/index.ts";
+import { RestoreRevisionDialog } from "./RestoreRevisionDialog.tsx";
+import { formatRestoreRevisionError } from "../../editor/restoreRevision.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import type { ReviewViewMode } from "./revisionFullText.ts";
 import {
@@ -72,7 +75,10 @@ export interface RevisionReviewProps {
    * (the card DOM carries only the node's own id) and fall back to block. */
   highlightInlineTarget?: InlineHighlightTarget | null;
   leftHeaderSlot?: React.ReactNode;
-  onBack?: (info?: { editorialMutated?: boolean }) => void;
+  onBack?: (info?: {
+    editorialMutated?: boolean;
+    draftMutated?: boolean;
+  }) => void;
 }
 
 export const RevisionReview: React.FC<RevisionReviewProps> = ({
@@ -143,6 +149,12 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const [baseRev, setBaseRev] = useState<Revision | null>(null);
   const [switchError, setSwitchError] = useState("");
   const editorialMutatedRef = useRef(false);
+  const draftMutatedRef = useRef(false);
+  const [restoredDraftOverride, setRestoredDraftOverride] =
+    useState<DraftComparisonTarget | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<Revision | null>(null);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [restoreError, setRestoreError] = useState("");
 
   const [comment, setComment] = useState("");
   const [actionError, setActionError] = useState("");
@@ -313,6 +325,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   }, [loadData]);
 
   const effectiveDraft = useMemo<DraftComparisonTarget | null>(() => {
+    if (restoredDraftOverride) return restoredDraftOverride;
     if (currentDraft) return currentDraft;
     const d = snapshot?.draft.value;
     if (!d) return null;
@@ -733,6 +746,67 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     timestamp: new Date(d.createdAt).toLocaleString("zh-CN"),
   }));
 
+  const canRestoreDraft =
+    !isDraftTarget &&
+    !isArchived &&
+    Boolean(snapshot?.actions.includes("edit")) &&
+    !busy &&
+    !restoreBusy;
+  const restoreDisabledReason = isArchived
+    ? "当前文档、空间或项目已归档冻结，无法还原草稿。"
+    : !snapshot?.actions.includes("edit")
+      ? "当前账号只有只读权限，无法修改草稿。"
+      : busy || restoreBusy
+        ? "当前有操作正在进行，请稍候。"
+        : undefined;
+
+  const handleConfirmRestore = async () => {
+    if (!snapshot || !restoreTarget || restoreBusy) return;
+    const target = restoreTarget;
+    setRestoreBusy(true);
+    setRestoreError("");
+    try {
+      const saved = await service.save(
+        documentId,
+        locale,
+        {
+          title: target.title,
+          audience: target.audience,
+          body: structuredClone(target.body),
+          expectedApprovedRevision: snapshot.draft.value.approvedRevision,
+        },
+        snapshot.draft.etag,
+      );
+      setSnapshot((prev) => (prev ? { ...prev, draft: saved } : prev));
+      setRestoredDraftOverride({
+        title: saved.value.title,
+        audience: saved.value.audience,
+        body: structuredClone(saved.value.body),
+        workingCopyVersion: saved.value.workingCopyVersion,
+        dirty: false,
+      });
+      draftMutatedRef.current = true;
+      setRestoreTarget(null);
+      toast.success(
+        `已将修订 #${target.revision} 还原为当前草稿（未生成新修订）。`,
+      );
+      if (onBack) {
+        onBack({
+          editorialMutated: editorialMutatedRef.current,
+          draftMutated: true,
+        });
+      } else {
+        setActionSuccess(
+          `已将修订 #${target.revision} 还原为当前可编辑草稿（未生成新修订）。`,
+        );
+      }
+    } catch (err: unknown) {
+      setRestoreError(formatRestoreRevisionError(err));
+    } finally {
+      setRestoreBusy(false);
+    }
+  };
+
   const disabledExplanation = !snapshot.actions.includes("approve")
     ? "当前账号无审校批准权限 (仅支持查看)。"
     : isPendingReview && !viewingPendingTarget
@@ -742,227 +816,262 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         : "只读模式。";
 
   return (
-    <ContentReviewWorkbench
-      entityKind="document"
-      entityLabel="文档"
-      backLabel="返回文档"
-      locale={locale}
-      leftHeaderSlot={leftHeaderSlot}
-      onBack={
-        onBack
-          ? () => onBack({ editorialMutated: editorialMutatedRef.current })
-          : undefined
-      }
-      targetMode={activeTargetMode}
-      draftTarget={
-        effectiveDraft
-          ? {
-              title: effectiveDraft.title,
-              audience: effectiveDraft.audience,
-              body: effectiveDraft.body,
-              workingCopyVersion: effectiveDraft.workingCopyVersion,
-              dirty: effectiveDraft.dirty,
-            }
-          : null
-      }
-      revisions={mappedRevisions}
-      targetRev={mappedTargetRev}
-      baseRev={mappedBaseRev}
-      approvedRevisionNumber={editorial?.approvedRevision ?? null}
-      onSelectTarget={handleSelectTargetRevision}
-      onSelectBase={handleSelectBaseRevision}
-      switchError={switchError}
-      editorialStatusBadge={editorialStatusBadge}
-      titleFallback={targetTitleFallback}
-      subtitleLine={`${snapshot.spaceName}${ancestorBreadcrumb ? ` / ${ancestorBreadcrumb}` : ""}`}
-      audienceDiff={{
-        baseAudience: baseRev?.audience ?? null,
-        targetAudience: isDraftTarget
-          ? (effectiveDraft?.audience ?? null)
-          : (targetRev?.audience ?? null),
-      }}
-      isArchived={isArchived}
-      isPendingReviewBadge={isPendingReview}
-      isolationBanner={{
-        draftContent: (
-          <>
-            <span className="font-semibold">草稿对比提示：</span>
-            当前正在将<span className="font-medium">「当前编辑文档」</span>与
-            {baseRev
-              ? `不可变修订 #${baseRev.revision}${baseRev.revision === editorial?.approvedRevision ? "（当前已批准）" : ""}`
-              : "初始空白基线"}
-            进行差异对比。此对比仅用于核对当前修改，不会生成
-            Revision，也不影响线上已激活版本；如需提审，请返回编辑器点击「提交审核」。
-          </>
-        ),
-        revisionContent: (
-          <>
-            <span className="font-semibold">隔离保护提示：</span>
-            当前正在查看不可变修订 #
-            {targetRev?.revision ?? editorial?.reviewRevision ?? "?"}。
-            当前线上已激活的发布版本继续固定其自身快照中的已批准修订
-            {baseRev ? `（对比基准修订 #${baseRev.revision}）` : ""}
-            ；修订 #{targetRev?.revision ??
-              editorial?.reviewRevision ??
-              "?"}{" "}
-            获得批准后，只成为后续快照与构建可选取的候选，绝不直接改动线上激活版本。
-          </>
-        ),
-      }}
-      isolationSectionNote="本次审核只操作文档的精确修订与审核指针。线上站点继续使用各自 Publication 快照内固定的已批准修订；只有重新生成快照、构建并显式激活后，新的批准才会进入线上内容。"
-      decisionPanel={{
-        mode: "approve_and_return",
-        statusBadge: {
-          label: isPendingReview
-            ? "待裁定"
-            : isApproved
-              ? "已批准"
-              : isArchived
-                ? "已冻结"
-                : "草稿",
-          tone: isPendingReview
-            ? "warning"
-            : isApproved
-              ? "success"
-              : "neutral",
-        },
-        canApprove,
-        disabledExplanation,
-        busy,
-        comment,
-        onCommentChange: setComment,
-        actionError,
-        actionSuccess,
-        onApprove: handleApprove,
-        onReturn: handleReturn,
-        policyNote:
-          "批准只让本修订成为后续快照与构建可选取的候选，不直接发布。退回必须填写理由并保留最后批准的基准修订。",
-      }}
-      metadataRows={metadataRows}
-      metadataFootnote="受众分类只用于内容筛选，不构成站点鉴权；公开站点包含非 Public 分类时仍由发布前的风险确认拦截。"
-      decisions={mappedDecisions}
-      previewHost={previewHost}
-      initialView={initialView}
-      highlightBlockId={highlightBlockId}
-      highlightInlineTarget={highlightInlineTarget}
-      emptyDiffCopy={
-        isDraftTarget
-          ? "当前编辑文档与所选基准修订正文完全一致，无内容块差异。"
-          : "两版本正文完全一致，无内容块差异。"
-      }
-      fullTextEmptyCopy={
-        isDraftTarget ? "当前编辑文档没有内容块。" : "该修订没有内容块。"
-      }
-      annotations={{
-        threads: annotationThreads,
-        loading: annotationsLoading,
-        loadError: annotationsError,
-        onRetryLoad: () => setAnnotationsAttempt((n) => n + 1),
-        archived: isArchived,
-        canAnnotate: !isArchived,
-        fetchMentionCandidates: async (query, signal) => {
-          const res = await annotationService.listMentionCandidates(
-            documentId,
-            {
-              q: query,
-              limit: 10,
-              signal,
-            },
-          );
-          return res.items;
-        },
-        onCreateThread: async (input) => {
-          const created = await annotationService.createThread(documentId, {
-            locale,
-            anchor: input.anchor,
-            anchorContext:
-              input.anchorContext ??
-              (isDraftTarget
-                ? { source: "working_copy" }
-                : {
-                    source: "revision",
-                    revisionNumber: targetRev?.revision ?? null,
-                  }),
-            body: input.body,
-            mentionedUserIds: input.mentionedUserIds,
-          });
-          replaceAnnotationThread(created.value);
-          emitAnnotationInboxChanged({ projectId });
-        },
-        onCreateComment: async (input) => {
-          await annotationService.createComment(documentId, input.threadId, {
-            body: input.body,
-            mentionedUserIds: input.mentionedUserIds,
-          });
-          const updated = await annotationService.getThread(
-            documentId,
-            input.threadId,
-          );
-          replaceAnnotationThread(updated.value);
-          emitAnnotationInboxChanged({ projectId });
-        },
-        onUpdateComment: async (input) => {
-          await annotationService.updateComment(
-            documentId,
-            input.threadId,
-            input.commentId,
-            {
+    <>
+      <ContentReviewWorkbench
+        entityKind="document"
+        entityLabel="文档"
+        backLabel="返回文档"
+        locale={locale}
+        leftHeaderSlot={leftHeaderSlot}
+        onBack={
+          onBack
+            ? () =>
+                onBack({
+                  editorialMutated: editorialMutatedRef.current,
+                  draftMutated: draftMutatedRef.current,
+                })
+            : undefined
+        }
+        targetMode={activeTargetMode}
+        draftTarget={
+          effectiveDraft
+            ? {
+                title: effectiveDraft.title,
+                audience: effectiveDraft.audience,
+                body: effectiveDraft.body,
+                workingCopyVersion: effectiveDraft.workingCopyVersion,
+                dirty: effectiveDraft.dirty,
+              }
+            : null
+        }
+        revisions={mappedRevisions}
+        targetRev={mappedTargetRev}
+        baseRev={mappedBaseRev}
+        approvedRevisionNumber={editorial?.approvedRevision ?? null}
+        onSelectTarget={handleSelectTargetRevision}
+        onSelectBase={handleSelectBaseRevision}
+        switchError={switchError}
+        editorialStatusBadge={editorialStatusBadge}
+        titleFallback={targetTitleFallback}
+        subtitleLine={`${snapshot.spaceName}${ancestorBreadcrumb ? ` / ${ancestorBreadcrumb}` : ""}`}
+        audienceDiff={{
+          baseAudience: baseRev?.audience ?? null,
+          targetAudience: isDraftTarget
+            ? (effectiveDraft?.audience ?? null)
+            : (targetRev?.audience ?? null),
+        }}
+        isArchived={isArchived}
+        isPendingReviewBadge={isPendingReview}
+        isolationBanner={{
+          draftContent: (
+            <>
+              <span className="font-semibold">草稿对比提示：</span>
+              当前正在将<span className="font-medium">「当前编辑文档」</span>与
+              {baseRev
+                ? `不可变修订 #${baseRev.revision}${baseRev.revision === editorial?.approvedRevision ? "（当前已批准）" : ""}`
+                : "初始空白基线"}
+              进行差异对比。此对比仅用于核对当前修改，不会生成
+              Revision，也不影响线上已激活版本；如需提审，请返回编辑器点击「提交审核」。
+            </>
+          ),
+          revisionContent: (
+            <>
+              <span className="font-semibold">隔离保护提示：</span>
+              当前正在查看不可变修订 #
+              {targetRev?.revision ?? editorial?.reviewRevision ?? "?"}。
+              当前线上已激活的发布版本继续固定其自身快照中的已批准修订
+              {baseRev ? `（对比基准修订 #${baseRev.revision}）` : ""}
+              ；修订 #{targetRev?.revision ??
+                editorial?.reviewRevision ??
+                "?"}{" "}
+              获得批准后，只成为后续快照与构建可选取的候选，绝不直接改动线上激活版本。
+            </>
+          ),
+        }}
+        isolationSectionNote="本次审核只操作文档的精确修订与审核指针。线上站点继续使用各自 Publication 快照内固定的已批准修订；只有重新生成快照、构建并显式激活后，新的批准才会进入线上内容。"
+        decisionPanel={{
+          mode: "approve_and_return",
+          statusBadge: {
+            label: isPendingReview
+              ? "待裁定"
+              : isApproved
+                ? "已批准"
+                : isArchived
+                  ? "已冻结"
+                  : "草稿",
+            tone: isPendingReview
+              ? "warning"
+              : isApproved
+                ? "success"
+                : "neutral",
+          },
+          canApprove,
+          disabledExplanation,
+          busy,
+          comment,
+          onCommentChange: setComment,
+          actionError,
+          actionSuccess,
+          onApprove: handleApprove,
+          onReturn: handleReturn,
+          policyNote:
+            "批准只让本修订成为后续快照与构建可选取的候选，不直接发布。退回必须填写理由并保留最后批准的基准修订。",
+        }}
+        metadataRows={metadataRows}
+        metadataFootnote="受众分类只用于内容筛选，不构成站点鉴权；公开站点包含非 Public 分类时仍由发布前的风险确认拦截。"
+        decisions={mappedDecisions}
+        previewHost={previewHost}
+        initialView={initialView}
+        highlightBlockId={highlightBlockId}
+        highlightInlineTarget={highlightInlineTarget}
+        emptyDiffCopy={
+          isDraftTarget
+            ? "当前编辑文档与所选基准修订正文完全一致，无内容块差异。"
+            : "两版本正文完全一致，无内容块差异。"
+        }
+        fullTextEmptyCopy={
+          isDraftTarget ? "当前编辑文档没有内容块。" : "该修订没有内容块。"
+        }
+        restoreAction={
+          !isDraftTarget && targetRev
+            ? {
+                canRestore: canRestoreDraft,
+                disabledReason: restoreDisabledReason,
+                busy: restoreBusy,
+                onRestore: () => {
+                  setRestoreError("");
+                  setRestoreTarget(targetRev);
+                },
+              }
+            : undefined
+        }
+        annotations={{
+          threads: annotationThreads,
+          loading: annotationsLoading,
+          loadError: annotationsError,
+          onRetryLoad: () => setAnnotationsAttempt((n) => n + 1),
+          archived: isArchived,
+          canAnnotate: !isArchived,
+          fetchMentionCandidates: async (query, signal) => {
+            const res = await annotationService.listMentionCandidates(
+              documentId,
+              {
+                q: query,
+                limit: 10,
+                signal,
+              },
+            );
+            return res.items;
+          },
+          onCreateThread: async (input) => {
+            const created = await annotationService.createThread(documentId, {
+              locale,
+              anchor: input.anchor,
+              anchorContext:
+                input.anchorContext ??
+                (isDraftTarget
+                  ? { source: "working_copy" }
+                  : {
+                      source: "revision",
+                      revisionNumber: targetRev?.revision ?? null,
+                    }),
               body: input.body,
               mentionedUserIds: input.mentionedUserIds,
-            },
-            input.etag,
-          );
-          const updated = await annotationService.getThread(
-            documentId,
-            input.threadId,
-          );
-          replaceAnnotationThread(updated.value);
-          emitAnnotationInboxChanged({ projectId });
-        },
-        onDeleteComment: async (input) => {
-          await annotationService.deleteComment(
-            documentId,
-            input.threadId,
-            input.commentId,
-            input.etag,
-          );
-          const updated = await annotationService.getThread(
-            documentId,
-            input.threadId,
-          );
-          replaceAnnotationThread(updated.value);
-          emitAnnotationInboxChanged({ projectId });
-        },
-        onResolveThread: async (thread) => {
-          const updated = await annotationService.resolveThread(
-            documentId,
-            thread.threadId,
-            thread.etag,
-          );
-          replaceAnnotationThread(updated.value);
-          emitAnnotationInboxChanged({ projectId });
-        },
-        onReopenThread: async (thread) => {
-          const updated = await annotationService.reopenThread(
-            documentId,
-            thread.threadId,
-            thread.etag,
-          );
-          replaceAnnotationThread(updated.value);
-          emitAnnotationInboxChanged({ projectId });
-        },
-        onDeleteThread: async (thread) => {
-          await annotationService.deleteThread(
-            documentId,
-            thread.threadId,
-            thread.etag,
-          );
-          setAnnotationThreads((prev) =>
-            prev.filter((t) => t.threadId !== thread.threadId),
-          );
-          emitAnnotationInboxChanged({ projectId });
-        },
-      }}
-    />
+            });
+            replaceAnnotationThread(created.value);
+            emitAnnotationInboxChanged({ projectId });
+          },
+          onCreateComment: async (input) => {
+            await annotationService.createComment(documentId, input.threadId, {
+              body: input.body,
+              mentionedUserIds: input.mentionedUserIds,
+            });
+            const updated = await annotationService.getThread(
+              documentId,
+              input.threadId,
+            );
+            replaceAnnotationThread(updated.value);
+            emitAnnotationInboxChanged({ projectId });
+          },
+          onUpdateComment: async (input) => {
+            await annotationService.updateComment(
+              documentId,
+              input.threadId,
+              input.commentId,
+              {
+                body: input.body,
+                mentionedUserIds: input.mentionedUserIds,
+              },
+              input.etag,
+            );
+            const updated = await annotationService.getThread(
+              documentId,
+              input.threadId,
+            );
+            replaceAnnotationThread(updated.value);
+            emitAnnotationInboxChanged({ projectId });
+          },
+          onDeleteComment: async (input) => {
+            await annotationService.deleteComment(
+              documentId,
+              input.threadId,
+              input.commentId,
+              input.etag,
+            );
+            const updated = await annotationService.getThread(
+              documentId,
+              input.threadId,
+            );
+            replaceAnnotationThread(updated.value);
+            emitAnnotationInboxChanged({ projectId });
+          },
+          onResolveThread: async (thread) => {
+            const updated = await annotationService.resolveThread(
+              documentId,
+              thread.threadId,
+              thread.etag,
+            );
+            replaceAnnotationThread(updated.value);
+            emitAnnotationInboxChanged({ projectId });
+          },
+          onReopenThread: async (thread) => {
+            const updated = await annotationService.reopenThread(
+              documentId,
+              thread.threadId,
+              thread.etag,
+            );
+            replaceAnnotationThread(updated.value);
+            emitAnnotationInboxChanged({ projectId });
+          },
+          onDeleteThread: async (thread) => {
+            await annotationService.deleteThread(
+              documentId,
+              thread.threadId,
+              thread.etag,
+            );
+            setAnnotationThreads((prev) =>
+              prev.filter((t) => t.threadId !== thread.threadId),
+            );
+            emitAnnotationInboxChanged({ projectId });
+          },
+        }}
+      />
+      <RestoreRevisionDialog
+        open={restoreTarget !== null}
+        revision={restoreTarget?.revision ?? null}
+        revisionTitle={restoreTarget?.title ?? null}
+        dirty={Boolean(effectiveDraft?.dirty)}
+        busy={restoreBusy}
+        error={restoreError}
+        extraNote="仅恢复标题、受众与正文内容，不影响 Slug、负责人或目录位置。"
+        onConfirm={handleConfirmRestore}
+        onClose={() => {
+          if (!restoreBusy) {
+            setRestoreTarget(null);
+            setRestoreError("");
+          }
+        }}
+      />
+    </>
   );
 };

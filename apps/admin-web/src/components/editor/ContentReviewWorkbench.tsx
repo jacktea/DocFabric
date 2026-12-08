@@ -149,6 +149,13 @@ export interface ContentReviewAnnotationsConfig {
   onDeleteThread: (thread: DocumentAnnotationThread) => Promise<void>;
 }
 
+export interface ContentReviewRestoreAction {
+  canRestore: boolean;
+  disabledReason?: string;
+  busy?: boolean;
+  onRestore: (revision: number) => void;
+}
+
 export interface ContentReviewWorkbenchProps {
   entityKind: "document" | "faq" | "snippet";
   entityLabel: string;
@@ -204,6 +211,7 @@ export interface ContentReviewWorkbenchProps {
   highlightInlineTarget?: InlineHighlightTarget | null;
   emptyDiffCopy?: string;
   fullTextEmptyCopy?: string;
+  restoreAction?: ContentReviewRestoreAction;
   annotations?: ContentReviewAnnotationsConfig;
 }
 
@@ -302,6 +310,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
   highlightInlineTarget,
   emptyDiffCopy,
   fullTextEmptyCopy,
+  restoreAction,
   annotations,
 }) => {
   const layoutPrefs = useLayoutPreferencesOptional();
@@ -1012,6 +1021,41 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
           <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">
             {metadataFootnote}
           </p>
+        )}
+        {!isDraftTarget && targetRev && restoreAction && (
+          <div className="mt-3 border-t border-border pt-3 space-y-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="review-restore-draft-btn"
+              disabled={
+                !restoreAction.canRestore || Boolean(restoreAction.busy)
+              }
+              title={
+                !restoreAction.canRestore
+                  ? (restoreAction.disabledReason ?? "当前状态不可还原为草稿")
+                  : `将修订 #${targetRev.revision} 还原为当前草稿`
+              }
+              onClick={() => restoreAction.onRestore(targetRev.revision)}
+              className="w-full"
+            >
+              <ConsoleIcon name="restore" size={16} />
+              <span>
+                {restoreAction.busy
+                  ? "正在还原…"
+                  : `将修订 #${targetRev.revision} 还原为草稿`}
+              </span>
+            </Button>
+            {!restoreAction.canRestore && restoreAction.disabledReason && (
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {restoreAction.disabledReason}
+              </p>
+            )}
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              还原操作将用该修订快照覆盖当前可编辑草稿（WorkingCopy），不会创建新修订，也不影响当前批准指针或线上发布版本。
+            </p>
+          </div>
         )}
       </Section>
 

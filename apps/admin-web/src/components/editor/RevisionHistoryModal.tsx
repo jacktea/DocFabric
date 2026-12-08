@@ -31,6 +31,10 @@ export interface RevisionHistoryModalProps {
   footerNote?: string;
   onSelectDiff: (revision: number) => void;
   onSelectFull: (revision: number) => void;
+  onRestoreRevision?: (revision: number) => void;
+  canRestore?: boolean;
+  restoreDisabledReason?: string;
+  restoringRevision?: number | null;
   renderItemActions?: (item: RevisionHistoryItem) => React.ReactNode;
   onClose: () => void;
 }
@@ -50,6 +54,10 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
   footerNote = "所有修订均为不可变历史快照；点击「审阅差异」或「查看全文」进入统一全页审阅工作台。",
   onSelectDiff,
   onSelectFull,
+  onRestoreRevision,
+  canRestore = true,
+  restoreDisabledReason,
+  restoringRevision = null,
   renderItemActions,
   onClose,
 }) => {
@@ -136,6 +144,28 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
                   <ConsoleIcon name="visibility" size={13} />
                   <span>查看全文</span>
                 </Button>
+                {onRestoreRevision && (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    type="button"
+                    data-testid={`revision-history-restore-${item.revision}`}
+                    disabled={!canRestore || restoringRevision !== null}
+                    title={
+                      !canRestore
+                        ? (restoreDisabledReason ?? "当前状态不可还原为草稿")
+                        : `将修订 #${item.revision} 还原为当前草稿`
+                    }
+                    onClick={() => onRestoreRevision(item.revision)}
+                  >
+                    <ConsoleIcon name="restore" size={13} />
+                    <span>
+                      {restoringRevision === item.revision
+                        ? "还原中…"
+                        : "还原为草稿"}
+                    </span>
+                  </Button>
+                )}
                 {renderItemActions?.(item)}
               </div>
             </div>

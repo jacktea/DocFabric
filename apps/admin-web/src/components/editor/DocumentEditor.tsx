@@ -10,6 +10,8 @@ import {
 } from "./ContentEditorActionBar.tsx";
 import { ContentEditorHeader } from "./ContentEditorHeader.tsx";
 import { RevisionHistoryModal } from "./RevisionHistoryModal.tsx";
+import { RestoreRevisionDialog } from "./RestoreRevisionDialog.tsx";
+import { formatRestoreRevisionError } from "../../editor/restoreRevision.ts";
 import { DocumentExportMenu } from "../transfer/DocumentExportMenu.tsx";
 import { ImportOverwriteModal } from "../transfer/ImportOverwriteModal.tsx";
 import { canImportFromEditorActions } from "../transfer/importWizardModel.ts";
@@ -1247,6 +1249,9 @@ function EditorWorkspace({
   );
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [historyError, setHistoryError] = useState("");
+  const [restoreTarget, setRestoreTarget] = useState<Revision | null>(null);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [restoreError, setRestoreError] = useState("");
   const [comparison, setComparison] = useState("");
   const [notice, setNotice] = useState("");
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
@@ -3305,6 +3310,15 @@ function EditorWorkspace({
                 "",
               );
           }
+          if (info?.draftMutated) {
+            s.dirty = false;
+            try {
+              s.discardLocalCache();
+            } catch {
+              /* ignore */
+            }
+            onDocumentMutated?.();
+          }
           if (info?.editorialMutated || !s.dirty) {
             onReload();
           }
@@ -3314,6 +3328,7 @@ function EditorWorkspace({
   }
   const hasOpenZenOverlay =
     modal !== null ||
+    restoreTarget !== null ||
     assetPickerMode !== null ||
     referencePicker !== null ||
     deleteVariantTarget !== null ||
@@ -5924,7 +5939,70 @@ function EditorWorkspace({
             ariaLabel={`导出修订 #${item.revision}`}
           />
         )}
+        canRestore={s.canRestoreRevision}
+        restoreDisabledReason={
+          s.snapshot.frozen
+            ? "当前文档、空间或项目已归档冻结，无法还原草稿。"
+            : !s.snapshot.actions.includes("edit")
+              ? "当前账号只有只读权限，无法修改草稿。"
+              : s.offline
+                ? "当前处于离线状态，联网后才可还原草稿。"
+                : s.recoveryPending
+                  ? "请先处理本地未保存缓存，再还原历史修订。"
+                  : s.conflict || s.blocked
+                    ? "请先比较并解决当前草稿冲突，再还原历史修订。"
+                    : s.busy || s.pendingOperation
+                      ? "当前有操作正在进行，请稍候。"
+                      : undefined
+        }
+        restoringRevision={
+          restoreBusy ? (restoreTarget?.revision ?? null) : null
+        }
+        onRestoreRevision={(revNum) => {
+          const found = revisions.find((r) => r.revision === revNum) ?? null;
+          if (!found) return;
+          setRestoreError("");
+          setRestoreTarget(found);
+        }}
         onClose={() => setModal(null)}
+      />
+      <RestoreRevisionDialog
+        open={restoreTarget !== null}
+        revision={restoreTarget?.revision ?? null}
+        revisionTitle={restoreTarget?.title ?? null}
+        dirty={s.dirty}
+        busy={restoreBusy}
+        error={restoreError}
+        extraNote="仅恢复标题、受众与正文内容，不影响 Slug、负责人或目录位置。"
+        onConfirm={async () => {
+          if (!restoreTarget || restoreBusy) return;
+          const target = restoreTarget;
+          setRestoreBusy(true);
+          setRestoreError("");
+          try {
+            await s.restoreFromRevision(target);
+            latestValueRef.current = s.content();
+            setResetGeneration((g) => g + 1);
+            setRestoreTarget(null);
+            setModal(null);
+            onDocumentMutated?.();
+            refresh();
+            toast.success(
+              `已将修订 #${target.revision} 还原为当前草稿（未生成新修订）。`,
+            );
+          } catch (err) {
+            setRestoreError(formatRestoreRevisionError(err));
+            refresh();
+          } finally {
+            setRestoreBusy(false);
+          }
+        }}
+        onClose={() => {
+          if (!restoreBusy) {
+            setRestoreTarget(null);
+            setRestoreError("");
+          }
+        }}
       />
       {modal === "compare" && (
         <DraftComparison

@@ -453,6 +453,85 @@ export class EditorSession {
   get savingDraft() {
     return this.saving !== null;
   }
+  get canRestoreRevision(): boolean {
+    return (
+      this.writable &&
+      !this.offline &&
+      !this.recoveryPending &&
+      !this.conflict &&
+      !(this.blocked && !this.invalidContent) &&
+      !this.busy &&
+      !this.pending &&
+      !this.archiveKey
+    );
+  }
+  async restoreFromRevision(revision: Revision): Promise<void> {
+    if (!this.canRestoreRevision) {
+      throw new Error(this.error || "当前状态不可还原历史修订到草稿");
+    }
+    if (
+      revision.documentId !== this.snapshot.document.documentId ||
+      revision.locale !== this.snapshot.draft.value.locale
+    ) {
+      throw new Error("只能还原当前文档、当前语言的历史修订");
+    }
+    if (this.saving) {
+      await this.saving;
+      if (this.conflict || this.blocked || this.offline) {
+        throw new Error(
+          this.error || "当前草稿存在未解决状态，请先核对后再还原",
+        );
+      }
+    }
+    this.busy = true;
+    this.notify();
+    try {
+      const saved = await this.service.save(
+        this.snapshot.document.documentId,
+        this.snapshot.draft.value.locale,
+        {
+          title: revision.title,
+          audience: revision.audience,
+          body: structuredClone(revision.body),
+          expectedApprovedRevision: this.snapshot.draft.value.approvedRevision,
+        },
+        this.snapshot.draft.etag,
+      );
+      this.snapshot.draft = saved;
+      try {
+        const docRes = await this.service.getDocument(
+          this.snapshot.document.documentId,
+        );
+        this.snapshot.document = docRes.value;
+        this.snapshot.documentEtag = docRes.etag;
+      } catch {
+        // Non-fatal if document refresh fails; local draft is saved
+      }
+      this.draft = {
+        title: saved.value.title,
+        audience: saved.value.audience,
+        body: structuredClone(saved.value.body),
+        expectedApprovedRevision: saved.value.approvedRevision,
+      };
+      this.invalidContent = false;
+      this.dirty = false;
+      this.error = "";
+      this.conflict = false;
+      this.blocked = false;
+      this.generation++;
+      this.recovery?.remove();
+      if (this.restored) this.recovery?.remove(this.restored);
+      this.restored = undefined;
+    } catch (error) {
+      if (error instanceof EditorError && [409, 412].includes(error.status)) {
+        this.fail(error);
+      }
+      throw error;
+    } finally {
+      this.busy = false;
+      this.notify();
+    }
+  }
   async submit() {
     if (
       !this.canSubmit ||

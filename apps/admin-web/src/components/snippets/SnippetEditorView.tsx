@@ -13,6 +13,8 @@ import {
   type ContentReviewRevisionItem,
 } from "../editor/ContentReviewWorkbench.tsx";
 import { RevisionHistoryModal } from "../editor/RevisionHistoryModal.tsx";
+import { RestoreRevisionDialog } from "../editor/RestoreRevisionDialog.tsx";
+import { formatRestoreRevisionError } from "../../editor/restoreRevision.ts";
 import { ContentConflictDialog } from "../editor/ContentConflictDialog.tsx";
 import type { ReviewViewMode } from "../editor/revisionFullText.ts";
 import {
@@ -46,6 +48,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  toast,
 } from "@docfabric/ui";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
@@ -268,6 +271,10 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   >(null);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [overwriteConfirmOpen, setOverwriteConfirmOpen] = useState(false);
+  const [restoreTarget, setRestoreTarget] =
+    useState<CoreSnippetRevision | null>(null);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [restoreError, setRestoreError] = useState("");
   // Bumped on every server reload so the editor surface remounts from the
   // exact loaded WorkingCopy; autosaves never bump it, keeping cursor/content.
   const [reloadToken, setReloadToken] = useState(0);
@@ -505,8 +512,12 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     };
   }, [dirty, body, save, saveState, busy]);
 
+  const canEditSnippet =
+    snippet?.authorization?.role !== "viewer" &&
+    snippet?.authorization?.role !== "reviewer";
   const writable =
     display?.lifecycle !== "archived" &&
+    canEditSnippet &&
     (saveState !== "error" || retiredAsset) &&
     !busy;
 
@@ -855,6 +866,107 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     window.location.hash = `/project/airplm/documents?documentId=${documentId}`;
   };
 
+  const handleConfirmRestore = useCallback(async () => {
+    if (!draft || !restoreTarget || restoreBusy) return;
+    const target = restoreTarget;
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    setRestoreBusy(true);
+    setRestoreError("");
+    try {
+      const saved = await service.saveSnippetDraft(
+        snippetId,
+        locale,
+        {
+          body: structuredClone(target.body),
+          expectedApprovedRevision: draft.approvedRevision,
+        },
+        draftEtag,
+      );
+      setDraft(saved.value);
+      setDraftEtag(saved.etag);
+      setBody(structuredClone(saved.value.body));
+      savedBodyRef.current = JSON.stringify(saved.value.body);
+      setDirty(false);
+      setInvalidContent("");
+      setRetiredAsset(false);
+      setSaveState("saved");
+      setConflictCompareOpen(false);
+      setConflictServerDraft(null);
+      setReloadToken((t) => t + 1);
+      try {
+        setDisplay(await service.getSnippetDisplayState(snippetId, locale));
+      } catch {
+        // Restore already persisted; display refresh failure must not look like
+        // a failed restore.
+      }
+      setRestoreTarget(null);
+      setHistoryOpen(false);
+      if (viewMode === "review") {
+        setViewMode("editor");
+      }
+      const msg = `已将修订 #${target.revision} 还原为当前草稿（未生成新修订）。`;
+      setNotice(msg);
+      toast.success(msg);
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      if (status === 409 || status === 412) {
+        setSaveState("conflict");
+      }
+      setRestoreError(formatRestoreRevisionError(e));
+    } finally {
+      setRestoreBusy(false);
+    }
+  }, [
+    draft,
+    draftEtag,
+    locale,
+    restoreBusy,
+    restoreTarget,
+    service,
+    snippetId,
+    viewMode,
+  ]);
+
+  const canRestoreHistory =
+    display?.lifecycle !== "archived" &&
+    canEditSnippet &&
+    saveState !== "conflict" &&
+    saveState !== "saving" &&
+    !busy &&
+    !restoreBusy;
+
+  const restoreDisabledReason =
+    display?.lifecycle === "archived"
+      ? "Snippet 已归档，所有写操作已冻结。"
+      : !canEditSnippet
+        ? "当前账号无复用内容编辑权限，无法修改草稿。"
+        : saveState === "conflict"
+          ? "当前草稿存在并发冲突，请先比较或重新加载后再还原。"
+          : saveState === "saving"
+            ? "当前草稿正在保存，请稍候再还原。"
+            : busy || restoreBusy
+              ? "当前有操作正在进行，请稍候。"
+              : undefined;
+
+  const restoreDialog = (
+    <RestoreRevisionDialog
+      open={restoreTarget !== null}
+      revision={restoreTarget?.revision ?? null}
+      revisionTitle={snippet?.name ?? snippetId}
+      dirty={dirty}
+      busy={restoreBusy}
+      error={restoreError}
+      extraNote="仅恢复片段正文内容，不影响既有消费方引用的已批准修订。"
+      onConfirm={handleConfirmRestore}
+      onClose={() => {
+        if (!restoreBusy) {
+          setRestoreTarget(null);
+          setRestoreError("");
+        }
+      }}
+    />
+  );
+
   if (loading)
     return (
       <AsyncState
@@ -1040,104 +1152,125 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       }));
 
     return (
-      <ContentReviewWorkbench
-        entityKind="snippet"
-        entityLabel="复用内容"
-        backLabel="返回复用内容"
-        locale={locale}
-        onBack={() => {
-          setViewMode("editor");
-          if (reviewMutatedRef.current) {
-            reviewMutatedRef.current = false;
-            void reload();
+      <>
+        <ContentReviewWorkbench
+          entityKind="snippet"
+          entityLabel="复用内容"
+          backLabel="返回复用内容"
+          locale={locale}
+          onBack={() => {
+            setViewMode("editor");
+            if (reviewMutatedRef.current) {
+              reviewMutatedRef.current = false;
+              void reload();
+            }
+          }}
+          targetMode={reviewTargetKind}
+          draftTarget={{
+            title: snippet?.name ?? snippetId,
+            body: currentBody,
+            workingCopyVersion: draft.workingCopyVersion,
+            dirty,
+          }}
+          revisions={mappedRevisions}
+          targetRev={mappedTargetRev}
+          baseRev={mappedBaseRev}
+          approvedRevisionNumber={approvedRevision}
+          onSelectTarget={handleSelectReviewTarget}
+          onSelectBase={handleSelectReviewBase}
+          switchError={reviewSwitchError}
+          editorialStatusBadge={editorialStatusBadge}
+          titleFallback={snippet?.name ?? snippetId}
+          subtitleLine={`可复用片段 · ${localeLabel(locale)} · 消费者引用固定精确已批准修订`}
+          isArchived={isArchived}
+          isPendingReviewBadge={
+            !isDraftTarget && reviewTargetRev?.approvedAt === null
           }
-        }}
-        targetMode={reviewTargetKind}
-        draftTarget={{
-          title: snippet?.name ?? snippetId,
-          body: currentBody,
-          workingCopyVersion: draft.workingCopyVersion,
-          dirty,
-        }}
-        revisions={mappedRevisions}
-        targetRev={mappedTargetRev}
-        baseRev={mappedBaseRev}
-        approvedRevisionNumber={approvedRevision}
-        onSelectTarget={handleSelectReviewTarget}
-        onSelectBase={handleSelectReviewBase}
-        switchError={reviewSwitchError}
-        editorialStatusBadge={editorialStatusBadge}
-        titleFallback={snippet?.name ?? snippetId}
-        subtitleLine={`可复用片段 · ${localeLabel(locale)} · 消费者引用固定精确已批准修订`}
-        isArchived={isArchived}
-        isPendingReviewBadge={
-          !isDraftTarget && reviewTargetRev?.approvedAt === null
-        }
-        isolationBanner={{
-          draftContent: (
-            <>
-              <span className="font-semibold">草稿对比提示：</span>
-              当前正在将<span className="font-medium">「当前编辑片段」</span>与
-              {reviewBaseRev
-                ? `不可变修订 #${reviewBaseRev.revision}${reviewBaseRev.revision === approvedRevision ? "（当前已批准）" : ""}`
-                : "初始空白基线"}
-              进行差异对比。此对比仅用于核对当前修改，不会生成
-              Revision；消费者文档继续固定其既有已批准修订。
-            </>
-          ),
-          revisionContent: (
-            <>
-              <span className="font-semibold">隔离保护提示：</span>
-              当前正在查看不可变修订 #{reviewTargetRev?.revision ?? "?"}
-              。消费者文档中的关联引用始终固定其选择的精确已批准修订，绝不因新修订批准而静默升级；升级仅在消费者草稿显式执行。
-            </>
-          ),
-        }}
-        isolationSectionNote="批准只将当前片段的批准指针移动到选定修订，为后续新插入与显式升级提供候选；既有消费者引用与线上发布制品保持原固定修订不变。"
-        decisionPanel={{
-          mode: "approve_only",
-          statusBadge: {
-            label: isArchived
-              ? "已冻结"
+          isolationBanner={{
+            draftContent: (
+              <>
+                <span className="font-semibold">草稿对比提示：</span>
+                当前正在将<span className="font-medium">「当前编辑片段」</span>
+                与
+                {reviewBaseRev
+                  ? `不可变修订 #${reviewBaseRev.revision}${reviewBaseRev.revision === approvedRevision ? "（当前已批准）" : ""}`
+                  : "初始空白基线"}
+                进行差异对比。此对比仅用于核对当前修改，不会生成
+                Revision；消费者文档继续固定其既有已批准修订。
+              </>
+            ),
+            revisionContent: (
+              <>
+                <span className="font-semibold">隔离保护提示：</span>
+                当前正在查看不可变修订 #{reviewTargetRev?.revision ?? "?"}
+                。消费者文档中的关联引用始终固定其选择的精确已批准修订，绝不因新修订批准而静默升级；升级仅在消费者草稿显式执行。
+              </>
+            ),
+          }}
+          isolationSectionNote="批准只将当前片段的批准指针移动到选定修订，为后续新插入与显式升级提供候选；既有消费者引用与线上发布制品保持原固定修订不变。"
+          decisionPanel={{
+            mode: "approve_only",
+            statusBadge: {
+              label: isArchived
+                ? "已冻结"
+                : isTargetApproved
+                  ? "已批准"
+                  : "待批准",
+              tone: isArchived
+                ? "neutral"
+                : isTargetApproved
+                  ? "success"
+                  : "warning",
+            },
+            canApprove: canApproveReview,
+            disabledExplanation: isArchived
+              ? "Snippet 已归档，所有写操作已冻结。"
               : isTargetApproved
-                ? "已批准"
-                : "待批准",
-            tone: isArchived
-              ? "neutral"
-              : isTargetApproved
-                ? "success"
-                : "warning",
-          },
-          canApprove: canApproveReview,
-          disabledExplanation: isArchived
-            ? "Snippet 已归档，所有写操作已冻结。"
-            : isTargetApproved
-              ? "该修订已批准（不可重复批准；如需调整请编辑草稿并冻结新修订）。"
-              : "当前不可批准。",
-          busy,
-          actionError: reviewActionError,
-          actionSuccess: reviewActionSuccess,
-          onApprove: handleReviewApprove,
-          approveLabel: reviewTargetRev
-            ? `批准此修订 (#${reviewTargetRev.revision})`
-            : "批准此修订",
-          policyNote:
-            "Snippet 修订冻结即不可变（无退回流转）；批准选择一个精确已存在的未批准修订并移动批准指针，消费者引用保持原固定修订。",
-        }}
-        metadataRows={metadataRows}
-        decisions={mappedDecisions}
-        decisionsTitle={`修订记录 (${revisions.length})`}
-        previewHost={previewHost}
-        initialView={reviewInitialView}
-        emptyDiffCopy={
-          isDraftTarget
-            ? "当前编辑片段与所选基准修订正文完全一致，无内容块差异。"
-            : "两版本片段正文完全一致，无内容块差异。"
-        }
-        fullTextEmptyCopy={
-          isDraftTarget ? "当前编辑片段没有内容块。" : "该修订没有内容块。"
-        }
-      />
+                ? "该修订已批准（不可重复批准；如需调整请编辑草稿并冻结新修订）。"
+                : "当前不可批准。",
+            busy,
+            actionError: reviewActionError,
+            actionSuccess: reviewActionSuccess,
+            onApprove: handleReviewApprove,
+            approveLabel: reviewTargetRev
+              ? `批准此修订 (#${reviewTargetRev.revision})`
+              : "批准此修订",
+            policyNote:
+              "Snippet 修订冻结即不可变（无退回流转）；批准选择一个精确已存在的未批准修订并移动批准指针，消费者引用保持原固定修订。",
+          }}
+          metadataRows={metadataRows}
+          decisions={mappedDecisions}
+          decisionsTitle={`修订记录 (${revisions.length})`}
+          previewHost={previewHost}
+          initialView={reviewInitialView}
+          emptyDiffCopy={
+            isDraftTarget
+              ? "当前编辑片段与所选基准修订正文完全一致，无内容块差异。"
+              : "两版本片段正文完全一致，无内容块差异。"
+          }
+          fullTextEmptyCopy={
+            isDraftTarget ? "当前编辑片段没有内容块。" : "该修订没有内容块。"
+          }
+          restoreAction={
+            !isDraftTarget && reviewTargetRev
+              ? {
+                  canRestore: canRestoreHistory,
+                  disabledReason: restoreDisabledReason,
+                  busy: restoreBusy,
+                  onRestore: (revNum) => {
+                    const found =
+                      revisions.find((r) => r.revision === revNum) ??
+                      reviewTargetRev;
+                    if (!found) return;
+                    setRestoreError("");
+                    setRestoreTarget(found);
+                  },
+                }
+              : undefined
+          }
+        />
+        {restoreDialog}
+      </>
     );
   }
 
@@ -1149,7 +1282,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     assetPickerRequest !== null ||
     pendingNavConfirm !== null ||
     discardConfirmOpen ||
-    overwriteConfirmOpen;
+    overwriteConfirmOpen ||
+    restoreTarget !== null;
 
   const snippetEditorialTone =
     display?.lifecycle === "archived"
@@ -1756,8 +1890,20 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
             initialView: "full",
           });
         }}
+        canRestore={canRestoreHistory}
+        restoreDisabledReason={restoreDisabledReason}
+        restoringRevision={
+          restoreBusy ? (restoreTarget?.revision ?? null) : null
+        }
+        onRestoreRevision={(revNum) => {
+          const found = revisions.find((r) => r.revision === revNum) ?? null;
+          if (!found) return;
+          setRestoreError("");
+          setRestoreTarget(found);
+        }}
         onClose={() => setHistoryOpen(false)}
       />
+      {restoreDialog}
 
       {/* Conflict comparison dialog */}
       {conflictCompareOpen &&

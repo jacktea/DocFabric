@@ -13,6 +13,8 @@ import {
   type ContentReviewRevisionItem,
 } from "../editor/ContentReviewWorkbench.tsx";
 import { RevisionHistoryModal } from "../editor/RevisionHistoryModal.tsx";
+import { RestoreRevisionDialog } from "../editor/RestoreRevisionDialog.tsx";
+import { formatRestoreRevisionError } from "../../editor/restoreRevision.ts";
 import { ContentConflictDialog } from "../editor/ContentConflictDialog.tsx";
 import type { ReviewViewMode } from "../editor/revisionFullText.ts";
 import {
@@ -493,6 +495,11 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     "reload" | "copy-and-reload" | null
   >(null);
   const [overwriteConfirmOpen, setOverwriteConfirmOpen] = useState(false);
+  const [restoreTarget, setRestoreTarget] = useState<CoreFaqRevision | null>(
+    null,
+  );
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [restoreError, setRestoreError] = useState("");
   const kdocRef = useRef<KdocEditorHandle>(null);
 
   // 本地编辑态：question 独立轻字段；answer 为受限 KDoc。
@@ -1308,6 +1315,120 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [viewMode, previewMode]);
 
+  const handleConfirmRestore = useCallback(async () => {
+    if (!draft || !restoreTarget || restoreBusy) return;
+    const target = restoreTarget;
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    setRestoreBusy(true);
+    setRestoreError("");
+    try {
+      const saved = await service.saveFaqWorkingCopy(
+        faqId,
+        locale,
+        {
+          expectedApprovedRevision: draft.approvedRevision,
+          question: target.question,
+          audience: target.audience,
+          answer: structuredClone(target.answer),
+        },
+        draftEtag,
+      );
+      setDraft(saved.value);
+      setDraftEtag(saved.etag);
+      setQuestion(saved.value.question);
+      setAudience(saved.value.audience);
+      setAnswer(structuredClone(saved.value.answer));
+      savedSignatureRef.current = JSON.stringify([
+        saved.value.question,
+        saved.value.audience,
+        saved.value.answer,
+      ]);
+      setDirty(false);
+      setInvalidContent("");
+      setSaveState("saved");
+      setConflict(null);
+      setConflictOpen(false);
+      setReloadToken((t) => t + 1);
+      try {
+        await refreshDerived(locale);
+      } catch {
+        // Restore already persisted; derived refresh failure must not look like
+        // a failed restore. The next reload recomputes lists/revisions.
+      }
+      setRestoreTarget(null);
+      setHistoryOpen(false);
+      if (viewMode === "review") {
+        setViewMode("editor");
+      }
+      const msg = `已将修订 #${target.revision} 还原为当前草稿（未生成新修订）。`;
+      setNotice(msg);
+      toast.success(msg);
+    } catch (e) {
+      const conflictContext = faqConflictOf(e);
+      if (conflictContext) {
+        // Keep the error inline; after closing the dialog the standard conflict
+        // banner exposes "compare server draft" against this exact basis.
+        setConflict(conflictContext);
+        setSaveState("conflict");
+      }
+      setRestoreError(formatRestoreRevisionError(e));
+    } finally {
+      setRestoreBusy(false);
+    }
+  }, [
+    draft,
+    draftEtag,
+    faqId,
+    locale,
+    refreshDerived,
+    restoreBusy,
+    restoreTarget,
+    service,
+    viewMode,
+  ]);
+
+  const canRestoreHistory =
+    editorial?.value.editorialState !== "archived" &&
+    !projectArchived &&
+    projectRole !== "viewer" &&
+    projectRole !== "reviewer" &&
+    saveState !== "conflict" &&
+    saveState !== "saving" &&
+    !busy &&
+    !restoreBusy;
+
+  const restoreDisabledReason =
+    editorial?.value.editorialState === "archived" || projectArchived
+      ? "当前项目或 FAQ 语言变体已归档冻结，无法还原草稿。"
+      : projectRole === "viewer" || projectRole === "reviewer"
+        ? "当前账号无 FAQ 编辑权限，无法修改草稿。"
+        : saveState === "conflict"
+          ? "当前草稿存在并发冲突，请先比较或重新加载后再还原。"
+          : saveState === "saving"
+            ? "当前草稿正在保存，请稍候再还原。"
+            : busy || restoreBusy
+              ? "当前有操作正在进行，请稍候。"
+              : undefined;
+
+  const restoreDialog = (
+    <RestoreRevisionDialog
+      open={restoreTarget !== null}
+      revision={restoreTarget?.revision ?? null}
+      revisionTitle={restoreTarget?.question ?? null}
+      dirty={dirty}
+      busy={restoreBusy}
+      error={restoreError}
+      extraNote="仅恢复问题、受众与答案内容，不影响分类关联。"
+      onConfirm={handleConfirmRestore}
+      onClose={() => {
+        if (!restoreBusy) {
+          setRestoreTarget(null);
+          setRestoreError("");
+        }
+      }}
+    />
+  );
+
   if (loading)
     return (
       <AsyncState
@@ -1503,117 +1624,138 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             : "只读模式。";
 
     return (
-      <ContentReviewWorkbench
-        entityKind="faq"
-        entityLabel="FAQ"
-        backLabel="返回 FAQ"
-        locale={locale}
-        onBack={() => {
-          setViewMode("editor");
-          if (reviewMutatedRef.current) {
-            reviewMutatedRef.current = false;
-            void reload();
+      <>
+        <ContentReviewWorkbench
+          entityKind="faq"
+          entityLabel="FAQ"
+          backLabel="返回 FAQ"
+          locale={locale}
+          onBack={() => {
+            setViewMode("editor");
+            if (reviewMutatedRef.current) {
+              reviewMutatedRef.current = false;
+              void reload();
+            }
+          }}
+          targetMode={reviewTargetKind}
+          draftTarget={{
+            title: question || draft.question,
+            audience,
+            body: answer ?? draft.answer,
+            workingCopyVersion: draft.workingCopyVersion,
+            dirty,
+          }}
+          revisions={mappedRevisions}
+          targetRev={mappedTargetRev}
+          baseRev={mappedBaseRev}
+          approvedRevisionNumber={approvedRevision}
+          onSelectTarget={handleSelectReviewTarget}
+          onSelectBase={handleSelectReviewBase}
+          switchError={reviewSwitchError}
+          editorialStatusBadge={editorialStatusBadge}
+          titleFallback={question || draft.question || "未命名 FAQ"}
+          subtitleLine={
+            assignedCategories.length
+              ? `FAQ 分类：${assignedCategories.map((c) => c.name).join(" · ")}`
+              : "FAQ 条目"
           }
-        }}
-        targetMode={reviewTargetKind}
-        draftTarget={{
-          title: question || draft.question,
-          audience,
-          body: answer ?? draft.answer,
-          workingCopyVersion: draft.workingCopyVersion,
-          dirty,
-        }}
-        revisions={mappedRevisions}
-        targetRev={mappedTargetRev}
-        baseRev={mappedBaseRev}
-        approvedRevisionNumber={approvedRevision}
-        onSelectTarget={handleSelectReviewTarget}
-        onSelectBase={handleSelectReviewBase}
-        switchError={reviewSwitchError}
-        editorialStatusBadge={editorialStatusBadge}
-        titleFallback={question || draft.question || "未命名 FAQ"}
-        subtitleLine={
-          assignedCategories.length
-            ? `FAQ 分类：${assignedCategories.map((c) => c.name).join(" · ")}`
-            : "FAQ 条目"
-        }
-        audienceDiff={{
-          baseAudience: reviewBaseRev?.audience ?? null,
-          targetAudience: isDraftTarget
-            ? audience
-            : (reviewTargetRev?.audience ?? null),
-        }}
-        isArchived={isArchived}
-        isPendingReviewBadge={isPendingReview}
-        isolationBanner={{
-          draftContent: (
-            <>
-              <span className="font-semibold">草稿对比提示：</span>
-              当前正在将<span className="font-medium">「当前编辑 FAQ」</span>与
-              {reviewBaseRev
-                ? `不可变修订 #${reviewBaseRev.revision}${reviewBaseRev.revision === approvedRevision ? "（当前已批准）" : ""}`
-                : "初始空白基线"}
-              进行差异对比。此对比仅用于核对当前修改，不会生成
-              Revision，也不影响线上已激活版本；如需提审，请返回编辑器点击「提交审核」。
-            </>
-          ),
-          revisionContent: (
-            <>
-              <span className="font-semibold">隔离保护提示：</span>
-              当前正在查看不可变修订 #
-              {reviewTargetRev?.revision ?? reviewRevision ?? "?"}。
-              当前线上已激活的发布版本继续固定其自身快照中的已批准修订
-              {reviewBaseRev
-                ? `（对比基准修订 #${reviewBaseRev.revision}）`
-                : ""}
-              ；修订 #{reviewTargetRev?.revision ?? reviewRevision ?? "?"}{" "}
-              获得批准后，只成为后续快照与构建可选取的候选，绝不直接改动线上激活版本。
-            </>
-          ),
-        }}
-        isolationSectionNote="本次审核只操作该 FAQ 语言变体的精确修订与审核指针。线上站点继续使用各自 Publication 快照内固定的已批准修订；只有重新生成快照、构建并显式激活后，新的批准才会进入线上内容。"
-        decisionPanel={{
-          mode: "approve_and_return",
-          statusBadge: {
-            label: isPendingReview
-              ? "待裁定"
-              : isApproved
-                ? "已批准"
-                : isArchived
-                  ? "已冻结"
-                  : "草稿",
-            tone: isPendingReview
-              ? "warning"
-              : isApproved
-                ? "success"
-                : "neutral",
-          },
-          canApprove: canApproveReview,
-          disabledExplanation,
-          busy,
-          comment: reviewComment,
-          onCommentChange: setReviewComment,
-          actionError: reviewActionError,
-          actionSuccess: reviewActionSuccess,
-          onApprove: handleReviewApprove,
-          onReturn: handleReviewReturn,
-          policyNote:
-            "批准只让本修订成为后续快照与构建可选取的候选，不直接发布。退回必须填写理由并保留最后批准的基准修订。",
-        }}
-        metadataRows={metadataRows}
-        metadataFootnote="受众分类只用于内容筛选，不构成站点鉴权；公开站点包含非 Public 分类时仍由发布前的风险确认拦截。"
-        decisions={mappedDecisions}
-        previewHost={previewHost}
-        initialView={reviewInitialView}
-        emptyDiffCopy={
-          isDraftTarget
-            ? "当前编辑 FAQ 答案与所选基准修订完全一致，无内容块差异。"
-            : "两版本 FAQ 答案完全一致，无内容块差异。"
-        }
-        fullTextEmptyCopy={
-          isDraftTarget ? "当前 FAQ 答案没有内容块。" : "该修订没有内容块。"
-        }
-      />
+          audienceDiff={{
+            baseAudience: reviewBaseRev?.audience ?? null,
+            targetAudience: isDraftTarget
+              ? audience
+              : (reviewTargetRev?.audience ?? null),
+          }}
+          isArchived={isArchived}
+          isPendingReviewBadge={isPendingReview}
+          isolationBanner={{
+            draftContent: (
+              <>
+                <span className="font-semibold">草稿对比提示：</span>
+                当前正在将<span className="font-medium">「当前编辑 FAQ」</span>
+                与
+                {reviewBaseRev
+                  ? `不可变修订 #${reviewBaseRev.revision}${reviewBaseRev.revision === approvedRevision ? "（当前已批准）" : ""}`
+                  : "初始空白基线"}
+                进行差异对比。此对比仅用于核对当前修改，不会生成
+                Revision，也不影响线上已激活版本；如需提审，请返回编辑器点击「提交审核」。
+              </>
+            ),
+            revisionContent: (
+              <>
+                <span className="font-semibold">隔离保护提示：</span>
+                当前正在查看不可变修订 #
+                {reviewTargetRev?.revision ?? reviewRevision ?? "?"}。
+                当前线上已激活的发布版本继续固定其自身快照中的已批准修订
+                {reviewBaseRev
+                  ? `（对比基准修订 #${reviewBaseRev.revision}）`
+                  : ""}
+                ；修订 #{reviewTargetRev?.revision ?? reviewRevision ?? "?"}{" "}
+                获得批准后，只成为后续快照与构建可选取的候选，绝不直接改动线上激活版本。
+              </>
+            ),
+          }}
+          isolationSectionNote="本次审核只操作该 FAQ 语言变体的精确修订与审核指针。线上站点继续使用各自 Publication 快照内固定的已批准修订；只有重新生成快照、构建并显式激活后，新的批准才会进入线上内容。"
+          decisionPanel={{
+            mode: "approve_and_return",
+            statusBadge: {
+              label: isPendingReview
+                ? "待裁定"
+                : isApproved
+                  ? "已批准"
+                  : isArchived
+                    ? "已冻结"
+                    : "草稿",
+              tone: isPendingReview
+                ? "warning"
+                : isApproved
+                  ? "success"
+                  : "neutral",
+            },
+            canApprove: canApproveReview,
+            disabledExplanation,
+            busy,
+            comment: reviewComment,
+            onCommentChange: setReviewComment,
+            actionError: reviewActionError,
+            actionSuccess: reviewActionSuccess,
+            onApprove: handleReviewApprove,
+            onReturn: handleReviewReturn,
+            policyNote:
+              "批准只让本修订成为后续快照与构建可选取的候选，不直接发布。退回必须填写理由并保留最后批准的基准修订。",
+          }}
+          metadataRows={metadataRows}
+          metadataFootnote="受众分类只用于内容筛选，不构成站点鉴权；公开站点包含非 Public 分类时仍由发布前的风险确认拦截。"
+          decisions={mappedDecisions}
+          previewHost={previewHost}
+          initialView={reviewInitialView}
+          emptyDiffCopy={
+            isDraftTarget
+              ? "当前编辑 FAQ 答案与所选基准修订完全一致，无内容块差异。"
+              : "两版本 FAQ 答案完全一致，无内容块差异。"
+          }
+          fullTextEmptyCopy={
+            isDraftTarget ? "当前 FAQ 答案没有内容块。" : "该修订没有内容块。"
+          }
+          restoreAction={
+            !isDraftTarget && reviewTargetRev
+              ? {
+                  canRestore: canRestoreHistory,
+                  disabledReason: restoreDisabledReason,
+                  busy: restoreBusy,
+                  onRestore: (revNum) => {
+                    const found =
+                      revisions.find((r) => r.revision === revNum) ??
+                      reviewTargetRev;
+                    if (!found) return;
+                    setRestoreError("");
+                    setRestoreTarget(found);
+                  },
+                }
+              : undefined
+          }
+        />
+        {restoreDialog}
+      </>
     );
   }
 
@@ -1631,7 +1773,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     purgeVariantLocale !== null ||
     pendingNavConfirm !== null ||
     discardConfirmMode !== null ||
-    overwriteConfirmOpen;
+    overwriteConfirmOpen ||
+    restoreTarget !== null;
 
   return (
     <div
@@ -2672,8 +2815,20 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             initialView: "full",
           });
         }}
+        canRestore={canRestoreHistory}
+        restoreDisabledReason={restoreDisabledReason}
+        restoringRevision={
+          restoreBusy ? (restoreTarget?.revision ?? null) : null
+        }
+        onRestoreRevision={(revNum) => {
+          const found = revisions.find((r) => r.revision === revNum) ?? null;
+          if (!found) return;
+          setRestoreError("");
+          setRestoreTarget(found);
+        }}
         onClose={() => setHistoryOpen(false)}
       />
+      {restoreDialog}
 
       {/* 提交审核确认 */}
       {submitOpen && (
