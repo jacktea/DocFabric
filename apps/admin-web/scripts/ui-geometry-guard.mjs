@@ -1,10 +1,16 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import http from "node:http";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
+export const DEFAULT_REPO_ROOT = resolve(scriptDir, "../../..");
 export const DEFAULT_ADMIN_DIST = resolve(scriptDir, "../dist");
+export const DEFAULT_SITE_RENDERER_DIR = resolve(
+  DEFAULT_REPO_ROOT,
+  "apps/site-renderer",
+);
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -263,7 +269,11 @@ export function evaluateReaderGeometryBaseline(
 /**
  * Measures relative geometry of the currently rendered admin-web route in Playwright.
  */
-export async function measureAdminPageGeometry(page, routeLabel) {
+export async function measureAdminPageGeometry(
+  page,
+  routeLabel,
+  { includeInDataSurfaceSpread = false } = {},
+) {
   const data = await page.evaluate(() => {
     const docEl = document.documentElement;
     const topBarEl = document.querySelector("header.console-palette");
@@ -288,6 +298,28 @@ export async function measureAdminPageGeometry(page, routeLabel) {
 
     const summaryBarEl = document.querySelector("[data-summary-bar]");
     const filterToolbarEl = document.querySelector("[data-filter-toolbar]");
+    let firstDataSurfaceTop = null;
+    if (mainEl) {
+      const containerEl =
+        mainEl.querySelector(":scope > .console-container") || mainEl;
+      for (const child of containerEl.children) {
+        if (
+          child === headerEl ||
+          child.tagName === "HEADER" ||
+          child.matches(
+            "[data-context-banner], [data-summary-bar], [data-view-tabs], [data-filter-toolbar], [role='alert'], [role='status']",
+          )
+        ) {
+          continue;
+        }
+        const rect = child.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          firstDataSurfaceTop = Math.round(rect.top * 100) / 100;
+          break;
+        }
+      }
+    }
+
     const topBarRect = topBarEl ? topBarEl.getBoundingClientRect() : null;
     const mainRect = mainEl ? mainEl.getBoundingClientRect() : null;
     const h1Rect = h1El ? h1El.getBoundingClientRect() : null;
@@ -307,6 +339,7 @@ export async function measureAdminPageGeometry(page, routeLabel) {
       filterToolbarHeight: filterToolbarEl
         ? Math.round(filterToolbarEl.getBoundingClientRect().height * 100) / 100
         : null,
+      firstDataSurfaceTop,
       scrollWidth: docEl.scrollWidth,
       clientWidth: docEl.clientWidth,
     };
@@ -314,6 +347,7 @@ export async function measureAdminPageGeometry(page, routeLabel) {
 
   return {
     route: routeLabel,
+    includeInDataSurfaceSpread,
     ...data,
   };
 }
@@ -358,14 +392,115 @@ export async function measureReaderPageGeometry(page, routeLabel) {
   };
 }
 
-function startStaticServer(distDir) {
+const DEMO_PROJECT_PAYLOAD = {
+  projectId: "project-airplm",
+  organizationId: "org-demo",
+  name: "AirPLM",
+  slug: "airplm",
+  description: "AirPLM 产品文档",
+  defaultLocale: "zh-CN",
+  lifecycle: "active",
+  authorization: {
+    principalId: "user-admin",
+    organizationId: "org-demo",
+    projectId: "project-airplm",
+    spaceId: "",
+    role: "administrator",
+  },
+};
+
+const DEMO_SITES_PAYLOAD = {
+  items: [
+    {
+      siteId: "site-help-center",
+      projectId: "project-airplm",
+      ownerUserId: "user-admin",
+      lifecycle: "active",
+      servingState: "serving",
+      currentPublicationId: "pub-39",
+      currentSnapshotNo: 39,
+      primaryEntrypoint: {
+        entrypointId: "ep-1",
+        siteId: "site-help-center",
+        kind: "managed_default",
+        host: "docs.example.test",
+        basePath: "/",
+        url: "https://docs.example.test/",
+        status: "active",
+        isPrimary: true,
+        verificationToken: null,
+        verifiedAt: "2026-12-01T00:00:00Z",
+        createdAt: "2026-12-01T00:00:00Z",
+        updatedAt: "2026-12-01T00:00:00Z",
+      },
+      draft: {
+        name: "帮助中心 (Help Center)",
+        description: "面向终端用户的产品帮助中心",
+        basePath: "/",
+        canonicalUrl: "https://docs.example.test/",
+        defaultLocale: "zh-CN",
+        enabledLocales: ["zh-CN", "en"],
+        missingLocalePolicy: "hide",
+        fallbackLocale: null,
+        accessMode: "public",
+        themePreset: "help-center",
+      },
+      authorization: DEMO_PROJECT_PAYLOAD.authorization,
+    },
+  ],
+  nextCursor: null,
+};
+
+const DEMO_SITE_PINS_PAYLOAD = {
+  projectId: "project-airplm",
+  siteIds: ["site-help-center"],
+};
+
+function startStaticServer(
+  distDir,
+  { fallbackToRoot = true, mockAdminDemoApi = false } = {},
+) {
   return new Promise((resolveServer, rejectServer) => {
     const server = http.createServer((req, res) => {
-      const reqPath = (req.url || "/").split("?")[0];
+      const reqPath = decodeURIComponent((req.url || "/").split("?")[0]);
+      if (mockAdminDemoApi && reqPath.startsWith("/api/v1/")) {
+        if (reqPath === "/api/v1/projects/project-airplm") {
+          res.writeHead(200, {
+            "Content-Type": "application/json; charset=utf-8",
+            ETag: '"prj-demo-1"',
+          });
+          res.end(JSON.stringify(DEMO_PROJECT_PAYLOAD));
+          return;
+        }
+        if (reqPath === "/api/v1/projects/project-airplm/sites") {
+          res.writeHead(200, {
+            "Content-Type": "application/json; charset=utf-8",
+          });
+          res.end(JSON.stringify(DEMO_SITES_PAYLOAD));
+          return;
+        }
+        if (reqPath === "/api/v1/projects/project-airplm/site-pins") {
+          res.writeHead(200, {
+            "Content-Type": "application/json; charset=utf-8",
+            ETag: '"pins-demo-1"',
+          });
+          res.end(JSON.stringify(DEMO_SITE_PINS_PAYLOAD));
+          return;
+        }
+      }
       const safePath = normalize(reqPath).replace(/^(\.\.[/\\])+/, "");
       let filePath = join(distDir, safePath === "/" ? "index.html" : safePath);
+      if (existsSync(filePath) && statSync(filePath).isDirectory()) {
+        filePath = join(filePath, "index.html");
+      }
       if (!existsSync(filePath) || statSync(filePath).isDirectory()) {
-        filePath = join(distDir, "index.html");
+        if (fallbackToRoot) {
+          filePath = join(distDir, "index.html");
+        } else {
+          res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end("Not Found");
+          return;
+        }
       }
       const ext = extname(filePath);
       res.writeHead(200, {
@@ -385,86 +520,264 @@ function startStaticServer(distDir) {
   });
 }
 
-async function runDemoFixtureBaseline({ baseUrl, strict }) {
+function ensureReaderFixtureBuildDir() {
+  const cacheRoot = join(DEFAULT_SITE_RENDERER_DIR, ".cache/test-builds");
+  if (existsSync(cacheRoot)) {
+    const cached = readdirSync(cacheRoot)
+      .filter((name) => name.startsWith("fixture-reader-v3-"))
+      .sort()
+      .map((name) => join(cacheRoot, name))
+      .find((dir) => existsSync(join(dir, ".ready")));
+    if (cached) {
+      return cached;
+    }
+  }
+  const distDir = join(cacheRoot, "fixture-reader-v3-geometry");
+  if (existsSync(join(distDir, "en/v1/guide/index.html"))) {
+    return distDir;
+  }
+  const env = { ...process.env };
+  delete env.DOCFABRIC_SITE_ID;
+  delete env.DOCFABRIC_SITE_MODE;
+  delete env.DOCFABRIC_CORE_URL;
+  delete env.DOCFABRIC_RENDERER_SECRET;
+  delete env.DOCFABRIC_RENDERER_CACHE_DIR;
+  env.DOCFABRIC_RENDERER_MODE = "fixture";
+  env.DOCFABRIC_FIXTURE = "reader-v3";
+  execFileSync("pnpm", ["exec", "astro", "build", "--outDir", distDir], {
+    cwd: DEFAULT_SITE_RENDERER_DIR,
+    env,
+    stdio: "inherit",
+  });
+  return distDir;
+}
+
+const DEFAULT_ADMIN_ROUTE_SPECS = [
+  { hash: "#/project/airplm/documents?demo=fixture", standardList: false },
+  { hash: "#/project/airplm/faq?demo=fixture", standardList: false },
+  { hash: "#/project/airplm/snippets?demo=fixture", standardList: false },
+  { hash: "#/project/airplm/spaces?demo=fixture", standardList: true },
+  { hash: "#/project/airplm/sites?demo=fixture", standardList: true },
+  { hash: "#/project/airplm/api?demo=fixture", standardList: false },
+  { hash: "#/project/airplm/members?demo=fixture", standardList: false },
+  { hash: "#/project/airplm/search?demo=fixture", standardList: false },
+  { hash: "#/project/airplm/settings?demo=fixture", standardList: false },
+  { hash: "#/project/airplm/overview?demo=fixture", standardList: false },
+  { hash: "#/project/airplm/governance?demo=fixture", standardList: false },
+  { hash: "#/project/airplm/analytics?demo=fixture", standardList: false },
+  { hash: "#/project/airplm/assets?demo=fixture", standardList: false },
+  { hash: "#/org?demo=fixture", standardList: false },
+  { hash: "#/org/members?demo=fixture", standardList: false },
+  { hash: "#/org/teams?demo=fixture", standardList: false },
+  { hash: "#/org/settings?demo=fixture", standardList: false },
+  { hash: "#/org/runtimes?demo=fixture", standardList: false },
+  { hash: "#/org/integrations?demo=fixture", standardList: false },
+  { hash: "#/org/tokens?demo=fixture", standardList: false },
+];
+
+const VIEWPORTS = [
+  { name: "1440x900", width: 1440, height: 900, strictLayout: true },
+  { name: "1024x768", width: 1024, height: 768, strictLayout: false },
+  { name: "390x844", width: 390, height: 844, strictLayout: false },
+];
+
+export async function runDemoFixtureBaseline({
+  baseUrl,
+  strict = true,
+  withReader = false,
+  readerOnly = false,
+  readerBaseUrl,
+  readerDistDir,
+} = {}) {
   const { chromium } = await import("playwright");
-  let staticHandle = null;
-  let activeBaseUrl = baseUrl;
-  if (!activeBaseUrl) {
+  let adminStaticHandle = null;
+  let readerStaticHandle = null;
+  let activeAdminBaseUrl = baseUrl;
+  let activeReaderBaseUrl = readerBaseUrl;
+
+  if (!readerOnly && !activeAdminBaseUrl) {
     if (!existsSync(join(DEFAULT_ADMIN_DIST, "index.html"))) {
       throw new Error(
         `Built admin-web dist not found at ${DEFAULT_ADMIN_DIST}; run pnpm --filter @docfabric/admin-web build first.`,
       );
     }
-    staticHandle = await startStaticServer(DEFAULT_ADMIN_DIST);
-    activeBaseUrl = staticHandle.baseUrl;
+    adminStaticHandle = await startStaticServer(DEFAULT_ADMIN_DIST, {
+      fallbackToRoot: true,
+      mockAdminDemoApi: true,
+    });
+    activeAdminBaseUrl = adminStaticHandle.baseUrl;
   }
 
-  const demoRoutes = [
-    "#/project/airplm/documents?demo=fixture",
-    "#/project/airplm/faq?demo=fixture",
-    "#/project/airplm/snippets?demo=fixture",
-    "#/project/airplm/members?demo=fixture",
-    "#/project/airplm/settings?demo=fixture",
-  ];
+  if ((withReader || readerOnly) && !activeReaderBaseUrl) {
+    const resolvedReaderDir = readerDistDir || ensureReaderFixtureBuildDir();
+    readerStaticHandle = await startStaticServer(resolvedReaderDir, {
+      fallbackToRoot: false,
+    });
+    activeReaderBaseUrl = readerStaticHandle.baseUrl;
+  }
 
   const browser = await chromium.launch();
   const pageErrors = [];
-  const snapshots = [];
+  const adminDesktopSnapshots = [];
+  const adminOverflowViolations = [];
+  const readerDesktopSnapshots = [];
+  const readerOverflowViolations = [];
 
   try {
-    const context = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
-    });
-
-    for (const hash of demoRoutes) {
-      const page = await context.newPage();
-      page.on("pageerror", (err) => {
-        pageErrors.push(`${hash}: ${err.message}`);
-      });
-      await page.goto(`${activeBaseUrl}/${hash}`, { waitUntil: "networkidle" });
-      await page.waitForFunction(
-        () => {
-          const h1 = document.querySelector("main h1");
-          if (!h1) return false;
-          const rect = h1.getBoundingClientRect();
-          return rect.width > 0 && rect.height > 0;
-        },
-        null,
-        { timeout: 10000 },
-      );
-      const snap = await measureAdminPageGeometry(page, hash);
-      snapshots.push(snap);
-      await page.close();
+    if (!readerOnly) {
+      for (const vp of VIEWPORTS) {
+        const context = await browser.newContext({
+          viewport: { width: vp.width, height: vp.height },
+        });
+        for (const spec of DEFAULT_ADMIN_ROUTE_SPECS) {
+          const page = await context.newPage();
+          page.on("pageerror", (err) => {
+            pageErrors.push(`admin[${vp.name}] ${spec.hash}: ${err.message}`);
+          });
+          await page.goto(`${activeAdminBaseUrl}/${spec.hash}`, {
+            waitUntil: "networkidle",
+          });
+          try {
+            await page.waitForFunction(
+              () => {
+                const h1 = document.querySelector("main h1");
+                if (!h1) return false;
+                const rect = h1.getBoundingClientRect();
+                return rect.width > 0 && rect.height > 0;
+              },
+              null,
+              { timeout: 10000 },
+            );
+          } catch (err) {
+            throw new Error(
+              `Timed out waiting for main h1 on ${vp.name} ${spec.hash}: ${err instanceof Error ? err.message : String(err)}`,
+            );
+          }
+          // Wait for async demo fixture spinners to settle so summaryBar / data surface are mounted.
+          await page.waitForTimeout(150);
+          const snap = await measureAdminPageGeometry(page, spec.hash, {
+            includeInDataSurfaceSpread: vp.strictLayout && spec.standardList,
+          });
+          await page.close();
+          if (vp.strictLayout) {
+            adminDesktopSnapshots.push(snap);
+          } else if (
+            typeof snap.scrollWidth === "number" &&
+            typeof snap.clientWidth === "number" &&
+            snap.scrollWidth > snap.clientWidth
+          ) {
+            adminOverflowViolations.push({
+              rule: "horizontal-overflow",
+              route: `${vp.name} ${spec.hash}`,
+              detail: `scrollWidth (${snap.scrollWidth}) > clientWidth (${snap.clientWidth})`,
+            });
+          }
+        }
+        await context.close();
+      }
     }
 
-    await context.close();
+    if (withReader || readerOnly) {
+      const readerRoutes = [
+        { path: "/en/v1/guide/", requireSingleH1: true },
+        { path: "/en/faq/", requireSingleH1: true },
+        { path: "/en/faq/sign-in/", requireSingleH1: true },
+        { path: "/search/", requireSingleH1: true },
+      ];
+      for (const vp of VIEWPORTS) {
+        const context = await browser.newContext({
+          viewport: { width: vp.width, height: vp.height },
+        });
+        const page = await context.newPage();
+        for (const route of readerRoutes) {
+          const onPageError = (err) => {
+            pageErrors.push(`reader[${vp.name}] ${route.path}: ${err.message}`);
+          };
+          page.on("pageerror", onPageError);
+          await page.goto(`${activeReaderBaseUrl}${route.path}`, {
+            waitUntil: "networkidle",
+          });
+          const snap = await measureReaderPageGeometry(page, route.path);
+          snap.requireSingleH1 = route.requireSingleH1;
+          page.off("pageerror", onPageError);
+          if (vp.strictLayout) {
+            readerDesktopSnapshots.push(snap);
+          } else if (
+            typeof snap.scrollWidth === "number" &&
+            typeof snap.clientWidth === "number" &&
+            snap.scrollWidth > snap.clientWidth
+          ) {
+            readerOverflowViolations.push({
+              rule: "reader-horizontal-overflow",
+              route: `${vp.name} ${route.path}`,
+              detail: `scrollWidth (${snap.scrollWidth}) > clientWidth (${snap.clientWidth})`,
+            });
+          }
+        }
+        await context.close();
+      }
+    }
   } finally {
     await browser.close();
-    if (staticHandle) {
-      await new Promise((done) => staticHandle.server.close(done));
+    if (adminStaticHandle) {
+      await new Promise((done) => adminStaticHandle.server.close(done));
+    }
+    if (readerStaticHandle) {
+      await new Promise((done) => readerStaticHandle.server.close(done));
     }
   }
 
-  const evaluation = evaluateAdminGeometryBaseline(snapshots, {
-    maxH1LeftSpread: strict ? 2 : 9999,
-    maxH1TopSpread: strict ? 2 : 9999,
-    maxButtonHeightSpread: strict ? 0 : 9999,
-  });
+  const adminEvaluation = readerOnly
+    ? null
+    : evaluateAdminGeometryBaseline(adminDesktopSnapshots, {
+        maxH1LeftSpread: strict ? 2 : 9999,
+        maxH1TopSpread: strict ? 2 : 9999,
+        maxButtonHeightSpread: strict ? 0 : 9999,
+        expectedButtonHeight: strict ? 32 : null,
+        maxDataSurfaceTopSpread: strict ? 40 : 9999,
+        maxControlBarHeight: strict ? 60 : 9999,
+      });
 
-  const report = {
-    mode: strict ? "strict" : "baseline",
-    pageErrors,
-    snapshots,
-    evaluation,
-  };
-
-  console.log(JSON.stringify(report, null, 2));
-
-  if (pageErrors.length > 0) {
-    process.exitCode = 1;
-  } else if (!evaluation.ok) {
-    process.exitCode = 1;
+  if (adminEvaluation) {
+    adminEvaluation.violations.push(...adminOverflowViolations);
+    adminEvaluation.ok = adminEvaluation.violations.length === 0;
   }
+
+  const readerEvaluation =
+    withReader || readerOnly
+      ? evaluateReaderGeometryBaseline(readerDesktopSnapshots, {
+          maxContainerSpread: strict ? 4 : 9999,
+          maxBodyWidth: strict ? 760 : 9999,
+        })
+      : null;
+
+  if (readerEvaluation) {
+    readerEvaluation.violations.push(...readerOverflowViolations);
+    readerEvaluation.ok = readerEvaluation.violations.length === 0;
+  }
+
+  const ok =
+    pageErrors.length === 0 &&
+    (adminEvaluation ? adminEvaluation.ok : true) &&
+    (readerEvaluation ? readerEvaluation.ok : true);
+
+  return {
+    mode: strict ? "strict" : "baseline",
+    ok,
+    pageErrors,
+    admin: adminEvaluation
+      ? {
+          snapshots: adminDesktopSnapshots,
+          evaluation: adminEvaluation,
+        }
+      : null,
+    reader: readerEvaluation
+      ? {
+          snapshots: readerDesktopSnapshots,
+          evaluation: readerEvaluation,
+        }
+      : null,
+  };
 }
 
 const isCli =
@@ -475,6 +788,24 @@ if (isCli) {
   const args = process.argv.slice(2);
   const urlIdx = args.indexOf("--url");
   const baseUrl = urlIdx >= 0 ? args[urlIdx + 1] : undefined;
+  const readerUrlIdx = args.indexOf("--reader-url");
+  const readerBaseUrl = readerUrlIdx >= 0 ? args[readerUrlIdx + 1] : undefined;
+  const readerDistIdx = args.indexOf("--reader-dist");
+  const readerDistDir =
+    readerDistIdx >= 0 ? args[readerDistIdx + 1] : undefined;
   const strict = args.includes("--strict");
-  await runDemoFixtureBaseline({ baseUrl, strict });
+  const withReader = args.includes("--with-reader");
+  const readerOnly = args.includes("--reader-only");
+  const report = await runDemoFixtureBaseline({
+    baseUrl,
+    strict,
+    withReader,
+    readerOnly,
+    readerBaseUrl,
+    readerDistDir,
+  });
+  console.log(JSON.stringify(report, null, 2));
+  if (!report.ok) {
+    process.exitCode = 1;
+  }
 }

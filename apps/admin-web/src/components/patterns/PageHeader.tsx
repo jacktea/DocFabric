@@ -383,10 +383,6 @@ export interface ListPageProps<TView extends string = string> {
   viewTabs?: ViewTabsProps<TView>;
   /** Canonical search and filter toolbar (P2-E30). */
   filterToolbar?: FilterToolbarProps;
-  /** @deprecated 请改用 `summaryBar` 强类型属性（将于 P2-T143 清退）。 */
-  summary?: React.ReactNode;
-  /** @deprecated 请改用 `viewTabs` 与 `filterToolbar` 强类型属性（将于 P2-T143 清退）。 */
-  toolbar?: React.ReactNode;
   footer?: React.ReactNode;
   children: React.ReactNode;
   as?: "main" | "div";
@@ -401,8 +397,6 @@ export function ListPage<TView extends string = string>({
   summaryBar,
   viewTabs,
   filterToolbar,
-  summary,
-  toolbar,
   footer,
   children,
   as = "main",
@@ -422,9 +416,9 @@ export function ListPage<TView extends string = string>({
         <ContextBanner key={banner["data-testid"] ?? index} {...banner} />
       ))}
       {banners}
-      {summaryBar ? <SummaryBar {...summaryBar} /> : summary}
+      {summaryBar && <SummaryBar {...summaryBar} />}
       {viewTabs && <ViewTabs {...viewTabs} />}
-      {filterToolbar ? <FilterToolbar {...filterToolbar} /> : toolbar}
+      {filterToolbar && <FilterToolbar {...filterToolbar} />}
       {children}
       {footer}
     </PageShell>

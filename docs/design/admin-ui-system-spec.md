@@ -1,6 +1,6 @@
 # 管理端统一 UI 体系 Spec
 
-2026-11-17 立项 · **P2-E16（P2-T053～T067）已全部交付，Done / self_review_passed（2026-11-18）**。关联 [ADR-051](../adr/ADR-051-admin-ui-system.md)、[实施计划](../plans/admin-ui-system-plan.md)、[验收矩阵](admin-ui-acceptance-matrix.md)、[版本快照](admin-ui-dependency-baseline.md)；交付证据见各 Issue Execution Record 与 evidence。
+2026-11-17 立项 · **P2-E16（P2-T053～T067）已全部交付，Done / self_review_passed（2026-11-18）**；**2026-12-09 `P2-E30`（`P2-T138`～`P2-T143`）全站排版、槽位与硬守卫一致性收敛已全部交付收口（[P2-T143 证据](../issues/evidence/P2-T143.md)）**。关联 [ADR-051](../adr/ADR-051-admin-ui-system.md)、[实施计划](../plans/admin-ui-system-plan.md)、[一致性整改方案](../plans/ui-consistency-remediation-plan.md)、[验收矩阵](admin-ui-acceptance-matrix.md)、[版本快照](admin-ui-dependency-baseline.md)；交付证据见各 Issue Execution Record 与 evidence。
 
 ## 1. 目标与现状
 

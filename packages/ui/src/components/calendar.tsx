@@ -236,7 +236,7 @@ function CalendarDayButton({
           !modifiers.range_start &&
           !modifiers.range_end &&
           !modifiers.range_middle &&
-          "text-muted-foreground opacity-50 hover:text-muted-foreground",
+          "text-muted-foreground hover:text-foreground",
         modifiers.today &&
           !modifiers.selected &&
           !modifiers.range_start &&

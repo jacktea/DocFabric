@@ -7,21 +7,17 @@ const scriptDir = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_REPO_ROOT = resolve(scriptDir, "../../..");
 
 /**
- * Phase 0 ratchet allowlists for existing admin-web transition debt.
- * Any file outside these sets introducing legacy patterns fails immediately;
- * P2-T139..P2-T143 progressively shrink these lists to empty.
+ * Phase 4 cleared allowlists for admin-web transition debt.
+ * All four transition allowlists are empty (0 tolerance); any legacy
+ * pattern reintroduction fails immediately.
  */
-export const LEGACY_LIST_PAGE_SLOT_ALLOWLIST = new Set([
-  "apps/admin-web/src/components/dev/ShowcasePatternsSection.tsx",
-]);
+export const LEGACY_LIST_PAGE_SLOT_ALLOWLIST = new Set([]);
 
 export const LEGACY_ADMIN_TRANSITION_ALL_ALLOWLIST = new Set([]);
 
 export const LEGACY_CONSOLE_CLASS_ALLOWLIST = new Set([]);
 
-export const LEGACY_SECTION_NESTED_CARD_ALLOWLIST = new Set([
-  "apps/admin-web/src/components/ai/AiUsageSummaryCard.tsx",
-]);
+export const LEGACY_SECTION_NESTED_CARD_ALLOWLIST = new Set([]);
 
 function collectFiles(dir, exts) {
   const out = [];
@@ -160,6 +156,8 @@ export function scanUiHygiene({
   const baseline = {
     uiPackageTransitionAllCount: 0,
     uiReducedMotionPresent: false,
+    readerReducedMotionPresent: false,
+    readerHomePublicationLeakFiles: [],
     adminTransitionAllFiles: [],
     adminListPageLegacySlotFiles: [],
     adminConsoleLegacyClassFiles: [],
@@ -231,10 +229,7 @@ export function scanUiHygiene({
       }
     }
 
-    if (
-      relPath.startsWith("apps/admin-web/src/components/") &&
-      report.consoleLegacyClassLines.length > 0
-    ) {
+    if (report.consoleLegacyClassLines.length > 0) {
       baseline.adminConsoleLegacyClassFiles.push({
         file: relPath,
         lines: report.consoleLegacyClassLines,
@@ -244,7 +239,7 @@ export function scanUiHygiene({
           rule: "no-new-console-legacy-class",
           file: relPath,
           lines: report.consoleLegacyClassLines,
-          message: `${relPath} adds deprecated .console-panel/.console-page-title class.`,
+          message: `${relPath} uses retired .console-panel/.console-page-title class.`,
         });
       }
     }
@@ -262,6 +257,40 @@ export function scanUiHygiene({
           message: `${relPath} directly nests <Card> inside <Section>.`,
         });
       }
+    }
+  }
+
+  // 3. apps/site-renderer: reduced motion & 0 Publication V leak on home templates/i18n
+  const readerCssRel = "apps/site-renderer/src/styles/reader.css";
+  const readerCssSource = readFileSync(join(repoRoot, readerCssRel), "utf8");
+  const readerCssReport = analyzeSourceHygiene(readerCssRel, readerCssSource);
+  baseline.readerReducedMotionPresent = readerCssReport.hasReducedMotionRule;
+  if (!readerCssReport.hasReducedMotionRule) {
+    violations.push({
+      rule: "reader-reduced-motion",
+      file: readerCssRel,
+      lines: [1],
+      message: `${readerCssRel} is missing @media (prefers-reduced-motion: reduce).`,
+    });
+  }
+
+  for (const relPath of [
+    "apps/site-renderer/src/pages/index.astro",
+    "apps/site-renderer/src/lib/readerI18n.ts",
+  ]) {
+    const source = readFileSync(join(repoRoot, relPath), "utf8");
+    const leakLines = getLineNumbers(source, /\bPublication\s+V\d*\b/);
+    if (leakLines.length > 0) {
+      baseline.readerHomePublicationLeakFiles.push({
+        file: relPath,
+        lines: leakLines,
+      });
+      violations.push({
+        rule: "reader-no-publication-v-leak",
+        file: relPath,
+        lines: leakLines,
+        message: `${relPath} leaks internal "Publication V*" text to reader UI.`,
+      });
     }
   }
 
@@ -287,6 +316,8 @@ if (isCli) {
         `ui-hygiene-guard: ok=${result.ok}`,
         `  packages/ui transition-all: ${result.baseline.uiPackageTransitionAllCount}`,
         `  packages/ui prefers-reduced-motion: ${result.baseline.uiReducedMotionPresent}`,
+        `  site-renderer prefers-reduced-motion: ${result.baseline.readerReducedMotionPresent}`,
+        `  site-renderer home Publication V* leaks: ${result.baseline.readerHomePublicationLeakFiles.length}`,
         `  admin-web transition-all files (ratchet): ${result.baseline.adminTransitionAllFiles.length}`,
         `  admin-web legacy ListPage slot files (ratchet): ${result.baseline.adminListPageLegacySlotFiles.length}`,
         `  admin-web legacy .console-* files (ratchet): ${result.baseline.adminConsoleLegacyClassFiles.length}`,

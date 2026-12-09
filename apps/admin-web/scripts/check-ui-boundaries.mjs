@@ -103,6 +103,8 @@ const expectedRetiredPaths = [
   "apps/admin-web/src/theme/ThemeProvider.tsx",
   "apps/admin-web/src/theme/consoleThemes.ts",
   "packages/kdoc-editor/src/react/chrome/dialogA11y.ts",
+  "apps/admin-web/src/components/documents/DocumentSavedViews.tsx",
+  "apps/admin-web/src/components/documents/DocumentSummaryStrip.tsx",
 ];
 
 for (const retiredPath of new Set([
@@ -171,7 +173,7 @@ const legacyShimImportPattern =
 const editorDialogImportPattern =
   /\bEditorDialog\b|from\s+["'][^"']*chrome\/EditorDialog/;
 const legacyCssClassPattern =
-  /\b(?:editor-action|editor-primary|editor-action-select|editor-input|console-button|console-button-primary|console-input|console-nav-label|console-nav-item|material-symbols-outlined|bg-brand-\d+|text-brand-\d+|border-brand-\d+|indigo-\d+)\b/;
+  /\b(?:editor-action|editor-primary|editor-action-select|editor-input|console-button|console-button-primary|console-input|console-nav-label|console-nav-item|console-panel|console-page-title|material-symbols-outlined|bg-brand-\d+|text-brand-\d+|border-brand-\d+|indigo-\d+)\b/;
 
 // 6. Explicit documented whitelists for native HTML / SVG / contenteditable controls
 const NATIVE_INPUT_WHITELIST = new Map([
@@ -700,6 +702,8 @@ for (const forbiddenCss of [
   /\.console-input\b/,
   /\.console-nav-label\b/,
   /\.console-nav-item\b/,
+  /\.console-panel\b/,
+  /\.console-page-title\b/,
   /\.editor-action\b/,
   /\.editor-primary\b/,
   /\.editor-action-select\b/,

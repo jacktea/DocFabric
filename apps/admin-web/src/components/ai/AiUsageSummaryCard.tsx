@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Button,
-  Card,
   ConsoleIcon,
   Table,
   TableBody,
@@ -112,7 +111,7 @@ export function AiUsageSummaryCard({
           </div>
 
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Card className="min-w-0 gap-0 p-4 py-4 shadow-xs">
+            <div className="min-w-0 rounded-lg border border-border bg-muted/20 p-4">
               <dt className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>总调用次数</span>
                 <ConsoleIcon name="insights" size={15} />
@@ -124,8 +123,8 @@ export function AiUsageSummaryCard({
                 成功 {countFmt.format(usage.totals.succeededRequests)} · 失败{" "}
                 {countFmt.format(usage.totals.failedRequests)}
               </dd>
-            </Card>
-            <Card className="min-w-0 gap-0 p-4 py-4 shadow-xs">
+            </div>
+            <div className="min-w-0 rounded-lg border border-border bg-muted/20 p-4">
               <dt className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>总 Token 消耗</span>
                 <ConsoleIcon name="bolt" size={15} />
@@ -137,8 +136,8 @@ export function AiUsageSummaryCard({
                 输入 {countFmt.format(usage.totals.promptTokens)} · 输出{" "}
                 {countFmt.format(usage.totals.completionTokens)}
               </dd>
-            </Card>
-            <Card className="min-w-0 gap-0 p-4 py-4 shadow-xs">
+            </div>
+            <div className="min-w-0 rounded-lg border border-border bg-muted/20 p-4">
               <dt className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>平均耗时</span>
                 <ConsoleIcon name="schedule" size={15} />
@@ -151,8 +150,8 @@ export function AiUsageSummaryCard({
               <dd className="mt-1 text-xs text-muted-foreground">
                 窗口内平均请求延迟
               </dd>
-            </Card>
-            <Card className="min-w-0 gap-0 p-4 py-4 shadow-xs">
+            </div>
+            <div className="min-w-0 rounded-lg border border-border bg-muted/20 p-4">
               <dt className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>功能 / 模型覆盖</span>
                 <ConsoleIcon name="snippet" size={15} />
@@ -163,7 +162,7 @@ export function AiUsageSummaryCard({
               <dd className="mt-1 text-xs text-muted-foreground">
                 活跃功能数 / 模型数
               </dd>
-            </Card>
+            </div>
           </dl>
 
           {usage.totals.requests === 0 ? (

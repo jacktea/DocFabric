@@ -1,0 +1,4461 @@
+{
+  "issue": "P2-T143",
+  "generatedAt": "2026-12-09T07:02:33.395Z",
+  "summary": {
+    "totalChecks": 282,
+    "passedChecks": 282,
+    "failedChecks": 0,
+    "screenshotCount": 90
+  },
+  "adminGeometry": {
+    "ok": true,
+    "metrics": {
+      "h1LeftSpread": {
+        "count": 20,
+        "min": 24,
+        "max": 24,
+        "spread": 0
+      },
+      "h1TopSpread": {
+        "count": 20,
+        "min": 24,
+        "max": 24,
+        "spread": 0
+      },
+      "dataSurfaceTopSpread": {
+        "count": 2,
+        "min": 240,
+        "max": 242,
+        "spread": 2
+      }
+    },
+    "violations": []
+  },
+  "readerGeometry": {
+    "ok": true,
+    "metrics": {
+      "containerLeftSpread": {
+        "count": 4,
+        "min": 296,
+        "max": 296,
+        "spread": 0
+      },
+      "containerWidthSpread": {
+        "count": 4,
+        "min": 848,
+        "max": 848,
+        "spread": 0
+      }
+    },
+    "violations": []
+  },
+  "screenshots": [
+    "admin-pine-light-documents-1440x900.png",
+    "admin-pine-light-sites-1440x900.png",
+    "admin-pine-light-settings-1440x900.png",
+    "admin-pine-light-org-1440x900.png",
+    "admin-pine-light-showcase-1440x900.png",
+    "admin-pine-light-documents-1024x768.png",
+    "admin-pine-light-sites-1024x768.png",
+    "admin-pine-light-settings-1024x768.png",
+    "admin-pine-light-org-1024x768.png",
+    "admin-pine-light-showcase-1024x768.png",
+    "admin-pine-light-documents-390x844.png",
+    "admin-pine-light-sites-390x844.png",
+    "admin-pine-light-settings-390x844.png",
+    "admin-pine-light-org-390x844.png",
+    "admin-pine-light-showcase-390x844.png",
+    "admin-slate-light-documents-1440x900.png",
+    "admin-slate-light-documents-1024x768.png",
+    "admin-slate-light-documents-390x844.png",
+    "admin-warm-light-documents-1440x900.png",
+    "admin-warm-light-documents-1024x768.png",
+    "admin-warm-light-documents-390x844.png",
+    "admin-midnight-dark-documents-1440x900.png",
+    "admin-midnight-dark-sites-1440x900.png",
+    "admin-midnight-dark-showcase-1440x900.png",
+    "admin-midnight-dark-documents-1024x768.png",
+    "admin-midnight-dark-sites-1024x768.png",
+    "admin-midnight-dark-showcase-1024x768.png",
+    "admin-midnight-dark-documents-390x844.png",
+    "admin-midnight-dark-sites-390x844.png",
+    "admin-midnight-dark-showcase-390x844.png",
+    "admin-system-light-documents-1440x900.png",
+    "admin-system-light-documents-1024x768.png",
+    "admin-system-light-documents-390x844.png",
+    "admin-system-dark-documents-1440x900.png",
+    "admin-system-dark-documents-1024x768.png",
+    "admin-system-dark-documents-390x844.png",
+    "admin-assets-1440x900.png",
+    "admin-space-workspace-1440x900.png",
+    "admin-assets-1024x768.png",
+    "admin-space-workspace-1024x768.png",
+    "admin-assets-390x844.png",
+    "admin-space-workspace-390x844.png",
+    "reader-home-help-center-light-1440x900.png",
+    "reader-home-help-center-light-1024x768.png",
+    "reader-home-help-center-light-390x844.png",
+    "reader-home-help-center-dark-1440x900.png",
+    "reader-home-help-center-dark-1024x768.png",
+    "reader-home-help-center-dark-390x844.png",
+    "reader-home-developer-portal-light-1440x900.png",
+    "reader-home-developer-portal-light-1024x768.png",
+    "reader-home-developer-portal-light-390x844.png",
+    "reader-home-developer-portal-dark-1440x900.png",
+    "reader-home-developer-portal-dark-1024x768.png",
+    "reader-home-developer-portal-dark-390x844.png",
+    "reader-home-internal-knowledge-light-1440x900.png",
+    "reader-home-internal-knowledge-light-1024x768.png",
+    "reader-home-internal-knowledge-light-390x844.png",
+    "reader-home-partner-portal-light-1440x900.png",
+    "reader-home-partner-portal-light-1024x768.png",
+    "reader-home-partner-portal-light-390x844.png",
+    "reader-home-blank-light-1440x900.png",
+    "reader-home-blank-light-1024x768.png",
+    "reader-home-blank-light-390x844.png",
+    "reader-doc-1440x900.png",
+    "reader-faq-index-1440x900.png",
+    "reader-faq-detail-1440x900.png",
+    "reader-search-1440x900.png",
+    "reader-api-catalog-1440x900.png",
+    "reader-api-reference-1440x900.png",
+    "reader-not-found-404-1440x900.png",
+    "reader-doc-1024x768.png",
+    "reader-faq-index-1024x768.png",
+    "reader-faq-detail-1024x768.png",
+    "reader-search-1024x768.png",
+    "reader-api-catalog-1024x768.png",
+    "reader-api-reference-1024x768.png",
+    "reader-not-found-404-1024x768.png",
+    "reader-doc-390x844.png",
+    "reader-faq-index-390x844.png",
+    "reader-faq-detail-390x844.png",
+    "reader-search-390x844.png",
+    "reader-api-catalog-390x844.png",
+    "reader-api-reference-390x844.png",
+    "reader-not-found-404-390x844.png",
+    "reader-denied-401-1440x900.png",
+    "reader-denied-401-1024x768.png",
+    "reader-denied-401-390x844.png",
+    "reader-denied-403-1440x900.png",
+    "reader-denied-403-1024x768.png",
+    "reader-denied-403-390x844.png"
+  ],
+  "checks": [
+    {
+      "id": "admin-theme-pine-light-documents-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-sites-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-settings-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-org-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-showcase-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-documents-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-sites-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-settings-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-org-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-showcase-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-documents-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-sites-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-settings-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-org-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-pine-light-showcase-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-documents-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-sites-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-settings-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-org-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-showcase-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-documents-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-sites-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-settings-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-org-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-showcase-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-documents-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-sites-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-settings-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-org-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-slate-light-showcase-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "slate",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-documents-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-sites-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-settings-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-org-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-showcase-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-documents-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-sites-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-settings-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-org-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-showcase-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-documents-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-sites-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-settings-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-org-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-warm-light-showcase-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "warm",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-documents-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-sites-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-settings-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-org-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-showcase-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-documents-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-sites-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-settings-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-org-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-showcase-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-documents-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-sites-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-settings-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-org-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-midnight-dark-showcase-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-documents-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-sites-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-settings-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-org-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-showcase-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-documents-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-sites-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-settings-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-org-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-showcase-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-documents-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-sites-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-settings-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-org-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-light-showcase-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "pine",
+        "appearance": "light",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-documents-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-sites-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-settings-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-org-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-showcase-1440x900",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-documents-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-sites-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-settings-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-org-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-showcase-1024x768",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-documents-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-sites-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-settings-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-org-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-theme-system-dark-showcase-390x844",
+      "group": "admin-theme-matrix",
+      "status": "PASS",
+      "detail": {
+        "theme": "midnight",
+        "appearance": "dark",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 35,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-documents-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "全部文档",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-faq-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "FAQ",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-snippets-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "复用内容",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-spaces-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "知识空间",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-sites-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "发布站点",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-api-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "API 定义",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-members-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "成员与权限",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-search-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "项目全局搜索",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-settings-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "项目设置",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-overview-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "AirPLM",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-governance-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "内容治理",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-analytics-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "访问分析",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-assets-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "素材库",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "项目",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-members-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "成员",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-teams-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "团队",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-settings-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "组织设置",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-runtimes-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "站点渲染器",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-integrations-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "身份集成",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 23,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-tokens-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "API 令牌",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 20,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-space-workspace-1440x900",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "用户指南",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 33,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-documents-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "全部文档",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-faq-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "FAQ",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-snippets-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "复用内容",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-spaces-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "知识空间",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-sites-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "发布站点",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-api-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "API 定义",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-members-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "成员与权限",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-search-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "项目全局搜索",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-settings-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "项目设置",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-overview-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "AirPLM",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-governance-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "内容治理",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-analytics-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "访问分析",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 23,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-assets-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "素材库",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "项目",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-members-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "成员",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-teams-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "团队",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-settings-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "组织设置",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-runtimes-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "站点渲染器",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-integrations-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "身份集成",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-tokens-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "API 令牌",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 20,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-space-workspace-1024x768",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "用户指南",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 33,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-documents-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "全部文档",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-faq-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "FAQ",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-snippets-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "复用内容",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-spaces-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "知识空间",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-sites-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "发布站点",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-api-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "API 定义",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-members-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "成员与权限",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-search-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "项目全局搜索",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-settings-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "项目设置",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-overview-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "AirPLM",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 23,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-governance-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "内容治理",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 23,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-analytics-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "访问分析",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 19,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-assets-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "素材库",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 23,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "项目",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-members-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "成员",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 23,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-teams-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "团队",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 22,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-settings-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "组织设置",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-runtimes-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "站点渲染器",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-integrations-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "身份集成",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-org-tokens-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "API 令牌",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 20,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-route-space-workspace-390x844",
+      "group": "admin-full-routes",
+      "status": "PASS",
+      "detail": {
+        "h1Text": "用户指南",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 30,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "admin-geometry-baseline-1440x900",
+      "group": "admin-geometry",
+      "status": "PASS",
+      "detail": {
+        "h1LeftSpread": {
+          "count": 20,
+          "min": 24,
+          "max": 24,
+          "spread": 0
+        },
+        "h1TopSpread": {
+          "count": 20,
+          "min": 24,
+          "max": 24,
+          "spread": 0
+        },
+        "dataSurfaceTopSpread": {
+          "count": 2,
+          "min": 240,
+          "max": 242,
+          "spread": 2
+        }
+      }
+    },
+    {
+      "id": "admin-interaction-contracts",
+      "group": "admin-interactions",
+      "status": "PASS",
+      "detail": {
+        "faqSearchSubmitButtonCount": 0,
+        "faqSearchEscCleared": true,
+        "projectSearchSubmitPresent": true,
+        "showcaseTypedSlotsPresent": true
+      }
+    },
+    {
+      "id": "reader-home-help-center-light-1440x900",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "help-center",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-help-center-light-1024x768",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "help-center",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-help-center-light-390x844",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "help-center",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-help-center-dark-1440x900",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "help-center",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-help-center-dark-1024x768",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "help-center",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-help-center-dark-390x844",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "help-center",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-developer-portal-light-1440x900",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "developer-portal",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-developer-portal-light-1024x768",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "developer-portal",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-developer-portal-light-390x844",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "developer-portal",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-developer-portal-dark-1440x900",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "developer-portal",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-developer-portal-dark-1024x768",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "developer-portal",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-developer-portal-dark-390x844",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "developer-portal",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-internal-knowledge-light-1440x900",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "internal-knowledge",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-internal-knowledge-light-1024x768",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "internal-knowledge",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-internal-knowledge-light-390x844",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "internal-knowledge",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-internal-knowledge-dark-1440x900",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "internal-knowledge",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-internal-knowledge-dark-1024x768",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "internal-knowledge",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-internal-knowledge-dark-390x844",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "internal-knowledge",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-partner-portal-light-1440x900",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "partner-portal",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-partner-portal-light-1024x768",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "partner-portal",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-partner-portal-light-390x844",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "partner-portal",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-partner-portal-dark-1440x900",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "partner-portal",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-partner-portal-dark-1024x768",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "partner-portal",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-partner-portal-dark-390x844",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "partner-portal",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-blank-light-1440x900",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "blank",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-blank-light-1024x768",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "blank",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-blank-light-390x844",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "light",
+        "template": "blank",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-blank-dark-1440x900",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "blank",
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-blank-dark-1024x768",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "blank",
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-home-blank-dark-390x844",
+      "group": "reader-template-matrix",
+      "status": "PASS",
+      "detail": {
+        "mode": "dark",
+        "template": "blank",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "hasPublicationLeak": false,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-help-center-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-help-center-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 725.63,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-help-center-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-help-center-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-help-center-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 1200,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-help-center-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 1200,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 31,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-help-center-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 416,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-help-center-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 610,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-help-center-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 725.63,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-help-center-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-help-center-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 610,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-help-center-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 960,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-help-center-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 960,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-help-center-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 416,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-help-center-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-help-center-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 299.63,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-help-center-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-help-center-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-help-center-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 366,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-help-center-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 366,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-help-center-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 342,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-help-center-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-help-center-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 725.63,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-help-center-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-help-center-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-help-center-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 1200,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-help-center-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 1200,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 31,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-help-center-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 416,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-help-center-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 610,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-help-center-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 725.63,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-help-center-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-help-center-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 610,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-help-center-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 960,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-help-center-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 960,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-help-center-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 416,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-help-center-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-help-center-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 299.63,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-help-center-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-help-center-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-help-center-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 366,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-help-center-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 366,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-help-center-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 342,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-developer-portal-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-developer-portal-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 725.63,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-developer-portal-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-developer-portal-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-developer-portal-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 1200,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-developer-portal-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 1200,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 31,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-developer-portal-light-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 416,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-developer-portal-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 630,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-developer-portal-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 725.63,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-developer-portal-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-developer-portal-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 630,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-developer-portal-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 960,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-developer-portal-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 960,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-developer-portal-light-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 416,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-developer-portal-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-developer-portal-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 299.63,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-developer-portal-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-developer-portal-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-developer-portal-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 366,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-developer-portal-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 366,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-developer-portal-light-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 342,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-developer-portal-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-developer-portal-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 725.63,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-developer-portal-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 26,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-developer-portal-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-developer-portal-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 1200,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-developer-portal-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 1200,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 31,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-developer-portal-dark-1440x900",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 416,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-developer-portal-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 630,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 29,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-developer-portal-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 725.63,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-developer-portal-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 758,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-developer-portal-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 630,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-developer-portal-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 960,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-developer-portal-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 960,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-developer-portal-dark-1024x768",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 416,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-doc-developer-portal-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-index-developer-portal-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 299.63,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-faq-detail-developer-portal-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 25,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-search-developer-portal-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 332,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 28,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-catalog-developer-portal-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 366,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 24,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-api-reference-developer-portal-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "h1Count": 1,
+        "bodyWidth": 366,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 27,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-not-found-404-developer-portal-dark-390x844",
+      "group": "reader-subpage-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "h1Count": 1,
+        "bodyWidth": 342,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 6,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-geometry-baseline-1440x900",
+      "group": "reader-geometry",
+      "status": "PASS",
+      "detail": {
+        "containerLeftSpread": {
+          "count": 4,
+          "min": 296,
+          "max": 296,
+          "spread": 0
+        },
+        "containerWidthSpread": {
+          "count": 4,
+          "min": 848,
+          "max": 848,
+          "spread": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-401-light-1440x900",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 401,
+        "h1Count": 1,
+        "h1Text": "需要登录",
+        "leaksGuideTitle": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 14,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-401-light-1024x768",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 401,
+        "h1Count": 1,
+        "h1Text": "需要登录",
+        "leaksGuideTitle": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 14,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-401-light-390x844",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 401,
+        "h1Count": 1,
+        "h1Text": "需要登录",
+        "leaksGuideTitle": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 14,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-401-dark-1440x900",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 401,
+        "h1Count": 1,
+        "h1Text": "需要登录",
+        "leaksGuideTitle": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 14,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-401-dark-1024x768",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 401,
+        "h1Count": 1,
+        "h1Text": "需要登录",
+        "leaksGuideTitle": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 14,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-401-dark-390x844",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 401,
+        "h1Count": 1,
+        "h1Text": "需要登录",
+        "leaksGuideTitle": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 14,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-403-light-1440x900",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "h1Count": 1,
+        "h1Text": "无法访问此站点",
+        "leaksGuideTitle": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 7,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-403-light-1024x768",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "h1Count": 1,
+        "h1Text": "无法访问此站点",
+        "leaksGuideTitle": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 7,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-403-light-390x844",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "h1Count": 1,
+        "h1Text": "无法访问此站点",
+        "leaksGuideTitle": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 7,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-403-dark-1440x900",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "h1Count": 1,
+        "h1Text": "无法访问此站点",
+        "leaksGuideTitle": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "axe": {
+          "passes": 7,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-403-dark-1024x768",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "h1Count": 1,
+        "h1Text": "无法访问此站点",
+        "leaksGuideTitle": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "axe": {
+          "passes": 7,
+          "minorOrModerate": 0
+        }
+      }
+    },
+    {
+      "id": "reader-denied-403-dark-390x844",
+      "group": "reader-denial-matrix",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "h1Count": 1,
+        "h1Text": "无法访问此站点",
+        "leaksGuideTitle": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "axe": {
+          "passes": 7,
+          "minorOrModerate": 0
+        }
+      }
+    }
+  ]
+}

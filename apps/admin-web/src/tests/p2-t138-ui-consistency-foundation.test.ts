@@ -195,7 +195,7 @@ test("P2-T138 CopyableId: supports truncate={false} full URL wrapping and iconOn
   assert.match(iconOnlyMarkup, /role="status"/);
 });
 
-test("P2-T138 ListPage: supports strongly-typed P2-E30 slots while preserving deprecated summary/toolbar compatibility", () => {
+test("P2-T138 ListPage: enforces strongly-typed P2-E30 slots with deprecated summary/toolbar retired", () => {
   const { ListPage } = patterns;
   const typedMarkup = renderToStaticMarkup(
     React.createElement(ListPage, {
@@ -232,24 +232,18 @@ test("P2-T138 ListPage: supports strongly-typed P2-E30 slots while preserving de
   assert.ok(tabsIdx > summaryIdx);
   assert.ok(toolbarIdx > tabsIdx);
 
-  const legacyMarkup = renderToStaticMarkup(
-    React.createElement(ListPage, {
-      as: "div",
-      header: { title: "过渡页" },
-      summary: React.createElement("div", null, "旧摘要插槽"),
-      toolbar: React.createElement("div", null, "旧工具栏插槽"),
-      children: React.createElement("div", null, "列表体"),
-    }),
-  );
-  assert.match(legacyMarkup, /旧摘要插槽/);
-  assert.match(legacyMarkup, /旧工具栏插槽/);
-
   const pageHeaderSrc = fs.readFileSync(
     path.join(adminRoot, "src/components/patterns/PageHeader.tsx"),
     "utf8",
   );
-  assert.match(pageHeaderSrc, /@deprecated[\s\S]*?summary\?: React\.ReactNode/);
-  assert.match(pageHeaderSrc, /@deprecated[\s\S]*?toolbar\?: React\.ReactNode/);
+  assert.doesNotMatch(
+    pageHeaderSrc,
+    /@deprecated[\s\S]*?summary\?: React\.ReactNode/,
+  );
+  assert.doesNotMatch(
+    pageHeaderSrc,
+    /@deprecated[\s\S]*?toolbar\?: React\.ReactNode/,
+  );
 });
 
 test("P2-T138 static hygiene guard: passes on current repo baseline and catches injected regressions", () => {

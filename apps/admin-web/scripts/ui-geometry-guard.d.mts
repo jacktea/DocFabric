@@ -74,3 +74,18 @@ export function evaluateReaderGeometryBaseline(
   };
   violations: GeometryViolation[];
 };
+
+export function runDemoFixtureBaseline(options?: {
+  baseUrl?: string;
+  strict?: boolean;
+  withReader?: boolean;
+  readerOnly?: boolean;
+  readerBaseUrl?: string;
+  readerDistDir?: string;
+}): Promise<{
+  mode: string;
+  ok: boolean;
+  pageErrors: string[];
+  admin: unknown;
+  reader: unknown;
+}>;

@@ -259,20 +259,6 @@
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
-      "path": "apps/admin-web/src/components/documents/DocumentSavedViews.tsx",
-      "issue": "P2-T059",
-      "status": "Done",
-      "baseline_sha256": "1187d1ce5ea8686dc84f53e35168e1b7f014aac0316c4c33be953e052540a12c",
-      "evidence": "docs/issues/evidence/P2-T059.md"
-    },
-    {
-      "path": "apps/admin-web/src/components/documents/DocumentSummaryStrip.tsx",
-      "issue": "P2-T059",
-      "status": "Done",
-      "baseline_sha256": "317840f8280352a476cb38029a6cf87ffc979904f5629f30c4c7e0ce51e3e3d6",
-      "evidence": "docs/issues/evidence/P2-T059.md"
-    },
-    {
       "path": "apps/admin-web/src/components/documents/DocumentTable.tsx",
       "issue": "P2-T059",
       "status": "Done",
@@ -1895,6 +1881,24 @@
       "path": "packages/kdoc-editor/src/react/chrome/dialogA11y.ts",
       "retired_in": "P2-T066",
       "replacement": "@docfabric/ui/components/dialog"
+    },
+    {
+      "path": "apps/admin-web/src/components/documents/DocumentSavedViews.tsx",
+      "issue": "P2-T059",
+      "status": "Done",
+      "baseline_sha256": "1187d1ce5ea8686dc84f53e35168e1b7f014aac0316c4c33be953e052540a12c",
+      "evidence": "docs/issues/evidence/P2-T059.md",
+      "retired_in": "P2-T143",
+      "replacement": "apps/admin-web/src/components/patterns/ViewTabs.tsx"
+    },
+    {
+      "path": "apps/admin-web/src/components/documents/DocumentSummaryStrip.tsx",
+      "issue": "P2-T059",
+      "status": "Done",
+      "baseline_sha256": "317840f8280352a476cb38029a6cf87ffc979904f5629f30c4c7e0ce51e3e3d6",
+      "evidence": "docs/issues/evidence/P2-T059.md",
+      "retired_in": "P2-T143",
+      "replacement": "apps/admin-web/src/components/patterns/SummaryBar.tsx"
     }
   ],
   "p2_t066_cleanup": {

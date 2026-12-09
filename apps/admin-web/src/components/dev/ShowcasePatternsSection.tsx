@@ -26,7 +26,6 @@ import {
   AsyncState,
   DataTable,
   DetailPage,
-  FilterToolbar,
   ListPage,
   Section,
   StatusBadge,
@@ -572,47 +571,61 @@ export const ShowcasePatternsSection: React.FC = () => {
                     </Button>
                   ),
                 }}
-                toolbar={
-                  <FilterToolbar
-                    searchValue={serverSearch}
-                    onSearchChange={(val) => {
-                      setServerSearch(val);
-                      setServerPage(0);
-                    }}
-                    searchPlaceholder="输入文档标题或 ID（服务端查询）…"
-                    filters={[
-                      {
-                        id: "showcase-pattern-status",
-                        label: "状态过滤",
-                        value: serverStatus,
-                        onChange: (val) => {
-                          setServerStatus(val);
-                          setServerPage(0);
-                        },
-                        options: [
-                          { value: "", label: "全部状态" },
-                          { value: "已批准", label: "已批准" },
-                          { value: "审核中", label: "审核中" },
-                          { value: "草稿", label: "草稿" },
-                          { value: "需要复审", label: "需要复审" },
-                          { value: "已归档", label: "已归档" },
-                        ],
+                summaryBar={{
+                  ariaLabel: "列表模式统计摘要",
+                  items: [
+                    {
+                      id: "total",
+                      label: "全部",
+                      value: serverSlice.total,
+                      emphasis: true,
+                    },
+                    {
+                      id: "page-size",
+                      label: "每页切片",
+                      value: serverSlice.pageSize,
+                    },
+                  ],
+                  hint: maskedTotal ? "仅统计当前授权可见切片" : undefined,
+                }}
+                filterToolbar={{
+                  searchValue: serverSearch,
+                  onSearchChange: (val) => {
+                    setServerSearch(val);
+                    setServerPage(0);
+                  },
+                  searchPlaceholder: "输入文档标题或 ID（服务端查询）…",
+                  filters: [
+                    {
+                      id: "showcase-pattern-status",
+                      label: "状态过滤",
+                      value: serverStatus,
+                      onChange: (val) => {
+                        setServerStatus(val);
+                        setServerPage(0);
                       },
-                    ]}
-                    hasActiveFilters={Boolean(serverSearch || serverStatus)}
-                    onReset={() => {
-                      setServerSearch("");
-                      setServerStatus("");
-                      setServerPage(0);
-                    }}
-                    trailing={
-                      tableEngine === "tanstack" &&
-                      Object.keys(rowSelection).length > 0
-                        ? `当前页已勾选 ${Object.keys(rowSelection).length} 项`
-                        : "排序与分页由服务端执行"
-                    }
-                  />
-                }
+                      options: [
+                        { value: "", label: "全部状态" },
+                        { value: "已批准", label: "已批准" },
+                        { value: "审核中", label: "审核中" },
+                        { value: "草稿", label: "草稿" },
+                        { value: "需要复审", label: "需要复审" },
+                        { value: "已归档", label: "已归档" },
+                      ],
+                    },
+                  ],
+                  hasActiveFilters: Boolean(serverSearch || serverStatus),
+                  onReset: () => {
+                    setServerSearch("");
+                    setServerStatus("");
+                    setServerPage(0);
+                  },
+                  trailing:
+                    tableEngine === "tanstack" &&
+                    Object.keys(rowSelection).length > 0
+                      ? `当前页已勾选 ${Object.keys(rowSelection).length} 项`
+                      : "排序与分页由服务端执行",
+                }}
               >
                 <Section
                   title="内容清单"

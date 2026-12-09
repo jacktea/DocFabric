@@ -2,7 +2,7 @@
 
 - 日期：2026-12-09
 - 版本：v2（经独立前端设计审计与交叉评审修订）
-- 状态：Approved & Registered — 已写入 `docs/design/decisions.md` Addendum 2026-12-09 并登记批次 `P2-E30`（`P2-T138` Ready，`P2-T139`～`P2-T143` Planned，待用户调度开工）
+- 状态：Implemented（批次 `P2-E30` / `P2-T138`～`P2-T143` 已全部 Done / `self_review_passed`，分支 `codex/ui-consistency-remediation` 本地收口，联合验收见 [P2-T143](../issues/evidence/P2-T143.md)）
 - 范围：`packages/ui` 基础动效与降动效、`apps/admin-web` 全部 27 个顶层视图与页面模式、`apps/site-renderer` 全部 5 套主题模板与阅读/搜索/API/异常页、跨页验收守卫
 - 严格不变量：
   - 零业务语义变更（不改 Organization/Project、Space/Site、Document、FAQ、API、Snippet、Asset、Publication 等领域模型）
@@ -277,7 +277,7 @@ DocFabric 管理端与读者端的不一致，并非缺少主题 Token 或基础
 
 ## 附录 B：拆 Issue 清单（批次 `P2-E30`，已正式登记 `registry.json`）
 
-> 已于 2026-12-09 正式登记至 `docs/issues/registry.json` 与 `docs/issues/phase-2/`，批次 `P2-E30`（`P2-T138`～`P2-T143`，其中 `P2-T138` 为 `Ready`、`P2-T139`～`P2-T143` 为 `Planned`，待用户逐项授权开工）：
+> 已于 2026-12-09 正式登记至 `docs/issues/registry.json` 与 `docs/issues/phase-2/`，批次 `P2-E30`（`P2-T138`～`P2-T143` 已全部完成并通过 `P2-T143` 全量联合验收与自审，详见 [P2-T143 证据](../issues/evidence/P2-T143.md) 与 [收口交接](../issues/handoffs/P2-E30-closeout-next-session.md)）：
 
 | 候选 ID | 对应阶段 | 标题与核心交付范围 | 关键验证点 |
 |---|---|---|---|

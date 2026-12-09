@@ -113,24 +113,24 @@ test("P2-T139 hygiene guard: three pilot views removed from LEGACY_LIST_PAGE_SLO
     `expected <= 5 legacy ListPage slot files, got ${report.baseline.adminListPageLegacySlotFiles.length}`,
   );
 
-  // Transitional files and @deprecated props remain intact until P2-T143.
+  // Transitional files and @deprecated props retired in P2-T143.
   assert.equal(
     fs.existsSync(
       path.join(adminRoot, "src/components/documents/DocumentSummaryStrip.tsx"),
     ),
-    true,
+    false,
   );
   assert.equal(
     fs.existsSync(
       path.join(adminRoot, "src/components/documents/DocumentSavedViews.tsx"),
     ),
-    true,
+    false,
   );
   const pageHeaderSrc = readRepoFile(
     "apps/admin-web/src/components/patterns/PageHeader.tsx",
   );
-  assert.match(pageHeaderSrc, /@deprecated[\s\S]*?summary\?:/);
-  assert.match(pageHeaderSrc, /@deprecated[\s\S]*?toolbar\?:/);
+  assert.doesNotMatch(pageHeaderSrc, /@deprecated[\s\S]*?summary\?:/);
+  assert.doesNotMatch(pageHeaderSrc, /@deprecated[\s\S]*?toolbar\?:/);
 });
 
 test("P2-T139 DocumentManagementView: renders strongly-typed summaryBar, viewTabs, filterToolbar, and 32px header actions", () => {

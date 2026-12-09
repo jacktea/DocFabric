@@ -475,4 +475,4 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
 5. **读者端双内容网格与 FAQ 居中阅读流**：区分阅读流网格（文档、FAQ 索引/详情、搜索，继承 `--content-max` 默认 `760px`）与宽画布网格（首页 Portal、API 目录/接口，`1200px`）。FAQ 页面去掉 `wide` 宽画布，不强加无关文档左树，居中对齐标准阅读宽度并移除 `.faq-eyebrow` 与重复 hero 搜索框；搜索页补齐 `<h1>`。
 6. **读者端 5 套主题模板减噪与字阶/动效基线**：移除读者首页中暴露给最终用户的 `Publication V*`、`rN` 内部修订号胶囊与 `01/02` 装饰序号；管理端锁定 4 档字阶（首要交互控件/页签 `>= 13px`）与读者端 3 档正文字阶，全面清除 `transition-all` 并补全 `prefers-reduced-motion` 降动效保护。
 
-实施承接见 [界面排版与交互一致性整改方案 v2](../plans/ui-consistency-remediation-plan.md)，批次 `P2-E30`（`P2-T138`～`P2-T143`，`P2-T138` 为 `Ready` 待授权开工）。
+实施承接见 [界面排版与交互一致性整改方案 v2](../plans/ui-consistency-remediation-plan.md)，批次 `P2-E30`（`P2-T138`～`P2-T143`）已全部交付并通过全量联合验收收口（见 [P2-T143 证据](../issues/evidence/P2-T143.md)）。

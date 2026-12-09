@@ -115,11 +115,6 @@ body {
     @apply mx-auto w-full max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 sm:py-6 2xl:px-8;
   }
 
-  .console-page-title {
-    @apply text-[28px] leading-9 font-semibold;
-    color: var(--console-ink);
-  }
-
   .console-section-title {
     @apply text-base leading-6 font-semibold;
     color: var(--console-ink);
@@ -127,12 +122,6 @@ body {
 
   .console-muted {
     color: var(--console-muted);
-  }
-
-  .console-panel {
-    @apply rounded-xl border;
-    background: var(--console-surface);
-    border-color: var(--console-line);
   }
 
   .console-inspector {

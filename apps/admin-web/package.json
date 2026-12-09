@@ -7,9 +7,10 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "lint": "prettier --check \"package.json\" \"tsconfig.json\" \"tsconfig.node.json\" \"components.json\" \"vite.config.ts\" \"index.html\" \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" && tsc --noEmit && node ./scripts/check-ui-boundaries.mjs",
+    "lint": "prettier --check \"package.json\" \"tsconfig.json\" \"tsconfig.node.json\" \"components.json\" \"vite.config.ts\" \"index.html\" \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" && tsc --noEmit && node ./scripts/check-ui-boundaries.mjs && node ./scripts/ui-hygiene-guard.mjs",
     "format": "prettier --write \"package.json\" \"tsconfig.json\" \"tsconfig.node.json\" \"components.json\" \"vite.config.ts\" \"index.html\" \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\"",
-    "test": "node --experimental-strip-types --test src/tests/*.test.ts"
+    "test": "node --experimental-strip-types --test src/tests/*.test.ts",
+    "test:geometry": "node ./scripts/ui-geometry-guard.mjs --strict --with-reader"
   },
   "dependencies": {
     "@docfabric/core-client": "workspace:*",

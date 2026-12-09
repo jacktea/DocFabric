@@ -109,18 +109,14 @@ after(async () => {
   await viteServer?.close();
 });
 
-test("P2-T142 hygiene guard: zeroes admin-web transition-all and .console-*, and shrinks legacy ListPage slots to 1", () => {
+test("P2-T142 hygiene guard: zeroes admin-web transition-all, .console-*, and legacy ListPage slots", () => {
   const report = scanUiHygiene({ repoRoot });
   assert.equal(report.ok, true, JSON.stringify(report.violations));
   assert.equal(report.baseline.uiPackageTransitionAllCount, 0);
   assert.equal(report.baseline.uiReducedMotionPresent, true);
   assert.equal(report.baseline.adminTransitionAllFiles.length, 0);
   assert.equal(report.baseline.adminConsoleLegacyClassFiles.length, 0);
-  assert.equal(report.baseline.adminListPageLegacySlotFiles.length, 1);
-  assert.equal(
-    report.baseline.adminListPageLegacySlotFiles[0]?.file,
-    "apps/admin-web/src/components/dev/ShowcasePatternsSection.tsx",
-  );
+  assert.equal(report.baseline.adminListPageLegacySlotFiles.length, 0);
 
   for (const relPath of [
     "apps/admin-web/src/components/organizations/OrganizationSiteRuntimesView.tsx",

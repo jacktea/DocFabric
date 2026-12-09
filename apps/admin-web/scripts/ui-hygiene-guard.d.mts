@@ -20,6 +20,8 @@ export interface UiHygieneScanResult {
   baseline: {
     uiPackageTransitionAllCount: number;
     uiReducedMotionPresent: boolean;
+    readerReducedMotionPresent: boolean;
+    readerHomePublicationLeakFiles: Array<{ file: string; lines: number[] }>;
     adminTransitionAllFiles: Array<{ file: string; lines: number[] }>;
     adminListPageLegacySlotFiles: Array<{
       file: string;
@@ -29,6 +31,11 @@ export interface UiHygieneScanResult {
     adminSectionNestedCardFiles: Array<{ file: string; lines: number[] }>;
   };
 }
+
+export const LEGACY_LIST_PAGE_SLOT_ALLOWLIST: Set<string>;
+export const LEGACY_ADMIN_TRANSITION_ALL_ALLOWLIST: Set<string>;
+export const LEGACY_CONSOLE_CLASS_ALLOWLIST: Set<string>;
+export const LEGACY_SECTION_NESTED_CARD_ALLOWLIST: Set<string>;
 
 export function analyzeSourceHygiene(
   relPath: string,

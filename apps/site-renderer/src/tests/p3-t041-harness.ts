@@ -878,6 +878,12 @@ export async function startStack(): Promise<Stack> {
       if (!site) return json(404, { code: "NOT_FOUND" });
       if (
         site.accessMode === "restricted" &&
+        credential.includes("docfabric_session=forbidden")
+      ) {
+        return json(403, { code: "FORBIDDEN" });
+      }
+      if (
+        site.accessMode === "restricted" &&
         !credential.includes(SESSION_COOKIE)
       ) {
         return json(401, { code: "UNAUTHORIZED" });
