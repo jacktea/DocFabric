@@ -2372,6 +2372,14 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
     background-color 0.15s var(--reader-ease);
 }
 
+.toc-item .toc-number {
+  display: inline-block;
+  margin-inline-end: 0.35rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--reader-brand);
+}
+
 .toc-item a:hover {
   color: var(--reader-text);
   text-decoration: none;

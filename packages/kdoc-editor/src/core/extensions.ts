@@ -43,7 +43,9 @@ import {
   type AnnotationSelectContext,
 } from "./annotationHighlight.ts";
 import { blockHighlightPlugin } from "./blockHighlight.ts";
+import { headingNumberingPlugin } from "./headingNumbering.ts";
 import { insertAnchorHighlightPlugin } from "./insertAnchorHighlight.ts";
+import { orderedListNumberingPlugin } from "./listNumbering.ts";
 import { imageImportPlugin, type PastedExternalImage } from "./imageImport.ts";
 import { trailingLinePlugin } from "./trailingLine.ts";
 import { pasteHtmlIntoView, normalizeSafeHref } from "./clipboardPaste.ts";
@@ -172,7 +174,7 @@ const containers: Record<
   heading: {
     content: "inline*",
     tag: "h2",
-    attrs: ["level", "align", "indent"],
+    attrs: ["level", "align", "indent", "numbering", "numberingStart"],
     defaults: { level: 2 },
   },
   blockquote: { content: "block+", tag: "blockquote" },
@@ -296,10 +298,33 @@ const parseRulesFor = (name: string): TagParseRule[] => {
     case "paragraph":
       return [{ tag: "p" }];
     case "heading":
-      return [1, 2, 3, 4, 5, 6].map((level) => ({
-        tag: `h${level}`,
-        attrs: { level },
-      }));
+      return [
+        { tag: "span.kdoc-heading-number", ignore: true },
+        ...[1, 2, 3, 4, 5, 6].map((level) => ({
+          tag: `h${level}`,
+          getAttrs: (element: HTMLElement | string) => {
+            if (typeof element === "string") return { level };
+            const numbering =
+              element.getAttribute("data-heading-numbering") === "true";
+            const rawStart = Number.parseInt(
+              element.getAttribute("data-heading-numbering-start") ?? "",
+              10,
+            );
+            const numberingStart =
+              numbering &&
+              Number.isSafeInteger(rawStart) &&
+              rawStart >= 1 &&
+              rawStart <= 9_007_199_254_740_991
+                ? rawStart
+                : null;
+            return {
+              level,
+              ...(numbering ? { numbering: true } : {}),
+              ...(numberingStart !== null ? { numberingStart } : {}),
+            };
+          },
+        })),
+      ];
     case "blockquote":
       return [{ tag: "blockquote" }];
     case "codeBlock":
@@ -602,6 +627,9 @@ export const editorStatePlugins = (
   aiLiveStreamPlugin(),
   // 2026-12-01: codeBlock 同步 Prism 语法高亮（Decoration.inline，不改写文本/Marks）。
   codeHighlightPlugin(),
+  // P2-T146: 编辑态有序列表点击重排编号与 Heading 多级编号交互装饰（contenteditable="false" Widget）。
+  orderedListNumberingPlugin(newBlockId),
+  headingNumberingPlugin(),
   // 2026-11-10: 文档底部常驻一条可点击的虚拟空行（不写入 KDoc）；
   // 开启 ensureTrailingBlock 时，在编辑/操作末尾块后自动补齐真实可操作空段落。
   trailingLinePlugin(newBlockId, Boolean(hooks.ensureTrailingBlock)),
@@ -1166,6 +1194,20 @@ export const createEditorExtensions = (
             ...(tableWidthCss ? { "data-table-sized": "true" } : {}),
             ...(style ? { style } : {}),
             ...(name === "orderedList" ? { start: node.attrs.start } : {}),
+            ...(name === "heading" && node.attrs.numbering === true
+              ? {
+                  "data-heading-numbering": "true",
+                  ...(typeof node.attrs.numberingStart === "number" &&
+                  Number.isSafeInteger(node.attrs.numberingStart) &&
+                  node.attrs.numberingStart >= 1
+                    ? {
+                        "data-heading-numbering-start": String(
+                          node.attrs.numberingStart,
+                        ),
+                      }
+                    : {}),
+                }
+              : {}),
             ...(name === "tableHeader" ? { scope: "col" } : {}),
             ...(name === "tableCell" || name === "tableHeader"
               ? {
@@ -2110,6 +2152,49 @@ export const createEditorExtensions = (
             (hasTable &&
               nextCell(-1)(this.editor.state, this.editor.view.dispatch)) ||
             runFormat(changeIndent(this.editor.state, -1)),
+          Backspace: () => {
+            const { state, view } = this.editor;
+            if (
+              state.plugins.some(
+                (plugin) =>
+                  (plugin.spec as { isInputRules?: boolean }).isInputRules &&
+                  plugin.getState(state),
+              )
+            ) {
+              return false;
+            }
+            const { selection } = state;
+            if (!selection.empty) return false;
+            const { $from } = selection;
+            if (
+              $from.parent.type.name === "heading" &&
+              $from.parentOffset === 0
+            ) {
+              const headingPos = $from.before($from.depth);
+              if ($from.parent.attrs?.numbering === true) {
+                view.dispatch(
+                  state.tr.setNodeMarkup(headingPos, undefined, {
+                    ...$from.parent.attrs,
+                    numbering: undefined,
+                    numberingStart: undefined,
+                  }),
+                );
+                return true;
+              }
+              const paragraphType = state.schema.nodes.paragraph;
+              if (paragraphType) {
+                view.dispatch(
+                  state.tr.setNodeMarkup(headingPos, paragraphType, {
+                    id: $from.parent.attrs.id ?? null,
+                    align: $from.parent.attrs.align ?? null,
+                    indent: $from.parent.attrs.indent ?? null,
+                  }),
+                );
+                return true;
+              }
+            }
+            return false;
+          },
         };
       },
       addProseMirrorPlugins: () => editorStatePlugins(hostHooks, restriction),
@@ -2344,6 +2429,15 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
       attrs.indent === 0
     )
       delete attrs.indent;
+    if (value.type === "heading") {
+      if (attrs.numbering !== true) delete attrs.numbering;
+      if (
+        attrs.numberingStart === null ||
+        attrs.numberingStart === undefined ||
+        attrs.numbering !== true
+      )
+        delete attrs.numberingStart;
+    }
     value.attrs = attrs;
   }
   if (value.type === "image" && value.attrs) {

@@ -437,6 +437,14 @@ const CONTENTEDITABLE_WHITELIST = new Map([
     "ProseMirror background external image import widget decoration (contenteditable=false).",
   ],
   [
+    "packages/kdoc-editor/src/core/headingNumbering.ts",
+    "ProseMirror heading numbering clickable badge widget decoration (contenteditable=false).",
+  ],
+  [
+    "packages/kdoc-editor/src/core/listNumbering.ts",
+    "ProseMirror ordered list clickable marker widget decoration (contenteditable=false).",
+  ],
+  [
     "packages/kdoc-diff/src/react/KdocDiffView.tsx",
     "Read-only keyboard target inspection (isContentEditable / [contenteditable]) to skip global j/k stepper shortcut while editing.",
   ],

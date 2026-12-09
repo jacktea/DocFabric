@@ -133,6 +133,14 @@
   margin: 1.25rem 0 0.5rem;
 }
 
+.kdoc-body .kdoc-heading-number {
+  display: inline-block;
+  margin-inline-end: 0.45em;
+  font-variant-numeric: tabular-nums;
+  font-weight: inherit;
+  color: var(--kdoc-brand);
+}
+
 .kdoc-body strong {
   font-weight: 650;
 }
@@ -467,11 +475,167 @@
 .kdoc-body .kdoc-list {
   margin: 0 0 var(--kdoc-gap-flow);
   padding-left: 1.4rem;
-  list-style: disc;
+}
+
+.kdoc-body .kdoc-list:not(.kdoc-list-ordered) {
+  list-style-type: disc;
+}
+
+.kdoc-body
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered) {
+  list-style-type: circle;
+}
+
+.kdoc-body
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered) {
+  list-style-type: square;
+}
+
+.kdoc-body
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered) {
+  list-style-type: disc;
+}
+
+.kdoc-body
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered) {
+  list-style-type: circle;
+}
+
+.kdoc-body
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered) {
+  list-style-type: square;
+}
+
+.kdoc-body
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered) {
+  list-style-type: disc;
+}
+
+.kdoc-body
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered) {
+  list-style-type: circle;
+}
+
+.kdoc-body
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered)
+  .kdoc-list:not(.kdoc-list-ordered) {
+  list-style-type: square;
 }
 
 .kdoc-body .kdoc-list-ordered {
-  list-style: decimal;
+  list-style-type: decimal;
+}
+
+.kdoc-body .kdoc-list-ordered .kdoc-list-ordered {
+  list-style-type: lower-alpha;
+}
+
+.kdoc-body .kdoc-list-ordered .kdoc-list-ordered .kdoc-list-ordered {
+  list-style-type: lower-roman;
+}
+
+.kdoc-body
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered {
+  list-style-type: decimal;
+}
+
+.kdoc-body
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered {
+  list-style-type: lower-alpha;
+}
+
+.kdoc-body
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered {
+  list-style-type: lower-roman;
+}
+
+.kdoc-body
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered {
+  list-style-type: decimal;
+}
+
+.kdoc-body
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered {
+  list-style-type: lower-alpha;
+}
+
+.kdoc-body
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered
+  .kdoc-list-ordered {
+  list-style-type: lower-roman;
+}
+
+.kdoc-body .kdoc-list-ordered > .kdoc-list-item::marker {
+  color: var(--kdoc-brand);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .kdoc-body .kdoc-list-item {

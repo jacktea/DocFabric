@@ -38,6 +38,9 @@ const targetTypeOf = (
 
 /** 目标类型与现状一致时跳过（避免把同类型替换成自身产生空事务）。 */
 const alreadyTarget = (node: ProseMirrorNode, target: BlockConvertTarget) => {
+  if (node.type.name === "heading" && target === "orderedList") {
+    return false;
+  }
   const { type, level } = targetTypeOf(target);
   return (
     node.type.name === type &&

@@ -1,0 +1,369 @@
+import {
+  advanceHeadingCounters,
+  normalizeHeadingLevel,
+} from "@docfabric/kdoc-renderer";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import {
+  Plugin,
+  PluginKey,
+  type EditorState,
+  type Transaction,
+} from "@tiptap/pm/state";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import { openNumberingPopover } from "./numberingPopover.ts";
+
+export const MAX_HEADING_NUMBER_START = 9_007_199_254_740_991;
+
+export const headingNumberingKey = new PluginKey("kdocHeadingNumbering");
+
+export function isValidHeadingNumberStart(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value >= 1 &&
+    value <= MAX_HEADING_NUMBER_START
+  );
+}
+
+export interface HeadingNumberEntry {
+  pos: number;
+  blockId: string;
+  level: number;
+  label: string;
+  currentSegment: number;
+  hasExplicitStart: boolean;
+}
+
+/**
+ * Walk a ProseMirror document and compute multi-level heading numbers (`"1"`,
+ * `"1.1"`, `"1.1.1"`) for every `heading` with `attrs.numbering === true`,
+ * using the shared `advanceHeadingCounters` algorithm from `@docfabric/kdoc-renderer`.
+ */
+export function computeHeadingNumbersFromPmDoc(
+  doc: ProseMirrorNode,
+): Map<number, HeadingNumberEntry> {
+  const result = new Map<number, HeadingNumberEntry>();
+  const counters = [0, 0, 0, 0, 0, 0];
+
+  doc.descendants((node, pos) => {
+    if (node.type.name === "codeBlock") return false;
+    if (node.type.name === "heading") {
+      if (node.attrs?.numbering === true) {
+        const level = normalizeHeadingLevel(node.attrs?.level);
+        const hasExplicitStart = isValidHeadingNumberStart(
+          node.attrs?.numberingStart,
+        );
+        const label = advanceHeadingCounters(
+          counters,
+          level,
+          hasExplicitStart ? node.attrs.numberingStart : undefined,
+        );
+        const blockId =
+          typeof node.attrs?.id === "string" && node.attrs.id
+            ? node.attrs.id
+            : `h-${pos}`;
+        result.set(pos, {
+          pos,
+          blockId,
+          level,
+          label,
+          currentSegment: counters[level - 1] || 1,
+          hasExplicitStart,
+        });
+      }
+      return false;
+    }
+    return true;
+  });
+
+  return result;
+}
+
+/**
+ * Preview what the multi-level number at `headingPos` would be if its
+ * `numberingStart` were set to `nextNumber`.
+ */
+export function previewHeadingNumberAtPos(
+  doc: ProseMirrorNode,
+  headingPos: number,
+  nextNumber: number,
+): string {
+  const counters = [0, 0, 0, 0, 0, 0];
+  let preview = String(nextNumber);
+
+  doc.descendants((node, pos) => {
+    if (pos > headingPos) return false;
+    if (node.type.name === "codeBlock") return false;
+    if (node.type.name === "heading") {
+      if (pos === headingPos) {
+        const level = normalizeHeadingLevel(node.attrs?.level);
+        preview = advanceHeadingCounters(counters, level, nextNumber);
+        return false;
+      }
+      if (node.attrs?.numbering === true) {
+        const level = normalizeHeadingLevel(node.attrs?.level);
+        advanceHeadingCounters(
+          counters,
+          level,
+          isValidHeadingNumberStart(node.attrs?.numberingStart)
+            ? node.attrs.numberingStart
+            : undefined,
+        );
+      }
+      return false;
+    }
+    return true;
+  });
+
+  return preview;
+}
+
+export function toggleHeadingNumbering(
+  state: EditorState,
+  headingPos: number,
+): Transaction | null {
+  if (
+    !Number.isInteger(headingPos) ||
+    headingPos < 0 ||
+    headingPos >= state.doc.content.size
+  ) {
+    return null;
+  }
+  const node = state.doc.nodeAt(headingPos);
+  if (!node || node.type.name !== "heading") return null;
+  const nextNumbering = node.attrs?.numbering !== true;
+  return state.tr.setNodeMarkup(headingPos, undefined, {
+    ...node.attrs,
+    numbering: nextNumbering ? true : undefined,
+    ...(nextNumbering ? {} : { numberingStart: undefined }),
+  });
+}
+
+export function setHeadingNumberingStart(
+  state: EditorState,
+  headingPos: number,
+  nextNumber: number,
+): Transaction | null {
+  if (!isValidHeadingNumberStart(nextNumber)) return null;
+  if (
+    !Number.isInteger(headingPos) ||
+    headingPos < 0 ||
+    headingPos >= state.doc.content.size
+  ) {
+    return null;
+  }
+  const node = state.doc.nodeAt(headingPos);
+  if (!node || node.type.name !== "heading") return null;
+  if (
+    node.attrs?.numbering === true &&
+    node.attrs?.numberingStart === nextNumber
+  ) {
+    return null;
+  }
+  return state.tr.setNodeMarkup(headingPos, undefined, {
+    ...node.attrs,
+    numbering: true,
+    numberingStart: nextNumber,
+  });
+}
+
+export function clearHeadingNumberingStart(
+  state: EditorState,
+  headingPos: number,
+): Transaction | null {
+  if (
+    !Number.isInteger(headingPos) ||
+    headingPos < 0 ||
+    headingPos >= state.doc.content.size
+  ) {
+    return null;
+  }
+  const node = state.doc.nodeAt(headingPos);
+  if (!node || node.type.name !== "heading") return null;
+  if (!isValidHeadingNumberStart(node.attrs?.numberingStart)) return null;
+  return state.tr.setNodeMarkup(headingPos, undefined, {
+    ...node.attrs,
+    numbering: true,
+    numberingStart: undefined,
+  });
+}
+
+export function disableHeadingNumbering(
+  state: EditorState,
+  headingPos: number,
+): Transaction | null {
+  if (
+    !Number.isInteger(headingPos) ||
+    headingPos < 0 ||
+    headingPos >= state.doc.content.size
+  ) {
+    return null;
+  }
+  const node = state.doc.nodeAt(headingPos);
+  if (!node || node.type.name !== "heading") return null;
+  if (
+    node.attrs?.numbering !== true &&
+    !isValidHeadingNumberStart(node.attrs?.numberingStart)
+  ) {
+    return null;
+  }
+  return state.tr.setNodeMarkup(headingPos, undefined, {
+    ...node.attrs,
+    numbering: undefined,
+    numberingStart: undefined,
+  });
+}
+
+function resolveLiveHeadingPos(
+  doc: ProseMirrorNode,
+  widgetPos: number,
+): number | null {
+  if (widgetPos < 0 || widgetPos > doc.content.size) return null;
+  const $pos = doc.resolve(widgetPos);
+  for (let d = $pos.depth; d >= 1; d -= 1) {
+    if ($pos.node(d).type.name === "heading") {
+      return $pos.before(d);
+    }
+  }
+  return null;
+}
+
+export function buildHeadingNumberingDecorations(
+  state: EditorState,
+): DecorationSet {
+  const entries = computeHeadingNumbersFromPmDoc(state.doc);
+  if (entries.size === 0) return DecorationSet.empty;
+
+  const decorations: Decoration[] = [];
+  for (const entry of entries.values()) {
+    decorations.push(
+      Decoration.widget(
+        entry.pos + 1,
+        (view: EditorView, getPos: () => number | undefined) => {
+          const button = view.dom.ownerDocument.createElement("button");
+          button.type = "button";
+          button.className = "kdoc-heading-number kdoc-heading-number-btn";
+          button.setAttribute("contenteditable", "false");
+          button.setAttribute("data-heading-pos", String(entry.pos));
+          button.setAttribute("data-heading-number", entry.label);
+          button.setAttribute("aria-haspopup", "dialog");
+          button.setAttribute("aria-expanded", "false");
+          button.setAttribute(
+            "aria-label",
+            `标题编号 ${entry.label}，点击调整编号`,
+          );
+          button.textContent = entry.label;
+          if (!view.editable) {
+            button.disabled = true;
+            button.tabIndex = -1;
+          }
+          button.addEventListener("mousedown", (event) => {
+            event.preventDefault();
+          });
+          button.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!view.editable) return;
+            const widgetPos = getPos();
+            if (typeof widgetPos !== "number") return;
+            const headingPos = resolveLiveHeadingPos(view.state.doc, widgetPos);
+            if (headingPos === null) return;
+            const liveEntries = computeHeadingNumbersFromPmDoc(view.state.doc);
+            const liveEntry = liveEntries.get(headingPos);
+            if (!liveEntry) return;
+
+            const actions = [
+              {
+                id: "restart",
+                label: "重新开始编号（设为 1）",
+                hint: previewHeadingNumberAtPos(view.state.doc, headingPos, 1),
+                onSelect: () => {
+                  const tr = setHeadingNumberingStart(
+                    view.state,
+                    headingPos,
+                    1,
+                  );
+                  if (tr) view.dispatch(tr);
+                },
+              },
+              ...(liveEntry.hasExplicitStart
+                ? [
+                    {
+                      id: "auto",
+                      label: "恢复自动续编",
+                      onSelect: () => {
+                        const tr = clearHeadingNumberingStart(
+                          view.state,
+                          headingPos,
+                        );
+                        if (tr) view.dispatch(tr);
+                      },
+                    },
+                  ]
+                : []),
+              {
+                id: "disable",
+                label: "取消标题编号",
+                danger: true,
+                onSelect: () => {
+                  const tr = disableHeadingNumbering(view.state, headingPos);
+                  if (tr) view.dispatch(tr);
+                },
+              },
+            ];
+
+            openNumberingPopover({
+              view,
+              marker: button,
+              ariaLabel: `调整标题编号（当前 ${liveEntry.label}）`,
+              initialNumber: liveEntry.currentSegment,
+              maxNumber: MAX_HEADING_NUMBER_START,
+              previewNumber: (val) =>
+                previewHeadingNumberAtPos(view.state.doc, headingPos, val),
+              actions,
+              onSubmitNumber: (val) => {
+                const tr = setHeadingNumberingStart(
+                  view.state,
+                  headingPos,
+                  val,
+                );
+                if (tr) {
+                  view.dispatch(tr);
+                  return true;
+                }
+                return false;
+              },
+            });
+          });
+          return button;
+        },
+        {
+          side: -1,
+          ignoreSelection: true,
+          key: `hn-${entry.blockId}-${entry.level}-${entry.label}-${entry.hasExplicitStart ? 1 : 0}`,
+          stopEvent: (event) => {
+            const target = event.target as HTMLElement | null;
+            return Boolean(target?.closest?.(".kdoc-heading-number-btn"));
+          },
+        },
+      ),
+    );
+  }
+
+  return DecorationSet.create(state.doc, decorations);
+}
+
+/**
+ * ProseMirror plugin rendering interactive clickable heading numbers via
+ * non-persisted `contenteditable="false"` Widget Decorations.
+ */
+export function headingNumberingPlugin(): Plugin {
+  return new Plugin({
+    key: headingNumberingKey,
+    props: {
+      decorations(state) {
+        return buildHeadingNumberingDecorations(state);
+      },
+    },
+  });
+}

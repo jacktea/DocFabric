@@ -126,23 +126,34 @@ function flowToTextBlock(
   part: JSONContent,
   type: "paragraph" | "heading",
   level?: number,
+  extraHeadingAttrs?: { numbering?: boolean; numberingStart?: number },
 ): JSONContent | null {
+  const headingAttrs =
+    type === "heading" && extraHeadingAttrs
+      ? {
+          ...(extraHeadingAttrs.numbering ? { numbering: true } : {}),
+          ...(extraHeadingAttrs.numbering &&
+          typeof extraHeadingAttrs.numberingStart === "number"
+            ? { numberingStart: extraHeadingAttrs.numberingStart }
+            : {}),
+        }
+      : {};
   if (part.type === "paragraph" || part.type === "heading")
     return {
       type,
-      attrs: cleanAttrs({ id: part.attrs?.id, level }),
+      attrs: cleanAttrs({ id: part.attrs?.id, level, ...headingAttrs }),
       content: part.content ?? [],
     };
   if (part.type === "codeBlock")
     return {
       type,
-      attrs: cleanAttrs({ id: part.attrs?.id, level }),
+      attrs: cleanAttrs({ id: part.attrs?.id, level, ...headingAttrs }),
       content: textRuns(inlineToText(part.content)),
     };
   if (part.type === "mermaidBlock")
     return {
       type,
-      attrs: cleanAttrs({ id: part.attrs?.id, level }),
+      attrs: cleanAttrs({ id: part.attrs?.id, level, ...headingAttrs }),
       content: textRuns(
         typeof part.attrs?.code === "string" ? part.attrs.code : "",
       ),
@@ -169,6 +180,23 @@ export function convertBlock(
   const sourceIsContainer = CONTAINER_KINDS.has(sourceType);
   const targetIsContainer = CONTAINER_KINDS.has(targetType);
 
+  // 0) Heading ↔ orderedList coexistence: toggling "orderedList" on a heading
+  //    toggles `numbering` in place while preserving heading level and id.
+  if (sourceType === "heading" && targetType === "orderedList") {
+    const nextNumbering = source.attrs?.numbering !== true;
+    const nextAttrs: Record<string, unknown> = {
+      ...source.attrs,
+      id,
+    };
+    if (nextNumbering) {
+      nextAttrs.numbering = true;
+    } else {
+      delete nextAttrs.numbering;
+      delete nextAttrs.numberingStart;
+    }
+    return [{ ...source, type: "heading", attrs: nextAttrs }];
+  }
+
   // 1) In-place retype — the content shape is identical, so text, marks and
   //    EVERY descendant id survive untouched.
   if (
@@ -178,7 +206,11 @@ export function convertBlock(
   ) {
     const nextAttrs: Record<string, unknown> = { ...source.attrs, id };
     if (targetType === "heading") nextAttrs.level = targetLevel;
-    else delete nextAttrs.level;
+    else {
+      delete nextAttrs.level;
+      delete nextAttrs.numbering;
+      delete nextAttrs.numberingStart;
+    }
     if (targetType === "orderedList")
       nextAttrs.start = (source.attrs?.start as number | undefined) ?? 1;
     else delete nextAttrs.start;
@@ -212,12 +244,27 @@ export function convertBlock(
         },
       ];
     const out: JSONContent[] = [];
+    const singleOrderedToHeading =
+      sourceType === "orderedList" &&
+      targetType === "heading" &&
+      (source.content?.length ?? 0) === 1;
+    const orderedHeadingAttrs = singleOrderedToHeading
+      ? {
+          numbering: true,
+          ...(typeof source.attrs?.start === "number" &&
+          Number.isSafeInteger(source.attrs.start) &&
+          source.attrs.start > 1
+            ? { numberingStart: source.attrs.start }
+            : {}),
+        }
+      : undefined;
     let first = true;
     for (const part of flattenBlocks(source)) {
       const flowed = flowToTextBlock(
         part,
         targetType as "paragraph" | "heading",
         targetLevel,
+        first ? orderedHeadingAttrs : undefined,
       );
       if (flowed) {
         if (first) {

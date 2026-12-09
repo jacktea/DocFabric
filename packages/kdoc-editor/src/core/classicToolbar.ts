@@ -437,12 +437,41 @@ export function evaluateClassicConvertGate(
   }
 
   if (ALL_LIST_TYPES.has(target)) {
+    if (
+      target === "orderedList" &&
+      state.selection.$from.parent.type.name === "heading"
+    ) {
+      return isKindAllowedByRestriction(
+        "orderedList",
+        restriction,
+        state.schema,
+      )
+        ? { enabled: true }
+        : {
+            enabled: false,
+            reason: "当前编辑器配置不支持有序列表",
+          };
+    }
     const enclosingList = findEnclosingAncestorPos(state, ALL_LIST_TYPES);
     if (enclosingList?.type === target) {
       return { enabled: true };
     }
     if (enclosingList) {
       if (canConvertBlockAt(state, enclosingList.pos, target, restriction)) {
+        return { enabled: true };
+      }
+    }
+  }
+
+  if (target.startsWith("heading-")) {
+    const enclosingList = findEnclosingAncestorPos(state, ALL_LIST_TYPES);
+    if (enclosingList?.type === "orderedList") {
+      const listNode = state.doc.nodeAt(enclosingList.pos);
+      if (
+        listNode &&
+        listNode.childCount === 1 &&
+        canConvertBlockAt(state, enclosingList.pos, target, restriction)
+      ) {
         return { enabled: true };
       }
     }
@@ -531,6 +560,28 @@ export function executeClassicBlockToggle(
   }
 
   if (ALL_LIST_TYPES.has(target)) {
+    if (
+      target === "orderedList" &&
+      state.selection.$from.parent.type.name === "heading"
+    ) {
+      if (
+        !isKindAllowedByRestriction("orderedList", restriction, state.schema)
+      ) {
+        return false;
+      }
+      const { $from } = state.selection;
+      const headingPos = $from.before($from.depth);
+      const headingNode = $from.parent;
+      const nextNumbering = headingNode.attrs?.numbering !== true;
+      const tr = state.tr.setNodeMarkup(headingPos, undefined, {
+        ...headingNode.attrs,
+        numbering: nextNumbering ? true : undefined,
+        ...(nextNumbering ? {} : { numberingStart: undefined }),
+      });
+      view.dispatch(tr.scrollIntoView());
+      editor.commands.focus();
+      return true;
+    }
     const enclosingList = findEnclosingAncestorPos(state, ALL_LIST_TYPES);
     if (enclosingList?.type === target) {
       const itemType =
@@ -569,6 +620,27 @@ export function executeClassicBlockToggle(
         return true;
       }
       return false;
+    }
+  }
+
+  if (target.startsWith("heading-")) {
+    const enclosingList = findEnclosingAncestorPos(state, ALL_LIST_TYPES);
+    if (enclosingList?.type === "orderedList") {
+      const listNode = state.doc.nodeAt(enclosingList.pos);
+      if (listNode && listNode.childCount === 1) {
+        const tr = planBlockConvert(
+          state,
+          enclosingList.pos,
+          target,
+          {},
+          restriction,
+        );
+        if (tr) {
+          view.dispatch(tr.scrollIntoView());
+          editor.commands.focus();
+          return true;
+        }
+      }
     }
   }
 
@@ -787,6 +859,11 @@ export function readClassicToolbarSnapshot(
         }
       : null;
 
+  const isHeadingNumbered =
+    sel.ranges.length === 1 &&
+    sel.$from.parent.type.name === "heading" &&
+    sel.$from.parent.attrs?.numbering === true;
+
   return {
     canUndo: !readOnly && undo(state),
     canRedo: !readOnly && redo(state),
@@ -823,7 +900,7 @@ export function readClassicToolbarSnapshot(
     currentIndent,
     activeBlocks: {
       bulletList: editor.isActive("bulletList"),
-      orderedList: editor.isActive("orderedList"),
+      orderedList: editor.isActive("orderedList") || isHeadingNumbered,
       taskList: editor.isActive("taskList"),
       blockquote: editor.isActive("blockquote"),
       codeBlock: editor.isActive("codeBlock"),

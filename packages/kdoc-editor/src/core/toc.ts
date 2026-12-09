@@ -1,5 +1,10 @@
+import {
+  advanceHeadingCounters,
+  normalizeHeadingLevel,
+} from "@docfabric/kdoc-renderer";
 import type { JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { computeHeadingNumbersFromPmDoc } from "./headingNumbering.ts";
 
 export interface DocumentTocItem {
   /** React key and navigation identifier; falls back when `blockId` is absent. */
@@ -14,6 +19,8 @@ export interface DocumentTocItem {
   text: string;
   /** 0-based visual indentation depth relative to the shallowest heading. */
   depth: number;
+  /** Computed multi-level number when `attrs.numbering === true`. */
+  number?: string;
 }
 
 interface RawTocItem {
@@ -21,6 +28,7 @@ interface RawTocItem {
   pos: number | null;
   level: number;
   text: string;
+  number?: string;
 }
 
 function normalizeLevel(raw: unknown): number {
@@ -96,12 +104,14 @@ function buildTocItems(rawItems: readonly RawTocItem[]): DocumentTocItem[] {
       level: item.level,
       text: item.text,
       depth: item.level - minLevel,
+      ...(item.number ? { number: item.number } : {}),
     };
   });
 }
 
 /** Extract heading-type blocks from a live ProseMirror document in order. */
 export function extractDocumentToc(doc: ProseMirrorNode): DocumentTocItem[] {
+  const headingNumbers = computeHeadingNumbersFromPmDoc(doc);
   const raw: RawTocItem[] = [];
   doc.descendants((node, pos) => {
     if (node.type.name === "codeBlock") return false;
@@ -109,11 +119,13 @@ export function extractDocumentToc(doc: ProseMirrorNode): DocumentTocItem[] {
       const text = extractHeadingTextFromNode(node);
       if (text.length > 0) {
         const rawId = node.attrs?.id;
+        const num = headingNumbers.get(pos)?.label;
         raw.push({
           blockId: typeof rawId === "string" && rawId ? rawId : null,
           pos,
           level: normalizeLevel(node.attrs?.level),
           text,
+          ...(num ? { number: num } : {}),
         });
       }
       return false;
@@ -129,9 +141,15 @@ export function extractDocumentTocFromJson(
 ): DocumentTocItem[] {
   if (!doc) return [];
   const raw: RawTocItem[] = [];
+  const counters = [0, 0, 0, 0, 0, 0];
   const walk = (node: JSONContent) => {
     if (node.type === "codeBlock") return;
     if (node.type === "heading") {
+      const level = normalizeHeadingLevel(node.attrs?.level);
+      const num =
+        node.attrs?.numbering === true
+          ? advanceHeadingCounters(counters, level, node.attrs?.numberingStart)
+          : undefined;
       const text = extractHeadingTextFromJson(node);
       if (text.length > 0) {
         const rawId = node.attrs?.id ?? (node as { id?: unknown }).id;
@@ -140,6 +158,7 @@ export function extractDocumentTocFromJson(
           pos: null,
           level: normalizeLevel(node.attrs?.level),
           text,
+          ...(num ? { number: num } : {}),
         });
       }
       return;
@@ -169,7 +188,8 @@ export function tocItemsEqual(
       left.pos !== right.pos ||
       left.level !== right.level ||
       left.text !== right.text ||
-      left.depth !== right.depth
+      left.depth !== right.depth ||
+      left.number !== right.number
     ) {
       return false;
     }

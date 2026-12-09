@@ -63,7 +63,14 @@ export {
   positionKdocPopover,
   repositionOpenKdocPopovers,
   resetKdocPopoverPosition,
+  type PositionKdocPopoverOptions,
 } from "./popoverPosition.ts";
+export {
+  advanceHeadingCounters,
+  computeHeadingNumbers,
+  formatOrderedMarker,
+  normalizeHeadingLevel,
+} from "./numbering.ts";
 export {
   escapeHtml,
   renderBlocks,

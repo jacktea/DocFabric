@@ -346,6 +346,11 @@ export function DocumentToc({
                         onClick={() => handleNavigate(item)}
                       >
                         <span className="editor-toc-level">H{item.level}</span>
+                        {item.number && (
+                          <span className="editor-toc-number">
+                            {item.number}
+                          </span>
+                        )}
                         <span className="editor-toc-text">{item.text}</span>
                       </Button>
                     </li>

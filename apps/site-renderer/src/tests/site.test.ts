@@ -234,6 +234,40 @@ test("toc collects h2-h4 headings with anchors", () => {
   assert.deepEqual(headings, [{ id: "doc-1-h2", text: "章节", level: 2 }]);
 });
 
+test("tocOf attaches computed heading numbers consistent with renderKdocHtml", () => {
+  const headings = tocOf([
+    {
+      type: "heading",
+      id: "h-1",
+      attrs: { level: 1, numbering: true },
+      content: [{ type: "text", text: "第一章" }],
+    },
+    {
+      type: "heading",
+      id: "h-2",
+      attrs: { level: 2, numbering: true },
+      content: [{ type: "text", text: "第一节" }],
+    },
+    {
+      type: "heading",
+      id: "h-2-plain",
+      attrs: { level: 2 },
+      content: [{ type: "text", text: "附录" }],
+    },
+    {
+      type: "heading",
+      id: "h-3",
+      attrs: { level: 3, numbering: true, numberingStart: 4 },
+      content: [{ type: "text", text: "小节" }],
+    },
+  ]);
+  assert.deepEqual(headings, [
+    { id: "h-2", text: "第一节", level: 2, number: "1.1" },
+    { id: "h-2-plain", text: "附录", level: 2 },
+    { id: "h-3", text: "小节", level: 3, number: "1.1.4" },
+  ]);
+});
+
 test("breadcrumb resolves the outermost containing group", () => {
   assert.equal(breadcrumbLabel(manifest, "en", "doc-3"), "嵌套");
   assert.equal(breadcrumbLabel(manifest, "en", "doc-1"), "指南");

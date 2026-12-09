@@ -35,6 +35,7 @@ import {
 import { highlightCode } from "./highlight.ts";
 import { renderLatexToHtml } from "./math.ts";
 import { renderMermaidToHtml } from "./mermaid.ts";
+import { computeHeadingNumbers } from "./numbering.ts";
 import { isSafeRenderImageSrc } from "./resourceAdapter.ts";
 
 export const CODE_WRAP_ICON_SVG =
@@ -272,6 +273,7 @@ function renderCell(
   cell: KDocNode,
   options: KdocRenderOptions,
   path: string,
+  headingNumbers: Map<string | KDocNode, string>,
 ): string {
   const attrs = cell.attrs ?? {};
   const header = cell.type === "tableHeader";
@@ -286,7 +288,7 @@ function renderCell(
     colspan ? ` colspan="${colspan}"` : ""
   }${rowspan ? ` rowspan="${rowspan}"` : ""} class="${
     header ? "kdoc-th" : "kdoc-td"
-  }"${style}>${renderBlocks(cell.content, options, 0, path)}</${tag}>`;
+  }"${style}>${renderBlocksWithNumbers(cell.content, options, 0, path, headingNumbers)}</${tag}>`;
 }
 
 function imageSize(value: unknown): number | null {
@@ -391,17 +393,19 @@ function renderTab(
   depth: number,
   path: string,
   hidden: boolean,
+  headingNumbers: Map<string | KDocNode, string>,
 ): string {
   const label = typeof tab.attrs?.label === "string" ? tab.attrs.label : "";
   return `<section${idAttr(tab, options)} class="kdoc-tab" role="tabpanel"${
     hidden ? " hidden" : ""
   } aria-label="${escapeHtml(
     label,
-  )}"><h3 class="kdoc-tab-label">${escapeHtml(label)}</h3>${renderBlocks(
+  )}"><h3 class="kdoc-tab-label">${escapeHtml(label)}</h3>${renderBlocksWithNumbers(
     tab.content,
     options,
     depth,
     path,
+    headingNumbers,
   )}</section>`;
 }
 
@@ -411,6 +415,7 @@ function renderBlock(
   options: KdocRenderOptions,
   depth: number,
   path: string,
+  headingNumbers: Map<string | KDocNode, string>,
 ): string {
   const attrs = node.attrs ?? {};
   const context: KdocRenderContext = options.context ?? {};
@@ -434,17 +439,41 @@ function renderBlock(
 
     case "heading": {
       const level = Math.min(6, Math.max(1, Number(attrs.level) || 2));
-      return `<h${level}${idAttr(node, options)} class="kdoc-heading kdoc-h${level}"${styleAttr(
+      const isNumbered = attrs.numbering === true;
+      const numberingStart =
+        isNumbered &&
+        typeof attrs.numberingStart === "number" &&
+        Number.isSafeInteger(attrs.numberingStart) &&
+        attrs.numberingStart >= 1
+          ? attrs.numberingStart
+          : null;
+      const numberKey =
+        typeof node.id === "string" && node.id.length > 0 ? node.id : node;
+      const headingNumber = isNumbered
+        ? headingNumbers.get(numberKey)
+        : undefined;
+      const numberingAttrs = isNumbered
+        ? ` data-heading-numbering="true"${
+            numberingStart !== null
+              ? ` data-heading-numbering-start="${numberingStart}"`
+              : ""
+          }`
+        : "";
+      const numberPrefix = headingNumber
+        ? `<span class="kdoc-heading-number">${escapeHtml(headingNumber)}</span>`
+        : "";
+      return `<h${level}${idAttr(node, options)} class="kdoc-heading kdoc-h${level}"${numberingAttrs}${styleAttr(
         [alignStyle(attrs.align), indentStyle(attrs.indent)],
-      )}>${inline()}</h${level}>`;
+      )}>${numberPrefix}${inline()}</h${level}>`;
     }
 
     case "blockquote":
-      return `<blockquote${idAttr(node, options)} class="kdoc-blockquote">${renderBlocks(
+      return `<blockquote${idAttr(node, options)} class="kdoc-blockquote">${renderBlocksWithNumbers(
         node.content,
         options,
         depth,
         path,
+        headingNumbers,
       )}</blockquote>`;
 
     case "codeBlock": {
@@ -484,11 +513,12 @@ function renderBlock(
       return `<hr${idAttr(node, options)} class="kdoc-divider" />`;
 
     case "bulletList":
-      return `<ul${idAttr(node, options)} class="kdoc-list">${renderBlocks(
+      return `<ul${idAttr(node, options)} class="kdoc-list">${renderBlocksWithNumbers(
         node.content,
         options,
         depth,
         path,
+        headingNumbers,
       )}</ul>`;
 
     case "orderedList": {
@@ -498,28 +528,31 @@ function renderBlock(
         attrs.start >= 1
           ? attrs.start
           : 1;
-      return `<ol${idAttr(node, options)} class="kdoc-list kdoc-list-ordered" start="${start}">${renderBlocks(
+      return `<ol${idAttr(node, options)} class="kdoc-list kdoc-list-ordered" start="${start}">${renderBlocksWithNumbers(
         node.content,
         options,
         depth,
         path,
+        headingNumbers,
       )}</ol>`;
     }
 
     case "listItem":
-      return `<li${idAttr(node, options)} class="kdoc-list-item">${renderBlocks(
+      return `<li${idAttr(node, options)} class="kdoc-list-item">${renderBlocksWithNumbers(
         node.content,
         options,
         depth,
         path,
+        headingNumbers,
       )}</li>`;
 
     case "taskList":
-      return `<ul${idAttr(node, options)} class="kdoc-tasklist">${renderBlocks(
+      return `<ul${idAttr(node, options)} class="kdoc-tasklist">${renderBlocksWithNumbers(
         node.content,
         options,
         depth,
         path,
+        headingNumbers,
       )}</ul>`;
 
     case "taskItem": {
@@ -530,20 +563,22 @@ function renderBlock(
         checked ? " checked" : ""
       } aria-label="${escapeHtml(
         checked ? labelsOf(options).taskDone : labelsOf(options).taskOpen,
-      )}"><div class="kdoc-task-body">${renderBlocks(
+      )}"><div class="kdoc-task-body">${renderBlocksWithNumbers(
         node.content,
         options,
         depth,
         path,
+        headingNumbers,
       )}</div></li>`;
     }
 
     case "step":
-      return `<li${idAttr(node, options)} class="kdoc-step">${renderBlocks(
+      return `<li${idAttr(node, options)} class="kdoc-step">${renderBlocksWithNumbers(
         node.content,
         options,
         depth,
         path,
+        headingNumbers,
       )}</li>`;
 
     case "image": {
@@ -631,7 +666,12 @@ function renderBlock(
           const rowPath = path + "/content/" + rowIndex;
           return `<tr class="kdoc-tr">${(row.content ?? [])
             .map((cell, cellIndex) =>
-              renderCell(cell, options, rowPath + "/content/" + cellIndex),
+              renderCell(
+                cell,
+                options,
+                rowPath + "/content/" + cellIndex,
+                headingNumbers,
+              ),
             )
             .join("")}</tr>`;
         })
@@ -646,20 +686,22 @@ function renderBlock(
       const t = labelsOf(options);
       return `<aside${idAttr(node, options)} class="kdoc-callout" data-kind="${kind}"><div class="kdoc-callout-title">${escapeHtml(
         t.callouts[kind] ?? CALLOUT_LABELS[kind],
-      )}</div><div class="kdoc-callout-body">${renderBlocks(
+      )}</div><div class="kdoc-callout-body">${renderBlocksWithNumbers(
         node.content,
         options,
         depth,
         path,
+        headingNumbers,
       )}</div></aside>`;
     }
 
     case "steps":
-      return `<ol${idAttr(node, options)} class="kdoc-steps">${renderBlocks(
+      return `<ol${idAttr(node, options)} class="kdoc-steps">${renderBlocksWithNumbers(
         node.content,
         options,
         depth,
         path,
+        headingNumbers,
       )}</ol>`;
 
     case "tabs": {
@@ -692,6 +734,7 @@ function renderBlock(
               depth,
               path + "/content/" + index,
               index !== 0,
+              headingNumbers,
             )}`,
         )
         .join("\n");
@@ -700,7 +743,7 @@ function renderBlock(
 
     case "tab":
       // 脱离 tabs 容器的兜底渲染（冻结摘录局部树等）：标题留在节内。
-      return renderTab(node, options, depth, path, false);
+      return renderTab(node, options, depth, path, false, headingNumbers);
 
     case "details": {
       const summary =
@@ -709,7 +752,13 @@ function renderBlock(
           : labelsOf(options).detailsFallback;
       return `<details${idAttr(node, options)} class="kdoc-details"><summary class="kdoc-details-summary">${escapeHtml(
         summary,
-      )}</summary>${renderBlocks(node.content, options, depth, path)}</details>`;
+      )}</summary>${renderBlocksWithNumbers(
+        node.content,
+        options,
+        depth,
+        path,
+        headingNumbers,
+      )}</details>`;
     }
 
     case "snippetRef": {
@@ -887,17 +936,34 @@ function renderBlock(
   }
 }
 
+function renderBlocksWithNumbers(
+  nodes: KDocNode[] | undefined,
+  options: KdocRenderOptions,
+  depth: number,
+  path: string,
+  headingNumbers: Map<string | KDocNode, string>,
+): string {
+  return (nodes ?? [])
+    .map((node, index) =>
+      renderBlock(
+        node,
+        options,
+        depth,
+        path + "/content/" + index,
+        headingNumbers,
+      ),
+    )
+    .join("\n");
+}
+
 export function renderBlocks(
   nodes: KDocNode[] | undefined,
   options: KdocRenderOptions = {},
   depth = 0,
   path = "",
 ): string {
-  return (nodes ?? [])
-    .map((node, index) =>
-      renderBlock(node, options, depth, path + "/content/" + index),
-    )
-    .join("\n");
+  const headingNumbers = computeHeadingNumbers(nodes);
+  return renderBlocksWithNumbers(nodes, options, depth, path, headingNumbers);
 }
 
 /** Full body HTML. The caller owns the `.kdoc-body` wrapper. */

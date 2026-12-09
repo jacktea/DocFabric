@@ -51,6 +51,7 @@ import {
   canMoveBlockAt,
   captureAiAnchor,
   changeIndent,
+  closeActiveNumberingPopover,
   collapseAiSelection,
   computeInitialTableColumnWidths,
   contentForEditor,
@@ -1165,6 +1166,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     useEffect(() => {
       if (!disabled) return;
       inlineMathPopoverCloseRef.current?.();
+      closeActiveNumberingPopover(false);
       setColorPickerOpen(false);
       setFontSizeMenuOpen(false);
       setLinkOpen(false);
@@ -3232,6 +3234,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       );
       const isCurrentConvertTarget = (target: BlockConvertTarget) => {
         if (!currentBlock) return true;
+        if (
+          target === "orderedList" &&
+          currentBlock.type.name === "heading" &&
+          currentBlock.attrs.numbering === true
+        ) {
+          return true;
+        }
         const [type, level] = target.startsWith("heading-")
           ? (["heading", Number(target.slice(8))] as const)
           : ([target, undefined] as const);
@@ -3240,6 +3249,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           (type !== "heading" || currentBlock.attrs.level === level)
         );
       };
+      const isToggleConvertTarget = (target: BlockConvertTarget) =>
+        target === "orderedList" && currentBlock?.type.name === "heading";
       return (
         <BlockHandleMenu
           mode={kind}
@@ -3250,6 +3261,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           convertible={isConvertibleBlock(currentBlock?.type.name ?? "")}
           allowedConvertTargets={allowedConvertTargets}
           isCurrentConvertTarget={isCurrentConvertTarget}
+          isToggleConvertTarget={isToggleConvertTarget}
           formattable={formattable}
           currentAlign={currentAlign}
           currentIndent={currentIndent}

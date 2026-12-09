@@ -18,6 +18,11 @@ const MIN_WIDTH = 220;
 /** Below this the layer is considered unusable and flips above instead. */
 const PREFERRED_MIN_HEIGHT = 200;
 
+export interface PositionKdocPopoverOptions {
+  minWidth?: number;
+  maxWidth?: number;
+}
+
 /**
  * Place an open popover next to its marker inside the current viewport.
  * The caller is responsible for making the element visible first (`hidden`
@@ -26,6 +31,7 @@ const PREFERRED_MIN_HEIGHT = 200;
 export function positionKdocPopover(
   popover: HTMLElement,
   marker: HTMLElement,
+  options: PositionKdocPopoverOptions = {},
 ): void {
   const view = popover.ownerDocument.defaultView;
   if (!view || popover.hidden) return;
@@ -38,9 +44,11 @@ export function positionKdocPopover(
     0;
   if (viewportWidth <= 0 || viewportHeight <= 0) return;
 
+  const minWidth = options.minWidth ?? MIN_WIDTH;
+  const maxWidth = options.maxWidth ?? MAX_WIDTH;
   const width = Math.max(
-    Math.min(MIN_WIDTH, viewportWidth - MARGIN * 2),
-    Math.min(MAX_WIDTH, viewportWidth - MARGIN * 2),
+    Math.min(minWidth, viewportWidth - MARGIN * 2),
+    Math.min(maxWidth, viewportWidth - MARGIN * 2),
   );
   const left = Math.min(
     Math.max(MARGIN, rect.left),

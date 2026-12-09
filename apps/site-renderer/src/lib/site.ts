@@ -2,6 +2,10 @@
 // No Astro, DOM or network imports: everything here is unit-testable with
 // node --test and deterministic over an immutable manifest.
 import crypto from "node:crypto";
+import {
+  computeHeadingNumbers,
+  type KDocNode as RenderNode,
+} from "@docfabric/kdoc-renderer";
 import type {
   FaqCategoryRef,
   FaqPayload,
@@ -43,6 +47,7 @@ export interface ReaderHeading {
   id: string;
   text: string;
   level: number;
+  number?: string;
 }
 
 export interface ReaderPage {
@@ -189,13 +194,23 @@ export function homeGroups(
 
 /** Heading anchors for the right-hand TOC (h2–h4). */
 export function tocOf(body: KDocNode[]): ReaderHeading[] {
+  const headingNumbers = computeHeadingNumbers(body as RenderNode[]);
   const headings: ReaderHeading[] = [];
   const walk = (nodes: KDocNode[]): void => {
     for (const node of nodes) {
       if (node.type === "heading" && node.id) {
         const level = Number(node.attrs?.level ?? 2);
         if (level >= 2 && level <= 4) {
-          headings.push({ id: node.id, text: headingText(node), level });
+          const number =
+            node.attrs?.numbering === true
+              ? headingNumbers.get(node.id)
+              : undefined;
+          headings.push({
+            id: node.id,
+            text: headingText(node),
+            level,
+            ...(number ? { number } : {}),
+          });
         }
       }
       if (node.content && node.type !== "codeBlock") walk(node.content);

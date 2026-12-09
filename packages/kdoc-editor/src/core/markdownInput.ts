@@ -398,6 +398,95 @@ function headingInputRule(
         return null;
       }
       if (range.from !== $start.start()) return null;
+
+      // Coexistence: typing `# `..`###### ` at the start of an orderedList item
+      // converts that item into a numbered heading (`numbering: true`).
+      if (
+        parent.type.name === "paragraph" &&
+        $start.depth >= 3 &&
+        $start.node($start.depth - 1).type.name === "listItem" &&
+        $start.node($start.depth - 2).type.name === "orderedList" &&
+        $start.index($start.depth - 1) === 0
+      ) {
+        const listItemDepth = $start.depth - 1;
+        const orderedListDepth = $start.depth - 2;
+        const listItem = $start.node(listItemDepth);
+        const orderedList = $start.node(orderedListDepth);
+        const parentOfList = $start.node(orderedListDepth - 1);
+        const indexInParent = $start.index(orderedListDepth - 1);
+        if (
+          !parentOfList.canReplaceWith(
+            indexInParent,
+            indexInParent + 1,
+            headingType,
+          )
+        ) {
+          return null;
+        }
+        const level = match[1].length;
+        const listPos = $start.before(orderedListDepth);
+        const itemIndex = $start.index(orderedListDepth);
+        const listStart =
+          typeof orderedList.attrs?.start === "number" &&
+          Number.isSafeInteger(orderedList.attrs.start) &&
+          orderedList.attrs.start >= 1
+            ? orderedList.attrs.start
+            : 1;
+        const cutOffset = range.to - $start.start();
+        const updatedParagraph = parent.cut(cutOffset);
+        const restChildren: ProseMirrorNode[] = [];
+        for (let i = 1; i < listItem.childCount; i += 1) {
+          restChildren.push(listItem.child(i));
+        }
+
+        const beforeItems: ProseMirrorNode[] = [];
+        const afterItems: ProseMirrorNode[] = [];
+        for (let i = 0; i < orderedList.childCount; i += 1) {
+          if (i < itemIndex) beforeItems.push(orderedList.child(i));
+          else if (i > itemIndex) afterItems.push(orderedList.child(i));
+        }
+
+        const originalListId = resolveId(orderedList.attrs, generateId);
+        const headingNode = headingType.create(
+          {
+            id: beforeItems.length === 0 ? originalListId : generateId(),
+            level,
+            numbering: true,
+            ...(itemIndex === 0 && listStart > 1
+              ? { numberingStart: listStart }
+              : {}),
+          },
+          updatedParagraph.content,
+        );
+        const replacements: ProseMirrorNode[] = [];
+        if (beforeItems.length > 0) {
+          replacements.push(
+            orderedList.type.create(
+              { ...orderedList.attrs, id: originalListId },
+              beforeItems,
+            ),
+          );
+        }
+        replacements.push(headingNode, ...restChildren);
+        if (afterItems.length > 0) {
+          replacements.push(
+            orderedList.type.create({ id: generateId(), start: 1 }, afterItems),
+          );
+        }
+
+        state.tr.replaceWith(
+          listPos,
+          listPos + orderedList.nodeSize,
+          replacements,
+        );
+        const headingPos =
+          listPos + (beforeItems.length > 0 ? replacements[0].nodeSize : 0);
+        state.tr.setSelection(
+          TextSelection.near(state.tr.doc.resolve(headingPos + 1), 1),
+        );
+        return;
+      }
+
       if (
         !$start
           .node(-1)
@@ -451,6 +540,20 @@ function orderedListInputRule(
         start > MAX_SAFE_LIST_START
       ) {
         return null;
+      }
+      const $start = state.doc.resolve(range.from);
+      const parent = $start.parent;
+      if (parent.type.name === "heading" && range.from === $start.start()) {
+        const headingPos = $start.before($start.depth);
+        state.tr
+          .delete(range.from, range.to)
+          .setNodeMarkup(headingPos, undefined, {
+            ...parent.attrs,
+            id: resolveId(parent.attrs, generateId),
+            numbering: true,
+            numberingStart: start > 1 ? start : undefined,
+          });
+        return;
       }
       const ok = wrapParagraphWithBlockIds(
         state,

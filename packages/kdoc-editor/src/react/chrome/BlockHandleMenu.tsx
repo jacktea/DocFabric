@@ -49,6 +49,7 @@ export interface BlockHandleMenuProps {
   convertible: boolean;
   allowedConvertTargets: ReadonlySet<BlockConvertTarget>;
   isCurrentConvertTarget: (target: BlockConvertTarget) => boolean;
+  isToggleConvertTarget?: (target: BlockConvertTarget) => boolean;
   formattable: boolean;
   currentAlign: BlockAlign;
   currentIndent: number;
@@ -257,6 +258,7 @@ export function BlockHandleMenu({
   convertible,
   allowedConvertTargets,
   isCurrentConvertTarget,
+  isToggleConvertTarget,
   formattable,
   currentAlign,
   currentIndent,
@@ -555,6 +557,9 @@ export function BlockHandleMenu({
                   >
                     {convertEntries.map((entry) => {
                       const active = isCurrentConvertTarget(entry.target);
+                      const toggleable = Boolean(
+                        isToggleConvertTarget?.(entry.target),
+                      );
                       return (
                         <Button
                           variant="ghost"
@@ -564,7 +569,7 @@ export function BlockHandleMenu({
                           aria-label={entry.label}
                           title={entry.label}
                           aria-pressed={active}
-                          disabled={active}
+                          disabled={active && !toggleable}
                           className={`editor-menu-grid-btn${
                             active ? " is-active" : ""
                           }`}

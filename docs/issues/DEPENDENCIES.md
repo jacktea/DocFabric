@@ -373,83 +373,83 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 
 `P9-T011`～`P9-T016` 于 2026-12-02 完成四项产品边界拍板与立项规划落盘（零业务代码/契约变更，零新增数据库迁移，继续延后 Vision 素材 AltText）。OpenAPI 增量规划升至 `0.93.0`（复用迁移 `0062`）。`P9-T011`～`P9-T016` 六项已 **Done / `self_review_passed`（自审）**：契约 OpenAPI `0.93.0` / 261 操作、纯 Go 生成引擎、Core/Worker 运行时、Admin-Web 两套向导，以及零 Embedding / 零 Vision 真实隔离栈连续两轮联合验收与批次收口（[P9-T016 证据](evidence/P9-T016.md) · [批次交接](handoffs/P9-E05-closeout-next-session.md)）。[ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [Spec](../design/ai-phase2-cross-entity-spec.md) · [实施计划](../plans/ai-phase2-cross-entity-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
+| Issue                         | Depends on                                                        |
+| ----------------------------- | ----------------------------------------------------------------- |
 | [P9-T011](phase-9/P9-T011.md) | P9-T010（Done）, P2-T120（Done）→ **Done / `self_review_passed`** |
-| [P9-T012](phase-9/P9-T012.md) | P9-T011（Done）→ **Done / `self_review_passed`** |
-| [P9-T013](phase-9/P9-T013.md) | P9-T012（Done）→ **Done / `self_review_passed`** |
-| [P9-T014](phase-9/P9-T014.md) | P9-T013（Done）→ **Done / `self_review_passed`** |
-| [P9-T015](phase-9/P9-T015.md) | P9-T013（Done）→ **Done / `self_review_passed`** |
-| [P9-T016](phase-9/P9-T016.md) | P9-T014, P9-T015 → **Done / `self_review_passed`** |
+| [P9-T012](phase-9/P9-T012.md) | P9-T011（Done）→ **Done / `self_review_passed`**                  |
+| [P9-T013](phase-9/P9-T013.md) | P9-T012（Done）→ **Done / `self_review_passed`**                  |
+| [P9-T014](phase-9/P9-T014.md) | P9-T013（Done）→ **Done / `self_review_passed`**                  |
+| [P9-T015](phase-9/P9-T015.md) | P9-T013（Done）→ **Done / `self_review_passed`**                  |
+| [P9-T016](phase-9/P9-T016.md) | P9-T014, P9-T015 → **Done / `self_review_passed`**                |
 
 ## 2026-12-02 P9-E06 P9-T006 遗留缺陷收口（Phase 9 阶段 A 退出后扩展）
 
 P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`translate-variant` Snippet 目标语种校验不对称。按 [ADR-018](../adr/ADR-018-snippet-revisions-references.md) 精确修订语义阻断不可保存草稿；编辑器只收拢 AI 路径产生的不可见 range。零 OpenAPI / 零迁移变更。
 
-| Issue | Depends on |
-| --- | --- |
+| Issue                         | Depends on                                       |
+| ----------------------------- | ------------------------------------------------ |
 | [P9-T017](phase-9/P9-T017.md) | P9-T006（Done）→ **Done / `self_review_passed`** |
 
 ## 2026-12-04 P2-E27 画板内容块与私有组件集成（`drawingBlock` / Vendored Tarball）
 
 `P2-T121`～`P2-T126` 于 2026-12-04 完成立项规划落盘，并已在特性分支 `codex/drawing-board-block` 完成 [`P2-T121`](phase-2/P2-T121.md)（Done / `self_review_passed`，[证据](evidence/P2-T121.md)）、[`P2-T122`](phase-2/P2-T122.md)（Done / `self_review_passed`，[证据](evidence/P2-T122.md)）与 [`P2-T123`](phase-2/P2-T123.md)（Done / `self_review_passed`，[证据](evidence/P2-T123.md)）：OpenAPI `0.95.0`（266 操作，全量 `core:integration` 0 豁免）、前向迁移 `0002_drawings.sql`（2 迁移 / 140 表 / 42 `z_core_change`）、Core 画板运行时与 RustFS 三产物落盘及 Publication V3 / Worker SVG 冻结构建。当前 `P2-T124` 设为 `Ready`（待用户授权开工，交接 [P2-T124-next-session.md](handoffs/P2-T124-next-session.md)），`P2-T125`～`P2-T126` 设为 `Planned`。[ADR-064](../adr/ADR-064-drawing-board-block.md) · [Spec](../design/drawing-board-block-spec.md) · [实施计划](../plans/drawing-board-block-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
-| [P2-T121](phase-2/P2-T121.md) | P2-T120（Done）, P9-T016（Done）→ **Done** |
-| [P2-T122](phase-2/P2-T122.md) | P2-T121（Done）→ **Done** |
-| [P2-T123](phase-2/P2-T123.md) | P2-T122（Done）→ **Done** |
+| Issue                         | Depends on                                  |
+| ----------------------------- | ------------------------------------------- |
+| [P2-T121](phase-2/P2-T121.md) | P2-T120（Done）, P9-T016（Done）→ **Done**  |
+| [P2-T122](phase-2/P2-T122.md) | P2-T121（Done）→ **Done**                   |
+| [P2-T123](phase-2/P2-T123.md) | P2-T122（Done）→ **Done**                   |
 | [P2-T124](phase-2/P2-T124.md) | P2-T121（Done）, P2-T123（Done）→ **Ready** |
-| [P2-T125](phase-2/P2-T125.md) | P2-T123（Done）, P2-T124 |
-| [P2-T126](phase-2/P2-T126.md) | P2-T125 |
+| [P2-T125](phase-2/P2-T125.md) | P2-T123（Done）, P2-T124                    |
+| [P2-T126](phase-2/P2-T126.md) | P2-T125                                     |
 
 ## 2026-12-06 P2-E28 嵌套容器块交互闭环、规则约束与全链路导出治理
 
 `P2-T127`～`P2-T131` 已在分支 `codex/nested-container-blocks` 全部完成（`Done` / `self_review_passed`，零 OpenAPI、零数据库迁移变更；OpenAPI 保持 `0.95.0`、迁移保持 `0002`）。收口项 [`P2-T131`](phase-2/P2-T131.md) 已完成真实隔离全栈连续两轮联合验收（`18/18` checks PASS / 0 fail / 0 unverified / 0 `pageerror` / `axe` 0 critical·serious）与根级全量九项门禁验证（[联合验收证据](evidence/P2-T131.md) · [批次收口交接](handoffs/P2-E28-closeout-next-session.md)）。[ADR-065](../adr/ADR-065-nested-container-blocks-authoring-and-export.md) · [Spec](../design/nested-container-blocks-spec.md) · [实施计划](../plans/nested-container-blocks-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
-| [P2-T127](phase-2/P2-T127.md) | P2-T126（Done）→ **Done** |
-| [P2-T128](phase-2/P2-T128.md) | P2-T127（Done）→ **Done** |
-| [P2-T129](phase-2/P2-T129.md) | P2-T128（Done）→ **Done** |
-| [P2-T130](phase-2/P2-T130.md) | P2-T127（Done）→ **Done** |
+| Issue                         | Depends on                                 |
+| ----------------------------- | ------------------------------------------ |
+| [P2-T127](phase-2/P2-T127.md) | P2-T126（Done）→ **Done**                  |
+| [P2-T128](phase-2/P2-T128.md) | P2-T127（Done）→ **Done**                  |
+| [P2-T129](phase-2/P2-T129.md) | P2-T128（Done）→ **Done**                  |
+| [P2-T130](phase-2/P2-T130.md) | P2-T127（Done）→ **Done**                  |
 | [P2-T131](phase-2/P2-T131.md) | P2-T129（Done）, P2-T130（Done）→ **Done** |
 
 ## 2026-12-07 P2-E29 传统富文本模式、可嵌入编辑器与独立可集成文档对比组件
 
 `P2-T132`～`P2-T137` 于 2026-12-07 经 `/grill-me` 完成 7 项边界拍板并于新特性分支 `codex/embeddable-editor-and-diff`（基于已合入 `P2-E28` 的 `main@d8c90bfc` / `v1.0.2`）完成立项规划落盘（零 OpenAPI 变更、零数据库迁移变更、零 KDoc V1 Core 契约放松）。六项已于 2026-12-07 全部 `Done` / `self_review_passed`：`P2-T137` 完成独立外部宿主三形态 + 一次性真实隔离全栈连续两轮联合验收与批次收口（证据 [P2-T137](evidence/P2-T137.md)）。[ADR-066](../adr/ADR-066-classic-editor-embeddable-components-and-standalone-diff.md) · [Spec](../design/embeddable-editor-and-standalone-diff-spec.md) · [实施计划](../plans/embeddable-editor-and-diff-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
-| [P2-T132](phase-2/P2-T132.md) | P2-T131（Done）→ **Done** |
-| [P2-T133](phase-2/P2-T133.md) | P2-T132（Done）→ **Done** |
-| [P2-T134](phase-2/P2-T134.md) | P2-T132（Done）→ **Done** |
-| [P2-T135](phase-2/P2-T135.md) | P2-T134（Done）→ **Done** |
-| [P2-T136](phase-2/P2-T136.md) | P2-T133（Done）, P2-T135（Done）→ **Done** |
+| Issue                         | Depends on                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------- |
+| [P2-T132](phase-2/P2-T132.md) | P2-T131（Done）→ **Done**                                                     |
+| [P2-T133](phase-2/P2-T133.md) | P2-T132（Done）→ **Done**                                                     |
+| [P2-T134](phase-2/P2-T134.md) | P2-T132（Done）→ **Done**                                                     |
+| [P2-T135](phase-2/P2-T135.md) | P2-T134（Done）→ **Done**                                                     |
+| [P2-T136](phase-2/P2-T136.md) | P2-T133（Done）, P2-T135（Done）→ **Done**                                    |
 | [P2-T137](phase-2/P2-T137.md) | P2-T136（Done）→ **Done**（[交接](handoffs/P2-E29-closeout-next-session.md)） |
 
 ## 2026-12-09 P2-E30 全站界面排版、组件槽位与读者端阅读网格一致性收敛
 
 `P2-T138`～`P2-T143` 于 2026-12-09 完成设计基线确认与立项登记（零后端 / 零 OpenAPI 契约 / 零数据库迁移 / 零 Publication 结构变更）。[decisions.md Addendum 2026-12-09](../design/decisions.md#addendum-2026-12-09--全站界面排版组件槽位与读者端阅读网格一致性收敛p2-e30--approved) · [实施计划](../plans/ui-consistency-remediation-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
+| Issue                         | Depends on                                                                |
+| ----------------------------- | ------------------------------------------------------------------------- |
 | [P2-T138](phase-2/P2-T138.md) | P2-T067（Done）, P2-T095（Done）→ **Done**（[证据](evidence/P2-T138.md)） |
-| [P2-T139](phase-2/P2-T139.md) | P2-T138（Done）→ **Ready**（[交接](handoffs/P2-T139-next-session.md)） |
-| [P2-T140](phase-2/P2-T140.md) | P2-T138（Done）→ **Ready**（[交接](handoffs/P2-T140-next-session.md)） |
-| [P2-T141](phase-2/P2-T141.md) | P2-T139, P2-T140 |
-| [P2-T142](phase-2/P2-T142.md) | P2-T141 |
-| [P2-T143](phase-2/P2-T143.md) | P2-T142 |
+| [P2-T139](phase-2/P2-T139.md) | P2-T138（Done）→ **Ready**（[交接](handoffs/P2-T139-next-session.md)）    |
+| [P2-T140](phase-2/P2-T140.md) | P2-T138（Done）→ **Ready**（[交接](handoffs/P2-T140-next-session.md)）    |
+| [P2-T141](phase-2/P2-T141.md) | P2-T139, P2-T140                                                          |
+| [P2-T142](phase-2/P2-T142.md) | P2-T141                                                                   |
+| [P2-T143](phase-2/P2-T143.md) | P2-T142                                                                   |
 
 ## 2026-12-09 P2-E31 列表三级循环与重排、标题多级编号、分栏布局块及 WPS 导入链接修复
 
-`P2-T144`～`P2-T149` 于 2026-12-09 完成方案分析、ADR-067 冻结与立项登记（零数据库迁移、零新增 OpenAPI 路径；`P2-T144` 与 `P2-T145` 已 **Done**，`P2-T146` 与 `P2-T147` 为 **`Ready`** 待授权，`P2-T148`～`P2-T149` 为 `Planned`）。[ADR-067](../adr/ADR-067-heading-numbering-list-cycles-and-columns-block.md) · [实施计划](../plans/editor-numbering-columns-and-wps-import-plan.md)
+`P2-T144`～`P2-T149` 于 2026-12-09 完成方案分析、ADR-067 冻结与立项登记（零数据库迁移、零新增 OpenAPI 路径；`P2-T144`、`P2-T145` 与 `P2-T146` 已 **Done**，`P2-T147` 为 **`Ready`** 待授权，`P2-T148`～`P2-T149` 为 `Planned`）。[ADR-067](../adr/ADR-067-heading-numbering-list-cycles-and-columns-block.md) · [实施计划](../plans/editor-numbering-columns-and-wps-import-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
-| [P2-T144](phase-2/P2-T144.md) | P2-T143（Done）→ **Done**（[证据](evidence/P2-T144.md)） |
-| [P2-T145](phase-2/P2-T145.md) | P2-T144（Done）→ **Done**（[证据](evidence/P2-T145.md)） |
-| [P2-T146](phase-2/P2-T146.md) | P2-T145（Done）→ **Ready**（[交接](handoffs/P2-T146-next-session.md)） |
+| Issue                         | Depends on                                                             |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| [P2-T144](phase-2/P2-T144.md) | P2-T143（Done）→ **Done**（[证据](evidence/P2-T144.md)）               |
+| [P2-T145](phase-2/P2-T145.md) | P2-T144（Done）→ **Done**（[证据](evidence/P2-T145.md)）               |
+| [P2-T146](phase-2/P2-T146.md) | P2-T145（Done）→ **Done**（[证据](evidence/P2-T146.md)）               |
 | [P2-T147](phase-2/P2-T147.md) | P2-T145（Done）→ **Ready**（[交接](handoffs/P2-T147-next-session.md)） |
-| [P2-T148](phase-2/P2-T148.md) | P2-T146, P2-T147 |
-| [P2-T149](phase-2/P2-T149.md) | P2-T148 |
+| [P2-T148](phase-2/P2-T148.md) | P2-T146, P2-T147                                                       |
+| [P2-T149](phase-2/P2-T149.md) | P2-T148                                                                |

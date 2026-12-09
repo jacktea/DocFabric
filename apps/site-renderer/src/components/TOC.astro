@@ -52,6 +52,7 @@ const t = readerMessages(locale);
             data-toc-id={heading.id}
             data-level={heading.level}
           >
+            {heading.number && <span class="toc-number">{heading.number}</span>}
             {heading.text}
           </a>
         </li>
