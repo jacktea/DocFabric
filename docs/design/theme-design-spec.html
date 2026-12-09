@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="pine" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>颜色 / Color — DocFabric 主题设计规范</title>
+<style>
+  /* ===== Console theme tokens（值摘自 packages/ui/src/theme/consoleThemes.ts）===== */
+  [data-theme="pine"] {
+    --c-surface:#FFFFFF; --c-canvas:#F4F6F4; --c-sidebar:#EAEFEC; --c-hover:#EEF2EF;
+    --c-line:#DBE2DD; --c-control:#BDCCC3; --c-ink:#1A2821; --c-secondary:#394B41;
+    --c-muted:#516459; --c-accent:#1A5E48; --c-accent-strong:#124836; --c-on-accent:#FFFFFF;
+    --c-selected:#E1EFE7; --c-selection-line:#B9D7C6;
+  }
+  [data-theme="slate"] {
+    --c-surface:#FFFFFF; --c-canvas:#F4F6F9; --c-sidebar:#EBEFF5; --c-hover:#EEF2F8;
+    --c-line:#DAE1EB; --c-control:#BAC6D6; --c-ink:#162030; --c-secondary:#3A485E;
+    --c-muted:#54637A; --c-accent:#2563EB; --c-accent-strong:#1D4ED8; --c-on-accent:#FFFFFF;
+    --c-selected:#E4EEFE; --c-selection-line:#B8D1F8;
+  }
+  [data-theme="warm"] {
+    --c-surface:#FFFDFA; --c-canvas:#F6F4EF; --c-sidebar:#EEEAE2; --c-hover:#F1EDE5;
+    --c-line:#E0DAD0; --c-control:#C4BCAF; --c-ink:#26211C; --c-secondary:#4D453C;
+    --c-muted:#695F54; --c-accent:#9A4824; --c-accent-strong:#7C381A; --c-on-accent:#FFFFFF;
+    --c-selected:#F5E9E0; --c-selection-line:#E3C7B3;
+  }
+  [data-theme="midnight"] {
+    --c-surface:#181F1C; --c-canvas:#101513; --c-sidebar:#141A17; --c-hover:#202925;
+    --c-line:#2E3A34; --c-control:#42544B; --c-ink:#EBF2EE; --c-secondary:#BDCCC4;
+    --c-muted:#8D9F95; --c-accent:#4AC191; --c-accent-strong:#36A679; --c-on-accent:#0E1612;
+    --c-selected:#193A2D; --c-selection-line:#2E634D;
+  }
+  /* ===== 状态色（仅随明暗切换，摘自 tokens.css LIGHT/DARK_SEMANTIC_STATUS_TOKENS）===== */
+  [data-appearance="light"] {
+    --f-success:#15803D; --f-success-fg:#FFFFFF; --f-success-surface:#ECFDF5; --f-success-surface-fg:#065F46; --f-success-border:#A7F3D0;
+    --f-warning:#B45309; --f-warning-fg:#FFFFFF; --f-warning-surface:#FFFBEB; --f-warning-surface-fg:#92400E; --f-warning-border:#FDE68A;
+    --f-destructive:#DC2626; --f-destructive-fg:#FFFFFF; --f-destructive-surface:#FEF2F2; --f-destructive-surface-fg:#991B1B; --f-destructive-border:#FECACA;
+    --f-info:#1D4ED8; --f-info-fg:#FFFFFF; --f-info-surface:#EFF6FF; --f-info-surface-fg:#1E40AF; --f-info-border:#BFDBFE;
+  }
+  [data-appearance="dark"] {
+    --f-success:#34D399; --f-success-fg:#071C10; --f-success-surface:#132B20; --f-success-surface-fg:#86EFAC; --f-success-border:#166534;
+    --f-warning:#F59E0B; --f-warning-fg:#1C1404; --f-warning-surface:#2E220D; --f-warning-surface-fg:#FDE68A; --f-warning-border:#92400E;
+    --f-destructive:#DC2626; --f-destructive-fg:#FFFFFF; --f-destructive-surface:#36171A; --f-destructive-surface-fg:#FECACA; --f-destructive-border:#7F1D1D;
+    --f-info:#38BDF8; --f-info-fg:#082032; --f-info-surface:#112636; --f-info-surface-fg:#BAE6FD; --f-info-border:#1E40AF;
+  }
+
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--c-canvas); color:var(--c-ink);
+    font:14px/1.65 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    transition:background .25s ease, color .25s ease;
+  }
+  code, .mono { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* ===== 页眉 ===== */
+  .masthead { background:#1A2821; color:#FFFFFF; padding:26px clamp(20px,5vw,56px) 22px; border-bottom:4px solid var(--c-accent); }
+  .masthead-row { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .masthead h1 { margin:0; font-size:26px; font-weight:700; letter-spacing:.5px; }
+  .masthead h1 small { font-weight:400; opacity:.72; font-size:15px; margin-left:10px; }
+  .wordmark { font-weight:800; font-size:18px; letter-spacing:.3px; }
+  .wordmark::before { content:""; display:inline-block; width:10px; height:10px; background:var(--c-accent); margin-right:8px; border-radius:2px; }
+  .masthead-meta { margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+  .chip {
+    display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px;
+    border:1px solid rgba(255,255,255,.28); color:rgba(255,255,255,.85);
+  }
+
+  /* ===== 主体布局 ===== */
+  main { max-width:1180px; margin:0 auto; padding:28px clamp(16px,4vw,48px) 40px; }
+  section { margin-bottom:44px; }
+  h2 {
+    font-size:20px; font-weight:700; margin:0 0 6px; padding-left:14px; position:relative;
+  }
+  h2::before { content:""; position:absolute; left:0; top:4px; bottom:4px; width:5px; border-radius:3px; background:var(--c-accent); }
+  .sec-sub { color:var(--c-muted); margin:0 0 18px; font-size:13px; }
+  h3 { font-size:15px; font-weight:600; margin:26px 0 4px; color:var(--c-ink); }
+  h3 + .sec-sub { margin-bottom:12px; }
+
+  .card { background:var(--c-surface); border:1px solid var(--c-line); border-radius:12px; padding:18px 20px; }
+  .card + .card { margin-top:14px; }
+
+  /* ===== 主题切换器 ===== */
+  .theme-switch { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:12px 0 4px; }
+  .theme-switch span { font-size:12px; color:var(--c-muted); margin-right:2px; }
+  .theme-switch button {
+    padding:5px 14px; border-radius:999px; border:1px solid var(--c-control);
+    background:var(--c-surface); color:var(--c-secondary); font-size:13px; cursor:pointer;
+  }
+  .theme-switch button[aria-pressed="true"] {
+    background:var(--c-accent); border-color:var(--c-accent); color:var(--c-on-accent); font-weight:600;
+  }
+  .theme-switch button:focus-visible { outline:2px solid var(--c-accent); outline-offset:2px; }
+  .mode-note { font-size:12px; color:var(--c-muted); }
+
+  /* ===== 色阶图例 ===== */
+  .legend { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 16px; }
+  .legend .chip { border-color:var(--c-control); color:var(--c-secondary); background:var(--c-surface); }
+  .legend .chip.dim { opacity:.45; }
+
+  /* ===== 色板卡片 ===== */
+  .sw-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:16px 14px; }
+  .sw { margin:0; border-radius:10px; cursor:pointer; border:1px solid transparent; padding:3px; }
+  .sw:hover, .sw:focus-visible { border-color:var(--c-accent); outline:none; }
+  .sw-chip {
+    height:64px; border-radius:8px;
+    border:1px solid color-mix(in srgb, var(--c-ink) 14%, transparent);
+  }
+  .sw figcaption { padding:7px 4px 0; }
+  .sw-name { display:block; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:11px; font-weight:600; word-break:break-all; color:var(--c-ink); }
+  .sw-role { display:block; font-size:12px; color:var(--c-secondary); }
+  .sw-hex { display:block; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:11.5px; color:var(--c-muted); }
+  .sw-hex::after { content:"⧉"; margin-left:6px; opacity:.5; font-size:10px; }
+
+  /* ===== 全主题对照表 ===== */
+  table { border-collapse:collapse; width:100%; font-size:12.5px; background:var(--c-surface); }
+  th, td { border:1px solid var(--c-line); padding:6px 10px; text-align:left; }
+  thead th { background:var(--c-sidebar); color:var(--c-ink); font-weight:600; }
+  td.mono { white-space:nowrap; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; border:1px solid color-mix(in srgb, var(--c-ink) 15%, transparent); }
+
+  /* ===== 功能色行 ===== */
+  .fgroup { margin-top:14px; }
+  .frow { display:grid; grid-template-columns:128px repeat(5,1fr); gap:10px; align-items:start; padding:10px 0; border-top:1px dashed var(--c-line); }
+  .frow:first-child { border-top:0; }
+  .frow-label { font-size:13px; font-weight:600; padding-top:22px; }
+  .frow-label small { display:block; font-weight:400; color:var(--c-muted); font-size:11px; }
+  .fcell { text-align:center; }
+  .fcell .sw-chip { height:44px; }
+  .fcell .sw-hex { font-size:10.5px; }
+
+  /* ===== 站点模板卡 ===== */
+  .tpl-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:14px; }
+  .tpl { background:var(--c-surface); border:1px solid var(--c-line); border-radius:12px; padding:14px 16px; }
+  .tpl h4 { margin:0 0 2px; font-size:14px; }
+  .tpl .tpl-key { font-size:11px; color:var(--c-muted); font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .tpl-swatches { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
+  .tpl-sw { border-radius:8px; height:52px; border:1px solid color-mix(in srgb, var(--c-ink) 15%, transparent); display:flex; align-items:flex-end; padding:6px 8px; font-size:10.5px; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .tpl-dots { display:flex; gap:6px; flex-wrap:wrap; }
+  .tpl-dots .dot { width:16px; height:16px; border-radius:5px; }
+  .tpl-note { font-size:11px; color:var(--c-muted); margin-top:8px; }
+
+  /* ===== 导航色小样 ===== */
+  .nav-demo { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; }
+  .navcard { border-radius:10px; overflow:hidden; border:1px solid var(--c-line); font-size:12px; }
+  .navcard .nav-inner { padding:10px; display:grid; gap:5px; }
+  .navcard .item { padding:5px 9px; border-radius:6px; }
+  .navcard .item.active { font-weight:600; }
+  .navcard figcaption { padding:6px 10px; font-size:11px; color:var(--c-muted); background:var(--c-surface); border-top:1px solid var(--c-line); }
+
+  /* ===== 派生规则 ===== */
+  .deriv { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; margin-top:12px; }
+  .deriv .sw-chip { height:46px; }
+  .deriv-item { border:1px solid var(--c-line); border-radius:10px; padding:10px; background:var(--c-surface); }
+  .deriv-formula { font-size:11px; color:var(--c-muted); margin-top:6px; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* ===== 差异清单 ===== */
+  ol.gaps { margin:8px 0 0; padding-left:20px; }
+  ol.gaps li { margin-bottom:6px; }
+  ol.gaps b { color:var(--c-accent); }
+
+  /* ===== 页脚 ===== */
+  footer { border-top:1px solid var(--c-line); background:var(--c-sidebar); color:var(--c-secondary); padding:20px clamp(20px,5vw,56px); font-size:12px; }
+  footer code { font-size:11.5px; }
+
+  /* ===== 复制提示 ===== */
+  #toast {
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(8px);
+    background:#1C2333; color:#E2E8F0; padding:7px 16px; border-radius:999px;
+    font-size:12.5px; opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:640px) {
+    .frow { grid-template-columns:96px repeat(5,1fr); gap:6px; }
+    .frow-label { font-size:12px; padding-top:18px; }
+  }
+  @media print {
+    .theme-switch, #toast { display:none; }
+    body { background:#fff; }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-row">
+    <h1>颜色 / Color<small>DocFabric 主题设计规范</small></h1>
+    <div class="wordmark">DocFabric</div>
+  </div>
+  <div class="masthead-meta">
+    <span class="chip">对照 AirEdge《颜色 / Color》分组</span>
+    <span class="chip">living · 值取自 main @ e7f8e227</span>
+    <span class="chip">2026-12-09 · 仅盘点未改代码</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- ================= 1 架构总览 ================= -->
+  <section id="overview">
+    <h2>1 · 架构总览</h2>
+    <p class="sec-sub">三层色彩资产，经 CSS 变量桥接、作用域严格隔离：<code>--console-*</code>（控制台）与 <code>--kdoc-*</code> / <code>--reader-*</code> / <code>--preview-*</code>（内容与站点）互不渗透。</p>
+    <div class="card">
+      <div class="theme-switch" role="group" aria-label="控制台主题切换">
+        <span>控制台主题预览：</span>
+        <button type="button" data-set="pine" aria-pressed="true">深松绿 pine</button>
+        <button type="button" data-set="slate" aria-pressed="false">青黛石板 slate</button>
+        <button type="button" data-set="warm" aria-pressed="false">暖纸墨韵 warm</button>
+        <button type="button" data-set="midnight" aria-pressed="false">深邃松夜 midnight</button>
+        <em class="mode-note" id="mode-note">当前：light · 状态色仅随明暗切换，不随主题变化</em>
+      </div>
+    </div>
+    <div class="card">
+      <strong>三层总览</strong>
+      <table style="margin-top:10px">
+        <thead><tr><th>层</th><th>作用域</th><th>Token 前缀</th><th>定义源</th></tr></thead>
+        <tbody>
+          <tr><td><b>控制台主题</b></td><td>管理端 / 工作台 chrome、按钮、表单、弹窗</td><td class="mono">--console-* → shadcn</td><td class="mono">packages/ui …/tokens.css · theme/consoleThemes.ts</td></tr>
+          <tr><td><b>站点主题</b></td><td>读者端站点皮肤（8 token 封闭集，P3-T004 冻结）</td><td class="mono">--reader-*</td><td class="mono">siteTheme.ts · site-renderer …/site.ts · backend site_theme.go</td></tr>
+          <tr><td><b>内容渲染语义色</b></td><td>文档正文块语义（引用、callout、代码、高亮）</td><td class="mono">--kdoc-* / --kdoc-editor-*</td><td class="mono">kdoc-renderer styles.css · kdoc-editor theme.css</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 2 品牌色 ================= -->
+  <section id="brand">
+    <h2>2 · 品牌色 Brand Color</h2>
+    <p class="sec-sub">系统不设完整七阶：品牌色由 <code>accent / accent-strong / on-accent / selected / selection-line</code> 五 token 承担，禁用统一走 <code>opacity-50</code>。</p>
+
+    <div class="legend">
+      <span class="chip">-6 常规</span><span class="chip">-5 悬浮</span><span class="chip">-7 点击</span><span class="chip">-4 特殊场景</span><span class="chip dim">-3 一般禁用（未设 → opacity）</span><span class="chip dim">-2 文字禁用（未设）</span><span class="chip">-1 浅色·白底悬浮</span>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">2.1 控制台品牌色阶（随顶部切换实时变化）</h3>
+      <div class="sw-grid">
+        <figure class="sw" tabindex="0" data-copy="var" title="点击复制">
+          <div class="sw-chip" id="chip-accent"></div>
+          <figcaption><span class="sw-name">--console-accent</span><span class="sw-role">常规 · -6（→ --primary）</span><code class="sw-hex" id="hex-accent"></code></figcaption>
+        </figure>
+        <figure class="sw" tabindex="0" data-copy="var" title="点击复制">
+          <div class="sw-chip" id="chip-accent-strong"></div>
+          <figcaption><span class="sw-name">--console-accent-strong</span><span class="sw-role">悬浮 / 点击 · -5 + -7 合并（→ --primary-hover）</span><code class="sw-hex" id="hex-accent-strong"></code></figcaption>
+        </figure>
+        <figure class="sw" tabindex="0" data-copy="var" title="点击复制">
+          <div class="sw-chip" id="chip-on-accent"></div>
+          <figcaption><span class="sw-name">--console-on-accent</span><span class="sw-role">品牌实底上文字</span><code class="sw-hex" id="hex-on-accent"></code></figcaption>
+        </figure>
+        <figure class="sw" tabindex="0" data-copy="var" title="点击复制">
+          <div class="sw-chip" id="chip-selected"></div>
+          <figcaption><span class="sw-name">--console-selected</span><span class="sw-role">浅色·白底悬浮 · -1（→ --accent）</span><code class="sw-hex" id="hex-selected"></code></figcaption>
+        </figure>
+        <figure class="sw" tabindex="0" data-copy="var" title="点击复制">
+          <div class="sw-chip" id="chip-selection-line"></div>
+          <figcaption><span class="sw-name">--console-selection-line</span><span class="sw-role">选中描边</span><code class="sw-hex" id="hex-selection-line"></code></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <h3>2.2 站点模板品牌色（brandPrimary，读者端五模板）</h3>
+    <p class="sec-sub">后端 <code>site_theme.go</code> 为权威；预设 <code>bodyLink</code> 存空值，运行时 follow-brand 解析为品牌色。自定义品牌色在深色模式由 <code>ensureDarkContrast</code> 抬升至 ≥4.5:1。</p>
+    <div class="tpl-grid" id="tpl-grid"><!-- JS 渲染 --></div>
+
+    <h3>2.3 导航色（PDF Brand2-1 #303E47 对位）</h3>
+    <p class="sec-sub">系统无固定深色导航条：侧栏走主题化 <code>--console-sidebar</code>（浅色主题浅底深字，midnight 深底浅字）。</p>
+    <div class="nav-demo">
+      <figure class="navcard" style="margin:0">
+        <div class="nav-inner" style="background:#EAEFEC;color:#1A2821">
+          <div class="item active" style="background:#E1EFE7;outline:1px solid #B9D7C6">文档</div>
+          <div class="item">FAQ</div>
+          <div class="item">复用内容</div>
+        </div>
+        <figcaption>pine 侧栏 sidebar #EAEFEC · ink #1A2821 · 选中 #E1EFE7/#B9D7C6</figcaption>
+      </figure>
+      <figure class="navcard" style="margin:0">
+        <div class="nav-inner" style="background:#141A17;color:#EBF2EE">
+          <div class="item active" style="background:#193A2D;outline:1px solid #2E634D">文档</div>
+          <div class="item">FAQ</div>
+          <div class="item">复用内容</div>
+        </div>
+        <figcaption>midnight 侧栏 sidebar #141A17 · ink #EBF2EE · 选中 #193A2D/#2E634D</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================= 3 中性色 ================= -->
+  <section id="neutral">
+    <h2>3 · 中性色 Neutral Color</h2>
+    <p class="sec-sub">系统中性色<b>带主题色调</b>（pine 微绿 / warm 微暖），非固定灰阶——切换顶部主题即可预览下方色板变化。</p>
+
+    <div class="card">
+      <h3 style="margin-top:0">3.1 边框 Border</h3>
+      <div class="sw-grid">
+        <figure class="sw" tabindex="0" data-copy="var"><div class="sw-chip" id="chip-line"></div><figcaption><span class="sw-name">--console-line</span><span class="sw-role">边框-按钮 / 通用线（→ --border）</span><code class="sw-hex" id="hex-line"></code></figcaption></figure>
+        <figure class="sw" tabindex="0" data-copy="var"><div class="sw-chip" id="chip-control"></div><figcaption><span class="sw-name">--console-control-line</span><span class="sw-role">输入框 / 控件描边（→ --input）</span><code class="sw-hex" id="hex-control"></code></figcaption></figure>
+      </div>
+      <h3>3.2 填充 Fill</h3>
+      <div class="sw-grid">
+        <figure class="sw" tabindex="0" data-copy="var"><div class="sw-chip" id="chip-canvas"></div><figcaption><span class="sw-name">--console-canvas</span><span class="sw-role">页面底层背景（→ --background）</span><code class="sw-hex" id="hex-canvas"></code></figcaption></figure>
+        <figure class="sw" tabindex="0" data-copy="var"><div class="sw-chip" id="chip-sidebar"></div><figcaption><span class="sw-name">--console-sidebar</span><span class="sw-role">侧栏 / 容器背景（→ --muted）</span><code class="sw-hex" id="hex-sidebar"></code></figcaption></figure>
+        <figure class="sw" tabindex="0" data-copy="var"><div class="sw-chip" id="chip-hover"></div><figcaption><span class="sw-name">--console-hover</span><span class="sw-role">条目 / 图标悬浮背景（→ --secondary）</span><code class="sw-hex" id="hex-hover"></code></figcaption></figure>
+        <figure class="sw" tabindex="0" data-copy="var"><div class="sw-chip" id="chip-surface"></div><figcaption><span class="sw-name">--console-surface</span><span class="sw-role">卡片 / 弹层表面（→ --surface）</span><code class="sw-hex" id="hex-surface"></code></figcaption></figure>
+      </div>
+      <h3>3.3 文字 Text</h3>
+      <div class="sw-grid">
+        <figure class="sw" tabindex="0" data-copy="var"><div class="sw-chip" id="chip-ink"></div><figcaption><span class="sw-name">--console-ink</span><span class="sw-role">N8 强调 / 正文标题（→ --foreground）</span><code class="sw-hex" id="hex-ink"></code></figcaption></figure>
+        <figure class="sw" tabindex="0" data-copy="var"><div class="sw-chip" id="chip-secondary"></div><figcaption><span class="sw-name">--console-secondary</span><span class="sw-role">N7 次强调</span><code class="sw-hex" id="hex-secondary"></code></figcaption></figure>
+        <figure class="sw" tabindex="0" data-copy="var"><div class="sw-chip" id="chip-muted"></div><figcaption><span class="sw-name">--console-muted</span><span class="sw-role">N6 次要 / N5 置灰（→ --muted-foreground）</span><code class="sw-hex" id="hex-muted"></code></figcaption></figure>
+      </div>
+    </div>
+
+    <h3>3.4 全主题对照表</h3>
+    <table>
+      <thead><tr><th>Token</th><th>语义</th><th>pine</th><th>slate</th><th>warm</th><th>midnight（dark）</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">surface</td><td>卡面 / 弹层</td><td class="mono"><span class="dot" style="background:#FFFFFF"></span>#FFFFFF</td><td class="mono"><span class="dot" style="background:#FFFFFF"></span>#FFFFFF</td><td class="mono"><span class="dot" style="background:#FFFDFA"></span>#FFFDFA</td><td class="mono"><span class="dot" style="background:#181F1C"></span>#181F1C</td></tr>
+        <tr><td class="mono">canvas</td><td>页面底层</td><td class="mono"><span class="dot" style="background:#F4F6F4"></span>#F4F6F4</td><td class="mono"><span class="dot" style="background:#F4F6F9"></span>#F4F6F9</td><td class="mono"><span class="dot" style="background:#F6F4EF"></span>#F6F4EF</td><td class="mono"><span class="dot" style="background:#101513"></span>#101513</td></tr>
+        <tr><td class="mono">sidebar</td><td>侧栏 / 容器</td><td class="mono"><span class="dot" style="background:#EAEFEC"></span>#EAEFEC</td><td class="mono"><span class="dot" style="background:#EBEFF5"></span>#EBEFF5</td><td class="mono"><span class="dot" style="background:#EEEAE2"></span>#EEEAE2</td><td class="mono"><span class="dot" style="background:#141A17"></span>#141A17</td></tr>
+        <tr><td class="mono">hover</td><td>悬浮背景</td><td class="mono"><span class="dot" style="background:#EEF2EF"></span>#EEF2EF</td><td class="mono"><span class="dot" style="background:#EEF2F8"></span>#EEF2F8</td><td class="mono"><span class="dot" style="background:#F1EDE5"></span>#F1EDE5</td><td class="mono"><span class="dot" style="background:#202925"></span>#202925</td></tr>
+        <tr><td class="mono">line</td><td>通用边框</td><td class="mono"><span class="dot" style="background:#DBE2DD"></span>#DBE2DD</td><td class="mono"><span class="dot" style="background:#DAE1EB"></span>#DAE1EB</td><td class="mono"><span class="dot" style="background:#E0DAD0"></span>#E0DAD0</td><td class="mono"><span class="dot" style="background:#2E3A34"></span>#2E3A34</td></tr>
+        <tr><td class="mono">control-line</td><td>控件描边</td><td class="mono"><span class="dot" style="background:#BDCCC3"></span>#BDCCC3</td><td class="mono"><span class="dot" style="background:#BAC6D6"></span>#BAC6D6</td><td class="mono"><span class="dot" style="background:#C4BCAF"></span>#C4BCAF</td><td class="mono"><span class="dot" style="background:#42544B"></span>#42544B</td></tr>
+        <tr><td class="mono">ink</td><td>N8 正文标题</td><td class="mono"><span class="dot" style="background:#1A2821"></span>#1A2821</td><td class="mono"><span class="dot" style="background:#162030"></span>#162030</td><td class="mono"><span class="dot" style="background:#26211C"></span>#26211C</td><td class="mono"><span class="dot" style="background:#EBF2EE"></span>#EBF2EE</td></tr>
+        <tr><td class="mono">secondary</td><td>N7 次强调</td><td class="mono"><span class="dot" style="background:#394B41"></span>#394B41</td><td class="mono"><span class="dot" style="background:#3A485E"></span>#3A485E</td><td class="mono"><span class="dot" style="background:#4D453C"></span>#4D453C</td><td class="mono"><span class="dot" style="background:#BDCCC4"></span>#BDCCC4</td></tr>
+        <tr><td class="mono">muted</td><td>N6 / N5 次要置灰</td><td class="mono"><span class="dot" style="background:#516459"></span>#516459</td><td class="mono"><span class="dot" style="background:#54637A"></span>#54637A</td><td class="mono"><span class="dot" style="background:#695F54"></span>#695F54</td><td class="mono"><span class="dot" style="background:#8D9F95"></span>#8D9F95</td></tr>
+        <tr><td class="mono">accent</td><td>品牌常规 -6</td><td class="mono"><span class="dot" style="background:#1A5E48"></span>#1A5E48</td><td class="mono"><span class="dot" style="background:#2563EB"></span>#2563EB</td><td class="mono"><span class="dot" style="background:#9A4824"></span>#9A4824</td><td class="mono"><span class="dot" style="background:#4AC191"></span>#4AC191</td></tr>
+        <tr><td class="mono">accent-strong</td><td>品牌悬浮/点击 -5/-7</td><td class="mono"><span class="dot" style="background:#124836"></span>#124836</td><td class="mono"><span class="dot" style="background:#1D4ED8"></span>#1D4ED8</td><td class="mono"><span class="dot" style="background:#7C381A"></span>#7C381A</td><td class="mono"><span class="dot" style="background:#36A679"></span>#36A679</td></tr>
+        <tr><td class="mono">on-accent</td><td>品牌实底文字</td><td class="mono"><span class="dot" style="background:#FFFFFF"></span>#FFFFFF</td><td class="mono"><span class="dot" style="background:#FFFFFF"></span>#FFFFFF</td><td class="mono"><span class="dot" style="background:#FFFFFF"></span>#FFFFFF</td><td class="mono"><span class="dot" style="background:#0E1612"></span>#0E1612</td></tr>
+        <tr><td class="mono">selected</td><td>品牌浅底 -1</td><td class="mono"><span class="dot" style="background:#E1EFE7"></span>#E1EFE7</td><td class="mono"><span class="dot" style="background:#E4EEFE"></span>#E4EEFE</td><td class="mono"><span class="dot" style="background:#F5E9E0"></span>#F5E9E0</td><td class="mono"><span class="dot" style="background:#193A2D"></span>#193A2D</td></tr>
+        <tr><td class="mono">selection-line</td><td>选中描边</td><td class="mono"><span class="dot" style="background:#B9D7C6"></span>#B9D7C6</td><td class="mono"><span class="dot" style="background:#B8D1F8"></span>#B8D1F8</td><td class="mono"><span class="dot" style="background:#E3C7B3"></span>#E3C7B3</td><td class="mono"><span class="dot" style="background:#2E634D"></span>#2E634D</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ================= 4 功能色 ================= -->
+  <section id="functional">
+    <h2>4 · 功能色 Functional Color</h2>
+    <p class="sec-sub">5-token 结构（实底 / 实底前景 / 浅底 / 浅底文字 / 浅底描边），四套控制台主题共用，仅随明暗切换。对位 PDF：success↔Green、warning↔Orange（取 amber-700 深档保 AA）、destructive↔Red、info↔Blue。</p>
+    <div class="card">
+      <div class="fgroup">
+        <h3 style="margin-top:0">4.1 Light 状态色</h3>
+        <div class="frow"><div class="frow-label">success 成功<small>Green 系</small></div><div class="fcell"><div class="sw-chip" style="background:var(--f-success)"></div><code class="sw-hex">#15803D</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-success-fg)"></div><code class="sw-hex">#FFFFFF</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-success-surface)"></div><code class="sw-hex">#ECFDF5</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-success-surface-fg)"></div><code class="sw-hex">#065F46</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-success-border)"></div><code class="sw-hex">#A7F3D0</code></div></div>
+        <div class="frow"><div class="frow-label">warning 提示<small>Orange 系</small></div><div class="fcell"><div class="sw-chip" style="background:var(--f-warning)"></div><code class="sw-hex">#B45309</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-warning-fg)"></div><code class="sw-hex">#FFFFFF</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-warning-surface)"></div><code class="sw-hex">#FFFBEB</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-warning-surface-fg)"></div><code class="sw-hex">#92400E</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-warning-border)"></div><code class="sw-hex">#FDE68A</code></div></div>
+        <div class="frow"><div class="frow-label">destructive 错误<small>Red 系</small></div><div class="fcell"><div class="sw-chip" style="background:var(--f-destructive)"></div><code class="sw-hex">#DC2626</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-destructive-fg)"></div><code class="sw-hex">#FFFFFF</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-destructive-surface)"></div><code class="sw-hex">#FEF2F2</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-destructive-surface-fg)"></div><code class="sw-hex">#991B1B</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-destructive-border)"></div><code class="sw-hex">#FECACA</code></div></div>
+        <div class="frow"><div class="frow-label">info 信息<small>Blue 系</small></div><div class="fcell"><div class="sw-chip" style="background:var(--f-info)"></div><code class="sw-hex">#1D4ED8</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-info-fg)"></div><code class="sw-hex">#FFFFFF</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-info-surface)"></div><code class="sw-hex">#EFF6FF</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-info-surface-fg)"></div><code class="sw-hex">#1E40AF</code></div><div class="fcell"><div class="sw-chip" style="background:var(--f-info-border)"></div><code class="sw-hex">#BFDBFE</code></div></div>
+      </div>
+      <div class="fgroup">
+        <h3>4.2 Dark 状态色</h3>
+        <div class="frow"><div class="frow-label">success<small></small></div><div class="fcell"><div class="sw-chip" style="background:#34D399"></div><code class="sw-hex">#34D399</code></div><div class="fcell"><div class="sw-chip" style="background:#071C10"></div><code class="sw-hex">#071C10</code></div><div class="fcell"><div class="sw-chip" style="background:#132B20"></div><code class="sw-hex">#132B20</code></div><div class="fcell"><div class="sw-chip" style="background:#86EFAC"></div><code class="sw-hex">#86EFAC</code></div><div class="fcell"><div class="sw-chip" style="background:#166534"></div><code class="sw-hex">#166534</code></div></div>
+        <div class="frow"><div class="frow-label">warning<small></small></div><div class="fcell"><div class="sw-chip" style="background:#F59E0B"></div><code class="sw-hex">#F59E0B</code></div><div class="fcell"><div class="sw-chip" style="background:#1C1404"></div><code class="sw-hex">#1C1404</code></div><div class="fcell"><div class="sw-chip" style="background:#2E220D"></div><code class="sw-hex">#2E220D</code></div><div class="fcell"><div class="sw-chip" style="background:#FDE68A"></div><code class="sw-hex">#FDE68A</code></div><div class="fcell"><div class="sw-chip" style="background:#92400E"></div><code class="sw-hex">#92400E</code></div></div>
+        <div class="frow"><div class="frow-label">destructive<small></small></div><div class="fcell"><div class="sw-chip" style="background:#DC2626"></div><code class="sw-hex">#DC2626</code></div><div class="fcell"><div class="sw-chip" style="background:#FFFFFF"></div><code class="sw-hex">#FFFFFF</code></div><div class="fcell"><div class="sw-chip" style="background:#36171A"></div><code class="sw-hex">#36171A</code></div><div class="fcell"><div class="sw-chip" style="background:#FECACA"></div><code class="sw-hex">#FECACA</code></div><div class="fcell"><div class="sw-chip" style="background:#7F1D1D"></div><code class="sw-hex">#7F1D1D</code></div></div>
+        <div class="frow"><div class="frow-label">info<small></small></div><div class="fcell"><div class="sw-chip" style="background:#38BDF8"></div><code class="sw-hex">#38BDF8</code></div><div class="fcell"><div class="sw-chip" style="background:#082032"></div><code class="sw-hex">#082032</code></div><div class="fcell"><div class="sw-chip" style="background:#112636"></div><code class="sw-hex">#112636</code></div><div class="fcell"><div class="sw-chip" style="background:#BAE6FD"></div><code class="sw-hex">#BAE6FD</code></div><div class="fcell"><div class="sw-chip" style="background:#1E40AF"></div><code class="sw-hex">#1E40AF</code></div></div>
+      </div>
+    </div>
+
+    <h3>4.3 内容 Callout 语义色（KDoc 正文，固定值）</h3>
+    <div class="sw-grid">
+      <figure class="sw" tabindex="0" data-copy="#2563EB"><div class="sw-chip" style="background:#2563EB;border-bottom:14px solid #EFF6FF"></div><figcaption><span class="sw-name">callout info</span><span class="sw-role">accent #2563EB · bg #EFF6FF</span><code class="sw-hex">#2563EB / #EFF6FF</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#047857"><div class="sw-chip" style="background:#047857;border-bottom:14px solid #ECFDF5"></div><figcaption><span class="sw-name">callout tip</span><span class="sw-role">accent #047857 · bg #ECFDF5</span><code class="sw-hex">#047857 / #ECFDF5</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#B45309"><div class="sw-chip" style="background:#B45309;border-bottom:14px solid #FFFBEB"></div><figcaption><span class="sw-name">callout warning</span><span class="sw-role">accent #B45309 · bg #FFFBEB（-700 下沉保 AA）</span><code class="sw-hex">#B45309 / #FFFBEB</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#B91C1C"><div class="sw-chip" style="background:#B91C1C;border-bottom:14px solid #FEF2F2"></div><figcaption><span class="sw-name">callout danger</span><span class="sw-role">accent #B91C1C · bg #FEF2F2</span><code class="sw-hex">#B91C1C / #FEF2F2</code></figcaption></figure>
+    </div>
+    <p class="sec-sub">链接色不固定为蓝：控制台 = accent-strong；读者端 = <code>bodyLink</code>（follow-brand）；KDoc 无宿主缺省 <code>#5945D4</code>。读者端警示三件套：light <code>#FFFBEB / #D97706 / #92400E</code>，dark <code>rgba(245,158,11,.14) / #FBBF24 / #FDE68A</code>。</p>
+  </section>
+
+  <!-- ================= 5 其他色 ================= -->
+  <section id="other">
+    <h2>5 · 其他色 Other Color</h2>
+    <p class="sec-sub">系统无独立黄色辅助色阶；多品牌机制 = 4 控制台主题 + 5 站点模板（对位 PDF「主题色-天青 / 法翠 / 群青」）；派生走 <code>color-mix</code> + WCAG 驱动，而非固定白黑百分比。</p>
+
+    <h3>5.1 辅助色（最近似固定值）</h3>
+    <div class="sw-grid">
+      <figure class="sw" tabindex="0" data-copy="#FEF08A"><div class="sw-chip" style="background:#FEF08A"></div><figcaption><span class="sw-name">--kdoc-mark-bg</span><span class="sw-role">高亮标记（mark）</span><code class="sw-hex">#FEF08A / 文字 #111827</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#B45309"><div class="sw-chip" style="background:#B45309"></div><figcaption><span class="sw-name">--kdoc-tok-num</span><span class="sw-role">语法高亮 · 数字</span><code class="sw-hex">#B45309</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#047857"><div class="sw-chip" style="background:#047857"></div><figcaption><span class="sw-name">--kdoc-code-copied-fg</span><span class="sw-role">复制成功反馈</span><code class="sw-hex">#047857</code></figcaption></figure>
+    </div>
+
+    <h3>5.2 语法高亮与代码块（固定值，不随站点主题）</h3>
+    <div class="sw-grid">
+      <figure class="sw" tabindex="0" data-copy="#7C3AED"><div class="sw-chip" style="background:#7C3AED"></div><figcaption><span class="sw-name">--kdoc-tok-kw</span><span class="sw-role">关键字</span><code class="sw-hex">#7C3AED</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#047857"><div class="sw-chip" style="background:#047857"></div><figcaption><span class="sw-name">--kdoc-tok-str</span><span class="sw-role">字符串</span><code class="sw-hex">#047857</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#1D4ED8"><div class="sw-chip" style="background:#1D4ED8"></div><figcaption><span class="sw-name">--kdoc-tok-fn</span><span class="sw-role">函数</span><code class="sw-hex">#1D4ED8</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#0369A1"><div class="sw-chip" style="background:#0369A1"></div><figcaption><span class="sw-name">--kdoc-tok-key</span><span class="sw-role">属性</span><code class="sw-hex">#0369A1</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#64748B"><div class="sw-chip" style="background:#64748B"></div><figcaption><span class="sw-name">--kdoc-tok-com</span><span class="sw-role">注释</span><code class="sw-hex">#64748B</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#475569"><div class="sw-chip" style="background:#475569"></div><figcaption><span class="sw-name">--kdoc-tok-pun</span><span class="sw-role">标点</span><code class="sw-hex">#475569</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#0F172A"><div class="sw-chip" style="background:#0F172A;border-bottom:12px solid #162033"></div><figcaption><span class="sw-name">代码块底</span><span class="sw-role">bg #0F172A · bar #162033 · border #25334A</span><code class="sw-hex">#0F172A / 文字 #E2E8F0</code></figcaption></figure>
+    </div>
+
+    <h3>5.3 派生规则（当前主题品牌色实时计算，对应 reader 端 color-mix 公式）</h3>
+    <p class="sec-sub">PDF 用固定「主色 ± 白/黑百分比」；系统改为 <code>color-mix</code> 固定配方 + <code>ensureDarkContrast</code>（40 步插值至 ≥4.5:1）。控制台 selected / accent-strong 为手工调校 token，与下方公式计算值可能略有差异。</p>
+    <div class="deriv">
+      <div class="deriv-item"><div class="sw-chip" id="d-strong"></div><div class="deriv-formula" id="d-strong-f">--reader-brand-strong</div></div>
+      <div class="deriv-item"><div class="sw-chip" id="d-selected"></div><div class="deriv-formula" id="d-selected-f">--reader-selected</div></div>
+      <div class="deriv-item"><div class="sw-chip" id="d-line"></div><div class="deriv-formula" id="d-line-f">--reader-selection-line</div></div>
+    </div>
+
+    <h3>5.4 未主题化遗留缺省（kdoc-renderer 冻结兜底，pine 定稿前旧基线）</h3>
+    <div class="sw-grid">
+      <figure class="sw" tabindex="0" data-copy="#5540D9"><div class="sw-chip" style="background:#5540D9"></div><figcaption><span class="sw-name">--kdoc-brand</span><span class="sw-role">无宿主缺省品牌</span><code class="sw-hex">#5540D9</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#5945D4"><div class="sw-chip" style="background:#5945D4"></div><figcaption><span class="sw-name">--kdoc-link</span><span class="sw-role">无宿主缺省链接</span><code class="sw-hex">#5945D4</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#EEECF8"><div class="sw-chip" style="background:#EEECF8"></div><figcaption><span class="sw-name">--kdoc-inline-bg</span><span class="sw-role">行内代码底</span><code class="sw-hex">#EEECF8 / 边 #DCD7F0</code></figcaption></figure>
+      <figure class="sw" tabindex="0" data-copy="#BCB1ED"><div class="sw-chip" style="background:#BCB1ED;border-bottom:12px solid #F5F3FF"></div><figcaption><span class="sw-name">--kdoc-quote-border</span><span class="sw-role">引用条 / 引用底 #F5F3FF</span><code class="sw-hex">#BCB1ED / #F5F3FF</code></figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ================= 6 差异清单 ================= -->
+  <section id="gaps">
+    <h2>6 · 与 AirEdge 规范的差异清单（对照结论）</h2>
+    <div class="card">
+      <ol class="gaps">
+        <li><b>品牌色无七阶</b>：仅「常规 / 悬浮点击合并 / 浅色」+ on-accent；缺 -4 特殊场景、-3 一般禁用、-2 文字禁用（禁用现用 opacity-50）。</li>
+        <li><b>功能色 5-token 结构</b>：实底/浅底两档合并表达 6/1 阶；无 5 悬浮、7 点击独立阶（hover 用 90% 透明度近似）。</li>
+        <li><b>导航色非固定深色</b>：Brand2-1 #303E47 无对应物，侧栏是主题化通道。</li>
+        <li><b>无辅助色 Yellow 阶</b>。</li>
+        <li><b>中性色带主题色调</b>，非固定灰阶 N0–N8。</li>
+        <li><b>派生公式不同</b>：固定白黑百分比 vs color-mix 配方 + WCAG 驱动插值（AA 优先，不建议直接替换）。</li>
+        <li><b>多主题机制同构</b>：主题色-天青/法翠/群青 ≈ 4 控制台主题 + 5 站点模板。</li>
+        <li><b>镜像漂移</b>：help-center bodyLink 发布面镜像硬编码 #1D4ED8，权威 follow-brand 为 #2563EB，仅影响离线 fixture。</li>
+      </ol>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div><b>源锚点</b>：<code>packages/ui/src/styles/tokens.css</code> · <code>packages/ui/src/theme/consoleThemes.ts</code> · <code>apps/admin-web/src/index.css</code> · <code>packages/ui/src/components/button.tsx</code> · <code>packages/kdoc-editor/src/core/theme.css</code> · <code>packages/kdoc-renderer/src/styles.css</code> · <code>apps/admin-web/src/components/sites/siteTheme.ts</code> · <code>apps/site-renderer/src/lib/site.ts</code> · <code>apps/site-renderer/src/styles/reader.css</code> · <code>backend/internal/core/site_theme.go</code></div>
+  <div style="margin-top:8px">文字版规范：<code>docs/design/theme-design-spec.md</code> · 本页为自包含可视化色板，无外部依赖 · 点击任意色块复制 HEX</div>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 工具：hex 混合 ---------- */
+  function hex2rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+  function rgb2hex(r, g, b) {
+    return "#" + [r, g, b].map(function (v) {
+      return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0").toUpperCase();
+    }).join("");
+  }
+  /* result = a*(1-t) + b*t */
+  function mix(a, b, t) {
+    var A = hex2rgb(a), B = hex2rgb(b);
+    return rgb2hex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
+  }
+
+  /* ---------- 主题切换 ---------- */
+  var THEMES = {
+    pine:    { name: "深松绿 pine",    appearance: "light", accent: "#1A5E48", accentStrong: "#124836", onAccent: "#FFFFFF", selected: "#E1EFE7", selectionLine: "#B9D7C6", surface: "#FFFFFF", canvas: "#F4F6F4", sidebar: "#EAEFEC", hover: "#EEF2EF", line: "#DBE2DD", control: "#BDCCC3", ink: "#1A2821", secondary: "#394B41", muted: "#516459" },
+    slate:   { name: "青黛石板 slate", appearance: "light", accent: "#2563EB", accentStrong: "#1D4ED8", onAccent: "#FFFFFF", selected: "#E4EEFE", selectionLine: "#B8D1F8", surface: "#FFFFFF", canvas: "#F4F6F9", sidebar: "#EBEFF5", hover: "#EEF2F8", line: "#DAE1EB", control: "#BAC6D6", ink: "#162030", secondary: "#3A485E", muted: "#54637A" },
+    warm:    { name: "暖纸墨韵 warm",  appearance: "light", accent: "#9A4824", accentStrong: "#7C381A", onAccent: "#FFFFFF", selected: "#F5E9E0", selectionLine: "#E3C7B3", surface: "#FFFDFA", canvas: "#F6F4EF", sidebar: "#EEEAE2", hover: "#F1EDE5", line: "#E0DAD0", control: "#C4BCAF", ink: "#26211C", secondary: "#4D453C", muted: "#695F54" },
+    midnight:{ name: "深邃松夜 midnight", appearance: "dark", accent: "#4AC191", accentStrong: "#36A679", onAccent: "#0E1612", selected: "#193A2D", selectionLine: "#2E634D", surface: "#181F1C", canvas: "#101513", sidebar: "#141A17", hover: "#202925", line: "#2E3A34", control: "#42544B", ink: "#EBF2EE", secondary: "#BDCCC4", muted: "#8D9F95" }
+  };
+  var TOKEN_KEYS = ["accent", "accentStrong", "onAccent", "selected", "selectionLine", "surface", "canvas", "sidebar", "hover", "line", "control", "ink", "secondary", "muted"];
+  var CSS_NAME = { accent: "accent", accentStrong: "accent-strong", onAccent: "on-accent", selected: "selected", selectionLine: "selection-line", surface: "surface", canvas: "canvas", sidebar: "sidebar", hover: "hover", line: "line", control: "control-line", ink: "ink", secondary: "secondary", muted: "muted" };
+
+  function currentTheme() { return THEMES[document.documentElement.dataset.theme] || THEMES.pine; }
+
+  function paintSwatches() {
+    var t = currentTheme();
+    TOKEN_KEYS.forEach(function (key) {
+      var chip = document.getElementById("chip-" + CSS_NAME[key]);
+      var hex = document.getElementById("hex-" + CSS_NAME[key]);
+      if (chip) chip.style.background = t[key];
+      if (hex) hex.textContent = t[key];
+    });
+    var note = document.getElementById("mode-note");
+    if (note) note.textContent = "当前：" + t.name + " · " + t.appearance + " · 状态色仅随明暗切换，不随主题变化";
+  }
+
+  function applyTheme(id) {
+    var t = THEMES[id];
+    if (!t) return;
+    document.documentElement.dataset.theme = id;
+    document.documentElement.dataset.appearance = t.appearance;
+    document.querySelectorAll(".theme-switch button").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.set === id));
+    });
+    paintSwatches();
+    renderDeriv();
+  }
+
+  document.querySelectorAll(".theme-switch button").forEach(function (btn) {
+    btn.addEventListener("click", function () { applyTheme(btn.dataset.set); });
+  });
+
+  /* ---------- 派生规则实时计算（reader.css color-mix 公式）---------- */
+  function renderDeriv() {
+    var t = currentTheme();
+    var dark = t.appearance === "dark";
+    var brand = t.accent, page = t.surface;
+    var strong = dark ? mix(brand, "#FFFFFF", 0.16) : mix(brand, "#000000", 0.18);
+    var selected = dark ? mix(brand, page, 0.84) : mix(brand, page, 0.89);
+    var selLine = dark ? mix(brand, page, 0.62) : mix(brand, page, 0.70);
+    var set = function (chipId, fId, color, label) {
+      var chip = document.getElementById(chipId), f = document.getElementById(fId);
+      if (chip) chip.style.background = color;
+      if (f) f.innerHTML = label + "<br>" + color;
+    };
+    set("d-strong", "d-strong-f", strong, dark ? "brand 84% + #FFF 16%" : "brand 82% + #000 18%");
+    set("d-selected", "d-selected-f", selected, dark ? "brand 16% + page 84%" : "brand 11% + page 89%");
+    set("d-line", "d-line-f", selLine, dark ? "brand 38% + page 62%" : "brand 30% + page 70%");
+  }
+
+  /* ---------- 站点模板卡（值摘自 siteTheme.ts SITE_TEMPLATE_CATALOG，bodyLink= follow-brand）---------- */
+  var TEMPLATES = [
+    { zh: "帮助中心", key: "help-center", light: "#2563EB", dark: "#60A5FA",
+      dots: ["#2563EB", "#FFFFFF", "#0F172A", "#2563EB", "#F8FAFC", "#5B6B82", "#E2E8F0", "#F8FAFC"] },
+    { zh: "开发者门户", key: "developer-portal", light: "#0F766E", dark: "#2DD4BF",
+      dots: ["#0F766E", "#FFFFFF", "#0F172A", "#0F766E", "#F7F9FA", "#5A697D", "#DCE3E8", "#F7F9FA"] },
+    { zh: "内部知识库", key: "internal-knowledge", light: "#4338CA", dark: "#818CF8",
+      dots: ["#4338CA", "#FFFFFF", "#18181B", "#4338CA", "#FAFAFA", "#5F5F69", "#E4E4E7", "#FAFAFA"] },
+    { zh: "合作伙伴门户", key: "partner-portal", light: "#15614B", dark: "#34D399",
+      dots: ["#15614B", "#FCFCFB", "#1A2421", "#15614B", "#F4F6F4", "#52645D", "#DCE3DF", "#F4F6F4"] },
+    { zh: "极简空白", key: "blank", light: "#111827", dark: "#F4F4F5",
+      dots: ["#111827", "#FFFFFF", "#111827", "#111827", "#FFFFFF", "#59606D", "#E5E7EB", "#FFFFFF"] }
+  ];
+  var DOT_LABELS = ["品牌主色", "页面背景", "正文文字", "正文链接", "侧栏背景", "弱化文字", "边框分割线", "容器背景"];
+
+  function renderTemplates() {
+    var grid = document.getElementById("tpl-grid");
+    if (!grid) return;
+    TEMPLATES.forEach(function (tpl) {
+      var card = document.createElement("div");
+      card.className = "tpl";
+      var dots = tpl.dots.map(function (c, i) {
+        return '<span class="dot" style="background:' + c + '" title="' + DOT_LABELS[i] + ' ' + c + '"></span>';
+      }).join("");
+      card.innerHTML =
+        '<h4>' + tpl.zh + '</h4><div class="tpl-key">' + tpl.key + '</div>' +
+        '<div class="tpl-swatches">' +
+          '<div class="tpl-sw" data-copy="' + tpl.light + '" tabindex="0" title="点击复制" style="background:' + tpl.light + ';color:' + (tpl.key === "blank" ? "#FFFFFF" : "#FFFFFF") + '">light ' + tpl.light + '</div>' +
+          '<div class="tpl-sw" data-copy="' + tpl.dark + '" tabindex="0" title="点击复制" style="background:' + tpl.dark + ';color:' + (tpl.key === "blank" ? "#111827" : "#0B0F17") + '">dark ' + tpl.dark + '</div>' +
+        '</div>' +
+        '<div class="tpl-dots">' + dots + '</div>' +
+        '<div class="tpl-note">8 token 顺序：品牌 / 页面 / 正文 / 链接 / 侧栏 / 弱化 / 边框 / 容器 · bodyLink 跟随品牌色</div>';
+      grid.appendChild(card);
+    });
+  }
+
+  /* ---------- 点击 / 键盘复制 ---------- */
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 1600);
+  }
+  function resolveColor(el) {
+    var raw = el.dataset.copy;
+    if (raw && raw !== "var") return raw;
+    var chip = el.querySelector(".sw-chip");
+    return chip ? rgb2hex.apply(null, hex2rgb(getComputedStyle(chip).backgroundColor)) : "";
+  }
+  function copyFrom(el) {
+    var value = resolveColor(el);
+    if (!value) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(function () { showToast("已复制 " + value); }, function () { showToast(value); });
+    } else {
+      showToast(value);
+    }
+  }
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-copy]");
+    if (el) copyFrom(el);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var el = e.target.closest("[data-copy]");
+    if (el) { e.preventDefault(); copyFrom(el); }
+  });
+
+  renderTemplates();
+  paintSwatches();
+  renderDeriv();
+})();
+</script>
+</body>
+</html>
