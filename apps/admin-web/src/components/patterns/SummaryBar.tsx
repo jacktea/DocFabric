@@ -31,19 +31,21 @@ export interface SummaryBarProps {
   ariaLabel?: string;
   /** Optional trailing semantic explanation (e.g. editorial vs publication boundary). */
   hint?: React.ReactNode;
+  /** Compact inline layout used when sharing a row with `ViewTabs`. */
+  compact?: boolean;
   className?: string;
   "data-testid"?: string;
 }
 
 /**
  * Single-line / responsive horizontal count strip for list pages (P2-E30).
- * Replaces stat cards and multi-pill count walls with plain `tabular-nums` text
- * and optional 6px semantic dots.
+ * Borderless compact strip that avoids heavy box-in-box stacking.
  */
 export const SummaryBar: React.FC<SummaryBarProps> = ({
   items,
   ariaLabel = "统计摘要",
   hint,
+  compact = false,
   className,
   "data-testid": dataTestId,
 }) => {
@@ -56,11 +58,12 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({
       data-summary-bar=""
       data-testid={dataTestId}
       className={cn(
-        "flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-xl border border-border/80 bg-surface px-4 py-2 text-[13px] shadow-xs",
+        "flex min-h-7 flex-wrap items-center gap-x-4 gap-y-1 px-0.5 py-0.5 text-[13px]",
+        !compact && "justify-between border-b border-border/60 pb-2",
         className,
       )}
     >
-      <dl className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <dl className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         {items.map((item, index) => (
           <React.Fragment key={item.id}>
             {index > 0 && (
@@ -93,7 +96,15 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({
         ))}
       </dl>
       {hint && (
-        <p className="text-xs leading-5 text-muted-foreground">{hint}</p>
+        <p
+          title={typeof hint === "string" ? hint : undefined}
+          className={cn(
+            "text-xs leading-5 text-muted-foreground",
+            compact && "hidden truncate xl:block xl:max-w-[360px]",
+          )}
+        >
+          {hint}
+        </p>
       )}
     </div>
   );

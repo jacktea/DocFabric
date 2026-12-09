@@ -56,9 +56,9 @@ import {
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   AsyncState,
-  ContextBanner,
   CopyableId,
   FilterToolbar,
+  HelpTip,
   OverlayFocusRestorer,
   PageHeader,
   PaginationBar,
@@ -1575,12 +1575,12 @@ const ProjectAssetLibrary: React.FC<
         data-testid="asset-main-canvas"
         className="flex flex-1 min-w-0 min-h-0 flex-col overflow-y-auto lg:overflow-hidden"
       >
-        {/* Full-width PageHeader + Honest Contract Banner + FilterToolbar */}
+        {/* Full-width compact PageHeader (aligns h1 across all admin views) */}
         <div className="shrink-0 border-b border-border bg-surface/60">
-          <div className="mx-auto w-full max-w-[1440px] space-y-4 px-4 py-5 sm:px-6 sm:py-6 2xl:px-8">
+          <div className="mx-auto w-full max-w-[1680px] px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 sm:pb-3 2xl:px-8">
             <PageHeader
               title="素材库"
-              description="项目级多媒体与图表静态资产中心。文件夹只组织素材库元数据；移动或改名不改变素材 ID、不可变版本与已发布引用。"
+              description="项目级多媒体与图表静态资产中心；移动或改名不改变素材 ID、不可变版本与已发布引用。"
               meta={
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge tone="neutral" data-asset-location-breadcrumb="">
@@ -1614,21 +1614,96 @@ const ProjectAssetLibrary: React.FC<
                 </>
               }
             />
+          </div>
+        </div>
 
-            {!capabilities.citations && (
-              <ContextBanner
-                tone="neutral"
-                icon="info"
-                data-testid="asset-citations-contract-banner"
-                title="引用统计说明"
-                description="正式契约暂未提供素材跨文档引用聚合统计，列表「引用位置」列统一显示为 —；点击单条素材可查看版本与不可变约束详情。"
-              />
-            )}
+        {/* Lower Split Workspace: Collapsible w-52 Folder Sidebar + Main Assets Canvas + Adaptive Inspector */}
+        <div className="flex flex-1 min-w-0 min-h-0 lg:overflow-hidden">
+          {/* 一级文件夹导航（P2-T039）：系统视图 + 项目内平级文件夹。
+              桌面侧栏与窄屏 Sheet 按 matchMedia 互斥渲染，属性只在活动表面存在。 */}
+          {desktopNav && !folderCollapsed && (
+            <aside
+              aria-label="素材库文件夹导航"
+              data-testid="asset-folder-sidebar"
+              className="console-sidebar flex w-52 shrink-0 flex-col border-r"
+            >
+              <div className="flex h-10 shrink-0 items-center justify-between border-b border-border px-3">
+                <span className="text-xs font-semibold text-foreground">
+                  素材导航
+                </span>
+                <Button
+                  ref={folderCollapseBtnRef}
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  data-testid="asset-folder-collapse-btn"
+                  aria-label="收起文件夹栏"
+                  title="收起文件夹栏"
+                  onClick={() => {
+                    setFolderCollapsed(true);
+                    if (typeof requestAnimationFrame === "function") {
+                      requestAnimationFrame(() =>
+                        folderExpandBtnRef.current?.focus({
+                          preventScroll: true,
+                        }),
+                      );
+                    }
+                  }}
+                >
+                  <ConsoleIcon name="panel_left_close" size={16} />
+                </Button>
+              </div>
+              {folderNav}
+            </aside>
+          )}
+          {/* 窄屏文件夹抽屉：Radix Sheet 负责焦点陷阱、Esc 与滚动锁。
+              受控 open 关闭即卸载 Portal，Radix onCloseAutoFocus 不会执行：
+              OverlayFocusRestorer 在挂载时捕获打开者、卸载时归还焦点。 */}
+          <Sheet
+            open={foldersOpen}
+            onOpenChange={(open) => {
+              if (!open) setFoldersOpen(false);
+            }}
+          >
+            <SheetContent
+              side="left"
+              aria-label="素材库文件夹导航"
+              showCloseButton={false}
+              className="w-64 gap-0 p-0"
+              // 旧 dialogA11y 契约：打开时初始焦点落在首个控件（关闭按钮）。
+              onOpenAutoFocus={(event) => {
+                event.preventDefault();
+                folderSheetCloseRef.current?.focus();
+              }}
+            >
+              <OverlayFocusRestorer />
+              <div className="flex h-10 shrink-0 items-center justify-between border-b border-border px-3">
+                <span className="text-xs font-semibold text-foreground">
+                  素材导航
+                </span>
+                <button
+                  ref={folderSheetCloseRef}
+                  type="button"
+                  className="p-1 text-muted-foreground hover:text-foreground"
+                  aria-label="关闭文件夹导航"
+                  onClick={() => setFoldersOpen(false)}
+                >
+                  <ConsoleIcon name="close" size={16} />
+                </button>
+              </div>
+              {folderNav}
+            </SheetContent>
+          </Sheet>
 
+          {/* Center Scrollable Asset Canvas */}
+          <div className="flex flex-1 min-w-0 flex-col bg-[var(--console-canvas)] lg:overflow-hidden">
+            {/* Integrated FilterToolbar pinned to the right asset canvas */}
             <FilterToolbar
+              variant="flush"
+              className="shrink-0 sm:px-5"
               searchValue={searchInput}
               onSearchChange={setSearchInput}
-              searchPlaceholder="搜索素材名称或默认替代文字（服务端筛选）..."
+              searchPlaceholder="搜索素材名称或默认 AltText（服务端筛选）..."
               searchAriaLabel="搜索素材"
               hasActiveFilters={hasActiveAssetFilters}
               onReset={resetAssetFilters}
@@ -1654,12 +1729,9 @@ const ProjectAssetLibrary: React.FC<
                   label: "素材类型过滤",
                   value: typeFilter,
                   onChange: (val) => setTypeFilter(val as AssetTypeFilter),
-                  className: "w-44",
+                  className: "w-36",
                   options: [
-                    {
-                      value: "all",
-                      label: "全部类型 (图片, SVG, PDF)",
-                    },
+                    { value: "all", label: "全部类型" },
                     { value: "image", label: "可插入图片" },
                     { value: "png", label: "PNG 图片" },
                     { value: "svg", label: "SVG 矢量图" },
@@ -1768,7 +1840,7 @@ const ProjectAssetLibrary: React.FC<
             {canOrganize && selectedIds.size > 0 && (
               <div
                 data-asset-selection-bar
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/30 bg-accent px-3 py-1.5 text-xs"
+                className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-primary/25 bg-accent/80 px-4 py-1.5 text-xs sm:px-5"
               >
                 <span className="text-accent-foreground">
                   已选 <strong>{selectedIds.size}</strong> 项
@@ -1797,514 +1869,255 @@ const ProjectAssetLibrary: React.FC<
                 </div>
               </div>
             )}
-          </div>
-        </div>
 
-        {/* Lower Split Workspace: Collapsible w-52 Folder Sidebar + Main Assets Canvas + Adaptive Inspector */}
-        <div className="flex flex-1 min-w-0 min-h-0 lg:overflow-hidden">
-          {/* 一级文件夹导航（P2-T039）：系统视图 + 项目内平级文件夹。
-              桌面侧栏与窄屏 Sheet 按 matchMedia 互斥渲染，属性只在活动表面存在。 */}
-          {desktopNav && !folderCollapsed && (
-            <aside
-              aria-label="素材库文件夹导航"
-              data-testid="asset-folder-sidebar"
-              className="console-sidebar flex w-52 shrink-0 flex-col border-r"
-            >
-              <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
-                <span className="text-xs font-semibold text-foreground">
-                  素材导航
-                </span>
-                <Button
-                  ref={folderCollapseBtnRef}
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  data-testid="asset-folder-collapse-btn"
-                  aria-label="收起文件夹栏"
-                  title="收起文件夹栏"
-                  onClick={() => {
-                    setFolderCollapsed(true);
-                    if (typeof requestAnimationFrame === "function") {
-                      requestAnimationFrame(() =>
-                        folderExpandBtnRef.current?.focus({
-                          preventScroll: true,
-                        }),
-                      );
-                    }
-                  }}
+            <div className="flex flex-1 min-h-0 flex-col lg:overflow-y-auto">
+              {/* Feedback Alert */}
+              {actionError && (
+                <div
+                  role="alert"
+                  className="mx-4 mt-3 flex items-center justify-between rounded-lg border border-destructive-border bg-destructive-surface p-3 text-xs text-destructive-surface-foreground sm:mx-6"
                 >
-                  <ConsoleIcon name="panel_left_close" size={16} />
-                </Button>
-              </div>
-              {folderNav}
-            </aside>
-          )}
-          {/* 窄屏文件夹抽屉：Radix Sheet 负责焦点陷阱、Esc 与滚动锁。
-              受控 open 关闭即卸载 Portal，Radix onCloseAutoFocus 不会执行：
-              OverlayFocusRestorer 在挂载时捕获打开者、卸载时归还焦点。 */}
-          <Sheet
-            open={foldersOpen}
-            onOpenChange={(open) => {
-              if (!open) setFoldersOpen(false);
-            }}
-          >
-            <SheetContent
-              side="left"
-              aria-label="素材库文件夹导航"
-              showCloseButton={false}
-              className="w-64 gap-0 p-0"
-              // 旧 dialogA11y 契约：打开时初始焦点落在首个控件（关闭按钮）。
-              onOpenAutoFocus={(event) => {
-                event.preventDefault();
-                folderSheetCloseRef.current?.focus();
-              }}
-            >
-              <OverlayFocusRestorer />
-              <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
-                <span className="text-xs font-semibold text-foreground">
-                  素材导航
-                </span>
-                <button
-                  ref={folderSheetCloseRef}
-                  type="button"
-                  className="p-1 text-muted-foreground hover:text-foreground"
-                  aria-label="关闭文件夹导航"
-                  onClick={() => setFoldersOpen(false)}
-                >
-                  <ConsoleIcon name="close" size={16} />
-                </button>
-              </div>
-              {folderNav}
-            </SheetContent>
-          </Sheet>
-
-          {/* Center Scrollable Asset Canvas */}
-          <div className="flex flex-1 min-w-0 flex-col bg-[var(--console-canvas)] lg:overflow-y-auto">
-            {/* Feedback Alert */}
-            {actionError && (
-              <div
-                role="alert"
-                className="mx-4 mt-3 flex items-center justify-between rounded-lg border border-destructive-border bg-destructive-surface p-3 text-xs text-destructive-surface-foreground sm:mx-6"
-              >
-                <span>{actionError.message}</span>
-                <Button
-                  type="button"
-                  variant="link"
-                  size="xs"
-                  className="h-auto p-0 text-destructive"
-                  onClick={() => setActionError(null)}
-                >
-                  关闭
-                </Button>
-              </div>
-            )}
-            {feedbackMsg && (
-              <div className="mx-4 mt-3 flex items-center justify-between rounded-lg border border-success-border bg-success-surface p-3 text-xs text-success-surface-foreground sm:mx-6">
-                <div className="flex items-center gap-2">
-                  <ConsoleIcon
-                    name="check_circle"
-                    size={18}
-                    className="text-success"
-                  />
-                  <span>{feedbackMsg}</span>
+                  <span>{actionError.message}</span>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    className="h-auto p-0 text-destructive"
+                    onClick={() => setActionError(null)}
+                  >
+                    关闭
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="link"
-                  size="xs"
-                  className="h-auto p-0 text-success"
-                  aria-label="关闭提示"
-                  onClick={() => setFeedbackMsg(null)}
-                >
-                  <ConsoleIcon name="close" size={16} />
-                </Button>
-              </div>
-            )}
+              )}
+              {feedbackMsg && (
+                <div className="mx-4 mt-3 flex items-center justify-between rounded-lg border border-success-border bg-success-surface p-3 text-xs text-success-surface-foreground sm:mx-6">
+                  <div className="flex items-center gap-2">
+                    <ConsoleIcon
+                      name="check_circle"
+                      size={18}
+                      className="text-success"
+                    />
+                    <span>{feedbackMsg}</span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    className="h-auto p-0 text-success"
+                    aria-label="关闭提示"
+                    onClick={() => setFeedbackMsg(null)}
+                  >
+                    <ConsoleIcon name="close" size={16} />
+                  </Button>
+                </div>
+              )}
 
-            {/* Scrollable Canvas */}
-            <div className="mx-auto w-full max-w-[1440px] flex-1 space-y-4 px-4 py-4 sm:px-6 2xl:px-8">
-              {/* Asset Grid / List Mode — one page of summaries, no per-row fetch */}
-              {loading ? (
-                <AsyncState
-                  state="loading"
-                  variant="page"
-                  loadingLabel="正在加载素材资源…"
-                />
-              ) : error ? (
-                <AsyncState
-                  state="error"
-                  variant="page"
-                  error={error}
-                  title="载入素材库遇到错误"
-                  primaryAction={{
-                    label: "重试",
-                    onClick: () => setReloadToken((token) => token + 1),
-                  }}
-                  secondaryAction={{
-                    label: "重新登录",
-                    onClick: () => (window.location.hash = "#/login"),
-                  }}
-                />
-              ) : items.length === 0 ? (
-                search.trim() || typeFilter !== "all" ? (
+              {/* Scrollable Canvas */}
+              <div className="mx-auto w-full max-w-[1680px] flex-1 space-y-3 px-4 py-3.5 sm:px-5 2xl:px-8">
+                {/* Asset Grid / List Mode — one page of summaries, no per-row fetch */}
+                {loading ? (
                   <AsyncState
-                    state="no-results"
+                    state="loading"
                     variant="page"
-                    title="素材库暂无匹配内容"
-                    description="没有素材符合当前搜索与筛选条件"
+                    loadingLabel="正在加载素材资源…"
+                  />
+                ) : error ? (
+                  <AsyncState
+                    state="error"
+                    variant="page"
+                    error={error}
+                    title="载入素材库遇到错误"
                     primaryAction={{
-                      label: "清除筛选条件",
-                      onClick: () => {
-                        setSearchInput("");
-                        setSearch("");
-                        setTypeFilter("all");
-                      },
+                      label: "重试",
+                      onClick: () => setReloadToken((token) => token + 1),
+                    }}
+                    secondaryAction={{
+                      label: "重新登录",
+                      onClick: () => (window.location.hash = "#/login"),
                     }}
                   />
-                ) : scope.kind === "folder" ? (
-                  <AsyncState
-                    state="empty"
-                    variant="page"
-                    icon="folder_open"
-                    title="该文件夹暂无素材"
-                    description="上传时选择此文件夹，或从其他视图勾选素材后「移动到…」到这里。"
-                  />
-                ) : scope.kind === "ungrouped" ? (
-                  <AsyncState
-                    state="empty"
-                    variant="page"
-                    icon="inbox"
-                    title="没有未分组素材"
-                    description="当前项目所有素材都已归入文件夹。"
-                  />
-                ) : scope.kind === "recent" ? (
-                  <AsyncState
-                    state="empty"
-                    variant="page"
-                    icon="schedule"
-                    title="还没有可显示的素材"
-                    description="点击上方“+ 上传素材”添加素材；最近添加按首次上传时间排列。"
-                  />
-                ) : (
-                  <AsyncState
-                    state="empty"
-                    variant="page"
-                    icon="perm_media"
-                    title="素材库暂无内容"
-                    description="点击上方“+ 上传素材”添加新的媒体或架构图"
-                  />
-                )
-              ) : viewMode === "grid" ? (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,228px),1fr))] gap-4">
-                  {items.map((item) => {
-                    const isSelected = item.assetId === selectedAsset?.assetId;
-                    const isChecked = selectedIds.has(item.assetId);
-                    const citCount = citationCounts[item.assetId] ?? 0;
-                    const version = item.currentVersion;
-                    const ext =
-                      version.mediaType.split("/")[1]?.toUpperCase() || "FILE";
-                    const sizeText = formatByteSize(version.byteSize);
-                    const dimensions = describeSourceDimensions(version.image);
-                    const meaningfulTags = (item.tags ?? []).filter(
-                      (t) => t !== "素材",
-                    );
+                ) : items.length === 0 ? (
+                  search.trim() || typeFilter !== "all" ? (
+                    <AsyncState
+                      state="no-results"
+                      variant="page"
+                      title="素材库暂无匹配内容"
+                      description="没有素材符合当前搜索与筛选条件"
+                      primaryAction={{
+                        label: "清除筛选条件",
+                        onClick: () => {
+                          setSearchInput("");
+                          setSearch("");
+                          setTypeFilter("all");
+                        },
+                      }}
+                    />
+                  ) : scope.kind === "folder" ? (
+                    <AsyncState
+                      state="empty"
+                      variant="page"
+                      icon="folder_open"
+                      title="该文件夹暂无素材"
+                      description="上传时选择此文件夹，或从其他视图勾选素材后「移动到…」到这里。"
+                    />
+                  ) : scope.kind === "ungrouped" ? (
+                    <AsyncState
+                      state="empty"
+                      variant="page"
+                      icon="inbox"
+                      title="没有未分组素材"
+                      description="当前项目所有素材都已归入文件夹。"
+                    />
+                  ) : scope.kind === "recent" ? (
+                    <AsyncState
+                      state="empty"
+                      variant="page"
+                      icon="schedule"
+                      title="还没有可显示的素材"
+                      description="点击上方“+ 上传素材”添加素材；最近添加按首次上传时间排列。"
+                    />
+                  ) : (
+                    <AsyncState
+                      state="empty"
+                      variant="page"
+                      icon="perm_media"
+                      title="素材库暂无内容"
+                      description="点击上方“+ 上传素材”添加新的媒体或架构图"
+                    />
+                  )
+                ) : viewMode === "grid" ? (
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,212px),1fr))] gap-3">
+                    {items.map((item) => {
+                      const isSelected =
+                        item.assetId === selectedAsset?.assetId;
+                      const isChecked = selectedIds.has(item.assetId);
+                      const citCount = citationCounts[item.assetId] ?? 0;
+                      const version = item.currentVersion;
+                      const ext =
+                        version.mediaType.split("/")[1]?.toUpperCase() ||
+                        "FILE";
+                      const sizeText = formatByteSize(version.byteSize);
+                      const dimensions = describeSourceDimensions(
+                        version.image,
+                      );
+                      const meaningfulTags = (item.tags ?? []).filter(
+                        (t) => t !== "素材",
+                      );
 
-                    return (
-                      <div
-                        key={item.assetId}
-                        tabIndex={0}
-                        data-asset-card={item.assetId}
-                        data-asset-card-selected={isSelected ? "true" : "false"}
-                        onClick={(event) =>
-                          openAssetInspector(item, event.currentTarget)
-                        }
-                        onKeyDown={(event) => {
-                          if (event.key !== "Enter" && event.key !== " ")
-                            return;
-                          if (event.target !== event.currentTarget) return;
-                          event.preventDefault();
-                          openAssetInspector(item, event.currentTarget);
-                        }}
-                        className={`group relative flex flex-col gap-2 bg-card rounded-xl p-2 border transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer ${
-                          isSelected
-                            ? "border-primary bg-accent/20 ring-2 ring-primary/20 shadow-sm"
-                            : isChecked
-                              ? "border-primary/60 bg-accent/10 shadow-xs"
-                              : "border-border hover:border-muted-foreground/45 hover:shadow-sm"
-                        }`}
-                      >
-                        {/* 卡片是可聚焦容器（tabIndex+Enter/Space 激活）而非
+                      return (
+                        <div
+                          key={item.assetId}
+                          tabIndex={0}
+                          data-asset-card={item.assetId}
+                          data-asset-card-selected={
+                            isSelected ? "true" : "false"
+                          }
+                          onClick={(event) =>
+                            openAssetInspector(item, event.currentTarget)
+                          }
+                          onKeyDown={(event) => {
+                            if (event.key !== "Enter" && event.key !== " ")
+                              return;
+                            if (event.target !== event.currentTarget) return;
+                            event.preventDefault();
+                            openAssetInspector(item, event.currentTarget);
+                          }}
+                          className={`group relative flex flex-col gap-2 bg-card rounded-xl p-2 border transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer ${
+                            isSelected
+                              ? "border-primary bg-accent/20 ring-2 ring-primary/20 shadow-sm"
+                              : isChecked
+                                ? "border-primary/60 bg-accent/10 shadow-xs"
+                                : "border-border hover:border-muted-foreground/45 hover:shadow-sm"
+                          }`}
+                        >
+                          {/* 卡片是可聚焦容器（tabIndex+Enter/Space 激活）而非
                         role=button：可聚焦后代（勾选框/位置链接）处于
                         交互角色内部会触发 axe nested-interactive；脚本
                         契约（data-asset-card 属性、focus、Enter、后代
                         查询）与旧 DOM 一致。内容层 pointer-events-none
                         让点击穿透到容器，交互后代自行恢复命中。 */}
-                        {/* Thumbnail Stage — 内嵌画框 + 4:3 比例；进入可视区才请求该精确版本的 thumbnail */}
-                        <div
-                          className={`aspect-[4/3] w-full rounded-sm border flex items-center justify-center overflow-hidden relative pointer-events-none transition-colors duration-150 ${
-                            isSelected
-                              ? "bg-secondary/75 border-border/70"
-                              : "bg-secondary/50 border-border/50 group-hover:bg-secondary/70"
-                          }`}
-                        >
-                          {canOrganize && (
-                            <span className="absolute top-2 right-2 z-10 inline-flex items-center justify-center w-5 h-5 pointer-events-auto">
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => toggleSelected(item.assetId)}
-                                onClick={(event) => event.stopPropagation()}
-                                aria-label={`选择素材 ${item.name}`}
-                                data-asset-select={item.assetId}
-                                className="peer absolute inset-0 z-10 m-0 h-full w-full cursor-pointer opacity-0"
-                              />
-                              {isChecked ? (
-                                <span
-                                  aria-hidden="true"
-                                  className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1"
-                                >
-                                  <ConsoleIcon name="check" size={13} />
-                                </span>
-                              ) : (
-                                <span
-                                  aria-hidden="true"
-                                  className={`w-5 h-5 rounded-full border border-input bg-card/95 transition-opacity duration-150 flex items-center justify-center shadow-xs peer-focus-visible:opacity-100 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1 ${
-                                    selectedIds.size > 0
-                                      ? "opacity-100"
-                                      : "opacity-0 group-hover:opacity-100 max-md:opacity-100"
-                                  }`}
+                          {/* Thumbnail Stage — 内嵌画框 + 4:3 比例；进入可视区才请求该精确版本的 thumbnail */}
+                          <div
+                            className={`aspect-[4/3] w-full rounded-sm border flex items-center justify-center overflow-hidden relative pointer-events-none transition-colors duration-150 ${
+                              isSelected
+                                ? "bg-secondary/75 border-border/70"
+                                : "bg-secondary/50 border-border/50 group-hover:bg-secondary/70"
+                            }`}
+                          >
+                            {canOrganize && (
+                              <span className="absolute top-2 right-2 z-10 inline-flex items-center justify-center w-5 h-5 pointer-events-auto">
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={() => toggleSelected(item.assetId)}
+                                  onClick={(event) => event.stopPropagation()}
+                                  aria-label={`选择素材 ${item.name}`}
+                                  data-asset-select={item.assetId}
+                                  className="peer absolute inset-0 z-10 m-0 h-full w-full cursor-pointer opacity-0"
                                 />
-                              )}
-                            </span>
-                          )}
-                          <LazyAssetPreview
-                            assetId={item.assetId}
-                            version={version.version}
-                            mediaType={version.mediaType}
-                            image={version.image}
-                            alt={item.defaultAltText || item.name}
-                            loadPreview={(signal) =>
-                              service.getAssetVersionPreview(
-                                item.assetId,
-                                version.version,
-                                "thumbnail",
-                                signal,
-                              )
-                            }
-                            loadVector={(signal) =>
-                              service.getAssetVersionContent(
-                                item.assetId,
-                                version.version,
-                                signal,
-                              )
-                            }
-                            imageClassName="w-full h-full object-contain"
-                            iconClassName="text-muted-foreground"
-                            iconSize={32}
-                          />
-                        </div>
-
-                        {/* Card Body */}
-                        <div className="px-1 pb-1 flex-1 flex flex-col gap-2 pointer-events-none">
-                          <div className="flex items-center justify-between gap-2 min-w-0">
-                            <h2
-                              className="text-[13px] leading-5 font-medium text-foreground truncate"
-                              title={item.name}
-                            >
-                              {item.name}
-                            </h2>
-                            <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px] leading-4 text-muted-foreground tabular-nums">
-                              v{version.version}
-                            </span>
-                          </div>
-                          {(showLocation || meaningfulTags.length > 0) && (
-                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                              {showLocation &&
-                                (item.folderId ? (
-                                  <button
-                                    type="button"
-                                    data-asset-location={item.assetId}
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      navigateScope({
-                                        kind: "folder",
-                                        folderId: item.folderId!,
-                                      });
-                                    }}
-                                    title={`打开所在位置：${item.folderName ?? "文件夹"}`}
-                                    aria-label={`打开所在位置：${item.folderName ?? "文件夹"}`}
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary hover:bg-accent text-secondary-foreground hover:text-primary text-[11px] leading-4 transition-colors cursor-pointer pointer-events-auto max-w-full"
+                                {isChecked ? (
+                                  <span
+                                    aria-hidden="true"
+                                    className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1"
                                   >
-                                    <ConsoleIcon
-                                      name="folder"
-                                      size={12}
-                                      className="shrink-0"
-                                    />
-                                    <span className="truncate">
-                                      {item.folderName ?? "文件夹"}
-                                    </span>
-                                    <ConsoleIcon
-                                      name="chevron_right"
-                                      size={12}
-                                      className="shrink-0 opacity-60"
-                                    />
-                                  </button>
+                                    <ConsoleIcon name="check" size={13} />
+                                  </span>
                                 ) : (
                                   <span
-                                    data-asset-location={item.assetId}
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-muted-foreground text-[11px] leading-4 max-w-full"
-                                    title="所在位置：未分组"
-                                  >
-                                    <ConsoleIcon
-                                      name="folder"
-                                      size={12}
-                                      className="shrink-0"
-                                    />
-                                    <span className="truncate">未分组</span>
-                                  </span>
-                                ))}
-                              {meaningfulTags.map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="px-1.5 py-0.5 bg-secondary text-muted-foreground rounded text-[11px] leading-4"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                          <div className="mt-auto flex items-center justify-between gap-2 text-[11px] leading-4 text-muted-foreground font-mono tabular-nums">
-                            <span className="truncate">
-                              <span className="text-secondary-foreground font-medium">
-                                {ext}
-                              </span>{" "}
-                              · {sizeText} · {dimensions}
-                            </span>
-                            {capabilities.citations && citCount > 0 ? (
-                              <span className="shrink-0 font-sans font-medium text-primary">
-                                引用 {citCount}
+                                    aria-hidden="true"
+                                    className={`w-5 h-5 rounded-full border border-input bg-card/95 transition-opacity duration-150 flex items-center justify-center shadow-xs peer-focus-visible:opacity-100 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1 ${
+                                      selectedIds.size > 0
+                                        ? "opacity-100"
+                                        : "opacity-0 group-hover:opacity-100 max-md:opacity-100"
+                                    }`}
+                                  />
+                                )}
                               </span>
-                            ) : null}
+                            )}
+                            <LazyAssetPreview
+                              assetId={item.assetId}
+                              version={version.version}
+                              mediaType={version.mediaType}
+                              image={version.image}
+                              alt={item.defaultAltText || item.name}
+                              loadPreview={(signal) =>
+                                service.getAssetVersionPreview(
+                                  item.assetId,
+                                  version.version,
+                                  "thumbnail",
+                                  signal,
+                                )
+                              }
+                              loadVector={(signal) =>
+                                service.getAssetVersionContent(
+                                  item.assetId,
+                                  version.version,
+                                  signal,
+                                )
+                              }
+                              imageClassName="w-full h-full object-contain"
+                              iconClassName="text-muted-foreground"
+                              iconSize={32}
+                            />
                           </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                /* Asset List Mode — metadata only：不发任何预览/原件请求 */
-                <Section ariaLabel="素材列表" variant="flush">
-                  <div
-                    className="overflow-x-auto"
-                    role="region"
-                    aria-label="素材表格"
-                    tabIndex={0}
-                  >
-                    <Table className="min-w-[680px] text-xs">
-                      <TableHeader className="bg-secondary/40 border-b border-border text-muted-foreground font-medium">
-                        <TableRow>
-                          {canOrganize && (
-                            <TableHead className="py-2.5 px-2 w-8">
-                              <span className="sr-only">选择</span>
-                            </TableHead>
-                          )}
-                          <TableHead className="py-2.5 px-3">
-                            名称与版本
-                          </TableHead>
-                          {showLocation && (
-                            <TableHead className="py-2.5 px-3">
-                              所在位置
-                            </TableHead>
-                          )}
-                          <TableHead className="py-2.5 px-3">
-                            格式与大小
-                          </TableHead>
-                          <TableHead className="py-2.5 px-3">
-                            默认 AltText
-                          </TableHead>
-                          <TableHead className="py-2.5 px-3">
-                            引用位置
-                          </TableHead>
-                          <TableHead className="py-2.5 px-3">
-                            更新时间
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <tbody className="divide-y divide-border/60">
-                        {items.map((item) => {
-                          const isSelected =
-                            item.assetId === selectedAsset?.assetId;
-                          const version = item.currentVersion;
-                          const typeIcon =
-                            version.image.inspection.kind === "pdf"
-                              ? "picture_as_pdf"
-                              : version.image.inspection.kind === "vector"
-                                ? "polyline"
-                                : "image";
-                          return (
-                            <tr
-                              key={item.assetId}
-                              data-asset-row={item.assetId}
-                              data-asset-row-selected={
-                                isSelected ? "true" : "false"
-                              }
-                              onClick={(event) =>
-                                openAssetInspector(item, event.currentTarget)
-                              }
-                              className={`hover:bg-secondary/40 cursor-pointer border-b border-border/40 last:border-b-0 ${
-                                isSelected ? "bg-accent/60" : ""
-                              }`}
-                            >
-                              {canOrganize && (
-                                <td className="py-2.5 px-2">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedIds.has(item.assetId)}
-                                    onChange={() =>
-                                      toggleSelected(item.assetId)
-                                    }
-                                    onClick={(event) => event.stopPropagation()}
-                                    aria-label={`选择素材 ${item.name}`}
-                                    data-asset-select={item.assetId}
-                                    className="h-4 w-4 rounded border-border accent-primary cursor-pointer"
-                                  />
-                                </td>
-                              )}
-                              <td className="py-2.5 px-3">
-                                {/* 打开详情是真实按钮（data-asset-row 契约）；
-                                行本身不再承载 role=button，避免可聚焦后代
-                                嵌套（axe nested-interactive）。 */}
-                                {/* 键盘/读屏打开详情的真实按钮；行点击为鼠标
-                                便捷路径（tr 不带交互角色，避免可聚焦后代
-                                嵌套）。 */}
-                                <button
-                                  type="button"
-                                  aria-label={`打开素材详情：${item.name}`}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    openAssetInspector(
-                                      item,
-                                      event.currentTarget,
-                                    );
-                                  }}
-                                  className="flex items-center gap-2 text-left cursor-pointer rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                                >
-                                  <ConsoleIcon
-                                    name={typeIcon}
-                                    size={14}
-                                    className="text-muted-foreground"
-                                  />
-                                  <span className="font-mono px-1 bg-secondary text-foreground rounded text-[10px]">
-                                    v{version.version}
-                                  </span>
-                                  <span className="font-medium text-foreground">
-                                    {item.name}
-                                  </span>
-                                </button>
-                              </td>
-                              {showLocation && (
-                                <td className="py-2.5 px-3">
-                                  {item.folderId ? (
+
+                          {/* Card Body */}
+                          <div className="px-1 pb-1 flex-1 flex flex-col gap-2 pointer-events-none">
+                            <div className="flex items-center justify-between gap-2 min-w-0">
+                              <h2
+                                className="text-[13px] leading-5 font-medium text-foreground truncate"
+                                title={item.name}
+                              >
+                                {item.name}
+                              </h2>
+                              <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px] leading-4 text-muted-foreground tabular-nums">
+                                v{version.version}
+                              </span>
+                            </div>
+                            {(showLocation || meaningfulTags.length > 0) && (
+                              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                {showLocation &&
+                                  (item.folderId ? (
                                     <button
                                       type="button"
                                       data-asset-location={item.assetId}
@@ -2315,84 +2128,293 @@ const ProjectAssetLibrary: React.FC<
                                           folderId: item.folderId!,
                                         });
                                       }}
-                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-muted-foreground text-[10px] hover:underline cursor-pointer"
-                                      title="打开所在位置"
+                                      title={`打开所在位置：${item.folderName ?? "文件夹"}`}
+                                      aria-label={`打开所在位置：${item.folderName ?? "文件夹"}`}
+                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary hover:bg-accent text-secondary-foreground hover:text-primary text-[11px] leading-4 transition-colors cursor-pointer pointer-events-auto max-w-full"
                                     >
-                                      <ConsoleIcon name="folder" size={12} />
-                                      {item.folderName ?? "未分组"}
+                                      <ConsoleIcon
+                                        name="folder"
+                                        size={12}
+                                        className="shrink-0"
+                                      />
+                                      <span className="truncate">
+                                        {item.folderName ?? "文件夹"}
+                                      </span>
+                                      <ConsoleIcon
+                                        name="chevron_right"
+                                        size={12}
+                                        className="shrink-0 opacity-60"
+                                      />
                                     </button>
                                   ) : (
                                     <span
                                       data-asset-location={item.assetId}
-                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-muted-foreground text-[10px]"
+                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-muted-foreground text-[11px] leading-4 max-w-full"
+                                      title="所在位置：未分组"
                                     >
-                                      <ConsoleIcon name="folder" size={12} />
-                                      未分组
+                                      <ConsoleIcon
+                                        name="folder"
+                                        size={12}
+                                        className="shrink-0"
+                                      />
+                                      <span className="truncate">未分组</span>
                                     </span>
-                                  )}
-                                </td>
-                              )}
-                              <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground">
-                                {version.mediaType} ·{" "}
-                                {formatByteSize(version.byteSize)}
-                                <span>
-                                  {" "}
-                                  · {describeSourceDimensions(version.image)}
+                                  ))}
+                                {meaningfulTags.map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="px-1.5 py-0.5 bg-secondary text-muted-foreground rounded text-[11px] leading-4"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            <div className="mt-auto flex items-center justify-between gap-2 text-[11px] leading-4 text-muted-foreground font-mono tabular-nums">
+                              <span className="truncate">
+                                <span className="text-secondary-foreground font-medium">
+                                  {ext}
+                                </span>{" "}
+                                · {sizeText} · {dimensions}
+                              </span>
+                              {capabilities.citations && citCount > 0 ? (
+                                <span className="shrink-0 font-sans font-medium text-primary">
+                                  引用 {citCount}
                                 </span>
-                              </td>
-                              <td className="py-2.5 px-3 text-muted-foreground italic truncate max-w-xs">
-                                {item.defaultAltText || "—"}
-                              </td>
-                              <td className="py-2.5 px-3">
-                                <span
-                                  className={`font-medium ${
-                                    (citationCounts[item.assetId] ?? 0) > 0
-                                      ? "text-primary"
-                                      : "text-muted-foreground"
-                                  }`}
-                                >
-                                  {!capabilities.citations
-                                    ? "—"
-                                    : (citationCounts[item.assetId] ?? 0) > 0
-                                      ? `${citationCounts[item.assetId]} 处引用`
-                                      : "未引用"}
-                                </span>
-                              </td>
-                              <td className="py-2.5 px-3 text-xs text-muted-foreground">
-                                {new Date(
-                                  version.createdAt,
-                                ).toLocaleDateString()}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </Table>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                </Section>
-              )}
+                ) : (
+                  /* Asset List Mode — metadata only：不发任何预览/原件请求 */
+                  <Section
+                    ariaLabel="素材列表"
+                    variant="flush"
+                    footer={
+                      !capabilities.citations ? (
+                        <p
+                          data-testid="asset-citations-contract-banner"
+                          className="text-xs text-muted-foreground"
+                        >
+                          引用统计说明：正式契约暂未提供跨文档引用聚合统计，列表「引用位置」统一显示为
+                          —；点击单条素材可查看版本与不可变约束详情。
+                        </p>
+                      ) : undefined
+                    }
+                  >
+                    <div
+                      className="overflow-x-auto"
+                      role="region"
+                      aria-label="素材表格"
+                      tabIndex={0}
+                    >
+                      <Table className="min-w-[680px] text-xs">
+                        <TableHeader className="bg-secondary/40 border-b border-border text-muted-foreground font-medium">
+                          <TableRow>
+                            {canOrganize && (
+                              <TableHead className="py-2.5 px-2 w-8">
+                                <span className="sr-only">选择</span>
+                              </TableHead>
+                            )}
+                            <TableHead className="py-2.5 px-3">
+                              名称与版本
+                            </TableHead>
+                            {showLocation && (
+                              <TableHead className="py-2.5 px-3">
+                                所在位置
+                              </TableHead>
+                            )}
+                            <TableHead className="py-2.5 px-3">
+                              格式与大小
+                            </TableHead>
+                            <TableHead className="py-2.5 px-3">
+                              默认 AltText
+                            </TableHead>
+                            <TableHead className="py-2.5 px-3">
+                              <span className="inline-flex items-center gap-1">
+                                <span>引用位置</span>
+                                {!capabilities.citations && (
+                                  <HelpTip
+                                    label="引用位置说明"
+                                    content="正式契约暂未提供素材跨文档引用聚合统计，列表统一显示为 —。"
+                                  />
+                                )}
+                              </span>
+                            </TableHead>
+                            <TableHead className="py-2.5 px-3">
+                              更新时间
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <tbody className="divide-y divide-border/60">
+                          {items.map((item) => {
+                            const isSelected =
+                              item.assetId === selectedAsset?.assetId;
+                            const version = item.currentVersion;
+                            const typeIcon =
+                              version.image.inspection.kind === "pdf"
+                                ? "picture_as_pdf"
+                                : version.image.inspection.kind === "vector"
+                                  ? "polyline"
+                                  : "image";
+                            return (
+                              <tr
+                                key={item.assetId}
+                                data-asset-row={item.assetId}
+                                data-asset-row-selected={
+                                  isSelected ? "true" : "false"
+                                }
+                                onClick={(event) =>
+                                  openAssetInspector(item, event.currentTarget)
+                                }
+                                className={`hover:bg-secondary/40 cursor-pointer border-b border-border/40 last:border-b-0 ${
+                                  isSelected ? "bg-accent/60" : ""
+                                }`}
+                              >
+                                {canOrganize && (
+                                  <td className="py-2.5 px-2">
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedIds.has(item.assetId)}
+                                      onChange={() =>
+                                        toggleSelected(item.assetId)
+                                      }
+                                      onClick={(event) =>
+                                        event.stopPropagation()
+                                      }
+                                      aria-label={`选择素材 ${item.name}`}
+                                      data-asset-select={item.assetId}
+                                      className="h-4 w-4 rounded border-border accent-primary cursor-pointer"
+                                    />
+                                  </td>
+                                )}
+                                <td className="py-2.5 px-3">
+                                  {/* 打开详情是真实按钮（data-asset-row 契约）；
+                                行本身不再承载 role=button，避免可聚焦后代
+                                嵌套（axe nested-interactive）。 */}
+                                  {/* 键盘/读屏打开详情的真实按钮；行点击为鼠标
+                                便捷路径（tr 不带交互角色，避免可聚焦后代
+                                嵌套）。 */}
+                                  <button
+                                    type="button"
+                                    aria-label={`打开素材详情：${item.name}`}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      openAssetInspector(
+                                        item,
+                                        event.currentTarget,
+                                      );
+                                    }}
+                                    className="flex items-center gap-2 text-left cursor-pointer rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                                  >
+                                    <ConsoleIcon
+                                      name={typeIcon}
+                                      size={14}
+                                      className="text-muted-foreground"
+                                    />
+                                    <span className="font-mono px-1 bg-secondary text-foreground rounded text-[10px]">
+                                      v{version.version}
+                                    </span>
+                                    <span className="font-medium text-foreground">
+                                      {item.name}
+                                    </span>
+                                  </button>
+                                </td>
+                                {showLocation && (
+                                  <td className="py-2.5 px-3">
+                                    {item.folderId ? (
+                                      <button
+                                        type="button"
+                                        data-asset-location={item.assetId}
+                                        onClick={(event) => {
+                                          event.stopPropagation();
+                                          navigateScope({
+                                            kind: "folder",
+                                            folderId: item.folderId!,
+                                          });
+                                        }}
+                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-muted-foreground text-[10px] hover:underline cursor-pointer"
+                                        title="打开所在位置"
+                                      >
+                                        <ConsoleIcon name="folder" size={12} />
+                                        {item.folderName ?? "未分组"}
+                                      </button>
+                                    ) : (
+                                      <span
+                                        data-asset-location={item.assetId}
+                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-muted-foreground text-[10px]"
+                                      >
+                                        <ConsoleIcon name="folder" size={12} />
+                                        未分组
+                                      </span>
+                                    )}
+                                  </td>
+                                )}
+                                <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground">
+                                  {version.mediaType} ·{" "}
+                                  {formatByteSize(version.byteSize)}
+                                  <span>
+                                    {" "}
+                                    · {describeSourceDimensions(version.image)}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-3 text-muted-foreground italic truncate max-w-xs">
+                                  {item.defaultAltText || "—"}
+                                </td>
+                                <td className="py-2.5 px-3">
+                                  <span
+                                    className={`font-medium ${
+                                      (citationCounts[item.assetId] ?? 0) > 0
+                                        ? "text-primary"
+                                        : "text-muted-foreground"
+                                    }`}
+                                  >
+                                    {!capabilities.citations
+                                      ? "—"
+                                      : (citationCounts[item.assetId] ?? 0) > 0
+                                        ? `${citationCounts[item.assetId]} 处引用`
+                                        : "未引用"}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-3 text-xs text-muted-foreground">
+                                  {new Date(
+                                    version.createdAt,
+                                  ).toLocaleDateString()}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </Table>
+                    </div>
+                  </Section>
+                )}
 
-              {/* Cursor pagination: 上一页复用已记录游标；服务端无同范围总数 */}
-              <PaginationBar
-                summary={
-                  <span>
-                    {pageLabel} · 本页{" "}
-                    <span className="font-medium text-foreground">
-                      {items.length}
-                    </span>{" "}
-                    项 · 每页 {PAGE_SIZE} 项
-                    <span className="text-muted-foreground">
-                      （服务端未提供同范围总数，仅按游标翻页）
+                {/* Cursor pagination: 上一页复用已记录游标；服务端无同范围总数 */}
+                <PaginationBar
+                  summary={
+                    <span>
+                      {pageLabel} · 本页{" "}
+                      <span className="font-medium text-foreground">
+                        {items.length}
+                      </span>{" "}
+                      项 · 每页 {PAGE_SIZE} 项
+                      <span className="text-muted-foreground">
+                        （服务端未提供同范围总数，仅按游标翻页）
+                      </span>
                     </span>
-                  </span>
-                }
-                onPrev={handlePreviousPage}
-                onNext={handleNextPage}
-                prevDisabled={pageIndex === 0 || loading}
-                nextDisabled={!nextCursor || loading}
-                loading={loading}
-                className="border-border"
-              />
+                  }
+                  onPrev={handlePreviousPage}
+                  onNext={handleNextPage}
+                  prevDisabled={pageIndex === 0 || loading}
+                  nextDisabled={!nextCursor || loading}
+                  loading={loading}
+                  className="border-border"
+                />
+              </div>
             </div>
           </div>
 
@@ -2403,7 +2425,7 @@ const ProjectAssetLibrary: React.FC<
             const inspectorInner = (
               <>
                 {/* Inspector Header */}
-                <div className="h-11 px-4 border-b border-border flex items-center justify-between bg-[var(--console-canvas)] shrink-0">
+                <div className="h-10 px-4 border-b border-border flex items-center justify-between bg-[var(--console-canvas)] shrink-0">
                   <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                     <ConsoleIcon
                       name="info"

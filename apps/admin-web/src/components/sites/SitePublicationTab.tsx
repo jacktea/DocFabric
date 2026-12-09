@@ -387,7 +387,7 @@ export function SitePublicationTab({
     selected?.snapshotNo ??
     (selected ? snapshotSeq.get(selected.publicationId) : undefined);
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       <Section
         title="发布记录"
         description="从当前草稿配置与精确已批准修订生成不可变的发布版本快照。生成不激活；选择快照后可构建候选制品，核对结果后显式激活，或在排队前选择无告警自动激活。"

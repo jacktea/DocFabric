@@ -565,7 +565,7 @@ export function SiteThemeTab({
   const previewTokens = previewMode === "dark" ? localDarkTokens : localTokens;
 
   return (
-    <div className="space-y-5" data-testid="site-theme-tab">
+    <div className="space-y-3.5" data-testid="site-theme-tab">
       {archived && (
         <div
           role="status"
@@ -770,7 +770,7 @@ export function SiteThemeTab({
 
         {/* 2. 左侧配置表单 + 右侧动态多模板预览窗 */}
         <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]">
-          <fieldset disabled={!canEdit || busy} className="min-w-0 space-y-6">
+          <fieldset disabled={!canEdit || busy} className="min-w-0 space-y-4">
             {!validation.valid && (
               <div
                 role="alert"

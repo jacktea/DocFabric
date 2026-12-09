@@ -122,7 +122,7 @@ export const AsyncState: React.FC<AsyncStateProps> = ({
         role="status"
         aria-label={loadingLabel}
         className={cn(
-          "mx-auto w-full max-w-[1440px] space-y-4 px-4 py-6 sm:px-6 xl:px-8",
+          "mx-auto w-full max-w-[1680px] space-y-3 px-4 py-4 sm:px-5 2xl:px-8",
           className,
         )}
       >
@@ -170,10 +170,10 @@ export const AsyncState: React.FC<AsyncStateProps> = ({
 
     const containerClass =
       variant === "page"
-        ? "mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 xl:px-8"
+        ? "mx-auto w-full max-w-[1680px] px-4 py-4 sm:px-5 2xl:px-8"
         : variant === "inline"
           ? "py-1"
-          : "p-4 sm:p-6";
+          : "p-4 sm:p-5";
 
     return (
       <div

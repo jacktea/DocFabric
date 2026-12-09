@@ -224,13 +224,15 @@ test("P2-T138 ListPage: enforces strongly-typed P2-E30 slots with deprecated sum
   );
 
   const bannerIdx = typedMarkup.indexOf("data-context-banner");
-  const summaryIdx = typedMarkup.indexOf("data-summary-bar");
+  const metaRowIdx = typedMarkup.indexOf("data-list-meta-row");
   const tabsIdx = typedMarkup.indexOf("data-view-tabs");
+  const summaryIdx = typedMarkup.indexOf("data-summary-bar");
   const toolbarIdx = typedMarkup.indexOf("data-filter-toolbar");
   assert.ok(bannerIdx > 0);
-  assert.ok(summaryIdx > bannerIdx);
-  assert.ok(tabsIdx > summaryIdx);
-  assert.ok(toolbarIdx > tabsIdx);
+  assert.ok(metaRowIdx > bannerIdx);
+  assert.ok(tabsIdx > metaRowIdx);
+  assert.ok(summaryIdx > tabsIdx);
+  assert.ok(toolbarIdx > summaryIdx);
 
   const pageHeaderSrc = fs.readFileSync(
     path.join(adminRoot, "src/components/patterns/PageHeader.tsx"),

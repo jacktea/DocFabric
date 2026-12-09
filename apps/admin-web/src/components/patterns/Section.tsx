@@ -58,7 +58,7 @@ export const Section: React.FC<SectionProps> = ({
     >
       <Card
         className={cn(
-          "gap-0 overflow-hidden py-0 shadow-xs",
+          "gap-0 overflow-hidden rounded-lg py-0 shadow-none",
           variant === "muted" && "bg-muted/35",
           className,
         )}
@@ -66,7 +66,7 @@ export const Section: React.FC<SectionProps> = ({
         {hasHeader && (
           <CardHeader
             className={cn(
-              "flex flex-col gap-1.5 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-5",
+              "flex flex-col gap-1 px-4 py-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4",
               variant === "flush" && "border-b border-border",
             )}
           >
@@ -100,8 +100,8 @@ export const Section: React.FC<SectionProps> = ({
             variant === "flush"
               ? "px-0 py-0"
               : hasHeader
-                ? "px-4 pt-1 pb-5 sm:px-5"
-                : "px-4 py-4 sm:px-5",
+                ? "px-4 pt-1 pb-3.5"
+                : "px-4 py-3",
             contentClassName,
           )}
         >
@@ -109,7 +109,7 @@ export const Section: React.FC<SectionProps> = ({
         </CardContent>
 
         {footer && (
-          <CardFooter className="border-t border-border px-4 py-3 sm:px-5">
+          <CardFooter className="border-t border-border px-4 py-2.5">
             {footer}
           </CardFooter>
         )}

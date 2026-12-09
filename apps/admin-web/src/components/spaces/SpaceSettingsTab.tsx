@@ -202,7 +202,7 @@ export function SpaceSettingsTab({
     disabled: !editable || saving || failure?.status === 409,
   };
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       {(archived || !isProjectAdministrator || revoked) && (
         <Alert variant="info" role="status">
           <ConsoleIcon name="lock" size={16} />
@@ -213,11 +213,11 @@ export function SpaceSettingsTab({
           </AlertDescription>
         </Alert>
       )}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(230px,300px)]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(230px,300px)]">
         <form
           ref={formRef}
           onSubmit={submit}
-          className="rounded-xl border border-border bg-surface p-4 sm:p-6 space-y-6 shadow-xs"
+          className="rounded-lg border border-border bg-surface p-4 sm:p-5 space-y-4"
         >
           <section className="space-y-4" aria-labelledby="space-basics-heading">
             <h2 id="space-basics-heading" className="text-sm font-semibold">

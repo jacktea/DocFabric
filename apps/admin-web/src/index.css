@@ -112,7 +112,7 @@ body {
   }
 
   .console-container {
-    @apply mx-auto w-full max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 sm:py-6 2xl:px-8;
+    @apply mx-auto w-full max-w-[1680px] space-y-3 px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-8;
   }
 
   .console-section-title {
@@ -172,7 +172,7 @@ body {
   }
 
   .console-management-table th {
-    @apply h-10 whitespace-nowrap font-medium;
+    @apply h-9 whitespace-nowrap font-medium;
   }
 
   .console-management-table tbody tr:focus-within > td:first-child {

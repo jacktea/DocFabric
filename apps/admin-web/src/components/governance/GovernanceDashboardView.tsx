@@ -756,7 +756,7 @@ export const GovernanceDashboardView: React.FC<
   const activeIssue = filters.issueType === "all" ? null : filters.issueType;
 
   return (
-    <PageShell containerClassName="space-y-4">
+    <PageShell>
       <PageHeader
         title="内容治理"
         description={`查看 ${currentProject.name} 的复审、过期、依赖引用和负责人状态。`}

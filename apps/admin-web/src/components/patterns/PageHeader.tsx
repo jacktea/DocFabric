@@ -24,7 +24,7 @@ export interface PageShellProps {
 }
 
 /**
- * Canonical management page container (`1440px` max width, semantic theme surface).
+ * Canonical management page container (`1680px` max width, semantic theme surface).
  */
 export const PageShell: React.FC<PageShellProps> = ({
   children,
@@ -89,7 +89,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
         {meta}
       </div>
       {description && (
-        <p className="mt-1 max-w-3xl text-[13px] leading-5 text-muted-foreground">
+        <p className="mt-0.5 max-w-4xl text-[13px] leading-5 text-muted-foreground">
           {description}
         </p>
       )}
@@ -196,7 +196,7 @@ const DetailHeaderDescription: React.FC<{ description: React.ReactNode }> = ({
 }) => {
   if (typeof description !== "string") {
     return (
-      <p className="mt-1 max-w-3xl text-[13px] leading-5 text-muted-foreground">
+      <p className="mt-0.5 max-w-4xl text-[13px] leading-5 text-muted-foreground">
         {description}
       </p>
     );
@@ -205,7 +205,7 @@ const DetailHeaderDescription: React.FC<{ description: React.ReactNode }> = ({
     <TruncateTip
       text={description}
       lines={2}
-      className="mt-1 max-w-3xl text-[13px] leading-5 text-muted-foreground"
+      className="mt-0.5 max-w-4xl text-[13px] leading-5 text-muted-foreground"
     />
   );
 };
@@ -230,7 +230,7 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
   meta,
   actions,
 }) => (
-  <header className="space-y-3.5">
+  <header className="space-y-2.5">
     {!hideBreadcrumb && (
       <nav
         aria-label="面包屑导航"
@@ -285,7 +285,7 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
           </div>
           {description && <DetailHeaderDescription description={description} />}
           {meta && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               {meta}
             </div>
           )}
@@ -335,7 +335,7 @@ export function DetailTabs<T extends string>({
   return (
     <nav
       aria-label={ariaLabel}
-      className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-surface px-4 py-1 text-[13px] font-medium shadow-xs"
+      className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-border bg-surface px-3.5 py-0.5 text-[13px] font-medium"
     >
       {tabs.map((tab) => {
         const active = activeTab === tab.id;
@@ -346,7 +346,7 @@ export function DetailTabs<T extends string>({
             aria-current={active ? "page" : undefined}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 border-b-2 px-1 py-2.5 whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex items-center gap-1.5 border-b-2 px-1 py-2 whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active
                 ? "border-primary font-semibold text-primary"
                 : "border-transparent text-muted-foreground hover:border-input hover:text-foreground",
@@ -416,8 +416,20 @@ export function ListPage<TView extends string = string>({
         <ContextBanner key={banner["data-testid"] ?? index} {...banner} />
       ))}
       {banners}
-      {summaryBar && <SummaryBar {...summaryBar} />}
-      {viewTabs && <ViewTabs {...viewTabs} />}
+      {summaryBar && viewTabs ? (
+        <div
+          data-list-meta-row=""
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border/60 pb-2"
+        >
+          <ViewTabs {...viewTabs} />
+          <SummaryBar {...summaryBar} compact className="ml-auto" />
+        </div>
+      ) : (
+        <>
+          {summaryBar && <SummaryBar {...summaryBar} />}
+          {viewTabs && <ViewTabs {...viewTabs} />}
+        </>
+      )}
       {filterToolbar && <FilterToolbar {...filterToolbar} />}
       {children}
       {footer}
@@ -451,12 +463,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     <PageHeader {...header} />
     {banners}
     {aside ? (
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-5">{children}</div>
-        <div className="min-w-0 space-y-5">{aside}</div>
+      <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-3.5">{children}</div>
+        <div className="min-w-0 space-y-3.5">{aside}</div>
       </div>
     ) : (
-      <div className="min-w-0 space-y-5">{children}</div>
+      <div className="min-w-0 space-y-3.5">{children}</div>
     )}
     {footer}
   </PageShell>
@@ -488,12 +500,12 @@ export function DetailPage<T extends string = string>({
       {tabs && <DetailTabs {...tabs} />}
       {banners}
       {inspector ? (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_288px]">
-          <div className="min-w-0 space-y-5">{children}</div>
-          <aside className="min-w-0 space-y-4">{inspector}</aside>
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_288px]">
+          <div className="min-w-0 space-y-3.5">{children}</div>
+          <aside className="min-w-0 space-y-3">{inspector}</aside>
         </div>
       ) : (
-        <div className="min-w-0 space-y-5">{children}</div>
+        <div className="min-w-0 space-y-3.5">{children}</div>
       )}
     </PageShell>
   );

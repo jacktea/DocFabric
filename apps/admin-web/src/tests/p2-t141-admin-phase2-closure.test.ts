@@ -350,24 +350,23 @@ test("P2-T141 Dashboard views: ProjectOverviewView uses AsyncState inline dashed
   assert.match(analyticsHtml, /<h1[^>]*>访问分析<\/h1>/);
 });
 
-test("P2-T141 AssetManagementView: full-width PageHeader, lower w-52 folder bar, FilterToolbar, and neutral dash with top contract banner", () => {
+test("P2-T141 AssetManagementView: compact full-width PageHeader, lower w-52 folder bar, right-canvas FilterToolbar, and list-only citation note", () => {
   const assetSrc = readRepoFile(
     "apps/admin-web/src/components/assets/AssetManagementView.tsx",
   );
   assert.doesNotMatch(assetSrc, /console-page-title/);
   assert.match(assetSrc, /<PageHeader[\s\S]*?title="素材库"/);
-  assert.match(
-    assetSrc,
-    /<ContextBanner[\s\S]*?asset-citations-contract-banner/,
-  );
+  assert.match(assetSrc, /data-testid="asset-citations-contract-banner"/);
   assert.match(assetSrc, /<FilterToolbar/);
 
-  // PageHeader must appear before the w-52 folder sidebar in JSX order.
+  // PageHeader must appear before the w-52 folder sidebar, and FilterToolbar lives inside the right canvas after the sidebar.
   const pageHeaderIdx = assetSrc.indexOf(
     '<PageHeader\n              title="素材库"',
   );
   const folderAsideIdx = assetSrc.indexOf('data-testid="asset-folder-sidebar"');
+  const filterToolbarIdx = assetSrc.indexOf("<FilterToolbar");
   assert.ok(pageHeaderIdx > 0 && folderAsideIdx > pageHeaderIdx);
+  assert.ok(filterToolbarIdx > folderAsideIdx);
 
   // Per-row table citation cell no longer repeats "引用信息未开放".
   const tableBodyStart = assetSrc.indexOf("<tbody");
@@ -387,13 +386,14 @@ test("P2-T141 AssetManagementView: full-width PageHeader, lower w-52 folder bar,
   assert.match(assetHtml, /data-filter-toolbar=""/);
   assert.match(assetHtml, /data-testid="asset-folder-sidebar"/);
 
+  // Default grid view stays clean without the list-only citation banner.
   const contractAssetHtml = renderToStaticMarkup(
     React.createElement(assetMgmtMod.AssetManagementView, {
       currentProject: DEMO_PROJECT,
       demo: false,
     }),
   );
-  assert.match(
+  assert.doesNotMatch(
     contractAssetHtml,
     /data-testid="asset-citations-contract-banner"/,
   );

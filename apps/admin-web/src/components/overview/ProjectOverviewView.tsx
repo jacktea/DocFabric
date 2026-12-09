@@ -54,11 +54,25 @@ function ContentStatCard(props: {
   onOpenAll?: () => void;
 }) {
   return (
-    <Card className="gap-0 py-0 shadow-xs flex min-w-0 flex-col gap-2 p-4">
-      <span className="text-muted-foreground text-[13px]">{props.label}</span>
+    <Card className="gap-1.5 rounded-lg py-0 shadow-none flex min-w-0 flex-col px-3.5 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted-foreground text-[13px]">{props.label}</span>
+        {props.onOpenAll ? (
+          <Button
+            variant="ghost"
+            size="xs"
+            type="button"
+            onClick={props.onOpenAll}
+            className="text-primary hover:text-primary flex items-center gap-0.5 cursor-pointer px-1.5"
+          >
+            查看全部
+            <Icon name="arrow_forward" size={13} />
+          </Button>
+        ) : null}
+      </div>
       {props.value !== undefined ? (
         <div
-          className="text-[28px] font-medium leading-8 tabular-nums text-foreground"
+          className="text-[26px] font-medium leading-8 tabular-nums text-foreground"
           data-testid={props.testId}
         >
           {props.value}
@@ -68,18 +82,6 @@ function ContentStatCard(props: {
           暂无统计
         </span>
       )}
-      {props.onOpenAll ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={props.onOpenAll}
-          className="self-start text-primary hover:text-primary flex items-center gap-0.5 cursor-pointer"
-        >
-          查看全部
-          <Icon name="arrow_forward" size={13} />
-        </Button>
-      ) : null}
     </Card>
   );
 }
@@ -96,7 +98,10 @@ function SiteSlotCard({
 }) {
   if (slot.available)
     return (
-      <Card data-testid="overview-site" className="gap-0 p-4 space-y-3">
+      <Card
+        data-testid="overview-site"
+        className="gap-0 rounded-lg p-3.5 space-y-2 shadow-none"
+      >
         <div className="flex justify-between gap-2">
           <h3 className="text-sm font-semibold text-foreground break-all">
             {slot.site.draft.name}
@@ -159,7 +164,7 @@ function SiteSlotCard({
       />
     );
   return (
-    <Card className="gap-0 p-4 space-y-2">
+    <Card className="gap-0 rounded-lg p-3.5 space-y-2 shadow-none">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-muted-foreground">
           站点槽位 {slot.slot}
@@ -407,7 +412,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
     );
 
   return (
-    <PageShell containerClassName="space-y-5">
+    <PageShell>
       {/* 引导推导完成标记（无论入口是否可见）：供旅程/测试等待状态稳定 */}
       {panelAggregate !== null && (
         <span data-testid="onboarding-settled" aria-hidden="true" hidden />
@@ -446,7 +451,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
           role="region"
           aria-label="首次使用引导入口"
           data-testid="onboarding-entry"
-          className="gap-3 px-4 py-3 shadow-xs sm:flex-row sm:items-center"
+          className="gap-3 rounded-lg px-3.5 py-2.5 shadow-none sm:flex-row sm:items-center"
         >
           <div className="min-w-0 flex-1">
             <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -510,7 +515,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
       </section>
 
       {/* 发布站点：最多 3 个固定槽位，V1 显式未开放 */}
-      <section aria-label="发布站点" className="space-y-3">
+      <section aria-label="发布站点" className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
             <Icon name="public" size={16} className="text-muted-foreground" />
@@ -527,7 +532,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
             <Icon name="arrow_forward" size={13} />
           </Button>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {aggregate.sites.map((slot) => (
             <SiteSlotCard
               key={slot.slot}
@@ -549,7 +554,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
       <Card
         role="region"
         aria-label="审核与治理"
-        className="gap-x-6 gap-y-2 px-4 py-3 shadow-xs flex-row flex-wrap items-center tabular-nums"
+        className="gap-x-6 gap-y-2 rounded-lg px-3.5 py-2 shadow-none flex-row flex-wrap items-center tabular-nums"
       >
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Icon

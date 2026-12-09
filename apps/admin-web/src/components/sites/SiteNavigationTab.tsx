@@ -487,7 +487,7 @@ export function SiteNavigationTab({
       </li>
     ));
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       {message && (
         <div
           role="status"

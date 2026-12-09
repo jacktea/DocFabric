@@ -41,7 +41,7 @@ export function ViewTabs<T extends string = string>({
       data-view-tabs=""
       data-testid={dataTestId}
       className={cn(
-        "inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-border bg-muted p-1",
+        "inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-border bg-muted p-0.5",
         className,
       )}
     >

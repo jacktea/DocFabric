@@ -36,11 +36,11 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
   const recentDocs = documents.slice(0, 5);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       {/* 顶部三栏指标看板 */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         {/* 指标卡片 1：文档总数与编校态势 */}
-        <Card className="gap-0 p-5 flex flex-col justify-between">
+        <Card className="gap-0 p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
               <span className="font-medium">文档总数</span>
@@ -347,9 +347,9 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
         </Card>
 
         {/* 右侧一栏：引用站点与快捷信息 */}
-        <div className="space-y-5">
+        <div className="space-y-3.5">
           {/* 引用本空间的发布站点 */}
-          <Card className="gap-0 p-5">
+          <Card className="gap-0 p-4">
             <h3 className="text-xs font-semibold text-foreground mb-3 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 <Icon name="public" size={16} className="text-primary" />

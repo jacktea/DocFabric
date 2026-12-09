@@ -691,7 +691,7 @@ export function SiteEntrypointsTab({
   }
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="min-w-0 space-y-3.5">
       {!writable ? (
         <div className="flex items-start gap-2 rounded-xl border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
           <ConsoleIcon name="lock" size={14} className="mt-0.5 shrink-0" />

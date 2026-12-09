@@ -81,15 +81,18 @@ function AnalyticsReport({ report }: { report: AnalyticsSiteReport }) {
       </p>
       <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-5">
         {cards.map(({ title, value, note, icon }) => (
-          <Card key={title} className="gap-0 py-0 shadow-xs min-w-0 p-4">
+          <Card
+            key={title}
+            className="gap-0 rounded-lg py-0 shadow-none min-w-0 p-3.5"
+          >
             <dt className="text-muted-foreground flex items-start justify-between gap-2 text-xs">
               <span>{title}</span>
               <Icon name={icon} size={16} />
             </dt>
-            <dd className="mt-3 break-words text-2xl font-semibold tabular-nums">
+            <dd className="mt-2 break-words text-2xl font-semibold tabular-nums">
               {value}
             </dd>
-            <dd className="text-muted-foreground mt-1 text-xs">{note}</dd>
+            <dd className="text-muted-foreground mt-0.5 text-xs">{note}</dd>
           </Card>
         ))}
       </dl>
@@ -255,7 +258,7 @@ export function AnalyticsDashboardView({
   const unavailable =
     state.kind === "error" && [401, 403, 404].includes(state.status ?? 0);
   return (
-    <PageShell containerClassName="space-y-4">
+    <PageShell>
       <PageHeader
         title="访问分析"
         description="发布站点的访问、读者检索与内容反馈"

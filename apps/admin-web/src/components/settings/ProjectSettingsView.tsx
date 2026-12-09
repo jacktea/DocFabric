@@ -289,7 +289,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
       <Tabs
         value={activeTab}
         onValueChange={handleTabChange}
-        className="space-y-4"
+        className="space-y-3"
       >
         <TabsList aria-label="项目设置分类">
           <TabsTrigger value="basic" data-testid="project-settings-tab-basic">
@@ -300,14 +300,14 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="basic" className="space-y-5">
+        <TabsContent value="basic" className="space-y-3.5">
           <form
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
               void handleSave();
             }}
-            className="space-y-5"
+            className="space-y-3.5"
           >
             {error && (
               <div
@@ -514,7 +514,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
           </Section>
         </TabsContent>
 
-        <TabsContent value="ai" className="space-y-5">
+        <TabsContent value="ai" className="space-y-3.5">
           {/* AI 能力开关与用量统计 */}
           <ProjectAiSettingsSection
             projectId={project.projectId}

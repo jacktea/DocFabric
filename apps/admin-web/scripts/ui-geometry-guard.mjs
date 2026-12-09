@@ -307,7 +307,7 @@ export async function measureAdminPageGeometry(
           child === headerEl ||
           child.tagName === "HEADER" ||
           child.matches(
-            "[data-context-banner], [data-summary-bar], [data-view-tabs], [data-filter-toolbar], [role='alert'], [role='status']",
+            "[data-context-banner], [data-list-meta-row], [data-summary-bar], [data-view-tabs], [data-filter-toolbar], [role='alert'], [role='status']",
           )
         ) {
           continue;

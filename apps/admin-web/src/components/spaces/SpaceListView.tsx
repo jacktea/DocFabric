@@ -144,19 +144,27 @@ const SpaceGridCard: React.FC<SpaceGridCardProps> = ({
       }}
       className="group relative aspect-[210/297] flex flex-col overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs cursor-pointer transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      {/* 底层：无封面或加载期间的极简书籍纸面背景 */}
+      {/* 底层：无封面或加载期间的轻量书封底面 + 左侧书脊线 */}
       <div
         className={`absolute inset-0 pointer-events-none transition-colors ${surfaceClass}`}
       >
+        {!hasCoverImage && (
+          <div
+            aria-hidden="true"
+            className={`absolute inset-y-0 left-0 w-1 ${
+              isArchived ? "bg-border" : "bg-primary/25"
+            }`}
+          />
+        )}
         <div
           aria-hidden="true"
-          className="absolute -bottom-5 -right-5 w-28 h-28 rounded-tl-3xl bg-foreground/[0.035] flex items-center justify-center text-foreground/[0.09]"
+          className="absolute -bottom-2.5 -right-2.5 w-14 h-14 rounded-tl-2xl bg-foreground/[0.035] flex items-center justify-center text-foreground/[0.10]"
         >
-          <Icon name={spaceGlyph(space.id)} size={48} />
+          <Icon name={spaceGlyph(space.id)} size={24} />
         </div>
       </div>
 
-      {/* 封面图片（铺满 A4 书封） */}
+      {/* 封面图片（铺满紧凑书封） */}
       {space.coverImageAssetId && (
         <div className="absolute inset-0 pointer-events-none">
           <BoundAssetPreview
@@ -173,7 +181,7 @@ const SpaceGridCard: React.FC<SpaceGridCardProps> = ({
           {hasCoverImage && (
             <div
               aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-[62%] bg-gradient-to-b from-black/65 via-black/30 to-transparent"
+              className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-black/75"
             />
           )}
         </div>
@@ -182,34 +190,34 @@ const SpaceGridCard: React.FC<SpaceGridCardProps> = ({
       {/* 左上角紧凑标签（贴角丝带） */}
       {ribbon && (
         <span
-          className={`absolute top-0 left-0 z-20 rounded-br-lg px-2.5 py-1 text-[11px] font-medium leading-none pointer-events-none ${ribbon.className}`}
+          className={`absolute top-0 left-0 z-20 rounded-br-md px-2 py-0.5 text-[11px] font-medium leading-4 pointer-events-none ${ribbon.className}`}
         >
           {ribbon.label}
         </span>
       )}
 
       {/* 右上角悬停快捷设置按钮 */}
-      <div className="absolute top-2 right-2 z-20 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+      <div className="absolute top-1.5 right-1.5 z-20 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
         <Button
           variant="ghost"
           size="icon-xs"
           type="button"
           aria-label={`设置空间：${space.name}`}
           title="空间设置"
-          className="h-7 w-7 rounded-md bg-card/85 text-foreground backdrop-blur-xs shadow-xs hover:bg-card"
+          className="h-6 w-6 rounded-md bg-card/85 text-foreground backdrop-blur-xs shadow-xs hover:bg-card"
           onClick={(event) => {
             event.stopPropagation();
             onSelectSpace(space.id, "settings");
           }}
         >
-          <Icon name="settings" size={14} />
+          <Icon name="settings" size={13} />
         </Button>
       </div>
 
-      {/* 书封文字区：仅标题与可选简介 */}
-      <div className="relative z-10 flex-1 px-4 pt-9 pb-5 pointer-events-none">
+      {/* 书封文字区：标题、可选简介与底部轻量元信息 */}
+      <div className="relative z-10 flex flex-1 flex-col px-3 pt-6 pb-2.5 pointer-events-none">
         <h2
-          className={`text-[15px] font-semibold leading-snug line-clamp-3 ${
+          className={`text-[13px] font-semibold leading-snug line-clamp-2 ${
             hasCoverImage
               ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
               : "text-foreground group-hover:text-primary transition-colors"
@@ -220,7 +228,7 @@ const SpaceGridCard: React.FC<SpaceGridCardProps> = ({
         </h2>
         {space.description && (
           <p
-            className={`mt-2 text-xs leading-relaxed line-clamp-3 ${
+            className={`mt-1 text-xs leading-relaxed line-clamp-2 ${
               hasCoverImage
                 ? "text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]"
                 : "text-muted-foreground"
@@ -228,6 +236,25 @@ const SpaceGridCard: React.FC<SpaceGridCardProps> = ({
           >
             {space.description}
           </p>
+        )}
+        {(space.docCount !== undefined ||
+          space.defaultLocale !== undefined) && (
+          <div
+            className={`mt-auto flex items-center gap-1.5 pt-2 text-[11px] leading-4 tabular-nums ${
+              hasCoverImage ? "text-white/90" : "text-muted-foreground"
+            }`}
+          >
+            {space.docCount !== undefined && <span>{space.docCount} 篇</span>}
+            {space.docCount !== undefined &&
+              space.defaultLocale !== undefined && (
+                <span aria-hidden="true">·</span>
+              )}
+            {space.defaultLocale !== undefined && (
+              <span className="truncate font-mono">
+                {space.defaultLocale ?? "跟随项目"}
+              </span>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -597,9 +624,9 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
             </Section>
           )
         ) : viewMode === "grid" ? (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div
-              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-5"
+              className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,152px),1fr))] gap-3"
               role="region"
               aria-label="知识空间网格"
               data-testid="spaces-grid-view"
@@ -616,7 +643,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
               ))}
             </div>
 
-            <div className="px-4 py-3 rounded-lg border border-border bg-surface text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2 tabular-nums">
+            <div className="px-1 py-0.5 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2 tabular-nums">
               <span>
                 显示 1–{spaces.length} / 共 {summary.totalSpaces} 个空间
               </span>
@@ -668,7 +695,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                         className="cursor-pointer transition-colors hover:bg-muted"
                       >
                         {/* 空间名称与描述：列宽封顶，描述单行截断 + hover 全文 */}
-                        <TableCell className="max-w-[340px] py-3.5 px-4">
+                        <TableCell className="max-w-[340px] py-2.5 px-4">
                           <div className="flex items-center gap-3">
                             <div
                               className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border border-border overflow-hidden ${

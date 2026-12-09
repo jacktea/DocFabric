@@ -1454,7 +1454,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
       }
     >
       {activeTab === "members" ? (
-        <div className="space-y-5">
+        <div className="space-y-3.5">
           <Section
             title={
               <span className="inline-flex items-center gap-1.5">
@@ -1578,7 +1578,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
           )}
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3.5">
           <Section
             title="空间与文档权限覆盖"
             description="默认情况下，知识空间和文档自动继承项目角色。如需将某个空间设为受限，或为单篇文档配置例外权限，请先选择目标。"
@@ -1721,7 +1721,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
               }}
             />
           ) : scopeView ? (
-            <div className="space-y-5">
+            <div className="space-y-3.5">
               {/* 目标抬头 */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 sm:px-5">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">

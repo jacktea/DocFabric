@@ -223,7 +223,7 @@ export function ProjectAiSettingsSection({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       <Section
         id="project-ai-settings-heading"
         title="AI 能力"

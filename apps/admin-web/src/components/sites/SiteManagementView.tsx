@@ -1127,16 +1127,12 @@ export function SiteManagementView({
       </TabsList>
 
       <TabsContent value="draft">
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
-          <div className="min-w-0 space-y-5">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="min-w-0 space-y-3.5">
             <Section
               title="站点草稿设置"
               description="保存仅写入站点草稿配置，生效需要后续构建并显式激活新的发布版本。模板不限制后续配置。"
             >
-              <div className="mb-4 rounded-xl border border-info-border bg-info-surface px-3 py-2 text-xs leading-relaxed text-info-surface-foreground">
-                保存仅写入站点草稿配置，生效需要后续构建并显式激活新的
-                发布版本。模板不限制后续配置。
-              </div>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1151,7 +1147,7 @@ export function SiteManagementView({
                   );
                 }}
               >
-                <fieldset disabled={!canEdit || busy} className="space-y-5">
+                <fieldset disabled={!canEdit || busy} className="space-y-3.5">
                   <FormField id="site-name" label="站点名称" required>
                     {(controlProps) => (
                       <Input
@@ -1329,7 +1325,7 @@ export function SiteManagementView({
               </form>
             </Section>
           </div>
-          <aside className="space-y-5">
+          <aside className="space-y-3.5">
             <Section
               title="站点生命周期与在线状态"
               headingLevel="h2"

@@ -68,7 +68,7 @@ export const ContextBanner: React.FC<ContextBannerProps> = ({
       data-tone={tone}
       data-testid={dataTestId}
       className={cn(
-        "flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border px-3.5 py-2 text-[13px]",
+        "flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-lg border px-3 py-1.5 text-[13px]",
         BANNER_TONE_CLASSES[tone],
         className,
       )}

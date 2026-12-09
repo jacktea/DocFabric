@@ -166,7 +166,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
         {/* Global Org Stats */}
         <div
           data-testid="hub-org-stats"
-          className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-[13px] tabular-nums text-muted-foreground"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border pt-2 text-[13px] tabular-nums text-muted-foreground"
         >
           <div className="flex items-center gap-1.5">
             <span>
@@ -256,7 +256,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
 
       {/* Normal Content Flow */}
       {!loading && !error && (
-        <div className="space-y-6">
+        <div className="space-y-3.5">
           {/* Empty State: 组织下完全没有项目 */}
           {projects.length === 0 ? (
             <AsyncState

@@ -494,7 +494,7 @@ function SitePreviewSession({
   );
   const archived = site.value.lifecycle === "archived";
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       <Section
         title="草稿预览与内容解析"
         description={

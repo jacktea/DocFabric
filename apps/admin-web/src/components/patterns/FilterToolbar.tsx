@@ -58,6 +58,8 @@ export interface FilterToolbarProps {
   /** Optional warning/explanation displayed when filters are disabled in cursor mode. */
   notice?: React.ReactNode;
   disabled?: boolean;
+  /** Visual container mode: compact bordered card (default) or borderless flush bar for split workspaces. */
+  variant?: "card" | "flush";
   className?: string;
 }
 
@@ -83,6 +85,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   trailing,
   notice,
   disabled = false,
+  variant = "card",
   className,
 }) => {
   const showSearch = onSearchChange !== undefined;
@@ -138,99 +141,113 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
     </div>
   );
 
+  const innerContent = (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {showSearch &&
+          (onSearchSubmit ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                onSearchSubmit();
+              }}
+              className="flex min-w-[220px] flex-1 items-center gap-2"
+            >
+              {renderSearchInput()}
+              <Button type="submit" size="sm" disabled={disabled}>
+                {submitLabel}
+              </Button>
+            </form>
+          ) : (
+            renderSearchInput()
+          ))}
+
+        {filters.map((filter) => {
+          const internalValue =
+            filter.value === "" ? EMPTY_SELECT_SENTINEL : filter.value;
+          return (
+            <Select
+              key={filter.id}
+              value={internalValue}
+              disabled={disabled || filter.disabled}
+              onValueChange={(nextValue) =>
+                filter.onChange(
+                  nextValue === EMPTY_SELECT_SENTINEL ? "" : nextValue,
+                )
+              }
+            >
+              <SelectTrigger
+                id={filter.id}
+                size="sm"
+                aria-label={filter.label}
+                className={cn("min-w-[132px]", filter.className)}
+              >
+                <SelectValue placeholder={filter.placeholder ?? filter.label} />
+              </SelectTrigger>
+              <SelectContent>
+                {filter.options.map((opt) => (
+                  <SelectItem
+                    key={opt.value}
+                    value={opt.value === "" ? EMPTY_SELECT_SENTINEL : opt.value}
+                    disabled={opt.disabled}
+                  >
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          );
+        })}
+
+        {extraFilters}
+
+        {hasActiveFilters && onReset && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={disabled}
+            onClick={onReset}
+          >
+            {resetLabel}
+          </Button>
+        )}
+
+        {trailing && (
+          <div className="ml-auto text-xs text-muted-foreground">
+            {trailing}
+          </div>
+        )}
+      </div>
+
+      {notice && (
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          {notice}
+        </p>
+      )}
+    </div>
+  );
+
+  if (variant === "flush") {
+    return (
+      <div
+        data-filter-toolbar=""
+        className={cn(
+          "border-b border-border bg-surface/65 px-4 py-2",
+          className,
+        )}
+      >
+        {innerContent}
+      </div>
+    );
+  }
+
   return (
     <Card
       data-filter-toolbar=""
-      className={cn("gap-0 py-0 shadow-xs", className)}
+      className={cn("gap-0 rounded-lg py-0 shadow-none", className)}
     >
-      <CardContent className="space-y-2.5 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {showSearch &&
-            (onSearchSubmit ? (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  onSearchSubmit();
-                }}
-                className="flex min-w-[220px] flex-1 items-center gap-2"
-              >
-                {renderSearchInput()}
-                <Button type="submit" size="sm" disabled={disabled}>
-                  {submitLabel}
-                </Button>
-              </form>
-            ) : (
-              renderSearchInput()
-            ))}
-
-          {filters.map((filter) => {
-            const internalValue =
-              filter.value === "" ? EMPTY_SELECT_SENTINEL : filter.value;
-            return (
-              <Select
-                key={filter.id}
-                value={internalValue}
-                disabled={disabled || filter.disabled}
-                onValueChange={(nextValue) =>
-                  filter.onChange(
-                    nextValue === EMPTY_SELECT_SENTINEL ? "" : nextValue,
-                  )
-                }
-              >
-                <SelectTrigger
-                  id={filter.id}
-                  size="sm"
-                  aria-label={filter.label}
-                  className={cn("min-w-[140px]", filter.className)}
-                >
-                  <SelectValue
-                    placeholder={filter.placeholder ?? filter.label}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {filter.options.map((opt) => (
-                    <SelectItem
-                      key={opt.value}
-                      value={
-                        opt.value === "" ? EMPTY_SELECT_SENTINEL : opt.value
-                      }
-                      disabled={opt.disabled}
-                    >
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            );
-          })}
-
-          {extraFilters}
-
-          {hasActiveFilters && onReset && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={disabled}
-              onClick={onReset}
-            >
-              {resetLabel}
-            </Button>
-          )}
-
-          {trailing && (
-            <div className="ml-auto text-xs text-muted-foreground">
-              {trailing}
-            </div>
-          )}
-        </div>
-
-        {notice && (
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            {notice}
-          </p>
-        )}
-      </CardContent>
+      <CardContent className="px-3 py-2">{innerContent}</CardContent>
     </Card>
   );
 };

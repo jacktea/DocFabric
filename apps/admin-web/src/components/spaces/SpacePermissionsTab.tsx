@@ -201,10 +201,10 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       {/* 顶部权限四指标条 */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="gap-0 p-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <Card className="gap-0 p-3.5">
           <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
             <Icon name="shield" size={16} className="text-primary" />
             <span>访问策略</span>

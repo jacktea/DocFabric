@@ -403,7 +403,7 @@ export function OrganizationAiSettingsTab({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       <Section
         id="org-ai-settings-heading"
         title="AI 与模型"
@@ -440,7 +440,7 @@ export function OrganizationAiSettingsTab({
           <form
             noValidate
             onSubmit={(event) => void handleSave(event)}
-            className="space-y-5"
+            className="space-y-3.5"
           >
             {!canWrite && (
               <Alert variant="info" role="status">
