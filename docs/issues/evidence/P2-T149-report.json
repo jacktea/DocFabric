@@ -1,0 +1,1349 @@
+{
+  "task": "P2-T149",
+  "epic": "P2-E31",
+  "generatedAt": "2026-12-09T23:32:05.296Z",
+  "baseline": "ea93bcf5b08464635b6914d1878e850ae188e783",
+  "environment": {
+    "startedAt": "2026-12-09T23:31:32.013Z",
+    "postgres": {
+      "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+      "port": 37938
+    },
+    "rustfs": {
+      "container": "docfabric-p2t149-29931-storage",
+      "bucket": "docfabric-p2t149"
+    },
+    "meilisearch": {
+      "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+      "port": 37940
+    }
+  },
+  "runs": [
+    {
+      "startedAtMs": 1796859018193,
+      "label": "round-1",
+      "startedAt": "2026-12-09T23:30:18.193Z",
+      "finishedAt": "2026-12-09T23:31:31.129Z",
+      "result": "pass",
+      "baseline": "ea93bcf5b08464635b6914d1878e850ae188e783",
+      "environment": {
+        "startedAt": "2026-12-09T23:30:18.194Z",
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 37935
+        },
+        "rustfs": {
+          "container": "docfabric-p2t149-29932-storage",
+          "bucket": "docfabric-p2t149"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 37937
+        },
+        "builds": [
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "admin-embed",
+            "exitCode": 0,
+            "seconds": 11
+          },
+          {
+            "label": "go-server",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "go-worker",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "go-bootstrap",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "site-renderer",
+            "exitCode": 0,
+            "seconds": 22
+          }
+        ]
+      },
+      "migrations": {
+        "empty": {
+          "database": "p2t149_empty",
+          "migrations": 2,
+          "tables": 140
+        }
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+          "importedDocId": "d_06h5t9bcnbspfd4c",
+          "domLinks": [
+            {
+              "href": "https://www.baidu.com",
+              "text": "百度",
+              "hasStrong": false,
+              "hasUnderlineTag": false,
+              "hasInlineColorStyle": false
+            },
+            {
+              "href": "https://docs.example.com",
+              "text": "官方文档",
+              "hasStrong": true,
+              "hasUnderlineTag": false,
+              "hasInlineColorStyle": false
+            },
+            {
+              "href": "https://www.example.org/hello%20world",
+              "text": "简单域规范化链接",
+              "hasStrong": false,
+              "hasUnderlineTag": false,
+              "hasInlineColorStyle": false
+            },
+            {
+              "href": "https://outer.example/guide",
+              "text": "第3节",
+              "hasStrong": false,
+              "hasUnderlineTag": false,
+              "hasInlineColorStyle": false
+            }
+          ],
+          "dangerousWarningCodes": ["link_target_unresolved"],
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+          "ulCycle": ["disc", "circle", "square", "disc"],
+          "previewCycles": {
+            "olFirstFour": ["decimal", "lower-alpha", "lower-roman", "decimal"],
+            "ulFirstFour": ["disc", "circle", "square", "disc"]
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+          "editToc": [
+            {
+              "text": "系统总览",
+              "number": "1"
+            },
+            {
+              "text": "核心概念",
+              "number": "1.1"
+            },
+            {
+              "text": "快速接入",
+              "number": "1.2"
+            },
+            {
+              "text": "高级配置",
+              "number": "4"
+            },
+            {
+              "text": "集群拓扑",
+              "number": "4.1"
+            },
+            {
+              "text": "节点容灾",
+              "number": "4.1.1"
+            },
+            {
+              "text": "不参与编号附注",
+              "number": null
+            }
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+          "rejected422": {
+            "nested_columns": 422,
+            "columns_in_table": 422,
+            "columns_min_1": 422,
+            "columns_max_7": 422,
+            "columns_depth_4": 422
+          },
+          "draggedTemplate": "minmax(0, 60fr) minmax(0, 40fr)",
+          "gates": {
+            "colInColGate": {
+              "disabled": true,
+              "title": "分栏容器内不可再嵌套分栏"
+            },
+            "colInTblGate": {
+              "disabled": true,
+              "title": "表格单元格内不可插入分栏"
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+          "showcaseUrl": "http://127.0.0.1:63133/s/p2-e31-lian-he-yan-shou-gong-kai-zhan-dian/zh-CN/p2-e31-quan-neng-li-zong-he-zhan-shi",
+          "siteCombinations": 4,
+          "adminCombinations": 4,
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+          "reviewDocId": "d_06h5t9e33ycksxvv",
+          "reviewRevision": 2,
+          "status": "pass"
+        },
+        {
+          "id": 7,
+          "title": "四格式导出实测（DOCX / Markdown ZIP + 往返导入零 422 / EPUB / 离线 Typst PDF）",
+          "docx": {
+            "xmlParts": 6,
+            "tcCount": 13,
+            "checkedNestedTables": 2,
+            "checkedExtents": 3
+          },
+          "mdZipBytes": 1761,
+          "roundtripDocs": 1,
+          "epub": {
+            "bytes": 8543,
+            "xmlChecked": 6
+          },
+          "pdf": {
+            "bytes": 100068,
+            "pages": 3
+          },
+          "status": "pass"
+        }
+      ],
+      "wpsImport": {
+        "id": 1,
+        "title": "WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+        "importedDocId": "d_06h5t9bcnbspfd4c",
+        "domLinks": [
+          {
+            "href": "https://www.baidu.com",
+            "text": "百度",
+            "hasStrong": false,
+            "hasUnderlineTag": false,
+            "hasInlineColorStyle": false
+          },
+          {
+            "href": "https://docs.example.com",
+            "text": "官方文档",
+            "hasStrong": true,
+            "hasUnderlineTag": false,
+            "hasInlineColorStyle": false
+          },
+          {
+            "href": "https://www.example.org/hello%20world",
+            "text": "简单域规范化链接",
+            "hasStrong": false,
+            "hasUnderlineTag": false,
+            "hasInlineColorStyle": false
+          },
+          {
+            "href": "https://outer.example/guide",
+            "text": "第3节",
+            "hasStrong": false,
+            "hasUnderlineTag": false,
+            "hasInlineColorStyle": false
+          }
+        ],
+        "dangerousWarningCodes": ["link_target_unresolved"],
+        "status": "pass"
+      },
+      "listAndNumbering": {
+        "id": 2,
+        "title": "列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+        "ulCycle": ["disc", "circle", "square", "disc"],
+        "previewCycles": {
+          "olFirstFour": ["decimal", "lower-alpha", "lower-roman", "decimal"],
+          "ulFirstFour": ["disc", "circle", "square", "disc"]
+        },
+        "status": "pass"
+      },
+      "headingNumbering": {
+        "id": 3,
+        "title": "Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+        "editToc": [
+          {
+            "text": "系统总览",
+            "number": "1"
+          },
+          {
+            "text": "核心概念",
+            "number": "1.1"
+          },
+          {
+            "text": "快速接入",
+            "number": "1.2"
+          },
+          {
+            "text": "高级配置",
+            "number": "4"
+          },
+          {
+            "text": "集群拓扑",
+            "number": "4.1"
+          },
+          {
+            "text": "节点容灾",
+            "number": "4.1.1"
+          },
+          {
+            "text": "不参与编号附注",
+            "number": null
+          }
+        ],
+        "status": "pass"
+      },
+      "columnsLayout": {
+        "id": 4,
+        "title": "分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+        "rejected422": {
+          "nested_columns": 422,
+          "columns_in_table": 422,
+          "columns_min_1": 422,
+          "columns_max_7": 422,
+          "columns_depth_4": 422
+        },
+        "draggedTemplate": "minmax(0, 60fr) minmax(0, 40fr)",
+        "gates": {
+          "colInColGate": {
+            "disabled": true,
+            "title": "分栏容器内不可再嵌套分栏"
+          },
+          "colInTblGate": {
+            "disabled": true,
+            "title": "表格单元格内不可插入分栏"
+          }
+        },
+        "status": "pass"
+      },
+      "siteMatrix": [
+        {
+          "viewport": "desktop-1440",
+          "mode": "light",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "desktop-1440",
+          "mode": "dark",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "mobile-390",
+          "mode": "light",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "mobile-390",
+          "mode": "dark",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        }
+      ],
+      "adminResponsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        }
+      ],
+      "diffMatrix": [
+        {
+          "theme": "pine",
+          "mode": "light",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "theme": "midnight",
+          "mode": "dark",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        }
+      ],
+      "exportRoundtrip": {
+        "id": 7,
+        "title": "四格式导出实测（DOCX / Markdown ZIP + 往返导入零 422 / EPUB / 离线 Typst PDF）",
+        "docx": {
+          "xmlParts": 6,
+          "tcCount": 13,
+          "checkedNestedTables": 2,
+          "checkedExtents": 3
+        },
+        "mdZipBytes": 1761,
+        "roundtripDocs": 1,
+        "epub": {
+          "bytes": 8543,
+          "xmlChecked": 6
+        },
+        "pdf": {
+          "bytes": 100068,
+          "pages": 3
+        },
+        "status": "pass"
+      },
+      "checks": [
+        {
+          "label": "一次性 PostgreSQL 17.2 就绪，空库 0001..0002 / 140 表 / 幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS 就绪（S3 兼容 + 一次性 bucket）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core 启动，built admin-web 已 go:embed 到 /admin/",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Worker 启动（poll 150ms，typst /opt/homebrew/bin/typst）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 site-renderer 就绪（http://127.0.0.1:63133，multi-site）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 四格式导出实测（DOCX / Markdown ZIP + 往返导入零 422 / EPUB / 离线 Typst PDF）",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/",
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "404 /\\/assets\\/.*$/",
+          "404 /\\/snippets\\/.+\\/draft(\\?|$)/",
+          "404 /\\/faqs\\/.+\\/draft(\\?|$)/",
+          "404 /\\/favicon\\.ico$/"
+        ],
+        "occurrences": [
+          {
+            "scene": "S1 WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+            "status": 401,
+            "source": "http://127.0.0.1:63132/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+            "status": 401,
+            "source": "http://127.0.0.1:63132/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S2 列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+            "status": 401,
+            "source": "http://127.0.0.1:63132/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S3 Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+            "status": 401,
+            "source": "http://127.0.0.1:63132/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S4 分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:63132/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:63132/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:63132/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:63132/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 401,
+            "source": "http://127.0.0.1:63132/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 403,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 403,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 401,
+            "source": "http://127.0.0.1:63132/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 403,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 403,
+            "source": "http://127.0.0.1:63132/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          }
+        ]
+      }
+    },
+    {
+      "startedAtMs": 1796859092012,
+      "label": "round-2",
+      "startedAt": "2026-12-09T23:31:32.012Z",
+      "finishedAt": "2026-12-09T23:32:05.295Z",
+      "result": "pass",
+      "baseline": "ea93bcf5b08464635b6914d1878e850ae188e783",
+      "environment": {
+        "startedAt": "2026-12-09T23:31:32.013Z",
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 37938
+        },
+        "rustfs": {
+          "container": "docfabric-p2t149-29931-storage",
+          "bucket": "docfabric-p2t149"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 37940
+        }
+      },
+      "migrations": {
+        "empty": {
+          "database": "p2t149_empty",
+          "migrations": 2,
+          "tables": 140
+        }
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+          "importedDocId": "d_06h5t9ff0xw0p3vk",
+          "domLinks": [
+            {
+              "href": "https://www.baidu.com",
+              "text": "百度",
+              "hasStrong": false,
+              "hasUnderlineTag": false,
+              "hasInlineColorStyle": false
+            },
+            {
+              "href": "https://docs.example.com",
+              "text": "官方文档",
+              "hasStrong": true,
+              "hasUnderlineTag": false,
+              "hasInlineColorStyle": false
+            },
+            {
+              "href": "https://www.example.org/hello%20world",
+              "text": "简单域规范化链接",
+              "hasStrong": false,
+              "hasUnderlineTag": false,
+              "hasInlineColorStyle": false
+            },
+            {
+              "href": "https://outer.example/guide",
+              "text": "第3节",
+              "hasStrong": false,
+              "hasUnderlineTag": false,
+              "hasInlineColorStyle": false
+            }
+          ],
+          "dangerousWarningCodes": ["link_target_unresolved"],
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+          "ulCycle": ["disc", "circle", "square", "disc"],
+          "previewCycles": {
+            "olFirstFour": ["decimal", "lower-alpha", "lower-roman", "decimal"],
+            "ulFirstFour": ["disc", "circle", "square", "disc"]
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+          "editToc": [
+            {
+              "text": "系统总览",
+              "number": "1"
+            },
+            {
+              "text": "核心概念",
+              "number": "1.1"
+            },
+            {
+              "text": "快速接入",
+              "number": "1.2"
+            },
+            {
+              "text": "高级配置",
+              "number": "4"
+            },
+            {
+              "text": "集群拓扑",
+              "number": "4.1"
+            },
+            {
+              "text": "节点容灾",
+              "number": "4.1.1"
+            },
+            {
+              "text": "不参与编号附注",
+              "number": null
+            }
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+          "rejected422": {
+            "nested_columns": 422,
+            "columns_in_table": 422,
+            "columns_min_1": 422,
+            "columns_max_7": 422,
+            "columns_depth_4": 422
+          },
+          "draggedTemplate": "minmax(0, 60fr) minmax(0, 40fr)",
+          "gates": {
+            "colInColGate": {
+              "disabled": true,
+              "title": "分栏容器内不可再嵌套分栏"
+            },
+            "colInTblGate": {
+              "disabled": true,
+              "title": "表格单元格内不可插入分栏"
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+          "showcaseUrl": "http://127.0.0.1:63388/s/p2-e31-lian-he-yan-shou-gong-kai-zhan-dian/zh-CN/p2-e31-quan-neng-li-zong-he-zhan-shi",
+          "siteCombinations": 4,
+          "adminCombinations": 4,
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+          "reviewDocId": "d_06h5t9j6fhbw946m",
+          "reviewRevision": 2,
+          "status": "pass"
+        },
+        {
+          "id": 7,
+          "title": "四格式导出实测（DOCX / Markdown ZIP + 往返导入零 422 / EPUB / 离线 Typst PDF）",
+          "docx": {
+            "xmlParts": 6,
+            "tcCount": 13,
+            "checkedNestedTables": 2,
+            "checkedExtents": 3
+          },
+          "mdZipBytes": 1761,
+          "roundtripDocs": 1,
+          "epub": {
+            "bytes": 8541,
+            "xmlChecked": 6
+          },
+          "pdf": {
+            "bytes": 100068,
+            "pages": 3
+          },
+          "status": "pass"
+        }
+      ],
+      "wpsImport": {
+        "id": 1,
+        "title": "WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+        "importedDocId": "d_06h5t9ff0xw0p3vk",
+        "domLinks": [
+          {
+            "href": "https://www.baidu.com",
+            "text": "百度",
+            "hasStrong": false,
+            "hasUnderlineTag": false,
+            "hasInlineColorStyle": false
+          },
+          {
+            "href": "https://docs.example.com",
+            "text": "官方文档",
+            "hasStrong": true,
+            "hasUnderlineTag": false,
+            "hasInlineColorStyle": false
+          },
+          {
+            "href": "https://www.example.org/hello%20world",
+            "text": "简单域规范化链接",
+            "hasStrong": false,
+            "hasUnderlineTag": false,
+            "hasInlineColorStyle": false
+          },
+          {
+            "href": "https://outer.example/guide",
+            "text": "第3节",
+            "hasStrong": false,
+            "hasUnderlineTag": false,
+            "hasInlineColorStyle": false
+          }
+        ],
+        "dangerousWarningCodes": ["link_target_unresolved"],
+        "status": "pass"
+      },
+      "listAndNumbering": {
+        "id": 2,
+        "title": "列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+        "ulCycle": ["disc", "circle", "square", "disc"],
+        "previewCycles": {
+          "olFirstFour": ["decimal", "lower-alpha", "lower-roman", "decimal"],
+          "ulFirstFour": ["disc", "circle", "square", "disc"]
+        },
+        "status": "pass"
+      },
+      "headingNumbering": {
+        "id": 3,
+        "title": "Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+        "editToc": [
+          {
+            "text": "系统总览",
+            "number": "1"
+          },
+          {
+            "text": "核心概念",
+            "number": "1.1"
+          },
+          {
+            "text": "快速接入",
+            "number": "1.2"
+          },
+          {
+            "text": "高级配置",
+            "number": "4"
+          },
+          {
+            "text": "集群拓扑",
+            "number": "4.1"
+          },
+          {
+            "text": "节点容灾",
+            "number": "4.1.1"
+          },
+          {
+            "text": "不参与编号附注",
+            "number": null
+          }
+        ],
+        "status": "pass"
+      },
+      "columnsLayout": {
+        "id": 4,
+        "title": "分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+        "rejected422": {
+          "nested_columns": 422,
+          "columns_in_table": 422,
+          "columns_min_1": 422,
+          "columns_max_7": 422,
+          "columns_depth_4": 422
+        },
+        "draggedTemplate": "minmax(0, 60fr) minmax(0, 40fr)",
+        "gates": {
+          "colInColGate": {
+            "disabled": true,
+            "title": "分栏容器内不可再嵌套分栏"
+          },
+          "colInTblGate": {
+            "disabled": true,
+            "title": "表格单元格内不可插入分栏"
+          }
+        },
+        "status": "pass"
+      },
+      "siteMatrix": [
+        {
+          "viewport": "desktop-1440",
+          "mode": "light",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "desktop-1440",
+          "mode": "dark",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "mobile-390",
+          "mode": "light",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "mobile-390",
+          "mode": "dark",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        }
+      ],
+      "adminResponsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        }
+      ],
+      "diffMatrix": [
+        {
+          "theme": "pine",
+          "mode": "light",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        },
+        {
+          "theme": "midnight",
+          "mode": "dark",
+          "overflowPx": 0,
+          "axeCritical": 0,
+          "axeSerious": 0
+        }
+      ],
+      "exportRoundtrip": {
+        "id": 7,
+        "title": "四格式导出实测（DOCX / Markdown ZIP + 往返导入零 422 / EPUB / 离线 Typst PDF）",
+        "docx": {
+          "xmlParts": 6,
+          "tcCount": 13,
+          "checkedNestedTables": 2,
+          "checkedExtents": 3
+        },
+        "mdZipBytes": 1761,
+        "roundtripDocs": 1,
+        "epub": {
+          "bytes": 8541,
+          "xmlChecked": 6
+        },
+        "pdf": {
+          "bytes": 100068,
+          "pages": 3
+        },
+        "status": "pass"
+      },
+      "checks": [
+        {
+          "label": "一次性 PostgreSQL 17.2 就绪，空库 0001..0002 / 140 表 / 幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS 就绪（S3 兼容 + 一次性 bucket）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core 启动，built admin-web 已 go:embed 到 /admin/",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Worker 启动（poll 150ms，typst /opt/homebrew/bin/typst）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 site-renderer 就绪（http://127.0.0.1:63388，multi-site）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 四格式导出实测（DOCX / Markdown ZIP + 往返导入零 422 / EPUB / 离线 Typst PDF）",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/",
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "404 /\\/assets\\/.*$/",
+          "404 /\\/snippets\\/.+\\/draft(\\?|$)/",
+          "404 /\\/faqs\\/.+\\/draft(\\?|$)/",
+          "404 /\\/favicon\\.ico$/"
+        ],
+        "occurrences": [
+          {
+            "scene": "S1 WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+            "status": 401,
+            "source": "http://127.0.0.1:63387/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 WPS 复杂域/简单域 .docx 真实上传预览、落盘可点击链接无多余样式与危险协议拦截",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+            "status": 401,
+            "source": "http://127.0.0.1:63387/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S2 列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 列表 3 层循环（1./a./i. 与 ●/○/■）、点击序号重排/修改编号值/继续上一列表/Undo/Redo/焦点恢复与预览一致",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+            "status": 401,
+            "source": "http://127.0.0.1:63387/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S3 Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 Heading 多级编号（1 / 1.1 / 1.1.1）、自定义起始值、与有序列表共存切换及编辑器/预览态/TOC 同步",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+            "status": 401,
+            "source": "http://127.0.0.1:63387/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S4 分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 分栏块（2～6 栏、并排双表/三图、增删栏与删剩 1 栏解包、拖拽调宽、嵌套拦截与写时 422）",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:63387/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:63387/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:63387/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 401,
+            "source": "http://127.0.0.1:63387/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 Publication V3 发布激活、Site-Renderer（1440/390 × 明暗 + 单列折行 + TOC 同步）与 Admin-Web 双主题/axe 0",
+            "status": 404,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 401,
+            "source": "http://127.0.0.1:63387/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 403,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 403,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 401,
+            "source": "http://127.0.0.1:63387/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 403,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 KDoc Diff 对比分栏与标题编号变更（融合/并排/源码三视图 + 明暗双主题 + axe 0）",
+            "status": 403,
+            "source": "http://127.0.0.1:63387/api/v1/organizations/org-p2t149/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          }
+        ]
+      }
+    }
+  ],
+  "totalChecks": 26,
+  "pageErrors": [],
+  "unverified": [],
+  "passed": true,
+  "rounds": 2
+}

@@ -3,6 +3,7 @@ import {
   normalizeHeadingLevel,
 } from "@docfabric/kdoc-renderer";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { closeHistory } from "@tiptap/pm/history";
 import {
   Plugin,
   PluginKey,
@@ -132,11 +133,13 @@ export function toggleHeadingNumbering(
   const node = state.doc.nodeAt(headingPos);
   if (!node || node.type.name !== "heading") return null;
   const nextNumbering = node.attrs?.numbering !== true;
-  return state.tr.setNodeMarkup(headingPos, undefined, {
-    ...node.attrs,
-    numbering: nextNumbering ? true : undefined,
-    ...(nextNumbering ? {} : { numberingStart: undefined }),
-  });
+  return closeHistory(
+    state.tr.setNodeMarkup(headingPos, undefined, {
+      ...node.attrs,
+      numbering: nextNumbering ? true : undefined,
+      ...(nextNumbering ? {} : { numberingStart: undefined }),
+    }),
+  );
 }
 
 export function setHeadingNumberingStart(
@@ -160,11 +163,13 @@ export function setHeadingNumberingStart(
   ) {
     return null;
   }
-  return state.tr.setNodeMarkup(headingPos, undefined, {
-    ...node.attrs,
-    numbering: true,
-    numberingStart: nextNumber,
-  });
+  return closeHistory(
+    state.tr.setNodeMarkup(headingPos, undefined, {
+      ...node.attrs,
+      numbering: true,
+      numberingStart: nextNumber,
+    }),
+  );
 }
 
 export function clearHeadingNumberingStart(
@@ -181,11 +186,13 @@ export function clearHeadingNumberingStart(
   const node = state.doc.nodeAt(headingPos);
   if (!node || node.type.name !== "heading") return null;
   if (!isValidHeadingNumberStart(node.attrs?.numberingStart)) return null;
-  return state.tr.setNodeMarkup(headingPos, undefined, {
-    ...node.attrs,
-    numbering: true,
-    numberingStart: undefined,
-  });
+  return closeHistory(
+    state.tr.setNodeMarkup(headingPos, undefined, {
+      ...node.attrs,
+      numbering: true,
+      numberingStart: undefined,
+    }),
+  );
 }
 
 export function disableHeadingNumbering(
@@ -207,11 +214,13 @@ export function disableHeadingNumbering(
   ) {
     return null;
   }
-  return state.tr.setNodeMarkup(headingPos, undefined, {
-    ...node.attrs,
-    numbering: undefined,
-    numberingStart: undefined,
-  });
+  return closeHistory(
+    state.tr.setNodeMarkup(headingPos, undefined, {
+      ...node.attrs,
+      numbering: undefined,
+      numberingStart: undefined,
+    }),
+  );
 }
 
 function resolveLiveHeadingPos(

@@ -443,13 +443,13 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 
 ## 2026-12-09 P2-E31 列表三级循环与重排、标题多级编号、分栏布局块及 WPS 导入链接修复
 
-`P2-T144`～`P2-T149` 于 2026-12-09 完成方案分析、ADR-067 冻结与立项登记（零数据库迁移、零新增 OpenAPI 路径；`P2-T144`、`P2-T145`、`P2-T146`、`P2-T147` 与 `P2-T148` 已 **Done**，`P2-T149` 为 **`Ready`** 待授权）。[ADR-067](../adr/ADR-067-heading-numbering-list-cycles-and-columns-block.md) · [实施计划](../plans/editor-numbering-columns-and-wps-import-plan.md)
+`P2-T144`～`P2-T149` 已于 2026-12-10 **全部 `Done` / `self_review_passed`**（零数据库迁移、零新增 OpenAPI 路径，批次收口交接见 [P2-E31-closeout-next-session.md](handoffs/P2-E31-closeout-next-session.md)）。[ADR-067](../adr/ADR-067-heading-numbering-list-cycles-and-columns-block.md) · [实施计划](../plans/editor-numbering-columns-and-wps-import-plan.md)
 
-| Issue                         | Depends on                                                             |
-| ----------------------------- | ---------------------------------------------------------------------- |
-| [P2-T144](phase-2/P2-T144.md) | P2-T143（Done）→ **Done**（[证据](evidence/P2-T144.md)）               |
-| [P2-T145](phase-2/P2-T145.md) | P2-T144（Done）→ **Done**（[证据](evidence/P2-T145.md)）               |
-| [P2-T146](phase-2/P2-T146.md) | P2-T145（Done）→ **Done**（[证据](evidence/P2-T146.md)）               |
-| [P2-T147](phase-2/P2-T147.md) | P2-T145（Done）→ **Done**（[证据](evidence/P2-T147.md)）               |
-| [P2-T148](phase-2/P2-T148.md) | P2-T146, P2-T147（Done）→ **Done**（[证据](evidence/P2-T148.md)）      |
-| [P2-T149](phase-2/P2-T149.md) | P2-T148（Done）→ **Ready**（[交接](handoffs/P2-T149-next-session.md)） |
+| Issue                         | Depends on                                                                                                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [P2-T144](phase-2/P2-T144.md) | P2-T143（Done）→ **Done**（[证据](evidence/P2-T144.md)）                                                        |
+| [P2-T145](phase-2/P2-T145.md) | P2-T144（Done）→ **Done**（[证据](evidence/P2-T145.md)）                                                        |
+| [P2-T146](phase-2/P2-T146.md) | P2-T145（Done）→ **Done**（[证据](evidence/P2-T146.md)）                                                        |
+| [P2-T147](phase-2/P2-T147.md) | P2-T145（Done）→ **Done**（[证据](evidence/P2-T147.md)）                                                        |
+| [P2-T148](phase-2/P2-T148.md) | P2-T146, P2-T147（Done）→ **Done**（[证据](evidence/P2-T148.md)）                                               |
+| [P2-T149](phase-2/P2-T149.md) | P2-T148（Done）→ **Done**（[证据](evidence/P2-T149.md) · [收口交接](handoffs/P2-E31-closeout-next-session.md)） |

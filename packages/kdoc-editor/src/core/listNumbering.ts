@@ -1,5 +1,6 @@
 import { formatOrderedMarker } from "@docfabric/kdoc-renderer";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { closeHistory } from "@tiptap/pm/history";
 import {
   Plugin,
   PluginKey,
@@ -102,10 +103,12 @@ export function setOrderedListItemNumber(
 
   if (itemIndex === 0) {
     if (currentStart === nextNumber) return null;
-    return state.tr.setNodeMarkup(listPos, undefined, {
-      ...listNode.attrs,
-      start: nextNumber,
-    });
+    return closeHistory(
+      state.tr.setNodeMarkup(listPos, undefined, {
+        ...listNode.attrs,
+        start: nextNumber,
+      }),
+    );
   }
 
   const beforeItems: ProseMirrorNode[] = [];
@@ -156,7 +159,7 @@ export function setOrderedListItemNumber(
       // Keep ProseMirror's default selection if clamped position cannot hold text.
     }
   }
-  return tr;
+  return closeHistory(tr);
 }
 
 /**
@@ -180,7 +183,7 @@ export function continuePreviousOrderedList(
   listPos: number,
 ): Transaction | null {
   if (!canContinuePreviousOrderedList(state.doc, listPos)) return null;
-  return state.tr.join(listPos);
+  return closeHistory(state.tr.join(listPos));
 }
 
 export interface OrderedListItemMarkerInfo {

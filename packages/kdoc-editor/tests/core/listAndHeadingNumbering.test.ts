@@ -736,3 +736,92 @@ test("extractDocumentToc & extractDocumentTocFromJson carry heading numbers with
     false,
   );
 });
+
+test("consecutive ordered-list and heading renumbering commands within 0ms undo/redo step by step", () => {
+  const hOl = makeHarness({
+    type: "doc",
+    content: [
+      {
+        type: "orderedList",
+        attrs: { id: "ol-seq", start: 1 },
+        content: [1, 2, 3, 4, 5].map((n) => ({
+          type: "listItem",
+          attrs: { id: `li-seq-${n}` },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: `p-seq-${n}` },
+              content: [{ type: "text", text: `Item ${n}` }],
+            },
+          ],
+        })),
+      },
+    ],
+  });
+
+  const m0 = computeOrderedListMarkers(hOl.state.doc);
+  const trRestart = restartOrderedListAtItem(hOl.state, m0[2].itemPos);
+  assert.ok(trRestart);
+  hOl.editor.view.dispatch(trRestart);
+
+  const m1 = computeOrderedListMarkers(hOl.state.doc);
+  const trCustom = setOrderedListItemNumber(hOl.state, m1[2].itemPos, 5);
+  assert.ok(trCustom);
+  hOl.editor.view.dispatch(trCustom);
+
+  const m2 = computeOrderedListMarkers(hOl.state.doc);
+  const trContinue = continuePreviousOrderedList(hOl.state, m2[2].listPos);
+  assert.ok(trContinue);
+  hOl.editor.view.dispatch(trContinue);
+
+  const labels = (doc: typeof hOl.state.doc) =>
+    computeOrderedListMarkers(doc).map((m) => m.markerText);
+  assert.deepEqual(labels(hOl.state.doc), ["1.", "2.", "3.", "4.", "5."]);
+
+  assert.equal(undo(hOl.state, hOl.editor.view.dispatch), true);
+  assert.deepEqual(labels(hOl.state.doc), ["1.", "2.", "5.", "6.", "7."]);
+
+  assert.equal(undo(hOl.state, hOl.editor.view.dispatch), true);
+  assert.deepEqual(labels(hOl.state.doc), ["1.", "2.", "1.", "2.", "3."]);
+
+  assert.equal(undo(hOl.state, hOl.editor.view.dispatch), true);
+  assert.deepEqual(labels(hOl.state.doc), ["1.", "2.", "3.", "4.", "5."]);
+
+  assert.equal(redo(hOl.state, hOl.editor.view.dispatch), true);
+  assert.deepEqual(labels(hOl.state.doc), ["1.", "2.", "1.", "2.", "3."]);
+  assert.equal(redo(hOl.state, hOl.editor.view.dispatch), true);
+  assert.deepEqual(labels(hOl.state.doc), ["1.", "2.", "5.", "6.", "7."]);
+
+  const hHd = makeHarness({
+    type: "doc",
+    content: [
+      {
+        type: "heading",
+        attrs: { id: "h-step-1", level: 1 },
+        content: [{ type: "text", text: "Chapter" }],
+      },
+    ],
+  });
+  const trOn = toggleHeadingNumbering(hHd.state, 0);
+  assert.ok(trOn);
+  hHd.editor.view.dispatch(trOn);
+  const trStart = setHeadingNumberingStart(hHd.state, 0, 4);
+  assert.ok(trStart);
+  hHd.editor.view.dispatch(trStart);
+  const trAuto = clearHeadingNumberingStart(hHd.state, 0);
+  assert.ok(trAuto);
+  hHd.editor.view.dispatch(trAuto);
+
+  const hLabel = (doc: typeof hHd.state.doc) =>
+    computeHeadingNumbersFromPmDoc(doc).get(0)?.label ?? null;
+  assert.equal(hLabel(hHd.state.doc), "1");
+
+  assert.equal(undo(hHd.state, hHd.editor.view.dispatch), true);
+  assert.equal(hLabel(hHd.state.doc), "4");
+
+  assert.equal(undo(hHd.state, hHd.editor.view.dispatch), true);
+  assert.equal(hLabel(hHd.state.doc), "1");
+
+  assert.equal(undo(hHd.state, hHd.editor.view.dispatch), true);
+  assert.equal(hLabel(hHd.state.doc), null);
+});

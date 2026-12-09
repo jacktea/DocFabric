@@ -1,8 +1,8 @@
 # 列表三级循环与重排、标题多级编号、分栏布局块及 WPS 导入链接修复 — 实施计划
 
 - 日期：2026-12-09
-- 状态：**Planned / 首项 `P2-T144` Ready（仅完成规划与 Issue 拆解，尚未修改业务代码，待用户授权逐项推进）**
-- 关联文档：[ADR-067](../adr/ADR-067-heading-numbering-list-cycles-and-columns-block.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e31) · [首项交接](../issues/handoffs/P2-T144-next-session.md)
+- 状态：**Done / `self_review_passed`（`P2-T144`～`P2-T149` 全部 Done，零数据库迁移与零新增 OpenAPI 路径，已完成连续两轮真实全栈联合验收与根级全量门禁；本地分支未 push，待用户明确调度合并/推送）**
+- 关联文档：[ADR-067](../adr/ADR-067-heading-numbering-list-cycles-and-columns-block.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e31) · [联合验收证据](../issues/evidence/P2-T149.md) · [批次收口交接](../issues/handoffs/P2-E31-closeout-next-session.md)
 - 批次编号：**`P2-E31`（`P2-T144`～`P2-T149`，共 6 个 Issue）**
 - 建议特性分支：启动 `P2-T144` 时基于最新 `main`（当前 `93358ba2`）新建 `codex/editor-numbering-columns-wps`
 
@@ -30,12 +30,12 @@
 
 ```text
 P2-T143（Done）
-  └──▶ P2-T144 [Ready]   WPS Word (.docx) 复杂域/简单域超链接解析修复、样式名识别与 URL 规范化
-         └──▶ P2-T145 [Planned] KDoc V1 契约扩展（heading 编号 attrs + columns/column）、三端校验器与代码生成
-                ├──▶ P2-T146 [Planned] 列表 3 层循环样式、有序列表点击重排与 Heading 多级编号及重排（编辑器 + 渲染器 + TOC/读者端）
-                ├──▶ P2-T147 [Planned] 分栏容器块（columns/column）编辑器交互、拖拽调宽与渲染器/读者端响应式布局
-                └──▶ P2-T148 [Planned] HTML Codec、Diff 视图、AI 转换与 DOCX/Typst/EPUB/Markdown 全链路同步（依赖 T146 + T147）
-                       └──▶ P2-T149 [Planned] P2-E31 全闭环联合验收与批次收口（WPS 样本导入 + 编辑器/读者端 Playwright + 导出往返 + 全门禁）
+  └──▶ P2-T144 [Done]   WPS Word (.docx) 复杂域/简单域超链接解析修复、样式名识别与 URL 规范化
+         └──▶ P2-T145 [Done]   KDoc V1 契约扩展（heading 编号 attrs + columns/column）、三端校验器与代码生成
+                ├──▶ P2-T146 [Done]   列表 3 层循环样式、有序列表点击重排与 Heading 多级编号及重排（编辑器 + 渲染器 + TOC/读者端）
+                ├──▶ P2-T147 [Done]   分栏容器块（columns/column）编辑器交互、拖拽调宽与渲染器/读者端响应式布局
+                └──▶ P2-T148 [Done]   HTML Codec、Diff 视图、AI 转换与 DOCX/Typst/EPUB/Markdown 全链路同步（依赖 T146 + T147）
+                       └──▶ P2-T149 [Done]   P2-E31 全闭环联合验收与批次收口（WPS 样本导入 + 编辑器/读者端 Playwright + 导出往返 + 全门禁）
 ```
 
 > **推进策略**：
@@ -50,12 +50,12 @@ P2-T143（Done）
 
 | Issue ID | 标题 | 依赖 | 状态 | 核心交付物 | 主要验证门禁 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **[P2-T144](../issues/phase-2/P2-T144.md)** | WPS Word（`.docx`）复杂域/简单域超链接解析修复与 URL 规范化 | `P2-T143` | **Ready** | `backend/internal/transfer/docx/{parse.go,styles_parse.go,parse_test.go}`：域状态机（`fldChar`+`instrText` 含跨 run/书签/开关）、`fldSimple`、`<w:hyperlink>` 递归解析与 `r:id+anchor`、`Hyperlink`/`FollowedHyperlink` 样式名去冗余、`normalizeImportedLinkHref` | `go test -v ./internal/transfer/docx/...`、根 `pnpm lint && pnpm test && pnpm build` |
-| **[P2-T145](../issues/phase-2/P2-T145.md)** | KDoc V1 契约扩展（Heading 编号属性与 `columns`/`column` 分栏块）、三端校验与代码生成 | `P2-T144` | Planned | `packages/kdoc-schema/schema.json` + README + fixtures、`backend/internal/kdoc/{kdoc.go,nesting.go}` + `scripts/kdoc-validator.mjs`（补 `maxItems`、`nested_columns`、`columns_in_table`、`ValidateIntegrity` 兼容）、`packages/kdoc-tiptap/`、`pnpm codegen` 与 `kdoc-tiptap-codegen` 产物 | `pnpm validate-contracts`、`pnpm codegen:check`、`kdoc-validator.test.mjs`、`@docfabric/kdoc-tiptap` 单测、`go test ./internal/kdoc/...` |
-| **[P2-T146](../issues/phase-2/P2-T146.md)** | 列表 3 层循环样式、有序列表点击重排编号与 Heading 多级编号及重排 | `P2-T145` | Planned | 共享标题多级编号计算与列表 3 层循环样式（`kdoc-renderer`、`site-renderer`）；`kdoc-editor` 可点击有序列表编号槽 + 下拉重排/自定义/续编、Heading 与有序列表共存切换、可点击标题编号重排/自定义、编辑态与读者端 TOC 编号同步 | `kdoc-renderer` / `kdoc-editor` / `admin-web` / `site-renderer` 单测与构建、Playwright 交互回归 |
-| **[P2-T147](../issues/phase-2/P2-T147.md)** | 分栏容器块（`columns`/`column`）编辑器交互、拖拽调宽与双端响应式布局 | `P2-T145` | Planned | `kdoc-editor` 注册 `columns`/`column`、`nestingPolicy.ts` 同步、`ColumnsNodeView` + 列拖拽调宽 + `ColumnPopToolbar`（增删栏/删剩 1 栏解包/比例预设）+ `NestedBlockHandles` 接入 + 斜杠/块菜单/Classic 工具栏入口；`kdoc-renderer` 与 `site-renderer` CSS Grid 响应式样式（含并排表格/图片防溢出、窄屏单列） | `kdoc-editor` / `kdoc-renderer` / `admin-web` / `site-renderer` 单测与构建、Playwright 1440/390 响应检查 |
-| **[P2-T148](../issues/phase-2/P2-T148.md)** | 列表/标题编号与分栏块全链路同步（HTML Codec、Diff、AI 转换与四格式导入导出） | `P2-T146`, `P2-T147` | Planned | `kdoc-renderer/src/{htmlCodec.ts,nestingNormalize.ts}`、`@docfabric/kdoc-diff`（对比、渲染与源码导出）、`backend/internal/transfer/{nesting_normalize.go,docx,typst,epub,markdown}`（3 层列表、标题编号、分栏块导出与往返解析）、`backend/internal/ai/{kdoc_conv.go,kdoc_translate.go,kdoc_stream.go}` 与 `search/text.go` 测试 | `kdoc-renderer` / `kdoc-diff` 单测、`go test ./internal/transfer/... ./internal/ai/... ./internal/search/...`、根全量门禁 |
-| **[P2-T149](../issues/phase-2/P2-T149.md)** | `P2-E31` 全闭环联合验收与批次收口 | `P2-T148` | Planned | 验收脚本与机读报告 `docs/issues/evidence/P2-T149.md`：真实 WPS 样本 `.docx` 导入验证、3 层循环列表 & 点击重排、Heading 多级编号重排 & TOC/读者端对齐、分栏并排双表/三图 & 调宽 & 390px 单列折行、DOCX/MD/EPUB/Typst 导出回归、明暗双主题 + axe 0 与根级全量门禁 | 连续两轮浏览器/集成验收全绿、`axe 0 critical/serious`、根级全门禁 exit `0` |
+| **[P2-T144](../issues/phase-2/P2-T144.md)** | WPS Word（`.docx`）复杂域/简单域超链接解析修复与 URL 规范化 | `P2-T143` | **Done** | `backend/internal/transfer/docx/{parse.go,styles_parse.go,parse_test.go}`：域状态机（`fldChar`+`instrText` 含跨 run/书签/开关）、`fldSimple`、`<w:hyperlink>` 递归解析与 `r:id+anchor`、`Hyperlink`/`FollowedHyperlink` 样式名去冗余、`normalizeImportedLinkHref` | `go test -v ./internal/transfer/docx/...`、根 `pnpm lint && pnpm test && pnpm build` |
+| **[P2-T145](../issues/phase-2/P2-T145.md)** | KDoc V1 契约扩展（Heading 编号属性与 `columns`/`column` 分栏块）、三端校验与代码生成 | `P2-T144` | **Done** | `packages/kdoc-schema/schema.json` + README + fixtures、`backend/internal/kdoc/{kdoc.go,nesting.go}` + `scripts/kdoc-validator.mjs`（补 `maxItems`、`nested_columns`、`columns_in_table`、`ValidateIntegrity` 兼容）、`packages/kdoc-tiptap/`、`pnpm codegen` 与 `kdoc-tiptap-codegen` 产物 | `pnpm validate-contracts`、`pnpm codegen:check`、`kdoc-validator.test.mjs`、`@docfabric/kdoc-tiptap` 单测、`go test ./internal/kdoc/...` |
+| **[P2-T146](../issues/phase-2/P2-T146.md)** | 列表 3 层循环样式、有序列表点击重排编号与 Heading 多级编号及重排 | `P2-T145` | **Done** | 共享标题多级编号计算与列表 3 层循环样式（`kdoc-renderer`、`site-renderer`）；`kdoc-editor` 可点击有序列表编号槽 + 下拉重排/自定义/续编、Heading 与有序列表共存切换、可点击标题编号重排/自定义、编辑态与读者端 TOC 编号同步 | `kdoc-renderer` / `kdoc-editor` / `admin-web` / `site-renderer` 单测与构建、Playwright 交互回归 |
+| **[P2-T147](../issues/phase-2/P2-T147.md)** | 分栏容器块（`columns`/`column`）编辑器交互、拖拽调宽与双端响应式布局 | `P2-T145` | **Done** | `kdoc-editor` 注册 `columns`/`column`、`nestingPolicy.ts` 同步、`ColumnsNodeView` + 列拖拽调宽 + `ColumnPopToolbar`（增删栏/删剩 1 栏解包/比例预设）+ `NestedBlockHandles` 接入 + 斜杠/块菜单/Classic 工具栏入口；`kdoc-renderer` 与 `site-renderer` CSS Grid 响应式样式（含并排表格/图片防溢出、窄屏单列） | `kdoc-editor` / `kdoc-renderer` / `admin-web` / `site-renderer` 单测与构建、Playwright 1440/390 响应检查 |
+| **[P2-T148](../issues/phase-2/P2-T148.md)** | 列表/标题编号与分栏块全链路同步（HTML Codec、Diff、AI 转换与四格式导入导出） | `P2-T146`, `P2-T147` | **Done** | `kdoc-renderer/src/{htmlCodec.ts,nestingNormalize.ts}`、`@docfabric/kdoc-diff`（对比、渲染与源码导出）、`backend/internal/transfer/{nesting_normalize.go,docx,typst,epub,markdown}`（3 层列表、标题编号、分栏块导出与往返解析）、`backend/internal/ai/{kdoc_conv.go,kdoc_translate.go,kdoc_stream.go}` 与 `search/text.go` 测试 | `kdoc-renderer` / `kdoc-diff` 单测、`go test ./internal/transfer/... ./internal/ai/... ./internal/search/...`、根全量门禁 |
+| **[P2-T149](../issues/phase-2/P2-T149.md)** | `P2-E31` 全闭环联合验收与批次收口 | `P2-T148` | **Done** | 验收脚本 [`P2-T149-acceptance.mjs`](../issues/evidence/P2-T149-acceptance.mjs)、机读报告 [`P2-T149-report.json`](../issues/evidence/P2-T149-report.json)、证据 [`P2-T149.md`](../issues/evidence/P2-T149.md) 与收口交接 [`P2-E31-closeout-next-session.md`](../issues/handoffs/P2-E31-closeout-next-session.md)：真实 WPS `.docx` 导入验证、3 层循环列表 & 点击重排、Heading 多级编号重排 & TOC/读者端对齐、分栏并排双表/三图 & 调宽 & 390px 单列折行、四格式导出回归、明暗双主题 + axe 0、修复连续重排 `closeHistory` 缺陷与根级全量门禁 | 连续两轮浏览器/集成验收全绿（26/26 PASS）、`axe 0 critical/serious`、根级全门禁 exit `0` |
 
 ---
 
