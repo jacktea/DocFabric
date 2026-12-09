@@ -17,6 +17,18 @@ import {
 export interface FaqAiJobsBannerProps {
   jobs: AiJob[];
   onOpenJob: (job: AiJob) => void;
+  /** When hosted inside `ListPage` `ContextBanner`, omit outer card chrome to avoid nested borders. */
+  embedded?: boolean;
+}
+
+export function hasVisibleFaqAiJobs(jobs: readonly AiJob[]): boolean {
+  const faqJobs = jobs.filter((job) => job.jobType === "generate_faq_drafts");
+  if (faqJobs.length === 0) return false;
+  return (
+    faqJobs.some(isFaqDraftJobReopenable) ||
+    faqJobs.some((j) => j.status === "queued" || j.status === "running") ||
+    faqJobs.some(isFaqDraftJobApplied)
+  );
 }
 
 /**
@@ -28,6 +40,7 @@ export interface FaqAiJobsBannerProps {
 export const FaqAiJobsBanner: React.FC<FaqAiJobsBannerProps> = ({
   jobs,
   onOpenJob,
+  embedded = false,
 }) => {
   const faqJobs = jobs.filter((job) => job.jobType === "generate_faq_drafts");
   if (faqJobs.length === 0) return null;
@@ -48,7 +61,11 @@ export const FaqAiJobsBanner: React.FC<FaqAiJobsBannerProps> = ({
 
   return (
     <div
-      className="space-y-2 rounded-lg border border-border bg-muted/20 p-3"
+      className={
+        embedded
+          ? "w-full space-y-2"
+          : "space-y-2 rounded-lg border border-border bg-muted/20 p-3"
+      }
       data-testid="faq-ai-jobs-panel"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-foreground">

@@ -13,6 +13,7 @@ import {
   idempotencyKey,
 } from "../../services/faqService.ts";
 import {
+  FAQ_SEARCH_DEBOUNCE_MS,
   faqRows,
   faqStatusStats,
   filterFaqRows,
@@ -44,7 +45,6 @@ import {
   ConfirmAction,
   DataTable,
   DialogTitleWithHelp,
-  FilterToolbar,
   FormActions,
   FormField,
   ListPage,
@@ -52,6 +52,7 @@ import {
   Section,
   StatusBadge,
   TableRowActions,
+  type ContextBannerProps,
   type DataTableColumn,
   type StatusTone,
 } from "../patterns/index.ts";
@@ -101,7 +102,10 @@ import {
   type DocumentService,
 } from "../../services/documentService.ts";
 import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
-import { FaqAiJobsBanner } from "../ai/FaqAiJobsBanner.tsx";
+import {
+  FaqAiJobsBanner,
+  hasVisibleFaqAiJobs,
+} from "../ai/FaqAiJobsBanner.tsx";
 import { canUseFaqDraftGeneration } from "../ai/faqDraftGenerationModel.ts";
 
 const DISPLAY_LOCALE = "zh-CN";
@@ -146,6 +150,7 @@ interface FaqManagementViewProps {
   currentProject: Project;
   faqService?: FaqService;
   trashService?: TrashService;
+  searchService?: SearchService;
   aiService?: AiService;
   aiCrossEntityService?: AiCrossEntityService;
   documentService?: DocumentService;
@@ -163,6 +168,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   currentProject,
   faqService,
   trashService: injectedTrashService,
+  searchService: injectedSearchService,
   aiService: injectedAiService,
   aiCrossEntityService: injectedAiCrossEntityService,
   documentService: injectedDocumentService,
@@ -190,10 +196,11 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   );
   const searchService = useMemo<SearchService>(
     () =>
-      demoMode
+      injectedSearchService ??
+      (demoMode
         ? defaultSearchService
-        : new HttpSearchService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
+        : new HttpSearchService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedSearchService, demoMode],
   );
   const effectiveAiService = useMemo<AiService>(
     () =>
@@ -220,6 +227,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   const [error, setError] = useState<ViewError | null>(null);
   const listSeq = useRef(0);
   const active = React.useRef(false);
+
   useEffect(() => {
     active.current = true;
     return () => {
@@ -245,6 +253,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
   const [loadedProjectAiSettings, setLoadedProjectAiSettings] =
     useState<ProjectAiSettings | null>(injectedProjectAiSettings ?? null);
+
   useEffect(() => {
     if (injectedProjectAiSettings !== undefined) {
       setLoadedProjectAiSettings(injectedProjectAiSettings);
@@ -293,6 +302,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
       /* 任务列表读取失败不阻断 FAQ 主列表 */
     }
   }, [canGenerateFaq, currentProject.id, effectiveAiCrossEntityService]);
+
   useEffect(() => {
     void loadFaqAiJobs();
   }, [loadFaqAiJobs]);
@@ -390,6 +400,20 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
       listSeq.current++;
     };
   }, [load]);
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (trimmed === "") {
+      setAppliedSearch("");
+      setSearchOffset(0);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setAppliedSearch(trimmed);
+      setSearchOffset(0);
+    }, FAQ_SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   useEffect(() => {
     if (appliedSearch === "") {
@@ -758,16 +782,15 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     },
   ];
 
-  const submitSearch = () => {
-    setAppliedSearch(search.trim());
-    setSearchOffset(0);
-  };
   const changeFilter = (setter: (value: string) => void) => (value: string) => {
     setter(value);
     setPage(1);
     setSearchOffset(0);
   };
   const currentError = error ?? (searchMode ? searchError : null);
+  const trimmedSearch = search.trim();
+  const isSearchDebouncing =
+    trimmedSearch !== "" && trimmedSearch !== appliedSearch;
 
   const totalFaqTrash = faqTrashCount(trash);
   const trashedFaqColumns: DataTableColumn<TrashedFaqItem>[] = [
@@ -976,8 +999,39 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     },
   ];
 
+  const contextBanners: ContextBannerProps[] = [];
+  if (currentProject.status === "archived") {
+    contextBanners.push({
+      tone: "warning",
+      icon: "archive",
+      title: "项目已归档，只读。",
+      "data-testid": "faq-archived-banner",
+    });
+  }
+  if (
+    viewTab === "list" &&
+    canGenerateFaq &&
+    !currentError &&
+    hasVisibleFaqAiJobs(faqAiJobs)
+  ) {
+    contextBanners.push({
+      tone: "neutral",
+      icon: null,
+      "data-testid": "faq-ai-jobs-context-banner",
+      children: (
+        <FaqAiJobsBanner
+          embedded
+          jobs={faqAiJobs}
+          onOpenJob={(job) =>
+            setFaqGenModalState({ open: true, initialJob: job })
+          }
+        />
+      ),
+    });
+  }
+
   return (
-    <ListPage
+    <ListPage<"list" | "trash">
       className="min-w-0"
       header={{
         title: "FAQ",
@@ -985,206 +1039,241 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         actions: !currentError && (
           <>
             <Button
+              size="sm"
               variant="outline"
               onClick={() => setCategoryManagerOpen(true)}
             >
-              <ConsoleIcon name="category" size={16} />
+              <ConsoleIcon name="category" size={14} />
               分类管理
             </Button>
             {canGenerateFaq && (
               <Button
                 ref={faqGenBtnRef}
+                size="sm"
                 variant="outline"
                 data-testid="faq-ai-generate-btn"
                 onClick={() =>
                   setFaqGenModalState({ open: true, initialJob: null })
                 }
               >
-                <ConsoleIcon name="snippet" size={16} />
+                <ConsoleIcon name="snippet" size={14} />
                 从文档 AI 生成 FAQ
               </Button>
             )}
             {canWrite && (
-              <Button onClick={() => setCreateOpen(true)}>
-                <ConsoleIcon name="add" size={16} />
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                <ConsoleIcon name="add" size={14} />
                 新建 FAQ
               </Button>
             )}
           </>
         ),
       }}
-      banners={
-        <div className="space-y-3">
-          <div
-            role="group"
-            aria-label="FAQ 视图切换"
-            className="inline-flex w-fit items-center gap-1 rounded-lg border border-border bg-muted/60 p-1"
-          >
-            <Button
-              type="button"
-              size="xs"
-              variant={viewTab === "list" ? "secondary" : "ghost"}
-              aria-pressed={viewTab === "list"}
-              data-testid="faq-tab-list"
-              onClick={() => setViewTab("list")}
-            >
-              FAQ 列表
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant={viewTab === "trash" ? "secondary" : "ghost"}
-              aria-pressed={viewTab === "trash"}
-              data-testid="faq-tab-trash"
-              onClick={() => {
-                setViewTab("trash");
-                void loadTrash();
-              }}
-            >
-              回收站{totalFaqTrash > 0 ? ` (${totalFaqTrash})` : ""}
-            </Button>
-          </div>
-          {currentProject.status === "archived" && (
-            <Alert>
-              <AlertDescription>项目已归档，只读。</AlertDescription>
-            </Alert>
-          )}
-        </div>
-      }
-      summary={
+      contextBanner={contextBanners.length > 0 ? contextBanners : undefined}
+      summaryBar={
         viewTab === "list" &&
         !loading &&
         !currentError &&
-        (!searchMode || searchResult) && (
-          <Section
-            ariaLabel="FAQ 编校统计"
-            contentClassName="flex flex-wrap items-center gap-2 tabular-nums"
-          >
-            <StatusBadge>
-              {searchMode
-                ? `检索到 ${searchResult?.total ?? 0} 条`
-                : `全部 FAQ ${stats.total}`}
-            </StatusBadge>
-            <StatusBadge tone="warning">
-              草稿 {searchResult?.facets.editorialStates.draft ?? stats.draft}
-            </StatusBadge>
-            <StatusBadge tone="info">
-              审核中{" "}
-              {searchResult?.facets.editorialStates.in_review ??
-                stats.in_review}
-            </StatusBadge>
-            <StatusBadge tone="success">
-              已批准{" "}
-              {searchResult?.facets.editorialStates.approved ?? stats.approved}
-            </StatusBadge>
-            <StatusBadge>
-              已归档{" "}
-              {searchResult?.facets.editorialStates.archived ?? stats.archived}
-            </StatusBadge>
-            {!searchMode && (
-              <StatusBadge>未分类 {stats.uncategorized}</StatusBadge>
-            )}
-            {!searchMode && stats.stateUnavailable > 0 && (
-              <StatusBadge>{stats.stateUnavailable} 条状态未提供</StatusBadge>
-            )}
-          </Section>
-        )
-      }
-      toolbar={
-        viewTab === "list" &&
-        !error && (
-          <FilterToolbar
-            searchValue={search}
-            searchPlaceholder="搜索问题与答案"
-            searchAriaLabel="搜索问题"
-            onSearchChange={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
-            onSearchSubmit={submitSearch}
-            onSearchClear={() => {
-              setSearch("");
-              setAppliedSearch("");
-              setSearchOffset(0);
-              setPage(1);
-            }}
-            submitLabel="检索"
-            hasActiveFilters={hasFilter}
-            onReset={resetFilters}
-            resetLabel="重置筛选"
-            notice={
-              searchMode
-                ? "检索覆盖未提交审核的草稿；受众与未分类条件在列表页筛选。"
-                : undefined
+        (!searchMode || searchResult)
+          ? {
+              ariaLabel: "FAQ 编校统计",
+              "data-testid": "faq-summary-bar",
+              items: [
+                {
+                  id: "total",
+                  label: searchMode ? "检索结果" : "全部 FAQ",
+                  value: searchMode ? (searchResult?.total ?? 0) : stats.total,
+                  emphasis: true,
+                },
+                {
+                  id: "draft",
+                  label: "草稿",
+                  value:
+                    searchResult?.facets.editorialStates.draft ?? stats.draft,
+                  tone: "warning",
+                },
+                {
+                  id: "in-review",
+                  label: "审核中",
+                  value:
+                    searchResult?.facets.editorialStates.in_review ??
+                    stats.in_review,
+                  tone: "info",
+                },
+                {
+                  id: "approved",
+                  label: "已批准",
+                  value:
+                    searchResult?.facets.editorialStates.approved ??
+                    stats.approved,
+                  tone: "success",
+                },
+                {
+                  id: "archived",
+                  label: "已归档",
+                  value:
+                    searchResult?.facets.editorialStates.archived ??
+                    stats.archived,
+                  tone: "neutral",
+                },
+                ...(!searchMode
+                  ? [
+                      {
+                        id: "uncategorized",
+                        label: "未分类",
+                        value: stats.uncategorized,
+                        tone: "neutral" as const,
+                      },
+                    ]
+                  : []),
+                ...(!searchMode && stats.stateUnavailable > 0
+                  ? [
+                      {
+                        id: "state-unavailable",
+                        label: "状态未提供",
+                        value: stats.stateUnavailable,
+                        tone: "warning" as const,
+                      },
+                    ]
+                  : []),
+              ],
+              hint: searchMode
+                ? "检索覆盖未提交审核草稿与答案正文；受众与未分类条件在列表页筛选"
+                : "检索覆盖未提交审核草稿与答案正文；编校状态按当前显示语言统计",
             }
-            filters={[
-              {
-                id: "faq-state-filter",
-                label: "编校状态过滤",
-                value: statusFilter,
-                onChange: changeFilter((value) =>
-                  setStatusFilter(value as typeof statusFilter),
-                ),
-                options: [
-                  { value: "all", label: "全部状态" },
-                  ...Object.entries(FAQ_STATE_LABELS).map(([value, label]) => ({
-                    value,
-                    label,
-                  })),
-                ],
+          : undefined
+      }
+      viewTabs={{
+        ariaLabel: "FAQ 视图切换",
+        "data-testid": "faq-view-tabs",
+        activeView: viewTab,
+        onChange: (nextView) => {
+          setViewTab(nextView);
+          if (nextView === "trash") {
+            void loadTrash();
+          }
+        },
+        items: [
+          {
+            id: "list",
+            label: "FAQ 列表",
+            testId: "faq-tab-list",
+          },
+          {
+            id: "trash",
+            label: "回收站",
+            count: totalFaqTrash > 0 ? totalFaqTrash : undefined,
+            testId: "faq-tab-trash",
+          },
+        ],
+      }}
+      filterToolbar={
+        viewTab === "list" && !error
+          ? {
+              searchValue: search,
+              searchInputTestId: "faq-search-input",
+              searchPlaceholder: "搜索问题与答案",
+              searchAriaLabel: "搜索问题",
+              onSearchChange: (value) => {
+                setSearch(value);
+                setPage(1);
               },
-              {
-                id: "faq-category-filter",
-                label: "分类过滤",
-                value: categoryFilter,
-                onChange: changeFilter(setCategoryFilter),
-                options: [
-                  { value: "all", label: "全部 FAQ 分类" },
-                  { value: "uncategorized", label: "未分类" },
-                  ...sortCategoriesForDisplay(
-                    splitCategoriesByLifecycle(categories).active,
-                  ).map((category) => ({
-                    value: category.categoryId,
-                    label: category.name,
-                  })),
-                ],
+              onSearchClear: () => {
+                setSearch("");
+                setAppliedSearch("");
+                setSearchOffset(0);
+                setPage(1);
               },
-              {
-                id: "faq-audience-filter",
-                label: "受众过滤",
-                value: audienceFilter,
-                onChange: changeFilter(setAudienceFilter),
-                options: [
-                  { value: "all", label: "全部受众" },
-                  ...audienceOptions.map((value) => ({
-                    value,
-                    label: AUDIENCE_LABELS[value] ?? value,
-                  })),
-                ],
-              },
-              {
-                id: "faq-locale-filter",
-                label: "语言过滤",
-                value: localeFilter,
-                onChange: changeFilter(setLocaleFilter),
-                options: [
-                  { value: "all", label: "全部语言" },
-                  ...localeOptions.map((value) => ({ value, label: value })),
-                ],
-              },
-              {
-                id: "faq-display-locale",
-                label: "显示语言",
-                value: displayLocale,
-                onChange: changeFilter(setDisplayLocale),
-                options: [
-                  { value: "zh-CN", label: "显示语言 zh-CN" },
-                  { value: "en-US", label: "显示语言 en-US" },
-                ],
-              },
-            ]}
-          />
-        )
+              hasActiveFilters: hasFilter,
+              onReset: resetFilters,
+              resetLabel: "重置筛选",
+              trailing:
+                isSearchDebouncing || searchLoading ? (
+                  <span
+                    data-testid="faq-search-status"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {searchLoading ? "正在检索…" : "即将检索…"}
+                  </span>
+                ) : undefined,
+              notice:
+                trimmedSearch !== ""
+                  ? isSearchDebouncing
+                    ? "输入停顿 350ms 后自动触发服务端全文检索：检索覆盖未提交审核草稿与答案正文。"
+                    : searchLoading
+                      ? "正在服务端全文检索：检索覆盖未提交审核草稿与答案正文…"
+                      : "检索覆盖未提交审核草稿与答案正文；受众与未分类条件在列表页筛选。"
+                  : undefined,
+              filters: [
+                {
+                  id: "faq-state-filter",
+                  label: "编校状态过滤",
+                  value: statusFilter,
+                  onChange: changeFilter((value) =>
+                    setStatusFilter(value as typeof statusFilter),
+                  ),
+                  options: [
+                    { value: "all", label: "全部状态" },
+                    ...Object.entries(FAQ_STATE_LABELS).map(
+                      ([value, label]) => ({
+                        value,
+                        label,
+                      }),
+                    ),
+                  ],
+                },
+                {
+                  id: "faq-category-filter",
+                  label: "分类过滤",
+                  value: categoryFilter,
+                  onChange: changeFilter(setCategoryFilter),
+                  options: [
+                    { value: "all", label: "全部 FAQ 分类" },
+                    { value: "uncategorized", label: "未分类" },
+                    ...sortCategoriesForDisplay(
+                      splitCategoriesByLifecycle(categories).active,
+                    ).map((category) => ({
+                      value: category.categoryId,
+                      label: category.name,
+                    })),
+                  ],
+                },
+                {
+                  id: "faq-audience-filter",
+                  label: "受众过滤",
+                  value: audienceFilter,
+                  onChange: changeFilter(setAudienceFilter),
+                  options: [
+                    { value: "all", label: "全部受众" },
+                    ...audienceOptions.map((value) => ({
+                      value,
+                      label: AUDIENCE_LABELS[value] ?? value,
+                    })),
+                  ],
+                },
+                {
+                  id: "faq-locale-filter",
+                  label: "语言过滤",
+                  value: localeFilter,
+                  onChange: changeFilter(setLocaleFilter),
+                  options: [
+                    { value: "all", label: "全部语言" },
+                    ...localeOptions.map((value) => ({ value, label: value })),
+                  ],
+                },
+                {
+                  id: "faq-display-locale",
+                  label: "显示语言",
+                  value: displayLocale,
+                  onChange: changeFilter(setDisplayLocale),
+                  options: [
+                    { value: "zh-CN", label: "显示语言 zh-CN" },
+                    { value: "en-US", label: "显示语言 en-US" },
+                  ],
+                },
+              ],
+            }
+          : undefined
       }
     >
       {viewTab === "trash" ? (
@@ -1287,16 +1376,6 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         </Section>
       ) : (
         <Section ariaLabel="FAQ 列表" variant="flush">
-          {canGenerateFaq && !currentError && faqAiJobs.length > 0 && (
-            <div className="border-b border-border p-3">
-              <FaqAiJobsBanner
-                jobs={faqAiJobs}
-                onOpenJob={(job) =>
-                  setFaqGenModalState({ open: true, initialJob: job })
-                }
-              />
-            </div>
-          )}
           {currentError ? (
             <AsyncState
               state="error"

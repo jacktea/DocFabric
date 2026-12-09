@@ -14,11 +14,8 @@ export const DEFAULT_REPO_ROOT = resolve(scriptDir, "../../..");
 export const LEGACY_LIST_PAGE_SLOT_ALLOWLIST = new Set([
   "apps/admin-web/src/components/api/ApiDefinitionManagementView.tsx",
   "apps/admin-web/src/components/dev/ShowcasePatternsSection.tsx",
-  "apps/admin-web/src/components/documents/DocumentManagementView.tsx",
-  "apps/admin-web/src/components/faqs/FaqManagementView.tsx",
   "apps/admin-web/src/components/organizations/OrganizationSiteRuntimesView.tsx",
   "apps/admin-web/src/components/search/ProjectSearchView.tsx",
-  "apps/admin-web/src/components/sites/SiteManagementView.tsx",
   "apps/admin-web/src/components/snippets/SnippetManagementView.tsx",
 ]);
 

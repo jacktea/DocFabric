@@ -65,7 +65,6 @@ import {
   DataTable,
   DetailPage,
   DialogTitleWithHelp,
-  FilterToolbar,
   FormActions,
   FormField,
   ListPage,
@@ -537,16 +536,6 @@ export function SiteManagementView({
       requestAnimationFrame(() => heading.current?.focus());
     });
 
-  const listBanners = frozen ? (
-    <div
-      role="status"
-      className="flex items-center gap-2 rounded-xl border border-warning-border bg-warning-surface px-4 py-2.5 text-[13px] text-warning-surface-foreground"
-    >
-      <ConsoleIcon name="archive" size={16} className="shrink-0" />
-      项目已归档：站点保持可读，新建及配置修改已冻结。
-    </div>
-  ) : undefined;
-
   if (!selected || !draft) {
     const columns: readonly DataTableColumn<Site>[] = [
       {
@@ -722,6 +711,7 @@ export function SiteManagementView({
               <Button
                 ref={newButton}
                 type="button"
+                size="sm"
                 disabled={!administrator || frozen || busy}
                 onClick={() => {
                   resetCreateForm();
@@ -729,91 +719,93 @@ export function SiteManagementView({
                   setError(null);
                 }}
               >
-                <ConsoleIcon name="add" size={15} />
+                <ConsoleIcon name="add" size={14} />
                 新建站点
               </Button>
             ),
           }}
-          banners={listBanners}
-          summary={
-            <section
-              className="grid grid-cols-2 gap-3 xl:grid-cols-4"
-              aria-label="站点摘要"
-            >
-              {[
-                ["全部站点", String(context.sites.length)],
-                [
-                  "当前发布版本",
-                  String(
-                    context.sites.filter((s) => s.currentPublicationId !== null)
-                      .length,
-                  ),
-                ],
-                ["固定到总览", `${pins.length} / 3`],
-                [
-                  "公开草稿",
-                  String(
-                    context.sites.filter((s) => s.draft.accessMode === "public")
-                      .length,
-                  ),
-                ],
-              ].map(([label, value]) => (
-                <div
-                  key={label}
-                  className="rounded-xl border border-border bg-surface p-4"
-                >
-                  <p className="text-xs text-muted-foreground">{label}</p>
-                  <p className="mt-2 text-xl font-semibold tabular-nums text-foreground">
-                    {value}
-                  </p>
-                </div>
-              ))}
-            </section>
+          contextBanner={
+            frozen
+              ? {
+                  tone: "warning",
+                  icon: "archive",
+                  title: "项目已归档：站点保持可读，新建及配置修改已冻结。",
+                  "data-testid": "sites-archived-banner",
+                }
+              : undefined
           }
-          toolbar={
-            <FilterToolbar
-              searchValue={search}
-              onSearchChange={setSearch}
-              searchAriaLabel="搜索站点"
-              searchPlaceholder="搜索站点名称、地址或负责人…"
-              hasActiveFilters={Boolean(search) || access !== "all"}
-              onReset={() => {
-                setSearch("");
-                setAccess("all");
-              }}
-              resetLabel="清除筛选"
-              filters={[
-                {
-                  id: "site-access-filter",
-                  label: "访问草稿模式过滤",
-                  value: access,
-                  onChange: setAccess,
-                  options: [
-                    { value: "all", label: "全部访问模式" },
-                    { value: "public", label: "公开草稿" },
-                    { value: "restricted", label: "受限草稿" },
-                  ],
-                },
-              ]}
-              extraFilters={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void load()}
-                >
-                  <ConsoleIcon name="refresh" size={14} />
-                  刷新站点
-                </Button>
-              }
-              notice={`最多固定 3 个重点站点。${
-                pins.length
-                  ? "按固定顺序在项目总览展示。"
-                  : "未设置固定项，总览默认展示按站点 ID 排序的前 3 个。"
-              }`}
-            />
-          }
+          summaryBar={{
+            ariaLabel: "站点摘要",
+            "data-testid": "site-summary-bar",
+            items: [
+              {
+                id: "total",
+                label: "全部站点",
+                value: context.sites.length,
+                emphasis: true,
+              },
+              {
+                id: "published",
+                label: "当前发布版本",
+                value: context.sites.filter(
+                  (s) => s.currentPublicationId !== null,
+                ).length,
+                tone: "success",
+              },
+              {
+                id: "pinned",
+                label: "固定到总览",
+                value: `${pins.length} / 3`,
+                tone: "accent",
+              },
+              {
+                id: "public",
+                label: "公开草稿",
+                value: context.sites.filter(
+                  (s) => s.draft.accessMode === "public",
+                ).length,
+                tone: "info",
+              },
+            ],
+            hint: `最多固定 3 个重点站点${pins.length ? "，按固定顺序在项目总览展示" : "，未设置时默认展示前 3 个"}`,
+          }}
+          filterToolbar={{
+            searchValue: search,
+            onSearchChange: setSearch,
+            searchAriaLabel: "搜索站点",
+            searchPlaceholder: "搜索站点名称、地址或负责人…",
+            hasActiveFilters: Boolean(search) || access !== "all",
+            onReset: () => {
+              setSearch("");
+              setAccess("all");
+            },
+            resetLabel: "清除筛选",
+            filters: [
+              {
+                id: "site-access-filter",
+                label: "访问草稿模式过滤",
+                value: access,
+                onChange: setAccess,
+                options: [
+                  { value: "all", label: "全部访问模式" },
+                  { value: "public", label: "公开草稿" },
+                  { value: "restricted", label: "受限草稿" },
+                ],
+              },
+            ],
+            trailing: (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => void load()}
+              >
+                <ConsoleIcon name="refresh" size={14} />
+                刷新站点
+              </Button>
+            ),
+          }}
           footer={
             <p className="text-xs text-muted-foreground">
               快照生成、候选构建、预览、显式激活与历史制品回滚在站点的「发布」页签内完成。
@@ -847,22 +839,24 @@ export function SiteManagementView({
               {message}
             </div>
           ) : undefined}
-          <DataTable
-            ariaLabel="全部发布站点"
-            columns={columns}
-            rows={filtered}
-            getRowKey={(s) => s.siteId}
-            getRowProps={() => ({ "data-testid": "site-row" })}
-            emptyTitle="还没有发布站点"
-            emptyDescription="创建统一 Site，使用模板初始化草稿配置。"
-            filtered={filtered.length === 0 && context.sites.length > 0}
-            noResultsTitle="没有匹配的站点"
-            noResultsDescription="调整关键词或访问模式筛选。"
-            onResetFilters={() => {
-              setSearch("");
-              setAccess("all");
-            }}
-          />
+          <Section ariaLabel="发布站点列表" variant="flush">
+            <DataTable
+              ariaLabel="全部发布站点"
+              columns={columns}
+              rows={filtered}
+              getRowKey={(s) => s.siteId}
+              getRowProps={() => ({ "data-testid": "site-row" })}
+              emptyTitle="还没有发布站点"
+              emptyDescription="创建统一 Site，使用模板初始化草稿配置。"
+              filtered={filtered.length === 0 && context.sites.length > 0}
+              noResultsTitle="没有匹配的站点"
+              noResultsDescription="调整关键词或访问模式筛选。"
+              onResetFilters={() => {
+                setSearch("");
+                setAccess("all");
+              }}
+            />
+          </Section>
         </ListPage>
         {createOpen && (
           <Dialog

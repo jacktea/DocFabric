@@ -13,9 +13,7 @@ import {
   HttpDocumentService,
   type DocumentService,
 } from "../../services/documentService.ts";
-import { DocumentSummaryStrip } from "./DocumentSummaryStrip.tsx";
-import { DocumentSavedViews } from "./DocumentSavedViews.tsx";
-import { DocumentToolbar } from "./DocumentToolbar.tsx";
+import { buildDocumentFilterToolbarProps } from "./DocumentToolbar.tsx";
 import { DocumentTable } from "./DocumentTable.tsx";
 import { DocumentBulkActionBar } from "./DocumentBulkActionBar.tsx";
 import { DocumentEmptyState } from "./DocumentEmptyState.tsx";
@@ -54,8 +52,6 @@ import {
 import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
 import { canUseFaqDraftGeneration } from "../ai/faqDraftGenerationModel.ts";
 import {
-  Alert,
-  AlertDescription,
   Button,
   ConsoleIcon,
   DropdownMenu,
@@ -385,7 +381,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   const openCreate = () => setCreateModalOpen(true);
 
   return (
-    <ListPage
+    <ListPage<SavedViewType>
       header={{
         title: "全部文档",
         description: `跨知识空间查看、筛选与批量排查 ${currentProject.name} 的文档，主写作入口位于各知识空间工作台。`,
@@ -396,6 +392,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
                 <DropdownMenuTrigger asChild>
                   <Button
                     ref={importDropdownTriggerRef}
+                    size="sm"
                     variant="outline"
                     disabled={
                       Boolean(importDisabledReason) ||
@@ -407,7 +404,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
                     }
                     data-testid="doc-import-dropdown-btn"
                   >
-                    <ConsoleIcon name="file_upload" size={16} />
+                    <ConsoleIcon name="file_upload" size={14} />
                     <span>导入文档</span>
                     <ConsoleIcon name="expand_more" size={14} />
                   </Button>
@@ -433,40 +430,137 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               </DropdownMenu>
             )}
             {canCreate && !error && (
-              <Button variant="outline" onClick={openCreate}>
-                <ConsoleIcon name="add" size={16} />
+              <Button size="sm" variant="default" onClick={openCreate}>
+                <ConsoleIcon name="add" size={14} />
                 新建文档
               </Button>
             )}
           </>
         ),
       }}
-      banners={
-        currentProject.status === "archived" ? (
-          <Alert>
-            <AlertDescription>项目已归档，只读。</AlertDescription>
-          </Alert>
-        ) : undefined
+      contextBanner={
+        currentProject.status === "archived"
+          ? {
+              tone: "warning",
+              icon: "archive",
+              title: "项目已归档，只读。",
+              "data-testid": "documents-archived-banner",
+            }
+          : undefined
       }
-      summary={!error && <DocumentSummaryStrip summary={summary} />}
-      toolbar={
-        !error && (
-          <>
-            <DocumentSavedViews
-              activeView={filters.view ?? "all"}
-              onSelectView={handleSelectView}
-              counts={savedViewCounts}
-              unavailableViews={unavailableViews}
-            />
-            <DocumentToolbar
-              spaces={spaces}
-              filters={filters}
-              onFilterChange={handleFilterChange}
-              onResetFilters={handleResetFilters}
-              ownerDirectory={docService.capabilities.ownerDirectory}
-            />
-          </>
-        )
+      summaryBar={
+        !error
+          ? {
+              ariaLabel: "文档编校统计",
+              "data-testid": "documents-summary-bar",
+              items: [
+                {
+                  id: "total",
+                  label: "全部文档",
+                  value: summary.total,
+                  emphasis: true,
+                  testId: "summary-total",
+                },
+                {
+                  id: "draft",
+                  label: "草稿",
+                  value: summary.draft,
+                  tone: "warning",
+                  testId: "summary-draft",
+                },
+                {
+                  id: "in-review",
+                  label: "审核中",
+                  value: summary.inReview,
+                  tone: "info",
+                  testId: "summary-in-review",
+                },
+                {
+                  id: "approved",
+                  label: "已批准",
+                  value: summary.approved,
+                  tone: "success",
+                  testId: "summary-approved",
+                },
+                {
+                  id: "archived",
+                  label: "已归档",
+                  value: summary.archived,
+                  tone: "neutral",
+                  testId: "summary-archived",
+                },
+              ],
+              hint: "文档状态反映编校阶段；发布状态由发布站点独立管理",
+            }
+          : undefined
+      }
+      viewTabs={
+        !error
+          ? {
+              ariaLabel: "文档视图",
+              "data-testid": "documents-view-tabs",
+              activeView: filters.view ?? "all",
+              onChange: handleSelectView,
+              items: [
+                {
+                  id: "all",
+                  label: "全部文档",
+                  count: savedViewCounts.total,
+                  testId: "doc-view-all",
+                },
+                {
+                  id: "my",
+                  label: "我的文档",
+                  count: savedViewCounts.my,
+                  testId: "doc-view-my",
+                },
+                {
+                  id: "pending_review",
+                  label: "等待我审核",
+                  count: savedViewCounts.pendingReview,
+                  testId: "doc-view-pending-review",
+                },
+                {
+                  id: "recent",
+                  label: "最近更新",
+                  disabled: unavailableViews.includes("recent"),
+                  disabledReason: unavailableViews.includes("recent")
+                    ? "当前数据未提供更新时间，无法使用此视图"
+                    : undefined,
+                  disabledLabel: unavailableViews.includes("recent")
+                    ? "未开放"
+                    : undefined,
+                  testId: "doc-view-recent",
+                },
+                {
+                  id: "stale_draft",
+                  label: "长期草稿",
+                  count: unavailableViews.includes("stale_draft")
+                    ? undefined
+                    : savedViewCounts.staleDraft,
+                  disabled: unavailableViews.includes("stale_draft"),
+                  disabledReason: unavailableViews.includes("stale_draft")
+                    ? "当前数据未提供更新时间，无法使用此视图"
+                    : undefined,
+                  disabledLabel: unavailableViews.includes("stale_draft")
+                    ? "未开放"
+                    : undefined,
+                  testId: "doc-view-stale-draft",
+                },
+              ],
+            }
+          : undefined
+      }
+      filterToolbar={
+        !error
+          ? buildDocumentFilterToolbarProps({
+              spaces,
+              filters,
+              onFilterChange: handleFilterChange,
+              onResetFilters: handleResetFilters,
+              ownerDirectory: docService.capabilities.ownerDirectory,
+            })
+          : undefined
       }
     >
       <Section ariaLabel="文档列表" variant="flush">

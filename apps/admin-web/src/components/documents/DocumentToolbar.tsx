@@ -1,8 +1,8 @@
 import React from "react";
 import type { SpaceItem, DocumentFilterParams } from "../../types.ts";
-import { FilterToolbar } from "../patterns/index.ts";
+import { FilterToolbar, type FilterToolbarProps } from "../patterns/index.ts";
 
-interface DocumentToolbarProps {
+export interface DocumentToolbarProps {
   spaces: SpaceItem[];
   filters: DocumentFilterParams;
   onFilterChange: (filters: Partial<DocumentFilterParams>) => void;
@@ -13,111 +13,113 @@ interface DocumentToolbarProps {
 
 const DEMO_OWNER_OPTIONS = ["李文华", "刘芳", "王敏", "陈晨", "研发效能团队"];
 
-export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
+/**
+ * Builds strongly-typed `FilterToolbarProps` for `DocumentManagementView`
+ * so `ListPage.filterToolbar` and `DocumentToolbar` share one canonical definition.
+ */
+export function buildDocumentFilterToolbarProps({
   spaces,
   filters,
   onFilterChange,
   onResetFilters,
   ownerDirectory = true,
-}) => {
+}: DocumentToolbarProps): FilterToolbarProps {
   const ownerOptions = ownerDirectory ? DEMO_OWNER_OPTIONS : [];
 
-  return (
-    <FilterToolbar
-      searchValue={filters.search ?? ""}
-      searchPlaceholder="搜索文档"
-      searchAriaLabel="搜索文档"
-      onSearchChange={(search) => onFilterChange({ search })}
-      hasActiveFilters={Boolean(
-        filters.search ||
-        [
-          filters.spaceId,
-          filters.subtreeRootNodeId,
-          filters.editorialState,
-          filters.audience,
-          filters.locale,
-          filters.owner,
-          filters.view,
-        ].some((value) => value && value !== "all"),
-      )}
-      resetLabel="重置筛选"
-      onReset={onResetFilters}
-      filters={[
-        {
-          label: "知识空间",
-          id: "filter-space",
-          value: filters.spaceId ?? "all",
-          onChange: (val) => {
-            onFilterChange({
-              spaceId: val,
-              subtreeRootNodeId: undefined,
-            });
+  return {
+    searchValue: filters.search ?? "",
+    searchPlaceholder: "搜索文档",
+    searchAriaLabel: "搜索文档",
+    onSearchChange: (search) => onFilterChange({ search }),
+    hasActiveFilters: Boolean(
+      filters.search ||
+      [
+        filters.spaceId,
+        filters.subtreeRootNodeId,
+        filters.editorialState,
+        filters.audience,
+        filters.locale,
+        filters.owner,
+        filters.view,
+      ].some((value) => value && value !== "all"),
+    ),
+    resetLabel: "重置筛选",
+    onReset: onResetFilters,
+    filters: [
+      {
+        label: "知识空间",
+        id: "filter-space",
+        value: filters.spaceId ?? "all",
+        onChange: (val) => {
+          onFilterChange({
+            spaceId: val,
+            subtreeRootNodeId: undefined,
+          });
+        },
+        options: [
+          { value: "all", label: "全部空间" },
+          ...spaces.map((s) => ({ value: s.id, label: s.name })),
+        ],
+      },
+      {
+        id: "document-filter-2",
+        label: "编校状态",
+        value: filters.editorialState ?? "all",
+        onChange: (val) =>
+          onFilterChange({
+            editorialState: val as DocumentFilterParams["editorialState"],
+          }),
+        options: [
+          { value: "all", label: "全部状态" },
+          { value: "draft", label: "草稿" },
+          { value: "in_review", label: "审核中" },
+          { value: "approved", label: "已批准" },
+          { value: "archived", label: "已归档" },
+        ],
+      },
+      {
+        id: "document-filter-4",
+        label: "受众",
+        value: filters.audience ?? "all",
+        onChange: (val) => onFilterChange({ audience: val }),
+        options: [
+          { value: "all", label: "全部受众" },
+          { value: "Public", label: "Public" },
+          { value: "Customer", label: "Customer" },
+          { value: "Partner", label: "Partner" },
+          { value: "Internal", label: "Internal" },
+          { value: "Private", label: "Private" },
+        ],
+      },
+      {
+        id: "document-filter-5",
+        label: "语言",
+        value: filters.locale ?? "all",
+        onChange: (val) => onFilterChange({ locale: val }),
+        options: [
+          { value: "all", label: "全部语言" },
+          { value: "zh-CN", label: "zh-CN" },
+          { value: "en-US", label: "en-US" },
+        ],
+      },
+      {
+        id: "document-filter-6",
+        label: "负责人",
+        value: filters.owner ?? "all",
+        disabled: !ownerDirectory,
+        onChange: (val) => onFilterChange({ owner: val }),
+        options: [
+          {
+            value: "all",
+            label: ownerDirectory ? "全部负责人" : "负责人未开放",
           },
-          options: [
-            { value: "all", label: "全部空间" },
-            ...spaces.map((s) => ({ value: s.id, label: s.name })),
-          ],
-        },
-        {
-          id: "document-filter-2",
+          ...ownerOptions.map((name) => ({ value: name, label: name })),
+        ],
+      },
+    ],
+  };
+}
 
-          label: "编校状态",
-          value: filters.editorialState ?? "all",
-          onChange: (val) =>
-            onFilterChange({
-              editorialState: val as DocumentFilterParams["editorialState"],
-            }),
-          options: [
-            { value: "all", label: "全部状态" },
-            { value: "draft", label: "草稿" },
-            { value: "in_review", label: "审核中" },
-            { value: "approved", label: "已批准" },
-            { value: "archived", label: "已归档" },
-          ],
-        },
-        {
-          id: "document-filter-4",
-
-          label: "受众",
-          value: filters.audience ?? "all",
-          onChange: (val) => onFilterChange({ audience: val }),
-          options: [
-            { value: "all", label: "全部受众" },
-            { value: "Public", label: "Public" },
-            { value: "Customer", label: "Customer" },
-            { value: "Partner", label: "Partner" },
-            { value: "Internal", label: "Internal" },
-            { value: "Private", label: "Private" },
-          ],
-        },
-        {
-          id: "document-filter-5",
-
-          label: "语言",
-          value: filters.locale ?? "all",
-          onChange: (val) => onFilterChange({ locale: val }),
-          options: [
-            { value: "all", label: "全部语言" },
-            { value: "zh-CN", label: "zh-CN" },
-            { value: "en-US", label: "en-US" },
-          ],
-        },
-        {
-          id: "document-filter-6",
-
-          label: "负责人",
-          value: filters.owner ?? "all",
-          disabled: !ownerDirectory,
-          onChange: (val) => onFilterChange({ owner: val }),
-          options: [
-            {
-              value: "all",
-              label: ownerDirectory ? "全部负责人" : "负责人未开放",
-            },
-            ...ownerOptions.map((name) => ({ value: name, label: name })),
-          ],
-        },
-      ]}
-    />
-  );
-};
+export const DocumentToolbar: React.FC<DocumentToolbarProps> = (props) => (
+  <FilterToolbar {...buildDocumentFilterToolbarProps(props)} />
+);

@@ -5713,12 +5713,14 @@
       "phase": 2,
       "epic": "P2-E30",
       "title": "管理端列表试点（全部文档、FAQ、发布站点列表）",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T138"
       ],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T139.md",
       "path": "phase-2/P2-T139.md",
       "handoff": "handoffs/P2-T139-next-session.md"
     },

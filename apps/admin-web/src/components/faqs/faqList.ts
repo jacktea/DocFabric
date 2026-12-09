@@ -14,6 +14,8 @@ import type {
 } from "../../services/faqService.ts";
 import { faqVariantOf } from "../../services/faqService.ts";
 
+export const FAQ_SEARCH_DEBOUNCE_MS = 350;
+
 export interface FaqRow {
   faqId: string;
   locales: string[];

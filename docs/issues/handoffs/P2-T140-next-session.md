@@ -1,12 +1,15 @@
 # P2-T140 Next-Session Handoff — 读者端阅读网格统一与 5 套首页模板减噪
 
-- **当前状态**：[`P2-T138`](../phase-2/P2-T138.md) 已完成（`Done` / `self_review_passed`，自审，证据 [P2-T138.md](../evidence/P2-T138.md)），当前位于分支 `codex/ui-consistency-remediation`（本地未 push）。
-- **下一可执行任务**：[`P2-T140`](../phase-2/P2-T140.md)（状态 **`Ready`**，依赖 `P2-T138` 已满足；可与 [`P2-T139`](../phase-2/P2-T139.md) 并行或依次执行，均待用户显式调度开工）。
+- **当前状态**：[`P2-T138`](../phase-2/P2-T138.md)（证据 [P2-T138.md](../evidence/P2-T138.md)）与 [`P2-T139`](../phase-2/P2-T139.md)（证据 [P2-T139.md](../evidence/P2-T139.md)）均已完成（`Done` / `self_review_passed`，自审），当前位于分支 `codex/ui-consistency-remediation`（已本地提交，未 push）。
+- **下一可执行任务**：[`P2-T140`](../phase-2/P2-T140.md)（状态 **`Ready`**，依赖 `P2-T138` 已满足；待用户显式调度开工，完成后将解锁 [`P2-T141`](../phase-2/P2-T141.md)）。
 
 ## 1. 当前进度摘要
 
-1. **Phase 0 底座与几何守卫已就绪**：[ui-geometry-guard.mjs](../../../apps/admin-web/scripts/ui-geometry-guard.mjs) 已提供 `measureReaderPageGeometry` 与 `evaluateReaderGeometryBaseline`（校验阅读流容器 `left` / `width` 跨页对齐误差 `<= 4px`、正文宽度 `<= 760px`、搜索页唯一 `<h1>` 与 `scrollWidth <= clientWidth`）。
-2. **`P2-T140` 聚焦读者端 `apps/site-renderer`**：零后端、零 Publication Manifest/Payload 数据结构变更，仅收敛渲染模板与样式层。
+1. **Phase 0 底座与 Phase 1 管理端列表试点已完成**：
+   - `P2-T138` 交付 `SummaryBar`、`ViewTabs`、`ContextBanner`、`AsyncState(inline)`、`CopyableId`、`ListPage` 双轨强类型、`packages/ui` 动效卫生与 `ui-hygiene-guard.mjs` / `ui-geometry-guard.mjs`。
+   - `P2-T139` 已完成全部文档、FAQ（含 `350ms` 防抖 + `AbortController` 全文检索、`FaqAiJobsBanner` 入 `ContextBanner`）与发布站点列表态迁移及 `32px` 头部按钮收口，`ui-hygiene-guard.mjs` 允许清单已收窄至 5 项，全仓 `lint`/`test`/`build` 与三档视口几何 + `axe-core`（0 critical/serious）全绿。
+2. **读者端几何守卫已就绪**：[ui-geometry-guard.mjs](../../../apps/admin-web/scripts/ui-geometry-guard.mjs) 已提供 `measureReaderPageGeometry` 与 `evaluateReaderGeometryBaseline`（校验阅读流容器 `left` / `width` 跨页对齐误差 `<= 4px`、正文宽度 `<= 760px`、搜索页唯一 `<h1>` 与 `scrollWidth <= clientWidth`）。
+3. **`P2-T140` 聚焦读者端 `apps/site-renderer`**：零后端、零 Publication Manifest/Payload 数据结构变更，仅收敛渲染模板与样式层。
 
 ## 2. 关键代码与契约锚点
 
@@ -49,5 +52,5 @@
 2. 收窄并居中 FAQ 索引/详情页（去掉 wide={true}，不强加无关文档左树），移除 .faq-eyebrow 与 .faq-hero 重复搜索框，保留页内即时过滤 + /search?kind=faq 跳转；在 search.astro 补齐唯一 semantic <h1>。
 3. 清理 5 套首页模板中暴露给读者的 Publication V*、rN 修订胶囊与 01/02 装饰编号，保留 first-doc 直达与 API/Portal 1200px 宽画布；统一 Header.astro 移动端 CSS truncate 与原生 <select> 样式，清理 reader.css/api.css <= 11px 碎字。
 4. 严禁修改 Publication 数据结构、后端、OpenAPI 或管理端页面。
-5. 同步更新并运行 site-renderer 全部单测，使用 apps/admin-web/scripts/ui-geometry-guard.mjs 的 measureReaderPageGeometry / evaluateReaderGeometryBaseline 与 Playwright + axe-core 验证 5 模板 × 明暗 × 1440×900/1024×768/390×844（<= 760px、对齐 <= 4px、0 横向溢出、0 critical/serious），运行 pnpm --filter @docfabric/site-renderer lint/test/build 及根级 pnpm lint/test/build；完成自审并生成 evidence/P2-T140.md、更新 registry/README/STATUS 快照与下一交接文件（不自动开工）。
+5. 同步更新并运行 site-renderer 全部单测，使用 apps/admin-web/scripts/ui-geometry-guard.mjs 的 measureReaderPageGeometry / evaluateReaderGeometryBaseline 与 Playwright + axe-core 验证 5 模板 × 明暗 × 1440×900/1024×768/390×844（<= 760px、对齐 <= 4px、0 横向溢出、0 critical/serious），运行 pnpm --filter @docfabric/site-renderer lint/test/build 及根级 pnpm lint/test/build；完成自审并生成 evidence/P2-T140.md、更新 registry/README/STATUS 快照与下一交接文件，完成后在当前分支本地提交本次任务代码（不自动 push、不自动开工）。
 ```

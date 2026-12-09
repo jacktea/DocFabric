@@ -906,8 +906,9 @@ test("deletion UI views obey safety invariants: zero window.confirm, focus resto
     "utf8",
   );
   assert.equal(
-    faqMgmtSrc.includes('aria-label="FAQ 视图切换"'),
+    faqMgmtSrc.includes('ariaLabel: "FAQ 视图切换"') &&
+      faqMgmtSrc.includes("viewTabs={"),
     true,
-    "FaqManagementView view switcher must use accessible segmented buttons without dangling aria-controls",
+    "FaqManagementView view switcher must use ViewTabs with accessible ariaLabel and no dangling aria-controls",
   );
 });
