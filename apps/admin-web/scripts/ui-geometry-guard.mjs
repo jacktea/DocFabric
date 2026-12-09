@@ -331,6 +331,8 @@ export async function measureReaderPageGeometry(page, routeLabel) {
     const bodyEl =
       document.querySelector(".kdoc-body") ||
       document.querySelector(".faq-item-body") ||
+      document.querySelector(".faq-view") ||
+      document.querySelector(".search-page") ||
       containerEl;
     const containerRect = containerEl
       ? containerEl.getBoundingClientRect()

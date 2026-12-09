@@ -108,7 +108,7 @@
 }
 
 .api-sidebar-version {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--reader-muted);
 }
 
@@ -149,7 +149,7 @@
   color: var(--reader-muted);
   border-radius: 9999px;
   padding: 0.18rem 0.55rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -176,14 +176,14 @@
 }
 
 .api-nav-count {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--reader-muted);
 }
 
 .api-nav-desc {
   padding: 0 0.25rem 0.35rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.5;
   color: var(--reader-muted);
 }
@@ -218,7 +218,7 @@
 
 .api-nav-path {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
   min-width: 0;
 }
@@ -226,7 +226,7 @@
 .api-nav-summary {
   display: block;
   margin: 0.1rem 0 0 2.6rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--reader-muted);
   line-height: 1.4;
 }
@@ -239,7 +239,7 @@
   color: var(--reader-warn-text);
   border-radius: 4px;
   padding: 0 0.25rem;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -264,7 +264,7 @@
   color: var(--reader-brand);
   border-radius: 4px;
   padding: 0.12rem 0.4rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   text-decoration: none;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -273,7 +273,7 @@
 .api-nav-status,
 .api-nav-empty {
   margin-top: 0.8rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--reader-muted);
   line-height: 1.5;
 }
@@ -363,7 +363,7 @@
 
 .api-scheme-type,
 .api-scopes {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--reader-muted);
 }
 
@@ -376,13 +376,13 @@
 }
 
 .api-servers-label {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--reader-muted);
 }
 
 .api-server {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   background: var(--reader-page);
   border: 1px solid var(--reader-border);
   border-radius: 4px;
@@ -442,8 +442,8 @@
 .api-method {
   display: inline-block;
   border-radius: 4px;
-  padding: 0.1rem 0.35rem;
-  font-size: 0.625rem;
+  padding: 0.1rem 0.38rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: #fff;
@@ -496,7 +496,7 @@
 
 .api-op-meta {
   margin-top: 0.5rem;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--reader-muted);
   overflow-wrap: anywhere;
 }
@@ -529,7 +529,7 @@
 }
 
 .api-subhead {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--reader-muted);
   text-transform: uppercase;
@@ -587,7 +587,7 @@
 
 .api-type {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 
@@ -598,8 +598,8 @@
   display: inline-block;
   margin-left: 0.3rem;
   border-radius: 4px;
-  padding: 0 0.25rem;
-  font-size: 0.625rem;
+  padding: 0 0.3rem;
+  font-size: 0.75rem;
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -642,7 +642,7 @@ html[data-mode="dark"] .api-status {
 .api-constraints {
   display: block;
   margin-top: 0.15rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--reader-muted);
 }
 
@@ -676,7 +676,7 @@ html[data-mode="dark"] .api-status {
 .api-response summary::before {
   content: "▸";
   color: var(--reader-muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .api-response[open] summary::before {
@@ -685,7 +685,7 @@ html[data-mode="dark"] .api-status {
 
 .api-status {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #047857;
   white-space: nowrap;
@@ -714,7 +714,7 @@ html[data-mode="dark"] .api-status {
 
 .api-example figcaption {
   padding: 0.3rem 0.6rem;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   color: #cbd5e1;
   border-bottom: 1px solid #1e293b;
 }
@@ -726,7 +726,7 @@ html[data-mode="dark"] .api-status {
   overflow-x: auto;
   max-height: 340px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.6;
   color: #e2e8f0;
   white-space: pre;
@@ -769,7 +769,7 @@ html[data-mode="dark"] .api-status {
   color: #94a3b8;
   border-radius: 4px;
   padding: 0.25rem 0.4rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -788,7 +788,7 @@ html[data-mode="dark"] .api-status {
   color: #cbd5e1;
   border-radius: 4px;
   padding: 0.18rem 0.45rem;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -799,7 +799,7 @@ html[data-mode="dark"] .api-status {
   overflow-x: auto;
   max-height: 300px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.65;
   color: #e2e8f0;
   white-space: pre;
@@ -812,7 +812,7 @@ html[data-mode="dark"] .api-status {
 
 .api-code-notes .api-note {
   color: #94a3b8;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   line-height: 1.55;
   margin-bottom: 0.25rem;
 }
@@ -829,7 +829,7 @@ html[data-mode="dark"] .api-status {
 }
 
 .api-primary-label {
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   color: #94a3b8;
   letter-spacing: 0.04em;
 }
@@ -877,7 +877,7 @@ html[data-mode="dark"] .api-status {
 
 .api-refs {
   margin-top: 0.5rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--reader-muted);
 }
 
@@ -926,7 +926,7 @@ html[data-mode="dark"] .api-status {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.15rem 0.6rem;
   margin-top: 0.5rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .api-scheme-meta dt {
@@ -1018,7 +1018,7 @@ html[data-mode="dark"] .api-status {
 
 .api-catalog-counts {
   margin-top: 0.5rem;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--reader-muted);
 }
 
@@ -1116,8 +1116,8 @@ html[data-mode="dark"] .api-status {
   }
 
   .api-code-tab {
-    padding: 0.2rem 0.3rem;
-    font-size: 0.625rem;
+    padding: 0.2rem 0.35rem;
+    font-size: 0.75rem;
   }
 
   .api-copy {

@@ -5729,12 +5729,14 @@
       "phase": 2,
       "epic": "P2-E30",
       "title": "读者端阅读网格统一与 5 套首页模板减噪",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T138"
       ],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T140.md",
       "path": "phase-2/P2-T140.md",
       "handoff": "handoffs/P2-T140-next-session.md"
     },
@@ -5743,14 +5745,15 @@
       "phase": 2,
       "epic": "P2-E30",
       "title": "管理端项目级其余列表、设置与 Dashboard 收口（含素材库）",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T139",
         "P2-T140"
       ],
       "owner": null,
-      "path": "phase-2/P2-T141.md"
+      "path": "phase-2/P2-T141.md",
+      "handoff": "handoffs/P2-T141-next-session.md"
     },
     {
       "id": "P2-T142",

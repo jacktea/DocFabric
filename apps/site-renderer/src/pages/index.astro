@@ -203,17 +203,12 @@ const recentDocs = [
   .slice(0, 6);
 
 const pinnedCards = [
-  ...pages.slice(0, 3).map((page) => {
-    const matchedDoc = manifest.documents.find(
-      (doc) => doc.documentId === page.documentId,
-    );
-    return {
-      title: page.label,
-      meta: appearance.brandSubtitle,
-      pill: matchedDoc ? `r${matchedDoc.revision}` : t.home.blankDocPill,
-      href: withMountPrefix(mountPrefix, page.route),
-    };
-  }),
+  ...pages.slice(0, 3).map((page) => ({
+    title: page.label,
+    meta: appearance.brandSubtitle,
+    pill: t.home.ikDocPill,
+    href: withMountPrefix(mountPrefix, page.route),
+  })),
   ...(apiHref
     ? [
         {
@@ -311,11 +306,6 @@ const firstDocNeighbors = firstDoc
       >
         <section class="dev-hero">
           <div class="dev-hero-copy">
-            <span class="dev-kicker tabular">
-              {manifest.apis.length > 0
-                ? t.home.devKickerApi(manifest.version)
-                : t.home.devKickerDocs(manifest.version)}
-            </span>
             <h1 class="dev-hero-title">{appearance.hero.title}</h1>
             <p class="dev-hero-sub">{appearance.hero.subtitle}</p>
             <div class="dev-hero-actions">
@@ -394,7 +384,10 @@ const firstDocNeighbors = firstDoc
                         {t.home.devDetails} →
                       </a>
                     </div>
-                    <pre class="dev-inspect-pre"><code set:html={op.highlighted} /></pre>
+                    <pre
+                      class="dev-inspect-pre"
+                      tabindex="0"
+                    ><code set:html={op.highlighted} /></pre>
                   </div>
                 ))}
               </>
@@ -418,7 +411,10 @@ const firstDocNeighbors = firstDoc
                   </span>
                   <span>{t.home.devFromSnapshot}</span>
                 </div>
-                <pre class="dev-inspect-pre"><code set:html={fallbackCodeCard.highlighted} /></pre>
+                <pre
+                  class="dev-inspect-pre"
+                  tabindex="0"
+                ><code set:html={fallbackCodeCard.highlighted} /></pre>
               </>
             ) : (
               <div class="dev-inspect-empty">
@@ -459,14 +455,11 @@ const firstDocNeighbors = firstDoc
               </span>
             </div>
             <div class="dev-guide-grid">
-              {pages.slice(0, 6).map((page, index) => (
+              {pages.slice(0, 6).map((page) => (
                 <a
                   href={withMountPrefix(mountPrefix, page.route)}
                   class="dev-guide-card"
                 >
-                  <span class="dev-guide-index tabular">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
                   <h3 class="dev-guide-title">{page.label}</h3>
                   <p class="dev-guide-desc">
                     {t.home.devGuideRead(page.label)}
@@ -534,7 +527,7 @@ const firstDocNeighbors = firstDoc
               <h1 class="ik-title">{appearance.hero.title}</h1>
               <p class="ik-sub">{appearance.hero.subtitle}</p>
             </div>
-            <span class="ik-rev-pill">
+            <span class="ik-workspace-badge">
               {manifest.site.access.mode === "restricted"
                 ? t.home.ikRestricted
                 : t.home.ikWorkspace}
@@ -574,7 +567,7 @@ const firstDocNeighbors = firstDoc
                 <a href={card.href} class="ik-pinned-card">
                   <div class="ik-pinned-meta">
                     <span>{card.meta}</span>
-                    <span class="ik-rev-pill tabular">{card.pill}</span>
+                    <span class="ik-pinned-kind tabular">{card.pill}</span>
                   </div>
                   <div class="ik-pinned-title">{card.title}</div>
                 </a>
@@ -613,9 +606,7 @@ const firstDocNeighbors = firstDoc
                           ]}
                         >
                           <span>{entry.label}</span>
-                          <span class="ik-rev-pill tabular">
-                            {t.home.ikDocPill}
-                          </span>
+                          <span class="ik-row-meta">{t.home.ikDocPill}</span>
                         </a>
                       ) : entry.kind === "group" ? (
                         <div class="ik-tree-sub">{entry.label}</div>
@@ -640,10 +631,12 @@ const firstDocNeighbors = firstDoc
                     <div>
                       <div class="ik-update-title">{doc.title}</div>
                       <div class="ik-update-sub">
-                        {t.home.ikAudience(doc.audience, doc.locale.actual)}
+                        {t.common.audience(doc.audience)}
                       </div>
                     </div>
-                    <span class="ik-rev-pill tabular">r{doc.revision}</span>
+                    <span class="ik-update-meta tabular">
+                      {doc.locale.actual}
+                    </span>
                   </a>
                 ))}
               </div>
@@ -716,12 +709,6 @@ const firstDocNeighbors = firstDoc
                 {manifest.locales.targets.join(" / ")}
               </span>
             </div>
-            <div class="pp-summary-row">
-              <span>{t.home.ppProtocol}</span>
-              <span class="ik-rev-pill tabular">
-                Publication V{manifest.version}
-              </span>
-            </div>
           </div>
         </section>
 
@@ -739,11 +726,8 @@ const firstDocNeighbors = firstDoc
               </span>
             </div>
             <div class="pp-scenario-grid">
-              {portalSections.map((section, index) => (
+              {portalSections.map((section) => (
                 <article class="pp-scenario-card">
-                  <span class="pp-scenario-tag tabular">
-                    {t.home.ppScenarioTag(String(index + 1).padStart(2, "0"))}
-                  </span>
                   <h3 class="pp-scenario-title">
                     {section.id === "root"
                       ? t.home.ppCoreGuides

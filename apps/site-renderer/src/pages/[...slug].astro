@@ -245,7 +245,7 @@ function relatedDocsForPayload(
   currentDocument={document}
   contentLocale={actualLocale}
   hideNav={Boolean(faq || faqIndex || api || apiIndex)}
-  wide={Boolean(api || apiIndex || faqIndex)}
+  wide={Boolean(api || apiIndex)}
   breadcrumbTrail={breadcrumbTrail}
   uiLocale={shellLocale}
   hideFeedback={Boolean(api || apiIndex)}
@@ -270,39 +270,9 @@ function relatedDocsForPayload(
     />
   ) : faqIndex ? (
     <section class="faq-view" lang={actualLocale} data-test="faq-view">
-      <header class="faq-hero">
-        <p class="faq-eyebrow">{t.faq.eyebrow}</p>
-        <h1 class="faq-title">{t.faq.title}</h1>
+      <header class="article-header faq-header">
+        <h1 class="article-title">{t.faq.title}</h1>
         <p class="faq-sub">{t.faq.sub}</p>
-        <form
-          class="faq-search-form"
-          data-test="faq-search-form"
-          action={withMountPrefix(mountPrefix, "/search")}
-          method="get"
-          role="search"
-        >
-          <input type="hidden" name="kind" value="faq" />
-          <input type="hidden" name="locale" value={faqIndex.locale} />
-          <label class="sr-only" for="faq-search-input">
-            {t.faq.searchLabel(faqIndex.locale)}
-          </label>
-          <input
-            id="faq-search-input"
-            class="faq-search-input"
-            type="search"
-            name="q"
-            required
-            minlength="1"
-            maxlength="200"
-            placeholder={t.faq.searchPlaceholder}
-          />
-          <button type="submit" class="faq-search-submit">
-            {t.faq.searchSubmit}
-          </button>
-        </form>
-        <p class="faq-search-note" data-test="faq-search-note">
-          {t.faq.searchNote}
-        </p>
       </header>
 
       <div class="faq-toolbar">
@@ -435,9 +405,29 @@ function relatedDocsForPayload(
         </div>
         <div class="faq-empty-filter" data-faq-empty hidden role="status">
           <p>{t.faq.empty}</p>
-          <button type="button" class="btn btn-sm btn-secondary" data-faq-reset>
-            {t.faq.reset}
-          </button>
+          <div class="faq-empty-actions">
+            <button
+              type="button"
+              class="btn btn-sm btn-secondary"
+              data-faq-reset
+            >
+              {t.faq.reset}
+            </button>
+            <a
+              href={withMountPrefix(
+                mountPrefix,
+                `/search?kind=faq&locale=${encodeURIComponent(faqIndex.locale)}`,
+              )}
+              data-base-href={withMountPrefix(
+                mountPrefix,
+                `/search?kind=faq&locale=${encodeURIComponent(faqIndex.locale)}`,
+              )}
+              class="btn btn-sm btn-primary"
+              data-faq-global-search
+            >
+              {t.faq.searchGlobalLink}
+            </a>
+          </div>
         </div>
       </div>
       <script is:inline>
@@ -447,15 +437,17 @@ function relatedDocsForPayload(
           var input = document.querySelector("[data-faq-inline-filter]");
           var status = document.querySelector("[data-faq-filter-status]");
           var empty = document.querySelector("[data-faq-empty]");
+          var globalSearchLink = document.querySelector(
+            "[data-faq-global-search]",
+          );
           var countTemplate = (status && status.dataset.faqCountTemplate) || "";
           var visibleTemplate =
             (status && status.dataset.faqVisibleTemplate) || "";
           var resetBtn = document.querySelector("[data-faq-reset]");
           var activeCategory = "all";
           var apply = function () {
-            var q = (input && input.value ? input.value : "")
-              .trim()
-              .toLowerCase();
+            var rawQ = (input && input.value ? input.value : "").trim();
+            var q = rawQ.toLowerCase();
             var visible = 0;
             for (var i = 0; i < items.length; i += 1) {
               var item = items[i];
@@ -477,6 +469,13 @@ function relatedDocsForPayload(
                       .replace("__V__", String(visible))
                       .replace("__T__", String(items.length));
             }
+            if (globalSearchLink) {
+              var baseHref =
+                globalSearchLink.dataset.baseHref || "/search?kind=faq";
+              globalSearchLink.href = rawQ
+                ? baseHref + "&q=" + encodeURIComponent(rawQ)
+                : baseHref;
+            }
             if (empty) empty.hidden = visible !== 0;
             for (var j = 0; j < buttons.length; j += 1) {
               var btn = buttons[j];
@@ -493,6 +492,13 @@ function relatedDocsForPayload(
           }
           if (input) {
             input.addEventListener("input", apply);
+            input.addEventListener("keydown", function (ev) {
+              if (ev.key === "Escape" && !ev.isComposing && input.value) {
+                ev.preventDefault();
+                input.value = "";
+                apply();
+              }
+            });
           }
           if (resetBtn) {
             resetBtn.addEventListener("click", function () {

@@ -422,7 +422,13 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         {hasDocTree && <script is:inline set:html={restoreNavScript} />}
 
         <main
-          class:list={["main-content", isHome && "main-content-portal"]}
+          class:list={[
+            "main-content",
+            isHome && "main-content-portal",
+            wide && "main-content-wide",
+            !isHome && !wide && showDesktopNav && "has-left-nav",
+            !isHome && !wide && headings.length > 0 && "has-right-toc",
+          ]}
           id="reader-main"
           tabindex="-1"
         >

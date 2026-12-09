@@ -17,7 +17,7 @@
   background: var(--reader-container);
   color: var(--reader-muted);
   font-family: var(--reader-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -130,7 +130,7 @@ html:not([data-os="mac"]) .search-kbd-mac {
   background: var(--reader-page);
   color: var(--reader-secondary);
   font-family: var(--reader-font);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.3;
   white-space: nowrap;
@@ -678,7 +678,7 @@ html:not([data-os="mac"]) .search-kbd-mac {
   border: 1px solid var(--reader-border);
   background: var(--reader-page);
   color: var(--reader-muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -777,7 +777,7 @@ html:not([data-os="mac"]) .search-kbd-mac {
   border-radius: 6px;
   background: var(--reader-brand);
   color: var(--reader-brand-on-solid);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.03em;
 }
@@ -865,7 +865,7 @@ html:not([data-os="mac"]) .search-kbd-mac {
 }
 
 .reader-qa-msg-label {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--reader-muted);
 }
@@ -964,7 +964,7 @@ html:not([data-os="mac"]) .search-kbd-mac {
      both light and dark modes. */
   background: var(--reader-brand);
   color: var(--reader-brand-on-solid);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -977,7 +977,7 @@ html:not([data-os="mac"]) .search-kbd-mac {
 .reader-qa-citation-anchor {
   margin-inline-start: auto;
   font-family: var(--reader-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--reader-muted);
 }
 

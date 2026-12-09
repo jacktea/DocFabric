@@ -275,6 +275,11 @@ test("Reader Search Page: honest offline shell in fixture mode", () => {
     searchHtml.includes('data-test="search-page"'),
     "search page shell must render",
   );
+  assert.equal(
+    (searchHtml.match(/<h1\b/g) ?? []).length,
+    1,
+    "search page must render exactly one semantic h1",
+  );
   assert.ok(
     searchHtml.includes('data-test="search-offline"'),
     "fixture mode must state that the offline demo has no search service",

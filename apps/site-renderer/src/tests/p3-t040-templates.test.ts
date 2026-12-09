@@ -944,7 +944,18 @@ test("help-center renders appearance, frozen logos/favicon, dynamic nav, and upg
   assert.match(faq.body, /data-faq-inline-filter/);
   assert.match(faq.body, /Revision r5/);
   assert.match(faq.body, /Related document: Quickstart/);
-  assert.match(faq.body, /action="\/s\/hc\/search"/);
+  assert.ok(
+    !faq.body.includes("article-container-wide"),
+    "FAQ index narrows back to the standard reading column",
+  );
+  assert.ok(
+    !faq.body.includes("faq-eyebrow") && !faq.body.includes("faq-search-form"),
+    "FAQ index removes eyebrow badge and duplicate hero search form",
+  );
+  assert.match(
+    faq.body,
+    /data-faq-global-search[^>]*href="\/s\/hc\/search\?kind=faq(?:&amp;|&#38;|&)locale=en"|href="\/s\/hc\/search\?kind=faq(?:&amp;|&#38;|&)locale=en"[^>]*data-faq-global-search/,
+  );
   // Same scope requirement for the FAQ index card.
   assert.match(
     faq.body,
@@ -972,6 +983,12 @@ test("developer-portal renders dual-column hero, CLI bar, and degrades gracefull
   assert.match(dev.body, /Trigger build/);
   assert.match(dev.body, /API Reference/);
   assert.ok(!dev.body.includes(">FAQ<"), "FAQ nav hidden when faqs=[]");
+  assert.ok(
+    !dev.body.includes("Publication V") &&
+      !dev.body.includes("dev-kicker") &&
+      !dev.body.includes("dev-guide-index"),
+    "developer-portal hides Publication V kicker and 01/02 decorative indices",
+  );
 
   const noApi = await httpReq(rendererPort, "/", "dev-noapi.example.test");
   assert.equal(noApi.status, 200);
@@ -1003,6 +1020,10 @@ test("internal-knowledge maintains restricted auth & no-store headers and render
   assert.match(authed.body, /Recently approved revisions/);
   assert.match(authed.body, /\/s\/ik\/publication\/assets\/favicon-v1\.png/);
   assert.ok(!authed.body.includes("site_ik"));
+  assert.ok(
+    !authed.body.includes("ik-rev-pill") && !/>r\d+</.test(authed.body),
+    "internal-knowledge hides rN revision pills on home cards and rows",
+  );
 
   const doc = await httpReq(
     rendererPort,
@@ -1048,6 +1069,10 @@ test("partner-portal renders resource stats & blank with first-doc renders first
   assert.match(pp.body, /data-template="partner-portal"/);
   assert.match(pp.body, /Published resources at a glance/);
   assert.match(pp.body, /Browse by partnership scenario/);
+  assert.ok(
+    !pp.body.includes("Publication V") && !pp.body.includes("pp-scenario-tag"),
+    "partner-portal hides Publication V protocol row and 01/02 scenario tags",
+  );
 
   const blank = await httpReq(rendererPort, "/", "blank.example.test");
   assert.equal(blank.status, 200);

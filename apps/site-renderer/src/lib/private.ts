@@ -283,7 +283,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;fo
 main{width:100%;max-width:26rem;padding:2.25rem 2rem 2rem;text-align:center;background:#fff;border:1px solid #dbe2dd;border-radius:16px;box-shadow:0 1px 2px rgb(26 40 33/.05),0 18px 40px -32px rgb(26 40 33/.35)}
 .private-mark{width:44px;height:44px;margin:0 auto 1rem;border-radius:12px;background:#e1efe7;color:#1a5e48;display:grid;place-items:center}
 .private-mark svg{width:22px;height:22px}
-.private-eyebrow{font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#516459;margin:0 0 .35rem}
+.private-eyebrow{font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#516459;margin:0 0 .35rem}
 h1{font-size:1.375rem;line-height:1.3;letter-spacing:-.01em;margin:0 0 .6rem;color:#1a2821}
 p{line-height:1.65;margin:.4rem 0;color:#394b41;font-size:.875rem}
 .private-hint{font-size:.75rem;color:#516459;margin-top:.85rem}
@@ -291,7 +291,7 @@ p{line-height:1.65;margin:.4rem 0;color:#394b41;font-size:.875rem}
 .private-action a{display:inline-flex;align-items:center;justify-content:center;min-height:2.4rem;padding:0 1.1rem;border-radius:9px;background:#1a5e48;border:1px solid #1a5e48;color:#fff;font-size:.8125rem;font-weight:600;text-decoration:none}
 .private-action a:hover{background:#124836}
 .private-action a:focus-visible{outline:2px solid #1a5e48;outline-offset:2px}
-.private-footer{margin-top:1.4rem;padding-top:.9rem;border-top:1px solid #dbe2dd;font-size:.6875rem;color:#516459}
+.private-footer{margin-top:1.4rem;padding-top:.9rem;border-top:1px solid #dbe2dd;font-size:.75rem;color:#516459}
 </style>
 </head>
 <body>
