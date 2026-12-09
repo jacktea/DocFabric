@@ -337,6 +337,22 @@ func (p *TranslationPlan) walkBlock(node map[string]any) {
 		content, _ := node["content"].([]any)
 		p.walkBlocks(content)
 
+	case "columns":
+		colList, _ := node["content"].([]any)
+		for _, rawCol := range colList {
+			col, ok := rawCol.(map[string]any)
+			if !ok {
+				continue
+			}
+			if colContent, ok := col["content"].([]any); ok {
+				p.walkBlocks(colContent)
+			}
+		}
+
+	case "column":
+		colContent, _ := node["content"].([]any)
+		p.walkBlocks(colContent)
+
 	case "codeBlock", "divider", "attachment", "snippetRef", "documentRef", "apiRef", "embed", "mathBlock", "mermaidBlock", "drawingBlock":
 		// Strictly protected: byte-for-byte untouched.
 	}

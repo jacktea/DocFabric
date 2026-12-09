@@ -8,6 +8,8 @@ import type { JSONContent } from "./types.ts";
 import {
   CALLOUT_LABELS,
   EMBED_PROVIDER_LABELS,
+  computeHeadingNumbers,
+  type KDocNode,
 } from "@docfabric/kdoc-renderer";
 
 export type KdocChangeKind = "added" | "removed" | "changed" | "moved";
@@ -285,6 +287,12 @@ export interface KdocParagraphDiffDetail {
   rightIndent: number;
   leftLevel?: number;
   rightLevel?: number;
+  leftNumbering?: boolean;
+  rightNumbering?: boolean;
+  leftNumberingStart?: number;
+  rightNumberingStart?: number;
+  leftHeadingNumber?: string;
+  rightHeadingNumber?: string;
   leftPlainText: string;
   rightPlainText: string;
   spans: InlineDiffSpan[];
@@ -477,6 +485,29 @@ export interface KdocTabsDiffDetail {
   changedTabIndices: number[];
 }
 
+export interface KdocColumnDiffItem {
+  id: string;
+  index: number;
+  status: KdocBlockDiffStatus;
+  matchedBy: KdocMatchSource;
+  similarityScore?: number;
+  leftWidth?: number;
+  rightWidth?: number;
+  widthChanged: boolean;
+  badges: KdocSemanticBadge[];
+  children: KdocBlockDiff[];
+  left?: JSONContent;
+  right?: JSONContent;
+}
+
+export interface KdocColumnsDiffDetail {
+  kind: "columns";
+  leftGap?: number;
+  rightGap?: number;
+  gapChanged: boolean;
+  columns: KdocColumnDiffItem[];
+}
+
 export interface KdocImageSideInfo {
   assetId: string;
   src?: string;
@@ -537,6 +568,7 @@ export type KdocBlockDiffDetail =
   | KdocListDiffDetail
   | KdocContainerDiffDetail
   | KdocTabsDiffDetail
+  | KdocColumnsDiffDetail
   | KdocImageDiffDetail
   | KdocDrawingDiffDetail
   | KdocResourceDiffDetail;
@@ -1913,10 +1945,28 @@ function buildTableRowSegments(
   return segments;
 }
 
+interface HeadingNumberMaps {
+  left: Map<string | KDocNode, string>;
+  right: Map<string | KDocNode, string>;
+}
+
+function lookupHeadingNumber(
+  map: Map<string | KDocNode, string> | undefined,
+  node: JSONContent | undefined,
+): string | undefined {
+  if (!map || !node || node.type !== "heading") return undefined;
+  const key =
+    typeof node.id === "string" && node.id.length > 0
+      ? node.id
+      : (node as unknown as KDocNode);
+  return map.get(key);
+}
+
 function buildTableDiffDetail(
   leftNode: JSONContent | undefined,
   rightNode: JSONContent | undefined,
   options: ResolvedOptions,
+  headingNumbers?: HeadingNumberMaps,
 ): { detail: KdocTableDiffDetail; badges: KdocSemanticBadge[] } {
   const leftGrid = normalizeTableGrid(leftNode);
   const rightGrid = normalizeTableGrid(rightNode);
@@ -2100,10 +2150,15 @@ function buildTableDiffDetail(
       }
 
       cellsModified += 1;
-      const childBlocks = diffBlockList(leftCell.content, rightCell.content, {
-        ...options,
-        collapseUnchanged: false,
-      });
+      const childBlocks = diffBlockList(
+        leftCell.content,
+        rightCell.content,
+        {
+          ...options,
+          collapseUnchanged: false,
+        },
+        headingNumbers,
+      );
       return {
         status: "modified",
         columnStatus: col.status,
@@ -2685,6 +2740,7 @@ function buildParagraphDiffDetail(
   leftNode: JSONContent | undefined,
   rightNode: JSONContent | undefined,
   blockType: string,
+  headingNumbers?: HeadingNumberMaps,
 ): { detail: KdocParagraphDiffDetail; badges: KdocSemanticBadge[] } {
   const leftAttrs = (leftNode?.attrs ?? {}) as Record<string, unknown>;
   const rightAttrs = (rightNode?.attrs ?? {}) as Record<string, unknown>;
@@ -2704,6 +2760,29 @@ function buildParagraphDiffDetail(
     rightNode?.type === "heading"
       ? Math.min(6, Math.max(1, Number(rightAttrs.level) || 2))
       : undefined;
+  const leftNumbering =
+    leftNode?.type === "heading" ? leftAttrs.numbering === true : undefined;
+  const rightNumbering =
+    rightNode?.type === "heading" ? rightAttrs.numbering === true : undefined;
+  const leftNumberingStart =
+    leftNumbering &&
+    typeof leftAttrs.numberingStart === "number" &&
+    Number.isSafeInteger(leftAttrs.numberingStart) &&
+    leftAttrs.numberingStart >= 1
+      ? leftAttrs.numberingStart
+      : undefined;
+  const rightNumberingStart =
+    rightNumbering &&
+    typeof rightAttrs.numberingStart === "number" &&
+    Number.isSafeInteger(rightAttrs.numberingStart) &&
+    rightAttrs.numberingStart >= 1
+      ? rightAttrs.numberingStart
+      : undefined;
+  const leftHeadingNumber = lookupHeadingNumber(headingNumbers?.left, leftNode);
+  const rightHeadingNumber = lookupHeadingNumber(
+    headingNumbers?.right,
+    rightNode,
+  );
 
   const leftRuns = extractInlineRuns(leftNode?.content);
   const rightRuns = extractInlineRuns(rightNode?.content);
@@ -2742,6 +2821,37 @@ function buildParagraphDiffDetail(
         label: `标题级别：H${leftLevel} → H${rightLevel}`,
         before: `H${leftLevel}`,
         after: `H${rightLevel}`,
+      });
+    }
+    if (
+      leftNumbering !== undefined &&
+      rightNumbering !== undefined &&
+      leftNumbering !== rightNumbering
+    ) {
+      const before = leftNumbering ? "开启" : "关闭";
+      const after = rightNumbering ? "开启" : "关闭";
+      badges.push({
+        category: "attribute",
+        label: `标题编号：${before} → ${after}`,
+        before,
+        after,
+      });
+    } else if (
+      leftNumbering &&
+      rightNumbering &&
+      leftNumberingStart !== rightNumberingStart
+    ) {
+      const before =
+        leftNumberingStart !== undefined ? String(leftNumberingStart) : "自动";
+      const after =
+        rightNumberingStart !== undefined
+          ? String(rightNumberingStart)
+          : "自动";
+      badges.push({
+        category: "attribute",
+        label: `编号起始值：${before} → ${after}`,
+        before,
+        after,
       });
     }
     if (leftAlign !== rightAlign) {
@@ -2783,7 +2893,16 @@ function buildParagraphDiffDetail(
     ...(blockType === "heading" ||
     leftLevel !== undefined ||
     rightLevel !== undefined
-      ? { leftLevel, rightLevel }
+      ? {
+          leftLevel,
+          rightLevel,
+          ...(leftNumbering !== undefined ? { leftNumbering } : {}),
+          ...(rightNumbering !== undefined ? { rightNumbering } : {}),
+          ...(leftNumberingStart !== undefined ? { leftNumberingStart } : {}),
+          ...(rightNumberingStart !== undefined ? { rightNumberingStart } : {}),
+          ...(leftHeadingNumber !== undefined ? { leftHeadingNumber } : {}),
+          ...(rightHeadingNumber !== undefined ? { rightHeadingNumber } : {}),
+        }
       : {}),
     leftPlainText,
     rightPlainText,
@@ -2801,6 +2920,7 @@ function buildListDiffDetail(
   rightNode: JSONContent | undefined,
   listType: KdocListDiffDetail["listType"],
   options: ResolvedOptions,
+  headingNumbers?: HeadingNumberMaps,
 ): { detail: KdocListDiffDetail; badges: KdocSemanticBadge[] } {
   const leftStart =
     listType === "orderedList"
@@ -2878,10 +2998,15 @@ function buildListDiffDetail(
         ? (rightStart ?? 1) + slot.rightIndex
         : undefined;
 
-    const children = diffBlockList(lItem?.content ?? [], rItem?.content ?? [], {
-      ...options,
-      collapseUnchanged: false,
-    });
+    const children = diffBlockList(
+      lItem?.content ?? [],
+      rItem?.content ?? [],
+      {
+        ...options,
+        collapseUnchanged: false,
+      },
+      headingNumbers,
+    );
 
     let status: KdocBlockDiffStatus;
     if (slot.kind === "removed") {
@@ -2938,6 +3063,7 @@ function buildTabsDiffDetail(
   leftNode: JSONContent | undefined,
   rightNode: JSONContent | undefined,
   options: ResolvedOptions,
+  headingNumbers?: HeadingNumberMaps,
 ): { detail: KdocTabsDiffDetail; badges: KdocSemanticBadge[] } {
   const leftTabs = leftNode?.content ?? [];
   const rightTabs = rightNode?.content ?? [];
@@ -2992,10 +3118,15 @@ function buildTabsDiffDetail(
             ? [{ kind: "added" as const, text: rightLabel }]
             : [];
 
-    const children = diffBlockList(lTab?.content ?? [], rTab?.content ?? [], {
-      ...options,
-      collapseUnchanged: false,
-    });
+    const children = diffBlockList(
+      lTab?.content ?? [],
+      rTab?.content ?? [],
+      {
+        ...options,
+        collapseUnchanged: false,
+      },
+      headingNumbers,
+    );
 
     let status: KdocBlockDiffStatus;
     if (slot.kind === "removed") status = "removed";
@@ -3069,20 +3200,139 @@ function buildTabsDiffDetail(
   };
 }
 
+function buildColumnsDiffDetail(
+  leftNode: JSONContent | undefined,
+  rightNode: JSONContent | undefined,
+  options: ResolvedOptions,
+  headingNumbers?: HeadingNumberMaps,
+): { detail: KdocColumnsDiffDetail; badges: KdocSemanticBadge[] } {
+  const leftGap =
+    typeof leftNode?.attrs?.gap === "number" ? leftNode.attrs.gap : undefined;
+  const rightGap =
+    typeof rightNode?.attrs?.gap === "number" ? rightNode.attrs.gap : undefined;
+  const gapChanged = Boolean(leftNode && rightNode && leftGap !== rightGap);
+
+  const badges: KdocSemanticBadge[] = [];
+  if (gapChanged) {
+    const before = leftGap !== undefined ? `${leftGap}px` : "默认";
+    const after = rightGap !== undefined ? `${rightGap}px` : "默认";
+    badges.push({
+      category: "layout",
+      label: `栏间距：${before} → ${after}`,
+      before,
+      after,
+    });
+  }
+
+  const leftCols = leftNode?.content ?? [];
+  const rightCols = rightNode?.content ?? [];
+  const slots = alignSequence(leftCols, rightCols, options);
+
+  const columns: KdocColumnDiffItem[] = slots.map((slot, idx) => {
+    const lCol = slot.leftIndex !== null ? leftCols[slot.leftIndex] : undefined;
+    const rCol =
+      slot.rightIndex !== null ? rightCols[slot.rightIndex] : undefined;
+    const leftWidth =
+      typeof lCol?.attrs?.width === "number" ? lCol.attrs.width : undefined;
+    const rightWidth =
+      typeof rCol?.attrs?.width === "number" ? rCol.attrs.width : undefined;
+    const widthChanged = Boolean(lCol && rCol && leftWidth !== rightWidth);
+    const colBadges: KdocSemanticBadge[] = [];
+    if (widthChanged) {
+      const before = leftWidth !== undefined ? `${leftWidth}%` : "等宽";
+      const after = rightWidth !== undefined ? `${rightWidth}%` : "等宽";
+      colBadges.push({
+        category: "layout",
+        label: `栏宽：${before} → ${after}`,
+        before,
+        after,
+      });
+    }
+
+    const children = diffBlockList(
+      lCol?.content ?? [],
+      rCol?.content ?? [],
+      {
+        ...options,
+        collapseUnchanged: false,
+      },
+      headingNumbers,
+    );
+
+    let status: KdocBlockDiffStatus;
+    if (slot.kind === "removed") status = "removed";
+    else if (slot.kind === "added") status = "added";
+    else {
+      const contentModified =
+        slot.matchedBy === "similarity" ||
+        widthChanged ||
+        children.some((c) => c.status !== "unchanged") ||
+        stableWithoutId(lCol) !== stableWithoutId(rCol);
+      if (slot.moved) {
+        status = contentModified ? "moved_and_modified" : "moved";
+      } else {
+        status = contentModified ? "modified" : "unchanged";
+      }
+    }
+
+    return {
+      id: extractBlockId(rCol) ?? extractBlockId(lCol) ?? `column-${idx}`,
+      index: idx,
+      status,
+      matchedBy: slot.matchedBy,
+      ...(slot.similarityScore !== undefined
+        ? { similarityScore: slot.similarityScore }
+        : {}),
+      ...(leftWidth !== undefined ? { leftWidth } : {}),
+      ...(rightWidth !== undefined ? { rightWidth } : {}),
+      widthChanged,
+      badges: colBadges,
+      children,
+      ...(lCol ? { left: lCol } : {}),
+      ...(rCol ? { right: rCol } : {}),
+    };
+  });
+
+  const changedCount = columns.filter((c) => c.status !== "unchanged").length;
+  if (changedCount > 0) {
+    badges.push({
+      category: "structure",
+      label: `${changedCount} 个分栏列有变更`,
+    });
+  }
+
+  return {
+    detail: {
+      kind: "columns",
+      ...(leftGap !== undefined ? { leftGap } : {}),
+      ...(rightGap !== undefined ? { rightGap } : {}),
+      gapChanged,
+      columns,
+    },
+    badges,
+  };
+}
+
 function buildBlockDetail(
   leftNode: JSONContent | undefined,
   rightNode: JSONContent | undefined,
   options: ResolvedOptions,
+  headingNumbers?: HeadingNumberMaps,
 ): { detail: KdocBlockDiffDetail; badges: KdocSemanticBadge[] } {
   const type = String(rightNode?.type ?? leftNode?.type ?? "unknown");
 
   switch (type) {
     case "paragraph":
     case "heading":
-      return buildParagraphDiffDetail(leftNode, rightNode, type);
+      return buildParagraphDiffDetail(
+        leftNode,
+        rightNode,
+        type,
+        headingNumbers,
+      );
 
     case "table":
-      return buildTableDiffDetail(leftNode, rightNode, options);
+      return buildTableDiffDetail(leftNode, rightNode, options, headingNumbers);
 
     case "codeBlock":
       return buildCodeBlockDiffDetail(leftNode, rightNode, options);
@@ -3097,10 +3347,24 @@ function buildBlockDetail(
     case "orderedList":
     case "taskList":
     case "steps":
-      return buildListDiffDetail(leftNode, rightNode, type, options);
+      return buildListDiffDetail(
+        leftNode,
+        rightNode,
+        type,
+        options,
+        headingNumbers,
+      );
 
     case "tabs":
-      return buildTabsDiffDetail(leftNode, rightNode, options);
+      return buildTabsDiffDetail(leftNode, rightNode, options, headingNumbers);
+
+    case "columns":
+      return buildColumnsDiffDetail(
+        leftNode,
+        rightNode,
+        options,
+        headingNumbers,
+      );
 
     case "callout":
     case "blockquote":
@@ -3110,6 +3374,7 @@ function buildBlockDetail(
         leftNode?.content ?? [],
         rightNode?.content ?? [],
         { ...options, collapseUnchanged: false },
+        headingNumbers,
       );
 
       let leftCalloutKind: string | undefined;
@@ -3569,10 +3834,15 @@ function buildBlockDetail(
     default: {
       const children =
         leftNode?.content?.length || rightNode?.content?.length
-          ? diffBlockList(leftNode?.content ?? [], rightNode?.content ?? [], {
-              ...options,
-              collapseUnchanged: false,
-            })
+          ? diffBlockList(
+              leftNode?.content ?? [],
+              rightNode?.content ?? [],
+              {
+                ...options,
+                collapseUnchanged: false,
+              },
+              headingNumbers,
+            )
           : undefined;
       const badges: KdocSemanticBadge[] = [];
       if (leftNode && rightNode) {
@@ -3648,6 +3918,11 @@ function isDetailChanged(detail: KdocBlockDiffDetail): boolean {
       );
     case "tabs":
       return detail.changedTabIndices.length > 0;
+    case "columns":
+      return (
+        detail.gapChanged ||
+        detail.columns.some((col) => col.status !== "unchanged")
+      );
     case "image":
       return Boolean(
         detail.left &&
@@ -3679,6 +3954,7 @@ function diffBlockList(
   left: readonly JSONContent[],
   right: readonly JSONContent[],
   options: ResolvedOptions,
+  headingNumbers?: HeadingNumberMaps,
 ): KdocBlockDiff[] {
   const slots = alignSequence(left, right, options);
   const usedAnchors = new Set<string>();
@@ -3697,7 +3973,12 @@ function diffBlockList(
     }
     usedAnchors.add(anchorId);
 
-    const { detail, badges } = buildBlockDetail(leftNode, rightNode, options);
+    const { detail, badges } = buildBlockDetail(
+      leftNode,
+      rightNode,
+      options,
+      headingNumbers,
+    );
 
     let status: KdocBlockDiffStatus;
     if (slot.kind === "removed") {
@@ -3897,12 +4178,17 @@ function buildDiffOutline(
       continue;
     }
     const level = block.headingLevel as 1 | 2 | 3;
-    const text =
+    const headingNum =
+      block.detail.kind === "text"
+        ? (block.detail.rightHeadingNumber ?? block.detail.leftHeadingNumber)
+        : undefined;
+    const baseText =
       block.detail.kind === "text"
         ? block.detail.rightPlainText ||
           block.detail.leftPlainText ||
           "（空标题）"
         : nodeReadableText(block.right ?? block.left) || "（空标题）";
+    const text = headingNum ? `${headingNum} ${baseText}` : baseText;
 
     const summary = { added: 0, modified: 0, removed: 0, moved: 0 };
     const countStatus = (s: KdocBlockDiffStatus) => {
@@ -3975,7 +4261,16 @@ export function buildKdocDocumentDiff(
   const resolved = resolveOptions(options);
   const leftBlocks = extractBlocksInput(left);
   const rightBlocks = extractBlocksInput(right);
-  const blocks = diffBlockList(leftBlocks, rightBlocks, resolved);
+  const headingNumbers: HeadingNumberMaps = {
+    left: computeHeadingNumbers(leftBlocks as readonly KDocNode[]),
+    right: computeHeadingNumbers(rightBlocks as readonly KDocNode[]),
+  };
+  const blocks = diffBlockList(
+    leftBlocks,
+    rightBlocks,
+    resolved,
+    headingNumbers,
+  );
   const { segments, collapsedCount } = applyCollapseAndAnchorProtection(
     blocks,
     resolved,

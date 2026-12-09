@@ -447,11 +447,17 @@ export function kdocNodeToMarkdown(
     case "heading": {
       const level = Math.min(6, Math.max(1, Number(attrs.level) || 2));
       const text = serializeInline(node.content);
-      const suffix = formatBlockMetaSuffix(
-        node,
-        options,
-        typographyMeta(attrs),
-      );
+      const meta = [...typographyMeta(attrs)];
+      if (attrs.numbering === true) {
+        meta.push(
+          typeof attrs.numberingStart === "number" &&
+            Number.isSafeInteger(attrs.numberingStart) &&
+            attrs.numberingStart >= 1
+            ? `numbering=true,start=${attrs.numberingStart}`
+            : "numbering=true",
+        );
+      }
+      const suffix = formatBlockMetaSuffix(node, options, meta);
       return `${"#".repeat(level)} ${text}${suffix}`;
     }
 
@@ -606,6 +612,38 @@ export function kdocNodeToMarkdown(
       });
       const suffix = formatBlockMetaSuffix(node, options);
       return `:::tabs${suffix}\n${sections.join("\n\n")}\n:::`;
+    }
+
+    case "columns": {
+      const rawGap =
+        typeof attrs.gap === "number" &&
+        Number.isInteger(attrs.gap) &&
+        attrs.gap >= 0 &&
+        attrs.gap <= 64
+          ? `{gap=${attrs.gap}}`
+          : "";
+      const cols = (node.content ?? []).map((col) =>
+        kdocNodeToMarkdown(col, options),
+      );
+      const suffix = formatBlockMetaSuffix(node, options);
+      return cols.length > 0
+        ? `:::columns${rawGap}${suffix}\n${cols.join("\n\n")}\n:::`
+        : `:::columns${rawGap}${suffix}\n:::`;
+    }
+
+    case "column": {
+      const rawWidth =
+        typeof attrs.width === "number" &&
+        Number.isInteger(attrs.width) &&
+        attrs.width >= 10 &&
+        attrs.width <= 90
+          ? `{width=${attrs.width}}`
+          : "";
+      const body = kdocBlocksToMarkdown(node.content ?? [], options);
+      const suffix = formatBlockMetaSuffix(node, options);
+      return body
+        ? `:::column${rawWidth}${suffix}\n${body}\n:::`
+        : `:::column${rawWidth}${suffix}\n:::`;
     }
 
     case "details": {

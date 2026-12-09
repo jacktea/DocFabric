@@ -62,10 +62,11 @@ func RenderDocument(bundle *transfer.ExportBundle, doc *transfer.ExportNode, opt
 		return ""
 	}
 	ctx := &renderContext{
-		bundle:      bundle,
-		doc:         doc,
-		currentPath: doc.FilePath(".md"),
-		opts:        opts,
+		bundle:         bundle,
+		doc:            doc,
+		currentPath:    doc.FilePath(".md"),
+		opts:           opts,
+		headingTracker: transfer.NewHeadingTracker(),
 	}
 	body := ctx.renderBlocks(doc.ResolvedBlocks)
 	if opts.PrependTitleIfMissing && doc.Title != "" && !startsWithH1(doc.ResolvedBlocks) {
@@ -92,10 +93,11 @@ func startsWithH1(blocks []transfer.ResolvedBlock) bool {
 }
 
 type renderContext struct {
-	bundle      *transfer.ExportBundle
-	doc         *transfer.ExportNode
-	currentPath string
-	opts        Options
+	bundle         *transfer.ExportBundle
+	doc            *transfer.ExportNode
+	currentPath    string
+	opts           Options
+	headingTracker *transfer.HeadingTracker
 }
 
 func (c *renderContext) renderBlocks(blocks []transfer.ResolvedBlock) string {
@@ -115,8 +117,18 @@ func (c *renderContext) renderBlocks(blocks []transfer.ResolvedBlock) string {
 func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
 	switch blk.Type {
 	case "heading":
+		numLabel := c.headingTracker.NextForBlock(blk)
 		level := clamp(intAttr(blk.Attrs, "level", 2), 1, 6)
 		text := c.renderInlines(blk.Inlines, false)
+		if numLabel != "" {
+			metaMap := map[string]any{"numbering": true}
+			if _, _, start, hasStart := transfer.HeadingNumberingConfig(blk.Attrs); hasStart {
+				metaMap["numberingStart"] = start
+			}
+			encoded, _ := json.Marshal(metaMap)
+			return fmt.Sprintf("<!-- docfabric:heading %s -->\n%s %s %s%s",
+				string(encoded), strings.Repeat("#", level), numLabel, text, c.blockIDSuffix(blk.ID))
+		}
 		return strings.Repeat("#", level) + " " + text + c.blockIDSuffix(blk.ID)
 
 	case "paragraph":
@@ -360,6 +372,39 @@ func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
 		body := strings.TrimRight(code, "\n")
 		fence := codeFenceFor(body)
 		return fmt.Sprintf("%smermaid\n%s\n%s", fence, body, fence)
+
+	case "columns":
+		cols := make([]transfer.ResolvedBlock, 0, len(blk.Content))
+		for _, col := range blk.Content {
+			if col.Type == "column" {
+				cols = append(cols, col)
+			}
+		}
+		if len(cols) == 0 {
+			return ""
+		}
+		gap, hasGap := intAttrOK(blk.Attrs, "gap")
+		var sb strings.Builder
+		if hasGap && gap >= 0 && gap <= 64 {
+			fmt.Fprintf(&sb, ":::columns{gap=%d}\n", gap)
+		} else {
+			sb.WriteString(":::columns\n")
+		}
+		for _, col := range cols {
+			if w, hasW := intAttrOK(col.Attrs, "width"); hasW && w >= 10 && w <= 90 {
+				fmt.Fprintf(&sb, ":::column{width=%d}\n", w)
+			} else {
+				sb.WriteString(":::column\n")
+			}
+			body := c.renderBlocks(col.Content)
+			if body != "" {
+				sb.WriteString(body)
+				sb.WriteByte('\n')
+			}
+			sb.WriteString(":::\n")
+		}
+		sb.WriteString(":::")
+		return sb.String()
 
 	default:
 		if len(blk.Content) > 0 {
@@ -882,6 +927,28 @@ func githubHeadingSlug(text string) string {
 		}
 	}
 	return strings.Trim(b.String(), "-")
+}
+
+func intAttrOK(attrs map[string]any, key string) (int, bool) {
+	if attrs == nil {
+		return 0, false
+	}
+	raw, exists := attrs[key]
+	if !exists || raw == nil {
+		return 0, false
+	}
+	switch v := raw.(type) {
+	case int:
+		return v, true
+	case int64:
+		return int(v), true
+	case float64:
+		iv := int(v)
+		if float64(iv) == v {
+			return iv, true
+		}
+	}
+	return 0, false
 }
 
 func intAttr(attrs map[string]any, key string, def int) int {

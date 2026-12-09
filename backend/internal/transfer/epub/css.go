@@ -107,6 +107,43 @@ ul, ol {
   padding-left: 1.6em;
 }
 
+ul:not(.df-task-list) { list-style-type: disc; }
+ul:not(.df-task-list) ul:not(.df-task-list) { list-style-type: circle; }
+ul:not(.df-task-list) ul:not(.df-task-list) ul:not(.df-task-list) { list-style-type: square; }
+ul:not(.df-task-list) ul:not(.df-task-list) ul:not(.df-task-list) ul:not(.df-task-list) { list-style-type: disc; }
+ul:not(.df-task-list) ul:not(.df-task-list) ul:not(.df-task-list) ul:not(.df-task-list) ul:not(.df-task-list) { list-style-type: circle; }
+ul:not(.df-task-list) ul:not(.df-task-list) ul:not(.df-task-list) ul:not(.df-task-list) ul:not(.df-task-list) ul:not(.df-task-list) { list-style-type: square; }
+
+ol { list-style-type: decimal; }
+ol ol { list-style-type: lower-alpha; }
+ol ol ol { list-style-type: lower-roman; }
+ol ol ol ol { list-style-type: decimal; }
+ol ol ol ol ol { list-style-type: lower-alpha; }
+ol ol ol ol ol ol { list-style-type: lower-roman; }
+
+span.df-heading-number {
+  color: #64748b;
+  font-weight: 600;
+  margin-right: 0.35em;
+}
+
+div.df-columns {
+  display: grid;
+  gap: 24px;
+  margin: 1em 0;
+  align-items: start;
+}
+
+div.df-column {
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  div.df-columns {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 li {
   margin: 0.25em 0;
 }
@@ -475,7 +512,8 @@ ul.df-section-links {
   p.df-cover-meta,
   figure.df-figure figcaption,
   div.df-card-title,
-  div.df-tab-label {
+  div.df-tab-label,
+  span.df-heading-number {
     color: #94a3b8;
   }
 }

@@ -99,14 +99,15 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 
 	ro := resolvePDFOptions(bundle, opts)
 	g := &generator{
-		bundle:       bundle,
-		opts:         opts,
-		ro:           ro,
-		usedLabels:   make(map[string]bool),
-		assetFiles:   make(map[string]string),
-		drawingFiles: make(map[string]string),
-		mermaidFiles: make(map[string]string),
-		directBlock:  make(map[string]map[string]bool),
+		bundle:         bundle,
+		opts:           opts,
+		ro:             ro,
+		usedLabels:     make(map[string]bool),
+		assetFiles:     make(map[string]string),
+		drawingFiles:   make(map[string]string),
+		mermaidFiles:   make(map[string]string),
+		directBlock:    make(map[string]map[string]bool),
+		headingTracker: transfer.NewHeadingTracker(),
 	}
 
 	// Pre-index direct block IDs per document so documentLink can decide whether
@@ -388,6 +389,7 @@ type generator struct {
 	drawingFiles       map[string]string
 	mermaidFiles       map[string]string
 	directBlock        map[string]map[string]bool
+	headingTracker     *transfer.HeadingTracker
 }
 
 func (g *generator) claimLabel(candidate string) (string, bool) {
@@ -409,6 +411,7 @@ func (g *generator) writeSingleDocument(b *strings.Builder, doc *transfer.Export
 	if doc == nil {
 		return
 	}
+	g.headingTracker = transfer.NewHeadingTracker()
 	docLbl := docLabel(doc.DocumentID)
 	if !g.ro.includeCover && doc.Title != "" && !startsWithH1(doc.ResolvedBlocks) {
 		fmt.Fprintf(b, "#heading(level: 1)[%s]", escapeTypstMarkup(doc.Title))
@@ -466,6 +469,7 @@ func (g *generator) writeTreeNodes(b *strings.Builder, nodes []*transfer.ExportN
 			fmt.Fprintf(b, " <%s>", lbl)
 		}
 		b.WriteString("\n\n")
+		g.headingTracker = transfer.NewHeadingTracker()
 		g.writeBlocks(b, n, n.ResolvedBlocks, renderCtx{headingOffset: depth, allowLabels: true})
 		g.hasEmittedDoc = true
 		g.inFreshFolderGroup = false
@@ -504,10 +508,15 @@ func (g *generator) writeBlocks(b *strings.Builder, doc *transfer.ExportNode, bl
 func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, ctx renderCtx) {
 	switch blk.Type {
 	case "heading":
+		numLabel := g.headingTracker.NextForBlock(blk)
 		kdocLevel := clamp(intAttr(blk.Attrs, "level", 2), 1, 6)
 		align, _ := blk.Attrs["align"].(string)
 		indentLevel := intAttr(blk.Attrs, "indent", 0)
 		content := g.renderInlines(doc, blk.Inlines)
+		if numLabel != "" {
+			prefix := fmt.Sprintf("#text(fill: rgb(\"#64748B\"), weight: \"semibold\")[%s] ", escapeTypstMarkup(numLabel))
+			content = prefix + content
+		}
 		if content == "" {
 			content = " "
 		}
@@ -533,7 +542,11 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		}
 		effectiveLevel := max(1, ctx.headingOffset+kdocLevel)
 		var h strings.Builder
-		fmt.Fprintf(&h, "#heading(level: %d)[%s]", effectiveLevel, content)
+		if numLabel != "" {
+			fmt.Fprintf(&h, "#heading(level: %d, numbering: none)[%s]", effectiveLevel, content)
+		} else {
+			fmt.Fprintf(&h, "#heading(level: %d)[%s]", effectiveLevel, content)
+		}
 		if ctx.allowLabels && blk.ID != "" {
 			if lbl, ok := g.claimLabel(blockLabel(doc.DocumentID, blk.ID)); ok {
 				fmt.Fprintf(&h, " <%s>", lbl)
@@ -774,6 +787,41 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			g.bundle.AddWarning(coreapi.ExportWarningMermaidDegraded, "mermaidBlock exported as monospace diagram source card in PDF", doc.DocumentID)
 		}
 		fmt.Fprintf(b, "#df-codebox(%s, %s)\n\n", typstString(g.t("Mermaid 图表源码", "Mermaid Diagram Source")), typstString(strings.TrimRight(code, "\n")))
+
+	case "columns":
+		g.emitBlockAnchor(b, doc, blk.ID, ctx.allowLabels)
+		cols := make([]transfer.ResolvedBlock, 0, len(blk.Content))
+		for _, c := range blk.Content {
+			if c.Type == "column" {
+				cols = append(cols, c)
+			}
+		}
+		if len(cols) == 0 {
+			return
+		}
+		gapPx := clamp(intAttr(blk.Attrs, "gap", 24), 0, 64)
+		gutterPt := float64(gapPx) * 0.75
+		trackParts := make([]string, 0, len(cols))
+		for _, c := range cols {
+			if w := intAttr(c.Attrs, "width", 0); w > 0 {
+				trackParts = append(trackParts, fmt.Sprintf("%dfr", clamp(w, 10, 90)))
+			} else {
+				trackParts = append(trackParts, "1fr")
+			}
+		}
+		childCtx := ctx.enterContainer()
+		fmt.Fprintf(b, "#block(above: 0.8em, below: 0.9em)[#grid(\n  columns: (%s),\n  column-gutter: %.2fpt,\n  align: top,\n",
+			strings.Join(trackParts, ", "), gutterPt)
+		for _, col := range cols {
+			var inner strings.Builder
+			g.writeBlocks(&inner, doc, col.Content, childCtx)
+			bodyStr := strings.TrimSpace(inner.String())
+			if bodyStr == "" {
+				bodyStr = " "
+			}
+			fmt.Fprintf(b, "  [\n%s\n  ],\n", bodyStr)
+		}
+		b.WriteString(")]\n\n")
 
 	default:
 		if len(blk.Content) > 0 {

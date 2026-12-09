@@ -140,3 +140,142 @@ test("diffRender respects KdocResourceAdapter decisions for external URL, Base64
   assert.equal(safeImageSrc("javascript:alert(1)"), null);
   assert.equal(safeImageSrc("data:image/svg+xml;base64,AAAA"), null);
 });
+
+test("diffRender renders numbered headings, columns grid with side filtering, and 3-layer cyclic lists", () => {
+  const left: JSONContent[] = [
+    {
+      type: "heading",
+      attrs: { id: "h1", level: 1, numbering: true, numberingStart: 2 },
+      content: [{ type: "text", text: "Section Two" }],
+    },
+    {
+      type: "columns",
+      attrs: { id: "cols1", gap: 16 },
+      content: [
+        {
+          type: "column",
+          attrs: { id: "c1", width: 50 },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p1" },
+              content: [{ type: "text", text: "Old col 1" }],
+            },
+          ],
+        },
+        {
+          type: "column",
+          attrs: { id: "c2", width: 50 },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p2" },
+              content: [{ type: "text", text: "Col 2" }],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      type: "orderedList",
+      attrs: { id: "ol-1", start: 3 },
+      content: [
+        {
+          type: "listItem",
+          attrs: { id: "li-1" },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "li-p1" },
+              content: [{ type: "text", text: "Level 1" }],
+            },
+            {
+              type: "orderedList",
+              attrs: { id: "ol-2", start: 1 },
+              content: [
+                {
+                  type: "listItem",
+                  attrs: { id: "li-2" },
+                  content: [
+                    {
+                      type: "paragraph",
+                      attrs: { id: "li-p2" },
+                      content: [{ type: "text", text: "Level 2" }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ];
+  const right: JSONContent[] = [
+    {
+      type: "heading",
+      attrs: { id: "h1", level: 1, numbering: true, numberingStart: 4 },
+      content: [{ type: "text", text: "Section Two" }],
+    },
+    {
+      type: "columns",
+      attrs: { id: "cols1", gap: 24 },
+      content: [
+        {
+          type: "column",
+          attrs: { id: "c1", width: 40 },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p1" },
+              content: [{ type: "text", text: "New col 1" }],
+            },
+          ],
+        },
+        {
+          type: "column",
+          attrs: { id: "c2", width: 30 },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p2" },
+              content: [{ type: "text", text: "Col 2" }],
+            },
+          ],
+        },
+        {
+          type: "column",
+          attrs: { id: "c3", width: 30 },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p3" },
+              content: [{ type: "text", text: "Col 3 added" }],
+            },
+          ],
+        },
+      ],
+    },
+    left[2]!,
+  ];
+
+  const diff = buildKdocDocumentDiff(left, right, { collapseUnchanged: false });
+  const unifiedHtml = diff.blocks
+    .map((b) => renderBlockDiffHtml(b, "unified"))
+    .join("\n");
+  assert.match(unifiedHtml, /<span class="kdoc-heading-number">4<\/span>/);
+  assert.match(unifiedHtml, /class="kdoc-columns kdoc-diff-columns"/);
+  assert.match(unifiedHtml, /data-columns-count="3"/);
+  assert.match(unifiedHtml, /minmax\(0, 40fr\)/);
+  assert.match(unifiedHtml, /Col 3 added/);
+  assert.match(
+    unifiedHtml,
+    /<ol class="kdoc-list kdoc-list-ordered" start="3">/,
+  );
+
+  const leftHtml = diff.blocks
+    .map((b) => renderBlockDiffHtml(b, "left"))
+    .join("\n");
+  assert.match(leftHtml, /<span class="kdoc-heading-number">2<\/span>/);
+  assert.doesNotMatch(leftHtml, /Col 3 added/);
+});

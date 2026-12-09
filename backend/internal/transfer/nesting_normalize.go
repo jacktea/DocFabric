@@ -9,15 +9,18 @@ import (
 // NestingNormalizeStats records deterministic container-flattening actions
 // performed during import normalization so callers can emit ImportWarnings.
 type NestingNormalizeStats struct {
-	FlattenedNestedTables int
-	FlattenedNestedTabs   int
-	FlattenedOverDepth    int
+	FlattenedNestedTables   int
+	FlattenedNestedTabs     int
+	FlattenedNestedColumns  int
+	FlattenedColumnsInTable int
+	FlattenedOverDepth      int
 }
 
-// NormalizeKDocNesting enforces P2-T127 nesting rules (no table-in-table, no
-// tabs-in-tabs, structural container depth <= 3) on an imported KDoc document
-// by deterministically flattening violating inner containers while preserving
-// text, inline marks, lists, code blocks, and images.
+// NormalizeKDocNesting enforces P2-T127 / ADR-067 nesting rules (no table-in-table,
+// no tabs-in-tabs, no columns-in-columns, no columns-in-table, structural container
+// depth <= 3, and 2..6 columns per columns block) on an imported KDoc document by
+// deterministically flattening violating inner containers while preserving text,
+// inline marks, lists, code blocks, and images.
 func NormalizeKDocNesting(body map[string]any, ids *BlockIDAllocator) NestingNormalizeStats {
 	var stats NestingNormalizeStats
 	if body == nil {
@@ -30,7 +33,7 @@ func NormalizeKDocNesting(body map[string]any, ids *BlockIDAllocator) NestingNor
 	if !ok {
 		return stats
 	}
-	body["content"] = normalizeBlockList(rawContent, false, false, 0, ids, &stats)
+	body["content"] = normalizeBlockList(rawContent, false, false, false, 0, ids, &stats)
 	return stats
 }
 
@@ -38,6 +41,7 @@ func normalizeBlockList(
 	blocks []any,
 	inTable bool,
 	inTabs bool,
+	inColumns bool,
 	depth int,
 	ids *BlockIDAllocator,
 	stats *NestingNormalizeStats,
@@ -49,28 +53,41 @@ func normalizeBlockList(
 			continue
 		}
 		blkType, _ := blk["type"].(string)
+		if blkType == "column" {
+			// Orphan column nodes are unwrapped into enclosing blocks.
+			inner, _ := blk["content"].([]any)
+			out = append(out, normalizeBlockList(inner, inTable, inTabs, inColumns, depth, ids, stats)...)
+			continue
+		}
 		isStructural := kdoc.IsStructuralContainer(blkType)
 
 		isNestedTable := blkType == "table" && inTable
 		isNestedTabs := blkType == "tabs" && inTabs
+		isNestedColumns := blkType == "columns" && inColumns
+		isColumnsInTable := blkType == "columns" && inTable
 		isOverDepth := isStructural && (depth+1 > kdoc.MaxStructuralNestingDepth)
 
-		if isNestedTable || isNestedTabs || isOverDepth {
+		if isNestedTable || isNestedTabs || isNestedColumns || isColumnsInTable || isOverDepth {
 			switch {
 			case isNestedTable:
 				stats.FlattenedNestedTables++
 			case isNestedTabs:
 				stats.FlattenedNestedTabs++
+			case isNestedColumns:
+				stats.FlattenedNestedColumns++
+			case isColumnsInTable:
+				stats.FlattenedColumnsInTable++
 			default:
 				stats.FlattenedOverDepth++
 			}
 			flattened := flattenStructuralBlock(blk, ids)
-			out = append(out, normalizeBlockList(flattened, inTable, inTabs, depth, ids, stats)...)
+			out = append(out, normalizeBlockList(flattened, inTable, inTabs, inColumns, depth, ids, stats)...)
 			continue
 		}
 
 		nextInTable := inTable || blkType == "table"
 		nextInTabs := inTabs || blkType == "tabs"
+		nextInColumns := inColumns || blkType == "columns"
 		nextDepth := depth
 		if isStructural {
 			nextDepth++
@@ -91,7 +108,7 @@ func normalizeBlockList(
 								continue
 							}
 							cellBlocks, _ := cell["content"].([]any)
-							normalized := normalizeBlockList(cellBlocks, true, nextInTabs, nextDepth, ids, stats)
+							normalized := normalizeBlockList(cellBlocks, true, nextInTabs, nextInColumns, nextDepth, ids, stats)
 							cell["content"] = ensureMinOneBlock(normalized, ids)
 						}
 					}
@@ -106,10 +123,49 @@ func normalizeBlockList(
 						continue
 					}
 					tabBlocks, _ := tab["content"].([]any)
-					normalized := normalizeBlockList(tabBlocks, nextInTable, true, nextDepth, ids, stats)
+					normalized := normalizeBlockList(tabBlocks, nextInTable, true, nextInColumns, nextDepth, ids, stats)
 					tab["content"] = ensureMinOneBlock(normalized, ids)
 				}
 			}
+
+		case "columns":
+			rawCols, _ := blk["content"].([]any)
+			validCols := make([]map[string]any, 0, len(rawCols))
+			for _, cRaw := range rawCols {
+				col, ok := cRaw.(map[string]any)
+				if !ok {
+					continue
+				}
+				if colType, _ := col["type"].(string); colType != "column" {
+					continue
+				}
+				colBlocks, _ := col["content"].([]any)
+				normalized := normalizeBlockList(colBlocks, nextInTable, nextInTabs, true, nextDepth, ids, stats)
+				col["content"] = ensureMinOneBlock(normalized, ids)
+				validCols = append(validCols, col)
+			}
+			if len(validCols) == 0 {
+				continue
+			}
+			if len(validCols) < 2 {
+				colBlocks, _ := validCols[0]["content"].([]any)
+				out = append(out, colBlocks...)
+				continue
+			}
+			if len(validCols) > 6 {
+				sixthContent, _ := validCols[5]["content"].([]any)
+				for _, extra := range validCols[6:] {
+					extraBlocks, _ := extra["content"].([]any)
+					sixthContent = append(sixthContent, extraBlocks...)
+				}
+				validCols[5]["content"] = ensureMinOneBlock(sixthContent, ids)
+				validCols = validCols[:6]
+			}
+			colsAny := make([]any, len(validCols))
+			for i, col := range validCols {
+				colsAny[i] = col
+			}
+			blk["content"] = colsAny
 
 		case "steps":
 			if steps, ok := blk["content"].([]any); ok {
@@ -119,7 +175,7 @@ func normalizeBlockList(
 						continue
 					}
 					stepBlocks, _ := step["content"].([]any)
-					normalized := normalizeBlockList(stepBlocks, nextInTable, nextInTabs, nextDepth, ids, stats)
+					normalized := normalizeBlockList(stepBlocks, nextInTable, nextInTabs, nextInColumns, nextDepth, ids, stats)
 					step["content"] = ensureMinOneBlock(normalized, ids)
 				}
 			}
@@ -133,14 +189,14 @@ func normalizeBlockList(
 					}
 					itemBlocks, _ := item["content"].([]any)
 					// Lists do not increment structural container depth.
-					normalized := normalizeBlockList(itemBlocks, nextInTable, nextInTabs, depth, ids, stats)
+					normalized := normalizeBlockList(itemBlocks, nextInTable, nextInTabs, nextInColumns, depth, ids, stats)
 					item["content"] = ensureMinOneBlock(normalized, ids)
 				}
 			}
 
 		case "details", "callout", "blockquote":
 			inner, _ := blk["content"].([]any)
-			normalized := normalizeBlockList(inner, nextInTable, nextInTabs, nextDepth, ids, stats)
+			normalized := normalizeBlockList(inner, nextInTable, nextInTabs, nextInColumns, nextDepth, ids, stats)
 			blk["content"] = ensureMinOneBlock(normalized, ids)
 		}
 
@@ -212,6 +268,26 @@ func flattenStructuralBlock(blk map[string]any, ids *BlockIDAllocator) []any {
 		}
 		inner, _ := blk["content"].([]any)
 		collected = append(collected, inner...)
+
+	case "columns":
+		cols, _ := blk["content"].([]any)
+		for _, cRaw := range cols {
+			col, ok := cRaw.(map[string]any)
+			if !ok {
+				continue
+			}
+			colBlocks, _ := col["content"].([]any)
+			for _, cb := range colBlocks {
+				if m, ok := cb.(map[string]any); ok && isEmptyParagraphBlock(m) {
+					continue
+				}
+				collected = append(collected, cb)
+			}
+		}
+
+	case "column":
+		colBlocks, _ := blk["content"].([]any)
+		collected = append(collected, colBlocks...)
 
 	default:
 		inner, _ := blk["content"].([]any)

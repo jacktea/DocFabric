@@ -24,17 +24,18 @@ type chapterOutput struct {
 }
 
 type chapterContext struct {
-	bundle       *transfer.ExportBundle
-	doc          *transfer.ExportNode
-	chapterFiles map[string]string // documentID -> "doc-001.xhtml"
-	assetPaths   map[string]string // assetID -> "assets/..." (relative to OEBPS)
-	drawingPaths map[string]string // drawingKey -> "assets/drawings/..." (relative to OEBPS)
-	mermaidPaths map[string]string // sha256 -> "assets/mermaid-..." (relative to OEBPS)
-	directBlocks map[string]map[string]bool
-	usedIDs      map[string]bool
-	usedMathML   bool
-	headings     []tocHeading
-	locale       string
+	bundle         *transfer.ExportBundle
+	doc            *transfer.ExportNode
+	chapterFiles   map[string]string // documentID -> "doc-001.xhtml"
+	assetPaths     map[string]string // assetID -> "assets/..." (relative to OEBPS)
+	drawingPaths   map[string]string // drawingKey -> "assets/drawings/..." (relative to OEBPS)
+	mermaidPaths   map[string]string // sha256 -> "assets/mermaid-..." (relative to OEBPS)
+	directBlocks   map[string]map[string]bool
+	usedIDs        map[string]bool
+	usedMathML     bool
+	headings       []tocHeading
+	headingTracker *transfer.HeadingTracker
+	locale         string
 }
 
 func renderChapterXHTML(
@@ -49,40 +50,51 @@ func renderChapterXHTML(
 	locale string,
 ) chapterOutput {
 	ctx := &chapterContext{
-		bundle:       bundle,
-		doc:          doc,
-		chapterFiles: chapterFiles,
-		assetPaths:   assetPaths,
-		drawingPaths: drawingPaths,
-		mermaidPaths: mermaidPaths,
-		directBlocks: directBlocks,
-		usedIDs:      make(map[string]bool),
-		locale:       locale,
+		bundle:         bundle,
+		doc:            doc,
+		chapterFiles:   chapterFiles,
+		assetPaths:     assetPaths,
+		drawingPaths:   drawingPaths,
+		mermaidPaths:   mermaidPaths,
+		directBlocks:   directBlocks,
+		usedIDs:        make(map[string]bool),
+		headingTracker: transfer.NewHeadingTracker(),
+		locale:         locale,
 	}
 
 	title := docDisplayTitle(doc)
 	var body strings.Builder
-	// Emit chapter H1 matching the document title unless the body already opens
-	// with an H1 at depth 1 and no title discrepancy. Actually, in a multi-doc
-	// book every chapter starts cleanly with its document title H1 so nav and
-	// spine stay uniform.
-	docAnchor := ctx.claimID("doc-top")
-	fmt.Fprintf(&body, "<h1 id=\"%s\">%s</h1>\n", xmlEscapeAttr(docAnchor), xmlEscapeText(title))
 
 	// If the document body begins with an H1 identical to the document title,
-	// skip duplicating it visually while still preserving its block anchor if any.
+	// skip duplicating it visually while preserving its block anchor and
+	// advancing headingTracker if numbering is enabled.
 	blocks := doc.ResolvedBlocks
 	headingOffset := max(0, headingDepth)
+	skippedFirstH1 := false
+	firstNum := ""
 	if len(blocks) > 0 && blocks[0].Type == "heading" && intAttr(blocks[0].Attrs, "level", 2) == 1 {
 		firstText := strings.TrimSpace(transfer.PlainTextFromInlines(blocks[0].Inlines))
 		if firstText == strings.TrimSpace(title) {
-			if blocks[0].ID != "" {
-				if blkID := ctx.claimBlockID(blocks[0].ID); blkID != "" {
-					fmt.Fprintf(&body, "<div id=\"%s\"></div>\n", xmlEscapeAttr(blkID))
-				}
-			}
-			blocks = blocks[1:]
+			firstNum = ctx.headingTracker.NextForBlock(blocks[0])
+			skippedFirstH1 = true
 		}
+	}
+
+	docAnchor := ctx.claimID("doc-top")
+	if firstNum != "" {
+		fmt.Fprintf(&body, "<h1 id=\"%s\"><span class=\"df-heading-number\">%s</span> %s</h1>\n",
+			xmlEscapeAttr(docAnchor), xmlEscapeText(firstNum), xmlEscapeText(title))
+	} else {
+		fmt.Fprintf(&body, "<h1 id=\"%s\">%s</h1>\n", xmlEscapeAttr(docAnchor), xmlEscapeText(title))
+	}
+
+	if skippedFirstH1 {
+		if blocks[0].ID != "" {
+			if blkID := ctx.claimBlockID(blocks[0].ID); blkID != "" {
+				fmt.Fprintf(&body, "<div id=\"%s\"></div>\n", xmlEscapeAttr(blkID))
+			}
+		}
+		blocks = blocks[1:]
 	}
 
 	ctx.writeBlocks(&body, blocks, epubRenderCtx{headingOffset: headingOffset, allowIDs: true})
@@ -202,11 +214,15 @@ func (c *chapterContext) writeBlocks(b *strings.Builder, blocks []transfer.Resol
 func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, ctx epubRenderCtx) {
 	switch blk.Type {
 	case "heading":
+		numLabel := c.headingTracker.NextForBlock(blk)
 		kdocLevel := clamp(intAttr(blk.Attrs, "level", 2), 1, 6)
 		effective := clamp(ctx.headingOffset+kdocLevel, 1, 6)
 		idStr := c.idAttr(blk.ID, ctx.allowIDs)
 		style := blockAlignIndentStyle(blk.Attrs)
 		inner := c.renderInlines(blk.Inlines)
+		if numLabel != "" {
+			inner = fmt.Sprintf("<span class=\"df-heading-number\">%s</span> %s", xmlEscapeText(numLabel), inner)
+		}
 		if inner == "" {
 			inner = "&#160;"
 		}
@@ -219,6 +235,9 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		fmt.Fprintf(b, "<h%d%s%s>%s</h%d>\n", effective, idStr, style, inner, effective)
 		if ctx.allowIDs && blk.ID != "" && effective <= 3 {
 			plain := strings.TrimSpace(transfer.PlainTextFromInlines(blk.Inlines))
+			if numLabel != "" && plain != "" {
+				plain = numLabel + " " + plain
+			}
 			if plain != "" {
 				c.headings = append(c.headings, tocHeading{
 					Level: effective,
@@ -490,6 +509,36 @@ func (c *chapterContext) writeBlock(b *strings.Builder, blk transfer.ResolvedBlo
 		}
 		fmt.Fprintf(b, "<div class=\"df-codeblock\"%s>\n  <div class=\"df-codeblock-header\">%s</div>\n  <pre><code>%s</code></pre>\n</div>\n",
 			idStr, xmlEscapeText(c.t("Mermaid 图表源码", "Mermaid Diagram Source")), xmlEscapeText(strings.TrimRight(code, "\n")))
+
+	case "columns":
+		cols := make([]transfer.ResolvedBlock, 0, len(blk.Content))
+		for _, col := range blk.Content {
+			if col.Type == "column" {
+				cols = append(cols, col)
+			}
+		}
+		if len(cols) == 0 {
+			return
+		}
+		gapPx := clamp(intAttr(blk.Attrs, "gap", 24), 0, 64)
+		tracks := make([]string, 0, len(cols))
+		for _, col := range cols {
+			if w := intAttr(col.Attrs, "width", 0); w > 0 {
+				tracks = append(tracks, fmt.Sprintf("minmax(0, %dfr)", clamp(w, 10, 90)))
+			} else {
+				tracks = append(tracks, "minmax(0, 1fr)")
+			}
+		}
+		fmt.Fprintf(b, "<div class=\"df-columns\"%s style=\"grid-template-columns:%s;gap:%dpx\">\n",
+			c.idAttr(blk.ID, ctx.allowIDs), xmlEscapeAttr(strings.Join(tracks, " ")), gapPx)
+		colCtx := ctx
+		colCtx.inTableCell = false
+		for _, col := range cols {
+			fmt.Fprintf(b, "  <div class=\"df-column\"%s>\n", c.idAttr(col.ID, ctx.allowIDs))
+			c.writeBlocks(b, col.Content, colCtx)
+			b.WriteString("  </div>\n")
+		}
+		b.WriteString("</div>\n")
 
 	default:
 		if len(blk.Content) > 0 {

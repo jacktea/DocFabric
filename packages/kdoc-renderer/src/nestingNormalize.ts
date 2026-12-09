@@ -13,11 +13,13 @@ export const STRUCTURAL_CONTAINERS: ReadonlySet<string> = new Set([
   "steps",
   "table",
   "blockquote",
+  "columns",
 ]);
 
 const NON_EMPTY_CONTAINER_PARENTS: ReadonlySet<string> = new Set([
   "details",
   "tab",
+  "column",
   "callout",
   "step",
   "tableCell",
@@ -28,6 +30,7 @@ const NON_EMPTY_CONTAINER_PARENTS: ReadonlySet<string> = new Set([
 ]);
 
 const DROP_IF_EMPTY: ReadonlySet<string> = new Set([
+  "columns",
   "table",
   "tableRow",
   "tabs",
@@ -40,11 +43,14 @@ const DROP_IF_EMPTY: ReadonlySet<string> = new Set([
 export type NestingFlattenCode =
   | "nested_table_flattened"
   | "nested_tabs_flattened"
+  | "nested_columns_flattened"
+  | "columns_in_table_flattened"
   | "max_nesting_depth_flattened";
 
 export interface NestingNormalizeContext {
   inTable: boolean;
   inTabs: boolean;
+  inColumns: boolean;
   structuralDepth: number;
   parentType: string;
 }
@@ -107,6 +113,8 @@ function flattenContainer(
       out.push(...flattenContainer(child, ctx, allocateId, events));
     } else if (node.type === "tabs" && child.type === "tab") {
       out.push(...flattenContainer(child, ctx, allocateId, events));
+    } else if (node.type === "columns" && child.type === "column") {
+      out.push(...flattenContainer(child, ctx, allocateId, events));
     } else if (node.type === "steps" && child.type === "step") {
       out.push(...flattenContainer(child, ctx, allocateId, events));
     } else if (
@@ -137,6 +145,8 @@ function normalizeNode(
 
   const violatesTable = type === "table" && ctx.inTable;
   const violatesTabs = type === "tabs" && ctx.inTabs;
+  const violatesColumns = type === "columns" && ctx.inColumns;
+  const violatesColumnsInTable = type === "columns" && ctx.inTable;
   const violatesDepth =
     isStructural && nextDepth > MAX_STRUCTURAL_NESTING_DEPTH;
 
@@ -145,13 +155,21 @@ function normalizeNode(
     ((type === "tableCell" || type === "tableHeader") &&
       ctx.parentType !== "tableRow") ||
     (type === "tab" && ctx.parentType !== "tabs") ||
+    (type === "column" && ctx.parentType !== "columns") ||
     (type === "step" && ctx.parentType !== "steps") ||
     (type === "listItem" &&
       ctx.parentType !== "bulletList" &&
       ctx.parentType !== "orderedList") ||
     (type === "taskItem" && ctx.parentType !== "taskList");
 
-  if (violatesTable || violatesTabs || violatesDepth || isOrphanSubNode) {
+  if (
+    violatesTable ||
+    violatesTabs ||
+    violatesColumns ||
+    violatesColumnsInTable ||
+    violatesDepth ||
+    isOrphanSubNode
+  ) {
     if (violatesTable) {
       events.push({
         code: "nested_table_flattened",
@@ -163,6 +181,18 @@ function normalizeNode(
         code: "nested_tabs_flattened",
         tag: "tabs",
         detail: "Nested tabs container flattened per P2-E28 nesting policy",
+      });
+    } else if (violatesColumns) {
+      events.push({
+        code: "nested_columns_flattened",
+        tag: "columns",
+        detail: "Nested columns container flattened per P2-E31 nesting policy",
+      });
+    } else if (violatesColumnsInTable) {
+      events.push({
+        code: "columns_in_table_flattened",
+        tag: "columns",
+        detail: "Columns inside table flattened per P2-E31 nesting policy",
       });
     } else if (violatesDepth) {
       events.push({
@@ -186,6 +216,7 @@ function normalizeNode(
   const childCtx: NestingNormalizeContext = {
     inTable: ctx.inTable || type === "table",
     inTabs: ctx.inTabs || type === "tabs",
+    inColumns: ctx.inColumns || type === "columns",
     structuralDepth: nextDepth,
     parentType: type,
   };
@@ -209,6 +240,32 @@ function normalizeNode(
     }
   }
 
+  if (type === "columns") {
+    const columnsOnly = normalizedChildren.filter(
+      (child) => child.type === "column",
+    );
+    const nonColumnBlocks = normalizedChildren.filter(
+      (child) => child.type !== "column",
+    );
+    if (columnsOnly.length < 2) {
+      return [
+        ...columnsOnly.flatMap((col) => col.content ?? []),
+        ...nonColumnBlocks,
+      ];
+    }
+    const capped = columnsOnly.slice(0, 6).map((col) => ({
+      ...col,
+      content: [...(col.content ?? [])],
+    }));
+    for (const extraCol of columnsOnly.slice(6)) {
+      capped[5].content.push(...(extraCol.content ?? []));
+    }
+    if (nonColumnBlocks.length > 0) {
+      capped[capped.length - 1].content.push(...nonColumnBlocks);
+    }
+    return [{ ...node, content: capped }];
+  }
+
   return [{ ...node, content: normalizedChildren }];
 }
 
@@ -220,6 +277,7 @@ export function normalizeKdocNesting(
   const rootCtx: NestingNormalizeContext = {
     inTable: false,
     inTabs: false,
+    inColumns: false,
     structuralDepth: 0,
     parentType: "document",
   };

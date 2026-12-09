@@ -31,6 +31,7 @@ import {
   type KdocBlockDiff,
   type KdocBlockDiffStatus,
   type KdocCodeBlockDiffDetail,
+  type KdocColumnsDiffDetail,
   type KdocContainerDiffDetail,
   type KdocDrawingDiffDetail,
   type KdocDrawingSideInfo,
@@ -161,6 +162,8 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   blockquote: "引用",
   details: "折叠块",
   tabs: "选项卡",
+  columns: "分栏",
+  column: "分栏列",
   image: "图片",
   attachment: "附件",
   snippetRef: "引用片段",
@@ -504,6 +507,19 @@ function renderParagraphDiffHtml(
   const align = side === "left" ? detail.leftAlign : detail.rightAlign;
   const indent = side === "left" ? detail.leftIndent : detail.rightIndent;
   const style = styleAttr([alignStyle(align), indentStyle(indent)]);
+  const headingNumber = isHeading
+    ? side === "left"
+      ? detail.leftHeadingNumber
+      : side === "right"
+        ? detail.rightHeadingNumber
+        : block.status === "removed"
+          ? detail.leftHeadingNumber
+          : detail.rightHeadingNumber
+    : undefined;
+  const numberingAttr = headingNumber ? ' data-heading-numbering="true"' : "";
+  const numberPrefix = headingNumber
+    ? `<span class="kdoc-heading-number">${escapeHtml(headingNumber)}</span>`
+    : "";
 
   let innerHtml = "";
   if (block.status === "unchanged") {
@@ -531,7 +547,7 @@ function renderParagraphDiffHtml(
     innerHtml = renderInlineRunsHtml(runs);
   }
 
-  return `<${tag} class="${cls}"${style}>${innerHtml || "&nbsp;"}</${tag}>`;
+  return `<${tag} class="${cls}"${numberingAttr}${style}>${numberPrefix}${innerHtml || "&nbsp;"}</${tag}>`;
 }
 
 /* ------------------------------------------------------------------ table */
@@ -1351,6 +1367,81 @@ function renderTabsDiffHtml(
   )}"><div class="kdoc-tabs-bar kdoc-diff-tabs-bar"><div class="kdoc-diff-tabs-list" role="tablist" aria-label="变更页签">${barButtons}</div>${expandToggleBtn}</div><div class="kdoc-tabs-panels">${panelsHtml}</div></div>`;
 }
 
+/* ---------------------------------------------------------------- columns */
+
+function renderColumnsDiffHtml(
+  _block: KdocBlockDiff,
+  detail: KdocColumnsDiffDetail,
+  side: KdocDiffRenderSide,
+  options: KdocDiffRenderOptions,
+): string {
+  const visibleCols = detail.columns.filter((col) => {
+    if (side === "left" && col.status === "added") return false;
+    if (side === "right" && col.status === "removed") return false;
+    return true;
+  });
+  if (visibleCols.length === 0) {
+    return `<div class="kdoc-diff-empty-note">（空分栏）</div>`;
+  }
+
+  const gapVal =
+    side === "left" ? detail.leftGap : (detail.rightGap ?? detail.leftGap);
+  const gapPx =
+    typeof gapVal === "number" &&
+    Number.isInteger(gapVal) &&
+    gapVal >= 0 &&
+    gapVal <= 64
+      ? gapVal
+      : 16;
+
+  const template = visibleCols
+    .map((col) => {
+      const w =
+        side === "left" ? col.leftWidth : (col.rightWidth ?? col.leftWidth);
+      if (typeof w === "number" && Number.isFinite(w) && w >= 10 && w <= 90) {
+        return `minmax(0, ${Math.round(w)}fr)`;
+      }
+      return "minmax(0, 1fr)";
+    })
+    .join(" ");
+
+  const colsHtml = visibleCols
+    .map((col) => {
+      const statusMeta = STATUS_META[col.status];
+      const statusPill =
+        col.status !== "unchanged"
+          ? `<span class="kdoc-diff-status-pill kdoc-diff-status-pill-${escapeHtml(statusMeta.tone)}">${escapeHtml(statusMeta.symbol)} ${escapeHtml(statusMeta.label)}</span>`
+          : "";
+      const badgesHtml = col.badges.map(renderSemanticBadgeHtml).join("");
+      const metaBar =
+        statusPill || badgesHtml
+          ? `<div class="kdoc-diff-column-meta">${statusPill}${badgesHtml}</div>`
+          : "";
+      const bodyHtml = col.children
+        .map((child) =>
+          renderBlockDiffHtml(child, side, { ...options, nested: true }),
+        )
+        .join("");
+      const toneClass =
+        col.status !== "unchanged"
+          ? ` kdoc-diff-column-${escapeHtml(statusMeta.tone)}`
+          : "";
+      const activeWidth =
+        side === "left" ? col.leftWidth : (col.rightWidth ?? col.leftWidth);
+      const widthAttr =
+        typeof activeWidth === "number" &&
+        Number.isFinite(activeWidth) &&
+        activeWidth >= 10 &&
+        activeWidth <= 90
+          ? ` data-column-width="${Math.round(activeWidth)}"`
+          : "";
+      return `<div class="kdoc-column kdoc-diff-column${toneClass}"${widthAttr}>${metaBar}${bodyHtml || '<div class="kdoc-diff-empty-note">（空列）</div>'}</div>`;
+    })
+    .join("");
+
+  return `<div class="kdoc-columns kdoc-diff-columns" data-columns-count="${visibleCols.length}" style="grid-template-columns: ${escapeHtml(template)}; gap: ${gapPx}px">${colsHtml}</div>`;
+}
+
 /* ------------------------------------------------------------------ image */
 
 function formatAltSummary(info: KdocImageSideInfo): string {
@@ -1776,6 +1867,8 @@ function renderBlockContentHtml(
       return renderContainerDiffHtml(block, block.detail, side, options);
     case "tabs":
       return renderTabsDiffHtml(block, block.detail, side, options);
+    case "columns":
+      return renderColumnsDiffHtml(block, block.detail, side, options);
     case "image":
       return renderImageDiffHtml(block, block.detail, side, options);
     case "drawingBlock":

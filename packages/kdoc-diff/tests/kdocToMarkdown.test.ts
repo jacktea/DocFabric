@@ -65,3 +65,59 @@ test("buildKdocSourceDiff computes line numbers, inline spans, and collapsed hun
   assert.ok(diff.stats.collapsed > 0);
   assert.ok(diff.segments.some((s) => s.kind === "collapsed"));
 });
+
+test("kdocToMarkdown serializes columns/column and heading numbering attrs deterministically", () => {
+  const blocks: JSONContent[] = [
+    {
+      type: "heading",
+      attrs: { id: "h1", level: 1, numbering: true, numberingStart: 4 },
+      content: [{ type: "text", text: "Numbered Title" }],
+    },
+    {
+      type: "columns",
+      attrs: { id: "cols-1", gap: 20 },
+      content: [
+        {
+          type: "column",
+          attrs: { id: "col-1", width: 40 },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p-1" },
+              content: [{ type: "text", text: "Left column" }],
+            },
+          ],
+        },
+        {
+          type: "column",
+          attrs: { id: "col-2", width: 60 },
+          content: [
+            {
+              type: "paragraph",
+              attrs: { id: "p-2" },
+              content: [{ type: "text", text: "Right column" }],
+            },
+          ],
+        },
+      ],
+    },
+  ];
+
+  const md = kdocToMarkdown({ type: "doc", content: blocks });
+  assert.equal(
+    md,
+    [
+      "# Numbered Title <!-- numbering=true,start=4 -->",
+      "",
+      ":::columns{gap=20}",
+      ":::column{width=40}",
+      "Left column",
+      ":::",
+      "",
+      ":::column{width=60}",
+      "Right column",
+      ":::",
+      ":::",
+    ].join("\n"),
+  );
+});

@@ -403,6 +403,23 @@
   // Technical Handbook default: 10.5pt + 0.85em leading gives ~16.62pt baseline distance (~1.58x)
   // with Noto Sans CJK SC; combined with 22mm side margins on A4 (166mm / 470.55pt width) this caps lines at <=44 Hanzi.
   set par(leading: body-leading, spacing: body-spacing, justify: true)
+  // 3-layer cyclic list markers / numberings aligned with ADR-067 §D2.
+  set list(marker: ([●], [○], [■]))
+  set enum(
+    full: true,
+    numbering: (..nums) => {
+      let pos = nums.pos()
+      let depth = calc.rem(pos.len() - 1, 3)
+      let val = pos.last()
+      if depth == 1 {
+        numbering("a.", val)
+      } else if depth == 2 {
+        numbering("i.", val)
+      } else {
+        numbering("1.", val)
+      }
+    },
+  )
   set heading(numbering: if number-sections {
     (..nums) => {
       let pos = nums.pos()

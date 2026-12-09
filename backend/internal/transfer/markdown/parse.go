@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -86,11 +87,14 @@ type ParsedDocument struct {
 }
 
 var (
-	htmlCommentRe     = regexp.MustCompile(`(?s)<!--.*?-->`)
-	htmlScriptBlockRe = regexp.MustCompile(`(?is)<\s*script\b[^>]*>.*?<\s*/\s*script\s*>|<\s*style\b[^>]*>.*?<\s*/\s*style\s*>|<\s*iframe\b[^>]*>.*?<\s*/\s*iframe\s*>|<\s*object\b[^>]*>.*?<\s*/\s*object\s*>|<\s*embed\b[^>]*>.*?<\s*/\s*embed\s*>`)
-	htmlTagStripRe    = regexp.MustCompile(`(?s)<[^>]*>`)
-	brTagRe           = regexp.MustCompile(`(?i)^<\s*br\s*/?\s*>$`)
-	alertPrefixRe     = regexp.MustCompile(`(?i)^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\s+|$)`)
+	htmlCommentRe         = regexp.MustCompile(`(?s)<!--.*?-->`)
+	htmlScriptBlockRe     = regexp.MustCompile(`(?is)<\s*script\b[^>]*>.*?<\s*/\s*script\s*>|<\s*style\b[^>]*>.*?<\s*/\s*style\s*>|<\s*iframe\b[^>]*>.*?<\s*/\s*iframe\s*>|<\s*object\b[^>]*>.*?<\s*/\s*object\s*>|<\s*embed\b[^>]*>.*?<\s*/\s*embed\s*>`)
+	htmlTagStripRe        = regexp.MustCompile(`(?s)<[^>]*>`)
+	brTagRe               = regexp.MustCompile(`(?i)^<\s*br\s*/?\s*>$`)
+	alertPrefixRe         = regexp.MustCompile(`(?i)^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\s+|$)`)
+	columnsOpenRe         = regexp.MustCompile(`^\s*:::\s*columns(?:\{([^}]*)\})?\s*$`)
+	columnOpenRe          = regexp.MustCompile(`^\s*:::\s*column(?:\{([^}]*)\})?\s*$`)
+	headingNumberPrefixRe = regexp.MustCompile(`^\d+(?:\.\d+)*\s+`)
 )
 
 // Parse converts UTF-8 Markdown into a validated KDoc V1 document, extracting
@@ -147,7 +151,7 @@ func Parse(raw []byte, opts ParseOptions) (*ParsedDocument, error) {
 			opts.EntryPath,
 		)
 	}
-	if normStats.FlattenedNestedTabs > 0 || normStats.FlattenedOverDepth > 0 {
+	if normStats.FlattenedNestedTabs > 0 || normStats.FlattenedNestedColumns > 0 || normStats.FlattenedColumnsInTable > 0 || normStats.FlattenedOverDepth > 0 {
 		res.addWarning(
 			coreapi.ImportWarningStyleIgnored,
 			"overly deep nested containers were flattened to satisfy KDoc nesting rules",
@@ -225,6 +229,8 @@ func newMarkdownParser() parser.Parser {
 		goldmark.WithExtensions(extension.GFM),
 		goldmark.WithParserOptions(
 			parser.WithBlockParsers(
+				util.Prioritized(&columnsBlockParser{}, 740),
+				util.Prioritized(&columnBlockParser{}, 745),
 				util.Prioritized(&mathBlockParser{}, 750),
 			),
 			parser.WithInlineParsers(
@@ -236,13 +242,169 @@ func newMarkdownParser() parser.Parser {
 	return md.Parser()
 }
 
-// --- Custom goldmark AST nodes & parsers (mathBlock, inlineMath, highlight) ---
+// --- Custom goldmark AST nodes & parsers (columns, mathBlock, inlineMath, highlight) ---
 
 var (
-	kindMathBlock  = ast.NewNodeKind("KDocMathBlock")
-	kindInlineMath = ast.NewNodeKind("KDocInlineMath")
-	kindHighlight  = ast.NewNodeKind("KDocHighlight")
+	kindColumnsBlock = ast.NewNodeKind("KDocColumnsBlock")
+	kindColumnBlock  = ast.NewNodeKind("KDocColumnBlock")
+	kindMathBlock    = ast.NewNodeKind("KDocMathBlock")
+	kindInlineMath   = ast.NewNodeKind("KDocInlineMath")
+	kindHighlight    = ast.NewNodeKind("KDocHighlight")
 )
+
+type astColumnsBlock struct {
+	ast.BaseBlock
+	Gap    int
+	HasGap bool
+}
+
+func (n *astColumnsBlock) Kind() ast.NodeKind { return kindColumnsBlock }
+func (n *astColumnsBlock) Dump(source []byte, level int) {
+	ast.DumpHelper(n, source, level, map[string]string{"Gap": strconv.Itoa(n.Gap)}, nil)
+}
+
+type astColumnBlock struct {
+	ast.BaseBlock
+	Width    int
+	HasWidth bool
+}
+
+func (n *astColumnBlock) Kind() ast.NodeKind { return kindColumnBlock }
+func (n *astColumnBlock) Dump(source []byte, level int) {
+	ast.DumpHelper(n, source, level, map[string]string{"Width": strconv.Itoa(n.Width)}, nil)
+}
+
+func parseDirectiveIntAttrs(raw string) map[string]int {
+	attrs := make(map[string]int)
+	fields := strings.FieldsFunc(raw, func(r rune) bool {
+		return unicode.IsSpace(r) || r == ',' || r == ';'
+	})
+	for _, field := range fields {
+		k, v, ok := strings.Cut(field, "=")
+		if !ok {
+			continue
+		}
+		k = strings.TrimSpace(k)
+		v = strings.Trim(strings.TrimSpace(v), `"'`)
+		if n, err := strconv.Atoi(v); err == nil {
+			attrs[strings.ToLower(k)] = n
+		}
+	}
+	return attrs
+}
+
+func hasOpenNestedFenceOrColumn(pc parser.Context, self ast.Node) bool {
+	if pc == nil {
+		return false
+	}
+	seenSelf := false
+	for _, ob := range pc.OpenedBlocks() {
+		n := ob.Node
+		if !seenSelf {
+			if n == self {
+				seenSelf = true
+			}
+			continue
+		}
+		switch n.(type) {
+		case *astColumnsBlock, *astColumnBlock, *ast.FencedCodeBlock, *astMathBlock:
+			return true
+		}
+	}
+	return false
+}
+
+type columnsBlockParser struct{}
+
+func (p *columnsBlockParser) Trigger() []byte { return []byte{':'} }
+
+func (p *columnsBlockParser) Open(_ ast.Node, reader text.Reader, _ parser.Context) (ast.Node, parser.State) {
+	line, segment := reader.PeekLine()
+	trimmed := strings.TrimRight(string(line), "\r\n")
+	m := columnsOpenRe.FindStringSubmatch(trimmed)
+	if m == nil {
+		return nil, parser.NoChildren
+	}
+	node := &astColumnsBlock{}
+	if attrs := parseDirectiveIntAttrs(m[1]); len(attrs) > 0 {
+		if gap, ok := attrs["gap"]; ok && gap >= 0 && gap <= 64 {
+			node.Gap = gap
+			node.HasGap = true
+		}
+	}
+	newline := 0
+	if len(line) > 0 && line[len(line)-1] == '\n' {
+		newline = 1
+	}
+	reader.Advance(segment.Len() - newline)
+	return node, parser.HasChildren
+}
+
+func (p *columnsBlockParser) Continue(node ast.Node, reader text.Reader, pc parser.Context) parser.State {
+	if hasOpenNestedFenceOrColumn(pc, node) {
+		return parser.Continue | parser.HasChildren
+	}
+	line, segment := reader.PeekLine()
+	if bytes.Equal(bytes.TrimSpace(line), []byte(":::")) {
+		newline := 0
+		if len(line) > 0 && line[len(line)-1] == '\n' {
+			newline = 1
+		}
+		reader.Advance(segment.Len() - newline)
+		return parser.Close
+	}
+	return parser.Continue | parser.HasChildren
+}
+
+func (p *columnsBlockParser) Close(_ ast.Node, _ text.Reader, _ parser.Context) {}
+func (p *columnsBlockParser) CanInterruptParagraph() bool                       { return true }
+func (p *columnsBlockParser) CanAcceptIndentedLine() bool                       { return false }
+
+type columnBlockParser struct{}
+
+func (p *columnBlockParser) Trigger() []byte { return []byte{':'} }
+
+func (p *columnBlockParser) Open(_ ast.Node, reader text.Reader, _ parser.Context) (ast.Node, parser.State) {
+	line, segment := reader.PeekLine()
+	trimmed := strings.TrimRight(string(line), "\r\n")
+	m := columnOpenRe.FindStringSubmatch(trimmed)
+	if m == nil {
+		return nil, parser.NoChildren
+	}
+	node := &astColumnBlock{}
+	if attrs := parseDirectiveIntAttrs(m[1]); len(attrs) > 0 {
+		if width, ok := attrs["width"]; ok && width >= 10 && width <= 90 {
+			node.Width = width
+			node.HasWidth = true
+		}
+	}
+	newline := 0
+	if len(line) > 0 && line[len(line)-1] == '\n' {
+		newline = 1
+	}
+	reader.Advance(segment.Len() - newline)
+	return node, parser.HasChildren
+}
+
+func (p *columnBlockParser) Continue(node ast.Node, reader text.Reader, pc parser.Context) parser.State {
+	if hasOpenNestedFenceOrColumn(pc, node) {
+		return parser.Continue | parser.HasChildren
+	}
+	line, segment := reader.PeekLine()
+	if bytes.Equal(bytes.TrimSpace(line), []byte(":::")) {
+		newline := 0
+		if len(line) > 0 && line[len(line)-1] == '\n' {
+			newline = 1
+		}
+		reader.Advance(segment.Len() - newline)
+		return parser.Close
+	}
+	return parser.Continue | parser.HasChildren
+}
+
+func (p *columnBlockParser) Close(_ ast.Node, _ text.Reader, _ parser.Context) {}
+func (p *columnBlockParser) CanInterruptParagraph() bool                       { return true }
+func (p *columnBlockParser) CanAcceptIndentedLine() bool                       { return false }
 
 type astMathBlock struct {
 	ast.BaseBlock
@@ -406,6 +568,71 @@ type drawingCommentMeta struct {
 }
 
 var drawingCommentRe = regexp.MustCompile(`(?s)^\s*<!--\s*docfabric:drawing\s+(\{.*\})\s*-->\s*$`)
+var headingCommentRe = regexp.MustCompile(`(?s)^\s*<!--\s*docfabric:heading\s+(\{.*\})\s*-->\s*$`)
+var kdocHeadingCommentRe = regexp.MustCompile(`(?s)^\s*<!--\s*kdoc:heading\s+(.*?)\s*-->\s*$`)
+
+type headingCommentMeta struct {
+	Numbering      bool `json:"numbering"`
+	NumberingStart int  `json:"numberingStart,omitempty"`
+}
+
+func parseDocFabricHeadingComment(raw string) (headingCommentMeta, bool) {
+	var meta headingCommentMeta
+	if m := headingCommentRe.FindStringSubmatch(raw); len(m) == 2 {
+		if err := json.Unmarshal([]byte(m[1]), &meta); err == nil {
+			return meta, true
+		}
+	}
+	if m := kdocHeadingCommentRe.FindStringSubmatch(raw); len(m) == 2 {
+		matched := false
+		for _, tok := range strings.Fields(m[1]) {
+			k, v, ok := strings.Cut(tok, "=")
+			if !ok {
+				continue
+			}
+			switch strings.ToLower(k) {
+			case "numbering":
+				if v == "true" {
+					meta.Numbering = true
+					matched = true
+				}
+			case "start":
+				if n, err := strconv.Atoi(v); err == nil && n >= 1 {
+					meta.NumberingStart = n
+					matched = true
+				}
+			}
+		}
+		if matched {
+			return meta, true
+		}
+	}
+	return meta, false
+}
+
+func stripLeadingHeadingNumber(inlines []any) []any {
+	if len(inlines) == 0 {
+		return inlines
+	}
+	first, ok := inlines[0].(map[string]any)
+	if !ok || first["type"] != "text" {
+		return inlines
+	}
+	txt, _ := first["text"].(string)
+	loc := headingNumberPrefixRe.FindStringIndex(txt)
+	if loc == nil {
+		return inlines
+	}
+	rest := txt[loc[1]:]
+	out := make([]any, 0, len(inlines))
+	if rest != "" {
+		cloned := copyMapShallow(first)
+		cloned["text"] = rest
+		out = append(out, cloned)
+	}
+	out = append(out, inlines[1:]...)
+	return out
+}
 
 func parseDocFabricDrawingComment(raw string) (drawingCommentMeta, bool) {
 	var meta drawingCommentMeta
@@ -429,6 +656,7 @@ type kdocBuilder struct {
 	headingSlugSeen    map[string]int
 	firstHeadingTitle  string
 	pendingDrawingMeta *drawingCommentMeta
+	pendingHeadingMeta *headingCommentMeta
 	inTableCell        bool
 }
 
@@ -457,6 +685,11 @@ func (b *kdocBuilder) convertBlock(node ast.Node) []any {
 	default:
 		b.pendingDrawingMeta = nil
 	}
+	switch node.(type) {
+	case *ast.HTMLBlock, *ast.Heading:
+	default:
+		b.pendingHeadingMeta = nil
+	}
 	switch n := node.(type) {
 	case *ast.Heading:
 		level := n.Level
@@ -467,6 +700,17 @@ func (b *kdocBuilder) convertBlock(node ast.Node) []any {
 			level = 6
 		}
 		inlines, trailingImgs := b.extractInlineFlow(n, nil)
+		attrs := map[string]any{"level": float64(level)}
+		if b.pendingHeadingMeta != nil {
+			if b.pendingHeadingMeta.Numbering {
+				attrs["numbering"] = true
+				if b.pendingHeadingMeta.NumberingStart >= 1 {
+					attrs["numberingStart"] = float64(b.pendingHeadingMeta.NumberingStart)
+				}
+				inlines = stripLeadingHeadingNumber(inlines)
+			}
+			b.pendingHeadingMeta = nil
+		}
 		id := b.ids.NextBlockID()
 		plain := plainTextFromKDocInlines(inlines)
 		if b.firstHeadingTitle == "" && strings.TrimSpace(plain) != "" {
@@ -477,12 +721,39 @@ func (b *kdocBuilder) convertBlock(node ast.Node) []any {
 			map[string]any{
 				"type":    "heading",
 				"id":      id,
-				"attrs":   map[string]any{"level": float64(level)},
+				"attrs":   attrs,
 				"content": inlines,
 			},
 		}
 		out = append(out, trailingImgs...)
 		return out
+
+	case *astColumnsBlock:
+		children := b.convertContainerBlocks(n)
+		blk := map[string]any{
+			"type":    "columns",
+			"id":      b.ids.NextBlockID(),
+			"content": children,
+		}
+		if n.HasGap {
+			blk["attrs"] = map[string]any{"gap": float64(n.Gap)}
+		}
+		return []any{blk}
+
+	case *astColumnBlock:
+		children := b.convertContainerBlocks(n)
+		if len(children) == 0 {
+			children = []any{b.emptyParagraph()}
+		}
+		blk := map[string]any{
+			"type":    "column",
+			"id":      b.ids.NextBlockID(),
+			"content": children,
+		}
+		if n.HasWidth {
+			blk["attrs"] = map[string]any{"width": float64(n.Width)}
+		}
+		return []any{blk}
 
 	case *ast.Paragraph:
 		return b.convertParagraphOrTextBlock(n)
@@ -847,9 +1118,16 @@ func (b *kdocBuilder) convertTable(tbl *extast.Table) []any {
 func (b *kdocBuilder) handleHTMLBlock(rawHTML string) []any {
 	if meta, ok := parseDocFabricDrawingComment(rawHTML); ok {
 		b.pendingDrawingMeta = &meta
+		b.pendingHeadingMeta = nil
+		return nil
+	}
+	if hMeta, ok := parseDocFabricHeadingComment(rawHTML); ok {
+		b.pendingHeadingMeta = &hMeta
+		b.pendingDrawingMeta = nil
 		return nil
 	}
 	b.pendingDrawingMeta = nil
+	b.pendingHeadingMeta = nil
 	// Always strip HTML comments and dangerous elements completely; emit html_stripped.
 	b.doc.addWarning(
 		coreapi.ImportWarningHTMLStripped,

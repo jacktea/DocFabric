@@ -156,8 +156,8 @@ func buildNumberingXML(orderedInstances []orderedListInstance) []byte {
 	b.WriteString(xml.Header)
 	b.WriteString(`<w:numbering xmlns:w="` + nsWordprocessingML + `">`)
 
-	// AbstractNum 1: multi-level bullet list (9 levels 0..8)
-	bullets := []string{"•", "◦", "▪", "•", "◦", "▪", "•", "◦", "▪"}
+	// AbstractNum 1: multi-level bullet list (9 levels 0..8: 3-layer cycle ● / ○ / ■)
+	bullets := []string{"●", "○", "■", "●", "○", "■", "●", "○", "■"}
 	b.WriteString(`<w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="multilevel"/>`)
 	for lvl := 0; lvl < 9; lvl++ {
 		indent := (lvl + 1) * 360

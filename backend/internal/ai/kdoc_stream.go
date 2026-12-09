@@ -562,6 +562,57 @@ func (b *streamPlanBuilder) buildBlockSegments(node map[string]any, opts blockEm
 		out = append(out, StreamSegment{Kind: StreamSegClosing, Text: "\n" + opts.linePrefix + ":::"})
 		return normalizeStaticContainer(out)
 
+	case "columns":
+		colList, _ := node["content"].([]any)
+		if len(colList) == 0 {
+			return nil
+		}
+		if opts.inTableCell {
+			var out []StreamSegment
+			for _, rawCol := range colList {
+				col, ok := rawCol.(map[string]any)
+				if !ok {
+					continue
+				}
+				colContent, _ := col["content"].([]any)
+				out = append(out, b.buildBlockListSegments(colContent, opts)...)
+			}
+			return out
+		}
+		header := ":::columns"
+		if attrs, ok := node["attrs"].(map[string]any); ok {
+			if rawGap, exists := attrs["gap"]; exists {
+				gap := intFromAny(rawGap, -1)
+				if gap >= 0 && gap <= 64 {
+					header = fmt.Sprintf(":::columns{gap=%d}", gap)
+				}
+			}
+		}
+		var out []StreamSegment
+		out = append(out, StreamSegment{Kind: StreamSegPrefix, Text: header})
+		for _, rawCol := range colList {
+			col, ok := rawCol.(map[string]any)
+			if !ok {
+				continue
+			}
+			colHeader := "\n" + opts.linePrefix + ":::column\n"
+			if colAttrs, ok := col["attrs"].(map[string]any); ok {
+				if rawW, exists := colAttrs["width"]; exists {
+					w := intFromAny(rawW, -1)
+					if w >= 10 && w <= 90 {
+						colHeader = fmt.Sprintf("\n%s:::column{width=%d}\n", opts.linePrefix, w)
+					}
+				}
+			}
+			out = append(out, StreamSegment{Kind: StreamSegPrefix, Text: colHeader})
+			colContent, _ := col["content"].([]any)
+			inner := b.buildBlockListSegments(colContent, blockEmitOpts{linePrefix: opts.linePrefix})
+			out = append(out, inner...)
+			out = append(out, StreamSegment{Kind: StreamSegClosing, Text: "\n" + opts.linePrefix + ":::"})
+		}
+		out = append(out, StreamSegment{Kind: StreamSegClosing, Text: "\n" + opts.linePrefix + ":::"})
+		return normalizeStaticContainer(out)
+
 	case "codeBlock":
 		attrs, _ := node["attrs"].(map[string]any)
 		lang, _ := attrs["language"].(string)

@@ -1218,6 +1218,44 @@
   padding: 0.25rem 0;
 }
 
+.kdoc-diff-columns {
+  margin: 0.25rem 0;
+}
+
+.kdoc-diff-column {
+  padding: 0.45rem 0.55rem;
+  border: 1px dashed var(--kdoc-diff-border);
+  border-radius: 8px;
+  background: var(--kdoc-diff-surface);
+}
+
+.kdoc-diff-column-added {
+  border-color: var(--diff-add-border);
+  background: var(--diff-add-bg);
+}
+
+.kdoc-diff-column-removed {
+  border-color: var(--diff-del-border);
+  background: var(--diff-del-bg);
+}
+
+.kdoc-diff-column-modified {
+  border-color: var(--diff-mod-border);
+  background: var(--diff-mod-bg);
+}
+
+.kdoc-diff-column-moved {
+  border-color: var(--diff-move-border);
+  background: var(--diff-move-bg);
+}
+
+.kdoc-diff-column-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.35rem;
+}
+
 @media (max-width: 768px) {
   .kdoc-diff-split-header,
   .kdoc-diff-split-row {

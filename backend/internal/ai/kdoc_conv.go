@@ -48,6 +48,8 @@ var (
 	stepOpenRe     = regexp.MustCompile(`^:::\s*step(?:\[([^\]]+)\]|(?:\{title="([^"]+)"\})|\s+(.+))?\s*$`)
 	tabOpenRe      = regexp.MustCompile(`^:::\s*tab(?:\[([^\]]+)\]|(?:\{label="([^"]+)"\})|\s+(.+))?\s*$`)
 	detailsOpenRe  = regexp.MustCompile(`^:::\s*details(?:\[([^\]]+)\]|(?:\{summary="([^"]+)"\})|\s+(.+))?\s*$`)
+	columnsOpenRe  = regexp.MustCompile(`^:::\s*columns(?:\{([^}]*)\})?\s*$`)
+	columnOpenRe   = regexp.MustCompile(`^:::\s*column(?:\{([^}]*)\})?\s*$`)
 	blockquoteNote = regexp.MustCompile(`^\[!(NOTE|INFO|TIP|WARNING|CAUTION|DANGER)\]\s*(.*)$`)
 )
 
@@ -244,7 +246,7 @@ func (c *kdocConverter) safeFallbackDocument(raw, prefix string) map[string]any 
 }
 
 func isCompatibleSingleBlockRewrite(sourceType, outType string) bool {
-	if outType == "steps" || outType == "table" || outType == "tabs" || outType == "details" ||
+	if outType == "steps" || outType == "table" || outType == "tabs" || outType == "details" || outType == "columns" ||
 		outType == "callout" || outType == "bulletList" || outType == "orderedList" || outType == "taskList" {
 		return sourceType != "" && sourceType == outType
 	}
@@ -331,6 +333,12 @@ func (c *kdocConverter) sanitizeBlock(m map[string]any) map[string]any {
 		}
 		if indent, has := floatIntInRange(attrs["indent"], 1, 6); has {
 			headingAttrs["indent"] = float64(indent)
+		}
+		if numbering, ok := attrs["numbering"].(bool); ok && numbering {
+			headingAttrs["numbering"] = true
+			if start, hasStart := floatIntInRange(attrs["numberingStart"], 1, 2_147_483_647); hasStart {
+				headingAttrs["numberingStart"] = float64(start)
+			}
 		}
 		inlines := c.sanitizeInlineSlice(m["content"], m["text"])
 		return map[string]any{
@@ -529,6 +537,54 @@ func (c *kdocConverter) sanitizeBlock(m map[string]any) map[string]any {
 			"attrs":   map[string]any{"summary": summary},
 			"content": mapsToAny(children),
 		}
+
+	case "columns":
+		rawCols := asAnySlice(m["content"])
+		cols := make([]any, 0, len(rawCols))
+		for _, rawCol := range rawCols {
+			if col := c.sanitizeColumnBlock(rawCol); col != nil {
+				cols = append(cols, col)
+			}
+		}
+		if len(cols) == 0 {
+			c.degraded++
+			return nil
+		}
+		if len(cols) == 1 {
+			// A 1-column container violates schema minItems=2; unwrap first block safely.
+			c.degraded++
+			colMap, _ := cols[0].(map[string]any)
+			inner, _ := colMap["content"].([]any)
+			if len(inner) > 0 {
+				if firstBlk, ok := inner[0].(map[string]any); ok {
+					return firstBlk
+				}
+			}
+			return nil
+		}
+		if len(cols) > 6 {
+			sixthMap := cols[5].(map[string]any)
+			sixthBlocks, _ := sixthMap["content"].([]any)
+			for _, extra := range cols[6:] {
+				if extraMap, ok := extra.(map[string]any); ok {
+					extraBlocks, _ := extraMap["content"].([]any)
+					sixthBlocks = append(sixthBlocks, extraBlocks...)
+				}
+			}
+			sixthMap["content"] = sixthBlocks
+			cols = cols[:6]
+		}
+		out := map[string]any{
+			"type":    "columns",
+			"id":      c.candidateID(m["id"]),
+			"content": cols,
+		}
+		if attrs, ok := m["attrs"].(map[string]any); ok {
+			if gap, hasGap := floatIntInRange(attrs["gap"], 0, 64); hasGap {
+				out["attrs"] = map[string]any{"gap": float64(gap)}
+			}
+		}
+		return out
 
 	case "table":
 		rows := make([]any, 0)
@@ -1267,6 +1323,50 @@ func (c *kdocConverter) parseContainerDirective(lines []string, start int) (map[
 			"attrs":   map[string]any{"kind": kind},
 			"content": mapsToAny(children),
 		}, endIdx, true
+
+	case columnsOpenRe.MatchString(head):
+		inner, endIdx := collectDirectiveBody(lines, start+1, "columns")
+		cols := parseColumnDirectiveItems(c, inner)
+		if len(cols) == 0 {
+			c.degraded++
+			return nil, endIdx, true
+		}
+		if len(cols) == 1 {
+			c.degraded++
+			if firstCol, ok := cols[0].(map[string]any); ok {
+				if innerBlocks, ok := firstCol["content"].([]any); ok && len(innerBlocks) > 0 {
+					if blk, ok := innerBlocks[0].(map[string]any); ok {
+						return blk, endIdx, true
+					}
+				}
+			}
+			return nil, endIdx, true
+		}
+		if len(cols) > 6 {
+			sixthMap := cols[5].(map[string]any)
+			sixthBlocks, _ := sixthMap["content"].([]any)
+			for _, extra := range cols[6:] {
+				if extraMap, ok := extra.(map[string]any); ok {
+					extraBlocks, _ := extraMap["content"].([]any)
+					sixthBlocks = append(sixthBlocks, extraBlocks...)
+				}
+			}
+			sixthMap["content"] = sixthBlocks
+			cols = cols[:6]
+		}
+		out := map[string]any{
+			"type":    "columns",
+			"id":      c.nextID(),
+			"content": cols,
+		}
+		if m := columnsOpenRe.FindStringSubmatch(head); len(m) == 2 {
+			if attrs := parseConvDirectiveIntAttrs(m[1]); len(attrs) > 0 {
+				if gap, ok := attrs["gap"]; ok && gap >= 0 && gap <= 64 {
+					out["attrs"] = map[string]any{"gap": float64(gap)}
+				}
+			}
+		}
+		return out, endIdx, true
 	}
 	return nil, start, false
 }
@@ -1275,6 +1375,7 @@ func isContainerDirectiveStart(trimmed string) bool {
 	return stepsOpenRe.MatchString(trimmed) ||
 		strings.HasPrefix(trimmed, ":::tabs") ||
 		strings.HasPrefix(trimmed, ":::details") ||
+		columnsOpenRe.MatchString(trimmed) ||
 		calloutOpenRe.MatchString(trimmed)
 }
 
@@ -1303,7 +1404,7 @@ func collectDirectiveBody(lines []string, start int, kind string) ([]string, int
 			}
 			if subKind, isOpen := directiveLineKind(trimmed); isOpen {
 				top := stack[len(stack)-1]
-				if !((subKind == "step" && top == "step") || (subKind == "tab" && top == "tab")) {
+				if !((subKind == "step" && top == "step") || (subKind == "tab" && top == "tab") || (subKind == "column" && top == "column")) {
 					stack = append(stack, subKind)
 				}
 			}
@@ -1326,6 +1427,10 @@ func directiveLineKind(trimmed string) (string, bool) {
 		return "tab", true
 	case strings.HasPrefix(trimmed, ":::details"):
 		return "details", true
+	case columnsOpenRe.MatchString(trimmed):
+		return "columns", true
+	case columnOpenRe.MatchString(trimmed):
+		return "column", true
 	case calloutOpenRe.MatchString(trimmed):
 		return "callout", true
 	default:
@@ -1505,6 +1610,118 @@ func parseTabDirectiveItems(c *kdocConverter, inner []string) []any {
 		})
 	}
 	return tabs
+}
+
+func (c *kdocConverter) sanitizeColumnBlock(raw any) map[string]any {
+	m, ok := raw.(map[string]any)
+	if !ok {
+		return nil
+	}
+	if stringValue(m["type"]) != "column" {
+		return nil
+	}
+	children := c.ensureMinOneBlock(c.sanitizeBlockSlice(asAnySlice(m["content"])), m["text"])
+	if len(children) == 0 {
+		return nil
+	}
+	col := map[string]any{
+		"type":    "column",
+		"id":      c.candidateID(m["id"]),
+		"content": mapsToAny(children),
+	}
+	if attrs, ok := m["attrs"].(map[string]any); ok {
+		if width, hasWidth := floatIntInRange(attrs["width"], 10, 90); hasWidth {
+			col["attrs"] = map[string]any{"width": float64(width)}
+		}
+	}
+	return col
+}
+
+func parseConvDirectiveIntAttrs(raw string) map[string]int {
+	attrs := make(map[string]int)
+	fields := strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ' ' || r == '\t' || r == ',' || r == ';'
+	})
+	for _, field := range fields {
+		k, v, ok := strings.Cut(field, "=")
+		if !ok {
+			continue
+		}
+		v = strings.Trim(strings.TrimSpace(v), `"'`)
+		if n, err := strconv.Atoi(v); err == nil {
+			attrs[strings.ToLower(strings.TrimSpace(k))] = n
+		}
+	}
+	return attrs
+}
+
+func parseColumnDirectiveItems(c *kdocConverter, inner []string) []any {
+	cols := make([]any, 0)
+	i := 0
+	for i < len(inner) {
+		trimmed := strings.TrimSpace(inner[i])
+		if trimmed == "" {
+			i++
+			continue
+		}
+		var width int
+		hasWidth := false
+		if m := columnOpenRe.FindStringSubmatch(trimmed); m != nil {
+			if attrs := parseConvDirectiveIntAttrs(m[1]); len(attrs) > 0 {
+				if w, ok := attrs["width"]; ok && w >= 10 && w <= 90 {
+					width = w
+					hasWidth = true
+				}
+			}
+			i++
+		}
+		var body []string
+		depth := 1
+		inFence := false
+		for i < len(inner) {
+			nextTrim := strings.TrimSpace(inner[i])
+			if strings.HasPrefix(nextTrim, "```") || strings.HasPrefix(nextTrim, "~~~") {
+				inFence = !inFence
+				body = append(body, inner[i])
+				i++
+				continue
+			}
+			if !inFence {
+				if nextTrim == ":::" {
+					depth--
+					if depth == 0 {
+						i++
+						break
+					}
+					body = append(body, inner[i])
+					i++
+					continue
+				}
+				if subKind, isOpen := directiveLineKind(nextTrim); isOpen {
+					if subKind == "column" && depth == 1 {
+						break
+					}
+					depth++
+				}
+			}
+			body = append(body, inner[i])
+			i++
+		}
+		children := c.parseMarkdownBlocks(body)
+		if len(children) == 0 {
+			children = []map[string]any{c.emptyParagraph()}
+		}
+		col := map[string]any{
+			"type":    "column",
+			"id":      c.nextID(),
+			"content": mapsToAny(children),
+		}
+		if hasWidth {
+			col["attrs"] = map[string]any{"width": float64(width)}
+		}
+		cols = append(cols, col)
+	}
+	return cols
 }
 
 func (c *kdocConverter) parseBlockquoteOrCallout(lines []string, start int) (map[string]any, int) {

@@ -172,7 +172,7 @@ func Parse(docxBytes []byte, opts ParseOptions) (*ParsedDocument, error) {
 	if normStats.FlattenedNestedTables > 0 {
 		p.warnOnce(coreapi.ImportWarningTableMergedCellsFlattened, "nested Word table was flattened into enclosing cell content", "word/document.xml")
 	}
-	if normStats.FlattenedNestedTabs > 0 || normStats.FlattenedOverDepth > 0 {
+	if normStats.FlattenedNestedTabs > 0 || normStats.FlattenedNestedColumns > 0 || normStats.FlattenedColumnsInTable > 0 || normStats.FlattenedOverDepth > 0 {
 		p.warnOnce(coreapi.ImportWarningStyleIgnored, "overly deep nested containers were flattened to satisfy KDoc nesting limits", "word/document.xml")
 	}
 	// An empty Word heading/paragraph carries no inline runs: keep the JSON

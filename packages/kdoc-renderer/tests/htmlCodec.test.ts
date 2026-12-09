@@ -628,3 +628,294 @@ test("kdocToHtmlAsync resolves assetId, snippet, drawing, attachment and release
   secondRelease?.();
   assert.equal(revoked.length, 1);
 });
+
+test("kdocToHtml and htmlToKdoc round-trip numbered headings and columns with tables/images losslessly", () => {
+  const original: KDocDocument = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "heading",
+        id: "h-num-1",
+        attrs: { level: 1, numbering: true, numberingStart: 3 },
+        content: [{ type: "text", text: "Chapter Three" }],
+      },
+      {
+        type: "heading",
+        id: "h-num-2",
+        attrs: { level: 2, numbering: true },
+        content: [{ type: "text", text: "Sub Section" }],
+      },
+      {
+        type: "heading",
+        id: "h-plain",
+        attrs: { level: 2 },
+        content: [{ type: "text", text: "Unnumbered Section" }],
+      },
+      {
+        type: "columns",
+        id: "cols-2",
+        attrs: { gap: 24 },
+        content: [
+          {
+            type: "column",
+            id: "col-a",
+            attrs: { width: 40 },
+            content: [
+              {
+                type: "table",
+                id: "col-tbl",
+                content: [
+                  {
+                    type: "tableRow",
+                    id: "col-tr-1",
+                    content: [
+                      {
+                        type: "tableHeader",
+                        id: "col-th-1",
+                        content: [
+                          {
+                            type: "paragraph",
+                            id: "col-th-p1",
+                            content: [{ type: "text", text: "Key" }],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                  {
+                    type: "tableRow",
+                    id: "col-tr-2",
+                    content: [
+                      {
+                        type: "tableCell",
+                        id: "col-td-1",
+                        content: [
+                          {
+                            type: "paragraph",
+                            id: "col-td-p1",
+                            content: [{ type: "text", text: "Value" }],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: "column",
+            id: "col-b",
+            attrs: { width: 60 },
+            content: [
+              {
+                type: "paragraph",
+                id: "col-p",
+                content: [{ type: "text", text: "Side note" }],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        type: "columns",
+        id: "cols-eq",
+        content: [
+          {
+            type: "column",
+            id: "eq-1",
+            content: [
+              {
+                type: "paragraph",
+                id: "eq-p1",
+                content: [{ type: "text", text: "Left" }],
+              },
+            ],
+          },
+          {
+            type: "column",
+            id: "eq-2",
+            content: [
+              {
+                type: "paragraph",
+                id: "eq-p2",
+                content: [{ type: "text", text: "Right" }],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  const html = kdocToHtml(original);
+  assert.ok(html.includes('<span class="kdoc-heading-number">3</span>'));
+  assert.ok(html.includes('<span class="kdoc-heading-number">3.1</span>'));
+  assert.ok(html.includes('class="kdoc-columns"'));
+
+  const roundTripped = htmlToKdoc(html);
+  assert.deepEqual(roundTripped.warnings, []);
+  assertValidCoreKdoc(roundTripped.document, "numbered-headings-and-columns");
+  const stripCellRowIds = (value: unknown): unknown =>
+    JSON.parse(
+      JSON.stringify(value, function (this: Record<string, unknown>, key, val) {
+        if (
+          key === "id" &&
+          (this?.type === "tableRow" ||
+            this?.type === "tableCell" ||
+            this?.type === "tableHeader")
+        ) {
+          return undefined;
+        }
+        return val;
+      }),
+    );
+  assert.deepEqual(
+    stripCellRowIds(roundTripped.document),
+    stripCellRowIds(original),
+  );
+
+  // External-allowed image inside columns round-trips losslessly
+  const extColsDoc: KDocDocument = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "columns",
+        id: "cols-img",
+        content: [
+          {
+            type: "column",
+            id: "col-img-1",
+            attrs: { width: 50 },
+            content: [
+              {
+                type: "image",
+                id: "col-img",
+                attrs: {
+                  src: PNG_1X1_DATA_URL,
+                  altText: "Column Figure",
+                  width: 320,
+                },
+              },
+            ],
+          },
+          {
+            type: "column",
+            id: "col-img-2",
+            attrs: { width: 50 },
+            content: [
+              {
+                type: "paragraph",
+                id: "col-img-p",
+                content: [{ type: "text", text: "Caption" }],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const extHtml = kdocToHtml(extColsDoc, {
+    resourceAdapter: createInlineBase64ResourceAdapter(),
+  });
+  const extBack = htmlToKdoc(extHtml, { imageSourceMode: "external-allowed" });
+  assert.deepEqual(extBack.warnings, []);
+  assert.deepEqual(extBack.document, extColsDoc);
+
+  // Asset-only image inside columns imports as valid Core KDoc
+  const assetColsHtml = `
+    <div class="kdoc-columns" id="cols-asset">
+      <div class="kdoc-column" id="col-ast-1"><img data-asset-id="ast_col_1" alt="Column Figure" width="320"></div>
+      <div class="kdoc-column" id="col-ast-2"><p>Side note</p></div>
+    </div>
+  `;
+  const assetBack = htmlToKdoc(assetColsHtml);
+  assert.deepEqual(assetBack.warnings, []);
+  assertValidCoreKdoc(assetBack.document, "asset-image-in-columns");
+  assert.equal(
+    assetBack.document.content[0].content?.[0].content?.[0].attrs?.assetId,
+    "ast_col_1",
+  );
+});
+
+test("htmlToKdoc flattens nested columns, columns in table, depth > 3, and orphan/oversized columns", () => {
+  const html = `
+    <div class="kdoc-columns" id="outer-cols">
+      <div class="kdoc-column" id="outer-col-1">
+        <div class="kdoc-columns" id="inner-cols">
+          <div class="kdoc-column"><p>Inner Col A</p></div>
+          <div class="kdoc-column"><p>Inner Col B</p></div>
+        </div>
+      </div>
+      <div class="kdoc-column" id="outer-col-2">
+        <p>Outer Col 2</p>
+      </div>
+    </div>
+    <table>
+      <tr>
+        <td>
+          <div class="kdoc-columns">
+            <div class="kdoc-column"><p>Table Col 1</p></div>
+            <div class="kdoc-column"><p>Table Col 2</p></div>
+          </div>
+        </td>
+      </tr>
+    </table>
+    <details>
+      <summary>D1</summary>
+      <aside data-kind="info">
+        <blockquote>
+          <div class="kdoc-columns">
+            <div class="kdoc-column"><p>Depth 4 Col 1</p></div>
+            <div class="kdoc-column"><p>Depth 4 Col 2</p></div>
+          </div>
+        </blockquote>
+      </aside>
+    </details>
+    <div class="kdoc-column"><p>Orphan column text</p></div>
+    <div class="kdoc-columns">
+      <div class="kdoc-column"><p>Only one column</p></div>
+    </div>
+    <div class="kdoc-columns">
+      <div class="kdoc-column"><p>C1</p></div>
+      <div class="kdoc-column"><p>C2</p></div>
+      <div class="kdoc-column"><p>C3</p></div>
+      <div class="kdoc-column"><p>C4</p></div>
+      <div class="kdoc-column"><p>C5</p></div>
+      <div class="kdoc-column"><p>C6</p></div>
+      <div class="kdoc-column"><p>C7 Overflow</p></div>
+    </div>
+  `;
+
+  const { document, warnings } = htmlToKdoc(html);
+  assertValidCoreKdoc(document, "columns-nesting-normalization");
+
+  const codes = new Set(warnings.map((w) => w.code));
+  assert.ok(codes.has("nested_columns_flattened"));
+  assert.ok(codes.has("columns_in_table_flattened"));
+  assert.ok(codes.has("max_nesting_depth_flattened"));
+
+  const json = JSON.stringify(document);
+  for (const text of [
+    "Inner Col A",
+    "Inner Col B",
+    "Outer Col 2",
+    "Table Col 1",
+    "Table Col 2",
+    "Depth 4 Col 1",
+    "Depth 4 Col 2",
+    "Orphan column text",
+    "Only one column",
+    "C7 Overflow",
+  ]) {
+    assert.ok(json.includes(text), `missing preserved text: ${text}`);
+  }
+
+  const lastCols = document.content.at(-1);
+  assert.equal(lastCols?.type, "columns");
+  assert.equal(lastCols?.content?.length, 6);
+});

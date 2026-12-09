@@ -54,15 +54,16 @@ func RenderDocument(bundle *transfer.ExportBundle, doc *transfer.ExportNode, opt
 		return nil, transfer.ErrEmptyScope
 	}
 	w := &docWriter{
-		bundle:     bundle,
-		doc:        doc,
-		opts:       opts,
-		mediaExts:  make(map[string]bool),
-		assetMedia: make(map[string]assetMediaRef),
-		nextRelSeq: 1,
-		nextNumID:  3,
-		nextBookID: 1,
-		nextImgSeq: 1,
+		bundle:         bundle,
+		doc:            doc,
+		opts:           opts,
+		mediaExts:      make(map[string]bool),
+		assetMedia:     make(map[string]assetMediaRef),
+		headingTracker: transfer.NewHeadingTracker(),
+		nextRelSeq:     1,
+		nextNumID:      3,
+		nextBookID:     1,
+		nextImgSeq:     1,
 	}
 
 	var bodyXML strings.Builder
@@ -136,6 +137,7 @@ type docWriter struct {
 	mediaFiles     []mediaEntry
 	orderedLists   []orderedListInstance
 	usedDefaultOrd bool
+	headingTracker *transfer.HeadingTracker
 	nextRelSeq     int
 	nextNumID      int
 	nextBookID     int
@@ -254,6 +256,7 @@ func ensureCellEndsWithParagraph(cellInnerXML string) string {
 func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
 	switch blk.Type {
 	case "heading":
+		numLabel := w.headingTracker.NextForBlock(blk)
 		level := clamp(intAttr(blk.Attrs, "level", 2), 1, 6)
 		align, _ := blk.Attrs["align"].(string)
 		indentAttr := intAttr(blk.Attrs, "indent", 0)
@@ -277,6 +280,9 @@ func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, i
 		if bmName != "" {
 			bmID = w.allocBookmarkID()
 			fmt.Fprintf(b, `<w:bookmarkStart w:id="%d" w:name="%s"/>`, bmID, xmlEscapeAttr(bmName))
+		}
+		if numLabel != "" {
+			fmt.Fprintf(b, `<w:r><w:t xml:space="preserve">%s </w:t></w:r>`, xmlEscapeText(numLabel))
 		}
 		w.writeInlines(b, blk.Inlines)
 		if bmName != "" {
@@ -343,6 +349,9 @@ func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, i
 
 	case "table":
 		w.writeTable(b, blk, indentTwips, availWidthTwips, ctx)
+
+	case "columns":
+		w.writeColumns(b, blk, indentTwips, availWidthTwips, ctx)
 
 	case "callout":
 		w.writeCallout(b, blk, indentTwips, availWidthTwips, ctx)
@@ -768,6 +777,125 @@ func (w *docWriter) writeTable(b *strings.Builder, blk transfer.ResolvedBlock, i
 	}
 
 	b.WriteString(`</w:tbl>`)
+	writeTrailingTableSpacer(b, ctx)
+}
+
+func (w *docWriter) writeColumns(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int, availWidthTwips int, ctx writeCtx) {
+	cols := make([]transfer.ResolvedBlock, 0, len(blk.Content))
+	for _, c := range blk.Content {
+		if c.Type == "column" {
+			cols = append(cols, c)
+		}
+	}
+	if len(cols) == 0 {
+		return
+	}
+
+	availWidth := clampAvailWidth(availWidthTwips - indentTwips)
+	if availWidth < 600 {
+		availWidth = 600
+	}
+
+	gapPx := clamp(intAttr(blk.Attrs, "gap", 24), 0, 64)
+	halfGapTwips := (gapPx * 15) / 2
+
+	weights := make([]int, len(cols))
+	unspecified := 0
+	specifiedSum := 0
+	for i, col := range cols {
+		if wp := intAttr(col.Attrs, "width", 0); wp > 0 {
+			clamped := clamp(wp, 10, 90)
+			weights[i] = clamped
+			specifiedSum += clamped
+		} else {
+			unspecified++
+		}
+	}
+	if unspecified > 0 {
+		rem := 100 - specifiedSum
+		fill := 100 / len(cols)
+		if rem >= unspecified*10 {
+			fill = rem / unspecified
+		}
+		for i := range weights {
+			if weights[i] == 0 {
+				weights[i] = fill
+			}
+		}
+	}
+	totalWeight := 0
+	for _, wt := range weights {
+		totalWeight += wt
+	}
+	if totalWeight <= 0 {
+		totalWeight = len(cols) * 10
+		for i := range weights {
+			weights[i] = 10
+		}
+	}
+
+	colWidths := make([]int, len(cols))
+	allocated := 0
+	for i := range cols {
+		if i == len(cols)-1 {
+			rem := availWidth - allocated
+			if rem < 240 {
+				rem = 240
+			}
+			colWidths[i] = rem
+		} else {
+			cw := availWidth * weights[i] / totalWeight
+			if cw < 240 {
+				cw = 240
+			}
+			colWidths[i] = cw
+			allocated += cw
+		}
+	}
+
+	b.WriteString(`<w:tbl><w:tblPr>`)
+	fmt.Fprintf(b, `<w:tblW w:w="%d" w:type="dxa"/>`, availWidth)
+	if indentTwips > 0 {
+		fmt.Fprintf(b, `<w:tblInd w:w="%d" w:type="dxa"/>`, indentTwips)
+	}
+	b.WriteString(`<w:tblLayout w:type="fixed"/>`)
+	b.WriteString(`<w:tblBorders><w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/></w:tblBorders>`)
+	b.WriteString(`<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>`)
+	b.WriteString(`</w:tblPr><w:tblGrid>`)
+	for _, cw := range colWidths {
+		fmt.Fprintf(b, `<w:gridCol w:w="%d"/>`, cw)
+	}
+	b.WriteString(`</w:tblGrid><w:tr>`)
+
+	for i, col := range cols {
+		padLeft := 0
+		padRight := 0
+		if i > 0 {
+			padLeft = halfGapTwips
+		}
+		if i < len(cols)-1 {
+			padRight = halfGapTwips
+		}
+		tcW := colWidths[i]
+		b.WriteString(`<w:tc><w:tcPr>`)
+		fmt.Fprintf(b, `<w:tcW w:w="%d" w:type="dxa"/>`, tcW)
+		b.WriteString(`<w:tcBorders><w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/></w:tcBorders>`)
+		if padLeft > 0 || padRight > 0 {
+			fmt.Fprintf(b, `<w:tcMar><w:top w:w="0" w:type="dxa"/><w:left w:w="%d" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="%d" w:type="dxa"/></w:tcMar>`, padLeft, padRight)
+		}
+		b.WriteString(`<w:vAlign w:val="top"/></w:tcPr>`)
+
+		if len(col.Content) == 0 {
+			b.WriteString(`<w:p/>`)
+		} else {
+			cellAvail := shrinkAvailWidth(tcW, padLeft+padRight)
+			var cellBuf strings.Builder
+			w.writeCellBlocks(&cellBuf, col.Content, cellAvail)
+			b.WriteString(ensureCellEndsWithParagraph(cellBuf.String()))
+		}
+		b.WriteString(`</w:tc>`)
+	}
+	b.WriteString(`</w:tr></w:tbl>`)
 	writeTrailingTableSpacer(b, ctx)
 }
 

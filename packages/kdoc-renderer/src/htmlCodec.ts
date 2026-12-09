@@ -40,6 +40,8 @@ export type KdocHtmlImportWarningCode =
   | "unsafe_href_stripped"
   | "nested_table_flattened"
   | "nested_tabs_flattened"
+  | "nested_columns_flattened"
+  | "columns_in_table_flattened"
   | "max_nesting_depth_flattened"
   | "image_dropped_asset_only"
   | "image_src_rejected";
@@ -1142,6 +1144,11 @@ export function htmlToKdoc(
         continue;
       }
 
+      // Decorative heading numbering span emitted by kdoc-renderer
+      if (tag === "span" && hasClass(child, "kdoc-heading-number")) {
+        continue;
+      }
+
       // Inline KaTeX math emitted by kdoc-renderer
       if (tag === "span" && hasClass(child, "kdoc-math-inline")) {
         const latex = child.attrs["data-latex"] ?? "";
@@ -1539,6 +1546,18 @@ export function htmlToKdoc(
     if (/^h[1-6]$/.test(tag)) {
       const level = Number.parseInt(tag.slice(1), 10);
       const format = extractBlockFormatAttrs(el, warnings);
+      const isNumbered = el.attrs["data-heading-numbering"] === "true";
+      const rawStart = Number.parseInt(
+        el.attrs["data-heading-numbering-start"] ?? "",
+        10,
+      );
+      const numberingStart =
+        isNumbered &&
+        Number.isSafeInteger(rawStart) &&
+        rawStart >= 1 &&
+        rawStart <= Number.MAX_SAFE_INTEGER
+          ? rawStart
+          : undefined;
       const segments = collectInlineOrBlocks(el.children, []);
       const inlines: KDocNode[] = [];
       const trailingBlocks: KDocNode[] = [];
@@ -1556,6 +1575,8 @@ export function htmlToKdoc(
           level,
           ...(format.align ? { align: format.align } : {}),
           ...(format.indent ? { indent: format.indent } : {}),
+          ...(isNumbered ? { numbering: true } : {}),
+          ...(numberingStart !== undefined ? { numberingStart } : {}),
         },
         content: normalizeInlineNodes(inlines),
       };
@@ -1660,6 +1681,142 @@ export function htmlToKdoc(
             code,
             ...(align && align !== "center" ? { align } : {}),
           },
+        },
+      ];
+    }
+
+    // kdoc-renderer columns container
+    if (
+      tag === "div" &&
+      (hasClass(el, "kdoc-columns") || el.attrs["data-type"] === "columns")
+    ) {
+      let gap: number | undefined;
+      const rawDataGap = el.attrs["data-gap"];
+      if (rawDataGap !== undefined) {
+        const parsed = Number.parseInt(rawDataGap.trim(), 10);
+        if (Number.isInteger(parsed) && parsed >= 0 && parsed <= 64) {
+          gap = parsed;
+        }
+      }
+      for (const [prop, val] of parseStyleDeclarations(el.attrs.style)) {
+        if (hasDangerousCssValue(val)) {
+          warnings.add(
+            "unsupported_style_dropped",
+            "div",
+            `Dropped unsafe CSS '${prop}'`,
+          );
+          continue;
+        }
+        if (prop === "grid-template-columns") {
+          // Emitted by render.ts / ColumnsNodeView; column widths come from data-column-width
+        } else if (prop === "gap" || prop === "column-gap") {
+          if (gap === undefined) {
+            const px = parsePxNumber(val);
+            if (px !== null && px >= 0 && px <= 64 && px !== 16) {
+              gap = px;
+            }
+          }
+        } else {
+          warnings.add(
+            "unsupported_style_dropped",
+            "div",
+            `Dropped unsupported style '${prop}'`,
+          );
+        }
+      }
+
+      const colElements = el.children.filter(
+        (c): c is HtmlElementNode =>
+          c.kind === "element" &&
+          (hasClass(c, "kdoc-column") || c.attrs["data-type"] === "column"),
+      );
+      if (colElements.length === 0) {
+        return parseChildBlocks(el.children);
+      }
+
+      const columns: KDocNode[] = [];
+      for (const colEl of colElements) {
+        checkUnsafeAttributes(colEl, warnings);
+        let width: number | undefined;
+        const rawWidth = (
+          colEl.attrs["data-column-width"] ??
+          colEl.attrs["data-width"] ??
+          ""
+        ).trim();
+        if (rawWidth) {
+          const parsed = Number.parseInt(rawWidth, 10);
+          if (Number.isInteger(parsed) && parsed >= 10 && parsed <= 90) {
+            width = parsed;
+          }
+        }
+        for (const [prop, val] of parseStyleDeclarations(colEl.attrs.style)) {
+          if (hasDangerousCssValue(val)) {
+            warnings.add(
+              "unsupported_style_dropped",
+              "div",
+              `Dropped unsafe CSS '${prop}'`,
+            );
+            continue;
+          }
+          if (
+            prop !== "min-width" &&
+            prop !== "max-width" &&
+            prop !== "overflow-wrap" &&
+            prop !== "box-sizing"
+          ) {
+            warnings.add(
+              "unsupported_style_dropped",
+              "div",
+              `Dropped unsupported style '${prop}'`,
+            );
+          }
+        }
+        const blocks = parseChildBlocks(colEl.children);
+        columns.push({
+          type: "column",
+          id: claimId(colEl),
+          ...(width !== undefined ? { attrs: { width } } : {}),
+          content:
+            blocks.length > 0
+              ? blocks
+              : [{ type: "paragraph", id: allocNextId(), content: [] }],
+        });
+      }
+
+      if (columns.length === 1) {
+        return columns[0].content ?? [];
+      }
+      const capped = columns.slice(0, 6);
+      for (const extraCol of columns.slice(6)) {
+        capped[5].content = [
+          ...(capped[5].content ?? []),
+          ...(extraCol.content ?? []),
+        ];
+      }
+      return [
+        {
+          type: "columns",
+          id: claimId(el),
+          ...(gap !== undefined ? { attrs: { gap } } : {}),
+          content: capped,
+        },
+      ];
+    }
+
+    // Orphan kdoc-column outside kdoc-columns (flattened by normalizeKdocNesting)
+    if (
+      tag === "div" &&
+      (hasClass(el, "kdoc-column") || el.attrs["data-type"] === "column")
+    ) {
+      const blocks = parseChildBlocks(el.children);
+      return [
+        {
+          type: "column",
+          id: claimId(el),
+          content:
+            blocks.length > 0
+              ? blocks
+              : [{ type: "paragraph", id: allocNextId(), content: [] }],
         },
       ];
     }
