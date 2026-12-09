@@ -1557,7 +1557,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       {
         label: isDraftTarget ? "当前工作副本" : "来源工作副本",
         value: (
-          <span className="break-all font-mono text-[11px] leading-relaxed">
+          <span className="break-all font-mono text-xs leading-relaxed">
             {isDraftTarget
               ? draft.workingCopyVersion
               : (reviewTargetRev?.sourceWorkingCopyVersion ?? "未知")}
@@ -2010,7 +2010,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-72">
-                      <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+                      <DropdownMenuLabel className="text-xs text-muted-foreground">
                         FAQ 语言变体（{orderedVariants.length}）
                       </DropdownMenuLabel>
                       <TooltipProvider delayDuration={150}>
@@ -2102,7 +2102,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                         projectRole !== "reviewer" &&
                         !previewMode && (
                           <p
-                            className="px-2 py-1 text-[11px] text-muted-foreground"
+                            className="px-2 py-1 text-xs text-muted-foreground"
                             data-testid="faq-locale-last-variant-hint"
                           >
                             至少保留 1 个活跃语种，如需移除整条请使用「删除
@@ -2315,13 +2315,13 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               </div>
               {approvedRevision !== null &&
                 faqSubmitState.hasUnapprovedChanges && (
-                  <div className="flex items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-surface px-2 py-1 text-[11px] text-warning-surface-foreground">
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-surface px-2 py-1 text-xs text-warning-surface-foreground">
                     <span>草稿相对修订 #{approvedRevision} 有未提审修改</span>
                     <Button
                       type="button"
                       variant="ghost"
                       size="xs"
-                      className="h-auto shrink-0 px-1 py-0 text-[11px] font-semibold underline hover:opacity-80"
+                      className="h-auto shrink-0 px-1 py-0 text-xs font-semibold underline hover:opacity-80"
                       onClick={() =>
                         openFaqReview({
                           targetKind: "draft",
@@ -2483,11 +2483,11 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                               <StatusBadge tone="neutral">
                                 {dv.locale}
                               </StatusBadge>
-                              <span className="text-[10px] text-muted-foreground">
+                              <span className="text-xs text-muted-foreground">
                                 {formatTrashDateTime(dv.deletedAt)}
                               </span>
                             </div>
-                            <div className="truncate text-[11px] font-medium text-foreground">
+                            <div className="truncate text-xs font-medium text-foreground">
                               {dv.question}
                             </div>
                             {canRestorePurge && (
@@ -2593,7 +2593,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 variant="ghost"
                 size="xs"
                 type="button"
-                className="h-auto shrink-0 p-0 text-[11px] text-primary hover:underline"
+                className="h-auto shrink-0 p-0 text-xs text-primary hover:underline"
                 onClick={() => setCategoryManagerOpen(true)}
               >
                 分类管理
@@ -2603,7 +2603,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               {(assignments?.value.categories ?? []).map((c) => (
                 <span
                   key={c.categoryId}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface border border-border text-[11px] text-foreground"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface border border-border text-xs text-foreground"
                 >
                   {c.name}
                   {writable && (
@@ -2622,9 +2622,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 </span>
               ))}
               {(assignments?.value.categories ?? []).length === 0 && (
-                <span className="text-[11px] text-muted-foreground">
-                  未分类
-                </span>
+                <span className="text-xs text-muted-foreground">未分类</span>
               )}
             </div>
             {writable && categoriesNotAssigned.length > 0 && (
@@ -2638,7 +2636,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 <SelectTrigger
                   aria-label="添加分类"
                   size="sm"
-                  className="mt-2 w-full text-[11px] bg-surface"
+                  className="mt-2 w-full text-xs bg-surface"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -2657,7 +2655,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           {/* 适用范围 */}
           <section>
             <h3 className="editor-properties-label mb-2">适用范围与受众</h3>
-            <label className="block text-[11px] text-muted-foreground mb-1">
+            <label className="block text-xs text-muted-foreground mb-1">
               目标受众
             </label>
             <Select
@@ -2668,7 +2666,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               <SelectTrigger
                 aria-label="目标受众"
                 size="sm"
-                className="w-full text-[11px] bg-surface"
+                className="w-full text-xs bg-surface"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -2685,7 +2683,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           {/* 站点使用（P5-T004 前显式未接入） */}
           <section>
             <h3 className="editor-properties-label mb-2">站点使用</h3>
-            <div className="rounded-md border border-border bg-surface px-3 py-2 text-[11px] text-muted-foreground flex items-center gap-2">
+            <div className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted-foreground flex items-center gap-2">
               <ConsoleIcon
                 name="link_off"
                 size={15}
@@ -2701,9 +2699,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               关联文档（{relatedDocs.items.length}）
             </h3>
             {relatedDocs.loading ? (
-              <div className="text-[11px] text-muted-foreground">解析中…</div>
+              <div className="text-xs text-muted-foreground">解析中…</div>
             ) : relatedDocs.items.length === 0 ? (
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 答案中引用的文档会显示在这里。
               </div>
             ) : (
@@ -2711,7 +2709,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 {relatedDocs.items.map((item) => (
                   <li
                     key={`${item.referenceId}-${item.documentId}`}
-                    className="rounded-md border border-border bg-surface px-2 py-1.5 text-[11px]"
+                    className="rounded-md border border-border bg-surface px-2 py-1.5 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-foreground truncate">
@@ -2734,13 +2732,13 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     {(item.state === "available" ||
                       item.state === "archived") &&
                       item.summary && (
-                        <div className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                        <div className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
                           {item.summary}
                         </div>
                       )}
                     {(item.state === "unavailable" ||
                       item.state === "missing") && (
-                      <div className="text-[11px] text-muted-foreground mt-0.5">
+                      <div className="text-xs text-muted-foreground mt-0.5">
                         目标不可见（无权限或已删除）
                       </div>
                     )}
@@ -2749,7 +2747,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                         variant="ghost"
                         size="xs"
                         type="button"
-                        className="text-[11px] text-primary hover:underline mt-1"
+                        className="text-xs text-primary hover:underline mt-1"
                         onClick={() => onOpenDocument?.(item.documentId)}
                       >
                         打开文档

@@ -736,6 +736,7 @@ export const ShowcasePatternsSection: React.FC = () => {
                   projectName: "AirPLM",
                   parentLabel: "知识空间",
                   currentLabel: "用户指南",
+                  hideBreadcrumb: false,
                   onBack: () => setDetailTab("overview"),
                   backLabel: "返回列表",
                   icon: "menu_book",

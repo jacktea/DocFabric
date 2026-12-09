@@ -869,7 +869,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
           }
         >
           <div className="space-y-3">
-            <p className="rounded-lg border border-border bg-muted/50 p-2.5 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="rounded-lg border border-border bg-muted/50 p-2.5 text-xs leading-relaxed text-muted-foreground">
               当前对比目标为正在编辑的可变工作副本，而非已冻结的不可变修订，因此不能在此直接批准或处置。如需将这些修改提交审核，请返回编辑器点击「提交审核」。
             </p>
             {onBack && (
@@ -979,12 +979,12 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
             </div>
 
             {!decisionPanel.canApprove && decisionPanel.disabledExplanation && (
-              <p className="text-[11px] leading-snug text-muted-foreground">
+              <p className="text-xs leading-snug text-muted-foreground">
                 {decisionPanel.disabledExplanation}
               </p>
             )}
 
-            <p className="rounded-lg border border-border bg-muted/50 p-2.5 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="rounded-lg border border-border bg-muted/50 p-2.5 text-xs leading-relaxed text-muted-foreground">
               {decisionPanel.policyNote}
             </p>
           </div>
@@ -1018,7 +1018,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
           ))}
         </dl>
         {metadataFootnote && (
-          <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
             {metadataFootnote}
           </p>
         )}
@@ -1048,11 +1048,11 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
               </span>
             </Button>
             {!restoreAction.canRestore && restoreAction.disabledReason && (
-              <p className="text-[11px] leading-snug text-muted-foreground">
+              <p className="text-xs leading-snug text-muted-foreground">
                 {restoreAction.disabledReason}
               </p>
             )}
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               还原操作将用该修订快照覆盖当前可编辑草稿（WorkingCopy），不会创建新修订，也不影响当前批准指针或线上发布版本。
             </p>
           </div>
@@ -1077,7 +1077,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
             {decisions.map((d) => (
               <li
                 key={d.key}
-                className="rounded-lg border border-border bg-muted/40 p-2 text-[11px]"
+                className="rounded-lg border border-border bg-muted/40 p-2 text-xs"
               >
                 <div className="flex justify-between gap-2 font-medium text-foreground">
                   <span>{d.headline}</span>
@@ -1091,7 +1091,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                   <p className="mt-0.5 text-muted-foreground">“{d.reason}”</p>
                 )}
                 {d.timestamp && (
-                  <div className="mt-0.5 text-[10px] text-muted-foreground">
+                  <div className="mt-0.5 text-xs text-muted-foreground">
                     {d.timestamp}
                   </div>
                 )}
@@ -1114,12 +1114,12 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
           </span>
         }
         actions={
-          <span className="text-[11px] font-medium text-muted-foreground">
+          <span className="text-xs font-medium text-muted-foreground">
             状态锁定
           </span>
         }
       >
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           {isolationSectionNote}
         </p>
       </Section>

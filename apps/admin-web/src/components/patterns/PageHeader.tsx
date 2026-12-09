@@ -10,7 +10,6 @@ import {
 import { cn } from "@docfabric/ui/lib/utils";
 import { ContextBanner, type ContextBannerProps } from "./ContextBanner.tsx";
 import { FilterToolbar, type FilterToolbarProps } from "./FilterToolbar.tsx";
-import { StatusBadge } from "./StatusBadge.tsx";
 import { SummaryBar, type SummaryBarProps } from "./SummaryBar.tsx";
 import { ViewTabs, type ViewTabsProps } from "./ViewTabs.tsx";
 
@@ -218,7 +217,7 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
   projectName,
   parentLabel,
   currentLabel,
-  hideBreadcrumb = false,
+  hideBreadcrumb = true,
   onBack,
   backLabel,
   backDisabled = false,
@@ -298,6 +297,7 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
         <Button
           type="button"
           variant="outline"
+          size="sm"
           disabled={backDisabled}
           onClick={onBack}
         >
@@ -335,7 +335,7 @@ export function DetailTabs<T extends string>({
   return (
     <nav
       aria-label={ariaLabel}
-      className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-surface px-4 py-1 text-xs font-medium shadow-xs"
+      className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-surface px-4 py-1 text-[13px] font-medium shadow-xs"
     >
       {tabs.map((tab) => {
         const active = activeTab === tab.id;
@@ -355,12 +355,14 @@ export function DetailTabs<T extends string>({
             {tab.icon && <ConsoleIcon name={tab.icon} size={16} />}
             <span>{tab.label}</span>
             {tab.count !== undefined && (
-              <StatusBadge
-                tone={active ? "accent" : "neutral"}
-                className="px-1.5 py-0 font-mono text-[10px] leading-4"
+              <span
+                className={cn(
+                  "font-mono text-xs tabular-nums",
+                  active ? "text-primary/80" : "text-muted-foreground",
+                )}
               >
                 {tab.count}
-              </StatusBadge>
+              </span>
             )}
           </button>
         );

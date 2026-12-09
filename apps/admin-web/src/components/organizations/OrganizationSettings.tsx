@@ -534,6 +534,7 @@ export function OrganizationSettings({
                     <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
+                        size="sm"
                         variant="outline"
                         onClick={() =>
                           void copy(`${draft.name}\n${draft.description}`)
@@ -543,6 +544,7 @@ export function OrganizationSettings({
                       </Button>
                       <Button
                         type="button"
+                        size="sm"
                         variant="outline"
                         loading={readingLatest}
                         loadingText="正在读取…"
@@ -577,6 +579,7 @@ export function OrganizationSettings({
                         <Button
                           ref={reloadButtonRef}
                           type="button"
+                          size="sm"
                           variant="outline"
                           onClick={() => setReloadConfirm(true)}
                         >

@@ -46,6 +46,7 @@ import {
 import {
   AsyncState,
   ConfirmAction,
+  CopyableId,
   copyTextToClipboard,
   DataTable,
   DialogTitleWithHelp,
@@ -480,8 +481,8 @@ export const OrganizationMembersView: React.FC<
               {member.username ? `@${member.username} · ` : ""}
               {member.email ?? "未设置邮箱"}
             </div>
-            <div className="font-mono text-[11px] text-muted-foreground">
-              {member.userId}
+            <div className="mt-0.5">
+              <CopyableId value={member.userId} label="成员 ID" />
             </div>
           </div>
         ),
@@ -685,6 +686,7 @@ export const OrganizationMembersView: React.FC<
           actions: (
             <Button
               type="button"
+              size="sm"
               disabled={addBusy}
               onClick={(event) => openAddDialog(event.currentTarget)}
             >

@@ -607,7 +607,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                     data-asset-picker-selected={isSelected ? "true" : "false"}
                     disabled={confirming}
                     onClick={() => handleSelectAsset(asset)}
-                    className={`relative p-1.5 rounded-lg border text-left transition-all cursor-pointer group flex flex-col justify-between ${
+                    className={`relative p-1.5 rounded-lg border text-left transition-[border-color,background-color,box-shadow] cursor-pointer group flex flex-col justify-between ${
                       isSelected
                         ? "border-primary bg-primary/5 ring-2 ring-primary/20"
                         : "border-border hover:border-muted-foreground/40 bg-card"

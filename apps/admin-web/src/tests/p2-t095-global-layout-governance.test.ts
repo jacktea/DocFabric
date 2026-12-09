@@ -106,9 +106,9 @@ test("ProjectHub & DetailHeader: hide placeholder stats outside demo mode and su
   assert.doesNotMatch(hubSrc, /内容、站点及成员统计暂不可用/);
   assert.match(hubSrc, /\{demo && \(/);
 
-  // DetailHeader supports hideBreadcrumb (default false) and callers pass it
+  // DetailHeader supports hideBreadcrumb (default true to align with TopBar-backed detail pages) and callers pass it
   assert.match(pageHeaderSrc, /hideBreadcrumb\?: boolean;/);
-  assert.match(pageHeaderSrc, /hideBreadcrumb = false/);
+  assert.match(pageHeaderSrc, /hideBreadcrumb = true/);
   assert.match(pageHeaderSrc, /\{!hideBreadcrumb && \(/);
 
   assert.match(spaceSrc, /<DetailHeader[\s\S]*?hideBreadcrumb/);

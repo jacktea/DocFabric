@@ -443,6 +443,88 @@ export function SitePublicationTab({
           </div>
         )}
 
+        {/* 三步发布链路步骤条：发布快照 → 候选构建 → 线上生效版本 */}
+        <nav
+          aria-label="发布流程步骤"
+          data-testid="publication-flow-stepper"
+          className="mb-4 rounded-xl border border-border bg-muted/30 px-4 py-3"
+        >
+          <ol className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+            {[
+              {
+                step: 1,
+                title: "发布快照",
+                detail: selectedSeq
+                  ? `已选定快照 #${selectedSeq}`
+                  : orderedSnapshots.length > 0
+                    ? `共 ${orderedSnapshots.length} 份快照`
+                    : "生成不可变快照",
+                done: orderedSnapshots.length > 0,
+                current: orderedSnapshots.length === 0,
+              },
+              {
+                step: 2,
+                title: "候选构建",
+                detail: activeBuildId
+                  ? "已有构建候选制品"
+                  : selected
+                    ? "针对选定快照构建候选"
+                    : "选择快照后排队构建",
+                done: Boolean(activeBuildId) || Boolean(activePublication),
+                current:
+                  orderedSnapshots.length > 0 &&
+                  !activePublication &&
+                  !activeBuildId,
+              },
+              {
+                step: 3,
+                title: "线上生效版本",
+                detail: activePublication
+                  ? activeSeq
+                    ? `当前线上版本：#${activeSeq}`
+                    : "已激活线上版本"
+                  : "核对差异并显式激活",
+                done: Boolean(activePublication),
+                current: Boolean(activeBuildId) && !activePublication,
+              },
+            ].map((item, idx) => (
+              <li
+                key={item.step}
+                aria-current={item.current ? "step" : undefined}
+                className="flex min-w-0 items-center gap-2.5"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums ${
+                    item.done
+                      ? "border-primary/40 bg-accent text-primary"
+                      : item.current
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-surface text-muted-foreground"
+                  }`}
+                >
+                  {item.done ? "✓" : item.step}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
+                    <span>{item.title}</span>
+                    {idx < 2 && (
+                      <ConsoleIcon
+                        name="arrow_forward"
+                        size={13}
+                        className="hidden text-muted-foreground sm:inline"
+                      />
+                    )}
+                  </div>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {item.detail}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
         {/* Current live pointer and the frozen head it refers to. */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -451,12 +533,12 @@ export function SitePublicationTab({
             </span>
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs">
               <span className="font-medium text-muted-foreground">
-                当前线上
+                当前线上版本
               </span>
               {activePublication ? (
                 <>
-                  <span className="text-sm font-semibold text-foreground">
-                    {activeSeq ? `快照 #${activeSeq}` : "当前线上快照"}
+                  <span className="text-sm font-semibold text-foreground tabular-nums">
+                    {activeSeq ? `#${activeSeq}` : "已上线"}
                   </span>
                   {activeSnapshot ? (
                     <span className="text-muted-foreground">
@@ -602,12 +684,12 @@ export function SitePublicationTab({
                               </StatusBadge>
                             )}
                           </span>
-                          <span className="mt-1 block text-[11px] text-muted-foreground">
+                          <span className="mt-1 block text-xs text-muted-foreground">
                             {new Date(snapshot.createdAt).toLocaleString(
                               "zh-CN",
                             )}
                           </span>
-                          <span className="mt-0.5 block text-[11px] text-secondary-foreground">
+                          <span className="mt-0.5 block text-xs text-secondary-foreground">
                             可见 {snapshot.summary.visible} · 隐藏{" "}
                             {snapshot.summary.hidden}
                           </span>
@@ -664,7 +746,7 @@ export function SitePublicationTab({
                         </StatusBadge>
                       ) : null}
                     </div>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       生成于{" "}
                       {new Date(selected.createdAt).toLocaleString("zh-CN")}
                     </span>
@@ -721,7 +803,7 @@ export function SitePublicationTab({
                     );
                     if (nonZeroWarnings.length === 0) return null;
                     return (
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-warning-border bg-warning-surface px-2.5 py-1.5 text-[11px] text-warning-surface-foreground">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-warning-border bg-warning-surface px-2.5 py-1.5 text-xs text-warning-surface-foreground">
                         <ConsoleIcon
                           name="warning"
                           size={13}
@@ -744,7 +826,7 @@ export function SitePublicationTab({
                         {summaryRows(selected.summary).map((row) => (
                           <div key={row.label} className="min-w-0">
                             <dt
-                              className="text-[11px] text-muted-foreground"
+                              className="text-xs text-muted-foreground"
                               title={row.hint}
                             >
                               {row.label}
@@ -772,7 +854,7 @@ export function SitePublicationTab({
                                   style={{ backgroundColor: value }}
                                 />
                                 {TOKEN_LABELS[token] ?? token}
-                                <span className="font-mono text-[10px] text-muted-foreground">
+                                <span className="font-mono text-xs text-muted-foreground">
                                   {value}
                                 </span>
                               </li>
@@ -796,7 +878,7 @@ export function SitePublicationTab({
                           </Button>
                         </div>
                         {manifestOutline(selected).routes.length > 0 ? (
-                          <p className="mt-2 break-all font-mono text-[10px] text-muted-foreground">
+                          <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
                             {manifestOutline(selected).routes.join("  ")}
                           </p>
                         ) : null}
@@ -804,12 +886,12 @@ export function SitePublicationTab({
                           <pre
                             tabIndex={0}
                             aria-label="Publication Manifest JSON"
-                            className="mt-3 max-h-96 overflow-auto rounded-xl bg-foreground p-3 text-[11px] leading-relaxed text-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                            className="mt-3 max-h-96 overflow-auto rounded-xl bg-foreground p-3 text-xs leading-relaxed text-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
                           >
                             {JSON.stringify(selected.manifest, null, 2)}
                           </pre>
                         ) : null}
-                        <p className="mt-2 text-[11px] text-muted-foreground">
+                        <p className="mt-2 text-xs text-muted-foreground">
                           快照写后不可变：新的批准、素材替换或草稿修改不会改写本记录。
                         </p>
                       </div>

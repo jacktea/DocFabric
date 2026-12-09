@@ -152,7 +152,11 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
           title="项目"
           description={currentOrg.fullName}
           actions={
-            <Button type="button" onClick={() => setCreateModalOpen(true)}>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setCreateModalOpen(true)}
+            >
               <ConsoleIcon name="add" size={16} />
               <span>新建项目</span>
             </Button>
@@ -255,20 +259,18 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
         <div className="space-y-6">
           {/* Empty State: 组织下完全没有项目 */}
           {projects.length === 0 ? (
-            <Card className="border-2 border-dashed shadow-xs">
-              <CardContent className="p-4">
-                <AsyncState
-                  state="empty"
-                  icon="folder_open"
-                  title="当前组织暂无项目"
-                  description={`在「${currentOrg.name}」中创建您的第一个项目，统一管理领域文档、FAQ、API 规范以及多端发布渠道。`}
-                  primaryAction={{
-                    label: "立即新建项目",
-                    onClick: () => setCreateModalOpen(true),
-                  }}
-                />
-              </CardContent>
-            </Card>
+            <AsyncState
+              state="empty"
+              variant="inline"
+              surface="dashed"
+              icon="folder_open"
+              title="当前组织暂无项目"
+              description={`在「${currentOrg.name}」中创建您的第一个项目，统一管理领域文档、FAQ、API 规范以及多端发布渠道。`}
+              primaryAction={{
+                label: "立即新建项目",
+                onClick: () => setCreateModalOpen(true),
+              }}
+            />
           ) : (
             <>
               {/* Recent Projects Section */}
@@ -373,23 +375,21 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                 </div>
 
                 {filteredProjects.length === 0 ? (
-                  <Card className="border-2 border-dashed shadow-xs">
-                    <CardContent className="p-4">
-                      <AsyncState
-                        state="no-results"
-                        title="未找到符合条件的项目"
-                        description="当前筛选条件未匹配到任何项目。您可以尝试清除关键词或重置筛选状态。"
-                        primaryAction={{
-                          label: "重置所有筛选",
-                          onClick: () => {
-                            setSearchTerm("");
-                            setStatusFilter("all");
-                            setTeamFilter("all");
-                          },
-                        }}
-                      />
-                    </CardContent>
-                  </Card>
+                  <AsyncState
+                    state="no-results"
+                    variant="inline"
+                    surface="dashed"
+                    title="未找到符合条件的项目"
+                    description="当前筛选条件未匹配到任何项目。您可以尝试清除关键词或重置筛选状态。"
+                    primaryAction={{
+                      label: "重置所有筛选",
+                      onClick: () => {
+                        setSearchTerm("");
+                        setStatusFilter("all");
+                        setTeamFilter("all");
+                      },
+                    }}
+                  />
                 ) : viewMode === "grid" ? (
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {filteredProjects.map((p) => (
@@ -416,37 +416,18 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
               </section>
 
               {/* Template Initialization Callout */}
-              <Card className="bg-muted/60 shadow-xs">
-                <CardContent className="flex flex-col items-start justify-between gap-3 p-4 sm:flex-row sm:items-center">
-                  <div className="flex items-center gap-3">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-accent text-primary">
-                      <ConsoleIcon name="auto_stories" size={20} />
-                    </div>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-bold text-foreground">
-                          从空白模板开始
-                        </span>
-                        <span className="text-border">·</span>
-                        <span className="text-xs text-muted-foreground">
-                          快速初始化项目结构
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        模板为新项目提供初始结构
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCreateModalOpen(true)}
-                  >
-                    初始化新项目
-                  </Button>
-                </CardContent>
-              </Card>
+              <AsyncState
+                state="empty"
+                variant="inline"
+                surface="dashed"
+                icon="auto_stories"
+                title="从空白模板开始 · 快速初始化项目结构"
+                description="模板为新项目提供初始结构"
+                primaryAction={{
+                  label: "初始化新项目",
+                  onClick: () => setCreateModalOpen(true),
+                }}
+              />
             </>
           )}
         </div>

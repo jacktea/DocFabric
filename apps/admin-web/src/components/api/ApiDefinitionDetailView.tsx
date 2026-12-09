@@ -790,7 +790,7 @@ function OverviewTab({
   const validation = latestDetail?.validation;
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border border-info-border bg-info-surface px-3 py-2 text-[11px] text-info-surface-foreground">
+      <div className="rounded-lg border border-info-border bg-info-surface px-3 py-2 text-xs text-info-surface-foreground">
         当前选定修订是不可变契约快照。导入新文件会生成新的定义修订，绝不覆盖既有修订；
         导入不等于发布，也不会改变当前激活的发布版本。
       </div>
@@ -801,7 +801,7 @@ function OverviewTab({
             <p className="text-sm font-medium text-secondary-foreground">
               尚无修订
             </p>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               该定义已创建，但还没有导入任何 OpenAPI 文档。
             </p>
             {writable && (
@@ -823,7 +823,7 @@ function OverviewTab({
               title="契约与业务定义"
               description="API Contract Specification"
             >
-              <div className="grid gap-3 text-[11px] sm:grid-cols-2">
+              <div className="grid gap-3 text-[13px] sm:grid-cols-2">
                 <OverviewField label="API 标题">
                   {definition.name}
                 </OverviewField>
@@ -847,7 +847,7 @@ function OverviewTab({
                 </div>
               </div>
               <div className="pt-3">
-                <div className="text-[10px] tracking-wide uppercase text-muted-foreground">
+                <div className="text-xs tracking-wide uppercase text-muted-foreground">
                   本修订验证结果
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -856,13 +856,13 @@ function OverviewTab({
                     validation={validation}
                   />
                   {validation ? (
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {validation.errorCount} 错误 · {validation.warningCount}{" "}
                       告警 · {validation.suggestionCount} 建议 · 共{" "}
                       {totalDiagnostics(validation)} 条诊断
                     </span>
                   ) : (
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       正在加载精确修订的诊断计数…
                     </span>
                   )}
@@ -870,14 +870,14 @@ function OverviewTab({
                     type="button"
                     variant="link"
                     size="xs"
-                    className="h-auto p-0 text-[11px] underline"
+                    className="h-auto p-0 text-xs underline"
                     onClick={onOpenRevisions}
                   >
                     查看修订与验证
                   </Button>
                 </div>
                 {latestDetailError && (
-                  <p role="alert" className="mt-1 text-[11px] text-destructive">
+                  <p role="alert" className="mt-1 text-xs text-destructive">
                     精确修订加载失败：{latestDetailError}
                   </p>
                 )}
@@ -885,7 +885,7 @@ function OverviewTab({
             </Section>
 
             <Section title="修订上下文与变更差异">
-              <div className="space-y-2 text-[11px]">
+              <div className="space-y-2 text-[13px]">
                 <div className="flex flex-wrap items-center gap-2">
                   <span>
                     当前修订{" "}
@@ -908,7 +908,7 @@ function OverviewTab({
                 {latestDiff ? (
                   <>
                     <div className="rounded-lg border border-border bg-muted/40 px-3 py-2">
-                      <div className="text-[10px] tracking-wide uppercase text-muted-foreground">
+                      <div className="text-xs tracking-wide uppercase text-muted-foreground">
                         存储摘要差异
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-3">
@@ -923,7 +923,7 @@ function OverviewTab({
                         </span>
                       </div>
                     </div>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       差异来自存储的
                       RevisionSummary，不重新解析文档；端点级差异与
                       破坏性判定不在本页计算，请到「接口」页查看只读规范化快照。
@@ -963,7 +963,7 @@ function OverviewTab({
                   onClick={() => onOpenContract("security")}
                 />
               </div>
-              <p className="pt-3 text-[10px] text-muted-foreground">
+              <p className="pt-3 text-xs text-muted-foreground">
                 本页沿用冻结的存储统计，接口、模型与安全方案的实际阅读在对应页签完成，避免产生第二套计数。
               </p>
             </Section>
@@ -971,33 +971,33 @@ function OverviewTab({
 
           <div className="space-y-3">
             <Section title="站点发布与版本锁定">
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 该定义的最新修订不会自动进入任何站点。站点在内容来源中选择 API
                 定义后， 发布版本构建会固定精确的 Definition
                 Revision；已激活的线上发布版本
                 保持旧修订，导入新修订不会回溯改写。
               </p>
-              <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 发布与激活由站点负责人在「发布站点」中显式完成；本页不展示运行监控、调用量或发布状态。
               </p>
-              <div className="mt-3 rounded-lg border border-info-border bg-info-surface px-3 py-2 text-[10px] leading-relaxed text-info-surface-foreground">
+              <div className="mt-3 rounded-lg border border-info-border bg-info-surface px-3 py-2 text-xs leading-relaxed text-info-surface-foreground">
                 定义修订不可变；无效修订保留为历史且不可用于发布。本页不提供 Try
                 It、密钥输入或运行时调用。
               </div>
             </Section>
             <Section title="定义设置">
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 标识：<span className="font-mono">{definition.slug}</span>
               </p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 生命周期：
                 {definition.lifecycle === "archived" ? "已归档" : "使用中"}
                 ；归属项目：{project.name}
               </p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 负责人：{ownerLabel(definition, directory)}
               </p>
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 负责人/团队只是责任元数据，不授予项目、空间或文档权限。
               </p>
             </Section>
@@ -1017,7 +1017,7 @@ function OverviewField({
 }) {
   return (
     <div>
-      <div className="text-[10px] tracking-wide uppercase text-muted-foreground">
+      <div className="text-xs tracking-wide uppercase text-muted-foreground">
         {label}
       </div>
       <div className="mt-0.5 text-secondary-foreground">{children}</div>
@@ -1045,18 +1045,18 @@ function ContractShortcut({
     >
       <span className="w-full">
         <span className="flex items-baseline justify-between gap-2">
-          <span className="text-[11px] font-semibold text-foreground">
+          <span className="text-[13px] font-semibold text-foreground">
             {label}
           </span>
           <span className="font-mono text-lg font-semibold tabular-nums text-primary">
             {count === null ? "—" : count}
           </span>
         </span>
-        <span className="mt-0.5 block text-[10px] text-muted-foreground">
+        <span className="mt-0.5 block text-xs text-muted-foreground">
           {hint}
         </span>
       </span>
-      <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-primary">
+      <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary">
         打开只读阅读
         <ConsoleIcon name="arrow_forward" size={11} />
       </span>
@@ -1287,7 +1287,7 @@ function SettingsTab({
               />
             )}
           </FormField>
-          <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+          <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
             <div>
               标识：<span className="font-mono">{definition.value.slug}</span>
               （不可变）
@@ -1301,7 +1301,7 @@ function SettingsTab({
           {problem && (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-[11px] text-destructive-surface-foreground"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-xs text-destructive-surface-foreground"
             >
               <span>{problem}</span>
               {conflict && (
@@ -1352,7 +1352,7 @@ function SettingsTab({
           ) : undefined
         }
       >
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           当前状态：
           {definition.value.lifecycle === "archived"
             ? "已归档（终态）"
@@ -1360,7 +1360,7 @@ function SettingsTab({
           {projectArchived ? " · 项目已归档，操作不可用" : ""}
         </p>
         {archiveError && (
-          <p role="alert" className="pt-2 text-[11px] text-destructive">
+          <p role="alert" className="pt-2 text-xs text-destructive">
             {archiveError}
           </p>
         )}
@@ -1386,7 +1386,7 @@ function SettingsTab({
           </Button>
         }
       >
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           当前修订数：{definition.value.revisionCount}
           {deleteBlockedReason ? ` · ${deleteBlockedReason}` : ""}
           {!deleteBlockedReason && definition.value.lifecycle === "archived"

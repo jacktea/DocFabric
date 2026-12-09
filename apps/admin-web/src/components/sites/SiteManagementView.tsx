@@ -52,6 +52,10 @@ import {
   FieldDescription,
   FieldLabel,
   Input,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Textarea,
   Tooltip,
   TooltipContent,
@@ -165,7 +169,7 @@ function CopySiteAddressButton({
               <ConsoleIcon name={copied ? "check" : "content_copy"} size={13} />
             </Button>
           </TooltipTrigger>
-          <TooltipContent className="max-w-xs break-all font-mono text-[11px]">
+          <TooltipContent className="max-w-xs break-all font-mono text-xs">
             {address}
           </TooltipContent>
         </Tooltip>
@@ -239,6 +243,12 @@ export function SiteManagementView({
     [draft, setDraft] = useState<SiteDraft | null>(null);
   const [owner, setOwner] = useState(""),
     [tab, setTab] = useState<SiteTabId>("overview");
+  const [settingsSubTab, setSettingsSubTab] = useState<"draft" | "ai">("draft");
+  const [aiDirty, setAiDirty] = useState(false);
+  const [pendingMainTab, setPendingMainTab] = useState<SiteTabId | null>(null);
+  const [pendingSettingsSubTab, setPendingSettingsSubTab] = useState<
+    "draft" | "ai" | null
+  >(null);
   const [members, setMembers] = useState<CoreProjectMember[]>([]);
   const [deactivateOpen, setDeactivateOpen] = useState(false),
     [deactivateAck, setDeactivateAck] = useState(false),
@@ -309,6 +319,10 @@ export function SiteManagementView({
       setDraft(structuredClone(result.value.draft));
       setOwner(result.value.ownerUserId);
       setDeactivation(null);
+      setSettingsSubTab("draft");
+      setAiDirty(false);
+      setPendingMainTab(null);
+      setPendingSettingsSubTab(null);
       const deepTab = initialSiteTabRef.current;
       initialSiteTabRef.current = null;
       const nextTab = requestedTab ?? deepTab ?? "overview";
@@ -482,14 +496,38 @@ export function SiteManagementView({
     setError(null);
     setMessage("");
     setDiscardOpen(false);
+    setAiDirty(false);
+    setSettingsSubTab("draft");
+    setPendingMainTab(null);
+    setPendingSettingsSubTab(null);
     requestAnimationFrame(() => newButton.current?.focus());
   };
   const handleBackToList = () => {
-    if (dirty) {
+    if (dirty || aiDirty) {
       setDiscardOpen(true);
       return;
     }
     goBackToList();
+  };
+  const handleDetailTabChange = (nextTab: SiteTabId) => {
+    if (nextTab === tab) return;
+    if (tab === "settings" && aiDirty) {
+      setPendingMainTab(nextTab);
+      return;
+    }
+    setTab(nextTab);
+  };
+  const handleSettingsSubTabChange = (nextSubTab: string) => {
+    const target = nextSubTab as "draft" | "ai";
+    if (target === settingsSubTab) return;
+    const activeDirty =
+      (settingsSubTab === "draft" && dirty) ||
+      (settingsSubTab === "ai" && aiDirty);
+    if (activeDirty) {
+      setPendingSettingsSubTab(target);
+      return;
+    }
+    setSettingsSubTab(target);
   };
   const togglePin = (site: Site) => {
     void mutate(async () => {
@@ -996,7 +1034,7 @@ export function SiteManagementView({
         <div className="rounded-xl border border-primary/25 bg-accent p-4">
           <h3 className="flex items-center gap-1.5 font-semibold text-foreground">
             <ConsoleIcon name="cloud_done" size={16} className="text-primary" />
-            当前发布版本
+            当前线上版本
           </h3>
           <div className="mt-2">
             {selected.value.currentPublicationId ? (
@@ -1007,13 +1045,15 @@ export function SiteManagementView({
                 <CopyableId
                   value={selected.value.currentPublicationId}
                   label="发布版本 ID"
-                  display={formatSnapshotPrefix(
-                    selected.value.currentSnapshotNo,
-                  )}
+                  display={
+                    selected.value.currentSnapshotNo
+                      ? `#${selected.value.currentSnapshotNo}`
+                      : "已上线"
+                  }
                 />
               </div>
             ) : (
-              <p className="text-sm text-foreground">尚无当前发布版本</p>
+              <p className="text-sm text-foreground">尚无当前线上版本</p>
             )}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
@@ -1072,363 +1112,394 @@ export function SiteManagementView({
   );
 
   const settingsPanel = (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
-      <div className="min-w-0 space-y-5">
-        <Section
-          title="站点草稿设置"
-          description="保存仅写入站点草稿配置，生效需要后续构建并显式激活新的发布版本。模板不限制后续配置。"
-        >
-          <div className="mb-4 rounded-xl border border-info-border bg-info-surface px-3 py-2 text-xs leading-relaxed text-info-surface-foreground">
-            保存仅写入站点草稿配置，生效需要后续构建并显式激活新的
-            发布版本。模板不限制后续配置。
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void mutate(async () =>
-                applySaved(
-                  await client.save(
-                    selected.value.siteId,
-                    draft,
-                    selected.etag,
-                  ),
-                ),
-              );
-            }}
-          >
-            <fieldset disabled={!canEdit || busy} className="space-y-5">
-              <FormField id="site-name" label="站点名称" required>
-                {(controlProps) => (
-                  <Input
-                    {...controlProps}
-                    required
-                    maxLength={200}
-                    value={draft.name}
-                    onChange={(e) => patch("name", e.target.value)}
-                  />
-                )}
-              </FormField>
-              <FormField id="site-description" label="站点说明">
-                {(controlProps) => (
-                  <Textarea
-                    {...controlProps}
-                    rows={3}
-                    maxLength={2000}
-                    value={draft.description}
-                    onChange={(e) => patch("description", e.target.value)}
-                  />
-                )}
-              </FormField>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField id="site-base-path" label="基础路径" required>
-                  {(controlProps) => (
-                    <Input
-                      {...controlProps}
-                      required
-                      value={draft.basePath}
-                      onChange={(e) => patch("basePath", e.target.value)}
-                    />
-                  )}
-                </FormField>
-                <FormField
-                  id="site-canonical-url"
-                  label="SEO 规范链接覆写（可选）"
-                  description="留空则自动使用主访问入口地址；此字段不用于路由或打开站点。"
-                >
-                  {(controlProps) => (
-                    <Input
-                      {...controlProps}
-                      placeholder="https://help.example.com"
-                      value={draft.canonicalUrl}
-                      onChange={(e) => patch("canonicalUrl", e.target.value)}
-                    />
-                  )}
-                </FormField>
+    <Tabs
+      value={settingsSubTab}
+      onValueChange={handleSettingsSubTabChange}
+      className="space-y-4"
+    >
+      <TabsList aria-label="站点设置分类">
+        <TabsTrigger value="draft" data-testid="site-settings-tab-draft">
+          站点草稿设置
+        </TabsTrigger>
+        <TabsTrigger value="ai" data-testid="site-settings-tab-ai">
+          AI 检索与问答
+        </TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="draft">
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="min-w-0 space-y-5">
+            <Section
+              title="站点草稿设置"
+              description="保存仅写入站点草稿配置，生效需要后续构建并显式激活新的发布版本。模板不限制后续配置。"
+            >
+              <div className="mb-4 rounded-xl border border-info-border bg-info-surface px-3 py-2 text-xs leading-relaxed text-info-surface-foreground">
+                保存仅写入站点草稿配置，生效需要后续构建并显式激活新的
+                发布版本。模板不限制后续配置。
               </div>
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                <span className="min-w-0 break-words">
-                  站点对外地址由主访问入口决定；基础路径仅作草稿配置说明，不参与入口路由。
-                </span>
-                <Button
-                  type="button"
-                  variant="link"
-                  size="xs"
-                  className="h-auto shrink-0 p-0"
-                  onClick={() => setTab("entrypoints")}
-                >
-                  前往「域名与入口」→
-                </Button>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="site-default-locale">
-                    默认语言 <span aria-hidden="true">*</span>
-                  </FieldLabel>
-                  <LocaleSelect
-                    id="site-default-locale"
-                    value={draft.defaultLocale}
-                    onChange={(next) => {
-                      const normalized = next.trim();
-                      if (!normalized) return;
-                      // 合同要求启用语言必须包含默认语言：切换默认语言时自动并入。
-                      const exists = draft.enabledLocales.some(
-                        (l) => l.toLowerCase() === normalized.toLowerCase(),
-                      );
-                      patch(
-                        "defaultLocale",
-                        normalized as SiteDraft["defaultLocale"],
-                      );
-                      if (!exists) {
-                        patch("enabledLocales", [
-                          ...draft.enabledLocales,
-                          normalized,
-                        ]);
-                      }
-                      if (draft.missingLocalePolicy === "fallback") {
-                        patch("fallbackLocale", normalized);
-                      }
-                    }}
-                    disabled={!canEdit || busy}
-                  />
-                  <FieldDescription>
-                    站点根地址与「显式回退」都使用默认语言。
-                  </FieldDescription>
-                </Field>
-                <Field>
-                  <FieldLabel>启用语言</FieldLabel>
-                  <LocaleChips
-                    values={draft.enabledLocales}
-                    defaultLocale={draft.defaultLocale}
-                    disabled={!canEdit || busy}
-                    onChange={(next) => patch("enabledLocales", next)}
-                  />
-                  <FieldDescription>
-                    每种语言独立解析已批准修订；默认语言必须保留。
-                  </FieldDescription>
-                </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="site-missing-locale">
-                    缺失语言策略
-                  </FieldLabel>
-                  <SelectControl
-                    id="site-missing-locale"
-                    aria-label="缺失语言策略"
-                    value={draft.missingLocalePolicy}
-                    onChange={(val) => {
-                      patch(
-                        "missingLocalePolicy",
-                        val as SiteDraft["missingLocalePolicy"],
-                      );
-                      if (val === "hide") patch("fallbackLocale", null);
-                      else patch("fallbackLocale", draft.defaultLocale);
-                    }}
-                    disabled={!canEdit || busy}
-                    options={[
-                      { value: "hide", label: "告警并隐藏" },
-                      { value: "fallback", label: "显式回退" },
-                    ]}
-                  />
-                  <FieldDescription>
-                    默认缺失目标语言时告警并隐藏；显式回退始终标注未翻译。
-                  </FieldDescription>
-                </Field>
-                <Field>
-                  <FieldLabel>回退语言</FieldLabel>
-                  <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-sm">
-                    {draft.missingLocalePolicy === "fallback" ? (
-                      <span className="font-medium text-foreground">
-                        {localeDisplayName(draft.defaultLocale)}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">
-                        未启用（缺失语言告警并隐藏）
-                      </span>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void mutate(async () =>
+                    applySaved(
+                      await client.save(
+                        selected.value.siteId,
+                        draft,
+                        selected.etag,
+                      ),
+                    ),
+                  );
+                }}
+              >
+                <fieldset disabled={!canEdit || busy} className="space-y-5">
+                  <FormField id="site-name" label="站点名称" required>
+                    {(controlProps) => (
+                      <Input
+                        {...controlProps}
+                        required
+                        maxLength={200}
+                        value={draft.name}
+                        onChange={(e) => patch("name", e.target.value)}
+                      />
                     )}
+                  </FormField>
+                  <FormField id="site-description" label="站点说明">
+                    {(controlProps) => (
+                      <Textarea
+                        {...controlProps}
+                        rows={3}
+                        maxLength={2000}
+                        value={draft.description}
+                        onChange={(e) => patch("description", e.target.value)}
+                      />
+                    )}
+                  </FormField>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField id="site-base-path" label="基础路径" required>
+                      {(controlProps) => (
+                        <Input
+                          {...controlProps}
+                          required
+                          value={draft.basePath}
+                          onChange={(e) => patch("basePath", e.target.value)}
+                        />
+                      )}
+                    </FormField>
+                    <FormField
+                      id="site-canonical-url"
+                      label="SEO 规范链接覆写（可选）"
+                      description="留空则自动使用主访问入口地址；此字段不用于路由或打开站点。"
+                    >
+                      {(controlProps) => (
+                        <Input
+                          {...controlProps}
+                          placeholder="https://help.example.com"
+                          value={draft.canonicalUrl}
+                          onChange={(e) =>
+                            patch("canonicalUrl", e.target.value)
+                          }
+                        />
+                      )}
+                    </FormField>
                   </div>
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                    <span className="min-w-0 break-words">
+                      站点对外地址由主访问入口决定；基础路径仅作草稿配置说明，不参与入口路由。
+                    </span>
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="xs"
+                      className="h-auto shrink-0 p-0"
+                      onClick={() => setTab("entrypoints")}
+                    >
+                      前往「域名与入口」→
+                    </Button>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field>
+                      <FieldLabel htmlFor="site-default-locale">
+                        默认语言 <span aria-hidden="true">*</span>
+                      </FieldLabel>
+                      <LocaleSelect
+                        id="site-default-locale"
+                        value={draft.defaultLocale}
+                        onChange={(next) => {
+                          const normalized = next.trim();
+                          if (!normalized) return;
+                          // 合同要求启用语言必须包含默认语言：切换默认语言时自动并入。
+                          const exists = draft.enabledLocales.some(
+                            (l) => l.toLowerCase() === normalized.toLowerCase(),
+                          );
+                          patch(
+                            "defaultLocale",
+                            normalized as SiteDraft["defaultLocale"],
+                          );
+                          if (!exists) {
+                            patch("enabledLocales", [
+                              ...draft.enabledLocales,
+                              normalized,
+                            ]);
+                          }
+                          if (draft.missingLocalePolicy === "fallback") {
+                            patch("fallbackLocale", normalized);
+                          }
+                        }}
+                        disabled={!canEdit || busy}
+                      />
+                      <FieldDescription>
+                        站点根地址与「显式回退」都使用默认语言。
+                      </FieldDescription>
+                    </Field>
+                    <Field>
+                      <FieldLabel>启用语言</FieldLabel>
+                      <LocaleChips
+                        values={draft.enabledLocales}
+                        defaultLocale={draft.defaultLocale}
+                        disabled={!canEdit || busy}
+                        onChange={(next) => patch("enabledLocales", next)}
+                      />
+                      <FieldDescription>
+                        每种语言独立解析已批准修订；默认语言必须保留。
+                      </FieldDescription>
+                    </Field>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field>
+                      <FieldLabel htmlFor="site-missing-locale">
+                        缺失语言策略
+                      </FieldLabel>
+                      <SelectControl
+                        id="site-missing-locale"
+                        aria-label="缺失语言策略"
+                        value={draft.missingLocalePolicy}
+                        onChange={(val) => {
+                          patch(
+                            "missingLocalePolicy",
+                            val as SiteDraft["missingLocalePolicy"],
+                          );
+                          if (val === "hide") patch("fallbackLocale", null);
+                          else patch("fallbackLocale", draft.defaultLocale);
+                        }}
+                        disabled={!canEdit || busy}
+                        options={[
+                          { value: "hide", label: "告警并隐藏" },
+                          { value: "fallback", label: "显式回退" },
+                        ]}
+                      />
+                      <FieldDescription>
+                        默认缺失目标语言时告警并隐藏；显式回退始终标注未翻译。
+                      </FieldDescription>
+                    </Field>
+                    <Field>
+                      <FieldLabel>回退语言</FieldLabel>
+                      <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-sm">
+                        {draft.missingLocalePolicy === "fallback" ? (
+                          <span className="font-medium text-foreground">
+                            {localeDisplayName(draft.defaultLocale)}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">
+                            未启用（缺失语言告警并隐藏）
+                          </span>
+                        )}
+                      </div>
+                      <FieldDescription>
+                        显式回退固定使用默认语言内容；发布时会在快照诊断中校验一致性。
+                      </FieldDescription>
+                    </Field>
+                  </div>
+                </fieldset>
+                <FormActions
+                  status={message || undefined}
+                  dirty={currentDirty}
+                  dirtyHint="站点草稿有未保存更改。"
+                  saving={busy}
+                  hideActions={!canEdit}
+                  submitLabel="保存站点草稿"
+                  cancelLabel="取消更改"
+                  submitDisabled={busy || !currentDirty || conflict}
+                  cancelDisabled={busy || !currentDirty}
+                  onCancel={() => {
+                    setDraft(structuredClone(selected.value.draft));
+                    setError(null);
+                    setMessage("");
+                  }}
+                />
+              </form>
+            </Section>
+          </div>
+          <aside className="space-y-5">
+            <Section
+              title="站点生命周期与在线状态"
+              headingLevel="h2"
+              ariaLabel="站点生命周期与在线状态"
+            >
+              <dl className="space-y-3 text-sm">
+                <div className="flex items-center justify-between border-b border-border pb-2">
+                  <dt className="text-muted-foreground">站点生命周期</dt>
+                  <dd className="font-semibold text-foreground">
+                    {selected.value.lifecycle === "active" ? "正常" : "已归档"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between border-b border-border pb-2">
+                  <dt className="text-muted-foreground">线上访问服务</dt>
+                  <dd>
+                    <StatusBadge
+                      tone={
+                        servingBadge(selected.value).tone === "serving"
+                          ? "success"
+                          : "danger"
+                      }
+                      dot
+                    >
+                      {servingBadge(selected.value).label}
+                    </StatusBadge>
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">当前线上版本</dt>
+                  <dd className="text-xs text-secondary-foreground">
+                    {selected.value.currentPublicationId ? (
+                      <CopyableId
+                        value={selected.value.currentPublicationId}
+                        label="发布版本 ID"
+                        display={
+                          selected.value.currentSnapshotNo
+                            ? `#${selected.value.currentSnapshotNo}`
+                            : "已上线"
+                        }
+                      />
+                    ) : (
+                      "尚无当前线上版本"
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-3 rounded-lg bg-muted px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
+                边界说明：停用线上服务仅暂停线上访问，不删除历史发布版本
+                记录；归档站点将冻结后续编辑与发布。
+              </p>
+              {deactivation && (
+                <div
+                  role="status"
+                  className="mt-3 flex flex-wrap items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface px-2.5 py-2 text-xs text-destructive-surface-foreground"
+                >
+                  <span>
+                    已于{" "}
+                    {new Date(deactivation.deactivatedAt).toLocaleString(
+                      "zh-CN",
+                    )}{" "}
+                    由
+                  </span>
+                  <span className="font-medium">
+                    {deactivation.deactivatedByDisplayName ?? "已移除成员"}
+                  </span>
+                  <CopyableId
+                    value={deactivation.deactivatedByUserId}
+                    label="停用操作人 ID"
+                    truncate={{ head: 8, tail: 4 }}
+                  />
+                  <span>
+                    显式停用。
+                    {deactivation.reason ? `原因：${deactivation.reason}` : ""}
+                    编校、构建与激活记录不受影响；恢复服务需后续合同扩展。
+                  </span>
+                </div>
+              )}
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                className="mt-4 w-full"
+                disabled={
+                  !deactivationRequestEnabled(selected.value, canEdit, busy)
+                }
+                onClick={() => {
+                  setDeactivateAck(false);
+                  setDeactivateReason("");
+                  setError(null);
+                  setDeactivateOpen(true);
+                }}
+              >
+                停用线上服务…
+              </Button>
+            </Section>
+            <Section title="负责人设置" headingLevel="h2">
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (currentDirty) {
+                    setError(
+                      new Error("请先保存或取消草稿更改，再调整负责人。"),
+                    );
+                    return;
+                  }
+                  void mutate(async () =>
+                    applySaved(
+                      await client.owner(
+                        selected.value.siteId,
+                        owner,
+                        selected.etag,
+                      ),
+                    ),
+                  );
+                }}
+              >
+                <Field>
+                  <FieldLabel htmlFor="site-owner">负责人</FieldLabel>
+                  <SelectControl
+                    id="site-owner"
+                    value={owner}
+                    onChange={setOwner}
+                    disabled={!administrator || frozen || busy}
+                    required
+                    options={ownerOptions}
+                  />
                   <FieldDescription>
-                    显式回退固定使用默认语言内容；发布时会在快照诊断中校验一致性。
+                    由项目管理员指定同项目成员。
                   </FieldDescription>
                 </Field>
-              </div>
-            </fieldset>
-            <FormActions
-              status={message || undefined}
-              dirty={currentDirty}
-              dirtyHint="站点草稿有未保存更改。"
-              saving={busy}
-              hideActions={!canEdit}
-              submitLabel="保存站点草稿"
-              cancelLabel="取消更改"
-              submitDisabled={busy || !currentDirty || conflict}
-              cancelDisabled={busy || !currentDirty}
-              onCancel={() => {
-                setDraft(structuredClone(selected.value.draft));
-                setError(null);
-                setMessage("");
-              }}
-            />
-          </form>
-        </Section>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  size="sm"
+                  disabled={
+                    !administrator ||
+                    frozen ||
+                    busy ||
+                    owner === selected.value.ownerUserId ||
+                    conflict
+                  }
+                >
+                  更新负责人
+                </Button>
+              </form>
+            </Section>
+            <Section title="两级保存与生效" headingLevel="h2" variant="muted">
+              <ol className="space-y-3 text-sm text-muted-foreground">
+                <li>1. 保存草稿：仅更新站点配置，不改变线上内容。</li>
+                <li>
+                  2.
+                  构建与激活：在「发布」页签生成不可变快照、构建候选制品，核对差异后显式激活；构建成功不等于已激活。
+                </li>
+              </ol>
+            </Section>
+          </aside>
+        </div>
+      </TabsContent>
+
+      <TabsContent value="ai">
         <SiteAiSettingsSection
           siteId={selected.value.siteId}
           canEdit={Boolean(canEdit)}
           frozen={frozen}
           demo={demo}
+          onDirtyChange={setAiDirty}
         />
-      </div>
-      <aside className="space-y-5">
-        <Section
-          title="站点生命周期与在线状态"
-          headingLevel="h2"
-          ariaLabel="站点生命周期与在线状态"
-        >
-          <dl className="space-y-3 text-sm">
-            <div className="flex items-center justify-between border-b border-border pb-2">
-              <dt className="text-muted-foreground">站点生命周期</dt>
-              <dd className="font-semibold text-foreground">
-                {selected.value.lifecycle === "active" ? "正常" : "已归档"}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between border-b border-border pb-2">
-              <dt className="text-muted-foreground">线上访问服务</dt>
-              <dd>
-                <StatusBadge
-                  tone={
-                    servingBadge(selected.value).tone === "serving"
-                      ? "success"
-                      : "danger"
-                  }
-                  dot
-                >
-                  {servingBadge(selected.value).label}
-                </StatusBadge>
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted-foreground">归属发布版本</dt>
-              <dd className="text-xs text-secondary-foreground">
-                {selected.value.currentPublicationId ? (
-                  <CopyableId
-                    value={selected.value.currentPublicationId}
-                    label="发布版本 ID"
-                    display={formatSnapshotPrefix(
-                      selected.value.currentSnapshotNo,
-                    )}
-                  />
-                ) : (
-                  "尚无当前发布版本"
-                )}
-              </dd>
-            </div>
-          </dl>
-          <p className="mt-3 rounded-lg bg-muted px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
-            边界说明：停用线上服务仅暂停线上访问，不删除历史发布版本
-            记录；归档站点将冻结后续编辑与发布。
-          </p>
-          {deactivation && (
-            <div
-              role="status"
-              className="mt-3 flex flex-wrap items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface px-2.5 py-2 text-xs text-destructive-surface-foreground"
-            >
-              <span>
-                已于{" "}
-                {new Date(deactivation.deactivatedAt).toLocaleString("zh-CN")}{" "}
-                由
-              </span>
-              <span className="font-medium">
-                {deactivation.deactivatedByDisplayName ?? "已移除成员"}
-              </span>
-              <CopyableId
-                value={deactivation.deactivatedByUserId}
-                label="停用操作人 ID"
-                truncate={{ head: 8, tail: 4 }}
-              />
-              <span>
-                显式停用。
-                {deactivation.reason ? `原因：${deactivation.reason}` : ""}
-                编校、构建与激活记录不受影响；恢复服务需后续合同扩展。
-              </span>
-            </div>
-          )}
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            className="mt-4 w-full"
-            disabled={
-              !deactivationRequestEnabled(selected.value, canEdit, busy)
-            }
-            onClick={() => {
-              setDeactivateAck(false);
-              setDeactivateReason("");
-              setError(null);
-              setDeactivateOpen(true);
-            }}
-          >
-            停用线上服务…
-          </Button>
-        </Section>
-        <Section title="负责人设置" headingLevel="h2">
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (currentDirty) {
-                setError(new Error("请先保存或取消草稿更改，再调整负责人。"));
-                return;
-              }
-              void mutate(async () =>
-                applySaved(
-                  await client.owner(
-                    selected.value.siteId,
-                    owner,
-                    selected.etag,
-                  ),
-                ),
-              );
-            }}
-          >
-            <Field>
-              <FieldLabel htmlFor="site-owner">负责人</FieldLabel>
-              <SelectControl
-                id="site-owner"
-                value={owner}
-                onChange={setOwner}
-                disabled={!administrator || frozen || busy}
-                required
-                options={ownerOptions}
-              />
-              <FieldDescription>由项目管理员指定同项目成员。</FieldDescription>
-            </Field>
-            <Button
-              type="submit"
-              variant="outline"
-              size="sm"
-              disabled={
-                !administrator ||
-                frozen ||
-                busy ||
-                owner === selected.value.ownerUserId ||
-                conflict
-              }
-            >
-              更新负责人
-            </Button>
-          </form>
-        </Section>
-        <Section title="两级保存与生效" headingLevel="h2" variant="muted">
-          <ol className="space-y-3 text-sm text-muted-foreground">
-            <li>1. 保存草稿：仅更新站点配置，不改变线上内容。</li>
-            <li>
-              2.
-              构建与激活：在「发布」页签生成不可变快照、构建候选制品，核对差异后显式激活；构建成功不等于已激活。
-            </li>
-          </ol>
-        </Section>
-      </aside>
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 
   return (
@@ -1500,12 +1571,12 @@ export function SiteManagementView({
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                当前发布版本：
+                当前线上版本：
                 {selected.value.currentPublicationId ? (
                   <span className="tabular-nums text-secondary-foreground">
                     {selected.value.currentSnapshotNo
-                      ? formatSnapshotPrefix(selected.value.currentSnapshotNo)
-                      : "已发布"}
+                      ? `#${selected.value.currentSnapshotNo}`
+                      : "已上线"}
                   </span>
                 ) : (
                   <span className="text-secondary-foreground">尚无</span>
@@ -1543,7 +1614,7 @@ export function SiteManagementView({
         tabs={{
           ariaLabel: "站点页面",
           activeTab: tab,
-          onChange: setTab,
+          onChange: handleDetailTabChange,
           tabs: SITE_TABS,
         }}
         banners={
@@ -1752,11 +1823,54 @@ export function SiteManagementView({
         <ConfirmAction
           open={discardOpen}
           onOpenChange={setDiscardOpen}
-          title="放弃未保存的站点草稿输入？"
+          title="放弃未保存的站点设置更改？"
           description="返回列表会丢弃本地未保存的改动；服务器草稿与当前发布版本保持不变。"
           confirmLabel="放弃更改并返回"
           cancelLabel="继续编辑"
           onConfirm={goBackToList}
+        />
+      )}
+      {pendingSettingsSubTab && (
+        <ConfirmAction
+          open={Boolean(pendingSettingsSubTab)}
+          onOpenChange={(open) => {
+            if (!open) setPendingSettingsSubTab(null);
+          }}
+          title="放弃未保存的设置更改？"
+          description="切换站点设置页签会重置或离开当前未保存的表单更改。"
+          confirmLabel="放弃更改并切换"
+          cancelLabel="留在此页签"
+          onConfirm={() => {
+            const target = pendingSettingsSubTab;
+            setPendingSettingsSubTab(null);
+            if (!target) return;
+            if (settingsSubTab === "draft") {
+              setDraft(structuredClone(selected.value.draft));
+              setError(null);
+              setMessage("");
+            } else {
+              setAiDirty(false);
+            }
+            setSettingsSubTab(target);
+          }}
+        />
+      )}
+      {pendingMainTab && (
+        <ConfirmAction
+          open={Boolean(pendingMainTab)}
+          onOpenChange={(open) => {
+            if (!open) setPendingMainTab(null);
+          }}
+          title="放弃未保存的站点 AI 设置更改？"
+          description="离开站点设置页签会丢失尚未保存的 AI 检索与问答修改。"
+          confirmLabel="放弃并切换"
+          cancelLabel="继续编辑"
+          onConfirm={() => {
+            const target = pendingMainTab;
+            setPendingMainTab(null);
+            setAiDirty(false);
+            if (target) setTab(target);
+          }}
         />
       )}
     </>

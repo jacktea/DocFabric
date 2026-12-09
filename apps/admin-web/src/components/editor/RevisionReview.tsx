@@ -675,7 +675,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     {
       label: isDraftTarget ? "当前工作副本" : "来源工作副本",
       value: (
-        <span className="break-all font-mono text-[11px] leading-relaxed">
+        <span className="break-all font-mono text-xs leading-relaxed">
           {isDraftTarget
             ? (effectiveDraft?.workingCopyVersion ?? "本地未保存")
             : (targetRev?.sourceWorkingCopyVersion ?? "未知")}

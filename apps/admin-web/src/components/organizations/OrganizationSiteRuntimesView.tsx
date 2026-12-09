@@ -4,8 +4,6 @@ import {
   AlertAction,
   AlertDescription,
   Button,
-  Card,
-  CardContent,
   ConsoleIcon,
   Dialog,
   DialogBody,
@@ -114,143 +112,141 @@ const RuntimeCard: React.FC<RuntimeCardProps> = ({
   const summary = describeRuntimeHealth(health);
   const internalUrl = visibleInternalUrl(runtime, canManage);
   return (
-    <Card className="min-w-0 gap-0 overflow-hidden py-0 shadow-xs">
-      <CardContent className="min-w-0 space-y-4 p-4 sm:p-5">
-        <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h3 className="min-w-0 truncate text-[15px] font-semibold text-foreground">
-                {runtime.name}
-              </h3>
-              {runtime.isDefault && (
-                <StatusBadge tone="accent" dot>
-                  组织默认
-                </StatusBadge>
-              )}
-              <StatusBadge
-                tone={runtime.state === "active" ? "success" : "neutral"}
-              >
-                {runtime.state === "active" ? "活跃" : "停用"}
+    <article className="min-w-0 space-y-4 rounded-xl border border-border bg-muted/20 p-4 sm:p-5">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h3 className="min-w-0 truncate text-[15px] font-semibold text-foreground">
+              {runtime.name}
+            </h3>
+            {runtime.isDefault && (
+              <StatusBadge tone="accent" dot>
+                组织默认
               </StatusBadge>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {KIND_LABEL[runtime.kind]} · 托管站点 {runtime.siteCount}
-            </p>
+            )}
+            <StatusBadge
+              tone={runtime.state === "active" ? "success" : "neutral"}
+            >
+              {runtime.state === "active" ? "活跃" : "停用"}
+            </StatusBadge>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {canManage && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                loading={health === "pending"}
-                loadingText="探活中…"
-                disabled={busy}
-                onClick={onCheckHealth}
-              >
-                <ConsoleIcon name="sync" size={14} />
-                测试连通性
-              </Button>
-            )}
-            {canManage && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={onEdit}
-              >
-                编辑
-              </Button>
-            )}
-            {canManage && runtime.state === "active" && !runtime.isDefault && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={onSetDefault}
-              >
-                设为默认
-              </Button>
-            )}
-            {canManage && runtime.state === "active" && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="text-destructive"
-                disabled={busy}
-                onClick={onDisable}
-              >
-                停用
-              </Button>
-            )}
-          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {KIND_LABEL[runtime.kind]} · 托管站点 {runtime.siteCount}
+          </p>
         </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {canManage && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              loading={health === "pending"}
+              loadingText="探活中…"
+              disabled={busy}
+              onClick={onCheckHealth}
+            >
+              <ConsoleIcon name="sync" size={14} />
+              测试连通性
+            </Button>
+          )}
+          {canManage && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={onEdit}
+            >
+              编辑
+            </Button>
+          )}
+          {canManage && runtime.state === "active" && !runtime.isDefault && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={onSetDefault}
+            >
+              设为默认
+            </Button>
+          )}
+          {canManage && runtime.state === "active" && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="text-destructive"
+              disabled={busy}
+              onClick={onDisable}
+            >
+              停用
+            </Button>
+          )}
+        </div>
+      </div>
 
-        <dl className="grid min-w-0 gap-3 text-[13px] sm:grid-cols-2">
+      <dl className="grid min-w-0 gap-3 text-[13px] sm:grid-cols-2">
+        <div className="min-w-0">
+          <dt className="text-xs font-medium text-muted-foreground">
+            对外访问基址
+          </dt>
+          <dd className="mt-0.5 min-w-0">
+            <CopyableId
+              value={runtime.publicBaseUrl}
+              label="对外访问基址"
+              truncate={false}
+              className="max-w-full"
+            />
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-xs font-medium text-muted-foreground">
+            路由模式
+          </dt>
+          <dd className="mt-0.5 break-words text-foreground">
+            {ROUTING_LABEL[runtime.routingMode]}
+          </dd>
+        </div>
+        {canManage && internalUrl && (
           <div className="min-w-0">
             <dt className="text-xs font-medium text-muted-foreground">
-              对外访问基址
+              内网地址（仅组织管理员可见）
             </dt>
             <dd className="mt-0.5 min-w-0">
               <CopyableId
-                value={runtime.publicBaseUrl}
-                label="对外访问基址"
+                value={internalUrl}
+                label="内网地址"
                 truncate={false}
                 className="max-w-full"
               />
             </dd>
           </div>
-          <div className="min-w-0">
-            <dt className="text-xs font-medium text-muted-foreground">
-              路由模式
-            </dt>
-            <dd className="mt-0.5 break-words text-foreground">
-              {ROUTING_LABEL[runtime.routingMode]}
-            </dd>
-          </div>
-          {canManage && internalUrl && (
-            <div className="min-w-0">
-              <dt className="text-xs font-medium text-muted-foreground">
-                内网地址（仅组织管理员可见）
-              </dt>
-              <dd className="mt-0.5 min-w-0">
-                <CopyableId
-                  value={internalUrl}
-                  label="内网地址"
-                  truncate={false}
-                  className="max-w-full"
-                />
-              </dd>
-            </div>
-          )}
-          <div className="min-w-0">
-            <dt className="text-xs font-medium text-muted-foreground">
-              最近探活
-            </dt>
-            <dd className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2">
-              <StatusBadge tone={HEALTH_TONE[summary.tone]} dot>
-                {summary.label}
-              </StatusBadge>
-              <span className="min-w-0 break-words text-xs text-muted-foreground">
-                {healthError ?? summary.detail}
-              </span>
-            </dd>
-          </div>
-        </dl>
-
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span className="min-w-0 break-words">
-            运行时 ID <CopyableId value={runtime.runtimeId} label="运行时 ID" />
-          </span>
-          <span className="break-words">
-            更新于 {new Date(runtime.updatedAt).toLocaleString("zh-CN")}
-          </span>
+        )}
+        <div className="min-w-0">
+          <dt className="text-xs font-medium text-muted-foreground">
+            最近探活
+          </dt>
+          <dd className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2">
+            <StatusBadge tone={HEALTH_TONE[summary.tone]} dot>
+              {summary.label}
+            </StatusBadge>
+            <span className="min-w-0 break-words text-xs text-muted-foreground">
+              {healthError ?? summary.detail}
+            </span>
+          </dd>
         </div>
-      </CardContent>
-    </Card>
+      </dl>
+
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <span className="min-w-0 break-words">
+          运行时 ID <CopyableId value={runtime.runtimeId} label="运行时 ID" />
+        </span>
+        <span className="break-words">
+          更新于 {new Date(runtime.updatedAt).toLocaleString("zh-CN")}
+        </span>
+      </div>
+    </article>
   );
 };
 
@@ -1141,6 +1137,7 @@ export const OrganizationSiteRuntimesView: React.FC<
             <>
               <Button
                 type="button"
+                size="sm"
                 variant="outline"
                 disabled={loading}
                 onClick={() => void refresh()}
@@ -1151,6 +1148,7 @@ export const OrganizationSiteRuntimesView: React.FC<
               {manage && (
                 <Button
                   type="button"
+                  size="sm"
                   onClick={() => {
                     setActionError("");
                     setEditor({ mode: "create" });
@@ -1203,55 +1201,39 @@ export const OrganizationSiteRuntimesView: React.FC<
             )}
           </>
         }
-        summary={
-          <div className="grid min-w-0 gap-3 sm:grid-cols-3">
-            <Card className="min-w-0 py-0 shadow-xs">
-              <CardContent className="min-w-0 p-4">
-                <p className="text-xs font-medium text-muted-foreground">
-                  组织默认运行时
-                </p>
-                <p className="mt-1 truncate text-[15px] font-semibold text-foreground">
-                  {loading ? "正在加载…" : (defaultRuntime?.name ?? "未设置")}
-                </p>
-                <p className="mt-1 break-words text-xs text-muted-foreground">
-                  {defaultRuntime
-                    ? ROUTING_LABEL[defaultRuntime.routingMode]
-                    : "新建站点前请配置一个活跃的默认运行时。"}
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="min-w-0 py-0 shadow-xs">
-              <CardContent className="min-w-0 p-4">
-                <p className="text-xs font-medium text-muted-foreground">
-                  托管站点总数
-                </p>
-                <p className="mt-1 text-[15px] font-semibold text-foreground">
-                  {loading ? "—" : `${totalSites} 个`}
-                </p>
-                <p className="mt-1 break-words text-xs text-muted-foreground">
-                  一个运行时实例可同时服务所有站点，无需逐站配置 SITE_ID。
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="min-w-0 py-0 shadow-xs">
-              <CardContent className="min-w-0 p-4">
-                <p className="text-xs font-medium text-muted-foreground">
-                  最近探活
-                </p>
-                <p className="mt-1 text-[15px] font-semibold text-foreground">
-                  {completedChecks.length
-                    ? `已检测 ${completedChecks.length}/${runtimes.length} · ${healthy.length} 健康`
-                    : loading
-                      ? "—"
-                      : "尚未检测"}
-                </p>
-                <p className="mt-1 break-words text-xs text-muted-foreground">
-                  探活只调用 Core 的 health-check，浏览器不会直连内网地址。
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        }
+        summaryBar={{
+          ariaLabel: "站点渲染器摘要",
+          items: [
+            {
+              id: "default-runtime",
+              label: "组织默认运行时",
+              value: loading ? "正在加载…" : (defaultRuntime?.name ?? "未设置"),
+              tone: defaultRuntime ? "accent" : "neutral",
+              emphasis: true,
+            },
+            {
+              id: "hosted-sites",
+              label: "托管站点总数",
+              value: loading ? null : `${totalSites} 个`,
+              tone: "neutral",
+            },
+            {
+              id: "health-check",
+              label: "最近探活",
+              value: completedChecks.length
+                ? `已检测 ${completedChecks.length}/${runtimes.length} · ${healthy.length} 健康`
+                : loading
+                  ? null
+                  : "尚未检测",
+              tone: completedChecks.length
+                ? healthy.length === completedChecks.length
+                  ? "success"
+                  : "warning"
+                : "neutral",
+            },
+          ],
+          hint: "一个运行时实例可同时服务所有站点，探活仅由 Core 服务端执行。",
+        }}
       >
         <Section
           title="运行时列表"
@@ -1351,7 +1333,7 @@ export const OrganizationSiteRuntimesView: React.FC<
                 启动 site-renderer 只需两类配置；Core
                 通过组织默认运行时自动发现渲染器，多站点共享同一实例。
               </p>
-              <pre className="min-w-0 overflow-x-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-[11px] leading-5 text-foreground">
+              <pre className="min-w-0 overflow-x-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-5 text-foreground">
                 {MANAGED_RENDERER_ENV}
               </pre>
               <div className="flex flex-wrap items-center gap-2">

@@ -1134,24 +1134,25 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 )}
               </div>
 
-              <div className="flex w-full min-w-0 shrink items-center justify-end gap-2 sm:w-auto sm:shrink-0">
+              <div className="flex w-full min-w-0 shrink items-center justify-end gap-1.5 sm:w-auto sm:shrink-0 xl:gap-2">
                 {canImportSpace && (
                   <Button
                     type="button"
                     variant="outline"
                     size="xs"
                     disabled={Boolean(importDisabledReason)}
+                    aria-label="导入文档"
                     title={
                       importDisabledReason ??
                       "导入 Markdown / Word / Markdown 压缩包"
                     }
                     data-testid="space-import-btn"
                     onClick={() => setImportWizardState({ parentNodeId: null })}
-                    className="h-7 shrink-0 gap-1 whitespace-nowrap"
+                    className="h-7 shrink-0 gap-1 px-2 whitespace-nowrap"
                   >
                     <ConsoleIcon name="file_upload" size={13} />
-                    <span className="hidden sm:inline">导入文档</span>
-                    <span className="sm:hidden">导入</span>
+                    <span className="hidden xl:inline">导入文档</span>
+                    <span className="xl:hidden">导入</span>
                   </Button>
                 )}
                 {canBulkExport && (
@@ -1159,13 +1160,15 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                     type="button"
                     variant="outline"
                     size="xs"
+                    aria-label="导出知识库"
+                    title="导出知识库"
                     data-testid="space-export-btn"
                     onClick={() => setExportScope({ rootNode: null })}
-                    className="h-7 shrink-0 gap-1 whitespace-nowrap"
+                    className="h-7 shrink-0 gap-1 px-2 whitespace-nowrap"
                   >
                     <ConsoleIcon name="download" size={13} />
-                    <span className="hidden sm:inline">导出知识库</span>
-                    <span className="sm:hidden">导出</span>
+                    <span className="hidden xl:inline">导出知识库</span>
+                    <span className="xl:hidden">导出</span>
                   </Button>
                 )}
                 <nav
@@ -1185,13 +1188,19 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                         onClick={() => handleTabChangeWithGuard(tab.id)}
                         data-testid={`space-tab-${tab.id}`}
                         className={cn(
-                          "h-7 shrink-0 gap-1.5 rounded-md px-2 text-xs whitespace-nowrap",
+                          "h-7 shrink-0 gap-1 rounded-md px-1.5 text-xs whitespace-nowrap xl:gap-1.5 xl:px-2",
                           active
                             ? "bg-surface font-semibold text-primary shadow-xs"
                             : "text-muted-foreground hover:text-foreground",
                         )}
                       >
-                        {tab.icon && <ConsoleIcon name={tab.icon} size={13} />}
+                        {tab.icon && (
+                          <ConsoleIcon
+                            name={tab.icon}
+                            size={13}
+                            className="hidden xl:inline-flex"
+                          />
+                        )}
                         <span>{tab.label}</span>
                         {tab.count !== undefined && (
                           <StatusBadge

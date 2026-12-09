@@ -354,6 +354,7 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
           actions: (
             <Button
               type="button"
+              size="sm"
               onClick={(event) => openCreateDialog(event.currentTarget)}
             >
               <ConsoleIcon name="add" size={16} />
@@ -562,7 +563,7 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
                               {duplicateMemberNames.has(
                                 member.displayName.trim(),
                               ) && (
-                                <span className="font-mono text-[11px] text-muted-foreground">
+                                <span className="font-mono text-xs text-muted-foreground">
                                   {shortIdentifierHint(member.userId)}
                                 </span>
                               )}
@@ -579,7 +580,7 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
                       })
                     )}
                   </div>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     移除成员会触发服务端“最后管理员保护”：若项目仅靠团队维持管理员，操作返回
                     409 LAST_ADMINISTRATOR 而不是静默降权。
                   </p>

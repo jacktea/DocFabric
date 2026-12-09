@@ -339,6 +339,7 @@ export const ApiTokensView: React.FC<{
           actions: (
             <Button
               type="button"
+              size="sm"
               onClick={(event) => openCreateDialog(event.currentTarget)}
             >
               <ConsoleIcon name="add" size={16} />

@@ -174,7 +174,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
             <div className="w-full h-3 bg-muted rounded-full overflow-hidden flex my-3">
               <div
                 style={{ width: `${stats.approvedRate}%` }}
-                className="bg-success h-full transition-all duration-500"
+                className="bg-success h-full transition-[width] duration-500"
                 title={`已批准 ${stats.approvedDocs} 篇`}
               />
               <div
@@ -187,7 +187,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                       : 0
                   }%`,
                 }}
-                className="bg-warning-surface h-full transition-all duration-500"
+                className="bg-warning-surface h-full transition-[width] duration-500"
                 title={`审核中 ${stats.inReviewDocs} 篇`}
               />
               <div
@@ -199,7 +199,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                       : 0
                   }%`,
                 }}
-                className="bg-info-surface h-full transition-all duration-500"
+                className="bg-info-surface h-full transition-[width] duration-500"
                 title={`草稿 ${stats.draftDocs} 篇`}
               />
             </div>

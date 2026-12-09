@@ -1,4 +1,11 @@
-import { Button, Label, Input } from "@docfabric/ui";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  ConsoleIcon,
+  Label,
+  Input,
+} from "@docfabric/ui";
 import { useEffect, useRef, useState } from "react";
 import type { SpaceItem } from "../../types.ts";
 import type {
@@ -16,6 +23,7 @@ import {
   type SpaceFormFailure,
 } from "./SpaceMetadataFields.tsx";
 import { copyTextToClipboard } from "../patterns/CopyableId.tsx";
+import { FormActions, Section } from "../patterns/index.ts";
 import { ArchiveSpaceModal } from "./ArchiveSpaceModal.tsx";
 
 interface SpaceSettingsTabProps {
@@ -177,9 +185,10 @@ export function SpaceSettingsTab({
 
   if (missing)
     return (
-      <p className="console-panel p-5" role="alert">
-        知识空间不存在或不可访问。
-      </p>
+      <Alert variant="destructive" role="alert">
+        <ConsoleIcon name="error" size={16} />
+        <AlertDescription>知识空间不存在或不可访问。</AlertDescription>
+      </Alert>
     );
 
   const shared = {
@@ -195,15 +204,20 @@ export function SpaceSettingsTab({
   return (
     <div className="space-y-5">
       {(archived || !isProjectAdministrator || revoked) && (
-        <p className="console-panel p-4 text-sm" role="status">
-          {archived ? "此空间已冻结，设置只读。" : "当前账号仅可查看空间设置。"}
-        </p>
+        <Alert variant="info" role="status">
+          <ConsoleIcon name="lock" size={16} />
+          <AlertDescription>
+            {archived
+              ? "此空间已冻结，设置只读。"
+              : "当前账号仅可查看空间设置。"}
+          </AlertDescription>
+        </Alert>
       )}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(230px,300px)]">
         <form
           ref={formRef}
           onSubmit={submit}
-          className="console-panel p-4 sm:p-6 space-y-6"
+          className="rounded-xl border border-border bg-surface p-4 sm:p-6 space-y-6 shadow-xs"
         >
           <section className="space-y-4" aria-labelledby="space-basics-heading">
             <h2 id="space-basics-heading" className="text-sm font-semibold">
@@ -428,50 +442,35 @@ export function SpaceSettingsTab({
               </section>
             </>
           )}
-          {editable && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-              <span className="text-muted-foreground text-xs">
-                {dirty ? "尚未保存更改" : "已同步"}
-              </span>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  type="button"
-                  disabled={
-                    !dirty || saving || conflicted || failure?.status === 409
-                  }
-                  onClick={() => {
-                    setValue(original);
-                    setFailure(null);
-                    setSaved(false);
-                  }}
-                >
-                  取消修改
-                </Button>
-                <Button
-                  size="sm"
-                  type="submit"
-                  disabled={
-                    !Object.keys(patch).length || shared.disabled || conflicted
-                  }
-                >
-                  {saving ? "保存中…" : "保存修改"}
-                </Button>
-              </div>
-            </div>
-          )}
+          <FormActions
+            dirty={dirty}
+            dirtyHint="尚未保存更改"
+            saving={saving}
+            hideActions={!editable}
+            cancelLabel="取消修改"
+            submitLabel={saving ? "保存中…" : "保存修改"}
+            cancelDisabled={
+              !dirty || saving || conflicted || failure?.status === 409
+            }
+            submitDisabled={
+              !Object.keys(patch).length || shared.disabled || conflicted
+            }
+            onCancel={() => {
+              setValue(original);
+              setFailure(null);
+              setSaved(false);
+            }}
+            status={!dirty && editable ? "已同步" : undefined}
+          />
         </form>
 
         <aside className="space-y-4">
           {space.sites && (
-            <section
-              className="console-panel p-4 space-y-2"
-              aria-labelledby="space-sites-heading"
+            <Section
+              title="站点引用"
+              headingLevel="h3"
+              id="space-sites-heading"
             >
-              <h3 id="space-sites-heading" className="text-sm font-semibold">
-                站点引用
-              </h3>
               {space.sites.length ? (
                 <ul className="space-y-1 text-xs">
                   {space.sites.map((site) => (
@@ -481,19 +480,15 @@ export function SpaceSettingsTab({
               ) : (
                 <p className="text-muted-foreground text-xs">暂无站点引用。</p>
               )}
-            </section>
+            </Section>
           )}
           {editable && (
-            <section
-              className="console-panel border-destructive-border p-4 sm:p-6 space-y-3"
-              aria-labelledby="space-archive-heading"
+            <Section
+              id="space-archive-heading"
+              title="归档此空间"
+              headingLevel="h3"
+              className="border-destructive-border"
             >
-              <h3
-                id="space-archive-heading"
-                className="text-sm font-semibold text-destructive-surface-foreground"
-              >
-                归档此空间
-              </h3>
               <p className="text-muted-foreground text-xs">
                 归档后冻结新建、编辑和新发布构建。已激活的站点继续可访问。
               </p>
@@ -501,7 +496,7 @@ export function SpaceSettingsTab({
                 variant="outline"
                 size="sm"
                 type="button"
-                className="text-destructive-surface-foreground"
+                className="mt-3 text-destructive-surface-foreground"
                 disabled={saving || failure?.status === 409}
                 onClick={() => {
                   if (!dirty || window.confirm("放弃尚未保存的空间设置？")) {
@@ -512,7 +507,7 @@ export function SpaceSettingsTab({
               >
                 归档此空间…
               </Button>
-            </section>
+            </Section>
           )}
         </aside>
       </div>

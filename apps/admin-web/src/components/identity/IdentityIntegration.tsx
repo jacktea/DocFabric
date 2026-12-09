@@ -28,6 +28,7 @@ import {
 import {
   AsyncState,
   ConfirmAction,
+  FormActions,
   FormField,
   Section,
   SettingsPage,
@@ -165,6 +166,18 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
+
+  const baselineForm = useMemo(
+    () => (provider ? formFrom(provider.value) : emptyForm()),
+    [provider],
+  );
+  const formDirty =
+    form.issuer !== baselineForm.issuer ||
+    form.clientId !== baselineForm.clientId ||
+    form.clientSecret !== baselineForm.clientSecret ||
+    form.callbackUrl !== baselineForm.callbackUrl ||
+    form.allowedReturnUrls !== baselineForm.allowedReturnUrls ||
+    form.enabled !== baselineForm.enabled;
 
   const save = async () => {
     if (saving) return;
@@ -415,7 +428,7 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
                               {labels.get(account.userId) ??
                                 account.displayName}
                             </p>
-                            <p className="truncate font-mono text-[11px] text-muted-foreground">
+                            <p className="truncate font-mono text-xs text-muted-foreground">
                               {account.subject}
                             </p>
                           </div>
@@ -481,6 +494,7 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
 
                   <Button
                     type="submit"
+                    size="sm"
                     variant="secondary"
                     loading={binding}
                     loadingText="绑定中…"
@@ -488,7 +502,7 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
                   >
                     绑定账号
                   </Button>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     不做 JIT 自动建账号，也不做 directory
                     sync；绑定必须由组织管理员显式完成。
                   </p>
@@ -637,32 +651,38 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
               </Label>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-              <Button
-                type="submit"
-                loading={saving}
-                loadingText={provider ? "保存中…" : "创建中…"}
-                disabled={saving}
-              >
-                {provider ? "保存配置" : "创建配置"}
-              </Button>
-              {provider && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={saving}
-                  className="border-destructive-border text-destructive-surface-foreground hover:bg-destructive-surface"
-                  onClick={(event) => {
-                    deleteOpenerRef.current = event.currentTarget;
-                    setConfirmDelete(true);
-                  }}
-                >
-                  删除配置
-                </Button>
-              )}
-            </div>
+            <FormActions
+              dirty={formDirty}
+              dirtyHint={provider ? "身份提供方配置有未保存更改。" : undefined}
+              saving={saving}
+              submitLabel={provider ? "保存配置" : "创建配置"}
+              cancelLabel="重置"
+              submitDisabled={saving}
+              cancelDisabled={!formDirty || saving}
+              onCancel={() => {
+                setForm(baselineForm);
+                setError(null);
+                setNotice(null);
+              }}
+              extraActions={
+                provider ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={saving}
+                    className="border-destructive-border text-destructive-surface-foreground hover:bg-destructive-surface"
+                    onClick={(event) => {
+                      deleteOpenerRef.current = event.currentTarget;
+                      setConfirmDelete(true);
+                    }}
+                  >
+                    删除配置
+                  </Button>
+                ) : undefined
+              }
+            />
 
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               写操作使用条件请求：创建发 If-None-Match: *，更新与删除发
               If-Match；并发冲突返回 412，缺少前置条件返回 428。secret
               只在写入时传输，任何读取接口只返回 hasClientSecret。

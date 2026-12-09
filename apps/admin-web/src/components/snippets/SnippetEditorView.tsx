@@ -1496,7 +1496,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-60">
-                      <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+                      <DropdownMenuLabel className="text-xs text-muted-foreground">
                         可用语言工作副本（{availableLocales.length}）
                       </DropdownMenuLabel>
                       {availableLocales.map((candidate) => {
@@ -1685,13 +1685,13 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               </div>
               {approvedRevision !== null &&
                 snippetSubmitState.hasUnapprovedChanges && (
-                  <div className="flex items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-surface px-2 py-1 text-[11px] text-warning-surface-foreground">
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-surface px-2 py-1 text-xs text-warning-surface-foreground">
                     <span>草稿相对修订 #{approvedRevision} 有未提审修改</span>
                     <Button
                       type="button"
                       variant="ghost"
                       size="xs"
-                      className="h-auto shrink-0 px-1 py-0 text-[11px] font-semibold underline hover:opacity-80"
+                      className="h-auto shrink-0 px-1 py-0 text-xs font-semibold underline hover:opacity-80"
                       onClick={() =>
                         openSnippetReview({
                           targetKind: "draft",
@@ -1769,7 +1769,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
             </div>
             <div className="space-y-1.5">
               {references.length === 0 ? (
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   暂无消费者引用
                 </div>
               ) : (
@@ -1783,7 +1783,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                   return (
                     <div
                       key={`${ref.documentId}-${ref.locale}-${ref.source}-${ref.revision ?? "draft"}-${ref.blockId}`}
-                      className={`p-2 rounded-md border text-[11px] space-y-1 ${
+                      className={`p-2 rounded-md border text-xs space-y-1 ${
                         upgrade?.state === "upgradable"
                           ? "border-warning-border bg-warning-surface/70"
                           : "border-border bg-card"
@@ -1810,7 +1810,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         {ref.source === "working_copy"
                           ? "消费者工作副本"
                           : `消费者不可变修订 #${ref.revision}`}{" "}
@@ -1821,7 +1821,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                           variant="link"
                           size="xs"
                           type="button"
-                          className="h-auto px-0 text-[11px]"
+                          className="h-auto px-0 text-xs"
                           onClick={() => openDocumentEditor(ref.documentId)}
                         >
                           打开文档草稿更新引用
@@ -1832,7 +1832,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 })
               )}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
+            <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
               升级只修改消费者文档的工作副本并需重新提审；已批准修订与既有发布制品不被追写。
             </p>
           </section>

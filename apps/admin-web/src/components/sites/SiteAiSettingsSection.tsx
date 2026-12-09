@@ -32,6 +32,7 @@ export interface SiteAiSettingsSectionProps {
   frozen: boolean;
   service?: AiService;
   demo?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function SiteAiSettingsSection({
@@ -40,6 +41,7 @@ export function SiteAiSettingsSection({
   frozen,
   service,
   demo = false,
+  onDirtyChange,
 }: SiteAiSettingsSectionProps) {
   const effectiveService = useMemo(
     () => service ?? (demo ? new FixtureAiService() : aiService),
@@ -87,6 +89,12 @@ export function SiteAiSettingsSection({
     (hybridSearchEnabled !== basis!.value.hybridSearchEnabled ||
       readerQaEnabled !== basis!.value.readerQaEnabled ||
       rateLimitRpm.trim() !== String(basis!.value.rateLimitRpm));
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   async function handleSave() {
     if (!basis || !writable || !dirty || saving || conflict) return;

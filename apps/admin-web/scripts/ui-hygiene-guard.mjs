@@ -13,18 +13,11 @@ export const DEFAULT_REPO_ROOT = resolve(scriptDir, "../../..");
  */
 export const LEGACY_LIST_PAGE_SLOT_ALLOWLIST = new Set([
   "apps/admin-web/src/components/dev/ShowcasePatternsSection.tsx",
-  "apps/admin-web/src/components/organizations/OrganizationSiteRuntimesView.tsx",
 ]);
 
-export const LEGACY_ADMIN_TRANSITION_ALL_ALLOWLIST = new Set([
-  "apps/admin-web/src/components/assets/AssetPickerModal.tsx",
-  "apps/admin-web/src/components/sites/SiteThemeTab.tsx",
-  "apps/admin-web/src/components/spaces/SpaceOverviewTab.tsx",
-]);
+export const LEGACY_ADMIN_TRANSITION_ALL_ALLOWLIST = new Set([]);
 
-export const LEGACY_CONSOLE_CLASS_ALLOWLIST = new Set([
-  "apps/admin-web/src/components/spaces/SpaceSettingsTab.tsx",
-]);
+export const LEGACY_CONSOLE_CLASS_ALLOWLIST = new Set([]);
 
 export const LEGACY_SECTION_NESTED_CARD_ALLOWLIST = new Set([
   "apps/admin-web/src/components/ai/AiUsageSummaryCard.tsx",

@@ -2352,7 +2352,7 @@ function EditorWorkspace({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
             整篇文档 AI 操作
           </DropdownMenuLabel>
           {DOCUMENT_AI_ACTIONS.map((item) => (
@@ -2373,7 +2373,7 @@ function EditorWorkspace({
           {canTranslateVariant && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+              <DropdownMenuLabel className="text-xs text-muted-foreground">
                 多语言对照翻译
               </DropdownMenuLabel>
               <DropdownMenuItem
@@ -2388,7 +2388,7 @@ function EditorWorkspace({
             </>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
             跨实体知识生成
           </DropdownMenuLabel>
           <DropdownMenuItem
@@ -3976,7 +3976,7 @@ function EditorWorkspace({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="w-72">
-                          <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+                          <DropdownMenuLabel className="text-xs text-muted-foreground">
                             文档语言变体（{orderedVariants.length}）
                           </DropdownMenuLabel>
                           <TooltipProvider delayDuration={150}>
@@ -4077,7 +4077,7 @@ function EditorWorkspace({
                             s.snapshot.actions.includes("edit") &&
                             !previewMode && (
                               <p
-                                className="px-2 py-1 text-[11px] text-muted-foreground"
+                                className="px-2 py-1 text-xs text-muted-foreground"
                                 data-testid="locale-last-variant-hint"
                               >
                                 至少保留 1
@@ -4336,13 +4336,13 @@ function EditorWorkspace({
                 </span>
               </div>
               {s.approvedRevision !== null && s.hasUnapprovedChanges && (
-                <div className="flex items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-surface px-2 py-1 text-[11px] text-warning-surface-foreground">
+                <div className="flex items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-surface px-2 py-1 text-xs text-warning-surface-foreground">
                   <span>草稿相对修订 #{s.approvedRevision} 有未提审修改</span>
                   <Button
                     type="button"
                     variant="ghost"
                     size="xs"
-                    className="h-auto shrink-0 px-1 py-0 text-[11px] font-semibold underline hover:opacity-80"
+                    className="h-auto shrink-0 px-1 py-0 text-xs font-semibold underline hover:opacity-80"
                     onClick={() => {
                       setSelectedReviewKind("draft");
                       setSelectedReviewRev(undefined);
@@ -4494,11 +4494,11 @@ function EditorWorkspace({
                               <StatusBadge tone="neutral">
                                 {dv.locale}
                               </StatusBadge>
-                              <span className="text-[10px] text-muted-foreground">
+                              <span className="text-xs text-muted-foreground">
                                 {formatTrashDateTime(dv.deletedAt)}
                               </span>
                             </div>
-                            <div className="truncate text-[11px] font-medium text-foreground">
+                            <div className="truncate text-xs font-medium text-foreground">
                               {dv.title}
                             </div>
                             {s.writable && !previewMode && (
@@ -4587,7 +4587,7 @@ function EditorWorkspace({
             </div>
             <div className="p-2.5 rounded-lg bg-muted/50 border border-border space-y-2 text-xs">
               <div className="space-y-0.5">
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   所属知识空间
                 </div>
                 <div className="font-semibold text-foreground flex items-center gap-1.5">
@@ -4600,9 +4600,7 @@ function EditorWorkspace({
                 </div>
               </div>
               <div className="space-y-0.5 pt-1 border-t border-border/60">
-                <div className="text-[11px] text-muted-foreground">
-                  目录树路径
-                </div>
+                <div className="text-xs text-muted-foreground">目录树路径</div>
                 <div className="text-foreground leading-relaxed">
                   {s.snapshot.document.ancestorPath?.length
                     ? s.snapshot.document.ancestorPath
@@ -4625,7 +4623,7 @@ function EditorWorkspace({
                 移动位置
               </Button>
             )}
-            <p className="text-[11px] text-muted-foreground leading-tight">
+            <p className="text-xs text-muted-foreground leading-tight">
               每篇文档唯一归属于一个知识空间及单一树节点位置；结构不形成独立
               ACL。
             </p>
@@ -4661,7 +4659,7 @@ function EditorWorkspace({
                   <SelectItem value="Private">Private (仅限私密)</SelectItem>
                 </SelectContent>
               </Select>
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 受众为内容分类，非 RBAC 访问权限
               </div>
             </div>
@@ -4697,7 +4695,7 @@ function EditorWorkspace({
                   )}
               </div>
             </div>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               健康标记只描述潜在风险，不改变编校状态、Revision 或当前线上
               Publication，也不会自动下线。判定使用服务端 UTC 日历日
               {governance.evaluatedOn}。
@@ -4748,17 +4746,14 @@ function EditorWorkspace({
                 </SelectContent>
               </Select>
               {membersState === "loading" && (
-                <div
-                  role="status"
-                  className="text-[11px] text-muted-foreground"
-                >
+                <div role="status" className="text-xs text-muted-foreground">
                   正在加载成员名册…
                 </div>
               )}
               {membersState === "error" && (
                 <div
                   role="alert"
-                  className="flex items-center gap-2 text-[11px] text-destructive-surface-foreground"
+                  className="flex items-center gap-2 text-xs text-destructive-surface-foreground"
                 >
                   成员名册加载失败，负责人选择不可用。
                   <Button
@@ -4773,11 +4768,11 @@ function EditorWorkspace({
                 </div>
               )}
               {membersState === "ready" && members.length === 0 && (
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   当前项目暂无成员名册，仅可设为未指派。
                 </div>
               )}
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 负责人元数据不授予任何权限
               </div>
             </div>
@@ -4827,7 +4822,7 @@ function EditorWorkspace({
                 />
               </div>
             </div>
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-xs text-muted-foreground">
               复审日当天起标记为需复核；过期日当天仍有效，次日起标记为已过期。
             </div>
             <div className="space-y-1">
@@ -4852,7 +4847,7 @@ function EditorWorkspace({
               />
               <p
                 id={`${governanceFieldsId}-slug-hint`}
-                className="text-[11px] text-muted-foreground"
+                className="text-xs text-muted-foreground"
               >
                 {contentSlugHint} 修改后用于新生成的站点路由。
               </p>
@@ -4860,7 +4855,7 @@ function EditorWorkspace({
             {govError && (
               <div
                 role="alert"
-                className="text-[11px] text-destructive-surface-foreground"
+                className="text-xs text-destructive-surface-foreground"
               >
                 {govError}
               </div>
@@ -4868,13 +4863,13 @@ function EditorWorkspace({
             {govSaved && (
               <div
                 role="status"
-                className="text-[11px] text-success-surface-foreground"
+                className="text-xs text-success-surface-foreground"
               >
                 {govSaved}
               </div>
             )}
             {!s.writable && (
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 {s.snapshot.frozen
                   ? "归档上下文下治理设置只读"
                   : "当前账号没有编辑权限，治理设置只读"}
@@ -4938,7 +4933,7 @@ function EditorWorkspace({
                   </PopoverTrigger>
                   <PopoverContent
                     align="end"
-                    className="w-72 space-y-2 p-3 text-[11px] leading-relaxed text-muted-foreground"
+                    className="w-72 space-y-2 p-3 text-xs leading-relaxed text-muted-foreground"
                   >
                     <p className="font-medium text-foreground">
                       检测范围与产品规则
@@ -4991,14 +4986,14 @@ function EditorWorkspace({
             </div>
 
             {healthState === "loading" && (
-              <div role="status" className="text-[11px] text-muted-foreground">
+              <div role="status" className="text-xs text-muted-foreground">
                 正在检测依赖健康…
               </div>
             )}
             {healthState === "error" && (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-surface/40 px-2.5 py-2 text-[11px] text-destructive-surface-foreground"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-surface/40 px-2.5 py-2 text-xs text-destructive-surface-foreground"
               >
                 <span>依赖健康检测暂不可用。</span>
                 <Button
@@ -5016,7 +5011,7 @@ function EditorWorkspace({
             {healthState === "ready" &&
               otherBrokenCount > 0 &&
               refPanelTab === "current" && (
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-surface/40 px-2.5 py-1.5 text-[11px] text-destructive-surface-foreground">
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-surface/40 px-2.5 py-1.5 text-xs text-destructive-surface-foreground">
                   <span className="min-w-0 break-words">
                     其他语言或修订有 {otherBrokenCount} 处坏链
                   </span>
@@ -5045,7 +5040,7 @@ function EditorWorkspace({
               >
                 <TabsTrigger
                   value="current"
-                  className="h-auto px-2 py-1 text-[11px] min-w-0"
+                  className="h-auto px-2 py-1 text-xs min-w-0"
                 >
                   <span className="truncate">草稿 · {d.locale}</span>
                   {currentDraftPanel.brokenCount > 0 ? (
@@ -5053,14 +5048,14 @@ function EditorWorkspace({
                       {currentDraftPanel.brokenCount}
                     </span>
                   ) : (
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       ({currentDraftPanel.entries.length})
                     </span>
                   )}
                 </TabsTrigger>
                 <TabsTrigger
                   value="other"
-                  className="h-auto px-2 py-1 text-[11px] min-w-0"
+                  className="h-auto px-2 py-1 text-xs min-w-0"
                 >
                   <span className="truncate">其他版本</span>
                   {otherBrokenCount > 0 ? (
@@ -5068,7 +5063,7 @@ function EditorWorkspace({
                       {otherBrokenCount} 异常
                     </span>
                   ) : (
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       ({otherHealthContexts.length})
                     </span>
                   )}
@@ -5078,7 +5073,7 @@ function EditorWorkspace({
               <TabsContent value="current" className="space-y-2 min-w-0 mt-0">
                 {currentDraftPanel.entries.length === 0 &&
                 currentDraftPanel.externalLinks.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-border p-3 text-center text-[11px] text-muted-foreground">
+                  <div className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
                     当前草稿中暂无引用，也未发现异常引用
                   </div>
                 ) : (
@@ -5173,7 +5168,7 @@ function EditorWorkspace({
                           </div>
 
                           {ref?.kind === "image" && (
-                            <div className="text-[11px] text-muted-foreground break-words">
+                            <div className="text-xs text-muted-foreground break-words">
                               AltText：
                               {ref.altText === undefined
                                 ? "继承素材默认"
@@ -5184,7 +5179,7 @@ function EditorWorkspace({
                           )}
 
                           {ref?.kind === "snippetRef" && (
-                            <div className="text-[11px] text-muted-foreground">
+                            <div className="text-xs text-muted-foreground">
                               固定已批准修订 #{snippetPinned}
                               {snippetLatest !== null &&
                                 !snippetUpgradeable &&
@@ -5193,7 +5188,7 @@ function EditorWorkspace({
                           )}
 
                           {excerpt && (
-                            <div className="text-[11px] text-muted-foreground break-words line-clamp-2">
+                            <div className="text-xs text-muted-foreground break-words line-clamp-2">
                               位于：「{excerpt}」
                             </div>
                           )}
@@ -5204,7 +5199,7 @@ function EditorWorkspace({
                                 type="button"
                                 variant="ghost"
                                 size="xs"
-                                className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
                                 onClick={() =>
                                   locateInCurrentDraft(entry.blockId)
                                 }
@@ -5218,7 +5213,7 @@ function EditorWorkspace({
                                 type="button"
                                 variant="ghost"
                                 size="xs"
-                                className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
                                 onClick={() =>
                                   openTargetResource(
                                     entry.kind,
@@ -5240,7 +5235,7 @@ function EditorWorkspace({
                                   variant="ghost"
                                   size="xs"
                                   data-testid={`snippet-open-${ref.blockId}`}
-                                  className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                  className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
                                   onClick={() =>
                                     openSnippetInNewTab({
                                       projectId,
@@ -5259,7 +5254,7 @@ function EditorWorkspace({
                                 type="button"
                                 variant="ghost"
                                 size="xs"
-                                className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
                                 onClick={() =>
                                   openTargetResource(
                                     entry.kind,
@@ -5283,7 +5278,7 @@ function EditorWorkspace({
                                 href={externalHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                className="inline-flex items-center gap-1 px-1 py-0.5 text-xs text-primary hover:underline"
                               >
                                 <ConsoleIcon name="open_in_new" size={12} />
                                 访问外链
@@ -5298,7 +5293,7 @@ function EditorWorkspace({
                                     size="xs"
                                     type="button"
                                     disabled={s.busy}
-                                    className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
+                                    className="h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
                                     onClick={() => {
                                       setSelectedRef(ref.rawNode);
                                       setAssetPickerMode("replace");
@@ -5311,7 +5306,7 @@ function EditorWorkspace({
                                     size="xs"
                                     type="button"
                                     disabled={s.busy}
-                                    className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
+                                    className="h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
                                     onClick={() => {
                                       setSelectedRef(ref.rawNode);
                                       setModal("edit_reference");
@@ -5333,7 +5328,7 @@ function EditorWorkspace({
                                         type="button"
                                         disabled={s.busy}
                                         data-testid={`snippet-upgrade-${ref.blockId}`}
-                                        className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline disabled:opacity-40"
+                                        className="h-auto px-1 py-0.5 text-xs text-primary hover:underline disabled:opacity-40"
                                         onClick={() =>
                                           updateSnippetRefRevision(
                                             ref.blockId,
@@ -5349,7 +5344,7 @@ function EditorWorkspace({
                                     size="xs"
                                     type="button"
                                     disabled={s.busy}
-                                    className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
+                                    className="h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
                                     onClick={() => {
                                       setSelectedRef(ref.rawNode);
                                       setModal("edit_reference");
@@ -5367,7 +5362,7 @@ function EditorWorkspace({
                                       !ref.targetId
                                     }
                                     data-testid={`snippet-detach-${ref.blockId}`}
-                                    className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
+                                    className="h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
                                     onClick={() =>
                                       handleDetachSnippetRefFromPanel(
                                         ref.blockId,
@@ -5389,7 +5384,7 @@ function EditorWorkspace({
                                 size="xs"
                                 aria-expanded={idExpanded}
                                 onClick={() => toggleRefIdDetails(entry.key)}
-                                className="ml-auto h-auto px-1 py-0.5 text-[10px] text-muted-foreground hover:text-foreground hover:underline"
+                                className="ml-auto h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
                               >
                                 {idExpanded ? "收起 ID" : "ID"}
                               </Button>
@@ -5397,7 +5392,7 @@ function EditorWorkspace({
                           </div>
 
                           {showIdToggle && idExpanded && (
-                            <div className="space-y-1 border-t border-border/60 pt-1.5 text-[10px] text-muted-foreground">
+                            <div className="space-y-1 border-t border-border/60 pt-1.5 text-xs text-muted-foreground">
                               {entry.targetId &&
                                 entry.kind !== "external_link" && (
                                   <div className="flex items-center justify-between gap-2">
@@ -5426,7 +5421,7 @@ function EditorWorkspace({
                     })}
 
                     {currentDraftPanel.externalLinks.length > 0 && (
-                      <div className="rounded-lg border border-border bg-muted/20 p-2 text-[11px]">
+                      <div className="rounded-lg border border-border bg-muted/20 p-2 text-xs">
                         <Button
                           type="button"
                           variant="ghost"
@@ -5435,7 +5430,7 @@ function EditorWorkspace({
                           onClick={() =>
                             setExternalLinksExpanded((prev) => !prev)
                           }
-                          className="flex h-auto w-full items-center justify-between gap-2 px-0 py-0.5 text-left text-[11px] font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+                          className="flex h-auto w-full items-center justify-between gap-2 px-0 py-0.5 text-left text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
                         >
                           <span>
                             外部链接（未联网校验 ·{" "}
@@ -5463,7 +5458,7 @@ function EditorWorkspace({
                                     {ext.targetId}
                                   </div>
                                   {ext.issue?.blockExcerpt && (
-                                    <div className="break-words line-clamp-2 text-[10px] text-muted-foreground">
+                                    <div className="break-words line-clamp-2 text-xs text-muted-foreground">
                                       位于：「{ext.issue.blockExcerpt}」
                                     </div>
                                   )}
@@ -5473,7 +5468,7 @@ function EditorWorkspace({
                                         type="button"
                                         variant="ghost"
                                         size="xs"
-                                        className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                        className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
                                         onClick={() =>
                                           locateInCurrentDraft(ext.blockId)
                                         }
@@ -5486,7 +5481,7 @@ function EditorWorkspace({
                                         href={href}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                        className="inline-flex items-center gap-1 px-1 py-0.5 text-xs text-primary hover:underline"
                                       >
                                         <ConsoleIcon
                                           name="open_in_new"
@@ -5508,13 +5503,13 @@ function EditorWorkspace({
               </TabsContent>
               <TabsContent value="other" className="space-y-2.5 min-w-0 mt-0">
                 {healthState !== "ready" ? (
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {healthState === "loading"
                       ? "正在加载其他语言及修订的检测结果…"
                       : "依赖健康检测失败，请重试后查看其他版本。"}
                   </div>
                 ) : otherHealthContexts.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-border p-3 text-center text-[11px] text-muted-foreground">
+                  <div className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
                     暂无其他语言变体或已提交修订
                   </div>
                 ) : (
@@ -5522,7 +5517,7 @@ function EditorWorkspace({
                     const contextKey = `${context.kind}-${context.locale}-${context.revision ?? ""}`;
                     return (
                       <div key={contextKey} className="space-y-1.5 min-w-0">
-                        <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-foreground">
+                        <div className="flex items-center justify-between gap-2 text-xs font-medium text-foreground">
                           <span className="truncate">
                             {healthContextLabel(context)}
                           </span>
@@ -5542,7 +5537,7 @@ function EditorWorkspace({
                           </span>
                         </div>
                         {context.issues.length === 0 ? (
-                          <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+                          <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5 text-xs text-muted-foreground">
                             该版本引用均可解析
                           </div>
                         ) : (
@@ -5589,7 +5584,7 @@ function EditorWorkspace({
                                 <li
                                   key={issue.pointer}
                                   data-block-id={issue.blockId}
-                                  className={`min-w-0 rounded-lg border p-2.5 space-y-1.5 text-[11px] ${
+                                  className={`min-w-0 rounded-lg border p-2.5 space-y-1.5 text-xs ${
                                     issue.status === "broken"
                                       ? "border-destructive-border bg-destructive-surface/30"
                                       : "border-border bg-muted/40"
@@ -5631,7 +5626,7 @@ function EditorWorkspace({
                                   </div>
 
                                   {excerpt && (
-                                    <div className="text-[10px] text-muted-foreground break-words line-clamp-2">
+                                    <div className="text-xs text-muted-foreground break-words line-clamp-2">
                                       位于：「{excerpt}」
                                     </div>
                                   )}
@@ -5641,7 +5636,7 @@ function EditorWorkspace({
                                       type="button"
                                       variant="ghost"
                                       size="xs"
-                                      className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                      className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
                                       onClick={() =>
                                         locateInOtherContext(context, issue)
                                       }
@@ -5658,7 +5653,7 @@ function EditorWorkspace({
                                         type="button"
                                         variant="ghost"
                                         size="xs"
-                                        className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                        className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
                                         onClick={() =>
                                           openTargetResource(
                                             issue.referenceType,
@@ -5684,7 +5679,7 @@ function EditorWorkspace({
                                         onClick={() =>
                                           toggleRefIdDetails(issueKey)
                                         }
-                                        className="ml-auto h-auto px-1 py-0.5 text-[10px] text-muted-foreground hover:text-foreground hover:underline"
+                                        className="ml-auto h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
                                       >
                                         {idExpanded ? "收起 ID" : "ID"}
                                       </Button>
@@ -5692,7 +5687,7 @@ function EditorWorkspace({
                                   </div>
 
                                   {showIdToggle && idExpanded && (
-                                    <div className="space-y-1 border-t border-border/60 pt-1.5 text-[10px] text-muted-foreground">
+                                    <div className="space-y-1 border-t border-border/60 pt-1.5 text-xs text-muted-foreground">
                                       {issue.targetId &&
                                         issue.referenceType !==
                                           "external_link" && (
@@ -5727,7 +5722,7 @@ function EditorWorkspace({
                           </ul>
                         )}
                         {context.issuesTruncated && (
-                          <div className="text-[11px] text-warning-surface-foreground">
+                          <div className="text-xs text-warning-surface-foreground">
                             仅显示前 200 条，计数仍为完整结果。
                           </div>
                         )}

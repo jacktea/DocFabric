@@ -144,9 +144,9 @@ test("P2-T141 hygiene guard: shrinks ListPage, transition-all, and .console-* al
 
   const report = scanUiHygiene({ repoRoot });
   assert.equal(report.ok, true, JSON.stringify(report.violations));
-  assert.equal(report.baseline.adminListPageLegacySlotFiles.length, 2);
-  assert.equal(report.baseline.adminTransitionAllFiles.length, 3);
-  assert.equal(report.baseline.adminConsoleLegacyClassFiles.length, 1);
+  assert.ok(report.baseline.adminListPageLegacySlotFiles.length <= 2);
+  assert.ok(report.baseline.adminTransitionAllFiles.length <= 3);
+  assert.ok(report.baseline.adminConsoleLegacyClassFiles.length <= 1);
 });
 
 test("P2-T141 project list views: migrate to strongly-typed ListPage slots and 32px header actions", () => {

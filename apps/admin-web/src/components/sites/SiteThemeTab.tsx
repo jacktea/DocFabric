@@ -704,7 +704,7 @@ export function SiteThemeTab({
                   aria-pressed={isSelected}
                   disabled={!canEdit || busy}
                   onClick={() => handleSelectTemplate(key)}
-                  className={`flex flex-col rounded-xl border p-3 text-left transition-all ${
+                  className={`flex flex-col rounded-xl border p-3 text-left transition-[border-color,background-color,box-shadow] ${
                     isSelected
                       ? "border-primary bg-accent/60 ring-2 ring-primary/20"
                       : "border-border bg-surface hover:border-muted-foreground/50"
