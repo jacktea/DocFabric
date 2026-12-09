@@ -1,0 +1,25 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "columns",
+      "id": "cols-w-large",
+      "content": [
+        {
+          "type": "column",
+          "id": "col-w-95",
+          "attrs": { "width": 95 },
+          "content": [{ "type": "paragraph", "id": "pwl-1", "content": [] }]
+        },
+        {
+          "type": "column",
+          "id": "col-w-ok2",
+          "attrs": { "width": 50 },
+          "content": [{ "type": "paragraph", "id": "pwl-2", "content": [] }]
+        }
+      ]
+    }
+  ]
+}

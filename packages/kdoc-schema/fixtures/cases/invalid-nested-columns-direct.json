@@ -1,0 +1,44 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "columns",
+      "id": "nc-outer",
+      "content": [
+        {
+          "type": "column",
+          "id": "nc-outer-col-1",
+          "content": [
+            {
+              "type": "columns",
+              "id": "nc-inner",
+              "content": [
+                {
+                  "type": "column",
+                  "id": "nc-inner-col-1",
+                  "content": [
+                    { "type": "paragraph", "id": "nc-p1", "content": [] }
+                  ]
+                },
+                {
+                  "type": "column",
+                  "id": "nc-inner-col-2",
+                  "content": [
+                    { "type": "paragraph", "id": "nc-p2", "content": [] }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "id": "nc-outer-col-2",
+          "content": [{ "type": "paragraph", "id": "nc-p3", "content": [] }]
+        }
+      ]
+    }
+  ]
+}

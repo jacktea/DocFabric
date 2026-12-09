@@ -315,3 +315,54 @@ func TestDeepListsInsideDepthThreeStructuralContainersPassValidate(t *testing.T)
 		t.Fatalf("Validate = (%q, %v); want valid", verdict, issues)
 	}
 }
+
+func TestValidateIntegrityPreservesHistoricalColumnsNestingDocuments(t *testing.T) {
+	_, thisFile, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot locate test file")
+	}
+	repoRoot := filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
+	validator := New(loadSchema(t))
+	for _, name := range []string{
+		"invalid-nested-columns-direct.json",
+		"invalid-nested-columns-indirect.json",
+		"invalid-columns-in-table.json",
+		"invalid-columns-depth-exceeded.json",
+	} {
+		raw, err := os.ReadFile(filepath.Join(repoRoot, "packages", "kdoc-schema", "fixtures", "cases", name))
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		var parsed any
+		if err := json.Unmarshal(raw, &parsed); err != nil {
+			t.Fatalf("parse %s: %v", name, err)
+		}
+		if verdict, issues := validator.Validate(parsed); verdict != VerdictInvalid || len(issues) == 0 {
+			t.Fatalf("%s: Validate = (%q, %v); want invalid with issues", name, verdict, issues)
+		}
+		if verdict, issues := validator.ValidateIntegrity(parsed); verdict != VerdictValid || len(issues) != 0 {
+			t.Fatalf("%s: ValidateIntegrity = (%q, %v); want valid for historical compatibility", name, verdict, issues)
+		}
+	}
+}
+
+func TestColumnsMaxItemsAndHeadingNumberingInGoValidator(t *testing.T) {
+	verdict, issues := validate(t, doc(`{"type":"heading","id":"h-num","attrs":{"level":2,"numbering":true,"numberingStart":2},"content":[{"type":"text","text":"Sec"}]}`))
+	if verdict != VerdictValid || len(issues) != 0 {
+		t.Fatalf("heading numbering Validate = (%q, %v); want valid", verdict, issues)
+	}
+
+	verdict, issues = validate(t, doc(`{"type":"columns","id":"cols-7","content":[
+		{"type":"column","id":"c1","content":[{"type":"paragraph","id":"p1","content":[]}]},
+		{"type":"column","id":"c2","content":[{"type":"paragraph","id":"p2","content":[]}]},
+		{"type":"column","id":"c3","content":[{"type":"paragraph","id":"p3","content":[]}]},
+		{"type":"column","id":"c4","content":[{"type":"paragraph","id":"p4","content":[]}]},
+		{"type":"column","id":"c5","content":[{"type":"paragraph","id":"p5","content":[]}]},
+		{"type":"column","id":"c6","content":[{"type":"paragraph","id":"p6","content":[]}]},
+		{"type":"column","id":"c7","content":[{"type":"paragraph","id":"p7","content":[]}]}
+	]}`))
+	want := Issue{Path: "/content/0/content", Code: "schema", Message: "must have at most 6 items"}
+	if verdict != VerdictInvalid || len(issues) != 1 || issues[0] != want {
+		t.Fatalf("7-column Validate = (%q, %v); want [%v]", verdict, issues, want)
+	}
+}

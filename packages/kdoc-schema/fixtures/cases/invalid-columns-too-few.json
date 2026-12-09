@@ -1,0 +1,24 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "columns",
+      "id": "cols-too-few",
+      "content": [
+        {
+          "type": "column",
+          "id": "col-only-1",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "col-only-p",
+              "content": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

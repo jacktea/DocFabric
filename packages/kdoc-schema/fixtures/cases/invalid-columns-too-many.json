@@ -1,0 +1,48 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "columns",
+      "id": "cols-too-many",
+      "content": [
+        {
+          "type": "column",
+          "id": "c7-1",
+          "content": [{ "type": "paragraph", "id": "p7-1", "content": [] }]
+        },
+        {
+          "type": "column",
+          "id": "c7-2",
+          "content": [{ "type": "paragraph", "id": "p7-2", "content": [] }]
+        },
+        {
+          "type": "column",
+          "id": "c7-3",
+          "content": [{ "type": "paragraph", "id": "p7-3", "content": [] }]
+        },
+        {
+          "type": "column",
+          "id": "c7-4",
+          "content": [{ "type": "paragraph", "id": "p7-4", "content": [] }]
+        },
+        {
+          "type": "column",
+          "id": "c7-5",
+          "content": [{ "type": "paragraph", "id": "p7-5", "content": [] }]
+        },
+        {
+          "type": "column",
+          "id": "c7-6",
+          "content": [{ "type": "paragraph", "id": "p7-6", "content": [] }]
+        },
+        {
+          "type": "column",
+          "id": "c7-7",
+          "content": [{ "type": "paragraph", "id": "p7-7", "content": [] }]
+        }
+      ]
+    }
+  ]
+}

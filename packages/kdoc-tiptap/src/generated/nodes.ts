@@ -154,6 +154,20 @@ export const nodeSpecs = {
     attrs: true,
     attrsRequired: true,
   },
+  columns: {
+    block: true,
+    content: true,
+    emptyContent: false,
+    attrs: true,
+    attrsRequired: false,
+  },
+  column: {
+    block: true,
+    content: true,
+    emptyContent: false,
+    attrs: true,
+    attrsRequired: false,
+  },
   snippetRef: {
     block: true,
     content: false,

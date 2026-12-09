@@ -12648,6 +12648,32 @@ type KDocCodeText struct {
 	Type interface{} `json:"type"`
 }
 
+// KDocColumn defines model for KDoc_column.
+type KDocColumn struct {
+	Attrs *struct {
+		// Width Relative column width percentage (10..90); omitted means equal width.
+		Width *int `json:"width,omitempty"`
+	} `json:"attrs,omitempty"`
+	Content []KDocBlock `json:"content"`
+
+	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+	Id   KDocId      `json:"id"`
+	Type interface{} `json:"type"`
+}
+
+// KDocColumns defines model for KDoc_columns.
+type KDocColumns struct {
+	Attrs *struct {
+		// Gap Gap between columns in whole CSS px (0..64); omitted means renderer default.
+		Gap *int `json:"gap,omitempty"`
+	} `json:"attrs,omitempty"`
+	Content []KDocColumn `json:"content"`
+
+	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+	Id   KDocId      `json:"id"`
+	Type interface{} `json:"type"`
+}
+
 // KDocDetails defines model for KDoc_details.
 type KDocDetails struct {
 	Attrs struct {
@@ -12754,6 +12780,12 @@ type KDocHeading struct {
 		Align  interface{} `json:"align,omitempty"`
 		Indent *int        `json:"indent,omitempty"`
 		Level  int         `json:"level"`
+
+		// Numbering Whether multi-level automatic heading numbering is enabled.
+		Numbering *bool `json:"numbering,omitempty"`
+
+		// NumberingStart Optional custom starting number at this heading's level.
+		NumberingStart *int `json:"numberingStart,omitempty"`
 	} `json:"attrs"`
 	Content []KDocInline `json:"content"`
 
@@ -21021,6 +21053,32 @@ func (t *KDocBlock) FromKDocDrawingBlock(v KDocDrawingBlock) error {
 
 // MergeKDocDrawingBlock performs a merge with any union data inside the KDocBlock, using the provided KDocDrawingBlock
 func (t *KDocBlock) MergeKDocDrawingBlock(v KDocDrawingBlock) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocColumns returns the union data inside the KDocBlock as a KDocColumns
+func (t KDocBlock) AsKDocColumns() (KDocColumns, error) {
+	var body KDocColumns
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocColumns overwrites any union data inside the KDocBlock as the provided KDocColumns
+func (t *KDocBlock) FromKDocColumns(v KDocColumns) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocColumns performs a merge with any union data inside the KDocBlock, using the provided KDocColumns
+func (t *KDocBlock) MergeKDocColumns(v KDocColumns) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err

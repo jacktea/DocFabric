@@ -322,3 +322,14 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T141 — 管理端项目级其余列表、设置与 Dashboard 收口（含素材库）](P2-T141.md)
 - [P2-T142 — 详情页扁平化、组织级 7 页面对齐与空间工作台微字收口](P2-T142.md)
 - [P2-T143 — 旧过渡组件清退、硬守卫接入与全量联合验收](P2-T143.md)
+
+## P2-E31
+
+列表三级循环与重排、标题多级编号、分栏布局块及 WPS 导入链接修复（2026-12-09 立项规划，分支 `codex/editor-numbering-columns-wps`，零数据库迁移、零新增 OpenAPI 路径；`P2-T144` 已 **`Done` / `self_review_passed`**（[证据](../evidence/P2-T144.md)），`P2-T145` 已 **`Done` / `self_review_passed`**（[证据](../evidence/P2-T145.md)），`P2-T146` 与 `P2-T147` 已转 **`Ready`** 待用户授权启动（[P2-T146 交接](../handoffs/P2-T146-next-session.md) · [P2-T147 交接](../handoffs/P2-T147-next-session.md)），`P2-T148`～`P2-T149` 为 `Planned`）。架构决策与实施计划见 [ADR-067](../../adr/ADR-067-heading-numbering-list-cycles-and-columns-block.md) 与 [实施计划](../../plans/editor-numbering-columns-and-wps-import-plan.md)。涵盖：WPS `.docx` 复杂域（`w:fldChar`+`w:instrText`）/简单域（`w:fldSimple`）超链接解析与样式名去冗余修复；KDoc V1 增量契约扩展（`heading.attrs.{numbering,numberingStart}` 与 `columns`/`column` 分栏块）及 Go/TS 三端写时校验器与 codegen；有序列表 3 层循环（`1.→a.→i.→1.`）与无序列表 3 层循环（`•→◦→▪→•`）、有序列表点击数字下拉重排/自定义/续编、Heading 与有序列表共存及多级编号（`1 / 1.1 / 1.1.1`）自定义重排与双端 TOC 同步；横向一维分栏布局块（2～6 栏、并排双表/三图、拖拽调宽、删剩 1 栏解包、移动端单列响应）；以及 HTML Codec、Diff、AI 转换与 DOCX/Typst/EPUB/Markdown 全链路同步与联合验收。不重开既有历史 Gate。
+
+- [P2-T144 — WPS Word（`.docx`）复杂域/简单域超链接解析修复与 URL 规范化](P2-T144.md)
+- [P2-T145 — KDoc V1 契约扩展（Heading 编号属性与 `columns`/`column` 分栏块）、三端校验与代码生成](P2-T145.md)
+- [P2-T146 — 列表 3 层循环样式、有序列表点击重排编号与 Heading 多级编号及重排](P2-T146.md)
+- [P2-T147 — 分栏容器块（`columns`/`column`）编辑器交互、拖拽调宽与双端响应式布局](P2-T147.md)
+- [P2-T148 — 列表/标题编号与分栏块全链路同步（HTML Codec、Diff、AI 转换与四格式导入导出）](P2-T148.md)
+- [P2-T149 — `P2-E31` 全闭环联合验收与批次收口](P2-T149.md)

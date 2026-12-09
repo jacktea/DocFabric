@@ -858,6 +858,20 @@
         "P2-T143"
       ],
       "path": "phase-2/README.md#p2-e30"
+    },
+    {
+      "id": "P2-E31",
+      "phase": 2,
+      "title": "列表三级循环与重排、标题多级编号、分栏布局块及 WPS 导入链接修复（2026-12-09 立项）",
+      "issue_ids": [
+        "P2-T144",
+        "P2-T145",
+        "P2-T146",
+        "P2-T147",
+        "P2-T148",
+        "P2-T149"
+      ],
+      "path": "phase-2/README.md#p2-e31"
     }
   ],
   "issues": [
@@ -5788,6 +5802,93 @@
       "evidence": "evidence/P2-T143.md",
       "path": "phase-2/P2-T143.md",
       "handoff": "handoffs/P2-E30-closeout-next-session.md"
+    },
+    {
+      "id": "P2-T144",
+      "phase": 2,
+      "epic": "P2-E31",
+      "title": "WPS Word（.docx）复杂域/简单域超链接解析修复与 URL 规范化",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T143"
+      ],
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T144.md",
+      "path": "phase-2/P2-T144.md",
+      "handoff": "handoffs/P2-T144-next-session.md"
+    },
+    {
+      "id": "P2-T145",
+      "phase": 2,
+      "epic": "P2-E31",
+      "title": "KDoc V1 契约扩展（Heading 编号属性与 columns/column 分栏块）、三端校验与代码生成",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T144"
+      ],
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T145.md",
+      "path": "phase-2/P2-T145.md",
+      "handoff": "handoffs/P2-T145-next-session.md"
+    },
+    {
+      "id": "P2-T146",
+      "phase": 2,
+      "epic": "P2-E31",
+      "title": "列表 3 层循环样式、有序列表点击重排编号与 Heading 多级编号及重排",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T145"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T146.md",
+      "handoff": "handoffs/P2-T146-next-session.md"
+    },
+    {
+      "id": "P2-T147",
+      "phase": 2,
+      "epic": "P2-E31",
+      "title": "分栏容器块（columns/column）编辑器交互、拖拽调宽与双端响应式布局",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T145"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T147.md",
+      "handoff": "handoffs/P2-T147-next-session.md"
+    },
+    {
+      "id": "P2-T148",
+      "phase": 2,
+      "epic": "P2-E31",
+      "title": "列表/标题编号与分栏块全链路同步（HTML Codec、Diff、AI 转换与四格式导入导出）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T146",
+        "P2-T147"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T148.md"
+    },
+    {
+      "id": "P2-T149",
+      "phase": 2,
+      "epic": "P2-E31",
+      "title": "P2-E31 全闭环联合验收与批次收口",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T148"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T149.md"
     }
   ],
   "gates": [

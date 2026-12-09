@@ -1,0 +1,66 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "heading",
+      "id": "hn-1",
+      "attrs": {
+        "level": 1,
+        "numbering": true
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Chapter One"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "id": "hn-2",
+      "attrs": {
+        "level": 2,
+        "align": "left",
+        "indent": 1,
+        "numbering": true,
+        "numberingStart": 3
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Custom Start Section"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "id": "hn-3",
+      "attrs": {
+        "level": 3,
+        "numbering": false,
+        "numberingStart": 9007199254740991
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Max Boundary Heading"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "id": "hn-4",
+      "attrs": {
+        "level": 2
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Legacy Unnumbered Heading"
+        }
+      ]
+    }
+  ]
+}

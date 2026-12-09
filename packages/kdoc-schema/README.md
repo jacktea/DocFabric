@@ -8,12 +8,12 @@
 
 所有对象均封闭（`additionalProperties: false`）；不支持的节点、属性和结构直接失败，不静默删除或降级。所有块（包括容器项、表格行/单元格）必须有 `type`、`id`。根和 inline 节点无块 ID。ID 是 1～128 个 ASCII 字符，首字符为字母/数字，其余为字母/数字/`_`/`-`，作为不透明标识，不限定 UUID 或绑定数据库主键方案。
 
-以下 `block` 专指可独立放入正文流的 22 类节点：heading、paragraph、blockquote、codeBlock、divider、bulletList、orderedList、taskList、image、attachment、table、callout、steps、tabs、details、snippetRef、documentRef、apiRef、embed、mathBlock、mermaidBlock、drawingBlock。容器项只能出现在对应父节点下。`inline` 为 text / hardBreak / mention / inlineMath。
+以下 `block` 专指可独立放入正文流的 23 类节点：heading、paragraph、blockquote、codeBlock、divider、bulletList、orderedList、taskList、image、attachment、table、callout、steps、tabs、details、columns、snippetRef、documentRef、apiRef、embed、mathBlock、mermaidBlock、drawingBlock。容器项（`listItem`、`taskItem`、`tableRow`、`tableCell`、`tableHeader`、`step`、`tab`、`column`）只能出现在对应父节点下。`inline` 为 text / hardBreak / mention / inlineMath。
 
 | 节点                    | content                       | attrs                                                                                                                                                                                                                                     |
 | ----------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | document                | 0..N block；仅根可用          | 不允许                                                                                                                                                                                                                                    |
-| heading                 | 0..N inline                   | 必填 `level`，整数 1..6；可选 `align`（left/center/right/justify）、`indent`（整数 1..6）                                                                                                                                                 |
+| heading                 | 0..N inline                   | 必填 `level`，整数 1..6；可选 `align`（left/center/right/justify）、`indent`（整数 1..6）、`numbering`（布尔，启用多级自动编号）、`numberingStart`（正整数 1..9007199254740991，自定义当前层级起始编号）                                  |
 | paragraph               | 0..N inline                   | attrs 可省略；可选 `align`、`indent`（同上）                                                                                                                                                                                              |
 | blockquote              | 1..N block                    | 不允许                                                                                                                                                                                                                                    |
 | codeBlock               | 0..N 无 Marks 的 text         | attrs 必填；`language` 可省略，提供时为 1..64 个字母/数字/`_+.#-`；可选布尔 `wrap`（省略表示不自动换行）                                                                                                                                  |
@@ -34,6 +34,8 @@
 | tabs                    | 1..N tab                      | 不允许                                                                                                                                                                                                                                    |
 | tab                     | 1..N block                    | 必填非空字符串 `label`                                                                                                                                                                                                                    |
 | details                 | 1..N block                    | 必填非空字符串 `summary`                                                                                                                                                                                                                  |
+| columns                 | 2..6 column                   | attrs 可省略；可选 `gap`（整数 px 0..64）                                                                                                                                                                                                 |
+| column                  | 1..N block；仅 columns 下可用 | attrs 可省略；可选 `width`（整数百分比权重 10..90，省略为等宽）                                                                                                                                                                           |
 | snippetRef              | 不允许                        | 必填 `snippetId`、`revision`                                                                                                                                                                                                              |
 | documentRef             | 不允许                        | 必填 `documentId`；可选 `blockId`                                                                                                                                                                                                         |
 | apiRef                  | 不允许                        | 必填 `apiDefinitionId`；可选非空字符串 `operationId`                                                                                                                                                                                      |
@@ -47,6 +49,8 @@
 | inlineMath              | 不允许                        | 必填非空字符串 `latex`                                                                                                                                                                                                                    |
 
 `attrs` 列“不允许”的节点不能传空 attrs；叶节点不能传空 content。空段落用 `content: []`，不使用空 text；容器内空白用一个空 paragraph 表达。所有正整数不超过 9007199254740991，以确保 JSON 跨语言精确。表格不接受任意 HTML 或 CSS；此结构 Schema 不检查行宽相同，也不检查合并单元格的 map 一致性（见下节）。渲染/编辑器支持的表格语义、最大文档大小、递归深度和资源配额需要后续消费者的明确校验，不能把本 Schema 通过视为这些检查通过。
+
+- **写时容器嵌套约束（P2-T127 / P2-T145）**：结构容器集合 `STRUCTURAL_CONTAINERS = { details, tabs, callout, steps, table, blockquote, columns }`（普通列表不计入深度），最大嵌套深度为 `3`；写时校验拒绝 `nested_table`（表格内嵌表格）、`nested_tabs`（标签页内嵌标签页）、`nested_columns`（分栏内嵌分栏）、`columns_in_table`（表格内嵌分栏）与 `max_nesting_depth`（深度 ≥ 4），同时放行 `columns` 内嵌 `table`/`image`/列表/`callout` 等合法块。`ValidateIntegrity` 保持排除写时嵌套约束以兼容历史快照。
 
 ## Marks 与安全边界
 
@@ -136,7 +140,7 @@ pnpm build       # go build ./...（backend 现有真实 Go 源码）
 pnpm validate-contracts
 ```
 
-诊断路径为 JSON Pointer，字段名中的 `~` 和 `/` 分别转义为 `~0` 和 `~1`。两端使用同一确定性排序：数字 token 优先，按整数值比较（字符串比较避免精度损失或溢出），同值按原 token 的 UTF-8 字节比较；其他 token 按 UTF-8 字节比较，短前缀优先。共享矩阵现有 102 条（P0 交付 49 条 + P2-T029 增补 10 条格式扩展正反例 + P2-T030 增补 8 条图片显示 attrs 正反例 + P2-T031 增补 13 条表格显示 attrs 正反例 + P2-T033 增补 12 条颜色/背景/边框正反例 + P2-T048 增补 10 条行内文档引用正反例），含根/嵌套特殊字段名、Unicode、前导零、大整数及混合字段名回归；这只规定诊断行为，不扩大可接受的 KDoc 结构。
+诊断路径为 JSON Pointer，字段名中的 `~` 和 `/` 分别转义为 `~0` 和 `~1`。两端使用同一确定性排序：数字 token 优先，按整数值比较（字符串比较避免精度损失或溢出），同值按原 token 的 UTF-8 字节比较；其他 token 按 UTF-8 字节比较，短前缀优先。共享矩阵现有 141 条（含 `P2-T145` 增补的 14 条 Heading 编号属性与分栏块正反例），含根/嵌套特殊字段名、Unicode、前导零、大整数及混合字段名回归；这只规定诊断行为，不扩大可接受的 KDoc 结构。
 
 根 [kdoc-contract.mjs](../../scripts/kdoc-contract.mjs) 使用精确固定的 Ajv 8.17.1、[2020-12 实现](https://ajv.js.org/json-schema.html#draft-2020-12-breaking)及 strict 模式校验/编译正式 Schema，不启用类型转换、填默认值或删除属性；验证不改输入。[kdoc-validator.mjs](../../scripts/kdoc-validator.mjs) 运行共享 fixture 矩阵：四份基线 fixture 与 [cases.json](fixtures/cases.json) 登记的参数化正反例逐条断言精确结论与归一化错误；Go 端经 `go test ./...` 复算同一矩阵，TS 测试再逐条比对两端结论与错误一致。`cases/` 下未登记的文件会被拒绝（防孤儿内容）。
 

@@ -62,6 +62,8 @@ export interface AdapterIssue {
     | "duplicate_id"
     | "nested_table"
     | "nested_tabs"
+    | "nested_columns"
+    | "columns_in_table"
     | "max_nesting_depth";
   message: string;
 }

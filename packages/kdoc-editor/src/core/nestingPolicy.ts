@@ -22,7 +22,7 @@ import { newBlockId, type EditorBlockRestriction } from "./extensions.ts";
 /** 与 P2-T127 写时规则一致的结构容器最大嵌套深度。 */
 export const MAX_STRUCTURAL_NESTING_DEPTH = 3;
 
-/** 与 P2-T127 写时规则一致的结构容器集合（普通列表不计入深度）。 */
+/** 与 P2-T127 / P2-T145 写时规则一致的结构容器集合（普通列表不计入深度）。 */
 export const STRUCTURAL_CONTAINERS: ReadonlySet<string> = new Set([
   "details",
   "tabs",
@@ -30,6 +30,7 @@ export const STRUCTURAL_CONTAINERS: ReadonlySet<string> = new Set([
   "steps",
   "table",
   "blockquote",
+  "columns",
 ]);
 
 /** 展开态内部允许渲染子块悬浮 `+` 与 `[类型图标 + 6点]` 手柄的容器集合。 */

@@ -1,0 +1,242 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "columns",
+      "id": "cols-equal-2",
+      "content": [
+        {
+          "type": "column",
+          "id": "col-2-a",
+          "content": [
+            {
+              "type": "table",
+              "id": "col-table-1",
+              "content": [
+                {
+                  "type": "tableRow",
+                  "id": "col-tr-1",
+                  "content": [
+                    {
+                      "type": "tableHeader",
+                      "id": "col-th-1",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "id": "col-th-p1",
+                          "content": [{ "type": "text", "text": "Left A" }]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tableCell",
+                      "id": "col-td-1",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "id": "col-td-p1",
+                          "content": [{ "type": "text", "text": "Left B" }]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "id": "col-2-b",
+          "content": [
+            {
+              "type": "table",
+              "id": "col-table-2",
+              "content": [
+                {
+                  "type": "tableRow",
+                  "id": "col-tr-2",
+                  "content": [
+                    {
+                      "type": "tableCell",
+                      "id": "col-td-2",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "id": "col-td-p2",
+                          "content": [{ "type": "text", "text": "Right A" }]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "columns",
+      "id": "cols-weighted-3",
+      "attrs": {
+        "gap": 24
+      },
+      "content": [
+        {
+          "type": "column",
+          "id": "col-3-a",
+          "attrs": { "width": 25 },
+          "content": [
+            {
+              "type": "image",
+              "id": "col-img-1",
+              "attrs": { "assetId": "asset-1", "altText": "Image 1" }
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "id": "col-3-b",
+          "attrs": { "width": 50 },
+          "content": [
+            {
+              "type": "image",
+              "id": "col-img-2",
+              "attrs": { "assetId": "asset-2", "altText": "Image 2" }
+            },
+            {
+              "type": "callout",
+              "id": "col-callout-1",
+              "attrs": { "kind": "info" },
+              "content": [
+                {
+                  "type": "blockquote",
+                  "id": "col-quote-1",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "col-quote-p",
+                      "content": [
+                        { "type": "text", "text": "Depth 3 inside column" }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "id": "col-3-c",
+          "attrs": { "width": 25 },
+          "content": [
+            {
+              "type": "image",
+              "id": "col-img-3",
+              "attrs": { "assetId": "asset-3" }
+            },
+            {
+              "type": "bulletList",
+              "id": "col-list-1",
+              "content": [
+                {
+                  "type": "listItem",
+                  "id": "col-li-1",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "col-li-p1",
+                      "content": [{ "type": "text", "text": "Item" }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "columns",
+      "id": "cols-max-6",
+      "attrs": {
+        "gap": 64
+      },
+      "content": [
+        {
+          "type": "column",
+          "id": "col-6-1",
+          "attrs": { "width": 10 },
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "col-6-p1",
+              "content": [{ "type": "text", "text": "1" }]
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "id": "col-6-2",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "col-6-p2",
+              "content": [{ "type": "text", "text": "2" }]
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "id": "col-6-3",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "col-6-p3",
+              "content": [{ "type": "text", "text": "3" }]
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "id": "col-6-4",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "col-6-p4",
+              "content": [{ "type": "text", "text": "4" }]
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "id": "col-6-5",
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "col-6-p5",
+              "content": [{ "type": "text", "text": "5" }]
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "id": "col-6-6",
+          "attrs": { "width": 90 },
+          "content": [
+            {
+              "type": "codeBlock",
+              "id": "col-6-code",
+              "attrs": { "language": "ts" },
+              "content": [{ "type": "text", "text": "const six = 6;" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

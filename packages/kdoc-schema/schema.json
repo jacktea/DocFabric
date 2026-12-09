@@ -97,6 +97,9 @@
         },
         {
           "$ref": "#/$defs/drawingBlock"
+        },
+        {
+          "$ref": "#/$defs/columns"
         }
       ]
     },
@@ -140,6 +143,16 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 6
+            },
+            "numbering": {
+              "type": "boolean",
+              "description": "Whether multi-level automatic heading numbering is enabled."
+            },
+            "numberingStart": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "Optional custom starting number at this heading's level."
             }
           },
           "required": ["level"],
@@ -846,6 +859,73 @@
         }
       },
       "required": ["type", "id", "attrs", "content"],
+      "additionalProperties": false
+    },
+    "columns": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "columns"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "gap": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 64,
+              "description": "Gap between columns in whole CSS px (0..64); omitted means renderer default."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/column"
+          },
+          "minItems": 2,
+          "maxItems": 6
+        }
+      },
+      "required": ["type", "id", "content"],
+      "additionalProperties": false
+    },
+    "column": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "column"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 90,
+              "description": "Relative column width percentage (10..90); omitted means equal width."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          },
+          "minItems": 1
+        }
+      },
+      "required": ["type", "id", "content"],
       "additionalProperties": false
     },
     "snippetRef": {

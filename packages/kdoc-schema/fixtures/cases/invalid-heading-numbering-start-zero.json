@@ -1,0 +1,22 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "heading",
+      "id": "ihn-1",
+      "attrs": {
+        "level": 1,
+        "numbering": true,
+        "numberingStart": 0
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid numbering start"
+        }
+      ]
+    }
+  ]
+}

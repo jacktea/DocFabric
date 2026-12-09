@@ -1,0 +1,51 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "columns",
+      "id": "nci-outer",
+      "content": [
+        {
+          "type": "column",
+          "id": "nci-outer-col-1",
+          "content": [
+            {
+              "type": "details",
+              "id": "nci-details",
+              "attrs": { "summary": "Wrap" },
+              "content": [
+                {
+                  "type": "columns",
+                  "id": "nci-inner",
+                  "content": [
+                    {
+                      "type": "column",
+                      "id": "nci-inner-col-1",
+                      "content": [
+                        { "type": "paragraph", "id": "nci-p1", "content": [] }
+                      ]
+                    },
+                    {
+                      "type": "column",
+                      "id": "nci-inner-col-2",
+                      "content": [
+                        { "type": "paragraph", "id": "nci-p2", "content": [] }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "id": "nci-outer-col-2",
+          "content": [{ "type": "paragraph", "id": "nci-p3", "content": [] }]
+        }
+      ]
+    }
+  ]
+}

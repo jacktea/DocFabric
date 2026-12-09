@@ -106,13 +106,13 @@ func (v *Validator) validate(value any, schema any, path string) []Issue {
 }
 
 // Keyword subset: $ref, oneOf, type, const, enum, pattern, minimum, maximum,
-// minLength, minItems, required, properties, additionalItems-free items and
-// additionalProperties:false. Anything else fails closed.
+// minLength, maxLength, minItems, maxItems, uniqueItems, required, properties,
+// items and additionalProperties:false. Anything else fails closed.
 var supportedKeywords = map[string]bool{
 	"$schema": true, "$id": true, "$defs": true, "$ref": true, "title": true,
 	"description": true, "oneOf": true, "type": true, "const": true,
 	"enum": true, "pattern": true, "minimum": true, "maximum": true,
-	"minLength": true, "maxLength": true, "minItems": true, "uniqueItems": true, "required": true, "properties": true,
+	"minLength": true, "maxLength": true, "minItems": true, "maxItems": true, "uniqueItems": true, "required": true, "properties": true,
 	"items": true, "additionalProperties": true,
 }
 
@@ -211,6 +211,10 @@ func (v *Validator) validateObject(value any, schema map[string]any, path string
 		if minItems, ok := schema["minItems"].(float64); ok && len(array) < int(minItems) {
 			issues = append(issues, Issue{Path: path, Code: "schema",
 				Message: fmt.Sprintf("must have at least %s items", formatLimit(minItems))})
+		}
+		if maxItems, ok := schema["maxItems"].(float64); ok && len(array) > int(maxItems) {
+			issues = append(issues, Issue{Path: path, Code: "schema",
+				Message: fmt.Sprintf("must have at most %s items", formatLimit(maxItems))})
 		}
 		if schema["uniqueItems"] == true {
 			seen := make(map[string]bool, len(array))

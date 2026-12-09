@@ -324,3 +324,36 @@ test("P2-T127: 8-level lists inside depth-3 structural containers pass validate"
     issues: [],
   });
 });
+
+test("P2-T145: columns nesting rules reject nested_columns/columns_in_table/depth>3 while validateIntegrity keeps compatibility", () => {
+  const validator = createKDocValidator();
+  const readCase = (/** @type {string} */ name) =>
+    JSON.parse(
+      readFileSync(
+        join(repoRoot, "packages/kdoc-schema/fixtures/cases", name),
+        "utf8",
+      ),
+    );
+  for (const name of [
+    "invalid-nested-columns-direct.json",
+    "invalid-nested-columns-indirect.json",
+    "invalid-columns-in-table.json",
+    "invalid-columns-depth-exceeded.json",
+  ]) {
+    const fixture = readCase(name);
+    assert.equal(validator.validate(fixture).verdict, VERDICT_INVALID, name);
+    assert.equal(
+      validator.validateIntegrity(fixture).verdict,
+      VERDICT_VALID,
+      `${name} must stay readable in validateIntegrity`,
+    );
+  }
+  assert.equal(
+    validator.validate(readCase("valid-columns-layouts.json")).verdict,
+    VERDICT_VALID,
+  );
+  assert.equal(
+    validator.validate(readCase("valid-heading-numbering.json")).verdict,
+    VERDICT_VALID,
+  );
+});

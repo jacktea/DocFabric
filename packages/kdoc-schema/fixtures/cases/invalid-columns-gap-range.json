@@ -1,0 +1,24 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "columns",
+      "id": "cols-gap-65",
+      "attrs": { "gap": 65 },
+      "content": [
+        {
+          "type": "column",
+          "id": "cg-1",
+          "content": [{ "type": "paragraph", "id": "pg-1", "content": [] }]
+        },
+        {
+          "type": "column",
+          "id": "cg-2",
+          "content": [{ "type": "paragraph", "id": "pg-2", "content": [] }]
+        }
+      ]
+    }
+  ]
+}

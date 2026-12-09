@@ -67,8 +67,9 @@ for (const entry of manifest.entries) {
   });
 }
 
-test("rich fixture exercises all 30 node names and 7 Marks, nested IDs and attrs", () => {
+test("rich fixture + columns fixture exercise all 35 node names and 7 Marks, nested IDs and attrs", () => {
   const input = read("rich-document.json");
+  const columnsFixture = read("cases/valid-columns-layouts.json");
   const nodes = new Set<string>(),
     marks = new Set<string>();
   const walk = (node: any) => {
@@ -77,6 +78,7 @@ test("rich fixture exercises all 30 node names and 7 Marks, nested IDs and attrs
     node.content?.forEach(walk);
   };
   input.content.forEach(walk);
+  columnsFixture.content.forEach(walk);
   assert.deepEqual([...nodes].sort(), Object.keys(nodeSpecs).sort());
   assert.deepEqual([...marks].sort(), [
     "bold",
@@ -480,7 +482,7 @@ test("P2-T127: nesting rules match shared validator across nested positive and n
       e.file.startsWith("cases/valid-nested-") ||
       e.file.startsWith("cases/invalid-nested-"),
   );
-  assert.equal(nestedEntries.length, 9);
+  assert.equal(nestedEntries.length, 11);
   for (const entry of nestedEntries) {
     const input = read(entry.file);
     const shared = validate(input);
@@ -665,4 +667,189 @@ test("P2-T127: kdoc-tiptap accepts 8-level lists inside depth-3 structural conta
   ]);
   const forward = get(kdocToTiptap(input));
   assert.deepEqual(get(tiptapToKdoc(forward)), input);
+});
+
+test("P2-T145: heading numbering attrs and columns/column round-trip and enforce nesting/cardinality rules", () => {
+  const { validate } = createKDocValidator();
+  const entries = manifest.entries.filter(
+    (e: any) =>
+      e.file.startsWith("cases/valid-heading-numbering") ||
+      e.file.startsWith("cases/valid-columns-") ||
+      e.file.startsWith("cases/invalid-heading-numbering") ||
+      e.file.startsWith("cases/invalid-column") ||
+      e.file.startsWith("cases/invalid-nested-columns"),
+  );
+  assert.equal(entries.length, 14);
+  for (const entry of entries) {
+    const input = read(entry.file);
+    const shared = validate(input);
+    const forward = kdocToTiptap(input);
+    assert.equal(forward.ok, shared.verdict === "valid", entry.file);
+    if (forward.ok) {
+      assert.deepEqual(get(tiptapToKdoc(forward.value)), input, entry.file);
+    } else {
+      assert(forward.issues.length > 0, entry.file);
+    }
+  }
+
+  // Heading numbering attrs round-trip through tiptapToKdoc without leaking defaults
+  const headingDoc = doc([
+    {
+      type: "heading",
+      id: "h-num-1",
+      attrs: { level: 1, numbering: true, numberingStart: 4 },
+      content: [{ type: "text", text: "Numbered Heading" }],
+    },
+  ]);
+  const tiptapHeading = get(kdocToTiptap(headingDoc));
+  assert.deepEqual(get(tiptapToKdoc(tiptapHeading)), headingDoc);
+
+  // Equal-width columns omit empty attrs on tiptapToKdoc
+  const equalColsEditor = editor([
+    {
+      type: "columns",
+      attrs: { id: "cols-e-1" },
+      content: [
+        {
+          type: "column",
+          attrs: { id: "col-e-1" },
+          content: [{ type: "paragraph", attrs: { id: "pe-1" } }],
+        },
+        {
+          type: "column",
+          attrs: { id: "col-e-2" },
+          content: [{ type: "paragraph", attrs: { id: "pe-2" } }],
+        },
+      ],
+    },
+  ]);
+  const equalKdoc = get(tiptapToKdoc(equalColsEditor));
+  assert.equal("attrs" in equalKdoc.content[0], false);
+  assert.equal("attrs" in equalKdoc.content[0].content![0], false);
+
+  // tiptapToKdoc rejects nested_columns, columns_in_table, max_nesting_depth with columns
+  const nestedColsEditor = editor([
+    {
+      type: "columns",
+      attrs: { id: "cols-out" },
+      content: [
+        {
+          type: "column",
+          attrs: { id: "col-out-1" },
+          content: [
+            {
+              type: "columns",
+              attrs: { id: "cols-in" },
+              content: [
+                {
+                  type: "column",
+                  attrs: { id: "col-in-1" },
+                  content: [{ type: "paragraph", attrs: { id: "p-nc-1" } }],
+                },
+                {
+                  type: "column",
+                  attrs: { id: "col-in-2" },
+                  content: [{ type: "paragraph", attrs: { id: "p-nc-2" } }],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "column",
+          attrs: { id: "col-out-2" },
+          content: [{ type: "paragraph", attrs: { id: "p-nc-3" } }],
+        },
+      ],
+    },
+  ]);
+  rejected(
+    tiptapToKdoc(nestedColsEditor),
+    "/content/0/content/0/content/0",
+    "nested_columns",
+  );
+
+  const colsInTableEditor = editor([
+    {
+      type: "table",
+      attrs: { id: "t-wrap" },
+      content: [
+        {
+          type: "tableRow",
+          attrs: { id: "tr-wrap" },
+          content: [
+            {
+              type: "tableCell",
+              attrs: { id: "tc-wrap" },
+              content: [
+                {
+                  type: "columns",
+                  attrs: { id: "cols-in-table" },
+                  content: [
+                    {
+                      type: "column",
+                      attrs: { id: "cit-c1" },
+                      content: [{ type: "paragraph", attrs: { id: "cit-p1" } }],
+                    },
+                    {
+                      type: "column",
+                      attrs: { id: "cit-c2" },
+                      content: [{ type: "paragraph", attrs: { id: "cit-p2" } }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  rejected(
+    tiptapToKdoc(colsInTableEditor),
+    "/content/0/content/0/content/0/content/0",
+    "columns_in_table",
+  );
+
+  const deepColsEditor = editor([
+    {
+      type: "details",
+      attrs: { id: "d1-c", summary: "1" },
+      content: [
+        {
+          type: "callout",
+          attrs: { id: "c2-c", kind: "info" },
+          content: [
+            {
+              type: "blockquote",
+              attrs: { id: "b3-c" },
+              content: [
+                {
+                  type: "columns",
+                  attrs: { id: "cols4-c" },
+                  content: [
+                    {
+                      type: "column",
+                      attrs: { id: "c4-1" },
+                      content: [{ type: "paragraph", attrs: { id: "p4-1" } }],
+                    },
+                    {
+                      type: "column",
+                      attrs: { id: "c4-2" },
+                      content: [{ type: "paragraph", attrs: { id: "p4-2" } }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  rejected(
+    tiptapToKdoc(deepColsEditor),
+    "/content/0/content/0/content/0/content/0",
+    "max_nesting_depth",
+  );
 });

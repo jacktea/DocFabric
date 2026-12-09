@@ -9634,7 +9634,8 @@ export interface components {
       | components["schemas"]["KDoc_embed"]
       | components["schemas"]["KDoc_mathBlock"]
       | components["schemas"]["KDoc_mermaidBlock"]
-      | components["schemas"]["KDoc_drawingBlock"];
+      | components["schemas"]["KDoc_drawingBlock"]
+      | components["schemas"]["KDoc_columns"];
     KDoc_inline:
       | components["schemas"]["KDoc_text"]
       | components["schemas"]["KDoc_hardBreak"]
@@ -9649,6 +9650,10 @@ export interface components {
         /** @enum {unknown} */
         align?: "left" | "center" | "right" | "justify";
         indent?: number;
+        /** @description Whether multi-level automatic heading numbering is enabled. */
+        numbering?: boolean;
+        /** @description Optional custom starting number at this heading's level. */
+        numberingStart?: number;
       };
       content: components["schemas"]["KDoc_inline"][];
     };
@@ -9880,6 +9885,26 @@ export interface components {
       id: components["schemas"]["KDoc_id"];
       attrs: {
         summary: string;
+      };
+      content: components["schemas"]["KDoc_block"][];
+    };
+    KDoc_columns: {
+      /** @constant */
+      type: "columns";
+      id: components["schemas"]["KDoc_id"];
+      attrs?: {
+        /** @description Gap between columns in whole CSS px (0..64); omitted means renderer default. */
+        gap?: number;
+      };
+      content: components["schemas"]["KDoc_column"][];
+    };
+    KDoc_column: {
+      /** @constant */
+      type: "column";
+      id: components["schemas"]["KDoc_id"];
+      attrs?: {
+        /** @description Relative column width percentage (10..90); omitted means equal width. */
+        width?: number;
       };
       content: components["schemas"]["KDoc_block"][];
     };

@@ -152,6 +152,11 @@ function toIssue(error) {
         error.instancePath,
         `must have at least ${params.limit} items`,
       );
+    case "maxItems":
+      return issue(
+        error.instancePath,
+        `must have at most ${params.limit} items`,
+      );
     case "minLength":
       return issue(
         error.instancePath,

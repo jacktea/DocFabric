@@ -1334,6 +1334,146 @@
           "message": "tabs cannot be nested inside another tabs block"
         }
       ]
+    },
+    {
+      "file": "cases/valid-heading-numbering.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/valid-columns-layouts.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-heading-numbering-start-zero.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/numberingStart",
+          "code": "schema",
+          "message": "must be >= 1"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-columns-too-few.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content",
+          "code": "schema",
+          "message": "must have at least 2 items"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-columns-too-many.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content",
+          "code": "schema",
+          "message": "must have at most 6 items"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-column-width-too-small.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/attrs/width",
+          "code": "schema",
+          "message": "must be >= 10"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-column-width-too-large.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/attrs/width",
+          "code": "schema",
+          "message": "must be <= 90"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-columns-gap-range.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/gap",
+          "code": "schema",
+          "message": "must be <= 64"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-column-empty.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content",
+          "code": "schema",
+          "message": "must have at least 1 items"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-column-orphan-top-level.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0",
+          "code": "schema",
+          "message": "no allowed node schema matches type 'column'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-nested-columns-direct.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0",
+          "code": "nested_columns",
+          "message": "columns cannot be nested inside another columns block"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-nested-columns-indirect.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/content/0",
+          "code": "nested_columns",
+          "message": "columns cannot be nested inside another columns block"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-columns-in-table.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/content/0",
+          "code": "columns_in_table",
+          "message": "columns cannot be nested inside a table"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-columns-depth-exceeded.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/content/0/content/0",
+          "code": "max_nesting_depth",
+          "message": "structural containers cannot be nested deeper than 3 levels"
+        }
+      ]
     }
   ]
 }

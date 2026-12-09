@@ -1,0 +1,45 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "table",
+      "id": "cit-table",
+      "content": [
+        {
+          "type": "tableRow",
+          "id": "cit-tr",
+          "content": [
+            {
+              "type": "tableCell",
+              "id": "cit-tc",
+              "content": [
+                {
+                  "type": "columns",
+                  "id": "cit-cols",
+                  "content": [
+                    {
+                      "type": "column",
+                      "id": "cit-col-1",
+                      "content": [
+                        { "type": "paragraph", "id": "cit-p1", "content": [] }
+                      ]
+                    },
+                    {
+                      "type": "column",
+                      "id": "cit-col-2",
+                      "content": [
+                        { "type": "paragraph", "id": "cit-p2", "content": [] }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
