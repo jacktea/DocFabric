@@ -102,6 +102,6 @@ test("P2-T058: views clear private state on 401/404 and guard async responses wi
   );
   assert.match(permsSrc, /EMPTY_SELECT_SENTINEL/);
   assert.match(permsSrc, /RadioGroup/);
-  assert.match(permsSrc, /TabsTrigger/);
+  assert.match(permsSrc, /viewTabs=\{/);
   assert.match(permsSrc, /LAST_ADMINISTRATOR/);
 });

@@ -8,6 +8,7 @@ import {
 } from "@docfabric/ui";
 import { useEffect, useRef } from "react";
 import type { AnalyticsSiteReport } from "../../services/analyticsService.ts";
+import { Section } from "../patterns/Section.tsx";
 
 type Day = AnalyticsSiteReport["daily"][number];
 
@@ -104,14 +105,11 @@ export function AnalyticsTrend({ days }: { days: Day[] }) {
   }, [days]);
 
   return (
-    <section
-      className="console-panel space-y-3 p-4 sm:p-5"
-      aria-labelledby="analytics-trend-title"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 id="analytics-trend-title" className="font-semibold">
-          访问与检索趋势
-        </h2>
+    <Section
+      id="analytics-trend-title"
+      title="访问与检索趋势"
+      contentClassName="space-y-3"
+      actions={
         <ul
           className="flex flex-wrap gap-x-4 gap-y-1 text-xs"
           aria-label="图例"
@@ -135,7 +133,8 @@ export function AnalyticsTrend({ days }: { days: Day[] }) {
             </li>
           ))}
         </ul>
-      </div>
+      }
+    >
       <canvas
         ref={canvas}
         className="block h-52 w-full sm:h-64"
@@ -168,6 +167,6 @@ export function AnalyticsTrend({ days }: { days: Day[] }) {
           </TableBody>
         </Table>
       </details>
-    </section>
+    </Section>
   );
 }

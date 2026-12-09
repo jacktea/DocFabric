@@ -14,11 +14,10 @@ import {
   HttpSnippetService,
   snippetUpgradeState,
 } from "../../services/snippetService.ts";
-import { Alert, AlertDescription, Button, ConsoleIcon } from "@docfabric/ui";
+import { Button, ConsoleIcon } from "@docfabric/ui";
 import {
   CopyableId,
   DataTable,
-  FilterToolbar,
   ListPage,
   ModalDialog,
   Section,
@@ -685,18 +684,24 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-      <ListPage
+      <ListPage<NonNullable<SnippetQueryOptions["status"]>>
+        data-testid="snippet-management-view"
         header={{
           title: "复用内容",
           description: `管理 ${currentProject.name} 项目内跨文档复用的内容片段。`,
           actions: (
             <>
-              <Button variant="outline" disabled title="片段导入暂未开放">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled
+                title="片段导入暂未开放"
+              >
                 <ConsoleIcon name="download" size={16} />
                 导入片段
               </Button>
               {canWrite && !error && (
-                <Button onClick={() => setCreateOpen(true)}>
+                <Button size="sm" onClick={() => setCreateOpen(true)}>
                   <ConsoleIcon name="add" size={16} />
                   新建复用内容
                 </Button>
@@ -704,71 +709,92 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
             </>
           ),
         }}
-        banners={
-          currentProject.status === "archived" && (
-            <Alert>
-              <AlertDescription>项目已归档，只读。</AlertDescription>
-            </Alert>
-          )
+        contextBanner={
+          currentProject.status === "archived"
+            ? {
+                tone: "warning",
+                icon: "archive",
+                title: "项目已归档，只读。",
+                "data-testid": "snippets-archived-banner",
+              }
+            : undefined
         }
-        summary={
-          !loading &&
-          !error && (
-            <Section
-              ariaLabel="复用内容编校统计"
-              contentClassName="flex flex-wrap gap-2 tabular-nums"
-            >
-              <StatusBadge>全部片段 {stats.total}</StatusBadge>
-              <StatusBadge tone="success">已批准 {stats.approved}</StatusBadge>
-              <StatusBadge tone="warning">草稿 {stats.draft}</StatusBadge>
-              <StatusBadge>已归档 {stats.archived}</StatusBadge>
-            </Section>
-          )
-        }
-        toolbar={
-          <FilterToolbar
-            searchValue={search}
-            searchAriaLabel="搜索复用内容"
-            searchPlaceholder="搜索片段名称"
-            onSearchChange={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
-            hasActiveFilters={hasFilter}
-            onReset={resetFilters}
-            filters={[
-              {
-                id: "snippet-status-filter",
-                label: "编校状态过滤",
-                value: statusFilter,
-                onChange: (value) => {
-                  setStatusFilter(value as typeof statusFilter);
-                  setPage(1);
-                },
-                options: [
-                  { value: "all", label: "全部状态" },
-                  { value: "approved", label: "已批准" },
-                  { value: "draft", label: "草稿" },
-                  { value: "archived", label: "已归档" },
+        summaryBar={
+          !loading && !error
+            ? {
+                ariaLabel: "复用内容编校统计",
+                "data-testid": "snippet-summary-bar",
+                items: [
+                  {
+                    id: "total",
+                    label: "全部片段",
+                    value: stats.total,
+                    emphasis: true,
+                  },
+                  {
+                    id: "approved",
+                    label: "已批准",
+                    value: stats.approved,
+                    tone: "success",
+                  },
+                  {
+                    id: "draft",
+                    label: "草稿",
+                    value: stats.draft,
+                    tone: "warning",
+                  },
+                  {
+                    id: "archived",
+                    label: "已归档",
+                    value: stats.archived,
+                    tone: "neutral",
+                  },
                 ],
-              },
-              {
-                id: "snippet-usage-filter",
-                label: "引用情况过滤",
-                value: usageFilter,
-                onChange: (value) => {
-                  setUsageFilter(value as typeof usageFilter);
-                  setPage(1);
-                },
-                options: [
-                  { value: "all", label: "全部引用情况" },
-                  { value: "referenced", label: "被引用" },
-                  { value: "unreferenced", label: "未被引用" },
-                ],
-              },
-            ]}
-          />
+              }
+            : undefined
         }
+        viewTabs={{
+          ariaLabel: "复用内容状态视图",
+          "data-testid": "snippet-status-tabs",
+          activeView: statusFilter,
+          onChange: (value) => {
+            setStatusFilter(value);
+            setPage(1);
+          },
+          items: [
+            { id: "all", label: "全部", testId: "snippet-tab-all" },
+            { id: "approved", label: "已批准", testId: "snippet-tab-approved" },
+            { id: "draft", label: "草稿", testId: "snippet-tab-draft" },
+            { id: "archived", label: "已归档", testId: "snippet-tab-archived" },
+          ],
+        }}
+        filterToolbar={{
+          searchValue: search,
+          searchAriaLabel: "搜索复用内容",
+          searchPlaceholder: "搜索片段名称",
+          onSearchChange: (value) => {
+            setSearch(value);
+            setPage(1);
+          },
+          hasActiveFilters: hasFilter,
+          onReset: resetFilters,
+          filters: [
+            {
+              id: "snippet-usage-filter",
+              label: "引用情况过滤",
+              value: usageFilter,
+              onChange: (value) => {
+                setUsageFilter(value as typeof usageFilter);
+                setPage(1);
+              },
+              options: [
+                { value: "all", label: "全部引用情况" },
+                { value: "referenced", label: "被引用" },
+                { value: "unreferenced", label: "未被引用" },
+              ],
+            },
+          ],
+        }}
       >
         <Section ariaLabel="复用内容列表" variant="flush">
           <DataTable

@@ -4,7 +4,7 @@ import { formatSnapshotPrefix } from "../sites/sitePublications.ts";
 import { OpenLiveSiteButton } from "../sites/OpenLiveSiteButton.tsx";
 import { siteEntryAddress } from "../../services/siteService.ts";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
-import { PageHeader, PageShell } from "../patterns/PageHeader.tsx";
+import { PageHeader, PageShell, Section } from "../patterns/index.ts";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Project } from "../../types.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
@@ -149,10 +149,14 @@ function SiteSlotCard({
     );
   if (slot.reason === "site_slot_empty")
     return (
-      <div className="text-muted-foreground rounded-xl border border-dashed border-border p-4 text-xs">
-        <h3>站点槽位 {slot.slot}</h3>
-        <p className="mt-3">暂无站点。前往发布站点创建或设置重点站点。</p>
-      </div>
+      <AsyncState
+        state="empty"
+        variant="inline"
+        surface="dashed"
+        icon="public"
+        title={`站点槽位 ${slot.slot}`}
+        description="暂无站点。前往发布站点创建或设置重点站点。"
+      />
     );
   return (
     <Card className="gap-0 p-4 space-y-2">
@@ -160,10 +164,9 @@ function SiteSlotCard({
         <span className="text-xs font-semibold text-muted-foreground">
           站点槽位 {slot.slot}
         </span>
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-muted text-muted-foreground border border-border">
-          <Icon name="lock" size={12} />
+        <StatusBadge tone="neutral" icon="lock">
           暂无数据
-        </span>
+        </StatusBadge>
       </div>
       <p className="text-muted-foreground text-xs leading-relaxed">
         当前数据源未提供站点信息
@@ -367,18 +370,17 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
 
   if (error && !aggregate) {
     return (
-      <div className="flex-1 flex flex-col bg-muted">
-        <AsyncState
-          state="error"
-          error={error}
-          title="无法打开项目总览"
-          secondaryAction={{
-            label: "重新登录",
-            onClick: () => (window.location.hash = "#/login"),
-          }}
-          primaryAction={{ label: "重试加载", onClick: () => void load() }}
-        />
-      </div>
+      <AsyncState
+        state="error"
+        variant="page"
+        error={error}
+        title="无法打开项目总览"
+        secondaryAction={{
+          label: "重新登录",
+          onClick: () => (window.location.hash = "#/login"),
+        }}
+        primaryAction={{ label: "重试加载", onClick: () => void load() }}
+      />
     );
   }
 
@@ -414,11 +416,14 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
       <PageHeader
         title={project.name}
         description="管理产品知识与发布站点"
-        meta={<StatusBadge tone="neutral">{currentProject.code}</StatusBadge>}
-        actions={
-          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span>默认语言 {project.defaultLocale}</span>
-            <span>当前角色 {roleLabel(project.authorization.role)}</span>
+        meta={
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge tone="accent">
+              我的角色：{roleLabel(project.authorization.role)}
+            </StatusBadge>
+            <StatusBadge tone="neutral">
+              默认语言 {project.defaultLocale}
+            </StatusBadge>
           </div>
         }
       />
@@ -437,13 +442,14 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
 
       {/* 首次使用引导入口（P3-T013）：存在未完成步骤或推导失败时可见；全部真实完成则消失 */}
       {showEntry && (
-        <section
+        <Card
+          role="region"
           aria-label="首次使用引导入口"
           data-testid="onboarding-entry"
-          className="console-panel px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3"
+          className="gap-3 px-4 py-3 shadow-xs sm:flex-row sm:items-center"
         >
           <div className="min-w-0 flex-1">
-            <h2 className="console-section-title flex items-center gap-2">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
               <Icon
                 name="help_center"
                 size={16}
@@ -469,7 +475,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
               ? "查看引导"
               : "继续引导"}
           </Button>
-        </section>
+        </Card>
       )}
 
       {/* 内容统计四卡（知识空间 / FAQ / API 定义 / 复用内容） */}
@@ -506,7 +512,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
       {/* 发布站点：最多 3 个固定槽位，V1 显式未开放 */}
       <section aria-label="发布站点" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="console-section-title flex items-center gap-2">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
             <Icon name="public" size={16} className="text-muted-foreground" />
             发布站点
           </h2>
@@ -540,9 +546,10 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
       </section>
 
       {/* 审核与治理摘要条 */}
-      <section
+      <Card
+        role="region"
         aria-label="审核与治理"
-        className="console-panel px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 tabular-nums"
+        className="gap-x-6 gap-y-2 px-4 py-3 shadow-xs flex-row flex-wrap items-center tabular-nums"
       >
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Icon
@@ -606,23 +613,28 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
           成员与权限
           <Icon name="arrow_forward" size={13} />
         </Button>
-      </section>
+      </Card>
 
       {/* 我的待审：真实开放审核集合 */}
-      <section aria-label="我的待审" className="console-panel">
-        <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
-          <h2 className="console-section-title flex items-center gap-2">
+      <Section
+        ariaLabel="我的待审"
+        variant="flush"
+        title={
+          <span className="flex items-center gap-2">
             <Icon
               name="history_toggle_off"
               size={16}
               className="text-muted-foreground"
             />
             我的待审
-          </h2>
+          </span>
+        }
+        actions={
           <span className="text-muted-foreground text-xs">
             按当前账号授权可见 · {pendingReviews.length} 项
           </span>
-        </div>
+        }
+      >
         {pendingReviews.length === 0 ? (
           <AsyncState
             state="empty"
@@ -667,7 +679,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
             ))}
           </ul>
         )}
-      </section>
+      </Section>
     </PageShell>
   );
 };

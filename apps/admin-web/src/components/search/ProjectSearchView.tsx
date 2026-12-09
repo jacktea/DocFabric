@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Card, CardContent, ConsoleIcon } from "@docfabric/ui";
-import { cn } from "@docfabric/ui/lib/utils";
+import { Button, Card, CardContent } from "@docfabric/ui";
 import type { Project } from "../../types.ts";
 import {
   errorStatus,
@@ -8,7 +7,6 @@ import {
   type ViewError,
 } from "../common/listStates.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
-import { FilterToolbar } from "../patterns/FilterToolbar.tsx";
 import { ListPage } from "../patterns/PageHeader.tsx";
 import { PaginationBar } from "../patterns/PaginationBar.tsx";
 import { StatusBadge, type StatusTone } from "../patterns/StatusBadge.tsx";
@@ -210,8 +208,12 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
     },
   ];
 
+  type SearchKindTab = "all" | "document" | "faq" | "api_contract" | "snippet";
+
+  const activeKindTab: SearchKindTab = activeKind ?? "all";
+
   return (
-    <ListPage
+    <ListPage<SearchKindTab>
       data-testid="project-search-view"
       header={{
         title: "项目全局搜索",
@@ -222,98 +224,75 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
           </StatusBadge>
         ),
       }}
-      toolbar={
-        <div className="space-y-3">
-          <FilterToolbar
-            searchValue={inputQ}
-            onSearchChange={setInputQ}
-            onSearchSubmit={handleSearchSubmit}
-            onSearchClear={handleClearInput}
-            searchInputRef={searchInputRef}
-            searchInputTestId="project-search-input"
-            searchPlaceholder="输入关键词在项目中检索内容（支持中文分词与高亮）..."
-            searchAriaLabel="搜索关键词"
-            submitLabel="搜索"
-            hasActiveFilters={hasFilters}
-            onReset={handleResetFilters}
-            trailing="按相关度优先排序"
-            filters={[
-              {
-                id: "filter-locale",
-                label: "语言",
-                value: activeLocale ?? "",
-                onChange: (val) => {
-                  setActiveLocale(val || undefined);
-                  setOffset(0);
-                },
-                className: "w-36",
-                options: [
-                  { value: "", label: "全部语言" },
-                  { value: "zh-CN", label: "zh-CN (简体中文)" },
-                  { value: "en-US", label: "en-US (英语)" },
-                ],
-              },
-              {
-                id: "filter-state",
-                label: "编校状态",
-                value: activeState ?? "",
-                onChange: (val) => {
-                  setActiveState(
-                    val
-                      ? (val as "draft" | "in_review" | "approved" | "archived")
-                      : undefined,
-                  );
-                  setOffset(0);
-                },
-                className: "w-36",
-                options: [
-                  { value: "", label: "全部状态" },
-                  { value: "draft", label: "草稿 (工作副本)" },
-                  { value: "in_review", label: "审核中" },
-                  { value: "approved", label: "已批准" },
-                  { value: "archived", label: "已归档" },
-                ],
-              },
-            ]}
-          />
-
-          <Card className="gap-0 py-0 shadow-xs">
-            <CardContent className="flex items-center gap-2 overflow-x-auto px-4 py-2.5 text-xs whitespace-nowrap">
-              <span className="mr-1 shrink-0 text-xs font-medium text-muted-foreground">
-                类型范围:
-              </span>
-              {kindChips.map((chip) => {
-                const active = activeKind === chip.kind;
-                return (
-                  <Button
-                    key={chip.testId}
-                    type="button"
-                    size="sm"
-                    variant={active ? "secondary" : "outline"}
-                    data-testid={chip.testId}
-                    aria-pressed={active}
-                    onClick={() => {
-                      setActiveKind(chip.kind);
-                      setOffset(0);
-                    }}
-                    className={cn(
-                      "gap-1.5",
-                      active &&
-                        "border-primary/35 bg-accent text-accent-foreground",
-                    )}
-                  >
-                    {chip.icon && <ConsoleIcon name={chip.icon} size={14} />}
-                    <span>{chip.label}</span>
-                    <span className="font-mono text-[11px] tabular-nums opacity-80">
-                      ({chip.count})
-                    </span>
-                  </Button>
-                );
-              })}
-            </CardContent>
-          </Card>
-        </div>
-      }
+      viewTabs={{
+        ariaLabel: "搜索内容类型范围",
+        "data-testid": "search-kind-tabs",
+        activeView: activeKindTab,
+        onChange: (next) => {
+          setActiveKind(next === "all" ? undefined : next);
+          setOffset(0);
+        },
+        items: kindChips.map((chip) => ({
+          id: (chip.kind ?? "all") as SearchKindTab,
+          label: chip.label,
+          icon: chip.icon ?? undefined,
+          count: chip.count,
+          testId: chip.testId,
+        })),
+      }}
+      filterToolbar={{
+        searchValue: inputQ,
+        onSearchChange: setInputQ,
+        onSearchSubmit: handleSearchSubmit,
+        onSearchClear: handleClearInput,
+        searchInputRef,
+        searchInputTestId: "project-search-input",
+        searchPlaceholder:
+          "输入关键词在项目中检索内容（支持中文分词与高亮）...",
+        searchAriaLabel: "搜索关键词",
+        submitLabel: "搜索",
+        hasActiveFilters: hasFilters,
+        onReset: handleResetFilters,
+        trailing: "按相关度优先排序",
+        filters: [
+          {
+            id: "filter-locale",
+            label: "语言",
+            value: activeLocale ?? "",
+            onChange: (val) => {
+              setActiveLocale(val || undefined);
+              setOffset(0);
+            },
+            className: "w-36",
+            options: [
+              { value: "", label: "全部语言" },
+              { value: "zh-CN", label: "zh-CN (简体中文)" },
+              { value: "en-US", label: "en-US (英语)" },
+            ],
+          },
+          {
+            id: "filter-state",
+            label: "编校状态",
+            value: activeState ?? "",
+            onChange: (val) => {
+              setActiveState(
+                val
+                  ? (val as "draft" | "in_review" | "approved" | "archived")
+                  : undefined,
+              );
+              setOffset(0);
+            },
+            className: "w-36",
+            options: [
+              { value: "", label: "全部状态" },
+              { value: "draft", label: "草稿 (工作副本)" },
+              { value: "in_review", label: "审核中" },
+              { value: "approved", label: "已批准" },
+              { value: "archived", label: "已归档" },
+            ],
+          },
+        ],
+      }}
       footer={
         !loading && !error && result && result.items.length > 0 ? (
           <Card className="gap-0 overflow-hidden py-0 shadow-xs">

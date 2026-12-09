@@ -309,6 +309,6 @@ test("TopBar removes dead notification/help buttons and duplicate theme switcher
   assert.doesNotMatch(analyticsView, /<select\b/);
   assert.match(
     analyticsView,
-    /<FormField[\s\S]{0,100}id="analytics-site-select"[\s\S]{0,240}<SelectControl/,
+    /<FilterToolbar[\s\S]{0,200}id:\s*"analytics-site-select"/,
   );
 });

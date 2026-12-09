@@ -214,7 +214,10 @@ test("UI Invariants: ProjectSearchView source code enforces prototype correction
 
   // State handling: ListPage / FilterToolbar / AsyncState (loading, error, no-results) / PaginationBar / HitCard
   assert.ok(content.includes("ListPage"), "Uses ListPage pattern");
-  assert.ok(content.includes("FilterToolbar"), "Uses FilterToolbar pattern");
+  assert.ok(
+    content.includes("FilterToolbar") || content.includes("filterToolbar"),
+    "Uses FilterToolbar pattern",
+  );
   assert.ok(content.includes("PaginationBar"), "Uses PaginationBar pattern");
   assert.ok(
     content.includes("AsyncState") &&

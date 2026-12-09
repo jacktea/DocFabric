@@ -73,6 +73,7 @@ export interface ProjectAiSettingsSectionProps {
   isArchived: boolean;
   service?: AiService;
   demo?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function ProjectAiSettingsSection({
@@ -81,6 +82,7 @@ export function ProjectAiSettingsSection({
   isArchived,
   service,
   demo = false,
+  onDirtyChange,
 }: ProjectAiSettingsSectionProps) {
   const effectiveService = useMemo(
     () => service ?? (demo ? new FixtureAiService() : aiService),
@@ -184,6 +186,11 @@ export function ProjectAiSettingsSection({
     Boolean(basis) &&
     (authoringEnabled !== basis!.value.authoringEnabled ||
       knowledgeAssistantEnabled !== basis!.value.knowledgeAssistantEnabled);
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
 
   async function handleSave() {
     if (!basis || !writable || !dirty || saving || conflict) return;

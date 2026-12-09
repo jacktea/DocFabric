@@ -11,9 +11,9 @@ import {
   Button,
 } from "@docfabric/ui";
 import {
+  FilterToolbar,
   PageShell,
   PageHeader,
-  FormField,
   Section,
 } from "../patterns/index.ts";
 import { useEffect, useRef, useState } from "react";
@@ -24,7 +24,6 @@ import {
   type ProjectAnalytics,
 } from "../../services/analyticsService.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
-import { SelectControl } from "../patterns/SelectControl.tsx";
 import { AnalyticsTrend } from "./AnalyticsTrend.tsx";
 
 const count = new Intl.NumberFormat("zh-CN");
@@ -107,27 +106,22 @@ function AnalyticsReport({ report }: { report: AnalyticsSiteReport }) {
         <>
           <AnalyticsTrend days={report.daily} />
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <section
-              className="console-panel min-w-0 p-4 sm:p-5"
-              aria-labelledby="analytics-top-title"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="analytics-top-title" className="font-semibold">
-                  热门访问内容
-                </h2>
+            <Section
+              id="analytics-top-title"
+              title="热门访问内容"
+              description="仅列出当前发布版本可识别的内容。"
+              actions={
                 <span className="text-muted-foreground text-xs">
                   按 PV 取前 5 项
                 </span>
-              </div>
-              <p className="text-muted-foreground mt-1 text-xs">
-                仅列出当前发布版本可识别的内容。
-              </p>
+              }
+            >
               {report.topContent.length === 0 ? (
-                <p className="text-muted-foreground mt-5 text-sm">
+                <p className="text-muted-foreground text-sm">
                   暂无可排名的内容
                 </p>
               ) : (
-                <Table className="mt-3 w-full table-fixed text-left text-xs tabular-nums">
+                <Table className="w-full table-fixed text-left text-xs tabular-nums">
                   <TableHeader className="text-muted-foreground">
                     <TableRow>
                       <TableHead scope="col" className="w-3/5 pb-2">
@@ -172,29 +166,23 @@ function AnalyticsReport({ report }: { report: AnalyticsSiteReport }) {
                   </TableBody>
                 </Table>
               )}
-            </section>
-            <section
-              className="console-panel min-w-0 p-4 sm:p-5"
-              aria-labelledby="analytics-failed-title"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="analytics-failed-title" className="font-semibold">
-                  未命中检索
-                </h2>
+            </Section>
+            <Section
+              id="analytics-failed-title"
+              title="未命中检索"
+              description={`词条来自所选日期内最近 90 天的明细。站点无结果总数为 ${count.format(t.zeroResults)} 次。`}
+              actions={
                 <span className="text-muted-foreground text-xs">
                   按无结果次数取前 10 项
                 </span>
-              </div>
-              <p className="text-muted-foreground mt-1 text-xs">
-                词条来自所选日期内最近 90 天的明细。站点无结果总数为{" "}
-                {count.format(t.zeroResults)} 次。
-              </p>
+              }
+            >
               {report.failedQueries.length === 0 ? (
-                <p className="text-muted-foreground mt-5 text-sm">
+                <p className="text-muted-foreground text-sm">
                   所选日期内暂无保留的未命中词条
                 </p>
               ) : (
-                <ul className="mt-3 divide-y divide-[var(--console-line)]">
+                <ul className="divide-y divide-border">
                   {report.failedQueries.map((item) => (
                     <li
                       key={item.query}
@@ -212,7 +200,7 @@ function AnalyticsReport({ report }: { report: AnalyticsSiteReport }) {
                   ))}
                 </ul>
               )}
-            </section>
+            </Section>
           </div>
         </>
       )}
@@ -274,41 +262,40 @@ export function AnalyticsDashboardView({
         headingRef={statusAnchor}
       />
       {!demo && sites.length > 0 && (
-        <Section ariaLabel="分析筛选">
-          <form
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setState({ kind: "loading" });
-              setApplied({ ...draft });
-            }}
-          >
-            <div className="grid min-w-0 basis-full gap-1.5 sm:basis-auto sm:min-w-48 sm:max-w-60">
-              <FormField id="analytics-site-select" label="目标站点">
-                {(control) => (
-                  <SelectControl
-                    {...control}
-                    aria-label="目标站点"
-                    value={draft.siteId ?? ""}
-                    onChange={(value) => setDraft({ ...draft, siteId: value })}
-                    placeholder="选择站点…"
-                    options={sites.map((site) => ({
-                      value: site.siteId,
-                      label: site.name,
-                    }))}
-                  />
-                )}
-              </FormField>
-            </div>
-            <div className="grid min-w-0 gap-1.5 sm:min-w-40">
-              <FormField
-                id="analytics-start-date"
-                label="开始日期（UTC）"
-                required
-              >
-                {(control) => (
+        <form
+          aria-label="分析筛选"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setState({ kind: "loading" });
+            setApplied({ ...draft });
+          }}
+        >
+          <FilterToolbar
+            filters={[
+              {
+                id: "analytics-site-select",
+                label: "目标站点",
+                value: draft.siteId ?? "",
+                onChange: (value) => setDraft({ ...draft, siteId: value }),
+                placeholder: "选择站点…",
+                className: "min-w-44",
+                options: sites.map((site) => ({
+                  value: site.siteId,
+                  label: site.name,
+                })),
+              },
+            ]}
+            extraFilters={
+              <>
+                <div className="flex items-center gap-1.5">
+                  <label
+                    htmlFor="analytics-start-date"
+                    className="text-xs text-muted-foreground whitespace-nowrap"
+                  >
+                    开始日期（UTC）
+                  </label>
                   <DatePicker
-                    {...control}
+                    id="analytics-start-date"
                     aria-label={`开始日期（UTC） ${draft.startDate || "选择日期"}`}
                     required
                     useUtcToday
@@ -318,18 +305,16 @@ export function AnalyticsDashboardView({
                       setDraft({ ...draft, startDate: value })
                     }
                   />
-                )}
-              </FormField>
-            </div>
-            <div className="grid min-w-0 gap-1.5 sm:min-w-40">
-              <FormField
-                id="analytics-end-date"
-                label="结束日期（UTC）"
-                required
-              >
-                {(control) => (
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <label
+                    htmlFor="analytics-end-date"
+                    className="text-xs text-muted-foreground whitespace-nowrap"
+                  >
+                    结束日期（UTC）
+                  </label>
                   <DatePicker
-                    {...control}
+                    id="analytics-end-date"
                     aria-label={`结束日期（UTC） ${draft.endDate || "选择日期"}`}
                     required
                     useUtcToday
@@ -337,14 +322,18 @@ export function AnalyticsDashboardView({
                     min={draft.startDate}
                     onChange={(value) => setDraft({ ...draft, endDate: value })}
                   />
-                )}
-              </FormField>
-            </div>
-            <Button size="sm" type="submit" disabled={state.kind === "loading"}>
-              应用筛选
-            </Button>
-          </form>
-        </Section>
+                </div>
+                <Button
+                  size="sm"
+                  type="submit"
+                  disabled={state.kind === "loading"}
+                >
+                  应用筛选
+                </Button>
+              </>
+            }
+          />
+        </form>
       )}
       {demo ? (
         <Card className="gap-0 py-0 shadow-xs">

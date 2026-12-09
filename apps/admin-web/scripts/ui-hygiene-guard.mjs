@@ -12,28 +12,17 @@ export const DEFAULT_REPO_ROOT = resolve(scriptDir, "../../..");
  * P2-T139..P2-T143 progressively shrink these lists to empty.
  */
 export const LEGACY_LIST_PAGE_SLOT_ALLOWLIST = new Set([
-  "apps/admin-web/src/components/api/ApiDefinitionManagementView.tsx",
   "apps/admin-web/src/components/dev/ShowcasePatternsSection.tsx",
   "apps/admin-web/src/components/organizations/OrganizationSiteRuntimesView.tsx",
-  "apps/admin-web/src/components/search/ProjectSearchView.tsx",
-  "apps/admin-web/src/components/snippets/SnippetManagementView.tsx",
 ]);
 
 export const LEGACY_ADMIN_TRANSITION_ALL_ALLOWLIST = new Set([
   "apps/admin-web/src/components/assets/AssetPickerModal.tsx",
   "apps/admin-web/src/components/sites/SiteThemeTab.tsx",
-  "apps/admin-web/src/components/spaces/SpaceListView.tsx",
   "apps/admin-web/src/components/spaces/SpaceOverviewTab.tsx",
 ]);
 
 export const LEGACY_CONSOLE_CLASS_ALLOWLIST = new Set([
-  "apps/admin-web/src/components/analytics/AnalyticsDashboardView.tsx",
-  "apps/admin-web/src/components/analytics/AnalyticsTrend.tsx",
-  "apps/admin-web/src/components/assets/AssetManagementView.tsx",
-  "apps/admin-web/src/components/governance/GovernanceDashboardView.tsx",
-  "apps/admin-web/src/components/overview/ProjectOverviewView.tsx",
-  "apps/admin-web/src/components/settings/ProjectSettingsView.tsx",
-  "apps/admin-web/src/components/spaces/SpaceListView.tsx",
   "apps/admin-web/src/components/spaces/SpaceSettingsTab.tsx",
 ]);
 

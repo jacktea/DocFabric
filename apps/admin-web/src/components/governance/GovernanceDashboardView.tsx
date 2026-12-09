@@ -380,7 +380,7 @@ function GovernanceRow(props: {
                       key={`${context.kind}-${context.locale}-${context.revision ?? ""}`}
                       className="rounded border border-border bg-surface p-2"
                     >
-                      <p className="text-[11px] font-medium text-muted-foreground">
+                      <p className="text-xs font-medium text-muted-foreground">
                         {healthContextLabel(context)} · {context.summary.broken}{" "}
                         坏链
                         {context.summary.unverified > 0
@@ -388,7 +388,7 @@ function GovernanceRow(props: {
                           : ""}
                       </p>
                       {context.issues.length === 0 ? (
-                        <p className="text-muted-foreground mt-1 text-[11px]">
+                        <p className="text-muted-foreground mt-1 text-xs">
                           引用均可解析
                         </p>
                       ) : (
@@ -408,7 +408,7 @@ function GovernanceRow(props: {
                             return (
                               <li
                                 key={`${context.kind}-${context.locale}-${issue.pointer}`}
-                                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]"
+                                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
                               >
                                 <span
                                   className={
@@ -484,14 +484,14 @@ function GovernanceRow(props: {
                         </ul>
                       )}
                       {context.issuesTruncated && (
-                        <p className="mt-1 text-[11px] text-warning-surface-foreground">
+                        <p className="mt-1 text-xs text-warning-surface-foreground">
                           仅显示前 200 条，计数仍为完整值
                         </p>
                       )}
                     </div>
                   ))}
                   {props.health.value.summary.unverified > 0 && (
-                    <p className="text-muted-foreground text-[11px]">
+                    <p className="text-muted-foreground text-xs">
                       外链只标记“未校验”，不做联网探测，不计入坏链。
                     </p>
                   )}
@@ -499,7 +499,7 @@ function GovernanceRow(props: {
               )}
             </div>
           </div>
-          <p className="text-muted-foreground mt-3 border-t border-border pt-2 text-[11px]">
+          <p className="text-muted-foreground mt-3 border-t border-border pt-2 text-xs">
             治理标记只用于筛选与展示，不改变编校状态、Revision 或当前线上
             发布版本；线上站点继续使用其固定快照。
           </p>
@@ -723,19 +723,18 @@ export const GovernanceDashboardView: React.FC<
   }
   if (error && !data) {
     return (
-      <main className="console-palette flex flex-1 flex-col bg-muted">
-        <AsyncState
-          state="error"
-          error={error}
-          title="无法打开内容治理"
-          secondaryAction={{
-            label: "返回项目总览",
-            onClick: () =>
-              (window.location.hash = `/project/${currentProject.id}/overview`),
-          }}
-          primaryAction={{ label: "重试加载", onClick: () => void load() }}
-        />
-      </main>
+      <AsyncState
+        state="error"
+        variant="page"
+        error={error}
+        title="无法打开内容治理"
+        secondaryAction={{
+          label: "返回项目总览",
+          onClick: () =>
+            (window.location.hash = `/project/${currentProject.id}/overview`),
+        }}
+        primaryAction={{ label: "重试加载", onClick: () => void load() }}
+      />
     );
   }
   if (!data) return null;
@@ -758,27 +757,33 @@ export const GovernanceDashboardView: React.FC<
 
   return (
     <PageShell containerClassName="space-y-4">
-      <nav aria-label="面包屑导航">
-        <Button
-          variant="link"
-          size="sm"
-          className="px-0"
-          onClick={() =>
-            (window.location.hash = `/project/${currentProject.id}/overview`)
-          }
-        >
-          <Icon name="arrow_back" size={14} /> 项目总览
-        </Button>
-      </nav>
       <PageHeader
         title="内容治理"
         description={`查看 ${currentProject.name} 的复审、过期、依赖引用和负责人状态。`}
+        meta={
+          <StatusBadge tone="neutral">
+            评估日 {data.evaluatedOn}（UTC）
+          </StatusBadge>
+        }
         actions={
           <>
-            <span className="text-xs text-muted-foreground">
-              评估日 {data.evaluatedOn}（UTC）
-            </span>
-            <Button variant="outline" size="sm" onClick={() => void load()}>
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              onClick={() =>
+                (window.location.hash = `/project/${currentProject.id}/overview`)
+              }
+            >
+              <Icon name="arrow_back" size={14} />
+              返回项目总览
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              onClick={() => void load()}
+            >
               重新巡检
             </Button>
           </>
@@ -990,14 +995,17 @@ export const GovernanceDashboardView: React.FC<
         </div>
       </Section>
 
-      <section aria-label="治理清单" className="console-panel">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-          <h2 className="console-section-title">治理清单</h2>
+      <Section
+        ariaLabel="治理清单"
+        title="治理清单"
+        variant="flush"
+        actions={
           <span className="text-muted-foreground text-xs">
             筛选结果 {data.total} 篇
             {items.length < data.total ? ` · 已显示 ${items.length}` : ""}
           </span>
-        </div>
+        }
+      >
         {!hasAffected ? (
           <AsyncState
             state="empty"
@@ -1014,7 +1022,7 @@ export const GovernanceDashboardView: React.FC<
           />
         ) : (
           <>
-            <ul className="divide-y divide-[var(--console-line)]">
+            <ul className="divide-y divide-border">
               {items.map((document) => (
                 <GovernanceRow
                   key={document.documentId}
@@ -1076,9 +1084,9 @@ export const GovernanceDashboardView: React.FC<
             </Button>
           </p>
         )}
-      </section>
+      </Section>
 
-      <p className="text-muted-foreground text-[11px] leading-relaxed">
+      <p className="text-muted-foreground text-xs leading-relaxed">
         检测上下文：每个语言的当前草稿，以及当前审核中/已批准的精确
         Revision；不扫描不再属于当前上下文的历史修订。外链不做联网探测。归档
         Project / Space / Document

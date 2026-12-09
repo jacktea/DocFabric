@@ -445,6 +445,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           key={currentProject.id}
           currentProject={currentProject}
           organizationName={organizationName}
+          registerLeave={registerSpaceSettingsLeave}
           demo={routeDemo}
         />
       </React.Suspense>

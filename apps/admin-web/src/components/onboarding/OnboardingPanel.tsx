@@ -160,32 +160,30 @@ export function OnboardingPanel({
 
   return (
     <PageShell containerClassName="max-w-7xl space-y-5">
-      <div className="space-y-1">
-        <p className="text-xs text-muted-foreground">初次使用示例</p>
-        <PageHeader
-          title="欢迎使用 DocFabric"
-          description="先建立内容，再创建第一个站点。步骤状态按真实资源推导。"
-          actions={
-            <div className="flex items-center gap-3">
-              <span
-                className="text-xs font-medium tabular-nums text-secondary-foreground"
-                data-testid="onboarding-progress"
-              >
-                {progress.doneCount} / {progress.total} 步（{percent}%）
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onPause}
-                data-testid="onboarding-pause"
-              >
-                暂停引导
-              </Button>
-            </div>
-          }
-        />
-      </div>
+      <PageHeader
+        title="欢迎使用 DocFabric"
+        description="先建立内容，再创建第一个站点。步骤状态按真实资源推导。"
+        meta={<StatusBadge tone="neutral">初次使用示例</StatusBadge>}
+        actions={
+          <div className="flex items-center gap-3">
+            <span
+              className="text-xs font-medium tabular-nums text-secondary-foreground"
+              data-testid="onboarding-progress"
+            >
+              {progress.doneCount} / {progress.total} 步（{percent}%）
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onPause}
+              data-testid="onboarding-pause"
+            >
+              暂停引导
+            </Button>
+          </div>
+        }
+      />
 
       <Progress
         value={progress.doneCount}
@@ -218,7 +216,7 @@ export function OnboardingPanel({
           title="首次发布任务"
           ariaLabel="首次发布任务"
           footer={
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               暂停后可从项目总览继续。跳过不代表该步骤已完成。
             </p>
           }
@@ -303,7 +301,7 @@ export function OnboardingPanel({
                         size="xs"
                         onClick={() => onSkip(step.id)}
                         data-testid={`onboarding-skip-${step.id}`}
-                        className="ml-6 mt-1 h-auto px-1 py-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                        className="ml-6 mt-1 h-auto px-1 py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground"
                       >
                         跳过此步骤
                       </Button>
@@ -315,7 +313,7 @@ export function OnboardingPanel({
                         size="xs"
                         onClick={() => onUnskip(step.id)}
                         data-testid={`onboarding-unskip-${step.id}`}
-                        className="ml-6 mt-1 h-auto px-1 py-0.5 text-[11px] font-medium text-warning-surface-foreground"
+                        className="ml-6 mt-1 h-auto px-1 py-0.5 text-xs font-medium text-warning-surface-foreground"
                       >
                         恢复此步骤
                       </Button>
@@ -345,7 +343,7 @@ export function OnboardingPanel({
             </StatusBadge>
           }
           footer={
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               创建站点不会自动发布。配置来源、导航与主题后，先预览校验，再构建
               发布版本并显式激活；激活结果在站点管理中明确可见。
             </p>

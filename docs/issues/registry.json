@@ -5745,13 +5745,15 @@
       "phase": 2,
       "epic": "P2-E30",
       "title": "管理端项目级其余列表、设置与 Dashboard 收口（含素材库）",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T139",
         "P2-T140"
       ],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T141.md",
       "path": "phase-2/P2-T141.md",
       "handoff": "handoffs/P2-T141-next-session.md"
     },
@@ -5760,13 +5762,14 @@
       "phase": 2,
       "epic": "P2-E30",
       "title": "详情页扁平化、组织级 7 页面对齐与空间工作台微字收口",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T141"
       ],
       "owner": null,
-      "path": "phase-2/P2-T142.md"
+      "path": "phase-2/P2-T142.md",
+      "handoff": "handoffs/P2-T142-next-session.md"
     },
     {
       "id": "P2-T143",

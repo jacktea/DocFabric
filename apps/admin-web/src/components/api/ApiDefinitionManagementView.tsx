@@ -73,11 +73,11 @@ import {
   AsyncState,
   DataTable,
   DialogTitleWithHelp,
-  FilterToolbar,
   ListPage,
   OverlayFocusRestorer,
   Section,
   TableRowActions,
+  type ContextBannerProps,
   type DataTableColumn,
 } from "../patterns/index.ts";
 
@@ -413,8 +413,41 @@ export const ApiDefinitionManagementView: React.FC<
     );
   }
 
+  const trashTotal = apiTrashCount({
+    projectId: currentProject.id,
+    items: trashItems,
+  });
+
+  const contextBanners: ContextBannerProps[] = [];
+  if (readOnlyReason) {
+    contextBanners.push({
+      tone: "warning",
+      icon: projectLifecycle === "archived" ? "archive" : "lock",
+      title: readOnlyReason,
+      "data-testid": "api-readonly-banner",
+    });
+  }
+  if (trashBanner) {
+    contextBanners.push({
+      tone: "info",
+      icon: "info",
+      title: trashBanner,
+      "data-testid": "api-trash-restore-banner",
+      actions: (
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          onClick={() => setTrashBanner(null)}
+        >
+          关闭
+        </Button>
+      ),
+    });
+  }
+
   return (
-    <ListPage
+    <ListPage<"list" | "trash">
       as="main"
       data-testid="api-definition-management"
       header={{
@@ -431,175 +464,129 @@ export const ApiDefinitionManagementView: React.FC<
           </>
         ),
         actions: canWrite ? (
-          <Button type="button" onClick={() => setCreateOpen(true)}>
+          <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
             <ConsoleIcon name="add" size={16} />
             新建 API 定义
           </Button>
         ) : undefined,
       }}
-      banners={
-        <div className="space-y-3">
-          <div
-            role="group"
-            aria-label="API 文档视图切换"
-            className="inline-flex w-fit items-center gap-1 rounded-lg border border-border bg-muted/60 p-1"
-          >
-            <Button
-              type="button"
-              size="xs"
-              variant={viewTab === "list" ? "secondary" : "ghost"}
-              aria-pressed={viewTab === "list"}
-              data-testid="api-tab-list"
-              onClick={() => setViewTab("list")}
-            >
-              API 列表
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant={viewTab === "trash" ? "secondary" : "ghost"}
-              aria-pressed={viewTab === "trash"}
-              data-testid="api-tab-trash"
-              onClick={() => {
-                setViewTab("trash");
-                void loadTrash();
-              }}
-            >
-              回收站
-              {apiTrashCount({
-                projectId: currentProject.id,
-                items: trashItems,
-              }) > 0
-                ? ` (${apiTrashCount({ projectId: currentProject.id, items: trashItems })})`
-                : ""}
-            </Button>
-          </div>
-          {readOnlyReason && (
-            <div className="rounded-xl border border-warning-border bg-warning-surface px-4 py-2.5 text-xs text-warning-surface-foreground">
-              {readOnlyReason}
-            </div>
-          )}
-          {trashBanner && (
-            <Alert data-testid="api-trash-restore-banner">
-              <ConsoleIcon name="info" size={16} />
-              <AlertDescription className="flex items-center justify-between gap-2 text-xs">
-                <span>{trashBanner}</span>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => setTrashBanner(null)}
-                >
-                  关闭
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-        </div>
+      contextBanner={contextBanners}
+      summaryBar={
+        viewTab === "list"
+          ? {
+              ariaLabel: "已载入范围统计",
+              "data-testid": "api-summary-bar",
+              items: [
+                {
+                  id: "all",
+                  label: "全部",
+                  value: counts.total,
+                  emphasis: true,
+                },
+                {
+                  id: "active",
+                  label: "使用中",
+                  value: counts.active,
+                  tone: "accent",
+                },
+                {
+                  id: "archived",
+                  label: "已归档",
+                  value: counts.archived,
+                  tone: "neutral",
+                },
+                {
+                  id: "valid",
+                  label: "有效",
+                  value: counts.valid,
+                  tone: "success",
+                },
+                {
+                  id: "warning",
+                  label: "告警",
+                  value: counts.warning,
+                  tone: "warning",
+                },
+                {
+                  id: "invalid",
+                  label: "需要处理",
+                  value: counts.invalid,
+                  tone: "danger",
+                },
+              ],
+              hint: nextCursor ? "仅统计已载入结果" : undefined,
+            }
+          : undefined
       }
-      summary={
-        viewTab === "list" ? (
-          <Section
-            ariaLabel="已载入范围统计"
-            contentClassName="flex flex-wrap items-center gap-1.5 text-xs tabular-nums"
-          >
-            <span className="mr-1 text-muted-foreground">已载入范围：</span>
-            {(
-              [
-                ["all", "全部", counts.total],
-                ["active", "使用中", counts.active],
-                ["archived", "已归档", counts.archived],
-                ["valid", "有效", counts.valid],
-                ["warning", "告警", counts.warning],
-                ["invalid", "需要处理", counts.invalid],
-              ] as const
-            ).map(([key, label, count]) => {
-              const kind =
-                key === "valid" || key === "warning" || key === "invalid"
-                  ? "validation"
-                  : "lifecycle";
-              const selected =
-                kind === "lifecycle"
-                  ? filters.lifecycle === key
-                  : filters.validation === key;
-              return (
-                <Button
-                  key={key}
-                  type="button"
-                  size="xs"
-                  variant={selected ? "secondary" : "outline"}
-                  aria-pressed={selected}
-                  onClick={() =>
+      viewTabs={{
+        ariaLabel: "API 文档视图切换",
+        "data-testid": "api-view-tabs",
+        activeView: viewTab,
+        onChange: (next) => {
+          setViewTab(next);
+          if (next === "trash") {
+            void loadTrash();
+          }
+        },
+        items: [
+          {
+            id: "list",
+            label: "API 列表",
+            testId: "api-tab-list",
+          },
+          {
+            id: "trash",
+            label: "回收站",
+            count: trashTotal > 0 ? trashTotal : undefined,
+            testId: "api-tab-trash",
+          },
+        ],
+      }}
+      filterToolbar={
+        viewTab === "list"
+          ? {
+              searchValue: filters.query,
+              onSearchChange: (query) => setFilters({ ...filters, query }),
+              searchPlaceholder: "在已载入结果中搜索名称、slug 或描述",
+              searchAriaLabel: "搜索 API 定义",
+              filters: [
+                {
+                  id: "api-definition-lifecycle-filter",
+                  label: "生命周期筛选",
+                  value: filters.lifecycle,
+                  onChange: (value) =>
                     setFilters({
                       ...filters,
-                      ...(kind === "lifecycle"
-                        ? {
-                            lifecycle: key as ApiDefinitionFilters["lifecycle"],
-                          }
-                        : {
-                            validation:
-                              key as ApiDefinitionFilters["validation"],
-                          }),
-                    })
-                  }
-                >
-                  {label} {count}
-                </Button>
-              );
-            })}
-            {nextCursor && (
-              <span className="ml-1 text-muted-foreground">
-                仅统计已载入结果
-              </span>
-            )}
-          </Section>
-        ) : undefined
-      }
-      toolbar={
-        viewTab === "list" ? (
-          <FilterToolbar
-            searchValue={filters.query}
-            onSearchChange={(query) => setFilters({ ...filters, query })}
-            searchPlaceholder="在已载入结果中搜索名称、slug 或描述"
-            searchAriaLabel="搜索 API 定义"
-            filters={[
-              {
-                id: "api-definition-lifecycle-filter",
-                label: "生命周期筛选",
-                value: filters.lifecycle,
-                onChange: (value) =>
-                  setFilters({
-                    ...filters,
-                    lifecycle: value as ApiDefinitionFilters["lifecycle"],
-                  }),
-                options: [
-                  { value: "all", label: "全部生命周期" },
-                  { value: "active", label: "使用中" },
-                  { value: "archived", label: "已归档" },
-                ],
-              },
-              {
-                id: "api-definition-validation-filter",
-                label: "验证状态筛选",
-                value: filters.validation,
-                onChange: (value) =>
-                  setFilters({
-                    ...filters,
-                    validation: value as ApiDefinitionFilters["validation"],
-                  }),
-                options: [
-                  { value: "all", label: "全部验证状态" },
-                  { value: "valid", label: "有效" },
-                  { value: "warning", label: "告警" },
-                  { value: "invalid", label: "无效" },
-                ],
-              },
-            ]}
-            hasActiveFilters={hasFilter}
-            onReset={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
-            resetLabel="清除筛选"
-          />
-        ) : undefined
+                      lifecycle: value as ApiDefinitionFilters["lifecycle"],
+                    }),
+                  options: [
+                    { value: "all", label: "全部生命周期" },
+                    { value: "active", label: "使用中" },
+                    { value: "archived", label: "已归档" },
+                  ],
+                },
+                {
+                  id: "api-definition-validation-filter",
+                  label: "验证状态筛选",
+                  value: filters.validation,
+                  onChange: (value) =>
+                    setFilters({
+                      ...filters,
+                      validation: value as ApiDefinitionFilters["validation"],
+                    }),
+                  options: [
+                    { value: "all", label: "全部验证状态" },
+                    { value: "valid", label: "有效" },
+                    { value: "warning", label: "告警" },
+                    { value: "invalid", label: "无效" },
+                  ],
+                },
+              ],
+              hasActiveFilters: hasFilter,
+              onReset: () => setFilters(DEFAULT_API_DEFINITION_FILTERS),
+              resetLabel: "清除筛选",
+            }
+          : undefined
       }
       footer={
         viewTab === "list" && (moreError || nextCursor) ? (

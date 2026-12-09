@@ -37,10 +37,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   type ComboboxOption,
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
@@ -94,14 +90,13 @@ import {
   CopyableId,
   DataTable,
   DialogTitleWithHelp,
-  FilterToolbar,
   FormField,
+  ListPage,
   OverlayFocusRestorer,
-  PageHeader,
-  PageShell,
   Section,
   StatusBadge,
   TableRowActions,
+  type ContextBannerProps,
   type DataTableColumn,
   type StatusTone,
 } from "../patterns/index.ts";
@@ -1302,23 +1297,59 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   ];
 
   const hasActiveMemberFilters = Boolean(search.trim()) || roleFilter !== "all";
+  const contextBanners: ContextBannerProps[] = [];
+  if (!canManageProject) {
+    contextBanners.push({
+      tone: "info",
+      icon: "lock",
+      title:
+        "当前账号仅支持查看项目成员；如需添加成员或修改权限角色，请联系项目管理员。",
+      "data-testid": "members-readonly-banner",
+    });
+  }
+  if (error) {
+    contextBanners.push({
+      tone: "danger",
+      icon: "error",
+      title: error.message,
+      "data-testid": "members-error-banner",
+      actions: (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          onClick={() => {
+            void loadProjectPermissions();
+            void reloadRoster();
+          }}
+        >
+          重新加载
+        </Button>
+      ),
+    });
+  }
+  if (feedback) {
+    contextBanners.push({
+      tone: "success",
+      icon: "check_circle",
+      title: feedback,
+      "data-testid": "members-feedback-banner",
+    });
+  }
 
   return (
-    <PageShell as="main">
-      <PageHeader
-        title="成员与权限"
-        meta={
-          <>
-            <StatusBadge tone="neutral">{currentProject.code}</StatusBadge>
-            {myProjectRole && (
-              <StatusBadge tone={ROLE_TONE[myProjectRole]}>
-                我的角色：{roleLabel(myProjectRole)}
-              </StatusBadge>
-            )}
-          </>
-        }
-        description={`管理 ${currentProject.name} 的项目成员、团队角色与知识空间访问权限。`}
-        actions={
+    <ListPage<MainTab>
+      as="main"
+      data-testid="members-permissions-view"
+      header={{
+        title: "成员与权限",
+        meta: myProjectRole ? (
+          <StatusBadge tone={ROLE_TONE[myProjectRole]}>
+            我的角色：{roleLabel(myProjectRole)}
+          </StatusBadge>
+        ) : undefined,
+        description: `管理 ${currentProject.name} 的项目成员、团队角色与知识空间访问权限。`,
+        actions: (
           <>
             <Button
               type="button"
@@ -1352,99 +1383,78 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
               添加成员 / 团队
             </Button>
           </>
-        }
-      />
-
-      {!canManageProject && (
-        <Alert role="status">
-          <ConsoleIcon name="lock" size={16} />
-          <AlertDescription>
-            当前账号仅支持查看项目成员；如需添加成员或修改权限角色，请联系项目管理员。
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {error && (
-        <Alert variant="destructive">
-          <ConsoleIcon name="error" size={16} />
-          <AlertDescription className="flex flex-wrap items-center gap-2">
-            <span>{error.message}</span>
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              onClick={() => {
-                void loadProjectPermissions();
-                void reloadRoster();
-              }}
-            >
-              重新加载
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {feedback && (
-        <Alert variant="success" role="status">
-          <ConsoleIcon name="check_circle" size={16} />
-          <AlertDescription>{feedback}</AlertDescription>
-        </Alert>
-      )}
-
-      <Tabs
-        value={activeTab}
-        onValueChange={(next) => setActiveTab(next as MainTab)}
-      >
-        <TabsList aria-label="成员与权限分类">
-          <TabsTrigger value="members">项目成员（{roster.length}）</TabsTrigger>
-          <TabsTrigger value="scopes">空间与文档权限</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="members" className="mt-4 space-y-5">
-          <FilterToolbar
-            searchValue={search}
-            onSearchChange={setSearch}
-            searchAriaLabel="搜索项目成员或团队"
-            searchPlaceholder="按成员姓名或团队名称搜索…"
-            hasActiveFilters={hasActiveMemberFilters}
-            onReset={() => {
-              setSearch("");
-              setRoleFilter("all");
-            }}
-            resetLabel="清除筛选"
-            filters={[
-              {
-                id: "member-role-filter",
-                label: "按角色筛选",
-                value: roleFilter,
-                onChange: (value) =>
-                  setRoleFilter(value as "all" | PermissionRole),
-                options: [
-                  { value: "all", label: "全部角色" },
-                  ...MATRIX_ROLES.map((role) => ({
-                    value: role,
-                    label: roleLabel(role),
-                  })),
-                ],
+        ),
+      }}
+      contextBanner={contextBanners}
+      viewTabs={{
+        ariaLabel: "成员与权限分类",
+        "data-testid": "members-view-tabs",
+        activeView: activeTab,
+        onChange: setActiveTab,
+        items: [
+          {
+            id: "members",
+            label: "项目成员",
+            count: roster.length,
+            testId: "members-tab-roster",
+          },
+          {
+            id: "scopes",
+            label: "空间与文档权限",
+            testId: "members-tab-scopes",
+          },
+        ],
+      }}
+      filterToolbar={
+        activeTab === "members"
+          ? {
+              searchValue: search,
+              onSearchChange: setSearch,
+              searchAriaLabel: "搜索项目成员或团队",
+              searchPlaceholder: "按成员姓名或团队名称搜索…",
+              hasActiveFilters: hasActiveMemberFilters,
+              onReset: () => {
+                setSearch("");
+                setRoleFilter("all");
               },
-            ]}
-            extraFilters={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={rosterLoading}
-                onClick={() => {
-                  void loadProjectPermissions();
-                  void reloadRoster();
-                }}
-              >
-                <ConsoleIcon name="refresh" size={14} />
-                刷新
-              </Button>
+              resetLabel: "清除筛选",
+              filters: [
+                {
+                  id: "member-role-filter",
+                  label: "按角色筛选",
+                  value: roleFilter,
+                  onChange: (value) =>
+                    setRoleFilter(value as "all" | PermissionRole),
+                  options: [
+                    { value: "all", label: "全部角色" },
+                    ...MATRIX_ROLES.map((role) => ({
+                      value: role,
+                      label: roleLabel(role),
+                    })),
+                  ],
+                },
+              ],
+              trailing: (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={rosterLoading}
+                  onClick={() => {
+                    void loadProjectPermissions();
+                    void reloadRoster();
+                  }}
+                >
+                  <ConsoleIcon name="refresh" size={14} />
+                  刷新
+                </Button>
+              ),
             }
-          />
-
+          : undefined
+      }
+    >
+      {activeTab === "members" ? (
+        <div className="space-y-5">
           <Section
             title={
               <span className="inline-flex items-center gap-1.5">
@@ -1566,9 +1576,9 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
               </ul>
             </Section>
           )}
-        </TabsContent>
-
-        <TabsContent value="scopes" className="mt-4 space-y-5">
+        </div>
+      ) : (
+        <div className="space-y-5">
           <Section
             title="空间与文档权限覆盖"
             description="默认情况下，知识空间和文档自动继承项目角色。如需将某个空间设为受限，或为单篇文档配置例外权限，请先选择目标。"
@@ -2126,8 +2136,8 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
               </Section>
             </div>
           ) : null}
-        </TabsContent>
-      </Tabs>
+        </div>
+      )}
 
       {perms.demo && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -2728,6 +2738,6 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
           </div>
         </SheetContent>
       </Sheet>
-    </PageShell>
+    </ListPage>
   );
 };

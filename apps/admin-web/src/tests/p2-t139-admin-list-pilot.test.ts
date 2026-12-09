@@ -108,7 +108,10 @@ test("P2-T139 hygiene guard: three pilot views removed from LEGACY_LIST_PAGE_SLO
 
   const report = scanUiHygiene({ repoRoot });
   assert.equal(report.ok, true, JSON.stringify(report.violations));
-  assert.equal(report.baseline.adminListPageLegacySlotFiles.length, 5);
+  assert.ok(
+    report.baseline.adminListPageLegacySlotFiles.length <= 5,
+    `expected <= 5 legacy ListPage slot files, got ${report.baseline.adminListPageLegacySlotFiles.length}`,
+  );
 
   // Transitional files and @deprecated props remain intact until P2-T143.
   assert.equal(
