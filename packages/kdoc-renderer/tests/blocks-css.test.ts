@@ -97,3 +97,19 @@ test("table cells constrain complex nested blocks and nested table scroll contai
   ]);
   assert.match(tableHtml, /<div class="kdoc-table-scroll" tabindex="0"><table/);
 });
+
+test("columns prevent horizontal blowout and collapse to a single column at <= 720px", () => {
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-columns \{[\s\S]*?display:\s*grid;[\s\S]*?min-width:\s*0;/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-column \{[\s\S]*?min-width:\s*0;[\s\S]*?overflow-wrap:\s*anywhere;/,
+  );
+  assert.match(styles, /\.kdoc-body\s+\.kdoc-column\s+:is\(/);
+  assert.match(
+    styles,
+    /@media \(max-width:\s*720px\)\s*\{[\s\S]*?\.kdoc-body \.kdoc-columns \{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*!important;/,
+  );
+});

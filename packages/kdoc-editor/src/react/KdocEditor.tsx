@@ -53,6 +53,7 @@ import {
   changeIndent,
   closeActiveNumberingPopover,
   collapseAiSelection,
+  columnsMetrics,
   computeInitialTableColumnWidths,
   contentForEditor,
   convertMathBlockToInlineTransaction,
@@ -179,6 +180,7 @@ import {
 } from "./chrome/ImageLightbox.tsx";
 import { LinkPreviewPopover } from "./chrome/LinkPreviewPopover.tsx";
 import { TablePopToolbar } from "./chrome/TablePopToolbar.tsx";
+import { ColumnPopToolbar } from "./chrome/ColumnPopToolbar.tsx";
 import {
   BlockEditorShell,
   type BlockMenuRenderParams,
@@ -500,7 +502,7 @@ const availableTableWidthOf = (
       const el =
         resolved instanceof HTMLElement ? resolved : resolved.parentElement;
       const container = el?.closest<HTMLElement>(
-        ".kdoc-details-body, .kdoc-tab-body, .kdoc-callout-body, .kdoc-step-body, .kdoc-blockquote",
+        ".kdoc-details-body, .kdoc-tab-body, .kdoc-callout-body, .kdoc-step-body, .kdoc-blockquote, .kdoc-column",
       );
       if (container && container.clientWidth > 0) hostEl = container;
     } catch {
@@ -2832,6 +2834,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       });
     };
 
+    const inColumns = Boolean(columnsMetrics(editor.state));
     const contextual =
       Boolean(contextualKey) ||
       editor.isActive("callout") ||
@@ -2840,7 +2843,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       editor.isActive("mathBlock") ||
       editor.isActive("mermaidBlock") ||
       editor.isActive("tab") ||
-      editor.isActive("details");
+      editor.isActive("details") ||
+      inColumns;
 
     const renderContextualToolbar = () => {
       if (!contextual) return null;
@@ -2936,6 +2940,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               <DetailsSummaryField editor={editor} />
             </div>
           )}
+          {inColumns && <ColumnPopToolbar editor={editor} />}
           {editor.isActive("mathBlock") &&
             (() => {
               const attrs = editor.getAttributes("mathBlock");
@@ -4647,6 +4652,12 @@ function contextualStateKey(editor: Editor): string {
     const attrs = editor.getAttributes("details");
     parts.push(
       `details:${String(attrs.id ?? "")}:${String(attrs.summary ?? "")}`,
+    );
+  }
+  const colsCtx = columnsMetrics(editor.state);
+  if (colsCtx) {
+    parts.push(
+      `columns:${colsCtx.columnsPos}:${colsCtx.columnIndex}:${colsCtx.columnCount}:${colsCtx.widths.map((w) => w ?? "eq").join(",")}:${colsCtx.gap ?? "def"}`,
     );
   }
   return parts.join("|");

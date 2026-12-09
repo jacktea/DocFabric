@@ -922,6 +922,73 @@
   margin-bottom: 0;
 }
 
+/* --------------------------------------------------------------- columns */
+
+.kdoc-body .kdoc-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--kdoc-columns-gap, 16px);
+  margin: var(--kdoc-gap-block) 0;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  align-items: stretch;
+}
+
+.kdoc-body .kdoc-column {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.kdoc-body .kdoc-column > :first-child {
+  margin-top: 0;
+}
+
+.kdoc-body .kdoc-column > :last-child {
+  margin-bottom: 0;
+}
+
+.kdoc-body .kdoc-column > .kdoc-table-scroll {
+  margin-top: var(--kdoc-gap-cell-flow);
+  margin-bottom: var(--kdoc-gap-cell-flow);
+  border-radius: 6px;
+}
+
+.kdoc-body .kdoc-column > .kdoc-table-scroll:first-child {
+  margin-top: 0;
+}
+
+.kdoc-body .kdoc-column > .kdoc-table-scroll:last-child {
+  margin-bottom: 0;
+}
+
+.kdoc-body
+  .kdoc-column
+  :is(
+    .kdoc-image-img,
+    .kdoc-drawing-img,
+    .kdoc-drawing-surface,
+    .kdoc-mermaid-render svg,
+    .kdoc-code,
+    .kdoc-attachment,
+    .kdoc-callout,
+    .kdoc-blockquote,
+    .kdoc-details,
+    .kdoc-tabs
+  ) {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 720px) {
+  .kdoc-body .kdoc-columns {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
 /* ----------------------------------------------------------------- images */
 
 .kdoc-body .kdoc-image {

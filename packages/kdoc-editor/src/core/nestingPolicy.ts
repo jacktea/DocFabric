@@ -37,6 +37,7 @@ export const STRUCTURAL_CONTAINERS: ReadonlySet<string> = new Set([
 export const EXPANDED_INNER_CONTAINERS: ReadonlySet<string> = new Set([
   "details",
   "tab",
+  "column",
   "callout",
   "step",
   "blockquote",
@@ -49,6 +50,7 @@ export const NON_EMPTY_CONTAINER_PARENTS: ReadonlySet<string> = new Set([
   "doc",
   "details",
   "tab",
+  "column",
   "callout",
   "step",
   "tableCell",
@@ -68,6 +70,7 @@ export interface AncestorEntry {
 export interface NestingContext {
   inTable: boolean;
   inTabs: boolean;
+  inColumns: boolean;
   structuralDepth: number;
   ancestors: readonly string[];
 }
@@ -113,20 +116,23 @@ export function resolveNestingContext(
   const ancestors: string[] = [];
   let inTable = false;
   let inTabs = false;
+  let inColumns = false;
   let structuralDepth = 0;
   for (let d = 1; d <= $pos.depth; d += 1) {
     const type = $pos.node(d).type.name;
     ancestors.push(type);
     if (type === "table") inTable = true;
     if (type === "tabs") inTabs = true;
+    if (type === "columns") inColumns = true;
     if (STRUCTURAL_CONTAINERS.has(type)) structuralDepth += 1;
   }
-  return { inTable, inTabs, structuralDepth, ancestors };
+  return { inTable, inTabs, inColumns, structuralDepth, ancestors };
 }
 
 /** 将插入菜单/斜杠项的 kind 映射到 KDoc/Tiptap 底层节点名。 */
 export function kindToNodeType(kind: string): string {
   if (/^heading-\d$/.test(kind)) return "heading";
+  if (/^columns-[2-6]$/.test(kind)) return "columns";
   if (kind === "image-upload") return "image";
   return kind;
 }
@@ -194,6 +200,9 @@ export function isKindAllowedByRestriction(
     if (nodeType === "tabs" && !restriction.containers.includes("tab")) {
       return false;
     }
+    if (nodeType === "columns" && !restriction.containers.includes("column")) {
+      return false;
+    }
   }
   return true;
 }
@@ -222,12 +231,14 @@ export function canJsonTreeFitContext(
     type !== "tableHeader" &&
     type !== "step" &&
     type !== "tab" &&
+    type !== "column" &&
     !isKindAllowedByRestriction(type, restriction, schema)
   ) {
     return false;
   }
   if (type === "table" && ctx.inTable) return false;
   if (type === "tabs" && ctx.inTabs) return false;
+  if (type === "columns" && (ctx.inColumns || ctx.inTable)) return false;
   const nextDepth = STRUCTURAL_CONTAINERS.has(type)
     ? ctx.structuralDepth + 1
     : ctx.structuralDepth;
@@ -241,6 +252,7 @@ export function canJsonTreeFitContext(
   const childCtx: NestingContext = {
     inTable: ctx.inTable || type === "table",
     inTabs: ctx.inTabs || type === "tabs",
+    inColumns: ctx.inColumns || type === "columns",
     structuralDepth: nextDepth,
     ancestors: [...ctx.ancestors, type],
   };
@@ -257,6 +269,7 @@ export function canPmNodeFitContext(
   const type = node.type.name;
   if (type === "table" && ctx.inTable) return false;
   if (type === "tabs" && ctx.inTabs) return false;
+  if (type === "columns" && (ctx.inColumns || ctx.inTable)) return false;
   const nextDepth = STRUCTURAL_CONTAINERS.has(type)
     ? ctx.structuralDepth + 1
     : ctx.structuralDepth;
@@ -270,6 +283,7 @@ export function canPmNodeFitContext(
   const childCtx: NestingContext = {
     inTable: ctx.inTable || type === "table",
     inTabs: ctx.inTabs || type === "tabs",
+    inColumns: ctx.inColumns || type === "columns",
     structuralDepth: nextDepth,
     ancestors: [...ctx.ancestors, type],
   };
@@ -299,6 +313,7 @@ export function canInsertBlockKindAt(
   const ctx = resolveNestingContext(state.doc, pos);
   if (nodeType === "table" && ctx.inTable) return false;
   if (nodeType === "tabs" && ctx.inTabs) return false;
+  if (nodeType === "columns" && (ctx.inColumns || ctx.inTable)) return false;
   if (
     STRUCTURAL_CONTAINERS.has(nodeType) &&
     ctx.structuralDepth + 1 > MAX_STRUCTURAL_NESTING_DEPTH
@@ -368,6 +383,8 @@ export function canConvertBlockAt(
 }
 
 const FLATTENED_CONTAINER_TYPES = new Set([
+  "columns",
+  "column",
   "details",
   "tabs",
   "tab",
@@ -469,24 +486,27 @@ function sanitizeSingleJsonNode(
   const nodeType = schema.nodes[type];
   const violatesTable = type === "table" && ctx.inTable;
   const violatesTabs = type === "tabs" && ctx.inTabs;
+  const violatesColumns = type === "columns" && (ctx.inColumns || ctx.inTable);
   const nextDepth = STRUCTURAL_CONTAINERS.has(type)
     ? ctx.structuralDepth + 1
     : ctx.structuralDepth;
   const violatesDepth =
     STRUCTURAL_CONTAINERS.has(type) && nextDepth > MAX_STRUCTURAL_NESTING_DEPTH;
 
-  // 孤立表行/单元格/tab/step 碎片在无法整体放置时一律降级展平内部合法子块
+  // 孤立表行/单元格/tab/step/column 碎片在无法整体放置时一律降级展平内部合法子块
   const isOrphanStructuralSubNode =
     (type === "tableRow" && ctx.ancestors.at(-1) !== "table") ||
     ((type === "tableCell" || type === "tableHeader") &&
       ctx.ancestors.at(-1) !== "tableRow") ||
     (type === "tab" && ctx.ancestors.at(-1) !== "tabs") ||
-    (type === "step" && ctx.ancestors.at(-1) !== "steps");
+    (type === "step" && ctx.ancestors.at(-1) !== "steps") ||
+    (type === "column" && ctx.ancestors.at(-1) !== "columns");
 
   if (
     !nodeType ||
     violatesTable ||
     violatesTabs ||
+    violatesColumns ||
     violatesDepth ||
     isOrphanStructuralSubNode
   ) {
@@ -510,6 +530,7 @@ function sanitizeSingleJsonNode(
   const childCtx: NestingContext = {
     inTable: ctx.inTable || type === "table",
     inTabs: ctx.inTabs || type === "tabs",
+    inColumns: ctx.inColumns || type === "columns",
     structuralDepth: nextDepth,
     ancestors: [...ctx.ancestors, type],
   };
@@ -533,6 +554,7 @@ function sanitizeSingleJsonNode(
       if (fallback) sanitizedChildren.push(fallback);
       else return [];
     } else if (
+      type === "columns" ||
       type === "table" ||
       type === "tableRow" ||
       type === "tabs" ||
@@ -543,6 +565,19 @@ function sanitizeSingleJsonNode(
     ) {
       return [];
     }
+  }
+
+  if (type === "columns") {
+    const columnsOnly = sanitizedChildren.filter(
+      (child) => child.type === "column",
+    );
+    if (columnsOnly.length < 2) {
+      flattenedKinds.add("columns");
+      return columnsOnly.flatMap((col) =>
+        Array.isArray(col.content) ? col.content : [],
+      );
+    }
+    return [{ ...node, content: columnsOnly.slice(0, 6) }];
   }
 
   return [{ ...node, content: sanitizedChildren }];

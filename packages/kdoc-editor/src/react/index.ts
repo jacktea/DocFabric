@@ -8,6 +8,7 @@ export * from "./chrome/ImageCropModal.tsx";
 export * from "./chrome/TableGridPicker.tsx";
 export * from "./chrome/TableInsertGuide.tsx";
 export * from "./chrome/TablePopToolbar.tsx";
+export * from "./chrome/ColumnPopToolbar.tsx";
 export * from "./chrome/ColorPickerPanels.tsx";
 export * from "./chrome/BorderPanel.tsx";
 export * from "./chrome/KdocDiffView.tsx";

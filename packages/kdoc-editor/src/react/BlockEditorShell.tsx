@@ -306,7 +306,12 @@ export function BlockEditorShell({
                   keywords:
                     "drawing board huaban diagram flowchart architecture sketch 绘图 画板",
                 }
-              : {}),
+              : kind === "columns"
+                ? {
+                    keywords:
+                      "columns layout grid two three fenlan 分栏 多栏 并排 布局",
+                  }
+                : {}),
     }));
     return aiEnabled
       ? [{ kind: "ai", label: "AI 写作 · 起草 / 续写 / 结构化" }, ...base]

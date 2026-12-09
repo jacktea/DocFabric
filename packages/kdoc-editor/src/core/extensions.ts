@@ -34,6 +34,7 @@ import { codeHighlightPlugin } from "./codeHighlight.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
 import { DetailsNodeView } from "./detailsNodeView.ts";
 import { TabsNodeView } from "./tabsNodeView.ts";
+import { ColumnsNodeView } from "./columnsNodeView.ts";
 import { CalloutNodeView } from "./calloutNodeView.ts";
 import { TableNodeView } from "./tableNodeView.ts";
 import { aiAnchorHighlightPlugin, aiLiveStreamPlugin } from "./aiAuthoring.ts";
@@ -259,6 +260,18 @@ const containers: Record<
     attrs: ["summary"],
     defaults: { summary: "详情" },
   },
+  columns: {
+    content: "column+",
+    tag: "div",
+    attrs: ["gap"],
+    defaults: { gap: null },
+  },
+  column: {
+    content: "block+",
+    tag: "div",
+    attrs: ["width"],
+    defaults: { width: null },
+  },
 };
 const internal = new Set([
   "listItem",
@@ -268,6 +281,7 @@ const internal = new Set([
   "tableHeader",
   "step",
   "tab",
+  "column",
 ]);
 // P2-T024: prosemirror-tables（@tiptap/pm/tables）按 node.type.spec.tableRole
 // 识别表格节点。其 1.8.5 版的角色词汇是 table/row/cell/header_cell（见其
@@ -414,6 +428,40 @@ const parseRulesFor = (name: string): TagParseRule[] => {
                   ? kind
                   : "info",
             };
+          },
+        },
+      ];
+    case "columns":
+      return [
+        {
+          tag: "div.kdoc-columns",
+          getAttrs: (element) => {
+            if (typeof element === "string") return {};
+            const rawGap = Number.parseInt(
+              element.getAttribute("data-gap") ?? "",
+              10,
+            );
+            return Number.isInteger(rawGap) && rawGap >= 0 && rawGap <= 64
+              ? { gap: rawGap }
+              : {};
+          },
+        },
+      ];
+    case "column":
+      return [
+        {
+          tag: "div.kdoc-column",
+          getAttrs: (element) => {
+            if (typeof element === "string") return {};
+            const rawWidth = Number.parseInt(
+              element.getAttribute("data-column-width") ?? "",
+              10,
+            );
+            return Number.isInteger(rawWidth) &&
+              rawWidth >= 10 &&
+              rawWidth <= 90
+              ? { width: rawWidth }
+              : {};
           },
         },
       ];
@@ -1032,7 +1080,7 @@ export const createEditorExtensions = (
         code: name === "codeBlock",
         marks: name === "codeBlock" ? "" : undefined,
         defining: name !== "paragraph",
-        isolating: ["tableCell", "tableHeader"].includes(name),
+        isolating: ["tableCell", "tableHeader", "column"].includes(name),
         addAttributes: () =>
           attrs(["id", ...(spec.attrs ?? [])], { id: null, ...spec.defaults }),
         // 粘贴/复制回来的 HTML 只映射到 KDoc 闭合节点；未注册标签被解析器
@@ -1061,6 +1109,20 @@ export const createEditorExtensions = (
                   getPos: () => number | undefined;
                 }) =>
                   new TabsNodeView(props),
+            }
+          : {}),
+        ...(name === "columns"
+          ? {
+              // 分栏容器：自有包装节点管理 CSS Grid 比例与相邻分隔线手柄，
+              // 不写 PM 管理的 contentDOM 属性（见 columnsNodeView.ts）。
+              addNodeView:
+                () =>
+                (props: {
+                  node: ProseMirrorNode;
+                  view: EditorView;
+                  getPos: () => number | undefined;
+                }) =>
+                  new ColumnsNodeView(props),
             }
           : {}),
         ...(name === "details"
@@ -1185,12 +1247,21 @@ export const createEditorExtensions = (
                                                 ? "kdoc-tab"
                                                 : name === "details"
                                                   ? "kdoc-details"
-                                                  : `kdoc-${name}`;
+                                                  : name === "columns"
+                                                    ? "kdoc-columns"
+                                                    : name === "column"
+                                                      ? "kdoc-column"
+                                                      : `kdoc-${name}`;
           const html = {
             class: className,
             "data-block-id": node.attrs.id,
             "data-kind": node.attrs.kind,
             "data-node": name,
+            ...(name === "column" &&
+            typeof node.attrs.width === "number" &&
+            Number.isFinite(node.attrs.width)
+              ? { "data-column-width": String(Math.round(node.attrs.width)) }
+              : {}),
             ...(tableWidthCss ? { "data-table-sized": "true" } : {}),
             ...(style ? { style } : {}),
             ...(name === "orderedList" ? { start: node.attrs.start } : {}),
@@ -2482,6 +2553,16 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
       delete attrs.wrap;
     value.attrs = attrs;
   }
+  if (value.type === "columns" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.gap === null || attrs.gap === undefined) delete attrs.gap;
+    value.attrs = attrs;
+  }
+  if (value.type === "column" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.width === null || attrs.width === undefined) delete attrs.width;
+    value.attrs = attrs;
+  }
   return value;
 };
 /** 保存边界：任意编辑器形态 JSON（state.doc.toJSON() 等）→ KDoc 送检 JSON。 */
@@ -2531,9 +2612,39 @@ export const insertKinds = [
   ["steps", "步骤条 Steps"],
   ["tabs", "标签页 Tabs"],
   ["details", "折叠块 Details"],
+  ["columns", "分栏布局"],
   ["snippetRef", "复用内容 (Snippet)"],
   ["horizontalRule", "分隔线"],
 ] as const;
+
+export function createColumnsContent(
+  count = 2,
+  widths?: readonly (number | null)[],
+): JSONContent {
+  const colCount = Math.max(2, Math.min(6, Math.round(count)));
+  const p = (): JSONContent => ({
+    type: "paragraph",
+    attrs: { id: newBlockId() },
+    content: [],
+  });
+  return {
+    type: "columns",
+    attrs: { id: newBlockId() },
+    content: Array.from({ length: colCount }, (_, index) => {
+      const w = widths?.[index];
+      return {
+        type: "column",
+        attrs: {
+          id: newBlockId(),
+          ...(typeof w === "number" && Number.isInteger(w) && w >= 10 && w <= 90
+            ? { width: w }
+            : {}),
+        },
+        content: [p()],
+      };
+    }),
+  };
+}
 export function createTableContent(
   rows = 2,
   cols = 2,
@@ -2574,6 +2685,11 @@ export function blockContent(kind: string): JSONContent {
     attrs: { id: newBlockId() },
     content: [],
   });
+  const columnsMatch = /^columns(?:-([2-6]))?$/.exec(kind);
+  if (columnsMatch) {
+    const colCount = columnsMatch[1] ? Number(columnsMatch[1]) : 2;
+    return createColumnsContent(colCount);
+  }
   // P2-T021: the insert menu offers all three heading levels directly;
   // heading-N entries map onto the wire type `heading` with an exact level.
   const headingLevel = /^heading-(\d)$/.exec(kind)?.[1];

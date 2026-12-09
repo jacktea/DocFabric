@@ -931,3 +931,51 @@ test("callout titles localize across document locales (zh, en, ja, ko, fr, de, e
     }
   }
 });
+
+test("columns and column render equal-width, explicit fractional widths, custom gap, and nested numbered headings", () => {
+  const html = renderKdocHtml([
+    {
+      type: "columns",
+      id: "cols-1",
+      attrs: { gap: 24 },
+      content: [
+        {
+          type: "column",
+          id: "col-1",
+          attrs: { width: 35 },
+          content: [
+            {
+              type: "heading",
+              id: "h-col-1",
+              attrs: { level: 2, numbering: true },
+              content: [text("Left Section")],
+            },
+            paragraph(text("Left paragraph")),
+          ],
+        },
+        {
+          type: "column",
+          id: "col-2",
+          content: [paragraph(text("Right paragraph"))],
+        },
+      ],
+    },
+  ]);
+
+  assert.match(
+    html,
+    /<div id="cols-1" data-block-id="cols-1" class="kdoc-columns" data-columns-count="2" data-gap="24" style="grid-template-columns: minmax\(0, 35fr\) minmax\(0, 1fr\); gap: 24px">/,
+  );
+  assert.match(
+    html,
+    /<div id="col-1" data-block-id="col-1" class="kdoc-column" data-column-width="35">/,
+  );
+  assert.match(
+    html,
+    /<div id="col-2" data-block-id="col-2" class="kdoc-column">/,
+  );
+  assert.match(
+    html,
+    /<span class="kdoc-heading-number">1\.1<\/span>Left Section/,
+  );
+});

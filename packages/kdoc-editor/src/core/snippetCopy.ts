@@ -278,6 +278,7 @@ function adaptNodeForSnippetCopy(
   const violatesNesting =
     (typeName === "table" && currentCtx.inTable) ||
     (typeName === "tabs" && currentCtx.inTabs) ||
+    (typeName === "columns" && (currentCtx.inColumns || currentCtx.inTable)) ||
     (STRUCTURAL_CONTAINERS.has(typeName) &&
       nextDepth > MAX_STRUCTURAL_NESTING_DEPTH);
 
@@ -327,6 +328,8 @@ function adaptNodeForSnippetCopy(
     }
 
     if (
+      typeName === "columns" ||
+      typeName === "column" ||
       typeName === "tabs" ||
       typeName === "tab" ||
       typeName === "steps" ||
@@ -351,6 +354,8 @@ function adaptNodeForSnippetCopy(
             for (const cell of child.content ?? []) {
               emitChildren(cell.content ?? []);
             }
+          } else if (typeName === "columns" && childType === "column") {
+            emitChildren(child.content ?? []);
           } else if (typeName === "tabs" && childType === "tab") {
             const label =
               typeof child.attrs?.label === "string"
@@ -447,6 +452,7 @@ function adaptNodeForSnippetCopy(
   const childCtx: NestingContext = {
     inTable: currentCtx.inTable || typeName === "table",
     inTabs: currentCtx.inTabs || typeName === "tabs",
+    inColumns: currentCtx.inColumns || typeName === "columns",
     structuralDepth: nextDepth,
     ancestors: [...currentCtx.ancestors, typeName],
   };
@@ -582,6 +588,7 @@ export function prepareSnippetCopyNodes(
   const rootCtx: NestingContext = options.targetContext ?? {
     inTable: false,
     inTabs: false,
+    inColumns: false,
     structuralDepth: 0,
     ancestors: [],
   };

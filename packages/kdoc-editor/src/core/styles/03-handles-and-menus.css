@@ -780,3 +780,44 @@
   font-weight: 600;
   box-shadow: var(--kdoc-editor-shadow-sm);
 }
+
+/* ── Column contextual toolbar ────────────────────────────────────────── */
+
+.kdoc-column-pop-toolbar {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kdoc-column-pop-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.kdoc-column-pop-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.kdoc-column-pop-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--kdoc-editor-border);
+  flex: none;
+}
+
+.kdoc-ui-btn.kdoc-column-pop-btn.is-active {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent-strong);
+  font-weight: 600;
+}
+
+.kdoc-ui-btn.kdoc-column-pop-danger {
+  color: var(--kdoc-editor-danger);
+}
+
+.kdoc-ui-btn.kdoc-column-pop-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--kdoc-editor-danger) 12%, transparent);
+}

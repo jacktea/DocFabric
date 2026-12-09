@@ -87,6 +87,7 @@ export const CLASSIC_FULL_COMPONENT_OPTIONS: readonly ClassicInsertComponentOpti
     { kind: "details", label: "折叠块 (Details)" },
     { kind: "tabs", label: "标签页 (Tabs)" },
     { kind: "steps", label: "步骤条 (Steps)" },
+    { kind: "columns", label: "分栏布局" },
     { kind: "codeBlock", label: "代码块" },
     { kind: "inlineMath", label: "行内公式 (LaTeX)" },
     { kind: "mathBlock", label: "块级公式 (LaTeX)" },
@@ -103,6 +104,7 @@ export const CLASSIC_STANDARD_EXCLUDED_KINDS: ReadonlySet<string> = new Set([
   "details",
   "tabs",
   "steps",
+  "columns",
   "codeBlock",
   "inlineMath",
   "mathBlock",
@@ -383,6 +385,11 @@ export function explainInsertDenial(
   }
   if (nodeType === "tabs" && ctx.inTabs) {
     return "标签页内不可再嵌套标签页";
+  }
+  if (nodeType === "columns" && (ctx.inColumns || ctx.inTable)) {
+    return ctx.inColumns
+      ? "分栏容器内不可再嵌套分栏"
+      : "表格单元格内不可插入分栏";
   }
   if (
     STRUCTURAL_CONTAINERS.has(nodeType) &&

@@ -1730,6 +1730,7 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
 
 .article-container {
   width: 100%;
+  min-width: 0;
   max-width: calc(var(--content-max, 760px) + 5.5rem);
   background: var(--reader-page);
   border: 1px solid var(--reader-border);

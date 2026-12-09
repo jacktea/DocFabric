@@ -405,6 +405,10 @@ const CONTENTEDITABLE_WHITELIST = new Map([
     "ProseMirror tabs NodeView tab bar (contenteditable=false; panels stay editable).",
   ],
   [
+    "packages/kdoc-editor/src/core/columnsNodeView.ts",
+    "ProseMirror columns NodeView resizer overlay (contenteditable=false; columns stay editable).",
+  ],
+  [
     "packages/kdoc-editor/src/core/detailsNodeView.ts",
     "ProseMirror details NodeView summary (contenteditable=false; body stays editable).",
   ],

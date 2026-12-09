@@ -761,6 +761,68 @@ function renderBlock(
       )}</details>`;
     }
 
+    case "columns": {
+      const children = Array.isArray(node.content) ? node.content : [];
+      const colItems = children
+        .map((child, index) => ({ child, index }))
+        .filter(({ child }) => child?.type === "column");
+      const rawGap =
+        typeof attrs.gap === "number" && Number.isFinite(attrs.gap)
+          ? Math.max(0, Math.min(64, Math.round(attrs.gap)))
+          : null;
+      const gapValue = rawGap ?? 16;
+      const template = colItems
+        .map(({ child }) => {
+          const w = child.attrs?.width;
+          if (
+            typeof w === "number" &&
+            Number.isFinite(w) &&
+            w >= 10 &&
+            w <= 90
+          ) {
+            return `minmax(0, ${Math.round(w)}fr)`;
+          }
+          return "minmax(0, 1fr)";
+        })
+        .join(" ");
+      const inner = colItems
+        .map(({ child, index }) =>
+          renderBlock(
+            child,
+            options,
+            depth,
+            path + "/content/" + index,
+            headingNumbers,
+          ),
+        )
+        .join("\n");
+      const gapAttr = rawGap !== null ? ` data-gap="${rawGap}"` : "";
+      const styleParts = [
+        template ? `grid-template-columns: ${template}` : "",
+        `gap: ${gapValue}px`,
+      ].filter(Boolean);
+      return `<div${idAttr(node, options)} class="kdoc-columns" data-columns-count="${colItems.length}"${gapAttr} style="${styleParts.join("; ")}">${inner}</div>`;
+    }
+
+    case "column": {
+      const rawWidth =
+        typeof attrs.width === "number" &&
+        Number.isFinite(attrs.width) &&
+        attrs.width >= 10 &&
+        attrs.width <= 90
+          ? Math.round(attrs.width)
+          : null;
+      const widthAttr =
+        rawWidth !== null ? ` data-column-width="${rawWidth}"` : "";
+      return `<div${idAttr(node, options)} class="kdoc-column"${widthAttr}>${renderBlocksWithNumbers(
+        node.content,
+        options,
+        depth,
+        path,
+        headingNumbers,
+      )}</div>`;
+    }
+
     case "snippetRef": {
       const blockId = node.id ?? "";
       const maxDepth = options.maxSnippetDepth ?? 32;

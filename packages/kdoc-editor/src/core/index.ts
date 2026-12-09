@@ -40,6 +40,8 @@ export * from "./tableDisplay.ts";
 export * from "./tableCommands.ts";
 export * from "./tableColumnResize.ts";
 export * from "./tableTextCommands.ts";
+export * from "./columnsCommands.ts";
+export * from "./columnsNodeView.ts";
 export * from "./taskItem.ts";
 export * from "./imageResize.ts";
 export * from "./imageUpload.ts";

@@ -19,6 +19,7 @@ export interface NestedBlockBox extends BlockBox {
   depth: number;
   containerType: string;
   inTableCell: boolean;
+  inSecondaryColumn?: boolean;
   inFirstTableCol?: boolean;
   tableLeft?: number;
   cellLeft?: number;
@@ -50,6 +51,7 @@ export interface DualTrackPlacement {
 
 /** 内部操作时句柄需保持常驻显示的容器块类型集合。 */
 export const CONTAINER_HANDLE_BLOCK_TYPES: ReadonlySet<string> = new Set([
+  "columns",
   "details",
   "tabs",
   "callout",
@@ -201,6 +203,10 @@ export function measureNestedSubBlock(
 
   const inTableCell =
     containerType === "tableCell" || containerType === "tableHeader";
+  const inSecondaryColumn =
+    containerType === "column" &&
+    $pos.depth >= 2 &&
+    $pos.index($pos.depth - 2) > 0;
   let inFirstTableCol: boolean | undefined;
   let tableLeft: number | undefined;
   let cellLeft: number | undefined;
@@ -250,6 +256,7 @@ export function measureNestedSubBlock(
     depth: $pos.depth,
     containerType,
     inTableCell,
+    ...(inSecondaryColumn ? { inSecondaryColumn: true } : {}),
     ...(inFirstTableCol !== undefined ? { inFirstTableCol } : {}),
     ...(tableLeft !== undefined ? { tableLeft } : {}),
     ...(cellLeft !== undefined ? { cellLeft } : {}),
@@ -268,6 +275,7 @@ export function sameNestedBlock(
       a.depth === b.depth &&
       a.containerType === b.containerType &&
       a.inTableCell === b.inTableCell &&
+      a.inSecondaryColumn === b.inSecondaryColumn &&
       a.inFirstTableCol === b.inFirstTableCol &&
       a.tableLeft === b.tableLeft &&
       a.cellLeft === b.cellLeft)
@@ -290,7 +298,7 @@ export function nestedSubBlockPosAtPoint(
   if (target instanceof HTMLElement) {
     if (
       target.closest(
-        ".kdoc-details-summary, .kdoc-tabs-bar, .kdoc-callout-title",
+        ".kdoc-details-summary, .kdoc-tabs-bar, .kdoc-callout-title, .kdoc-columns-resizer",
       )
     ) {
       return null;
@@ -328,8 +336,22 @@ export function nestedSubBlockPosAtPoint(
 
     const rect = dom.getBoundingClientRect();
     let leftBoundary = rect.left - 44;
+    let rightBoundary = rect.right + 12;
     let topBoundary = rect.top - 14;
     let bottomBoundary = rect.bottom + 14;
+
+    if (parentType === "column") {
+      const colDom = dom.closest(".kdoc-column");
+      if (colDom) {
+        const colRect = colDom.getBoundingClientRect();
+        const colIndex = $pos.depth >= 2 ? $pos.index($pos.depth - 2) : 0;
+        leftBoundary =
+          colIndex > 0
+            ? Math.max(rect.left - 14, colRect.left - 6)
+            : leftBoundary;
+        rightBoundary = colRect.width > 0 ? colRect.right + 6 : rightBoundary;
+      }
+    }
 
     if (parentType === "tableCell" || parentType === "tableHeader") {
       const cellDom = dom.closest("td, th");
@@ -359,7 +381,7 @@ export function nestedSubBlockPosAtPoint(
       }
     }
 
-    const inCorridorX = clientX >= leftBoundary && clientX <= rect.right + 12;
+    const inCorridorX = clientX >= leftBoundary && clientX <= rightBoundary;
     if (!inCorridorX) return true;
     if (clientY < topBoundary || clientY > bottomBoundary) return true;
 
@@ -484,6 +506,12 @@ export function computeDualTrackHandlePositions(params: {
       inner = {
         top: innerBox.top + innerBox.line - HANDLE_SIZE / 2,
         left,
+        compact: true,
+      };
+    } else if (innerBox.inSecondaryColumn) {
+      inner = {
+        top: innerBox.top + innerBox.line - HANDLE_SIZE / 2,
+        left: innerBox.left - 2,
         compact: true,
       };
     } else {

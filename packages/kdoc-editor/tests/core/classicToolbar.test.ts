@@ -143,6 +143,7 @@ describe("classicToolbar presets & capabilities", () => {
         "details",
         "tabs",
         "steps",
+        "columns",
         "codeBlock",
         "inlineMath",
         "mathBlock",

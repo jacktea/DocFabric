@@ -121,6 +121,7 @@ const COMPONENT_ICONS: Record<string, EditorIconName> = {
   details: "details",
   tabs: "tabs",
   steps: "steps",
+  columns: "columns",
   codeBlock: "code-block",
   inlineMath: "sigma",
   mathBlock: "sigma",

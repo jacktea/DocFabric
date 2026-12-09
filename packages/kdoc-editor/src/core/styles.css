@@ -966,6 +966,119 @@
   }
 }
 
+/* ── Columns container edit-mode guides & resizers ─────────────────────── */
+
+.kdoc-body .kdoc-columns-wrap {
+  position: relative;
+  margin: var(--kdoc-gap-block) 0;
+  min-width: 0;
+}
+
+.kdoc-body .kdoc-columns-wrap > .kdoc-columns {
+  display: grid;
+  grid-template-columns: var(--kdoc-cols-template, repeat(2, minmax(0, 1fr)));
+  gap: var(--kdoc-cols-gap, 16px);
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 编辑态：克制的浅虚线分栏引导边框，悬停/聚焦时柔和增强；只读/打印自动隐藏。 */
+.kdoc-body:not([contenteditable="false"]) .kdoc-columns-wrap .kdoc-column {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px dashed var(--kdoc-editor-border);
+  border-radius: 6px;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.kdoc-body:not([contenteditable="false"]) .kdoc-columns-wrap:hover .kdoc-column,
+.kdoc-body:not([contenteditable="false"])
+  .kdoc-columns-wrap:focus-within
+  .kdoc-column {
+  border-color: color-mix(
+    in srgb,
+    var(--kdoc-editor-accent) 45%,
+    var(--kdoc-editor-border)
+  );
+}
+
+.kdoc-body[contenteditable="false"] .kdoc-columns-wrap .kdoc-column {
+  border: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+.kdoc-columns-resizers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.kdoc-body[contenteditable="false"] .kdoc-columns-resizers {
+  display: none;
+}
+
+.kdoc-columns-resizer {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 12px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  cursor: col-resize;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  touch-action: none;
+}
+
+.kdoc-columns-resizer-bar {
+  width: 2px;
+  border-radius: 999px;
+  background: transparent;
+  transition:
+    background-color 120ms ease,
+    width 120ms ease;
+}
+
+.kdoc-columns-wrap:hover .kdoc-columns-resizer-bar,
+.kdoc-columns-wrap:focus-within .kdoc-columns-resizer-bar {
+  background: var(--kdoc-editor-control-border);
+}
+
+.kdoc-columns-resizer:hover .kdoc-columns-resizer-bar,
+.kdoc-columns-resizer.is-active .kdoc-columns-resizer-bar {
+  width: 3px;
+  background: var(--kdoc-editor-accent);
+}
+
+.kdoc-columns-wrap.is-resizing {
+  user-select: none;
+}
+
+@media print {
+  .kdoc-body .kdoc-columns-wrap .kdoc-column {
+    border: none;
+    padding: 0;
+  }
+  .kdoc-columns-resizers {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .kdoc-body .kdoc-columns-wrap > .kdoc-columns {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .kdoc-columns-resizers {
+    display: none;
+  }
+}
+
 /* P2-T010 Snippet read-only body preview (management Inspector, revision
    history). P2-T034：内容排版与编辑器/读者同源（共享 `.kdoc-body`），
    这里只清掉内嵌画布的最小高度与内边距。 */
@@ -4243,6 +4356,47 @@
   color: var(--kdoc-editor-accent);
   font-weight: 600;
   box-shadow: var(--kdoc-editor-shadow-sm);
+}
+
+/* ── Column contextual toolbar ────────────────────────────────────────── */
+
+.kdoc-column-pop-toolbar {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kdoc-column-pop-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.kdoc-column-pop-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.kdoc-column-pop-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--kdoc-editor-border);
+  flex: none;
+}
+
+.kdoc-ui-btn.kdoc-column-pop-btn.is-active {
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent-strong);
+  font-weight: 600;
+}
+
+.kdoc-ui-btn.kdoc-column-pop-danger {
+  color: var(--kdoc-editor-danger);
+}
+
+.kdoc-ui-btn.kdoc-column-pop-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--kdoc-editor-danger) 12%, transparent);
 }
 /* ── Partial: 04-popovers-and-panels.css ───────────────────────────────────────────── */
 
