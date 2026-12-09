@@ -8,7 +8,11 @@ import {
   TooltipTrigger,
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
+import { ContextBanner, type ContextBannerProps } from "./ContextBanner.tsx";
+import { FilterToolbar, type FilterToolbarProps } from "./FilterToolbar.tsx";
 import { StatusBadge } from "./StatusBadge.tsx";
+import { SummaryBar, type SummaryBarProps } from "./SummaryBar.tsx";
+import { ViewTabs, type ViewTabsProps } from "./ViewTabs.tsx";
 
 export interface PageShellProps {
   children: React.ReactNode;
@@ -365,11 +369,21 @@ export function DetailTabs<T extends string>({
   );
 }
 
-/** Page Composition 1: List Page (`PageHeader` + banners + `FilterToolbar` + list content + footer). */
-export interface ListPageProps {
+/** Page Composition 1: List Page (`PageHeader` + contextBanner/banners + `SummaryBar` + `ViewTabs` + `FilterToolbar` + list content + footer). */
+export interface ListPageProps<TView extends string = string> {
   header: PageHeaderProps;
+  /** Structured context banner(s) rendered directly below PageHeader. */
+  contextBanner?: ContextBannerProps | readonly ContextBannerProps[];
   banners?: React.ReactNode;
+  /** Canonical single-line horizontal count strip (P2-E30). */
+  summaryBar?: SummaryBarProps;
+  /** Canonical in-page segmented view switcher (P2-E30). */
+  viewTabs?: ViewTabsProps<TView>;
+  /** Canonical search and filter toolbar (P2-E30). */
+  filterToolbar?: FilterToolbarProps;
+  /** @deprecated 请改用 `summaryBar` 强类型属性（将于 P2-T143 清退）。 */
   summary?: React.ReactNode;
+  /** @deprecated 请改用 `viewTabs` 与 `filterToolbar` 强类型属性（将于 P2-T143 清退）。 */
   toolbar?: React.ReactNode;
   footer?: React.ReactNode;
   children: React.ReactNode;
@@ -378,9 +392,13 @@ export interface ListPageProps {
   "data-testid"?: string;
 }
 
-export const ListPage: React.FC<ListPageProps> = ({
+export function ListPage<TView extends string = string>({
   header,
+  contextBanner,
   banners,
+  summaryBar,
+  viewTabs,
+  filterToolbar,
   summary,
   toolbar,
   footer,
@@ -388,16 +406,28 @@ export const ListPage: React.FC<ListPageProps> = ({
   as = "main",
   className,
   "data-testid": dataTestId,
-}) => (
-  <PageShell as={as} className={className} data-testid={dataTestId}>
-    <PageHeader {...header} />
-    {banners}
-    {summary}
-    {toolbar}
-    {children}
-    {footer}
-  </PageShell>
-);
+}: ListPageProps<TView>) {
+  const contextBannerList = contextBanner
+    ? Array.isArray(contextBanner)
+      ? contextBanner
+      : [contextBanner]
+    : [];
+
+  return (
+    <PageShell as={as} className={className} data-testid={dataTestId}>
+      <PageHeader {...header} />
+      {contextBannerList.map((banner, index) => (
+        <ContextBanner key={banner["data-testid"] ?? index} {...banner} />
+      ))}
+      {banners}
+      {summaryBar ? <SummaryBar {...summaryBar} /> : summary}
+      {viewTabs && <ViewTabs {...viewTabs} />}
+      {filterToolbar ? <FilterToolbar {...filterToolbar} /> : toolbar}
+      {children}
+      {footer}
+    </PageShell>
+  );
+}
 
 /** Page Composition 2: Settings Page (`PageHeader` + banners + primary settings grid + optional side panel). */
 export interface SettingsPageProps {

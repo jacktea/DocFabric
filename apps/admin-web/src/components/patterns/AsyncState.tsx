@@ -27,8 +27,15 @@ export interface AsyncStateAction {
 export interface AsyncStateProps {
   /** Explicit mutually-exclusive state when rendered declaratively. */
   state?: AsyncStateMode;
-  /** Layout density: `page` fills console container; `compact` fits inside a card/panel. */
-  variant?: "page" | "compact";
+  /**
+   * Layout density:
+   * - `page`: fills console container
+   * - `compact`: fits inside a card/panel
+   * - `inline`: embedded empty/loading slot (replaces ad-hoc EmptyState cards)
+   */
+  variant?: "page" | "compact" | "inline";
+  /** Surface treatment for `variant="inline"` (`plain` inside cards, `dashed` for empty slots). */
+  surface?: "plain" | "dashed";
   /** Loading label (also exposed as `aria-label`). */
   loadingLabel?: string;
   /** Structured error object; 401/403 automatically resolves to `unauthorized` safe copy. */
@@ -51,6 +58,7 @@ export interface AsyncStateProps {
 export const AsyncState: React.FC<AsyncStateProps> = ({
   state,
   variant = "compact",
+  surface = "plain",
   loadingLabel = "正在加载…",
   error = null,
   unauthorizedKind,
@@ -65,6 +73,29 @@ export const AsyncState: React.FC<AsyncStateProps> = ({
   const mode = resolveAsyncStateMode({ state, error });
 
   if (mode === "loading") {
+    if (variant === "inline") {
+      return (
+        <div
+          role="status"
+          aria-label={loadingLabel}
+          data-async-variant="inline"
+          data-async-surface={surface}
+          className={cn(
+            "flex items-center gap-2.5 px-4 py-4 text-[13px] text-muted-foreground",
+            surface === "dashed" &&
+              "rounded-xl border border-dashed border-border bg-muted/20",
+            className,
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className="size-4 shrink-0 animate-spin rounded-full border-2 border-border border-t-primary"
+          />
+          <span>{loadingLabel}</span>
+        </div>
+      );
+    }
+
     if (variant === "compact") {
       return (
         <div
@@ -140,10 +171,15 @@ export const AsyncState: React.FC<AsyncStateProps> = ({
     const containerClass =
       variant === "page"
         ? "mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 xl:px-8"
-        : "p-4 sm:p-6";
+        : variant === "inline"
+          ? "py-1"
+          : "p-4 sm:p-6";
 
     return (
-      <div className={cn(containerClass, className)}>
+      <div
+        data-async-variant={variant}
+        className={cn(containerClass, className)}
+      >
         <Alert variant={isUnauthorized ? "default" : "destructive"}>
           <ConsoleIcon
             name={
@@ -200,9 +236,62 @@ export const AsyncState: React.FC<AsyncStateProps> = ({
     description ??
     (isNoResults ? "请调整搜索关键字或筛选条件后重试。" : undefined);
 
+  if (variant === "inline") {
+    return (
+      <div
+        role="status"
+        data-async-variant="inline"
+        data-async-surface={surface}
+        className={cn(
+          "flex flex-col items-center justify-center px-4 py-6 text-center",
+          surface === "dashed" &&
+            "rounded-xl border border-dashed border-border bg-muted/20",
+          className,
+        )}
+      >
+        <div className="mb-2.5 flex size-8 items-center justify-center rounded-lg border border-border bg-secondary text-muted-foreground">
+          <ConsoleIcon name={resolvedIcon} size={16} />
+        </div>
+        <p className="text-[13px] font-medium text-foreground">
+          {resolvedTitle}
+        </p>
+        {resolvedDescription && (
+          <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
+            {resolvedDescription}
+          </p>
+        )}
+        {(primaryAction || secondaryAction) && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            {primaryAction && (
+              <Button
+                size="sm"
+                variant={isNoResults ? "outline" : "default"}
+                disabled={primaryAction.disabled}
+                onClick={primaryAction.onClick}
+              >
+                {primaryAction.label}
+              </Button>
+            )}
+            {secondaryAction && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={secondaryAction.disabled}
+                onClick={secondaryAction.onClick}
+              >
+                {secondaryAction.label}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       role="status"
+      data-async-variant={variant}
       className={cn(
         "flex flex-col items-center justify-center px-6 py-10 text-center",
         className,

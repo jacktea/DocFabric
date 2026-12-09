@@ -695,6 +695,12 @@
       "evidence": "docs/issues/evidence/P2-T056.md"
     },
     {
+      "path": "apps/admin-web/src/components/patterns/ContextBanner.tsx",
+      "issue": "P2-T138",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T138.md"
+    },
+    {
       "path": "apps/admin-web/src/components/patterns/CopyableId.tsx",
       "issue": "P2-T068",
       "status": "Done",
@@ -788,6 +794,12 @@
       "evidence": "docs/issues/evidence/P2-T056.md"
     },
     {
+      "path": "apps/admin-web/src/components/patterns/SummaryBar.tsx",
+      "issue": "P2-T138",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T138.md"
+    },
+    {
       "path": "apps/admin-web/src/components/patterns/TableRowActions.tsx",
       "issue": "admin-ui-system-spec-5.2",
       "status": "Done",
@@ -798,6 +810,12 @@
       "issue": "P2-T056",
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/ViewTabs.tsx",
+      "issue": "P2-T138",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T138.md"
     },
     {
       "path": "apps/admin-web/src/components/search/HighlightText.tsx",

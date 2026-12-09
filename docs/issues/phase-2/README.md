@@ -311,3 +311,14 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T135 — 可嵌入 `@docfabric/kdoc-editor` 去耦合与跨框架适配（`mountKdocEditor` & `<kdoc-editor>`）](P2-T135.md)
 - [P2-T136 — DocFabric `admin-web` 回接（迁移 `@docfabric/kdoc-diff`、块式/传统切换与 UI 边界对齐）](P2-T136.md)
 - [P2-T137 — 传统富文本模式、可嵌入编辑器与独立文档对比全链路联合验收与批次收口](P2-T137.md)
+
+## P2-E30
+
+全站界面排版、组件槽位与读者端阅读网格一致性收敛（2026-12-09 立项规划，零后端 / 零 OpenAPI / 零数据库迁移 / 零 Publication 结构变更；当前位于分支 `codex/ui-consistency-remediation`）。设计基线见 [decisions.md Addendum 2026-12-09](../../design/decisions.md#addendum-2026-12-09--全站界面排版组件槽位与读者端阅读网格一致性收敛p2-e30--approved) 与 [实施计划](../../plans/ui-consistency-remediation-plan.md)。涵盖管理端组合层 `SummaryBar` / `ViewTabs` / `ContextBanner`、复用扩展 `AsyncState(inline)` / `CopyableId`、`ListPage` 双轨强类型化、`packages/ui` 与 `admin-web` 清零 `transition-all` 与补齐 `prefers-reduced-motion`、全站 27 个管理端视图模板与交互契约对齐、读者端阅读流 vs 宽画布双网格统一与 5 套首页模板减噪，以及跨页相对几何与静态卫生守卫。**[`P2-T138`](P2-T138.md) 已 Done / `self_review_passed`（自审，[证据](../evidence/P2-T138.md)）**；当前 [`P2-T139`](P2-T139.md)（[交接](../handoffs/P2-T139-next-session.md)）与 [`P2-T140`](P2-T140.md)（[交接](../handoffs/P2-T140-next-session.md)）为 `Ready`（待用户调度开工），`P2-T141`～`P2-T143` 为 `Planned`。不重开既有历史 Gate。
+
+- [P2-T138 — UI 一致性底座、模式扩展与静态/几何守卫脚手架](P2-T138.md)
+- [P2-T139 — 管理端列表试点（全部文档、FAQ、发布站点列表）](P2-T139.md)
+- [P2-T140 — 读者端阅读网格统一与 5 套首页模板减噪](P2-T140.md)
+- [P2-T141 — 管理端项目级其余列表、设置与 Dashboard 收口（含素材库）](P2-T141.md)
+- [P2-T142 — 详情页扁平化、组织级 7 页面对齐与空间工作台微字收口](P2-T142.md)
+- [P2-T143 — 旧过渡组件清退、硬守卫接入与全量联合验收](P2-T143.md)

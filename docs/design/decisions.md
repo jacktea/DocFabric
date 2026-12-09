@@ -463,3 +463,16 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
    - 覆盖文档修订审校（接入 `LayoutPreferenceProvider.zenMode` 全屏专注，隐藏壳层并将右侧审校栏收敛为「审校处置」抽屉按钮）、并发草稿冲突、AI 整篇改写、多语言变体翻译、FAQ 草稿/历史（3 处）与 Snippet 草稿/历史（2 处）；弹窗场景内置全屏展开并支持 `Esc` 分层退出；严守审校只读不直接发布、并发冲突同基准保护、`FAQ_ANSWER_RESTRICTION` 与 `snippetRef` 精确修订等全部既有冻结语义。
 
 技术承接见 [功能与交互规格](document-diff-redesign-spec.md) 与 [实施计划](../plans/document-diff-redesign-plan.md)，批次 `P2-E23`（`P2-T099`～`P2-T102`，`P2-T099` 为 `Ready` 待新会话调度开工）。
+
+### Addendum 2026-12-09 — 全站界面排版、组件槽位与读者端阅读网格一致性收敛（P2-E30 / APPROVED）
+
+围绕 [界面排版与交互一致性整改方案 v2](../plans/ui-consistency-remediation-plan.md)（批次 `P2-E30`，零后端 / 零 OpenAPI 契约 / 零数据库迁移 / 零 Publication 结构变更），在完整保留 `P2-E16`（[admin-ui-system-spec.md](admin-ui-system-spec.md#51-弹窗dialog--alertdialog版式与比例规范) §5.1 / §5.2）与 `P2-E21`（[admin-workspace-layout-spec.md](admin-workspace-layout-spec.md)）既有冻结规范的前提下，正式确认以下 6 项界面与交互收敛决定：
+
+1. **列表页统计统一为 `SummaryBar`**：管理端列表页不再使用 4 张统计卡或彩色胶囊计数墙，统一采用单行水平 `SummaryBar`（纯文字 + 可选状态圆点 + `tabular-nums`）；指标统计卡仅保留在项目总览、访问分析、内容治理等 Dashboard 页面。
+2. **页面头部按钮统一等高**：`PageHeader.actions` 与 `DetailHeader.actions` 内同组按钮统一使用 `size="sm"`（`32px`）等高对齐，通过 `variant`（`default` / `outline` / `ghost`）区分主次；弹窗 Footer 维持 `36px`，表格行内维持 `xs`（`24px`）与 `2 + 1 + more_horiz` 上限。
+3. **设置页保存模型统一底部 `FormActions` 与按资源分 Tab**：所有设置页统一采用表单底部 `FormActions` + 脏态离开保护；不同后端资源、独立强 ETag 或不同生效边界的分区（如项目基本设置 vs 项目 AI 能力、站点草稿设置 vs 站点实时 AI 检索开关）以二级 Tab 或明确独立分区隔离，不跨资源强行单次提交。
+4. **发布链路术语规范与步骤条**：保留「发布快照 → 候选构建 → 线上生效版本」三步模型并增设可见步骤条；页头消歧为「当前线上版本：#N」，不再显示「当前发布版本：快照 #N」。
+5. **读者端双内容网格与 FAQ 居中阅读流**：区分阅读流网格（文档、FAQ 索引/详情、搜索，继承 `--content-max` 默认 `760px`）与宽画布网格（首页 Portal、API 目录/接口，`1200px`）。FAQ 页面去掉 `wide` 宽画布，不强加无关文档左树，居中对齐标准阅读宽度并移除 `.faq-eyebrow` 与重复 hero 搜索框；搜索页补齐 `<h1>`。
+6. **读者端 5 套主题模板减噪与字阶/动效基线**：移除读者首页中暴露给最终用户的 `Publication V*`、`rN` 内部修订号胶囊与 `01/02` 装饰序号；管理端锁定 4 档字阶（首要交互控件/页签 `>= 13px`）与读者端 3 档正文字阶，全面清除 `transition-all` 并补全 `prefers-reduced-motion` 降动效保护。
+
+实施承接见 [界面排版与交互一致性整改方案 v2](../plans/ui-consistency-remediation-plan.md)，批次 `P2-E30`（`P2-T138`～`P2-T143`，`P2-T138` 为 `Ready` 待授权开工）。

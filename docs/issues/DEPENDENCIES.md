@@ -427,3 +427,16 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P2-T135](phase-2/P2-T135.md) | P2-T134（Done）→ **Done** |
 | [P2-T136](phase-2/P2-T136.md) | P2-T133（Done）, P2-T135（Done）→ **Done** |
 | [P2-T137](phase-2/P2-T137.md) | P2-T136（Done）→ **Done**（[交接](handoffs/P2-E29-closeout-next-session.md)） |
+
+## 2026-12-09 P2-E30 全站界面排版、组件槽位与读者端阅读网格一致性收敛
+
+`P2-T138`～`P2-T143` 于 2026-12-09 完成设计基线确认与立项登记（零后端 / 零 OpenAPI 契约 / 零数据库迁移 / 零 Publication 结构变更）。[decisions.md Addendum 2026-12-09](../design/decisions.md#addendum-2026-12-09--全站界面排版组件槽位与读者端阅读网格一致性收敛p2-e30--approved) · [实施计划](../plans/ui-consistency-remediation-plan.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T138](phase-2/P2-T138.md) | P2-T067（Done）, P2-T095（Done）→ **Done**（[证据](evidence/P2-T138.md)） |
+| [P2-T139](phase-2/P2-T139.md) | P2-T138（Done）→ **Ready**（[交接](handoffs/P2-T139-next-session.md)） |
+| [P2-T140](phase-2/P2-T140.md) | P2-T138（Done）→ **Ready**（[交接](handoffs/P2-T140-next-session.md)） |
+| [P2-T141](phase-2/P2-T141.md) | P2-T139, P2-T140 |
+| [P2-T142](phase-2/P2-T142.md) | P2-T141 |
+| [P2-T143](phase-2/P2-T143.md) | P2-T142 |

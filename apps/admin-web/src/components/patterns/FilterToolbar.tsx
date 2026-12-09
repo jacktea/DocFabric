@@ -139,7 +139,10 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   );
 
   return (
-    <Card className={cn("gap-0 py-0 shadow-xs", className)}>
+    <Card
+      data-filter-toolbar=""
+      className={cn("gap-0 py-0 shadow-xs", className)}
+    >
       <CardContent className="space-y-2.5 px-4 py-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {showSearch &&

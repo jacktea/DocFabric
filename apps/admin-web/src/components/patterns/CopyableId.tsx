@@ -30,8 +30,10 @@ export interface CopyableIdProps {
   display?: string;
   /** Optional DOM id forwarded to the interactive copy button (e.g. from FormField). */
   id?: string;
-  /** Truncation strategy; defaults to `{ head: 10, tail: 6 }` when `true`. */
+  /** Truncation strategy; defaults to `{ head: 10, tail: 6 }` when `true`. Pass `false` to show full URLs/paths without truncation. */
   truncate?: boolean | CopyableIdTruncateOptions;
+  /** Compact icon-only trigger mode (hides the inline `<code>` badge while keeping Tooltip + live region). */
+  iconOnly?: boolean;
   /** Optional accessible description id forwarded to the copy button. */
   "aria-describedby"?: string;
   /** Optional custom aria-label override for the copy button. */
@@ -86,6 +88,7 @@ export function CopyableId({
   display,
   id,
   truncate = true,
+  iconOnly = false,
   "aria-describedby": ariaDescribedBy,
   ariaLabel,
   className,
@@ -130,51 +133,69 @@ export function CopyableId({
     }
   };
 
+  const copyButton = (
+    <Button
+      id={id}
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      aria-label={buttonLabel}
+      aria-describedby={ariaDescribedBy}
+      title={copied ? "已复制" : `复制 ${subject}`}
+      onClick={() => void handleCopy()}
+      className={cn(
+        "shrink-0 text-muted-foreground hover:text-foreground",
+        copied && "text-success-surface-foreground",
+      )}
+    >
+      <ConsoleIcon name={copied ? "check" : "content_copy"} size={13} />
+    </Button>
+  );
+
   return (
     <TooltipProvider delayDuration={150}>
       <span
         data-copyable-id=""
         data-copyable-id-value={value}
+        data-copyable-id-mode={iconOnly ? "icon-only" : "badge"}
         data-testid={testId}
         className={cn(
           "inline-flex max-w-full min-w-0 items-center gap-1.5",
           className,
         )}
       >
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <code
-              title={value}
-              className={cn(
-                "inline-flex max-w-full min-w-0 items-center truncate rounded border border-border/70 bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground",
-                valueClassName,
-              )}
-            >
-              {prefix ? `${prefix} ` : null}
-              {displayValue}
-            </code>
-          </TooltipTrigger>
-          <TooltipContent className="max-w-xs break-all font-mono text-[11px]">
-            {value}
-          </TooltipContent>
-        </Tooltip>
-
-        <Button
-          id={id}
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={buttonLabel}
-          aria-describedby={ariaDescribedBy}
-          title={copied ? "已复制" : `复制 ${subject}`}
-          onClick={() => void handleCopy()}
-          className={cn(
-            "shrink-0 text-muted-foreground hover:text-foreground",
-            copied && "text-success-surface-foreground",
-          )}
-        >
-          <ConsoleIcon name={copied ? "check" : "content_copy"} size={13} />
-        </Button>
+        {iconOnly ? (
+          <Tooltip>
+            <TooltipTrigger asChild>{copyButton}</TooltipTrigger>
+            <TooltipContent className="max-w-xs break-all font-mono text-[11px]">
+              {copied ? "已复制" : value}
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <code
+                  title={value}
+                  className={cn(
+                    "inline-flex max-w-full min-w-0 items-center rounded border border-border/70 bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground",
+                    truncate === false
+                      ? "whitespace-normal break-all"
+                      : "truncate",
+                    valueClassName,
+                  )}
+                >
+                  {prefix ? `${prefix} ` : null}
+                  {displayValue}
+                </code>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs break-all font-mono text-[11px]">
+                {value}
+              </TooltipContent>
+            </Tooltip>
+            {copyButton}
+          </>
+        )}
 
         <span role="status" aria-live="polite" className="sr-only">
           {announcement}
