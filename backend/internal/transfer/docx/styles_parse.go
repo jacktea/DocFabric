@@ -85,6 +85,18 @@ func (n *xmlNode) attr(local string) string {
 	return n.Attrs[local]
 }
 
+func (n *xmlNode) attrNS(local string, spaces ...string) string {
+	if n == nil || n.Attrs == nil {
+		return ""
+	}
+	for _, sp := range spaces {
+		if v := n.Attrs[sp+"|"+local]; v != "" {
+			return v
+		}
+	}
+	return n.Attrs[local]
+}
+
 func (n *xmlNode) child(local string) *xmlNode {
 	if n == nil {
 		return nil
@@ -647,6 +659,19 @@ func isCaptionStyle(st *StyleDef) bool {
 	return false
 }
 
+func isHyperlinkCharacterStyle(st *StyleDef) bool {
+	if st == nil {
+		return false
+	}
+	for _, cand := range []string{st.ID, st.Name} {
+		clean := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(cand), " ", ""))
+		if clean == "hyperlink" || clean == "followedhyperlink" {
+			return true
+		}
+	}
+	return false
+}
+
 func (ss *StyleSheet) ResolveRunProps(charStyleID string, paraRun RunProps, rPrNode *xmlNode, inHyperlink bool) RunProps {
 	var out RunProps
 	// Only inherit formatting marks from paragraph style (not heading font size/color).
@@ -659,8 +684,8 @@ func (ss *StyleSheet) ResolveRunProps(charStyleID string, paraRun RunProps, rPrN
 	if ss != nil && charStyleID != "" {
 		chain := ss.collectChain(charStyleID)
 		for _, st := range chain {
-			if inHyperlink && strings.EqualFold(st.ID, "Hyperlink") {
-				// Do not convert Word's Hyperlink character style into explicit color+underline marks.
+			if inHyperlink && isHyperlinkCharacterStyle(st) {
+				// Do not convert Word/WPS Hyperlink or FollowedHyperlink character styles into explicit color+underline marks.
 				continue
 			}
 			mergeRunProps(&out, st.Run)

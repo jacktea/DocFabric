@@ -666,3 +666,454 @@ func TestDocxRoundTripStripsLocalizedCalloutLabels(t *testing.T) {
 		}
 	}
 }
+
+func collectKDocTextNodes(body map[string]any) []map[string]any {
+	var out []map[string]any
+	var walk func(v any)
+	walk = func(v any) {
+		switch x := v.(type) {
+		case []any:
+			for _, item := range x {
+				walk(item)
+			}
+		case map[string]any:
+			if x["type"] == "text" {
+				out = append(out, x)
+				return
+			}
+			walk(x["content"])
+		}
+	}
+	walk(body["content"])
+	return out
+}
+
+func textNodeLinkHref(node map[string]any) (href string, hasLink bool) {
+	marks, _ := node["marks"].([]any)
+	for _, raw := range marks {
+		m, _ := raw.(map[string]any)
+		if m["type"] == "link" {
+			attrs, _ := m["attrs"].(map[string]any)
+			h, _ := attrs["href"].(string)
+			return h, true
+		}
+	}
+	return "", false
+}
+
+func textNodeHasMark(node map[string]any, markType string) bool {
+	marks, _ := node["marks"].([]any)
+	for _, raw := range marks {
+		m, _ := raw.(map[string]any)
+		if m["type"] == markType {
+			return true
+		}
+	}
+	return false
+}
+
+func TestDocxWPSComplexFieldHyperlinkAndNumericStyles(t *testing.T) {
+	t.Parallel()
+
+	// Isomorphic to real WPS Writer output:
+	// - No hyperlink entries in word/_rels/document.xml.rels
+	// - Numeric styleId="11" (FollowedHyperlink) and styleId="12" (Hyperlink)
+	// - Complex field HYPERLINK split across two runs with _GoBack bookmark in between
+	stylesXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:default="1" w:styleId="1"><w:name w:val="Normal"/></w:style>
+  <w:style w:type="character" w:styleId="11">
+    <w:name w:val="FollowedHyperlink"/>
+    <w:rPr><w:color w:val="800080"/><w:u w:val="single"/></w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="12">
+    <w:name w:val="Hyperlink"/>
+    <w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr>
+  </w:style>
+</w:styles>`
+
+	relsXML := `<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`
+
+	documentXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <w:p>
+      <w:r><w:t>访问</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:instrText xml:space="preserve"> HYPERLINK "https://www.baidu.com" </w:instrText></w:r>
+      <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:rPr><w:rStyle w:val="11"/></w:rPr><w:t>百</w:t></w:r>
+      <w:bookmarkStart w:id="1" w:name="_GoBack"/><w:bookmarkEnd w:id="1"/>
+      <w:r><w:rPr><w:rStyle w:val="11"/></w:rPr><w:t>度</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="end"/></w:r>
+      <w:r><w:t>或</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:instrText xml:space="preserve"> HYPERLINK "https://docs.example.com" </w:instrText></w:r>
+      <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:rPr><w:rStyle w:val="12"/><w:b/></w:rPr><w:t>文档</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="end"/></w:r>
+    </w:p>
+  </w:body>
+</w:document>`
+
+	pkg := buildCustomDocx(t, map[string]string{
+		"word/document.xml":            documentXML,
+		"word/styles.xml":              stylesXML,
+		"word/_rels/document.xml.rels": relsXML,
+	})
+
+	parsed, err := docx.Parse(pkg, docx.ParseOptions{FileName: "wps-sample.docx"})
+	if err != nil {
+		t.Fatalf("docx.Parse: %v", err)
+	}
+	assertDocxValidKDoc(t, parsed.Body)
+	if hasDocxWarning(parsed.Warnings, coreapi.ImportWarningLinkTargetUnresolved) {
+		t.Fatalf("unexpected unresolved link warning: %+v", parsed.Warnings)
+	}
+
+	nodes := collectKDocTextNodes(parsed.Body)
+	want := []struct {
+		text string
+		href string
+		bold bool
+	}{
+		{text: "访问", href: "", bold: false},
+		{text: "百", href: "https://www.baidu.com", bold: false},
+		{text: "度", href: "https://www.baidu.com", bold: false},
+		{text: "或", href: "", bold: false},
+		{text: "文档", href: "https://docs.example.com", bold: true},
+	}
+	if len(nodes) != len(want) {
+		raw, _ := json.Marshal(nodes)
+		t.Fatalf("expected %d text nodes, got %d: %s", len(want), len(nodes), raw)
+	}
+	for i, w := range want {
+		n := nodes[i]
+		if n["text"] != w.text {
+			t.Fatalf("node[%d] text = %v, want %q", i, n["text"], w.text)
+		}
+		gotHref, hasLink := textNodeLinkHref(n)
+		if (w.href != "") != hasLink || gotHref != w.href {
+			t.Fatalf("node[%d] (%s) link = (%q, %v), want %q", i, w.text, gotHref, hasLink, w.href)
+		}
+		if textNodeHasMark(n, "textStyle") || textNodeHasMark(n, "underline") {
+			t.Fatalf("node[%d] (%s) must not emit redundant textStyle/underline marks from Hyperlink/FollowedHyperlink style: %+v", i, w.text, n)
+		}
+		if textNodeHasMark(n, "bold") != w.bold {
+			t.Fatalf("node[%d] (%s) bold = %v, want %v", i, w.text, textNodeHasMark(n, "bold"), w.bold)
+		}
+	}
+}
+
+func TestDocxFieldHyperlinkInstructionVariantsAndNesting(t *testing.T) {
+	t.Parallel()
+
+	documentXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <w:p>
+      <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:instrText xml:space="preserve"> HYPER</w:instrText></w:r>
+      <w:r><w:instrText xml:space="preserve">LINK "https://example.com/guide" </w:instrText></w:r>
+      <w:r><w:instrText xml:space="preserve">\o "Guide \"Tip\"" \t "_blank" \* MERGEFORMAT </w:instrText></w:r>
+      <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:t>SplitInstr</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="end"/></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:instrText xml:space="preserve"> HYPERLINK https://example.org/unquoted \n \m \h </w:instrText></w:r>
+      <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:t>Unquoted</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="end"/></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:instrText xml:space="preserve"> HYPERLINK \l "sec_2" </w:instrText></w:r>
+      <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:t>AnchorOnly</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="end"/></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:instrText xml:space="preserve"> HYPERLINK "https://example.org/page" \l "part1" </w:instrText></w:r>
+      <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:t>UrlAndAnchor</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="end"/></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:instrText xml:space="preserve"> HYPERLINK "https://outer.example/toc" </w:instrText></w:r>
+      <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:t>Page </w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:instrText xml:space="preserve"> PAGEREF _Toc1 \h </w:instrText></w:r>
+      <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:t>7</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="end"/></w:r>
+      <w:r><w:t> Tail</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="end"/></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:instrText xml:space="preserve"> MERGEFIELD UserName </w:instrText></w:r>
+      <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:t>Alice</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="end"/></w:r>
+    </w:p>
+  </w:body>
+</w:document>`
+
+	pkg := buildCustomDocx(t, map[string]string{
+		"word/document.xml": documentXML,
+	})
+	parsed, err := docx.Parse(pkg, docx.ParseOptions{FileName: "field-variants.docx"})
+	if err != nil {
+		t.Fatalf("docx.Parse: %v", err)
+	}
+	assertDocxValidKDoc(t, parsed.Body)
+
+	nodes := collectKDocTextNodes(parsed.Body)
+	want := []struct {
+		text string
+		href string
+	}{
+		{text: "SplitInstr", href: "https://example.com/guide"},
+		{text: "Unquoted", href: "https://example.org/unquoted"},
+		{text: "AnchorOnly", href: "#sec_2"},
+		{text: "UrlAndAnchor", href: "https://example.org/page#part1"},
+		{text: "Page ", href: "https://outer.example/toc"},
+		{text: "7", href: "https://outer.example/toc"},
+		{text: " Tail", href: "https://outer.example/toc"},
+		{text: "Alice", href: ""},
+	}
+	if len(nodes) != len(want) {
+		raw, _ := json.Marshal(nodes)
+		t.Fatalf("expected %d text nodes, got %d: %s", len(want), len(nodes), raw)
+	}
+	for i, w := range want {
+		if nodes[i]["text"] != w.text {
+			t.Fatalf("node[%d] text = %v, want %q", i, nodes[i]["text"], w.text)
+		}
+		gotHref, hasLink := textNodeLinkHref(nodes[i])
+		if (w.href != "") != hasLink || gotHref != w.href {
+			t.Fatalf("node[%d] (%s) link = (%q, %v), want %q", i, w.text, gotHref, hasLink, w.href)
+		}
+	}
+}
+
+func TestDocxFldSimpleRecursiveHyperlinkAndCaseInsensitiveRels(t *testing.T) {
+	t.Parallel()
+
+	stylesXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="character" w:styleId="21">
+    <w:name w:val="Hyperlink"/>
+    <w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr>
+  </w:style>
+</w:styles>`
+
+	relsXML := `<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://docs.example.com/guide" TargetMode="External"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://docs.example.com/nested" TargetMode="External"/>
+</Relationships>`
+
+	documentXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+    <w:p>
+      <w:fldSimple w:instr=' HYPERLINK "https://simple.example.com/page" '>
+        <w:r><w:rPr><w:rStyle w:val="21"/></w:rPr><w:t>SimpleLink</w:t></w:r>
+      </w:fldSimple>
+      <w:fldSimple w:instr=" PAGE ">
+        <w:r><w:t>42</w:t></w:r>
+      </w:fldSimple>
+      <w:hyperlink w:id="wrongLocalId" r:id="rId1" w:anchor="intro">
+        <w:r><w:t>WithAnchor</w:t></w:r>
+      </w:hyperlink>
+      <w:hyperlink r:id="rId2">
+        <w:smartTag w:element="tag">
+          <w:customXml>
+            <w:sdt><w:sdtContent>
+              <w:ins w:id="10">
+                <w:r><w:rPr><w:rStyle w:val="21"/></w:rPr><w:t>DeepNested</w:t></w:r>
+              </w:ins>
+            </w:sdtContent></w:sdt>
+          </w:customXml>
+        </w:smartTag>
+      </w:hyperlink>
+    </w:p>
+  </w:body>
+</w:document>`
+
+	pkg := buildCustomDocx(t, map[string]string{
+		"word/document.xml":            documentXML,
+		"word/styles.xml":              stylesXML,
+		"word/_rels/Document.xml.rels": relsXML,
+	})
+	parsed, err := docx.Parse(pkg, docx.ParseOptions{FileName: "nested-hyperlink.docx"})
+	if err != nil {
+		t.Fatalf("docx.Parse: %v", err)
+	}
+	assertDocxValidKDoc(t, parsed.Body)
+
+	nodes := collectKDocTextNodes(parsed.Body)
+	want := []struct {
+		text string
+		href string
+	}{
+		{text: "SimpleLink", href: "https://simple.example.com/page"},
+		{text: "42", href: ""},
+		{text: "WithAnchor", href: "https://docs.example.com/guide#intro"},
+		{text: "DeepNested", href: "https://docs.example.com/nested"},
+	}
+	if len(nodes) != len(want) {
+		raw, _ := json.Marshal(nodes)
+		t.Fatalf("expected %d text nodes, got %d: %s", len(want), len(nodes), raw)
+	}
+	for i, w := range want {
+		if nodes[i]["text"] != w.text {
+			t.Fatalf("node[%d] text = %v, want %q", i, nodes[i]["text"], w.text)
+		}
+		gotHref, hasLink := textNodeLinkHref(nodes[i])
+		if (w.href != "") != hasLink || gotHref != w.href {
+			t.Fatalf("node[%d] (%s) link = (%q, %v), want %q", i, w.text, gotHref, hasLink, w.href)
+		}
+		if textNodeHasMark(nodes[i], "textStyle") || textNodeHasMark(nodes[i], "underline") {
+			t.Fatalf("node[%d] (%s) must not keep redundant Hyperlink styling: %+v", i, w.text, nodes[i])
+		}
+	}
+}
+
+func TestDocxHyperlinkNormalizationAndSecurityWarnings(t *testing.T) {
+	t.Parallel()
+
+	relsXML := `<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rIdBadJS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="javascript:alert(1)" TargetMode="External"/>
+</Relationships>`
+
+	documentXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+    <w:p>
+      <w:fldSimple w:instr=' HYPERLINK "  HTTPS://Example.COM/a b?q=c d  " '><w:r><w:t>NormHttps</w:t></w:r></w:fldSimple>
+      <w:fldSimple w:instr=' HYPERLINK "HTTP://example.org/x" '><w:r><w:t>NormHttp</w:t></w:r></w:fldSimple>
+      <w:fldSimple w:instr=' HYPERLINK "MAILTO:User@Example.COM" '><w:r><w:t>NormMailto</w:t></w:r></w:fldSimple>
+      <w:fldSimple w:instr=' HYPERLINK "  www.baidu.com/s?wd=hello world  " '><w:r><w:t>NormWww</w:t></w:r></w:fldSimple>
+    </w:p>
+    <w:p>
+      <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:instrText xml:space="preserve"> HYPERLINK "javascript:alert(1)" </w:instrText></w:r>
+      <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:t>BadJSField</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="end"/></w:r>
+      <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:instrText xml:space="preserve"> HYPERLINK "file:///etc/passwd" </w:instrText></w:r>
+      <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:t>BadFile</w:t></w:r>
+      <w:r><w:fldChar w:fldCharType="end"/></w:r>
+      <w:fldSimple w:instr=' HYPERLINK "data:text/html,xss" '><w:r><w:t>BadData</w:t></w:r></w:fldSimple>
+      <w:fldSimple w:instr=' HYPERLINK "vbscript:msgbox(1)" '><w:r><w:t>BadVbs</w:t></w:r></w:fldSimple>
+      <w:fldSimple w:instr=' HYPERLINK \l "_bad_anchor" '><w:r><w:t>BadAnchor</w:t></w:r></w:fldSimple>
+      <w:fldSimple w:instr=' HYPERLINK '><w:r><w:t>EmptyHyperlink</w:t></w:r></w:fldSimple>
+      <w:hyperlink r:id="rIdBadJS"><w:r><w:t>BadRelJS</w:t></w:r></w:hyperlink>
+      <w:hyperlink r:id="rIdMissing"><w:r><w:t>MissingRel</w:t></w:r></w:hyperlink>
+    </w:p>
+  </w:body>
+</w:document>`
+
+	pkg := buildCustomDocx(t, map[string]string{
+		"word/document.xml":            documentXML,
+		"word/_rels/document.xml.rels": relsXML,
+	})
+	parsed, err := docx.Parse(pkg, docx.ParseOptions{FileName: "security-norm.docx"})
+	if err != nil {
+		t.Fatalf("docx.Parse: %v", err)
+	}
+	assertDocxValidKDoc(t, parsed.Body)
+
+	if !hasDocxWarning(parsed.Warnings, coreapi.ImportWarningLinkTargetUnresolved) {
+		t.Fatalf("expected ImportWarningLinkTargetUnresolved warning, got %+v", parsed.Warnings)
+	}
+
+	nodes := collectKDocTextNodes(parsed.Body)
+	want := []struct {
+		text string
+		href string
+	}{
+		{text: "NormHttps", href: "https://Example.COM/a%20b?q=c%20d"},
+		{text: "NormHttp", href: "http://example.org/x"},
+		{text: "NormMailto", href: "mailto:User@Example.COM"},
+		{text: "NormWww", href: "https://www.baidu.com/s?wd=hello%20world"},
+		{text: "BadJSField", href: ""},
+		{text: "BadFile", href: ""},
+		{text: "BadData", href: ""},
+		{text: "BadVbs", href: ""},
+		{text: "BadAnchor", href: ""},
+		{text: "EmptyHyperlink", href: ""},
+		{text: "BadRelJS", href: ""},
+		{text: "MissingRel", href: ""},
+	}
+	if len(nodes) != len(want) {
+		raw, _ := json.Marshal(nodes)
+		t.Fatalf("expected %d text nodes, got %d: %s", len(want), len(nodes), raw)
+	}
+	for i, w := range want {
+		if nodes[i]["text"] != w.text {
+			t.Fatalf("node[%d] text = %v, want %q", i, nodes[i]["text"], w.text)
+		}
+		gotHref, hasLink := textNodeLinkHref(nodes[i])
+		if (w.href != "") != hasLink || gotHref != w.href {
+			t.Fatalf("node[%d] (%s) link = (%q, %v), want %q", i, w.text, gotHref, hasLink, w.href)
+		}
+	}
+
+	// Verify each dangerous/unresolved form independently emits ImportWarningLinkTargetUnresolved.
+	badCases := []struct {
+		name string
+		body string
+	}{
+		{
+			name: "javascript_complex_field",
+			body: `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> HYPERLINK "JAVASCRIPT:alert(1)" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>Click</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`,
+		},
+		{
+			name: "file_fldSimple",
+			body: `<w:fldSimple w:instr=' HYPERLINK "file:///C:/secret.txt" '><w:r><w:t>File</w:t></w:r></w:fldSimple>`,
+		},
+		{
+			name: "data_fldSimple",
+			body: `<w:fldSimple w:instr=' HYPERLINK "data:text/plain,hello" '><w:r><w:t>Data</w:t></w:r></w:fldSimple>`,
+		},
+		{
+			name: "missing_rel_hyperlink",
+			body: `<w:hyperlink r:id="rIdNonExistent"><w:r><w:t>Broken</w:t></w:r></w:hyperlink>`,
+		},
+	}
+	for _, bc := range badCases {
+		t.Run(bc.name, func(t *testing.T) {
+			doc := `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body><w:p>` + bc.body + `</w:p></w:body></w:document>`
+			p := buildCustomDocx(t, map[string]string{"word/document.xml": doc})
+			res, err := docx.Parse(p, docx.ParseOptions{FileName: bc.name + ".docx"})
+			if err != nil {
+				t.Fatalf("docx.Parse: %v", err)
+			}
+			assertDocxValidKDoc(t, res.Body)
+			if !hasDocxWarning(res.Warnings, coreapi.ImportWarningLinkTargetUnresolved) {
+				t.Fatalf("%s: expected ImportWarningLinkTargetUnresolved, got %+v", bc.name, res.Warnings)
+			}
+			for _, tn := range collectKDocTextNodes(res.Body) {
+				if href, ok := textNodeLinkHref(tn); ok {
+					t.Fatalf("%s: unexpected link mark %q on %+v", bc.name, href, tn)
+				}
+			}
+		})
+	}
+}

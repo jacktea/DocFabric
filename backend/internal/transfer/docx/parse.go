@@ -111,7 +111,7 @@ func Parse(docxBytes []byte, opts ParseOptions) (*ParsedDocument, error) {
 		entries[clean] = data
 	}
 
-	docXMLBytes, ok := entries["word/document.xml"]
+	docXMLBytes, ok := lookupZipEntry(entries, "word/document.xml")
 	if !ok {
 		return nil, fmt.Errorf("%w: missing word/document.xml", ErrInvalidDOCX)
 	}
@@ -120,15 +120,18 @@ func Parse(docxBytes []byte, opts ParseOptions) (*ParsedDocument, error) {
 		return nil, fmt.Errorf("%w: invalid word/document.xml: %v", ErrInvalidDOCX, err)
 	}
 
-	styles, err := ParseStylesXML(entries["word/styles.xml"])
+	stylesBytes, _ := lookupZipEntry(entries, "word/styles.xml")
+	styles, err := ParseStylesXML(stylesBytes)
 	if err != nil {
 		return nil, fmt.Errorf("%w: invalid word/styles.xml: %v", ErrInvalidDOCX, err)
 	}
-	numbering, err := ParseNumberingXML(entries["word/numbering.xml"])
+	numberingBytes, _ := lookupZipEntry(entries, "word/numbering.xml")
+	numbering, err := ParseNumberingXML(numberingBytes)
 	if err != nil {
 		return nil, fmt.Errorf("%w: invalid word/numbering.xml: %v", ErrInvalidDOCX, err)
 	}
-	rels, err := ParseRelsXML(entries["word/_rels/document.xml.rels"])
+	relsBytes, _ := lookupZipEntry(entries, "word/_rels/document.xml.rels")
+	rels, err := ParseRelsXML(relsBytes)
 	if err != nil {
 		return nil, fmt.Errorf("%w: invalid word/_rels/document.xml.rels: %v", ErrInvalidDOCX, err)
 	}
@@ -180,7 +183,8 @@ func Parse(docxBytes []byte, opts ParseOptions) (*ParsedDocument, error) {
 		return nil, err
 	}
 
-	title := extractDocxCoreTitle(entries["docProps/core.xml"])
+	coreXMLBytes, _ := lookupZipEntry(entries, "docProps/core.xml")
+	title := extractDocxCoreTitle(coreXMLBytes)
 	if title == "" {
 		title = p.firstHeadingTitle
 	}
@@ -819,6 +823,29 @@ func stripTaskPrefix(inlines []any) (checked bool, out []any, ok bool) {
 	return checked, out, true
 }
 
+const (
+	wmlNamespace       = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+	strictWmlNamespace = "http://purl.oclc.org/ooxml/wordprocessingml/main"
+	relNamespace       = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+	strictRelNamespace = "http://purl.oclc.org/ooxml/officeDocument/relationships"
+)
+
+func lookupZipEntry(entries map[string][]byte, target string) ([]byte, bool) {
+	if data, ok := entries[target]; ok {
+		return data, true
+	}
+	var bestKey string
+	for k := range entries {
+		if strings.EqualFold(k, target) && (bestKey == "" || k < bestKey) {
+			bestKey = k
+		}
+	}
+	if bestKey != "" {
+		return entries[bestKey], true
+	}
+	return nil, false
+}
+
 type inlineFlowResult struct {
 	inlines       []any
 	trailingImgs  []any
@@ -827,7 +854,104 @@ type inlineFlowResult struct {
 	mathParaAlign string
 }
 
+func (r *inlineFlowResult) merge(sub inlineFlowResult) {
+	r.inlines = append(r.inlines, sub.inlines...)
+	r.trailingImgs = append(r.trailingImgs, sub.trailingImgs...)
+	r.extraBlocks = append(r.extraBlocks, sub.extraBlocks...)
+}
+
+type fieldPhase int
+
+const (
+	fieldPhaseInstr fieldPhase = iota
+	fieldPhaseResult
+)
+
+type fieldFrame struct {
+	phase      fieldPhase
+	instr      strings.Builder
+	validHref  string
+	hasLinkCtx bool
+}
+
+type paragraphFieldState struct {
+	stack []*fieldFrame
+}
+
+func (fs *paragraphFieldState) depth() int {
+	if fs == nil {
+		return 0
+	}
+	return len(fs.stack)
+}
+
+func (fs *paragraphFieldState) inInstrPhase() bool {
+	if fs == nil || len(fs.stack) == 0 {
+		return false
+	}
+	return fs.stack[len(fs.stack)-1].phase == fieldPhaseInstr
+}
+
+func (fs *paragraphFieldState) begin() {
+	if fs == nil {
+		return
+	}
+	fs.stack = append(fs.stack, &fieldFrame{phase: fieldPhaseInstr})
+}
+
+func (fs *paragraphFieldState) appendInstr(s string) {
+	if fs == nil || len(fs.stack) == 0 || s == "" {
+		return
+	}
+	top := fs.stack[len(fs.stack)-1]
+	if top.phase == fieldPhaseInstr {
+		top.instr.WriteString(s)
+	}
+}
+
+func (fs *paragraphFieldState) separate(p *docxParser) {
+	if fs == nil || len(fs.stack) == 0 {
+		return
+	}
+	top := fs.stack[len(fs.stack)-1]
+	if top.phase != fieldPhaseInstr {
+		return
+	}
+	top.phase = fieldPhaseResult
+	instr := top.instr.String()
+	if isHyperlinkFieldInstr(instr) {
+		top.hasLinkCtx = true
+		top.validHref = p.resolveFieldHyperlinkHref(instr)
+	}
+}
+
+func (fs *paragraphFieldState) end() {
+	if fs == nil || len(fs.stack) == 0 {
+		return
+	}
+	fs.stack = fs.stack[:len(fs.stack)-1]
+}
+
+func (fs *paragraphFieldState) effectiveLink(baseInHyperlink bool, baseLinkHref string, baseDepth int) (bool, string) {
+	if fs != nil {
+		if baseDepth < 0 {
+			baseDepth = 0
+		}
+		for i := len(fs.stack) - 1; i >= baseDepth; i-- {
+			f := fs.stack[i]
+			if f.phase == fieldPhaseResult && f.hasLinkCtx {
+				return true, f.validHref
+			}
+		}
+	}
+	return baseInHyperlink, baseLinkHref
+}
+
 func (p *docxParser) parseParagraphInlineChildren(nodes []*xmlNode, paraRun RunProps, inHyperlink bool) inlineFlowResult {
+	return p.parseParagraphInlineChildrenWithFields(nodes, paraRun, inHyperlink, "", &paragraphFieldState{}, 0)
+}
+
+func (p *docxParser) parseParagraphInlineChildrenWithFields(nodes []*xmlNode, paraRun RunProps, inHyperlink bool, activeLinkHref string, fields *paragraphFieldState, fieldBaseDepth int) inlineFlowResult {
 	var res inlineFlowResult
 	for _, ch := range nodes {
 		switch ch.Local {
@@ -836,33 +960,35 @@ func (p *docxParser) parseParagraphInlineChildren(nodes []*xmlNode, paraRun RunP
 		case "commentRangeStart", "commentRangeEnd", "commentReference":
 			p.warnOnce(coreapi.ImportWarningCommentRemoved, "Word comments were removed during import", "word/document.xml")
 		case "r":
-			rRes := p.parseRunNode(ch, paraRun, inHyperlink, "")
-			res.inlines = append(res.inlines, rRes.inlines...)
-			res.trailingImgs = append(res.trailingImgs, rRes.trailingImgs...)
-			res.extraBlocks = append(res.extraBlocks, rRes.extraBlocks...)
+			res.merge(p.parseRunNodeWithFields(ch, paraRun, inHyperlink, activeLinkHref, fields, fieldBaseDepth))
 		case "hyperlink":
-			href := ""
-			if rID := ch.attr("id"); rID != "" {
+			rID := ch.attrNS("id", relNamespace, strictRelNamespace)
+			anchor := ch.attrNS("anchor", wmlNamespace, strictWmlNamespace)
+			var urlTarget string
+			missingRel := false
+			if rID != "" {
 				if rel, ok := p.rels[rID]; ok && rel.Target != "" {
-					href = rel.Target
-				}
-			} else if anchor := ch.attr("anchor"); anchor != "" {
-				href = "#" + anchor
-			}
-			validHref := ""
-			if transfer.IsSafeKDocLinkHref(href) {
-				validHref = href
-			} else if href != "" {
-				p.warnOnce(coreapi.ImportWarningLinkTargetUnresolved, fmt.Sprintf("unsupported hyperlink target %q degraded to plain text", href), "word/document.xml")
-			}
-			for _, sub := range ch.Children {
-				if sub.Local == "r" {
-					rRes := p.parseRunNode(sub, paraRun, true, validHref)
-					res.inlines = append(res.inlines, rRes.inlines...)
-					res.trailingImgs = append(res.trailingImgs, rRes.trailingImgs...)
-					res.extraBlocks = append(res.extraBlocks, rRes.extraBlocks...)
+					urlTarget = rel.Target
+				} else {
+					missingRel = true
 				}
 			}
+			rawHref := combineHyperlinkTarget(urlTarget, anchor)
+			validHref := p.validateAndNormalizeHyperlink(rawHref, rID, missingRel)
+			subRes := p.parseParagraphInlineChildrenWithFields(ch.Children, paraRun, true, validHref, fields, fields.depth())
+			res.merge(subRes)
+		case "fldSimple":
+			instr := ch.attrNS("instr", wmlNamespace, strictWmlNamespace)
+			nextInHyperlink := inHyperlink
+			nextHref := activeLinkHref
+			nextBaseDepth := fieldBaseDepth
+			if isHyperlinkFieldInstr(instr) {
+				nextInHyperlink = true
+				nextHref = p.resolveFieldHyperlinkHref(instr)
+				nextBaseDepth = fields.depth()
+			}
+			subRes := p.parseParagraphInlineChildrenWithFields(ch.Children, paraRun, nextInHyperlink, nextHref, fields, nextBaseDepth)
+			res.merge(subRes)
 		case "oMathPara":
 			res.hadMathPara = true
 			for _, sub := range ch.Children {
@@ -896,18 +1022,14 @@ func (p *docxParser) parseParagraphInlineChildren(nodes []*xmlNode, paraRun RunP
 			}
 		case "ins", "moveTo":
 			p.warnOnce(coreapi.ImportWarningTrackedChangesFlattened, "Word tracked changes were flattened to accepted content", "word/document.xml")
-			subRes := p.parseParagraphInlineChildren(ch.Children, paraRun, inHyperlink)
-			res.inlines = append(res.inlines, subRes.inlines...)
-			res.trailingImgs = append(res.trailingImgs, subRes.trailingImgs...)
-			res.extraBlocks = append(res.extraBlocks, subRes.extraBlocks...)
+			res.merge(p.parseParagraphInlineChildrenWithFields(ch.Children, paraRun, inHyperlink, activeLinkHref, fields, fieldBaseDepth))
 		case "del", "moveFrom":
 			p.warnOnce(coreapi.ImportWarningTrackedChangesFlattened, "Word tracked deletions were removed during flattening", "word/document.xml")
+		case "smartTag", "customXml":
+			res.merge(p.parseParagraphInlineChildrenWithFields(ch.Children, paraRun, inHyperlink, activeLinkHref, fields, fieldBaseDepth))
 		case "sdt":
 			if sdtContent := ch.child("sdtContent"); sdtContent != nil {
-				subRes := p.parseParagraphInlineChildren(sdtContent.Children, paraRun, inHyperlink)
-				res.inlines = append(res.inlines, subRes.inlines...)
-				res.trailingImgs = append(res.trailingImgs, subRes.trailingImgs...)
-				res.extraBlocks = append(res.extraBlocks, subRes.extraBlocks...)
+				res.merge(p.parseParagraphInlineChildrenWithFields(sdtContent.Children, paraRun, inHyperlink, activeLinkHref, fields, fieldBaseDepth))
 			}
 		case "drawing":
 			imgBlocks, boxBlocks := p.parseDrawingNode(ch)
@@ -930,10 +1052,7 @@ func (p *docxParser) parseParagraphInlineChildren(nodes []*xmlNode, paraRun RunP
 				branch = ch.child("Fallback")
 			}
 			if branch != nil {
-				subRes := p.parseParagraphInlineChildren(branch.Children, paraRun, inHyperlink)
-				res.inlines = append(res.inlines, subRes.inlines...)
-				res.trailingImgs = append(res.trailingImgs, subRes.trailingImgs...)
-				res.extraBlocks = append(res.extraBlocks, subRes.extraBlocks...)
+				res.merge(p.parseParagraphInlineChildrenWithFields(branch.Children, paraRun, inHyperlink, activeLinkHref, fields, fieldBaseDepth))
 			}
 		}
 	}
@@ -941,6 +1060,10 @@ func (p *docxParser) parseParagraphInlineChildren(nodes []*xmlNode, paraRun RunP
 }
 
 func (p *docxParser) parseRunNode(run *xmlNode, paraRun RunProps, inHyperlink bool, linkHref string) inlineFlowResult {
+	return p.parseRunNodeWithFields(run, paraRun, inHyperlink, linkHref, nil, 0)
+}
+
+func (p *docxParser) parseRunNodeWithFields(run *xmlNode, paraRun RunProps, inHyperlink bool, linkHref string, fields *paragraphFieldState, fieldBaseDepth int) inlineFlowResult {
 	var res inlineFlowResult
 	rPr := run.child("rPr")
 	if rPr != nil && rPr.child("rPrChange") != nil {
@@ -952,21 +1075,61 @@ func (p *docxParser) parseRunNode(run *xmlNode, paraRun RunProps, inHyperlink bo
 			charStyleID = rs.attr("val")
 		}
 	}
-	rp := p.styles.ResolveRunProps(charStyleID, paraRun, rPr, inHyperlink)
-	marks := p.buildMarksFromRunProps(rp, linkHref)
+
+	var marksCached bool
+	var cachedInHyperlink bool
+	var cachedLinkHref string
+	var cachedMarks []any
+	resolveMarks := func() []any {
+		effInHyperlink, effLinkHref := inHyperlink, linkHref
+		if fields != nil {
+			effInHyperlink, effLinkHref = fields.effectiveLink(inHyperlink, linkHref, fieldBaseDepth)
+		}
+		if !marksCached || effInHyperlink != cachedInHyperlink || effLinkHref != cachedLinkHref {
+			rp := p.styles.ResolveRunProps(charStyleID, paraRun, rPr, effInHyperlink)
+			cachedMarks = p.buildMarksFromRunProps(rp, effLinkHref)
+			cachedInHyperlink = effInHyperlink
+			cachedLinkHref = effLinkHref
+			marksCached = true
+		}
+		return cachedMarks
+	}
 
 	for _, ch := range run.Children {
 		switch ch.Local {
-		case "rPr":
+		case "rPr", "delInstrText":
 			continue
+		case "fldChar":
+			if fields == nil {
+				continue
+			}
+			fldType := strings.ToLower(strings.TrimSpace(ch.attrNS("fldCharType", wmlNamespace, strictWmlNamespace)))
+			switch fldType {
+			case "begin":
+				fields.begin()
+			case "separate":
+				fields.separate(p)
+			case "end":
+				fields.end()
+			}
+		case "instrText":
+			if fields != nil {
+				fields.appendInstr(ch.Text)
+			}
 		case "commentReference":
 			p.warnOnce(coreapi.ImportWarningCommentRemoved, "Word comments were removed during import", "word/document.xml")
 		case "t":
+			if fields != nil && fields.inInstrPhase() {
+				continue
+			}
 			if ch.Text != "" {
-				res.inlines = append(res.inlines, makeKDocText(ch.Text, marks))
+				res.inlines = append(res.inlines, makeKDocText(ch.Text, resolveMarks()))
 			}
 		case "tab":
-			res.inlines = append(res.inlines, makeKDocText("\t", marks))
+			if fields != nil && fields.inInstrPhase() {
+				continue
+			}
+			res.inlines = append(res.inlines, makeKDocText("\t", resolveMarks()))
 		case "br":
 			// Page breaks or soft line breaks -> hardBreak (if not column/page? Treating <w:br/> as hardBreak).
 			if ch.attr("type") != "page" {
@@ -993,14 +1156,188 @@ func (p *docxParser) parseRunNode(run *xmlNode, paraRun RunProps, inHyperlink bo
 				branch = ch.child("Fallback")
 			}
 			if branch != nil {
-				sub := p.parseParagraphInlineChildren(branch.Children, paraRun, inHyperlink)
-				res.inlines = append(res.inlines, sub.inlines...)
-				res.trailingImgs = append(res.trailingImgs, sub.trailingImgs...)
-				res.extraBlocks = append(res.extraBlocks, sub.extraBlocks...)
+				res.merge(p.parseParagraphInlineChildrenWithFields(branch.Children, paraRun, inHyperlink, linkHref, fields, fieldBaseDepth))
 			}
 		}
 	}
 	return res
+}
+
+func (p *docxParser) resolveFieldHyperlinkHref(instr string) string {
+	rawHref, ok := parseHyperlinkFieldInstr(instr)
+	if !ok {
+		p.warnOnce(coreapi.ImportWarningLinkTargetUnresolved, "unresolved HYPERLINK field instruction degraded to plain text", "word/document.xml")
+		return ""
+	}
+	return p.validateAndNormalizeHyperlink(rawHref, "", false)
+}
+
+func (p *docxParser) validateAndNormalizeHyperlink(rawHref, missingRelID string, missingRel bool) string {
+	href := normalizeImportedLinkHref(rawHref)
+	if transfer.IsSafeKDocLinkHref(href) {
+		return href
+	}
+	if href != "" {
+		p.warnOnce(coreapi.ImportWarningLinkTargetUnresolved, fmt.Sprintf("unsupported hyperlink target %q degraded to plain text", href), "word/document.xml")
+	} else if missingRel {
+		p.warnOnce(coreapi.ImportWarningLinkTargetUnresolved, fmt.Sprintf("missing hyperlink relationship %q degraded to plain text", missingRelID), "word/_rels/document.xml.rels")
+	}
+	return ""
+}
+
+type fieldInstrToken struct {
+	val    string
+	quoted bool
+}
+
+func tokenizeFieldInstr(instr string) []fieldInstrToken {
+	var tokens []fieldInstrToken
+	i := 0
+	n := len(instr)
+	for i < n {
+		for i < n && (instr[i] == ' ' || instr[i] == '\t' || instr[i] == '\n' || instr[i] == '\r') {
+			i++
+		}
+		if i >= n {
+			break
+		}
+		if instr[i] == '"' {
+			i++
+			var b strings.Builder
+			for i < n {
+				ch := instr[i]
+				if ch == '"' {
+					i++
+					break
+				}
+				if ch == '\\' && i+1 < n {
+					next := instr[i+1]
+					if next == '"' || next == '\\' {
+						b.WriteByte(next)
+						i += 2
+						continue
+					}
+				}
+				b.WriteByte(ch)
+				i++
+			}
+			tokens = append(tokens, fieldInstrToken{val: b.String(), quoted: true})
+			continue
+		}
+		if instr[i] == '\\' && i+1 < n {
+			if i+2 >= n || instr[i+2] == ' ' || instr[i+2] == '\t' || instr[i+2] == '\n' || instr[i+2] == '\r' || instr[i+2] == '"' {
+				tokens = append(tokens, fieldInstrToken{val: instr[i : i+2]})
+				i += 2
+				continue
+			}
+		}
+		start := i
+		for i < n && instr[i] != ' ' && instr[i] != '\t' && instr[i] != '\n' && instr[i] != '\r' && instr[i] != '"' {
+			i++
+		}
+		tokens = append(tokens, fieldInstrToken{val: instr[start:i]})
+	}
+	return tokens
+}
+
+func isHyperlinkFieldInstr(instr string) bool {
+	tokens := tokenizeFieldInstr(instr)
+	return len(tokens) > 0 && !tokens[0].quoted && strings.EqualFold(tokens[0].val, "HYPERLINK")
+}
+
+func parseHyperlinkFieldInstr(instr string) (href string, ok bool) {
+	tokens := tokenizeFieldInstr(instr)
+	if len(tokens) == 0 || tokens[0].quoted || !strings.EqualFold(tokens[0].val, "HYPERLINK") {
+		return "", false
+	}
+	var urlTarget string
+	var anchorTarget string
+	for i := 1; i < len(tokens); i++ {
+		tok := tokens[i]
+		if !tok.quoted && strings.HasPrefix(tok.val, "\\") {
+			switch strings.ToLower(tok.val) {
+			case "\\l":
+				if i+1 < len(tokens) {
+					i++
+					if anchorTarget == "" {
+						anchorTarget = tokens[i].val
+					}
+				}
+			case "\\o", "\\t", "\\*", "\\#", "\\@":
+				if i+1 < len(tokens) {
+					i++
+				}
+			case "\\m", "\\n", "\\h":
+				// Flag switches take no argument.
+			}
+			continue
+		}
+		if urlTarget == "" {
+			urlTarget = tok.val
+		}
+	}
+	href = combineHyperlinkTarget(urlTarget, anchorTarget)
+	if href == "" {
+		return "", false
+	}
+	return href, true
+}
+
+func combineHyperlinkTarget(urlTarget, anchorTarget string) string {
+	urlTarget = strings.TrimSpace(urlTarget)
+	anchorTarget = strings.TrimSpace(anchorTarget)
+	if urlTarget != "" && anchorTarget != "" {
+		cleanAnchor := strings.TrimPrefix(anchorTarget, "#")
+		if cleanAnchor == "" {
+			return urlTarget
+		}
+		if strings.HasSuffix(urlTarget, "#") {
+			return urlTarget + cleanAnchor
+		}
+		if !strings.Contains(urlTarget, "#") {
+			return urlTarget + "#" + cleanAnchor
+		}
+		return urlTarget
+	}
+	if urlTarget != "" {
+		return urlTarget
+	}
+	if anchorTarget != "" {
+		cleanAnchor := strings.TrimPrefix(anchorTarget, "#")
+		if cleanAnchor == "" {
+			return "#"
+		}
+		return "#" + cleanAnchor
+	}
+	return ""
+}
+
+func normalizeImportedLinkHref(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return ""
+	}
+	lower := strings.ToLower(s)
+	switch {
+	case strings.HasPrefix(lower, "https://"):
+		s = "https://" + s[len("https://"):]
+	case strings.HasPrefix(lower, "http://"):
+		s = "http://" + s[len("http://"):]
+	case strings.HasPrefix(lower, "mailto:"):
+		s = "mailto:" + s[len("mailto:"):]
+	case strings.HasPrefix(lower, "www."):
+		s = "https://www." + s[len("www."):]
+	}
+	if strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") {
+		schemeEnd := strings.Index(s, "://") + 3
+		rest := s[schemeEnd:]
+		if sep := strings.IndexAny(rest, "/?#"); sep >= 0 {
+			host := rest[:sep]
+			tail := strings.ReplaceAll(rest[sep:], " ", "%20")
+			s = s[:schemeEnd] + host + tail
+		}
+	}
+	return s
 }
 
 func (p *docxParser) buildMarksFromRunProps(rp RunProps, linkHref string) []any {
@@ -1106,7 +1443,7 @@ func (p *docxParser) parseDrawingNode(drawing *xmlNode) (imgBlocks []any, boxBlo
 	}
 
 	mediaPath := resolveWordRelPath(rel.Target)
-	rawBytes, ok := p.entries[mediaPath]
+	rawBytes, ok := lookupZipEntry(p.entries, mediaPath)
 	if !ok || len(rawBytes) == 0 {
 		p.warnOnce(coreapi.ImportWarningImageUnavailable, fmt.Sprintf("missing embedded media %q", mediaPath), mediaPath)
 		imgBlocks = append(imgBlocks, p.unavailableImageParagraph(alt))
