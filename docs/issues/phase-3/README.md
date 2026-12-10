@@ -127,7 +127,7 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 - [P3-T044](P3-T044.md)：SEO、301 重定向与 AI-Ready 分发契约与迁移收口（OpenAPI `0.96.0` / 迁移 `0003`），**Done / `self_review_passed`**（自审；OpenAPI `0.96.0` / 272 操作、`0003_site_seo_and_redirects.sql` 142 表、双端 codegen 与 6 个 `501` 路由存根；证据 [P3-T044](../evidence/P3-T044.md)）
 - [P3-T045](P3-T045.md)：Core 站点分发设置、301 重定向 CRUD、环路校验与内部解析失效，**Done / `self_review_passed`**（自审；6 个分发/重定向操作与 `resolveRuntimeEntrypoint` O(1) 解析实现、DFS 环路校验、`scheduleSiteInvalidation` 及 `272/272` 零豁免集成回归，补充 `SiteRedirect.etag`；证据 [P3-T045](../evidence/P3-T045.md)）
-- [P3-T046](P3-T046.md)：共享 `@docfabric/kdoc-renderer/markdown` 序列化器与站点 SEO / 301 运行时，**`Ready`**（待授权，可与 `P3-T048` 并行，交接 [P3-T046-next-session.md](../handoffs/P3-T046-next-session.md)）
-- [P3-T047](P3-T047.md)：Reader AI-Ready 端点（`llms.txt` / `*.md`）、受限鉴权、「复制为 Markdown」与静态导出，`Planned`（待 `P3-T046` 完成后就绪，交接 [P3-T047-next-session.md](../handoffs/P3-T047-next-session.md)）
+- [P3-T046](P3-T046.md)：共享 `@docfabric/kdoc-renderer/markdown` 序列化器与站点 SEO / 301 运行时，**Done / `self_review_passed`**（自审；新增 `@docfabric/kdoc-renderer/markdown` 零 DOM 序列化器与摘要提取、扩展 `RuntimeEntrypoint` 分发/重定向解析、`robots.txt`/`sitemap.xml`/SEO Meta/JSON-LD 及受限站鉴权前移中间件，`92/92` + `231/231` 与根级全绿；证据 [P3-T046](../evidence/P3-T046.md)）
+- [P3-T047](P3-T047.md)：Reader AI-Ready 端点（`llms.txt` / `*.md`）、受限鉴权、「复制为 Markdown」与静态导出，**`Ready`**（待授权，交接 [P3-T047-next-session.md](../handoffs/P3-T047-next-session.md)）
 - [P3-T048](P3-T048.md)：管理端「SEO 与 AI 分发」设置、路径重定向管理与改 Slug 一键补 301，**`Ready`**（待授权）
 - [P3-T049](P3-T049.md)：`P3-E11` 真实隔离全栈联合验收、`0002→0003` 无损升级演练与批次收口，`Planned`

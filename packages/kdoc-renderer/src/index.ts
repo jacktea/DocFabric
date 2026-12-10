@@ -192,3 +192,9 @@ export type {
   KdocToHtmlDetailedResult,
   KdocToHtmlOptions,
 } from "./htmlCodec.ts";
+export {
+  extractKdocSummary,
+  renderKdocToMarkdown,
+  rewriteRouteToMarkdownHref,
+} from "./markdown.ts";
+export type { KdocMarkdownOptions, KdocSummaryOptions } from "./markdown.ts";

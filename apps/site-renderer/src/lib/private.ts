@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type {
   PublicationManifest,
+  RuntimeSiteDistribution,
   ThemeTokens,
   PublicationApi,
   PublicationFaq,
@@ -185,6 +186,10 @@ export function privateReaderSource(
   payloads: Map<string, Buffer>,
   mountPrefix: string = process.env.DOCFABRIC_MANAGED_PREFIX ?? "",
   readerQaEnabled: boolean = false,
+  options?: {
+    canonicalBaseUrl?: string | null;
+    distribution?: RuntimeSiteDistribution;
+  },
 ): ReaderSource {
   return {
     mode: "private",
@@ -197,6 +202,12 @@ export function privateReaderSource(
     mountPrefix,
     managed: true,
     readerQaEnabled,
+    ...(options?.canonicalBaseUrl !== undefined
+      ? { canonicalBaseUrl: options.canonicalBaseUrl }
+      : {}),
+    ...(options?.distribution !== undefined
+      ? { distribution: options.distribution }
+      : {}),
   };
 }
 

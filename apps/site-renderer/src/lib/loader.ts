@@ -22,6 +22,7 @@ import type {
   PublicationFaq,
   FaqPayload,
   ApiPayload,
+  RuntimeSiteDistribution,
   ThemeTokens,
 } from "../types";
 
@@ -407,6 +408,10 @@ export interface ReaderSource {
   /** P9-T009: resolved from Core runtime (`organization_ai_settings.enabled &&
    * site_ai_settings.reader_qa_enabled`), never serialized in static exports. */
   readerQaEnabled?: boolean;
+  /** P3-T046: canonical base URL from RuntimeEntrypoint or DOCFABRIC_SITE_BASE_URL. */
+  canonicalBaseUrl?: string | null;
+  /** P3-T046: site distribution settings (SEO/robots/AI toggles). */
+  distribution?: RuntimeSiteDistribution;
 }
 
 /** Deployment-supplied managed prefix; it must match the entrypoint registry. */
@@ -631,9 +636,30 @@ export async function syncRemoteReader(
  * syncRemoteReader run (astro.config.mjs performs it before rendering);
  * fixture mode keeps the offline AirPLM demo fully self-contained.
  */
+function siteBaseUrlFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): string | null {
+  const raw = (env.DOCFABRIC_SITE_BASE_URL ?? "").trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      !url.username &&
+      !url.password
+    ) {
+      return raw.replace(/\/+$/, "");
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function loadReaderSource(
   config: RemoteReaderConfig | null = remoteReaderConfig(),
 ): ReaderSource {
+  const canonicalBaseUrl = siteBaseUrlFromEnv();
   if (!config) {
     const manifest = loadPublicationFixture();
     return {
@@ -644,6 +670,7 @@ export function loadReaderSource(
       buildId: null,
       assetPrefix: mountAssetPrefix(managedPrefixFromEnv()),
       mountPrefix: managedPrefixFromEnv(),
+      canonicalBaseUrl,
     };
   }
   const cachePath = remoteCachePath(config);
@@ -665,6 +692,7 @@ export function loadReaderSource(
     buildId: envelope.buildId,
     assetPrefix: mountAssetPrefix(mountPrefix, `/${REMOTE_SYNC_DIR}/`),
     mountPrefix,
+    canonicalBaseUrl,
   };
 }
 

@@ -5962,13 +5962,19 @@
       "phase": 3,
       "epic": "P3-E11",
       "title": "共享 @docfabric/kdoc-renderer/markdown 序列化器与站点 SEO / 301 运行时",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T044"
       ],
-      "owner": null,
-      "evidence": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/p3-e11-seo-redirects-ai@28444a38",
+      "started_at": "2026-12-10",
+      "completed_at": "2026-12-10",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P3-T046.md"
+      ],
       "path": "phase-3/P3-T046.md",
       "handoff": "handoffs/P3-T046-next-session.md"
     },
@@ -5977,7 +5983,7 @@
       "phase": 3,
       "epic": "P3-E11",
       "title": "Reader AI-Ready 端点（llms.txt / *.md）、受限鉴权、「复制为 Markdown」与静态导出",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P3-T045",

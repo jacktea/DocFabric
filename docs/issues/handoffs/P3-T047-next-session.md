@@ -2,8 +2,8 @@
 
 - 交接生成时间：2026-12-10
 - 当前分支：`codex/p3-e11-seo-redirects-ai`
-- 前置完成任务：[`P3-T044`](../phase-3/P3-T044.md)（`Done`）、[`P3-T045`](../phase-3/P3-T045.md)（已于 2026-12-10 标记 `Done` / `self_review_passed`，证据见 [`P3-T045.md`](../evidence/P3-T045.md)）
-- 当前依赖状态：[`P3-T047`](../phase-3/P3-T047.md) 依赖 `P3-T045`（**已 Done**）与 [`P3-T046`](../phase-3/P3-T046.md)（当前 **`Ready`**，需先完成 `P3-T046` 再启动 `P3-T047`）；另一分支可并行推进 [`P3-T048`](../phase-3/P3-T048.md)（当前已转为 **`Ready`**）。
+- 前置完成任务：[`P3-T044`](../phase-3/P3-T044.md)（`Done`）、[`P3-T045`](../phase-3/P3-T045.md)（`Done`，证据见 [`P3-T045.md`](../evidence/P3-T045.md)）、[`P3-T046`](../phase-3/P3-T046.md)（已于 2026-12-10 标记 `Done` / `self_review_passed`，证据见 [`P3-T046.md`](../evidence/P3-T046.md)）
+- 当前依赖状态：[`P3-T047`](../phase-3/P3-T047.md) 依赖 `P3-T045` 与 `P3-T046`（均**已 Done**），现已转为 **`Ready`** 待用户授权启动；另一分支可并行推进 [`P3-T048`](../phase-3/P3-T048.md)（当前亦为 **`Ready`**）。
 
 ## 1. 当前进度摘要
 
@@ -11,16 +11,19 @@
   - `GET /api/v1/internal/runtime/resolve` 现已稳定返回 `distribution`（`site_distribution_settings`，缺行返回 `robotsDisallowAll: false`、`robotsExtraRules: ""`、`llmsTxtEnabled: true`、`llmsFullTxtEnabled: true`、`llmsFullMaxBytes: 2097152`、`markdownEndpointsEnabled: true`）与 `redirect`（O(1) 命中 `(site_id, source_path)` 并拼合 `mountPrefix` 形成 `location`）。
   - 修改分发设置或增删改重定向规则提交后，Core 已自动推送 `scheduleSiteInvalidation(siteID, "distribution_updated" | "redirect_updated")` 至多站点渲染器 `/_internal/invalidate`。
   - `SiteRedirect` schema 已补充强 `etag` 字段（`pnpm codegen` 已同步至 `@docfabric/core-client`），供后续 `P3-T048` 列表编辑/删除传递 `If-Match`。
-- `@docfabric/kdoc-renderer/markdown` 与 `apps/site-renderer` 尚未改动，启动 `P3-T047` 前请先确认 [`P3-T046`](../phase-3/P3-T046.md) 已完成（交接见 [`P3-T046-next-session.md`](./P3-T046-next-session.md)）。
+- `P3-T046` 已完成 `@docfabric/kdoc-renderer/markdown` 序列化器与 `apps/site-renderer` SEO / 301 运行时：
+  - [`packages/kdoc-renderer/src/markdown.ts`](../../../packages/kdoc-renderer/src/markdown.ts) 已通过 `"./markdown"` 子路径导出 `renderKdocToMarkdown`（支持 `documentLinkFormat: "markdown"` / `rewriteDocumentLinkHref`）、`extractKdocSummary` 与 `rewriteRouteToMarkdownHref`；
+  - [`apps/site-renderer/src/lib/multiSiteCache.ts`](../../../apps/site-renderer/src/lib/multiSiteCache.ts) 与 `ReaderSource` 已解析并携带 `distribution`（含 `llmsTxtEnabled`、`llmsFullTxtEnabled`、`llmsFullMaxBytes`、`markdownEndpointsEnabled`）及 `canonicalBaseUrl`（支持 `DOCFABRIC_SITE_BASE_URL`）；
+  - [`apps/site-renderer/src/lib/seo.ts`](../../../apps/site-renderer/src/lib/seo.ts) 与 [`apps/site-renderer/src/middleware.ts`](../../../apps/site-renderer/src/middleware.ts) 已落地 `isStaticAsset` 放行、`/robots.txt`、`/sitemap.xml` 与公开/受限 301 分发，可直接复用并扩展 AI-Ready 端点（`/llms.txt`、`/llms-full.txt` 与 `*.md`）。
 
 ## 2. 关键代码与契约锚点
 
 - 契约与 Core 解析实现：
   - [`api/openapi.yaml`](../../../api/openapi.yaml)（`RuntimeEntrypointResolution`、`RuntimeSiteDistribution`、`RuntimeRedirectDirective`）
   - [`backend/internal/core/runtime_resolve.go`](../../../backend/internal/core/runtime_resolve.go)
-- `P3-T046` 交付锚点（启动 `P3-T047` 时应已就绪）：
-  - `@docfabric/kdoc-renderer/markdown`（`renderKdocToMarkdown`、`extractKdocSummary`）
-  - `apps/site-renderer/src/lib/multiSiteCache.ts`、`apps/site-renderer/src/lib/seo.ts`、`apps/site-renderer/src/middleware.ts`
+- `P3-T046` 已交付锚点：
+  - [`packages/kdoc-renderer/src/markdown.ts`](../../../packages/kdoc-renderer/src/markdown.ts)（`renderKdocToMarkdown`、`extractKdocSummary`、`rewriteRouteToMarkdownHref`）
+  - [`apps/site-renderer/src/lib/multiSiteCache.ts`](../../../apps/site-renderer/src/lib/multiSiteCache.ts)、[`apps/site-renderer/src/lib/seo.ts`](../../../apps/site-renderer/src/lib/seo.ts)、[`apps/site-renderer/src/middleware.ts`](../../../apps/site-renderer/src/middleware.ts)
 - `P3-T047` 目标改造文件：
   - `apps/site-renderer/src/lib/aiDistribution.ts`（新建 `/llms.txt`、`/llms-full.txt` 与单页 `*.md` 生成器）
   - [`apps/site-renderer/src/middleware.ts`](../../../apps/site-renderer/src/middleware.ts)（在 `isStaticAsset` 前分发 `/llms.txt`、`/llms-full.txt` 与 `*.md`）

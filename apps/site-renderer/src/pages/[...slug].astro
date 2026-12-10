@@ -1,4 +1,6 @@
 ---
+import type { KDocNode as RenderNode } from "@docfabric/kdoc-renderer";
+import { extractKdocSummary } from "@docfabric/kdoc-renderer/markdown";
 import type {
   ApiPayload,
   FaqPayload,
@@ -7,6 +9,12 @@ import type {
   PublicationDocument,
   PublicationFaq,
 } from "../types";
+import { snippetSummaryContext } from "../lib/kdoc";
+import type {
+  SeoBreadcrumbInput,
+  SeoFaqItemInput,
+  SeoPageKind,
+} from "../lib/seo";
 import {
   loadApiPayload,
   loadFaqPayload,
@@ -119,6 +127,10 @@ let indexPayloads: FaqPayload[] = [];
 let apiPayload: ApiPayload | null = null;
 let catalogPayloads: ApiPayload[] = [];
 let breadcrumbTrail: Array<{ label: string; href?: string }> | null = null;
+let seoPageKind: SeoPageKind = "other";
+let seoDescription: string | null = null;
+let seoBreadcrumbs: SeoBreadcrumbInput[] | undefined;
+let seoFaqItems: SeoFaqItemInput[] | undefined;
 if (document) {
   title = document.title;
   route = document.route;
@@ -130,20 +142,35 @@ if (document) {
     document.locale.target,
     document.documentId,
   );
+  const docCrumbs = documentBreadcrumb(
+    manifest,
+    document.locale.target,
+    document.documentId,
+  );
   breadcrumbTrail = [
     {
       label: appearance.brandSubtitle,
       href: withMountPrefix(mountPrefix, "/"),
     },
-    ...documentBreadcrumb(
-      manifest,
-      document.locale.target,
-      document.documentId,
-    ).map((crumb) => ({
+    ...docCrumbs.map((crumb) => ({
       label: crumb.label,
       href: crumb.route ? withMountPrefix(mountPrefix, crumb.route) : undefined,
     })),
     { label: document.title },
+  ];
+  seoPageKind = "document";
+  seoDescription =
+    extractKdocSummary(document.body.content as RenderNode[], {
+      maxLength: 160,
+      context: snippetSummaryContext(manifest, document.bindings),
+    }) || appearance.brandSubtitle;
+  seoBreadcrumbs = [
+    { label: appearance.brandSubtitle, innerRoute: "/" },
+    ...docCrumbs.map((crumb) => ({
+      label: crumb.label,
+      innerRoute: crumb.route,
+    })),
+    { label: document.title, innerRoute: document.route },
   ];
   isFallback = document.locale.fallback;
   pages = orderedPages(manifest, document.locale.target);
@@ -162,6 +189,11 @@ if (document) {
     },
     { label: api.title },
   ];
+  seoPageKind = "api";
+  seoDescription =
+    apiPayload.description?.trim() ||
+    apiPayload.contract.operations[0]?.summary?.trim() ||
+    `${api.title} (${api.apiVersion})`;
 } else if (apiIndex) {
   title = t.nav.api;
   route = apiIndexRoute(manifest, apiIndex.locale) ?? "";
@@ -174,6 +206,8 @@ if (document) {
     { label: t.nav.overview, href: withMountPrefix(mountPrefix, "/") },
     { label: t.nav.api },
   ];
+  seoPageKind = "api-index";
+  seoDescription = `${t.nav.api} — ${manifest.site.name}`;
 } else if (faq) {
   title = faq.title;
   route = faq.route;
@@ -194,6 +228,27 @@ if (document) {
     },
     { label: faq.title },
   ];
+  seoPageKind = "faq";
+  const answerSummary = extractKdocSummary(
+    faqPayload.answer.content as RenderNode[],
+    {
+      maxLength: 160,
+      context: snippetSummaryContext(manifest, faqPayload.bindings),
+    },
+  );
+  seoDescription = answerSummary
+    ? `${faq.title} — ${answerSummary}`
+    : faq.title;
+  seoFaqItems = [
+    {
+      question: faq.title,
+      answerText:
+        extractKdocSummary(faqPayload.answer.content as RenderNode[], {
+          maxLength: 500,
+          context: snippetSummaryContext(manifest, faqPayload.bindings),
+        }) || faq.title,
+    },
+  ];
 } else if (faqIndex) {
   title = t.faq.title;
   route = faqIndexRoute(manifest, faqIndex.locale) ?? "";
@@ -209,6 +264,16 @@ if (document) {
     },
     { label: t.faq.breadcrumb },
   ];
+  seoPageKind = "faq-index";
+  seoDescription = t.faq.sub;
+  seoFaqItems = faqIndex.entries.map((entry, idx) => ({
+    question: entry.title,
+    answerText:
+      extractKdocSummary(indexPayloads[idx].answer.content as RenderNode[], {
+        maxLength: 300,
+        context: snippetSummaryContext(manifest, indexPayloads[idx].bindings),
+      }) || entry.title,
+  }));
 } else {
   throw new Error(
     "reader page requires a document, api, apiIndex, faq or faqIndex prop",
@@ -249,6 +314,11 @@ function relatedDocsForPayload(
   breadcrumbTrail={breadcrumbTrail}
   uiLocale={shellLocale}
   hideFeedback={Boolean(api || apiIndex)}
+  seoPageKind={seoPageKind}
+  seoCanonicalPath={route}
+  seoDescription={seoDescription}
+  seoBreadcrumbs={seoBreadcrumbs}
+  seoFaqItems={seoFaqItems}
 >
   {apiIndex ? (
     <ApiCatalog

@@ -1,5 +1,9 @@
 ---
-import { highlightCode } from "@docfabric/kdoc-renderer";
+import {
+  highlightCode,
+  type KDocNode as RenderNode,
+} from "@docfabric/kdoc-renderer";
+import { extractKdocSummary } from "@docfabric/kdoc-renderer/markdown";
 import type {
   ApiPayload,
   FaqPayload,
@@ -18,6 +22,7 @@ import {
   loadReaderSource,
 } from "../lib/loader";
 import { withMountPrefix } from "../lib/routes";
+import { snippetSummaryContext } from "../lib/kdoc";
 import { readerMessages } from "../lib/readerI18n";
 import { isStaticRendererMode } from "../lib/runtime";
 import {
@@ -262,6 +267,13 @@ const firstDocTrail = firstDoc
 const firstDocNeighbors = firstDoc
   ? prevNext(pages, firstDoc.route)
   : { prev: null, next: null };
+const firstDocSeoDescription = firstDoc
+  ? extractKdocSummary(firstDoc.body.content as RenderNode[], {
+      maxLength: 160,
+      context: snippetSummaryContext(manifest, firstDoc.bindings),
+    }) || appearance.brandSubtitle
+  : null;
+const homeSeoDescription = appearance.hero.subtitle || appearance.brandSubtitle;
 ---
 
 {firstDoc ? (
@@ -277,6 +289,9 @@ const firstDocNeighbors = firstDoc
     contentLocale={firstDoc.locale.actual}
     uiLocale={firstDoc.locale.target}
     breadcrumbTrail={firstDocTrail ?? undefined}
+    seoPageKind="home"
+    seoCanonicalPath="/"
+    seoDescription={firstDocSeoDescription}
   >
     <DocumentArticle
       document={firstDoc}
@@ -298,6 +313,9 @@ const firstDocNeighbors = firstDoc
     uiLocale={targetLocale}
     wide
     isHome
+    seoPageKind="home"
+    seoCanonicalPath="/"
+    seoDescription={homeSeoDescription}
   >
     {templateKey === "developer-portal" ? (
       <div

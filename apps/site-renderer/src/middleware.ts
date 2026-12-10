@@ -40,6 +40,16 @@ import {
 import { handleAuthGateway, privateLoginResponse } from "./lib/authGateway";
 import { isRenderableReaderPath, stripMountPrefix } from "./lib/routes";
 import { multiSiteConfig, rendererMode } from "./lib/runtime";
+import type {
+  RuntimeRedirectDirective,
+  RuntimeSiteDistribution,
+} from "./types";
+import {
+  buildRobotsTxt,
+  buildSitemapXml,
+  isStaticAsset,
+  resolveRedirectLocationWithQuery,
+} from "./lib/seo";
 import {
   GATEWAY_AI_ASK_PATH,
   GATEWAY_SEARCH_PATH,
@@ -52,23 +62,6 @@ import {
   type ReaderGatewayContext,
 } from "./lib/sameOriginGateway";
 
-function isStaticAsset(pathname: string): boolean {
-  return (
-    pathname.startsWith("/_astro/") ||
-    pathname.startsWith("/_image") ||
-    /\.[A-Za-z0-9]+$/.test(pathname)
-  );
-}
-
-/**
- * Build output the adapter/Vite serves itself; no Site resolution is involved.
- * Real files never reach middleware (the standalone Node adapter queries its
- * static handler first and Vite serves public/ files first), so an asset path
- * that still arrives here is a miss and must answer 404. Passing it to
- * `next()` lets the `[...slug]` reader catch-all match (`/favicon.ico`,
- * `/_astro/<missing>`) and throw "reader page requires ... prop" as a 500,
- * which the dev server broadcasts to every open tab as an error overlay.
- */
 function isAstroAssetPath(pathname: string): boolean {
   return pathname.startsWith("/_astro/") || pathname === "/favicon.ico";
 }
@@ -197,6 +190,11 @@ async function handlePrivateRequest(
   config: PrivateReaderConfig,
   mountPrefix: string,
   readerQaEnabled = false,
+  runtimeOptions?: {
+    redirect?: RuntimeRedirectDirective | null;
+    distribution?: RuntimeSiteDistribution;
+    canonicalBaseUrl?: string | null;
+  },
 ): Promise<Response> {
   // A missing adapter-owned asset must not reach the [...slug] catch-all.
   if (isAstroAssetPath(context.url.pathname)) return genericStatusResponse(404);
@@ -319,10 +317,40 @@ async function handlePrivateRequest(
       },
     });
   }
-  if (
-    !["GET", "HEAD"].includes(context.request.method) ||
-    isStaticAsset(innerPath)
-  ) {
+  const isGetOrHead =
+    context.request.method === "GET" || context.request.method === "HEAD";
+  if (isGetOrHead && innerPath === "/robots.txt") {
+    const body = buildRobotsTxt({
+      accessMode: "restricted",
+      distribution: runtimeOptions?.distribution,
+      canonicalBaseUrl: runtimeOptions?.canonicalBaseUrl ?? config.publicUrl,
+    });
+    return new Response(context.request.method === "HEAD" ? null : body, {
+      status: 200,
+      headers: {
+        ...privateResponseHeaders(),
+        "content-type": "text/plain; charset=utf-8",
+        "x-robots-tag": "noindex, nofollow",
+      },
+    });
+  }
+  if (isGetOrHead && innerPath === "/sitemap.xml") {
+    return new Response(
+      context.request.method === "HEAD"
+        ? null
+        : denialHtml(404, config, context.url.toString()),
+      {
+        status: 404,
+        headers: {
+          ...privateResponseHeaders(),
+          "content-type": "text/html; charset=utf-8",
+          "x-robots-tag": "noindex, nofollow",
+        },
+      },
+    );
+  }
+  const hasRedirect = Boolean(runtimeOptions?.redirect);
+  if (!isGetOrHead || (!hasRedirect && isStaticAsset(innerPath))) {
     return next();
   }
 
@@ -334,6 +362,22 @@ async function handlePrivateRequest(
     if (accessMode === "restricted" && !hasReaderCredential(context.request)) {
       throw new PrivateAccessError(401);
     }
+    // Security invariant (ADR-068 §D3): restricted redirects MUST only be
+    // emitted after live credential & Core authorization succeed.
+    if (runtimeOptions?.redirect) {
+      const location = resolveRedirectLocationWithQuery(
+        runtimeOptions.redirect.location,
+        context.url.search,
+      );
+      return new Response(null, {
+        status: runtimeOptions.redirect.statusCode,
+        headers: {
+          ...privateResponseHeaders(),
+          location,
+          "x-robots-tag": "noindex, nofollow",
+        },
+      });
+    }
     const payloads = await fetchPrivatePayloads(
       config,
       credentials,
@@ -344,6 +388,10 @@ async function handlePrivateRequest(
       payloads,
       mountPrefix,
       readerQaEnabled,
+      {
+        canonicalBaseUrl: runtimeOptions?.canonicalBaseUrl ?? config.publicUrl,
+        distribution: runtimeOptions?.distribution,
+      },
     );
     context.locals.privateMode = true;
     context.locals.multiSite = {
@@ -538,6 +586,83 @@ async function multiSiteRequest(
     return genericStatusResponse(404);
   }
 
+  // P3-T046 SEO endpoints before isStaticAsset & restricted/public split:
+  // - /robots.txt is public-readable even on restricted sites (fixed Disallow: /)
+  // - /sitemap.xml returns 404 on restricted or robotsDisallowAll sites
+  if (innerPath === "/robots.txt") {
+    const body = buildRobotsTxt({
+      accessMode: entrypoint.accessMode,
+      distribution: entrypoint.distribution,
+      canonicalBaseUrl: entrypoint.canonicalBaseUrl,
+    });
+    const headers: Record<string, string> =
+      entrypoint.accessMode === "restricted"
+        ? {
+            ...privateResponseHeaders(),
+            "content-type": "text/plain; charset=utf-8",
+            "x-robots-tag": "noindex, nofollow",
+          }
+        : {
+            "content-type": "text/plain; charset=utf-8",
+            "cache-control": "public, max-age=300",
+            "x-content-type-options": "nosniff",
+          };
+    return new Response(context.request.method === "HEAD" ? null : body, {
+      status: 200,
+      headers,
+    });
+  }
+
+  if (innerPath === "/sitemap.xml") {
+    if (
+      entrypoint.accessMode === "restricted" ||
+      entrypoint.distribution?.robotsDisallowAll
+    ) {
+      return genericStatusResponse(404);
+    }
+    const activePublicationId = entrypoint.activePublicationId;
+    const activeBuildId = entrypoint.activeBuildId;
+    if (!activePublicationId || !activeBuildId) {
+      return genericStatusResponse(404);
+    }
+    let publication: MaterializedPublication;
+    try {
+      publication = await multiSite.materializer.load(
+        entrypoint.siteId,
+        activePublicationId,
+        activeBuildId,
+      );
+    } catch (error) {
+      console.error(
+        "sitemap materialization failed",
+        JSON.stringify({
+          siteId: entrypoint.siteId,
+          publicationId: activePublicationId,
+          buildId: activeBuildId,
+          reason: error instanceof Error ? error.message : String(error),
+        }),
+      );
+      return genericStatusResponse(503);
+    }
+    const xml = buildSitemapXml({
+      manifest: publication.manifest,
+      accessMode: entrypoint.accessMode,
+      distribution: entrypoint.distribution,
+      canonicalBaseUrl: entrypoint.canonicalBaseUrl,
+    });
+    if (!xml) {
+      return genericStatusResponse(404);
+    }
+    return new Response(context.request.method === "HEAD" ? null : xml, {
+      status: 200,
+      headers: {
+        "content-type": "application/xml; charset=utf-8",
+        "cache-control": "public, max-age=300",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  }
+
   if (entrypoint.accessMode === "restricted") {
     return handlePrivateRequest(
       context,
@@ -550,7 +675,37 @@ async function multiSiteRequest(
       ),
       entrypoint.mountPrefix,
       entrypoint.readerQaEnabled,
+      {
+        redirect: entrypoint.redirect,
+        distribution: entrypoint.distribution,
+        canonicalBaseUrl: entrypoint.canonicalBaseUrl,
+      },
     );
+  }
+
+  // Public site redirects: dispatched before isStaticAsset / materialization,
+  // with short cache (max-age=300) and incoming query forwarding.
+  if (entrypoint.redirect) {
+    const location = resolveRedirectLocationWithQuery(
+      entrypoint.redirect.location,
+      context.url.search,
+    );
+    const headers: Record<string, string> = {
+      location,
+      "cache-control": "public, max-age=300",
+      "x-content-type-options": "nosniff",
+    };
+    if (entrypoint.distribution?.robotsDisallowAll) {
+      headers["x-robots-tag"] = "noindex, nofollow";
+    }
+    return new Response(null, {
+      status: entrypoint.redirect.statusCode,
+      headers,
+    });
+  }
+
+  if (isStaticAsset(innerPath)) {
+    return genericStatusResponse(404);
   }
 
   // Public Sites materialize the exact (siteId, publicationId, buildId) head

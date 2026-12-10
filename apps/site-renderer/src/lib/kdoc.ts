@@ -3,6 +3,10 @@
 // Everything here is pure and synchronous: the reader never re-resolves a
 // documentRef target, it only selects the entry the Worker already froze.
 import type {
+  KDocNode as RenderNode,
+  KdocRenderContext,
+} from "@docfabric/kdoc-renderer";
+import type {
   Bindings,
   KDocNode,
   PublicationExcerpt,
@@ -65,4 +69,28 @@ export function reachableBlockIds(
   };
   walk(nodes, bindings);
   return ids;
+}
+
+/** Lightweight pure snippet resolution context for extracting KDoc summaries. */
+export function snippetSummaryContext(
+  manifest: PublicationManifest,
+  bindings: Bindings,
+): KdocRenderContext {
+  return {
+    resolveSnippet(blockId) {
+      const binding = bindings.snippets.find((b) => b.blockId === blockId);
+      if (!binding) return null;
+      const snippet = manifest.snippets.find(
+        (s) =>
+          s.snippetId === binding.snippetId &&
+          s.revision === binding.revision &&
+          s.locale === binding.locale,
+      );
+      if (!snippet) return null;
+      return {
+        content: snippet.body.content as RenderNode[],
+        context: snippetSummaryContext(manifest, snippet.bindings),
+      };
+    },
+  };
 }

@@ -32,6 +32,12 @@ import {
   restoreNavLayout,
 } from "../lib/navTree";
 import { readerQuickSearchConfig } from "../lib/quickSearchServer";
+import {
+  buildPageSeoMeta,
+  type SeoBreadcrumbInput,
+  type SeoFaqItemInput,
+  type SeoPageKind,
+} from "../lib/seo";
 import "@docfabric/kdoc-renderer/styles.css";
 import "../styles/reader.css";
 import "../styles/interactions.css";
@@ -65,6 +71,13 @@ interface Props {
    * Locale they render; it defaults to the Site's default Locale.
    */
   uiLocale?: string;
+  /** P3-T046 SEO metadata overrides derived by the page. */
+  seoDescription?: string | null;
+  seoPageKind?: SeoPageKind;
+  seoCanonicalPath?: string | null;
+  seoNoIndex?: boolean;
+  seoBreadcrumbs?: SeoBreadcrumbInput[];
+  seoFaqItems?: SeoFaqItemInput[];
 }
 
 const {
@@ -85,6 +98,12 @@ const {
   hideFeedback = false,
   disableAnalytics = false,
   uiLocale,
+  seoDescription = null,
+  seoPageKind = "other",
+  seoCanonicalPath,
+  seoNoIndex = false,
+  seoBreadcrumbs,
+  seoFaqItems,
 } = Astro.props;
 
 const siteName = manifest.site.name;
@@ -102,6 +121,27 @@ const showDesktopNav = hasDocTree && !isHome;
 const faviconUrl = appearance.faviconPath
   ? readerAssetUrl(source, appearance.faviconPath)
   : null;
+const logoAssetUrl = appearance.logoPath
+  ? readerAssetUrl(source, appearance.logoPath)
+  : null;
+const seo = buildPageSeoMeta({
+  manifest,
+  title: pageTitle,
+  siteName,
+  description: seoDescription ?? appearance.brandSubtitle,
+  innerPath:
+    seoCanonicalPath !== undefined ? seoCanonicalPath : (currentRoute ?? null),
+  canonicalBaseUrl: source.canonicalBaseUrl,
+  mountPrefix,
+  distribution: source.distribution,
+  pageKind: seoPageKind,
+  locale:
+    currentDocument?.locale.actual ?? contentLocale ?? manifest.locales.default,
+  logoAssetUrl,
+  noIndex: seoNoIndex,
+  breadcrumbs: seoBreadcrumbs,
+  faqItems: seoFaqItems,
+});
 const initialResolvedMode = appearance.colorMode === "dark" ? "dark" : "light";
 
 // P8-T004 analytics (ADR-047) / P3-T022 same-origin gateway: the managed
@@ -177,6 +217,39 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
     <meta name="color-scheme" content="light dark" />
     {faviconUrl && <link rel="icon" href={faviconUrl} />}
     <title>{pageTitle}</title>
+    {seo.noIndex && <meta name="robots" content="noindex, nofollow" />}
+    {!seo.isRestricted && (
+      <>
+        {seo.canonicalUrl && <link rel="canonical" href={seo.canonicalUrl} />}
+        {seo.description && (
+          <meta name="description" content={seo.description} />
+        )}
+        <meta property="og:title" content={seo.ogTitle} />
+        {seo.ogDescription && (
+          <meta property="og:description" content={seo.ogDescription} />
+        )}
+        <meta property="og:type" content={seo.ogType} />
+        {seo.ogUrl && <meta property="og:url" content={seo.ogUrl} />}
+        <meta property="og:site_name" content={seo.ogSiteName} />
+        {seo.ogImage && <meta property="og:image" content={seo.ogImage} />}
+        <meta name="twitter:card" content={seo.twitterCard} />
+        <meta name="twitter:title" content={seo.twitterTitle} />
+        {seo.twitterDescription && (
+          <meta name="twitter:description" content={seo.twitterDescription} />
+        )}
+        {seo.markdownAlternateHref && (
+          <link
+            rel="alternate"
+            type="text/markdown"
+            title="Markdown"
+            href={seo.markdownAlternateHref}
+          />
+        )}
+        {seo.jsonLdScripts.map((json) => (
+          <script is:inline type="application/ld+json" set:html={json} />
+        ))}
+      </>
+    )}
     <script is:inline>
       (function () {
         try {

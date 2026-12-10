@@ -551,3 +551,19 @@ export interface PublicationManifestV3 extends Omit<
 /** Publication V1/V2 stay readable; new snapshots are V3 without productVersion (ADR-057). */
 export type PublicationManifest =
   PublicationManifestV1 | PublicationManifestV2 | PublicationManifestV3;
+
+/** Optional site distribution settings carried on internal runtime resolve (OpenAPI 0.96.0). */
+export interface RuntimeSiteDistribution {
+  robotsDisallowAll: boolean;
+  robotsExtraRules: string;
+  llmsTxtEnabled: boolean;
+  llmsFullTxtEnabled: boolean;
+  llmsFullMaxBytes: number;
+  markdownEndpointsEnabled: boolean;
+}
+
+/** Optional runtime 301/302/307/308 redirect directive (OpenAPI 0.96.0). */
+export interface RuntimeRedirectDirective {
+  statusCode: 301 | 302 | 307 | 308;
+  location: string;
+}

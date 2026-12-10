@@ -17,6 +17,8 @@ import type {
   PublicationApi,
   PublicationFaq,
   PublicationManifest,
+  RuntimeRedirectDirective,
+  RuntimeSiteDistribution,
   ThemeTokens,
 } from "../types";
 import type { ReaderSource } from "./loader.ts";
@@ -24,7 +26,18 @@ import { publicationManifestProblem } from "./loader.ts";
 import { mountAssetPrefix, normalizeMountPrefix } from "./routes.ts";
 import { RENDERER_VERSION, type RendererMode } from "./runtime.ts";
 
-/** Internal runtime resolution contract (OpenAPI 0.85.0). */
+export type { RuntimeRedirectDirective, RuntimeSiteDistribution };
+
+export const DEFAULT_SITE_DISTRIBUTION: RuntimeSiteDistribution = {
+  robotsDisallowAll: false,
+  robotsExtraRules: "",
+  llmsTxtEnabled: true,
+  llmsFullTxtEnabled: true,
+  llmsFullMaxBytes: 2_097_152,
+  markdownEndpointsEnabled: true,
+};
+
+/** Internal runtime resolution contract (OpenAPI 0.96.0, backward-compatible with 0.85.0). */
 export interface RuntimeEntrypoint {
   entrypointId: string;
   siteId: string;
@@ -36,6 +49,35 @@ export interface RuntimeEntrypoint {
   activeBuildId: string | null;
   canonicalBaseUrl: string;
   readerQaEnabled: boolean;
+  distribution?: RuntimeSiteDistribution;
+  redirect?: RuntimeRedirectDirective | null;
+}
+
+export function effectiveSiteDistribution(
+  distribution?: Partial<RuntimeSiteDistribution> | null,
+): RuntimeSiteDistribution {
+  if (!distribution || typeof distribution !== "object") {
+    return { ...DEFAULT_SITE_DISTRIBUTION };
+  }
+  const rawMax = distribution.llmsFullMaxBytes;
+  const llmsFullMaxBytes =
+    typeof rawMax === "number" &&
+    Number.isInteger(rawMax) &&
+    rawMax >= 65_536 &&
+    rawMax <= 10_485_760
+      ? rawMax
+      : DEFAULT_SITE_DISTRIBUTION.llmsFullMaxBytes;
+  return {
+    robotsDisallowAll: distribution.robotsDisallowAll === true,
+    robotsExtraRules:
+      typeof distribution.robotsExtraRules === "string"
+        ? distribution.robotsExtraRules.slice(0, 4000)
+        : "",
+    llmsTxtEnabled: distribution.llmsTxtEnabled !== false,
+    llmsFullTxtEnabled: distribution.llmsFullTxtEnabled !== false,
+    llmsFullMaxBytes,
+    markdownEndpointsEnabled: distribution.markdownEndpointsEnabled !== false,
+  };
 }
 
 export type RuntimeResolution =
@@ -85,6 +127,30 @@ export function decodeResolvePath(pathname: string): string | null {
   return decoded;
 }
 
+function parseRedirectDirective(raw: unknown): RuntimeRedirectDirective | null {
+  if (!raw || typeof raw !== "object") return null;
+  const record = raw as Record<string, unknown>;
+  const code = record.statusCode;
+  if (code !== 301 && code !== 302 && code !== 307 && code !== 308) {
+    return null;
+  }
+  const location = record.location;
+  if (
+    typeof location !== "string" ||
+    location.length === 0 ||
+    location.length > 2048 ||
+    /[\r\n\0]/.test(location)
+  ) {
+    return null;
+  }
+  const isRelative = location.startsWith("/") && !location.startsWith("//");
+  const isHttp = /^https?:\/\/[^\s<>"\\]+$/i.test(location);
+  if (!isRelative && !isHttp) {
+    return null;
+  }
+  return { statusCode: code, location };
+}
+
 function parseResolution(payload: unknown): RuntimeResolution {
   if (!payload || typeof payload !== "object") return { available: false };
   const record = payload as Record<string, unknown>;
@@ -121,6 +187,10 @@ function parseResolution(payload: unknown): RuntimeResolution {
   if (activePublicationId === undefined || activeBuildId === undefined) {
     return { available: false };
   }
+  const distribution = effectiveSiteDistribution(
+    record.distribution as Partial<RuntimeSiteDistribution> | null | undefined,
+  );
+  const redirect = parseRedirectDirective(record.redirect);
   return {
     available: true,
     entrypoint: {
@@ -134,6 +204,8 @@ function parseResolution(payload: unknown): RuntimeResolution {
       activeBuildId,
       canonicalBaseUrl: record.canonicalBaseUrl as string,
       readerQaEnabled: record.readerQaEnabled === true,
+      distribution,
+      redirect,
     },
   };
 }
@@ -747,6 +819,8 @@ export function materializedReaderSource(
     mountPrefix: entrypoint.mountPrefix,
     managed: true,
     readerQaEnabled: entrypoint.readerQaEnabled,
+    canonicalBaseUrl: entrypoint.canonicalBaseUrl,
+    distribution: effectiveSiteDistribution(entrypoint.distribution),
   };
 }
 
