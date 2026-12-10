@@ -156,13 +156,17 @@ func buildNumberingXML(orderedInstances []orderedListInstance) []byte {
 	b.WriteString(xml.Header)
 	b.WriteString(`<w:numbering xmlns:w="` + nsWordprocessingML + `">`)
 
-	// AbstractNum 1: multi-level bullet list (9 levels 0..8: 3-layer cycle ● / ○ / ■)
+	// AbstractNum 1: multi-level bullet list (9 levels 0..8: 3-layer cycle ● / ○ / ■).
+	// Explicitly bind bullet glyphs to Arial (including eastAsia) so ○/■ do not fall back
+	// to full-width CJK geometric glyphs, and size ■ to 18 half-points (9pt) for equal optical weight.
 	bullets := []string{"●", "○", "■", "●", "○", "■", "●", "○", "■"}
+	bulletSizes := []int{22, 22, 18, 22, 22, 18, 22, 22, 18}
 	b.WriteString(`<w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="multilevel"/>`)
 	for lvl := 0; lvl < 9; lvl++ {
 		indent := (lvl + 1) * 360
-		fmt.Fprintf(&b, `<w:lvl w:ilvl="%d"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="%s"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="%d" w:hanging="240"/></w:pPr></w:lvl>`,
-			lvl, bullets[lvl], indent)
+		sz := bulletSizes[lvl]
+		fmt.Fprintf(&b, `<w:lvl w:ilvl="%d"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="%s"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="%d" w:hanging="240"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial" w:hint="default"/><w:sz w:val="%d"/><w:szCs w:val="%d"/></w:rPr></w:lvl>`,
+			lvl, bullets[lvl], indent, sz, sz)
 	}
 	b.WriteString(`</w:abstractNum>`)
 

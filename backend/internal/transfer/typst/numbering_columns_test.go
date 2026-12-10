@@ -171,7 +171,7 @@ func TestTypstNumberingListCyclesAndColumnsCompile(t *testing.T) {
 			break
 		}
 	}
-	for _, needle := range []string{`set list(marker: ([●], [○], [■]))`, `numbering("a.", val)`, `numbering("i.", val)`} {
+	for _, needle := range []string{`circle(radius: 0.17em, fill: rgb("#0F172A"))`, `circle(radius: 0.17em, stroke: 0.75pt + rgb("#0F172A"))`, `square(size: 0.29em, fill: rgb("#0F172A"))`, `numbering("a.", val)`, `numbering("i.", val)`} {
 		if !strings.Contains(templateTyp, needle) {
 			t.Errorf("template.typ missing %s", needle)
 		}

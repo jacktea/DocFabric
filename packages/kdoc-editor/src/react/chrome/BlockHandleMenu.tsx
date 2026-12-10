@@ -24,6 +24,7 @@ import { Button } from "./EditorPrimitives.tsx";
 import { BorderPanelContent } from "./BorderPanel.tsx";
 import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
 import { TableGridPicker } from "./TableGridPicker.tsx";
+import { ColumnsCountPicker } from "./ColumnsCountPicker.tsx";
 
 export type BlockHandleMenuMode = "insert" | "block";
 type BlockSubmenuKind =
@@ -72,6 +73,11 @@ export interface BlockHandleMenuProps {
     forceAfter: boolean,
     placement?: BlockInsertPlacement,
   ) => void;
+  onInsertColumns?: (
+    cols: number,
+    forceAfter: boolean,
+    placement?: BlockInsertPlacement,
+  ) => void;
   onConvert: (target: BlockConvertTarget) => void;
   onAlign: (align: BlockAlign) => void;
   onIndent: (delta: number) => void;
@@ -95,17 +101,17 @@ function InsertMenuContent({
   basic,
   common,
   forceAfter,
-  tableOpen,
-  onHoverNonTable,
-  onOpenTable,
+  openPickerKind,
+  onHoverNonPicker,
+  onOpenPicker,
   onSelectKind,
 }: {
   basic: readonly InsertMenuEntry[];
   common: readonly InsertMenuEntry[];
   forceAfter: boolean;
-  tableOpen: boolean;
-  onHoverNonTable: () => void;
-  onOpenTable: (trigger: HTMLElement) => void;
+  openPickerKind: "table" | "columns" | null;
+  onHoverNonPicker: () => void;
+  onOpenPicker: (kind: "table" | "columns", trigger: HTMLElement) => void;
   onSelectKind: (kind: string, forceAfter: boolean) => void;
 }) {
   return (
@@ -125,7 +131,7 @@ function InsertMenuContent({
                 className="editor-menu-grid-btn"
                 title={entry.label}
                 aria-label={entry.label}
-                onMouseEnter={onHoverNonTable}
+                onMouseEnter={onHoverNonPicker}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onSelectKind(entry.kind, forceAfter)}
               >
@@ -149,26 +155,31 @@ function InsertMenuContent({
           </div>
           <div className="editor-menu-list" role="group" aria-label="常用块">
             {common.map((entry) => {
-              const isTable = entry.kind === "table";
+              const pickerKind =
+                entry.kind === "table" || entry.kind === "columns"
+                  ? entry.kind
+                  : null;
+              const isPickerOpen =
+                pickerKind !== null && openPickerKind === pickerKind;
               return (
                 <Button
                   variant="ghost"
                   key={entry.kind}
                   type="button"
                   role="menuitem"
-                  aria-haspopup={isTable ? "menu" : undefined}
-                  aria-expanded={isTable ? tableOpen : undefined}
+                  aria-haspopup={pickerKind ? "menu" : undefined}
+                  aria-expanded={pickerKind ? isPickerOpen : undefined}
                   className={`editor-menu-list-btn${
-                    isTable && tableOpen ? " is-submenu-open" : ""
+                    isPickerOpen ? " is-submenu-open" : ""
                   }`}
                   onMouseDown={(e) => e.preventDefault()}
                   onMouseEnter={(e) => {
-                    if (isTable) onOpenTable(e.currentTarget);
-                    else onHoverNonTable();
+                    if (pickerKind) onOpenPicker(pickerKind, e.currentTarget);
+                    else onHoverNonPicker();
                   }}
                   onClick={(e) => {
-                    if (isTable) {
-                      onOpenTable(e.currentTarget);
+                    if (pickerKind) {
+                      onOpenPicker(pickerKind, e.currentTarget);
                       return;
                     }
                     onSelectKind(entry.kind, forceAfter);
@@ -272,6 +283,7 @@ export function BlockHandleMenu({
   onClose,
   onInsert,
   onInsertTable,
+  onInsertColumns,
   onConvert,
   onAlign,
   onIndent,
@@ -284,19 +296,20 @@ export function BlockHandleMenu({
   onDelete,
 }: BlockHandleMenuProps) {
   const [subMenu, setSubMenu] = useState<BlockSubmenuKind>(null);
-  const [tableState, setTableState] = useState<{
+  const [pickerFlyout, setPickerFlyout] = useState<{
+    kind: "table" | "columns";
     forceAfter: boolean;
     placement: BlockInsertPlacement;
     source: "root" | "submenu";
   } | null>(null);
 
   const subMenuRef = useRef<HTMLDivElement>(null);
-  const tableFlyoutRef = useRef<HTMLDivElement>(null);
+  const pickerFlyoutRef = useRef<HTMLDivElement>(null);
   const alignTriggerRef = useRef<HTMLButtonElement>(null);
   const borderTriggerRef = useRef<HTMLButtonElement>(null);
   const insertAboveTriggerRef = useRef<HTMLButtonElement>(null);
   const insertBelowTriggerRef = useRef<HTMLButtonElement>(null);
-  const tableTriggerRef = useRef<HTMLElement | null>(null);
+  const pickerTriggerRef = useRef<HTMLElement | null>(null);
   const closeTimerRef = useRef<number>(0);
 
   const { basic, common } = useMemo(
@@ -311,10 +324,10 @@ export function BlockHandleMenu({
     [allowedConvertTargets],
   );
 
-  // 模式切换时重置子菜单与表格拾取器状态。
+  // 模式切换时重置子菜单与表格/分栏拾取器状态。
   useEffect(() => {
     setSubMenu(null);
-    setTableState(null);
+    setPickerFlyout(null);
   }, [mode]);
 
   useEffect(() => {
@@ -334,7 +347,7 @@ export function BlockHandleMenu({
     cancelPendingClose();
     closeTimerRef.current = window.setTimeout(() => {
       setSubMenu(null);
-      setTableState(null);
+      setPickerFlyout(null);
     }, 110);
   };
 
@@ -354,13 +367,13 @@ export function BlockHandleMenu({
   }, [subMenu, menuRef, basic.length, common.length]);
 
   useLayoutEffect(() => {
-    const flyout = tableFlyoutRef.current;
-    if (!flyout || !tableState) return;
+    const flyout = pickerFlyoutRef.current;
+    if (!flyout || !pickerFlyout) return;
     const hostPanel =
-      tableState.source === "submenu" ? subMenuRef.current : menuRef.current;
+      pickerFlyout.source === "submenu" ? subMenuRef.current : menuRef.current;
     if (!hostPanel) return;
-    placeFlyoutRelative(flyout, tableTriggerRef.current, hostPanel);
-  }, [tableState, menuRef]);
+    placeFlyoutRelative(flyout, pickerTriggerRef.current, hostPanel);
+  }, [pickerFlyout, menuRef]);
 
   const moveFocusIn = (container: HTMLElement | null, delta: 1 | -1) => {
     if (!container) return;
@@ -389,9 +402,9 @@ export function BlockHandleMenu({
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
-      if (tableState) {
-        setTableState(null);
-        tableTriggerRef.current?.focus();
+      if (pickerFlyout) {
+        setPickerFlyout(null);
+        pickerTriggerRef.current?.focus();
         return;
       }
       if (inSub && subMenu) {
@@ -421,7 +434,7 @@ export function BlockHandleMenu({
             : subMenu === "insert-above"
               ? insertAboveTriggerRef.current
               : insertBelowTriggerRef.current;
-      setTableState(null);
+      setPickerFlyout(null);
       setSubMenu(null);
       trigger?.focus();
       return;
@@ -477,15 +490,16 @@ export function BlockHandleMenu({
     }
   };
 
-  const openTableFrom = (
+  const openPickerFrom = (
+    pickerKind: "table" | "columns",
     trigger: HTMLElement,
     forceAfter: boolean,
     source: "root" | "submenu",
     placement: BlockInsertPlacement = forceAfter ? "after" : "replace",
   ) => {
     cancelPendingClose();
-    tableTriggerRef.current = trigger;
-    setTableState({ forceAfter, placement, source });
+    pickerTriggerRef.current = trigger;
+    setPickerFlyout({ kind: pickerKind, forceAfter, placement, source });
   };
 
   return (
@@ -540,9 +554,13 @@ export function BlockHandleMenu({
             basic={basic}
             common={common}
             forceAfter={false}
-            tableOpen={tableState?.source === "root"}
-            onHoverNonTable={() => setTableState(null)}
-            onOpenTable={(trigger) => openTableFrom(trigger, false, "root")}
+            openPickerKind={
+              pickerFlyout?.source === "root" ? pickerFlyout.kind : null
+            }
+            onHoverNonPicker={() => setPickerFlyout(null)}
+            onOpenPicker={(pickerKind, trigger) =>
+              openPickerFrom(pickerKind, trigger, false, "root")
+            }
             onSelectKind={(kind, forceAfter) => onInsert(kind, forceAfter)}
           />
         ) : (
@@ -610,13 +628,13 @@ export function BlockHandleMenu({
                     onMouseDown={(e) => e.preventDefault()}
                     onMouseEnter={() => {
                       cancelPendingClose();
-                      setTableState(null);
+                      setPickerFlyout(null);
                       setSubMenu("align-indent");
                     }}
                     onMouseLeave={scheduleSubmenuClose}
                     onClick={() => {
                       cancelPendingClose();
-                      setTableState(null);
+                      setPickerFlyout(null);
                       setSubMenu((prev) =>
                         prev === "align-indent" ? null : "align-indent",
                       );
@@ -707,13 +725,13 @@ export function BlockHandleMenu({
                     onMouseDown={(e) => e.preventDefault()}
                     onMouseEnter={() => {
                       cancelPendingClose();
-                      setTableState(null);
+                      setPickerFlyout(null);
                       setSubMenu("table-border");
                     }}
                     onMouseLeave={scheduleSubmenuClose}
                     onClick={() => {
                       cancelPendingClose();
-                      setTableState(null);
+                      setPickerFlyout(null);
                       setSubMenu((prev) =>
                         prev === "table-border" ? null : "table-border",
                       );
@@ -873,13 +891,13 @@ export function BlockHandleMenu({
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => {
                   cancelPendingClose();
-                  setTableState(null);
+                  setPickerFlyout(null);
                   setSubMenu("insert-above");
                 }}
                 onMouseLeave={scheduleSubmenuClose}
                 onClick={() => {
                   cancelPendingClose();
-                  setTableState(null);
+                  setPickerFlyout(null);
                   setSubMenu((prev) =>
                     prev === "insert-above" ? null : "insert-above",
                   );
@@ -906,13 +924,13 @@ export function BlockHandleMenu({
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => {
                   cancelPendingClose();
-                  setTableState(null);
+                  setPickerFlyout(null);
                   setSubMenu("insert-below");
                 }}
                 onMouseLeave={scheduleSubmenuClose}
                 onClick={() => {
                   cancelPendingClose();
-                  setTableState(null);
+                  setPickerFlyout(null);
                   setSubMenu((prev) =>
                     prev === "insert-below" ? null : "insert-below",
                   );
@@ -1022,10 +1040,13 @@ export function BlockHandleMenu({
                 basic={basic}
                 common={common}
                 forceAfter={subMenu === "insert-below"}
-                tableOpen={tableState?.source === "submenu"}
-                onHoverNonTable={() => setTableState(null)}
-                onOpenTable={(trigger) =>
-                  openTableFrom(
+                openPickerKind={
+                  pickerFlyout?.source === "submenu" ? pickerFlyout.kind : null
+                }
+                onHoverNonPicker={() => setPickerFlyout(null)}
+                onOpenPicker={(pickerKind, trigger) =>
+                  openPickerFrom(
+                    pickerKind,
                     trigger,
                     subMenu === "insert-below",
                     "submenu",
@@ -1043,38 +1064,85 @@ export function BlockHandleMenu({
             </div>
           )}
 
-          {tableState && tableState.source === "submenu" && (
-            <div ref={tableFlyoutRef} className="editor-submenu-table">
-              <TableGridPicker
-                onSelect={(rows, cols) => {
-                  onInsertTable(
-                    rows,
-                    cols,
-                    tableState.forceAfter,
-                    tableState.placement,
-                  );
-                  setTableState(null);
-                }}
-                onClose={() => setTableState(null)}
-              />
+          {pickerFlyout && pickerFlyout.source === "submenu" && (
+            <div
+              ref={pickerFlyoutRef}
+              className={
+                pickerFlyout.kind === "columns"
+                  ? "editor-submenu-columns"
+                  : "editor-submenu-table"
+              }
+            >
+              {pickerFlyout.kind === "table" ? (
+                <TableGridPicker
+                  onSelect={(rows, cols) => {
+                    onInsertTable(
+                      rows,
+                      cols,
+                      pickerFlyout.forceAfter,
+                      pickerFlyout.placement,
+                    );
+                    setPickerFlyout(null);
+                  }}
+                  onClose={() => setPickerFlyout(null)}
+                />
+              ) : (
+                <ColumnsCountPicker
+                  onSelect={(cols) => {
+                    if (onInsertColumns) {
+                      onInsertColumns(
+                        cols,
+                        pickerFlyout.forceAfter,
+                        pickerFlyout.placement,
+                      );
+                    } else {
+                      onInsert(
+                        `columns-${cols}`,
+                        pickerFlyout.forceAfter,
+                        pickerFlyout.placement,
+                      );
+                    }
+                    setPickerFlyout(null);
+                  }}
+                  onClose={() => setPickerFlyout(null)}
+                />
+              )}
             </div>
           )}
         </div>
       )}
 
-      {tableState && tableState.source === "root" && (
+      {pickerFlyout && pickerFlyout.source === "root" && (
         <div
-          ref={tableFlyoutRef}
-          className="editor-submenu-table"
+          ref={pickerFlyoutRef}
+          className={
+            pickerFlyout.kind === "columns"
+              ? "editor-submenu-columns"
+              : "editor-submenu-table"
+          }
           onMouseEnter={cancelPendingClose}
         >
-          <TableGridPicker
-            onSelect={(rows, cols) => {
-              onInsertTable(rows, cols, tableState.forceAfter);
-              setTableState(null);
-            }}
-            onClose={() => setTableState(null)}
-          />
+          {pickerFlyout.kind === "table" ? (
+            <TableGridPicker
+              onSelect={(rows, cols) => {
+                onInsertTable(rows, cols, pickerFlyout.forceAfter);
+                setPickerFlyout(null);
+              }}
+              onClose={() => setPickerFlyout(null)}
+            />
+          ) : (
+            <ColumnsCountPicker
+              onSelect={(cols) => {
+                if (onInsertColumns) {
+                  onInsertColumns(cols, pickerFlyout.forceAfter);
+                } else {
+                  onInsert(`columns-${cols}`, pickerFlyout.forceAfter);
+                }
+                setPickerFlyout(null);
+              }}
+              onClose={() => setPickerFlyout(null)}
+            />
+          )}
         </div>
       )}
     </div>

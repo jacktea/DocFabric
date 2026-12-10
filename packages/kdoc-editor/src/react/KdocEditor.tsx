@@ -919,6 +919,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         ) => boolean)
       | null
     >(null);
+    const blockShellOpenColumnsPickerRef = useRef<
+      | ((
+          anchor?: number | null,
+          placement?: boolean | BlockInsertPlacement,
+        ) => boolean)
+      | null
+    >(null);
     const inlineMathPopoverCloseRef = useRef<(() => void) | null>(null);
     const openInlineMathAtSelectionRef = useRef<() => void>(() => {});
     const openLinkDialogRef = useRef<() => void>(() => {});
@@ -2150,6 +2157,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       ) {
         return;
       }
+      if (
+        kind === "columns" &&
+        blockShellOpenColumnsPickerRef.current?.(anchor, placement)
+      ) {
+        return;
+      }
       if (kind === "inlineMath") {
         closeAllShellOverlays(false);
         const anchorNode = safeNodeAt(editor.state.doc, targetPos);
@@ -3199,6 +3212,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onClose,
       onOpenAi,
       onInsertTable,
+      onInsertColumns,
     }: BlockMenuRenderParams) => {
       const currentBlock = safeNodeAt(editor.state.doc, blockPos);
       const formattable =
@@ -3292,6 +3306,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             insert(insertKind, blockPos, placement ?? forceAfter)
           }
           onInsertTable={onInsertTable}
+          onInsertColumns={onInsertColumns}
           onConvert={(target) => convertBlockAtPos(blockPos, target)}
           onAlign={(align) => {
             const tr = setAlign(editor.state, align);
@@ -4108,6 +4123,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                 keyHandlerRef={blockShellKeyHandlerRef}
                 closeOverlaysRef={blockShellCloseOverlaysRef}
                 openTablePickerRef={blockShellOpenTablePickerRef}
+                openColumnsPickerRef={blockShellOpenColumnsPickerRef}
               />
             )}
             {blockLinkCopied && !disabled && (

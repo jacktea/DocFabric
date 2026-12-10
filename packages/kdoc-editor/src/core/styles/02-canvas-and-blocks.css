@@ -2915,3 +2915,8 @@
   padding: 0;
   border-color: transparent;
 }
+
+/* 标题与嵌套列表项折叠隐藏（视图层 Decoration，不改写 KDoc） */
+.tiptap .kdoc-folded-hidden {
+  display: none !important;
+}

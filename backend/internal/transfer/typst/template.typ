@@ -404,7 +404,13 @@
   // with Noto Sans CJK SC; combined with 22mm side margins on A4 (166mm / 470.55pt width) this caps lines at <=44 Hanzi.
   set par(leading: body-leading, spacing: body-spacing, justify: true)
   // 3-layer cyclic list markers / numberings aligned with ADR-067 §D2.
-  set list(marker: ([●], [○], [■]))
+  // Use vector shapes sized in em rather than CJK full-width Unicode glyphs (●/○/■)
+  // so bullet markers stay compact and optically balanced across CJK & Latin fonts.
+  set list(marker: (
+    box(height: 0.76em, align(horizon, circle(radius: 0.17em, fill: rgb("#0F172A")))),
+    box(height: 0.76em, align(horizon, circle(radius: 0.17em, stroke: 0.75pt + rgb("#0F172A")))),
+    box(height: 0.76em, align(horizon, square(size: 0.29em, fill: rgb("#0F172A")))),
+  ))
   set enum(
     full: true,
     numbering: (..nums) => {

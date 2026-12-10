@@ -45,6 +45,7 @@ import {
 } from "./annotationHighlight.ts";
 import { blockHighlightPlugin } from "./blockHighlight.ts";
 import { headingNumberingPlugin } from "./headingNumbering.ts";
+import { blockFoldPlugin } from "./blockFold.ts";
 import { insertAnchorHighlightPlugin } from "./insertAnchorHighlight.ts";
 import { orderedListNumberingPlugin } from "./listNumbering.ts";
 import { imageImportPlugin, type PastedExternalImage } from "./imageImport.ts";
@@ -678,6 +679,7 @@ export const editorStatePlugins = (
   // P2-T146: 编辑态有序列表点击重排编号与 Heading 多级编号交互装饰（contenteditable="false" Widget）。
   orderedListNumberingPlugin(newBlockId),
   headingNumberingPlugin(),
+  blockFoldPlugin(),
   // 2026-11-10: 文档底部常驻一条可点击的虚拟空行（不写入 KDoc）；
   // 开启 ensureTrailingBlock 时，在编辑/操作末尾块后自动补齐真实可操作空段落。
   trailingLinePlugin(newBlockId, Boolean(hooks.ensureTrailingBlock)),

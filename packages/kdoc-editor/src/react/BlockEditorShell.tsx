@@ -13,13 +13,21 @@ import {
 import type { Editor, JSONContent } from "@tiptap/core";
 import { Button } from "./chrome/EditorPrimitives.tsx";
 import { isEventInsideNode } from "../core/domRoot.ts";
-import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import {
+  NodeSelection,
+  TextSelection,
+  type Transaction,
+} from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import {
+  blockFoldKey,
   blockPosAtY,
+  canFoldNodeAt,
+  collectCollapsedFoldAnchors,
   computeFloatingMenuPlacement,
   computeInitialTableColumnWidths,
   computeScrollIntoViewTop,
+  createColumnsContent,
   createTableContent,
   EDITOR_VISIBILITY_SYNC_EVENT,
   filterInsertItemsForPos,
@@ -28,8 +36,12 @@ import {
   isBasicEditableBlockType,
   isCellSelection,
   isDomNodeVisibleInEditor,
+  isNodeFolded,
+  listItemPosAtPoint,
   measureBlock,
   measureContainerBlock,
+  measureFoldAnchor,
+  measureListItemLineOffset,
   measureNestedSubBlock,
   moveSlashIndex,
   nestedSubBlockPosAtPoint,
@@ -45,10 +57,12 @@ import {
   shouldOpenSlashOnKey,
   slashContextAtCursor,
   slashInsertTarget,
+  toggleFoldAt,
   type BlockBox,
   type BlockInsertPlacement,
   type EditorBlockRestriction,
   type FloatingViewportBounds,
+  type FoldAnchorBox,
   type NestedBlockBox,
 } from "../core/index.ts";
 import { documentLinkSelection } from "../core/documentLinks.ts";
@@ -57,6 +71,7 @@ import {
   type HandleLayer,
 } from "./chrome/NestedBlockHandles.tsx";
 import { TableGridPicker } from "./chrome/TableGridPicker.tsx";
+import { ColumnsCountPicker } from "./chrome/ColumnsCountPicker.tsx";
 import { TableInsertGuide } from "./chrome/TableInsertGuide.tsx";
 
 export interface BlockMenuRenderParams {
@@ -71,6 +86,11 @@ export interface BlockMenuRenderParams {
   onOpenAi: (coords?: { top: number; left: number }) => void;
   onInsertTable: (
     rows: number,
+    cols: number,
+    forceAfter: boolean,
+    placement?: BlockInsertPlacement,
+  ) => void;
+  onInsertColumns: (
     cols: number,
     forceAfter: boolean,
     placement?: BlockInsertPlacement,
@@ -148,12 +168,69 @@ export interface BlockEditorShellProps {
       ) => boolean)
     | null
   >;
+  openColumnsPickerRef?: MutableRefObject<
+    | ((
+        anchor?: number | null,
+        placement?: boolean | BlockInsertPlacement,
+      ) => boolean)
+    | null
+  >;
   /** 独立包裹正文时使用；在 KdocEditor 中由稳定宿主渲染正文。 */
   children?: ReactNode;
 }
 
 const stageOf = (el: HTMLElement | null) =>
   el?.closest<HTMLElement>(".editor-page") ?? el;
+
+const LIST_CONTAINER_SET = new Set(["bulletList", "orderedList", "taskList"]);
+
+function isDirectListChild(
+  editor: Editor,
+  listPos: number,
+  itemPos: number | null,
+): boolean {
+  if (itemPos === null || itemPos <= listPos) return false;
+  const listNode = safeNodeAt(editor.state.doc, listPos);
+  if (!listNode || !LIST_CONTAINER_SET.has(listNode.type.name)) return false;
+  return (
+    itemPos < listPos + listNode.nodeSize &&
+    (() => {
+      try {
+        const $pos = editor.state.doc.resolve(itemPos);
+        return $pos.depth >= 1 && $pos.before($pos.depth) === listPos;
+      } catch {
+        return false;
+      }
+    })()
+  );
+}
+
+function sameFoldAnchor(
+  a: FoldAnchorBox | null,
+  b: FoldAnchorBox | null,
+): boolean {
+  return (
+    a === b ||
+    (!!a &&
+      !!b &&
+      a.pos === b.pos &&
+      a.kind === b.kind &&
+      a.top === b.top &&
+      a.left === b.left &&
+      a.line === b.line)
+  );
+}
+
+function sameFoldAnchors(
+  a: readonly FoldAnchorBox[],
+  b: readonly FoldAnchorBox[],
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (!sameFoldAnchor(a[i]!, b[i]!)) return false;
+  }
+  return true;
+}
 
 const findScrollParent = (el: HTMLElement | null): HTMLElement | null => {
   let cur = el?.parentElement ?? null;
@@ -204,6 +281,7 @@ export function BlockEditorShell({
   keyHandlerRef,
   closeOverlaysRef,
   openTablePickerRef,
+  openColumnsPickerRef,
   children,
 }: BlockEditorShellProps) {
   const [menu, setMenu] = useState<{
@@ -225,12 +303,14 @@ export function BlockEditorShell({
     left: number;
     flipTop: number;
   } | null>(null);
-  const [tablePicker, setTablePicker] = useState<{
+  const [floatingPicker, setFloatingPicker] = useState<{
+    kind: "table" | "columns";
     top: number;
     left: number;
     anchorPos?: number | null;
     placement?: BlockInsertPlacement;
   } | null>(null);
+  const floatingPickerRef = useRef<HTMLDivElement>(null);
   const [hoverBlock, setHoverBlock] = useState<BlockBox | null>(null);
   const hoverBlockRef = useRef<BlockBox | null>(null);
   hoverBlockRef.current = hoverBlock;
@@ -242,6 +322,12 @@ export function BlockEditorShell({
   );
   const hoverSubBlockRef = useRef<NestedBlockBox | null>(null);
   hoverSubBlockRef.current = hoverSubBlock;
+  const [hoverListItemPos, setHoverListItemPos] = useState<number | null>(null);
+  const [collapsedFoldAnchors, setCollapsedFoldAnchors] = useState<
+    FoldAnchorBox[]
+  >([]);
+  const collapsedFoldAnchorsRef = useRef<FoldAnchorBox[]>([]);
+  collapsedFoldAnchorsRef.current = collapsedFoldAnchors;
   const [selectionSubBlock, setSelectionSubBlock] =
     useState<NestedBlockBox | null>(null);
   const selectionSubBlockRef = useRef<NestedBlockBox | null>(null);
@@ -364,6 +450,10 @@ export function BlockEditorShell({
       );
       const next = measureBlock(e, page, selectionBlockPos(e));
       setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
+      const nextCollapsed = collectCollapsedFoldAnchors(e, page);
+      if (!sameFoldAnchors(collapsedFoldAnchorsRef.current, nextCollapsed)) {
+        setCollapsedFoldAnchors(nextCollapsed);
+      }
       if (!isSelVisible) {
         setSelectionSubBlock((prev) => (prev === null ? prev : null));
         setSelectionMidBlocks((prev) => (prev.length === 0 ? prev : []));
@@ -627,13 +717,20 @@ export function BlockEditorShell({
       if (next && bubbleRef.current?.contains(next)) return;
       setEditorFocused(false);
     };
+    const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+      if (transaction.getMeta(blockFoldKey)) {
+        scheduleFloating(editor);
+      }
+    };
     editor.on("update", onUpdate);
     editor.on("selectionUpdate", onSelectionUpdate);
+    editor.on("transaction", onTransaction);
     editor.on("focus", onFocus);
     editor.on("blur", onBlur);
     return () => {
       editor.off("update", onUpdate);
       editor.off("selectionUpdate", onSelectionUpdate);
+      editor.off("transaction", onTransaction);
       editor.off("focus", onFocus);
       editor.off("blur", onBlur);
     };
@@ -643,12 +740,13 @@ export function BlockEditorShell({
     if (!disabled) return;
     setMenu(null);
     setSlash(null);
-    setTablePicker(null);
+    setFloatingPicker(null);
     if (!canAnnotateRef.current) {
       setBubbleAnchor(null);
     }
     setHoverBlock(null);
     setHoverSubBlock(null);
+    setHoverListItemPos(null);
     setHandlesSuppressed(false);
   }, [disabled]);
 
@@ -728,7 +826,7 @@ export function BlockEditorShell({
     let frame = 0;
     const move = (event: MouseEvent) => {
       const target = event.target as Element | null;
-      if (target?.closest(".block-handle")) {
+      if (target?.closest(".block-handle, .block-fold-standalone")) {
         lastPointerPosRef.current = { x: event.clientX, y: event.clientY };
         return;
       }
@@ -780,8 +878,33 @@ export function BlockEditorShell({
             // 文档变更窗口忽略过期位置
           }
         }
+        const nextItemPos = listItemPosAtPoint(
+          editor,
+          page,
+          event.clientX,
+          event.clientY,
+        );
+        setHoverListItemPos((prev) =>
+          prev === nextItemPos ? prev : nextItemPos,
+        );
+
         const pos = lockedOuterTablePos ?? blockPosAtY(editor, event.clientY);
-        const next = pos === null ? null : measureBlock(editor, page, pos);
+        let next = pos === null ? null : measureBlock(editor, page, pos);
+        if (
+          next &&
+          nextItemPos !== null &&
+          isDirectListChild(editor, next.pos, nextItemPos)
+        ) {
+          const lineOffset = measureListItemLineOffset(
+            editor,
+            page,
+            next.top,
+            nextItemPos,
+          );
+          if (lineOffset !== null) {
+            next = { ...next, line: lineOffset };
+          }
+        }
         setHoverBlock((prev) => (sameBlock(prev, next) ? prev : next));
 
         let nextSub: NestedBlockBox | null = null;
@@ -829,9 +952,25 @@ export function BlockEditorShell({
               ? null
               : measureNestedSubBlock(editor, page, subPos);
         }
-        setHoverSubBlock((prev) =>
-          sameNestedBlock(prev, nextSub) ? prev : nextSub,
-        );
+        setHoverSubBlock((prev) => {
+          let alignedSub = nextSub;
+          if (
+            alignedSub &&
+            nextItemPos !== null &&
+            isDirectListChild(editor, alignedSub.pos, nextItemPos)
+          ) {
+            const lineOffset = measureListItemLineOffset(
+              editor,
+              page,
+              alignedSub.top,
+              nextItemPos,
+            );
+            if (lineOffset !== null) {
+              alignedSub = { ...alignedSub, line: lineOffset };
+            }
+          }
+          return sameNestedBlock(prev, alignedSub) ? prev : alignedSub;
+        });
       });
     };
     const leave = () => {
@@ -839,12 +978,14 @@ export function BlockEditorShell({
       frame = 0;
       setHoverBlock(null);
       setHoverSubBlock(null);
+      setHoverListItemPos(null);
     };
     const dismissOnEdit = () => {
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       setHoverBlock((prev) => (prev === null ? prev : null));
       setHoverSubBlock((prev) => (prev === null ? prev : null));
+      setHoverListItemPos((prev) => (prev === null ? prev : null));
       setHandlesSuppressed((prev) => (prev ? prev : true));
     };
     const keyDown = (event: KeyboardEvent) => {
@@ -858,10 +999,13 @@ export function BlockEditorShell({
       }
       dismissOnEdit();
     };
-    const mouseDown = () => {
+    const mouseDown = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest(".block-handle, .block-fold-standalone")) return;
       setHandlesSuppressed((prev) => (prev ? false : prev));
       setHoverBlock((prev) => (prev === null ? prev : null));
       setHoverSubBlock((prev) => (prev === null ? prev : null));
+      setHoverListItemPos((prev) => (prev === null ? prev : null));
     };
     const safeDomVisible = (pos: number): boolean => {
       if (
@@ -884,7 +1028,12 @@ export function BlockEditorShell({
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       setHoverBlock((prev) => (prev && safeDomVisible(prev.pos) ? prev : null));
-      setHoverSubBlock(null);
+      setHoverSubBlock((prev) =>
+        prev && safeDomVisible(prev.pos) ? prev : null,
+      );
+      setHoverListItemPos((prev) =>
+        prev !== null && safeDomVisible(prev) ? prev : null,
+      );
       setMenu((prev) => (prev && safeDomVisible(prev.blockPos) ? prev : null));
       syncFloating(editor);
     };
@@ -925,7 +1074,7 @@ export function BlockEditorShell({
   }, [editor]);
 
   useEffect(() => {
-    if (!menu && !slash?.open) return;
+    if (!menu && !slash?.open && !floatingPicker) return;
     const down = (event: PointerEvent) => {
       const composed = event.composedPath?.() ?? [];
       const firstEl = composed.find(
@@ -934,18 +1083,20 @@ export function BlockEditorShell({
       if (
         isEventInsideNode(event, menuRef.current) ||
         isEventInsideNode(event, slashMenuRef.current) ||
+        isEventInsideNode(event, floatingPickerRef.current) ||
         (firstEl &&
           rootRef.current?.contains(firstEl) &&
-          Boolean(firstEl.closest(".block-handle")))
+          Boolean(firstEl.closest(".block-handle, .block-fold-standalone")))
       )
         return;
       setMenu(null);
+      setFloatingPicker(null);
       setSlash(null);
       setSlashAnchor(null);
     };
     document.addEventListener("pointerdown", down, true);
     return () => document.removeEventListener("pointerdown", down, true);
-  }, [menu, slash?.open, rootRef]);
+  }, [menu, slash?.open, floatingPicker, rootRef]);
 
   const getVisiblePageBounds = useCallback(
     (page: HTMLElement): FloatingViewportBounds => {
@@ -1197,9 +1348,10 @@ export function BlockEditorShell({
   const closeMenu = useCallback(
     (focusEditor = true) => {
       setMenu(null);
-      setTablePicker(null);
+      setFloatingPicker(null);
       setHoverBlock(null);
       setHoverSubBlock(null);
+      setHoverListItemPos(null);
       setHandlesSuppressed(false);
       if (focusEditor) editor.view.focus();
     },
@@ -1239,6 +1391,8 @@ export function BlockEditorShell({
   };
 
   const slashInsert = (kind: string) => {
+    // Slash `/table` or `/columns` already clears `slash` and `slashAnchor` before
+    // calling `onInsertKind`, so capture `slashAnchor` before clearing it.
     const currentSlashAnchor = slashAnchor;
     const ctx = slashContextAtCursor(editor.state);
     setSlash(null);
@@ -1339,48 +1493,62 @@ export function BlockEditorShell({
   if (closeOverlaysRef) {
     closeOverlaysRef.current = () => {
       setMenu(null);
-      setTablePicker(null);
+      setFloatingPicker(null);
       setHoverBlock(null);
       setHoverSubBlock(null);
+      setHoverListItemPos(null);
       setHandlesSuppressed(false);
       setSlash(null);
       setSlashAnchor(null);
     };
   }
 
+  const openPickerForKind = (
+    kind: "table" | "columns",
+    anchor?: number | null,
+    placement: boolean | BlockInsertPlacement = false,
+  ) => {
+    const menuEl = menuRef.current;
+    const pageEl = stageOf(rootRef.current);
+    if (!pageEl) return false;
+    const pageRect = pageEl.getBoundingClientRect();
+    const resolvedPlacement: BlockInsertPlacement =
+      placement === true
+        ? "after"
+        : placement === false
+          ? "replace"
+          : placement;
+    if (menuEl) {
+      const menuRect = menuEl.getBoundingClientRect();
+      setFloatingPicker({
+        kind,
+        top: Math.max(0, menuRect.top - pageRect.top),
+        left: Math.max(0, menuRect.right - pageRect.left + 8),
+        anchorPos: anchor ?? null,
+        placement: resolvedPlacement,
+      });
+      return true;
+    }
+    if (slashAnchor) {
+      setFloatingPicker({
+        kind,
+        top: Math.max(0, slashAnchor.top),
+        left: Math.max(0, slashAnchor.left + (kind === "columns" ? 0 : 160)),
+        anchorPos: anchor ?? null,
+        placement: resolvedPlacement,
+      });
+      return true;
+    }
+    return false;
+  };
+
   if (openTablePickerRef) {
-    openTablePickerRef.current = (anchor, placement = false) => {
-      const menuEl = menuRef.current;
-      const pageEl = stageOf(rootRef.current);
-      if (!pageEl) return false;
-      const pageRect = pageEl.getBoundingClientRect();
-      const resolvedPlacement: BlockInsertPlacement =
-        placement === true
-          ? "after"
-          : placement === false
-            ? "replace"
-            : placement;
-      if (menuEl) {
-        const menuRect = menuEl.getBoundingClientRect();
-        setTablePicker({
-          top: Math.max(0, menuRect.top - pageRect.top),
-          left: Math.max(0, menuRect.right - pageRect.left + 8),
-          anchorPos: anchor ?? null,
-          placement: resolvedPlacement,
-        });
-        return true;
-      }
-      if (slashAnchor) {
-        setTablePicker({
-          top: Math.max(0, slashAnchor.top),
-          left: Math.max(0, slashAnchor.left + 160),
-          anchorPos: anchor ?? null,
-          placement: resolvedPlacement,
-        });
-        return true;
-      }
-      return false;
-    };
+    openTablePickerRef.current = (anchor, placement = false) =>
+      openPickerForKind("table", anchor, placement);
+  }
+  if (openColumnsPickerRef) {
+    openColumnsPickerRef.current = (anchor, placement = false) =>
+      openPickerForKind("columns", anchor, placement);
   }
 
   const activeMenuBlockPos = menu
@@ -1445,6 +1613,46 @@ export function BlockEditorShell({
         )
       : [];
 
+  const foldPosForBlock = (
+    block: BlockBox | null,
+    node: ReturnType<typeof safeNodeAt>,
+  ): number | null => {
+    if (!block || !node) return null;
+    if (node.type.name === "heading") {
+      return canFoldNodeAt(editor.state.doc, block.pos) ? block.pos : null;
+    }
+    if (
+      LIST_CONTAINER_SET.has(node.type.name) &&
+      hoverListItemPos !== null &&
+      isDirectListChild(editor, block.pos, hoverListItemPos)
+    ) {
+      return canFoldNodeAt(editor.state.doc, hoverListItemPos)
+        ? hoverListItemPos
+        : null;
+    }
+    return null;
+  };
+
+  const outerFoldPos = foldPosForBlock(handleBlock, outerHandleNode);
+  const outerFoldVisible =
+    outerFoldPos !== null &&
+    (hoverBlock !== null || isNodeFolded(editor.state, outerFoldPos));
+
+  const innerFoldPos = foldPosForBlock(innerHandleBlock, innerHandleNode);
+  const innerFoldVisible =
+    innerFoldPos !== null &&
+    (hoverSubBlock !== null || isNodeFolded(editor.state, innerFoldPos));
+
+  const pageEl = stageOf(rootRef.current);
+  const hoverFoldAnchor =
+    pageEl &&
+    hoverListItemPos !== null &&
+    hoverListItemPos !== outerFoldPos &&
+    hoverListItemPos !== innerFoldPos &&
+    canFoldNodeAt(editor.state.doc, hoverListItemPos)
+      ? measureFoldAnchor(editor, pageEl, hoverListItemPos)
+      : null;
+
   return (
     <>
       {!disabled && chrome.blockRail && (
@@ -1459,6 +1667,15 @@ export function BlockEditorShell({
           activeMenuMode={menu?.kind ?? null}
           activeMenuPos={menu?.blockPos ?? null}
           dragEnabled={chrome.drag}
+          outerFoldPos={outerFoldPos}
+          outerFoldVisible={outerFoldVisible}
+          innerFoldPos={innerFoldPos}
+          innerFoldVisible={innerFoldVisible}
+          hoverFoldAnchor={hoverFoldAnchor}
+          collapsedFoldAnchors={collapsedFoldAnchors}
+          onToggleFold={(pos) => {
+            toggleFoldAt(editor.view, pos);
+          }}
           onToggleMenu={(layer, targetMode, block) =>
             menu?.kind === targetMode &&
             menu.layer === layer &&
@@ -1518,6 +1735,15 @@ export function BlockEditorShell({
                   availableTableWidth(targetPos),
                 ),
               ),
+              placement ?? forceAfter,
+            );
+            closeMenu();
+          },
+          onInsertColumns: (cols, forceAfter, placement) => {
+            const targetPos = menu.blockPos ?? selectionDeepestBlockPos(editor);
+            onInsertBlockAt(
+              targetPos,
+              createColumnsContent(cols),
               placement ?? forceAfter,
             );
             closeMenu();
@@ -1583,32 +1809,54 @@ export function BlockEditorShell({
           onCopyBlockLink={onCopyBlockLink}
         />
       )}
-      {tablePicker && !disabled && (
+      {floatingPicker && !disabled && (
         <div
-          className="kdoc-table-grid-picker-anchor"
-          style={{ top: tablePicker.top, left: tablePicker.left }}
+          ref={floatingPickerRef}
+          className={
+            floatingPicker.kind === "columns"
+              ? "kdoc-columns-picker-anchor"
+              : "kdoc-table-grid-picker-anchor"
+          }
+          style={{ top: floatingPicker.top, left: floatingPicker.left }}
         >
-          <TableGridPicker
-            onSelect={(rows, cols) => {
-              const targetPos =
-                tablePicker.anchorPos ?? selectionDeepestBlockPos(editor);
-              onInsertBlockAt(
-                targetPos,
-                createTableContent(
-                  rows,
-                  cols,
-                  computeInitialTableColumnWidths(
+          {floatingPicker.kind === "table" ? (
+            <TableGridPicker
+              onSelect={(rows, cols) => {
+                const targetPos =
+                  floatingPicker.anchorPos ?? selectionDeepestBlockPos(editor);
+                onInsertBlockAt(
+                  targetPos,
+                  createTableContent(
+                    rows,
                     cols,
-                    availableTableWidth(targetPos),
+                    computeInitialTableColumnWidths(
+                      cols,
+                      availableTableWidth(targetPos),
+                    ),
                   ),
-                ),
-                tablePicker.placement ?? false,
-              );
-              setTablePicker(null);
-              closeMenu();
-            }}
-            onClose={() => setTablePicker(null)}
-          />
+                  floatingPicker.placement ?? false,
+                );
+                setFloatingPicker(null);
+                closeMenu();
+              }}
+              onClose={() => setFloatingPicker(null)}
+            />
+          ) : (
+            <ColumnsCountPicker
+              onSelect={(cols) => {
+                const targetPos =
+                  floatingPicker.anchorPos ?? selectionDeepestBlockPos(editor);
+                onInsertBlockAt(
+                  targetPos,
+                  createColumnsContent(cols),
+                  floatingPicker.placement ?? false,
+                );
+                setFloatingPicker(null);
+                closeMenu();
+              }}
+              onClose={() => setFloatingPicker(null)}
+            />
+          )}
         </div>
       )}
       {bubbleMounted &&

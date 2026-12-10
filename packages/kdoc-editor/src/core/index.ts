@@ -26,6 +26,7 @@ export * from "./blockFormat.ts";
 export * from "./classicToolbar.ts";
 export * from "./listNumbering.ts";
 export * from "./headingNumbering.ts";
+export * from "./blockFold.ts";
 export * from "./numberingPopover.ts";
 export * from "./blockLink.ts";
 export * from "./blockHighlight.ts";

@@ -459,3 +459,79 @@
 .kdoc-table-grid-cell.is-active:hover {
   background: rgb(var(--kdoc-editor-accent-channels) / 0.45);
 }
+
+/* ── Columns Count Picker (ColumnsCountPicker.tsx) ───────────────────────── */
+
+.kdoc-columns-picker-anchor {
+  position: absolute;
+  z-index: 50;
+}
+
+.columns-count-picker {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 50;
+  width: 220px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  user-select: none;
+  animation: kdoc-pop-in 100ms ease-out;
+}
+
+.kdoc-columns-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 0 2px;
+  font-size: 12px;
+}
+
+.kdoc-columns-picker-title {
+  font-weight: 500;
+  color: var(--kdoc-editor-secondary);
+}
+
+.kdoc-columns-picker-count {
+  font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-columns-picker-grid {
+  display: grid;
+  gap: 6px;
+  height: 76px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-subtle);
+  cursor: pointer;
+}
+
+.kdoc-columns-picker-grid button.kdoc-columns-picker-bar {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--kdoc-editor-border) 70%, transparent);
+  cursor: pointer;
+  transition: background-color 75ms ease;
+}
+
+.kdoc-columns-picker-grid button.kdoc-columns-picker-bar:hover {
+  background: var(--kdoc-editor-control-border);
+}
+
+.kdoc-columns-picker-grid button.kdoc-columns-picker-bar.is-active,
+.kdoc-columns-picker-grid button.kdoc-columns-picker-bar.is-active:hover {
+  background: rgb(var(--kdoc-editor-accent-channels) / 0.45);
+}

@@ -3573,6 +3573,11 @@
   padding: 0;
   border-color: transparent;
 }
+
+/* 标题与嵌套列表项折叠隐藏（视图层 Decoration，不改写 KDoc） */
+.tiptap .kdoc-folded-hidden {
+  display: none !important;
+}
 /* ── Partial: 03-handles-and-menus.css ───────────────────────────────────────────── */
 
 /* Floating block handle: merged single button aligned to the block's left
@@ -3581,6 +3586,8 @@
   position: absolute;
   z-index: 4;
   display: flex;
+  align-items: center;
+  gap: 2px;
   transform: translateX(-100%);
   opacity: 0;
   pointer-events: none;
@@ -3590,6 +3597,50 @@
 .block-handle:focus-within {
   opacity: 1;
   pointer-events: auto;
+}
+button.block-fold-btn,
+button.block-fold-standalone {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  min-width: 18px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kdoc-editor-secondary);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 120ms ease;
+}
+button.block-fold-standalone {
+  position: absolute;
+  z-index: 5;
+  transform: translateX(-100%);
+}
+button.block-fold-btn:hover,
+button.block-fold-standalone:hover {
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
+}
+.block-fold-btn:focus-visible,
+.block-fold-standalone:focus-visible {
+  outline: 2px solid var(--kdoc-editor-accent);
+  outline-offset: 1px;
+}
+.block-fold-btn .editor-icon,
+.block-fold-standalone .editor-icon {
+  transition: transform 120ms ease;
+}
+.block-fold-btn.is-collapsed .editor-icon,
+.block-fold-standalone.is-collapsed .editor-icon {
+  transform: rotate(-90deg);
 }
 .block-handle .block-handle-btn {
   box-sizing: border-box;
@@ -3935,6 +3986,7 @@
 }
 .editor-submenu::before,
 .editor-submenu-table::before,
+.editor-submenu-columns::before,
 .editor-submenu-border::before {
   content: "";
   position: absolute;
@@ -3945,11 +3997,13 @@
 }
 .editor-submenu[data-side="left"]::before,
 .editor-submenu-table[data-side="left"]::before,
+.editor-submenu-columns[data-side="left"]::before,
 .editor-submenu-border[data-side="left"]::before {
   left: auto;
   right: -10px;
 }
 .editor-submenu-table,
+.editor-submenu-columns,
 .editor-submenu-border {
   position: absolute;
   top: 0;
@@ -6851,6 +6905,82 @@
 
 .kdoc-table-grid-cell.is-active,
 .kdoc-table-grid-cell.is-active:hover {
+  background: rgb(var(--kdoc-editor-accent-channels) / 0.45);
+}
+
+/* ── Columns Count Picker (ColumnsCountPicker.tsx) ───────────────────────── */
+
+.kdoc-columns-picker-anchor {
+  position: absolute;
+  z-index: 50;
+}
+
+.columns-count-picker {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 50;
+  width: 220px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  user-select: none;
+  animation: kdoc-pop-in 100ms ease-out;
+}
+
+.kdoc-columns-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 0 2px;
+  font-size: 12px;
+}
+
+.kdoc-columns-picker-title {
+  font-weight: 500;
+  color: var(--kdoc-editor-secondary);
+}
+
+.kdoc-columns-picker-count {
+  font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-columns-picker-grid {
+  display: grid;
+  gap: 6px;
+  height: 76px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-subtle);
+  cursor: pointer;
+}
+
+.kdoc-columns-picker-grid button.kdoc-columns-picker-bar {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--kdoc-editor-border) 70%, transparent);
+  cursor: pointer;
+  transition: background-color 75ms ease;
+}
+
+.kdoc-columns-picker-grid button.kdoc-columns-picker-bar:hover {
+  background: var(--kdoc-editor-control-border);
+}
+
+.kdoc-columns-picker-grid button.kdoc-columns-picker-bar.is-active,
+.kdoc-columns-picker-grid button.kdoc-columns-picker-bar.is-active:hover {
   background: rgb(var(--kdoc-editor-accent-channels) / 0.45);
 }
 /* ── Partial: 06-classic-shell.css ───────────────────────────────────────────── */

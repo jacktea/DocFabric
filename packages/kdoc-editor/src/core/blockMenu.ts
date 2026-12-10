@@ -200,7 +200,7 @@ const INSERT_META: Record<
   steps: { icon: "steps", tone: "indigo" },
   tabs: { icon: "tabs", tone: "indigo" },
   details: { icon: "details", tone: "indigo" },
-  columns: { icon: "columns", tone: "indigo" },
+  columns: { icon: "columns", hasSubmenu: true, tone: "indigo" },
   snippetRef: { icon: "snippet", tone: "indigo" },
   documentRef: { icon: "file-text", tone: "sky" },
   inlineMath: { icon: "sigma", tone: "indigo" },

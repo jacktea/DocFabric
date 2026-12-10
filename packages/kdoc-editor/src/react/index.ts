@@ -6,6 +6,7 @@ export * from "./chrome/IconButton.tsx";
 export * from "./chrome/ImageLightbox.tsx";
 export * from "./chrome/ImageCropModal.tsx";
 export * from "./chrome/TableGridPicker.tsx";
+export * from "./chrome/ColumnsCountPicker.tsx";
 export * from "./chrome/TableInsertGuide.tsx";
 export * from "./chrome/TablePopToolbar.tsx";
 export * from "./chrome/ColumnPopToolbar.tsx";

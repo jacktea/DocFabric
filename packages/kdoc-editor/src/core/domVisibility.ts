@@ -67,8 +67,8 @@ export function isDomNodeVisibleInEditor(
   while (cur) {
     if (
       cur !== editorRoot &&
-      typeof cur.hasAttribute === "function" &&
-      cur.hasAttribute("hidden")
+      ((typeof cur.hasAttribute === "function" && cur.hasAttribute("hidden")) ||
+        Boolean(cur.classList?.contains("kdoc-folded-hidden")))
     ) {
       return false;
     }

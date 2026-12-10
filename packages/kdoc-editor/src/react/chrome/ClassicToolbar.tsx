@@ -64,6 +64,7 @@ import { FillColorControl, TextColorControl } from "./ColorPickerPanels.tsx";
 import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
 import { IconButton } from "./IconButton.tsx";
 import { TableGridPicker } from "./TableGridPicker.tsx";
+import { ColumnsCountPicker } from "./ColumnsCountPicker.tsx";
 
 type ClassicDropdownId =
   | "blockStyle"
@@ -165,6 +166,10 @@ export function ClassicToolbar({
   const activePopoverRef = useRef<HTMLDivElement>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number>(0);
   const [openDropdown, setOpenDropdown] = useState<ClassicDropdownId>(null);
+  const [columnsPickerPos, setColumnsPickerPos] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
   const [popoverStyle, setPopoverStyle] = useState<CSSProperties | undefined>(
     undefined,
   );
@@ -190,6 +195,12 @@ export function ClassicToolbar({
     observer.observe(el);
     return () => observer.disconnect();
   }, [toolbarWidth]);
+
+  useEffect(() => {
+    if (openDropdown !== "insertComponents" && openDropdown !== "more") {
+      setColumnsPickerPos(null);
+    }
+  }, [openDropdown]);
 
   useEffect(() => {
     if (readOnly && openDropdown !== null) {
@@ -1341,6 +1352,24 @@ export function ClassicToolbar({
                   >
                     {resolvedCaps.insertComponents.map((item) => {
                       const gate = snapshot.gates.canInsert(item.kind);
+                      const isColumns = item.kind === "columns";
+                      const openColumnsFlyout = (rowEl: HTMLElement) => {
+                        const popRect =
+                          activePopoverRef.current?.getBoundingClientRect();
+                        const rowRect = rowEl.getBoundingClientRect();
+                        if (!popRect) return;
+                        const pickerW = 220;
+                        const rightLeft = popRect.right + 6;
+                        const left =
+                          rightLeft + pickerW <= window.innerWidth - 8
+                            ? rightLeft
+                            : Math.max(8, popRect.left - pickerW - 6);
+                        const top = Math.max(
+                          8,
+                          Math.min(rowRect.top - 4, window.innerHeight - 136),
+                        );
+                        setColumnsPickerPos({ top, left });
+                      };
                       return (
                         <Button
                           key={item.kind}
@@ -1350,12 +1379,27 @@ export function ClassicToolbar({
                           role="menuitem"
                           disabled={!gate.enabled}
                           aria-disabled={!gate.enabled ? "true" : undefined}
+                          aria-haspopup={isColumns ? "dialog" : undefined}
+                          aria-expanded={
+                            isColumns ? Boolean(columnsPickerPos) : undefined
+                          }
                           title={gate.reason ?? item.label}
                           data-classic-insert-kind={item.kind}
-                          className="kdoc-classic-menu-item"
+                          className={`kdoc-classic-menu-item${isColumns && columnsPickerPos ? " is-active" : ""}`}
                           onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => {
+                          onMouseEnter={(e) => {
+                            if (isColumns && gate.enabled) {
+                              openColumnsFlyout(e.currentTarget);
+                            } else {
+                              setColumnsPickerPos(null);
+                            }
+                          }}
+                          onClick={(e) => {
                             if (!gate.enabled) return;
+                            if (isColumns) {
+                              openColumnsFlyout(e.currentTarget);
+                              return;
+                            }
                             setOpenDropdown(null);
                             if (
                               item.kind === "inlineMath" &&
@@ -1372,11 +1416,39 @@ export function ClassicToolbar({
                             size={14}
                           />
                           <span>{item.label}</span>
+                          {isColumns && (
+                            <span className="kdoc-classic-menu-hint">
+                              <EditorIcon name="chevron-right" size={12} />
+                            </span>
+                          )}
                         </Button>
                       );
                     })}
                   </div>
                 )}
+                {openDropdown === "insertComponents" &&
+                  !readOnly &&
+                  columnsPickerPos && (
+                    <div
+                      data-classic-popover="true"
+                      className="kdoc-classic-popover kdoc-classic-popover--flush"
+                      style={{
+                        position: "fixed",
+                        top: columnsPickerPos.top,
+                        left: columnsPickerPos.left,
+                        zIndex: 50,
+                      }}
+                    >
+                      <ColumnsCountPicker
+                        onSelect={(cols) => {
+                          onInsertKind(`columns-${cols}`);
+                          setColumnsPickerPos(null);
+                          setOpenDropdown(null);
+                        }}
+                        onClose={() => setColumnsPickerPos(null)}
+                      />
+                    </div>
+                  )}
               </div>
             </>
           )}

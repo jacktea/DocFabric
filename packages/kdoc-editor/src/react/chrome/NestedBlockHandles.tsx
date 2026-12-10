@@ -8,8 +8,10 @@ import {
   dragBlockRange,
   endBlockDrag,
   isEmptyParagraphBlock,
+  isNodeFolded,
   safeNodeAt,
   type BlockBox,
+  type FoldAnchorBox,
   type NestedBlockBox,
 } from "../../core/index.ts";
 import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
@@ -27,6 +29,13 @@ export interface NestedBlockHandlesProps {
   activeMenuMode: "insert" | "block" | null;
   activeMenuPos?: number | null;
   dragEnabled: boolean;
+  outerFoldPos?: number | null;
+  outerFoldVisible?: boolean;
+  innerFoldPos?: number | null;
+  innerFoldVisible?: boolean;
+  hoverFoldAnchor?: FoldAnchorBox | null;
+  collapsedFoldAnchors?: readonly FoldAnchorBox[];
+  onToggleFold?: (pos: number) => void;
   onToggleMenu: (
     layer: HandleLayer,
     mode: "insert" | "block",
@@ -46,6 +55,9 @@ interface SingleHandleProps {
   activeMenuMode: "insert" | "block" | null;
   isActiveLayer: boolean;
   dragEnabled: boolean;
+  foldPos?: number | null;
+  foldVisible?: boolean;
+  onToggleFold?: (pos: number) => void;
   onToggleMenu: (
     layer: HandleLayer,
     mode: "insert" | "block",
@@ -65,6 +77,9 @@ function SingleBlockHandle({
   activeMenuMode,
   isActiveLayer,
   dragEnabled,
+  foldPos = null,
+  foldVisible = false,
+  onToggleFold,
   onToggleMenu,
 }: SingleHandleProps) {
   const node = safeNodeAt(editor.state.doc, block.pos);
@@ -74,6 +89,12 @@ function SingleBlockHandle({
   const handleTone = blockTypeTone(node);
   const targetMode = isEmpty ? "insert" : "block";
   const isOpen = isActiveLayer && activeMenuMode === targetMode;
+  const isFolded = foldPos !== null && isNodeFolded(editor.state, foldPos);
+  const showFoldBtn =
+    foldPos !== null &&
+    visible &&
+    (foldVisible || isFolded) &&
+    Boolean(onToggleFold);
 
   return (
     <div
@@ -153,6 +174,26 @@ function SingleBlockHandle({
           </>
         )}
       </Button>
+      {showFoldBtn && foldPos !== null && (
+        <Button
+          type="button"
+          variant="ghost"
+          className={`block-fold-btn${isFolded ? " is-collapsed" : ""}`}
+          data-testid="block-fold-toggle"
+          data-fold-pos={foldPos}
+          aria-label={isFolded ? "展开" : "收起"}
+          aria-expanded={!isFolded}
+          title={isFolded ? "展开" : "收起"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onToggleFold?.(foldPos);
+          }}
+        >
+          <EditorIcon name="caret-down" size={10} />
+        </Button>
+      )}
     </div>
   );
 }
@@ -174,6 +215,13 @@ export function NestedBlockHandles({
   activeMenuMode,
   activeMenuPos = null,
   dragEnabled,
+  outerFoldPos = null,
+  outerFoldVisible = false,
+  innerFoldPos = null,
+  innerFoldVisible = false,
+  hoverFoldAnchor = null,
+  collapsedFoldAnchors = [],
+  onToggleFold,
   onToggleMenu,
 }: NestedBlockHandlesProps) {
   const outerNode = outerBlock
@@ -199,6 +247,30 @@ export function NestedBlockHandles({
     activeLayer: activeMenuLayer,
   });
 
+  const activeHandleFoldPositions = new Set<number>();
+  if (
+    outerBlock &&
+    outer &&
+    !outer.hidden &&
+    outerVisible &&
+    outerFoldPos !== null &&
+    outerFoldVisible
+  ) {
+    activeHandleFoldPositions.add(outerFoldPos);
+  }
+  if (
+    innerBlock &&
+    inner &&
+    innerVisible &&
+    innerFoldPos !== null &&
+    innerFoldVisible
+  ) {
+    activeHandleFoldPositions.add(innerFoldPos);
+  }
+  if (hoverFoldAnchor) {
+    activeHandleFoldPositions.add(hoverFoldAnchor.pos);
+  }
+
   return (
     <>
       {outerBlock && outer && !outer.hidden && (
@@ -213,6 +285,9 @@ export function NestedBlockHandles({
           activeMenuMode={activeMenuMode}
           isActiveLayer={activeMenuLayer === "outer"}
           dragEnabled={dragEnabled}
+          foldPos={outerFoldPos}
+          foldVisible={outerFoldVisible}
+          onToggleFold={onToggleFold}
           onToggleMenu={onToggleMenu}
         />
       )}
@@ -252,9 +327,70 @@ export function NestedBlockHandles({
           activeMenuMode={activeMenuMode}
           isActiveLayer={activeMenuLayer === "inner"}
           dragEnabled={dragEnabled}
+          foldPos={innerFoldPos}
+          foldVisible={innerFoldVisible}
+          onToggleFold={onToggleFold}
           onToggleMenu={onToggleMenu}
         />
       )}
+      {hoverFoldAnchor &&
+        onToggleFold &&
+        (() => {
+          const isFolded = isNodeFolded(editor.state, hoverFoldAnchor.pos);
+          return (
+            <Button
+              type="button"
+              variant="ghost"
+              className={`block-fold-standalone${isFolded ? " is-collapsed" : ""}`}
+              data-testid="block-fold-toggle"
+              data-fold-pos={hoverFoldAnchor.pos}
+              aria-label={isFolded ? "展开" : "收起"}
+              aria-expanded={!isFolded}
+              title={isFolded ? "展开" : "收起"}
+              style={{
+                top: hoverFoldAnchor.top + hoverFoldAnchor.line - 11,
+                left: hoverFoldAnchor.left,
+              }}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onToggleFold(hoverFoldAnchor.pos);
+              }}
+            >
+              <EditorIcon name="caret-down" size={10} />
+            </Button>
+          );
+        })()}
+      {onToggleFold &&
+        collapsedFoldAnchors.map((anchor) => {
+          if (activeHandleFoldPositions.has(anchor.pos)) return null;
+          return (
+            <Button
+              key={`collapsed-${anchor.pos}`}
+              type="button"
+              variant="ghost"
+              className="block-fold-standalone is-collapsed"
+              data-testid="block-fold-toggle"
+              data-fold-pos={anchor.pos}
+              aria-label="展开"
+              aria-expanded={false}
+              title="展开"
+              style={{
+                top: anchor.top + anchor.line - 11,
+                left: anchor.left,
+              }}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onToggleFold(anchor.pos);
+              }}
+            >
+              <EditorIcon name="caret-down" size={10} />
+            </Button>
+          );
+        })}
     </>
   );
 }

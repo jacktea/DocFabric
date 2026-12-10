@@ -188,10 +188,10 @@ func TestDOCXNumberingListCyclesAndColumnsExport(t *testing.T) {
 		}
 	}
 
-	// 2. Three-layer bullet markers ● / ○ / ■ and ordered cycle decimal / lowerLetter / lowerRoman + custom start.
-	for _, bullet := range []string{`w:val="●"`, `w:val="○"`, `w:val="■"`} {
+	// 2. Three-layer bullet markers ● / ○ / ■ with explicit Latin/Arial font & optical sizing, and ordered cycle decimal / lowerLetter / lowerRoman + custom start.
+	for _, bullet := range []string{`w:val="●"`, `w:val="○"`, `w:val="■"`, `w:eastAsia="Arial"`, `<w:sz w:val="18"/>`} {
 		if !strings.Contains(numXML, bullet) {
-			t.Errorf("expected bullet lvlText %s in word/numbering.xml", bullet)
+			t.Errorf("expected bullet definition %s in word/numbering.xml", bullet)
 		}
 	}
 	for _, ordFmt := range []string{`w:val="decimal"`, `w:val="lowerLetter"`, `w:val="lowerRoman"`, `<w:startOverride w:val="3"/>`} {

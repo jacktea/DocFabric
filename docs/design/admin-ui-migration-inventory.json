@@ -1337,6 +1337,14 @@
       "p2_t147_note": "Created with EditorPrimitives Button and EditorIcon; semantic kdoc-* classes only, zero Tailwind utilities."
     },
     {
+      "path": "packages/kdoc-editor/src/react/chrome/ColumnsCountPicker.tsx",
+      "issue": "P2-T149",
+      "status": "Done",
+      "baseline_sha256": null,
+      "evidence": "docs/issues/evidence/P2-T149.md",
+      "note": "Created with semantic kdoc-columns-picker-* classes only, zero Tailwind utilities."
+    },
+    {
       "path": "packages/kdoc-editor/src/react/BlockEditorShell.tsx",
       "issue": "P2-T134",
       "status": "Done",
