@@ -9721,6 +9721,7 @@ export interface components {
       targetPath: string;
       statusCode: components["schemas"]["SiteRedirectStatusCode"];
       note: string;
+      etag: components["schemas"]["StrongETag"];
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */

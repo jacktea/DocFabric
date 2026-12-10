@@ -535,10 +535,11 @@ func TestDrawingRoutesReportBusinessGap(t *testing.T) {
 	}
 }
 
-// P3-T044 declares the 6 Site distribution settings and redirect operations in
-// OpenAPI 0.96.0 while their runtime handlers belong to P3-T045. All 6 routes
-// must bind cleanly and report an honest 501 business gap.
-func TestSiteDistributionAndRedirectRoutesReportBusinessGap(t *testing.T) {
+// P3-T045 binds the 6 Site distribution settings and redirect operations to
+// real Core runtime handlers. Without a database pool the shared skeleton still
+// answers the honest 501 gap instead of fabricating defaults or rules; real DB
+// and HTTP integration coverage runs in TestSiteDistributionAndRedirectsIntegration.
+func TestSiteDistributionAndRedirectRoutesRequireDatabase(t *testing.T) {
 	router := NewRouter(stubPinger{}, core.New())
 	requests := []struct {
 		method string

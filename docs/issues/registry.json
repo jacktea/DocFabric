@@ -5941,13 +5941,19 @@
       "phase": 3,
       "epic": "P3-E11",
       "title": "Core 站点分发设置、301 重定向 CRUD、环路校验与内部解析失效",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T044"
       ],
-      "owner": null,
-      "evidence": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/p3-e11-seo-redirects-ai@7c59ed64",
+      "started_at": "2026-12-10",
+      "completed_at": "2026-12-10",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P3-T045.md"
+      ],
       "path": "phase-3/P3-T045.md",
       "handoff": "handoffs/P3-T045-next-session.md"
     },
@@ -5980,14 +5986,14 @@
       "owner": null,
       "evidence": null,
       "path": "phase-3/P3-T047.md",
-      "handoff": null
+      "handoff": "handoffs/P3-T047-next-session.md"
     },
     {
       "id": "P3-T048",
       "phase": 3,
       "epic": "P3-E11",
       "title": "管理端「SEO 与 AI 分发」设置、路径重定向管理与改 Slug 一键补 301",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P3-T045"

@@ -163,6 +163,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		siteNavigationResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "navigation" && segment[3] == "resolution" && r.Method == "GET"
 		siteTheme := len(segment) == 3 && segment[0] == "sites" && segment[2] == "theme" && (r.Method == "GET" || r.Method == "PUT")
 		siteThemeResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "theme" && segment[3] == "resolution" && r.Method == "GET"
+		siteDistributionSettings := len(segment) == 3 && segment[0] == "sites" && segment[2] == "distribution-settings" && (r.Method == "GET" || r.Method == "PUT")
+		siteRedirects := len(segment) == 3 && segment[0] == "sites" && segment[2] == "redirects" && (r.Method == "GET" || r.Method == "POST")
+		siteRedirectSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "redirects" && (r.Method == "PATCH" || r.Method == "DELETE")
 		builds := len(segment) == 5 && segment[0] == "sites" && segment[2] == "publications" && segment[4] == "builds" && (r.Method == "GET" || r.Method == "POST")
 		buildSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "builds" && (r.Method == "GET" || r.Method == "DELETE")
 		rollbackSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "rollbacks" && r.Method == "DELETE"
@@ -351,7 +354,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		projectAnnotationInbox := len(segment) == 4 && segment[0] == "projects" && segment[2] == "annotations" && segment[3] == "inbox" && r.Method == "GET"
 		projectAnnotationInboxMarkRead := len(segment) == 5 && segment[0] == "projects" && segment[2] == "annotations" && segment[3] == "inbox" && segment[4] == "mark-read" && r.Method == "POST"
 		annotationRoute := docAnnotationThreads || docAnnotationThreadSingle || docAnnotationComments || docAnnotationCommentSingle || docAnnotationResolve || docAnnotationReopen || docAnnotationMentionCandidates || projectAnnotationInbox || projectAnnotationInboxMarkRead
-		if !(importRoute || transferRoute || aiRoute || annotationRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
+		if !(importRoute || transferRoute || aiRoute || annotationRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || siteDistributionSettings || siteRedirects || siteRedirectSingle || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceTrash || spaceTrashEmpty || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDeletePreflight || documentRestore || documentPurge || documentDuplicate || documentVariants || documentVariantSingle || documentVariantRestore || documentVariantPurge || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetImportUrl || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
@@ -442,7 +445,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				wire.body = body
 			}
 		} else if r.Method == "DELETE" {
-			if documentVariantSingle || faqSingle || faqVariantSingle || buildSingle || rollbackSingle || sitePublicationSingle || (docAnnotationThreadSingle && r.Method == "DELETE") || (docAnnotationCommentSingle && r.Method == "DELETE") {
+			if documentVariantSingle || faqSingle || faqVariantSingle || buildSingle || rollbackSingle || sitePublicationSingle || (siteRedirectSingle && r.Method == "DELETE") || (docAnnotationThreadSingle && r.Method == "DELETE") || (docAnnotationCommentSingle && r.Method == "DELETE") {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -644,6 +647,42 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			response, err = a.projectOperation(ctx, op, segment[1], extra)
 			if err == nil {
 				err = response.write(w)
+			}
+		case siteDistributionSettings && r.Method == "GET":
+			result, e := a.GetSiteDistributionSettings(ctx, coreapi.GetSiteDistributionSettingsRequestObject{SiteId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetSiteDistributionSettingsResponse(w)
+			}
+		case siteDistributionSettings:
+			result, e := a.ReplaceSiteDistributionSettings(ctx, coreapi.ReplaceSiteDistributionSettingsRequestObject{SiteId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitReplaceSiteDistributionSettingsResponse(w)
+			}
+		case siteRedirects && r.Method == "GET":
+			result, e := a.ListSiteRedirects(ctx, coreapi.ListSiteRedirectsRequestObject{SiteId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListSiteRedirectsResponse(w)
+			}
+		case siteRedirects:
+			result, e := a.CreateSiteRedirect(ctx, coreapi.CreateSiteRedirectRequestObject{SiteId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateSiteRedirectResponse(w)
+			}
+		case siteRedirectSingle && r.Method == "PATCH":
+			result, e := a.UpdateSiteRedirect(ctx, coreapi.UpdateSiteRedirectRequestObject{SiteId: segment[1], RedirectId: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitUpdateSiteRedirectResponse(w)
+			}
+		case siteRedirectSingle:
+			result, e := a.DeleteSiteRedirect(ctx, coreapi.DeleteSiteRedirectRequestObject{SiteId: segment[1], RedirectId: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitDeleteSiteRedirectResponse(w)
 			}
 		case teamListCreate || teamSingle || teamMembers || projectMembers:
 			op := "project-member-list"
@@ -2072,6 +2111,10 @@ func problem(code string) *projectResponse {
 		// P2-T123 drawing board validation problems (ADR-064).
 		"DRAWING_SCHEMA_INVALID": {422, "Drawing schema is invalid", "drawing-schema-invalid"},
 		"DRAWING_SVG_UNSAFE":     {422, "Drawing SVG failed safety validation", "drawing-svg-unsafe"},
+		// P3-T044/P3-T045 Site redirect validation & conflict problems (ADR-068).
+		"SITE_REDIRECT_CONFLICT":       {409, "Site redirect source path already exists", "site-redirect-conflict"},
+		"SITE_REDIRECT_CYCLE":          {422, "Site redirect forms a cycle", "site-redirect-cycle"},
+		"SITE_REDIRECT_LIMIT_EXCEEDED": {422, "Site redirect rule limit exceeded", "site-redirect-limit-exceeded"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": newTraceID()}}
@@ -2308,5 +2351,23 @@ func (p *projectResponse) VisitDeletePublicationBuildResponse(w http.ResponseWri
 	return p.write(w)
 }
 func (p *projectResponse) VisitDeletePublicationRollbackResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitReplaceSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitListSiteRedirectsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateSiteRedirectResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitUpdateSiteRedirectResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeleteSiteRedirectResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

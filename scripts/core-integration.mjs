@@ -295,7 +295,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|AiFoundation|AiAuthoring|AiVariantTranslation|AiCrossEntity|AiRagAndHybridSearch|DocumentExport|SpaceImport|DocumentImport|DocumentAnnotations|Drawings)Integration",
+      "Test(Projects|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|SiteDistributionAndRedirects|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|AiFoundation|AiAuthoring|AiVariantTranslation|AiCrossEntity|AiRagAndHybridSearch|DocumentExport|SpaceImport|DocumentImport|DocumentAnnotations|Drawings)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -493,36 +493,13 @@ try {
         .filter((op) => op && typeof op === "object" && "operationId" in op)
         .map((op) => op.operationId),
   );
-  // P3-T044 declares the six Site distribution settings and redirect operations
-  // in OpenAPI 0.96.0 while their runtime handlers belong to P3-T045. The
-  // exemption is closed: every listed operation must still be declared by the
-  // formal contract, and any other uncovered operation keeps failing this gate.
-  // P3-T045 must delete this exemption.
-  const runtimePendingOperations = [
-    "getSiteDistributionSettings",
-    "replaceSiteDistributionSettings",
-    "listSiteRedirects",
-    "createSiteRedirect",
-    "updateSiteRedirect",
-    "deleteSiteRedirect",
-  ];
-  for (const operation of runtimePendingOperations)
-    assert(
-      formalOperations.includes(operation),
-      `runtime-pending exemption names an undeclared operation: ${operation}`,
-    );
   assert.deepEqual(
     [...coveredOperations].sort(),
-    formalOperations
-      .filter((op) => !runtimePendingOperations.includes(op))
-      .sort(),
-    `missing live HTTP operation coverage (missing: ${JSON.stringify(formalOperations.filter((op) => !coveredOperations.has(op) && !runtimePendingOperations.includes(op)))})`,
+    [...formalOperations].sort(),
+    `missing live HTTP operation coverage (missing: ${JSON.stringify(formalOperations.filter((op) => !coveredOperations.has(op)))})`,
   );
   console.log(
-    `PASS: ${runtimePendingOperations.length} P3-T044 Site distribution/redirect operations are declared by OpenAPI 0.96.0 and stay runtime-pending (P3-T045); every other operation has a live capture.`,
-  );
-  console.log(
-    `PASS: ${captures} actual HTTP responses (${captures - jointCaptures} predecessor + ${jointCaptures} joint) validated against formal OpenAPI schemas and headers; all ${coveredOperations.size} runtime-implemented operations covered (${formalOperations.length - coveredOperations.size} Site distribution/redirect operations stay declared-but-runtime-pending); ${publishingJointCaptures} from the P3-T014 publishing joint acceptance suite; ${searchJointCaptures} from the P4-T008 first-document closed-loop search-joint suite.`,
+    `PASS: ${captures} actual HTTP responses (${captures - jointCaptures} predecessor + ${jointCaptures} joint) validated against formal OpenAPI schemas and headers; all ${coveredOperations.size}/${formalOperations.length} OpenAPI operations covered with zero exemptions; ${publishingJointCaptures} from the P3-T014 publishing joint acceptance suite; ${searchJointCaptures} from the P4-T008 first-document closed-loop search-joint suite.`,
   );
   const events = compileCoreEvents();
   const organizationChanges = query(`SELECT json_build_object(

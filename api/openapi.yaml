@@ -23964,6 +23964,7 @@ components:
           targetPath,
           statusCode,
           note,
+          etag,
           createdAt,
           updatedAt,
         ]
@@ -23979,6 +23980,7 @@ components:
         targetPath: { type: string, minLength: 1, maxLength: 1024 }
         statusCode: { $ref: "#/components/schemas/SiteRedirectStatusCode" }
         note: { type: string, maxLength: 200 }
+        etag: { $ref: "#/components/schemas/StrongETag" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     SiteRedirectList:

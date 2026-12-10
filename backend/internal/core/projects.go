@@ -147,6 +147,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "site-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
+	if operation == opSiteRedirectList {
+		allowed = map[string]bool{"q": true, "cursor": true, "limit": true}
+	}
 	if operation == "organization-api-tokens" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
@@ -384,6 +387,16 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.siteTheme(id, operation == "site-theme-replace")
 	case "site-theme-resolve":
 		response, err = s.siteThemeResolution(id)
+	case opSiteDistributionGet, opSiteDistributionReplace:
+		response, err = s.siteDistributionSettings(id, operation == opSiteDistributionReplace)
+	case opSiteRedirectList:
+		response, err = s.listSiteRedirects(id, query)
+	case opSiteRedirectCreate:
+		response, err = s.createSiteRedirect(id)
+	case opSiteRedirectUpdate:
+		response, err = s.updateSiteRedirect(id, request.(string))
+	case opSiteRedirectDelete:
+		response, err = s.deleteSiteRedirect(id, request.(string))
 	case "publication-snapshot-create":
 		response, err = s.createPublication(id)
 	case "publication-snapshot-delete":

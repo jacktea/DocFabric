@@ -6,7 +6,7 @@ OpenAPI `0.96.0`（272 操作 / 897 contract cases / 2010 protocol cases / 54 pr
 
 - **`getSiteDistributionSettings`（`GET /sites/{siteId}/distribution-settings`）**：Project `read` 可读；返回 `SiteDistributionSettings`（含 `robotsDisallowAll`、`robotsExtraRules`、`llmsTxtEnabled`、`llmsFullTxtEnabled`、`llmsFullMaxBytes`、`markdownEndpointsEnabled`、`updatedAt`）与强 `ETag`。缺行时返回权威默认值（`updatedAt: null`）。
 - **`replaceSiteDistributionSettings`（`PUT /sites/{siteId}/distribution-settings`，必填强 `If-Match`）**：仅项目管理员或站点负责人可写（`403 FORBIDDEN`），归档 Project `409 ARCHIVED`；校验 `robotsExtraRules` 受控指令（禁止 `Sitemap:`）与 `llmsFullMaxBytes`（`65536..10485760`），提交后触发实时渲染器缓存失效。
-- **`listSiteRedirects`（`GET /sites/{siteId}/redirects`）**：Project `read` 可读；支持可选关键字 `q` 与游标分页，返回 `SiteRedirectList`（含 `total`、`items`、`nextCursor`）。
+- **`listSiteRedirects`（`GET /sites/{siteId}/redirects`）**：Project `read` 可读；支持可选关键字 `q` 与游标分页，返回 `SiteRedirectList`（含 `total`、`items`（每条含强 `etag` 供 `PATCH`/`DELETE` 的 `If-Match` 使用）、`nextCursor`）。
 - **`createSiteRedirect`（`POST /sites/{siteId}/redirects`，必填 `Idempotency-Key`）**：仅项目管理员或站点负责人可写；校验单站 `500` 条上限（`422 SITE_REDIRECT_LIMIT_EXCEEDED`）、保留路径/协议拦截、同站唯一性（`409 SITE_REDIRECT_CONFLICT`）及 DFS 环路检测（`422 SITE_REDIRECT_CYCLE`）；支持 24 小时幂等回放。
 - **`updateSiteRedirect`（`PATCH /sites/{siteId}/redirects/{redirectId}`，必填强 `If-Match`）**：仅项目管理员或站点负责人可写；支持局部更新并重跑路径规范化、保留路径、冲突（`409 SITE_REDIRECT_CONFLICT`）与环路校验（`422 SITE_REDIRECT_CYCLE`）。
 - **`deleteSiteRedirect`（`DELETE /sites/{siteId}/redirects/{redirectId}`，必填强 `If-Match`）**：仅项目管理员或站点负责人可写；硬删除规则并返回 `204` 无响应体，提交后触发失效推送。

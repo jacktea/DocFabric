@@ -70859,6 +70859,7 @@
                 "targetPath": "/docs/new",
                 "statusCode": 301,
                 "note": "",
+                "etag": "\"red-v1\"",
                 "createdAt": "2026-12-10T10:00:00Z",
                 "updatedAt": "2026-12-10T10:00:00Z"
               }
@@ -71130,6 +71131,7 @@
             "targetPath": "/new",
             "statusCode": 301,
             "note": "",
+            "etag": "\"red-v1\"",
             "createdAt": "2026-12-10T10:00:00Z",
             "updatedAt": "2026-12-10T10:00:00Z"
           }
@@ -77055,6 +77057,7 @@
                 "targetPath": "/docs/getting-started",
                 "statusCode": 301,
                 "note": "Renamed",
+                "etag": "\"red-seq-1\"",
                 "createdAt": "2026-12-10T10:00:00Z",
                 "updatedAt": "2026-12-10T10:00:00Z"
               }
@@ -77089,6 +77092,7 @@
                 "targetPath": "/docs/getting-started",
                 "statusCode": 301,
                 "note": "Renamed",
+                "etag": "\"red-seq-1\"",
                 "createdAt": "2026-12-10T10:00:00Z",
                 "updatedAt": "2026-12-10T10:00:00Z"
               }
@@ -77128,6 +77132,7 @@
                     "targetPath": "/docs/new-b",
                     "statusCode": 301,
                     "note": "",
+                    "etag": "\"red-2\"",
                     "createdAt": "2026-12-10T10:02:00Z",
                     "updatedAt": "2026-12-10T10:02:00Z"
                   }
@@ -77163,6 +77168,7 @@
                     "targetPath": "/docs/new-a",
                     "statusCode": 302,
                     "note": "",
+                    "etag": "\"red-1\"",
                     "createdAt": "2026-12-10T10:00:00Z",
                     "updatedAt": "2026-12-10T10:00:00Z"
                   }

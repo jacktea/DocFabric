@@ -15466,6 +15466,7 @@ type SitePreviewSummaryList struct {
 // SiteRedirect defines model for SiteRedirect.
 type SiteRedirect struct {
 	CreatedAt  time.Time              `json:"createdAt"`
+	Etag       StrongETag             `json:"etag"`
 	Note       string                 `json:"note"`
 	ProjectId  Id                     `json:"projectId"`
 	RedirectId Id                     `json:"redirectId"`

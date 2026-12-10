@@ -23969,6 +23969,7 @@
               "targetPath": "/docs/new-guide",
               "statusCode": 301,
               "note": "Slug renamed",
+              "etag": "\"red-v1\"",
               "createdAt": "2026-12-10T10:00:00Z",
               "updatedAt": "2026-12-10T10:00:00Z"
             }
@@ -24017,6 +24018,7 @@
           "targetPath": "/docs/new-guide",
           "statusCode": 301,
           "note": "Slug renamed",
+          "etag": "\"red-v1\"",
           "createdAt": "2026-12-10T10:00:00Z",
           "updatedAt": "2026-12-10T10:00:00Z"
         }
@@ -24099,6 +24101,7 @@
           "targetPath": "/docs/v2-guide",
           "statusCode": 302,
           "note": "Temporary redirect",
+          "etag": "\"red-v2\"",
           "createdAt": "2026-12-10T10:00:00Z",
           "updatedAt": "2026-12-10T10:10:00Z"
         }
