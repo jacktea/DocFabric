@@ -4,6 +4,11 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { mountAssetPrefix } from "./routes.ts";
+import {
+  DEFAULT_SITE_DISTRIBUTION,
+  effectiveSiteDistribution,
+} from "./multiSiteCache.ts";
+import type { StaticRedirectRule } from "./aiDistribution.ts";
 import type {
   PublicationManifest,
   PublicationManifestV2,
@@ -465,6 +470,18 @@ export function remoteCachePath(config: RemoteReaderConfig): string {
   return path.join(os.tmpdir(), `docfabric-reader-${config.siteId}.json`);
 }
 
+export function remoteExportMetaPath(config: RemoteReaderConfig): string {
+  return path.join(
+    os.tmpdir(),
+    `docfabric-reader-${config.siteId}-export.json`,
+  );
+}
+
+export interface ExportMetadata {
+  distribution: RuntimeSiteDistribution;
+  redirects: StaticRedirectRule[];
+}
+
 /** Defensive structural checks before rendering; the frozen Publication V1/V2
  * schema + snapshot-integrity chain stays the formal authority and is applied
  * to the same envelope by the verification harness. V2 adds the excerpt
@@ -631,6 +648,186 @@ export async function syncRemoteReader(
   fs.writeFileSync(remoteCachePath(config), JSON.stringify(envelope));
 }
 
+export function readExportMetadata(config: RemoteReaderConfig): ExportMetadata {
+  const metaPath = remoteExportMetaPath(config);
+  if (!fs.existsSync(metaPath)) {
+    return {
+      distribution: { ...DEFAULT_SITE_DISTRIBUTION },
+      redirects: [],
+    };
+  }
+  try {
+    const raw = JSON.parse(fs.readFileSync(metaPath, "utf8")) as {
+      distribution?: Partial<RuntimeSiteDistribution> | null;
+      redirects?: unknown;
+    };
+    const redirects: StaticRedirectRule[] = [];
+    if (Array.isArray(raw?.redirects)) {
+      for (const item of raw.redirects) {
+        if (!item || typeof item !== "object") continue;
+        const r = item as Record<string, unknown>;
+        if (
+          typeof r.sourcePath === "string" &&
+          r.sourcePath.startsWith("/") &&
+          typeof r.targetPath === "string" &&
+          r.targetPath.length > 0 &&
+          (r.statusCode === 301 ||
+            r.statusCode === 302 ||
+            r.statusCode === 307 ||
+            r.statusCode === 308)
+        ) {
+          redirects.push({
+            sourcePath: r.sourcePath,
+            targetPath: r.targetPath,
+            statusCode: r.statusCode,
+          });
+        }
+      }
+    }
+    return {
+      distribution: effectiveSiteDistribution(raw?.distribution),
+      redirects,
+    };
+  } catch {
+    return {
+      distribution: { ...DEFAULT_SITE_DISTRIBUTION },
+      redirects: [],
+    };
+  }
+}
+
+/**
+ * Best-effort Core lookup for `DOCFABRIC_RENDERER_MODE=export`: fetches
+ * distribution settings and redirect rules when Core grants access (e.g. via
+ * `DOCFABRIC_CORE_TOKEN`, `DOCFABRIC_RENDERER_SECRET`, or open local mock),
+ * falling back to safe defaults otherwise.
+ */
+export async function syncExportMetadata(
+  config: RemoteReaderConfig,
+  options: {
+    fetchImpl?: typeof fetch;
+    env?: NodeJS.ProcessEnv;
+  } = {},
+): Promise<ExportMetadata> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+  const base = config.coreBaseUrl.replace(/\/$/, "");
+  const token = (env.DOCFABRIC_CORE_TOKEN ?? "").trim();
+  const rendererSecret = (env.DOCFABRIC_RENDERER_SECRET ?? "").trim();
+  const siteBaseUrl = siteBaseUrlFromEnv(env);
+
+  const authHeaders: Record<string, string> = { accept: "application/json" };
+  if (token) {
+    authHeaders.authorization = `Bearer ${token}`;
+  }
+
+  let distribution: RuntimeSiteDistribution = { ...DEFAULT_SITE_DISTRIBUTION };
+  let gotDistribution = false;
+
+  try {
+    const res = await fetchImpl(
+      `${base}/sites/${config.siteId}/distribution-settings`,
+      { headers: authHeaders, signal: AbortSignal.timeout(5_000) },
+    );
+    if (res.ok) {
+      const payload = (await res.json()) as Partial<RuntimeSiteDistribution>;
+      distribution = effectiveSiteDistribution(payload);
+      gotDistribution = true;
+    }
+  } catch {
+    // Best-effort export metadata lookup; fall back below.
+  }
+
+  if (!gotDistribution && rendererSecret.length >= 16 && siteBaseUrl) {
+    try {
+      const parsed = new URL(siteBaseUrl);
+      const resolveUrl = new URL(`${base}/internal/runtime/resolve`);
+      resolveUrl.searchParams.set("host", parsed.host.toLowerCase());
+      resolveUrl.searchParams.set("path", parsed.pathname || "/");
+      const res = await fetchImpl(resolveUrl, {
+        headers: {
+          accept: "application/json",
+          "x-docfabric-renderer-token": rendererSecret,
+        },
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (res.ok) {
+        const payload = (await res.json()) as {
+          matched?: boolean;
+          distribution?: Partial<RuntimeSiteDistribution>;
+        };
+        if (payload?.matched && payload.distribution) {
+          distribution = effectiveSiteDistribution(payload.distribution);
+        }
+      }
+    } catch {
+      // Keep default distribution on unreachable internal resolve.
+    }
+  }
+
+  const redirects: StaticRedirectRule[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 20; page += 1) {
+    const url = new URL(`${base}/sites/${config.siteId}/redirects`);
+    url.searchParams.set("limit", "100");
+    if (cursor) url.searchParams.set("cursor", cursor);
+    let res: Response;
+    try {
+      res = await fetchImpl(url, {
+        headers: authHeaders,
+        signal: AbortSignal.timeout(5_000),
+      });
+    } catch {
+      break;
+    }
+    if (!res.ok) break;
+    let payload: {
+      items?: Array<{
+        sourcePath?: unknown;
+        targetPath?: unknown;
+        statusCode?: unknown;
+      }>;
+      nextCursor?: unknown;
+    };
+    try {
+      payload = (await res.json()) as typeof payload;
+    } catch {
+      break;
+    }
+    for (const item of payload.items ?? []) {
+      if (
+        typeof item?.sourcePath === "string" &&
+        item.sourcePath.startsWith("/") &&
+        typeof item?.targetPath === "string" &&
+        item.targetPath.length > 0 &&
+        (item.statusCode === 301 ||
+          item.statusCode === 302 ||
+          item.statusCode === 307 ||
+          item.statusCode === 308)
+      ) {
+        redirects.push({
+          sourcePath: item.sourcePath,
+          targetPath: item.targetPath,
+          statusCode: item.statusCode,
+        });
+      }
+    }
+    if (
+      typeof payload.nextCursor === "string" &&
+      payload.nextCursor.length > 0 &&
+      redirects.length < 500
+    ) {
+      cursor = payload.nextCursor;
+    } else {
+      break;
+    }
+  }
+
+  const metadata: ExportMetadata = { distribution, redirects };
+  fs.writeFileSync(remoteExportMetaPath(config), JSON.stringify(metadata));
+  return metadata;
+}
+
 /**
  * Reader input for the Astro build. Remote mode requires a prior
  * syncRemoteReader run (astro.config.mjs performs it before rendering);
@@ -684,6 +881,7 @@ export function loadReaderSource(
   ) as PublicationEnvelope;
   checkEnvelope(config, envelope);
   const mountPrefix = managedPrefixFromEnv();
+  const exportMeta = readExportMetadata(config);
   return {
     mode: "remote",
     manifest: envelope.manifest,
@@ -693,6 +891,7 @@ export function loadReaderSource(
     assetPrefix: mountAssetPrefix(mountPrefix, `/${REMOTE_SYNC_DIR}/`),
     mountPrefix,
     canonicalBaseUrl,
+    distribution: exportMeta.distribution,
   };
 }
 

@@ -1132,6 +1132,7 @@ html:not([data-os="mac"]) .search-kbd-mac {
   .nav-branch-toggle,
   .nav-tree .nav-link,
   .anchor-copy-btn,
+  .copy-md-btn,
   .reader-figure-zoom-hint,
   .toc-item a,
   .quick-search-kbd,
@@ -1164,6 +1165,104 @@ html:not([data-os="mac"]) .search-kbd-mac {
 
 .reader-toast.is-visible {
   opacity: 1;
+}
+
+/* Copy as Markdown control (P3-T047) */
+.article-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.7rem;
+  max-width: 100%;
+}
+
+.article-meta-bar .article-meta,
+.article-meta-bar .api-meta {
+  margin-top: 0;
+}
+
+.copy-md-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-inline-start: auto;
+  max-width: 100%;
+}
+
+.copy-md-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  min-height: 32px;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--reader-control-line);
+  border-radius: var(--reader-radius-sm);
+  background: var(--reader-page);
+  color: var(--reader-text);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 100%;
+  transition:
+    background-color 0.15s var(--reader-ease),
+    border-color 0.15s var(--reader-ease),
+    color 0.15s var(--reader-ease);
+}
+
+.copy-md-btn:hover {
+  background: var(--reader-elevated);
+  border-color: var(--reader-brand);
+}
+
+.copy-md-btn:focus-visible {
+  outline: 2px solid var(--reader-brand);
+  outline-offset: 2px;
+}
+
+.copy-md-btn.is-copied {
+  border-color: var(--reader-brand);
+  background: var(--reader-selected);
+  color: var(--reader-brand);
+}
+
+.copy-md-btn.is-error {
+  border-color: var(--reader-warn-border);
+  background: var(--reader-warn-bg);
+  color: var(--reader-warn-text);
+}
+
+.copy-md-icon {
+  flex-shrink: 0;
+}
+
+.copy-md-btn .copy-md-icon-check {
+  display: none;
+}
+
+.copy-md-btn.is-copied .copy-md-icon-copy {
+  display: none;
+}
+
+.copy-md-btn.is-copied .copy-md-icon-check {
+  display: inline-block;
+}
+
+.copy-md-fallback-link {
+  font-size: 0.8125rem;
+  color: var(--reader-link);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.copy-md-fallback-link[hidden] {
+  display: none;
 }
 
 /* Off-screen textarea used by the legacy clipboard fallback. */

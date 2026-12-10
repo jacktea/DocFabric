@@ -34,16 +34,26 @@ import {
 import "../styles/api.css";
 import { readerMessages } from "../lib/readerI18n";
 import { withMountPrefix } from "../lib/routes";
+import type { ReaderSource } from "../lib/loader";
+import CopyMarkdownButton from "./CopyMarkdownButton.astro";
 
 interface Props {
   api: PublicationApi;
   payload: ApiPayload;
   manifest: PublicationManifest;
+  source?: ReaderSource;
   indexRoute: string | null;
   mountPrefix?: string;
 }
 
-const { api, payload, manifest, indexRoute, mountPrefix = "" } = Astro.props;
+const {
+  api,
+  payload,
+  manifest,
+  source,
+  indexRoute,
+  mountPrefix = "",
+} = Astro.props;
 // Shell copy follows the Locale this page is actually read in; contract prose
 // (summaries, descriptions, schema fields) stays exactly as published.
 const uiLocale = payload.locale.actual;
@@ -122,21 +132,30 @@ const sampleHighlightLang = (id: string): string => {
       )}
     </p>
     <h1 class="api-title">{payload.title}</h1>
-    <div class="api-meta">
-      <span class="meta-chip" data-test="api-version">
-        {t.api.catalogVersion(payload.apiVersion)}
-      </span>
-      <span class="meta-chip">OpenAPI {payload.openapiVersion}</span>
-      <span
-        class:list={[
-          "meta-chip",
-          payload.validationState === "warning" && "api-state-warning",
-        ]}
-      >
-        {validationStateLabel(payload.validationState, uiLocale)}
-      </span>
-      {api.audience === "Public" && (
-        <span class="meta-chip">{t.api.public}</span>
+    <div class="article-meta-bar">
+      <div class="api-meta">
+        <span class="meta-chip" data-test="api-version">
+          {t.api.catalogVersion(payload.apiVersion)}
+        </span>
+        <span class="meta-chip">OpenAPI {payload.openapiVersion}</span>
+        <span
+          class:list={[
+            "meta-chip",
+            payload.validationState === "warning" && "api-state-warning",
+          ]}
+        >
+          {validationStateLabel(payload.validationState, uiLocale)}
+        </span>
+        {api.audience === "Public" && (
+          <span class="meta-chip">{t.api.public}</span>
+        )}
+      </div>
+      {source && (
+        <CopyMarkdownButton
+          source={source}
+          route={api.route}
+          uiLocale={uiLocale}
+        />
       )}
     </div>
     {payload.description && (

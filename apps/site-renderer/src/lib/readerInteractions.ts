@@ -609,6 +609,126 @@ export function mountScrollspy(doc: Document): ScrollspyController | null {
 }
 
 // ---------------------------------------------------------------------------
+// Copy page as Markdown (P3-T047)
+// ---------------------------------------------------------------------------
+
+const mountedCopyMarkdownDocs = new WeakSet<Document>();
+
+export interface CopyMarkdownOptions {
+  locale?: string | null;
+  fetchImpl?: typeof fetch;
+}
+
+/**
+ * Progressive enhancement for "Copy as Markdown" buttons on Document, FAQ, and
+ * API pages. Reads the inline Markdown payload when present or fetches the
+ * corresponding `.md` endpoint, writes to clipboard with legacy textarea
+ * fallback, announces status via `aria-live="polite"`, and reveals the `.md`
+ * link fallback if clipboard access fails.
+ */
+export function mountCopyMarkdown(
+  doc: Document,
+  optionsOrLocale?: string | null | CopyMarkdownOptions,
+): void {
+  if (mountedCopyMarkdownDocs.has(doc)) return;
+  mountedCopyMarkdownDocs.add(doc);
+
+  const view = doc.defaultView;
+  if (!view) return;
+  const opts: CopyMarkdownOptions =
+    typeof optionsOrLocale === "string" || optionsOrLocale == null
+      ? { locale: optionsOrLocale }
+      : optionsOrLocale;
+  const fetchImpl = opts.fetchImpl ?? view.fetch?.bind(view);
+  const resetTimers = new WeakMap<HTMLElement, number>();
+
+  doc.addEventListener("click", async (event) => {
+    const button = asElement(event.target)?.closest<HTMLButtonElement>(
+      "[data-copy-markdown]",
+    );
+    if (!button) return;
+
+    const t = readerMessages(opts.locale ?? uiLocaleOf(doc.documentElement));
+    const root = button.closest<HTMLElement>("[data-copy-markdown-root]");
+    const labelEl = button.querySelector<HTMLElement>(
+      "[data-copy-markdown-label]",
+    );
+    const statusEl = root?.querySelector<HTMLElement>(
+      "[data-copy-markdown-status]",
+    );
+    const fallbackEl = root?.querySelector<HTMLElement>(
+      "[data-copy-markdown-fallback]",
+    );
+    const copyLabel =
+      button.getAttribute("data-copy-label") || t.document.copyMarkdown;
+    const copiedLabel =
+      button.getAttribute("data-copied-label") || t.document.copiedMarkdown;
+    const failedLabel =
+      button.getAttribute("data-failed-label") || t.document.copyMarkdownFailed;
+
+    const existingTimer = resetTimers.get(button);
+    if (existingTimer) view.clearTimeout(existingTimer);
+
+    let markdownText: string | null = null;
+    const inlineScript = root?.querySelector<HTMLScriptElement>(
+      "[data-copy-markdown-text]",
+    );
+    if (inlineScript?.textContent) {
+      try {
+        const parsed = JSON.parse(inlineScript.textContent);
+        if (typeof parsed === "string") {
+          markdownText = parsed;
+        }
+      } catch {
+        markdownText = null;
+      }
+    }
+
+    if (markdownText === null) {
+      const href = button.getAttribute("data-copy-markdown-href");
+      if (href && typeof fetchImpl === "function") {
+        try {
+          const response = await fetchImpl(href, {
+            credentials: "same-origin",
+            headers: { accept: "text/markdown, text/plain" },
+          });
+          if (response.ok) {
+            markdownText = await response.text();
+          }
+        } catch {
+          markdownText = null;
+        }
+      }
+    }
+
+    const copied =
+      markdownText !== null ? await copyText(doc, markdownText) : false;
+
+    if (copied) {
+      button.classList.add("is-copied");
+      button.classList.remove("is-error");
+      if (labelEl) labelEl.textContent = copiedLabel;
+      if (statusEl) statusEl.textContent = copiedLabel;
+      if (fallbackEl) fallbackEl.setAttribute("hidden", "");
+      announce(doc, copiedLabel);
+    } else {
+      button.classList.remove("is-copied");
+      button.classList.add("is-error");
+      if (labelEl) labelEl.textContent = copyLabel;
+      if (statusEl) statusEl.textContent = failedLabel;
+      if (fallbackEl) fallbackEl.removeAttribute("hidden");
+      announce(doc, failedLabel);
+    }
+
+    const timer = view.setTimeout(() => {
+      button.classList.remove("is-copied", "is-error");
+      if (labelEl) labelEl.textContent = copyLabel;
+    }, COPY_FEEDBACK_MS);
+    resetTimers.set(button, timer);
+  });
+}
+
+// ---------------------------------------------------------------------------
 // `#` heading anchor copy
 // ---------------------------------------------------------------------------
 

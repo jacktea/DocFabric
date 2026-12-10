@@ -883,6 +883,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       import type { QuickSearchConfig } from "../lib/quickSearch";
       import type { ReaderQaConfig } from "../lib/readerQa";
       import {
+        mountCopyMarkdown,
         mountHeadingAnchors,
         mountLightbox,
         mountNavLayout,
@@ -1177,6 +1178,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       mountNavToggles(document, navCollapseStorageKey(scope));
       mountNavLayout(document, { scope, locale: uiLocale });
       mountScrollspy(document);
+      mountCopyMarkdown(document, uiLocale);
       mountHeadingAnchors(document, uiLocale);
       mountLightbox(document, uiLocale);
 

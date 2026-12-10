@@ -51,6 +51,15 @@ import {
   resolveRedirectLocationWithQuery,
 } from "./lib/seo";
 import {
+  buildLlmsFullTxt,
+  buildLlmsTxt,
+  isAiDistributionPath,
+  isMarkdownPagePath,
+  renderMarkdownPage,
+} from "./lib/aiDistribution";
+import { effectiveSiteDistribution } from "./lib/multiSiteCache";
+import type { ReaderSource } from "./lib/loader";
+import {
   GATEWAY_AI_ASK_PATH,
   GATEWAY_SEARCH_PATH,
   analyticsGatewaySuffix,
@@ -151,6 +160,48 @@ function privateDenialResponse(
       "content-type": "text/html; charset=utf-8",
     },
   });
+}
+
+function buildAiDistributionResponse(
+  source: ReaderSource,
+  innerPath: string,
+): {
+  status: 200 | 404;
+  body?: string;
+  contentType?: string;
+  extraHeaders?: Record<string, string>;
+} {
+  const dist = effectiveSiteDistribution(source.distribution);
+  const lower = innerPath.toLowerCase();
+  if (lower === "/llms.txt") {
+    if (!dist.llmsTxtEnabled) return { status: 404 };
+    return {
+      status: 200,
+      body: buildLlmsTxt(source),
+      contentType: "text/plain; charset=utf-8",
+    };
+  }
+  if (lower === "/llms-full.txt") {
+    if (!dist.llmsFullTxtEnabled) return { status: 404 };
+    const result = buildLlmsFullTxt(source);
+    return {
+      status: 200,
+      body: result.body,
+      contentType: "text/plain; charset=utf-8",
+      extraHeaders: result.headers,
+    };
+  }
+  if (isMarkdownPagePath(innerPath)) {
+    if (!dist.markdownEndpointsEnabled) return { status: 404 };
+    const markdown = renderMarkdownPage(source, innerPath);
+    if (markdown === null) return { status: 404 };
+    return {
+      status: 200,
+      body: markdown,
+      contentType: "text/markdown; charset=utf-8",
+    };
+  }
+  return { status: 404 };
 }
 
 /** Public HTML answers are revalidated per request; the exact build identity
@@ -383,7 +434,7 @@ async function handlePrivateRequest(
       credentials,
       envelope.manifest,
     );
-    context.locals.source = privateReaderSource(
+    const source = privateReaderSource(
       envelope,
       payloads,
       mountPrefix,
@@ -393,6 +444,37 @@ async function handlePrivateRequest(
         distribution: runtimeOptions?.distribution,
       },
     );
+    if (isAiDistributionPath(innerPath)) {
+      const aiResult = buildAiDistributionResponse(source, innerPath);
+      if (aiResult.status !== 200 || aiResult.body === undefined) {
+        return new Response(
+          context.request.method === "HEAD"
+            ? null
+            : denialHtml(404, config, context.url.toString()),
+          {
+            status: 404,
+            headers: {
+              ...privateResponseHeaders(),
+              "content-type": "text/html; charset=utf-8",
+              "x-robots-tag": "noindex, nofollow",
+            },
+          },
+        );
+      }
+      return new Response(
+        context.request.method === "HEAD" ? null : aiResult.body,
+        {
+          status: 200,
+          headers: {
+            ...privateResponseHeaders(),
+            "content-type": aiResult.contentType!,
+            "x-robots-tag": "noindex, nofollow",
+            ...(aiResult.extraHeaders ?? {}),
+          },
+        },
+      );
+    }
+    context.locals.source = source;
     context.locals.privateMode = true;
     context.locals.multiSite = {
       siteId: envelope.siteId,
@@ -702,6 +784,71 @@ async function multiSiteRequest(
       status: entrypoint.redirect.statusCode,
       headers,
     });
+  }
+
+  // P3-T047 AI-Ready endpoints (/llms.txt, /llms-full.txt, *.md) before
+  // isStaticAsset guard on public sites.
+  if (isAiDistributionPath(innerPath)) {
+    const dist = effectiveSiteDistribution(entrypoint.distribution);
+    const lower = innerPath.toLowerCase();
+    if (
+      (lower === "/llms.txt" && !dist.llmsTxtEnabled) ||
+      (lower === "/llms-full.txt" && !dist.llmsFullTxtEnabled) ||
+      (isMarkdownPagePath(innerPath) && !dist.markdownEndpointsEnabled)
+    ) {
+      return genericStatusResponse(404);
+    }
+    const activePublicationId = entrypoint.activePublicationId;
+    const activeBuildId = entrypoint.activeBuildId;
+    if (!activePublicationId || !activeBuildId) {
+      return genericStatusResponse(404);
+    }
+    let publication: MaterializedPublication;
+    try {
+      publication = await multiSite.materializer.load(
+        entrypoint.siteId,
+        activePublicationId,
+        activeBuildId,
+      );
+    } catch (error) {
+      console.error(
+        "ai distribution materialization failed",
+        JSON.stringify({
+          siteId: entrypoint.siteId,
+          publicationId: activePublicationId,
+          buildId: activeBuildId,
+          reason: error instanceof Error ? error.message : String(error),
+        }),
+      );
+      return genericStatusResponse(503);
+    }
+    const source = materializedReaderSource(publication, entrypoint);
+    const aiResult = buildAiDistributionResponse(source, innerPath);
+    if (aiResult.status !== 200 || aiResult.body === undefined) {
+      return genericStatusResponse(404);
+    }
+    const headers: Record<string, string> = {
+      "content-type": aiResult.contentType!,
+      ...(aiResult.extraHeaders ?? {}),
+    };
+    if (dist.robotsDisallowAll) {
+      headers["x-robots-tag"] = "noindex, nofollow";
+    }
+    const etagPath =
+      lower === "/llms-full.txt"
+        ? `${innerPath}:max=${dist.llmsFullMaxBytes}:base=${source.canonicalBaseUrl ?? ""}`
+        : `${innerPath}:base=${source.canonicalBaseUrl ?? ""}`;
+    const response = new Response(
+      context.request.method === "HEAD" ? null : aiResult.body,
+      { status: 200, headers },
+    );
+    return decoratePublicResponse(
+      context,
+      response,
+      publication.buildId,
+      etagPath,
+      entrypoint.readerQaEnabled,
+    );
   }
 
   if (isStaticAsset(innerPath)) {

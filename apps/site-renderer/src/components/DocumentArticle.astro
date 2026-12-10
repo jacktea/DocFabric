@@ -7,6 +7,7 @@ import type {
 import type { ReaderPage } from "../lib/site";
 import { readerMessages } from "../lib/readerI18n";
 import { withMountPrefix } from "../lib/routes";
+import CopyMarkdownButton from "./CopyMarkdownButton.astro";
 import KDocRenderer from "./KDocRenderer.astro";
 
 interface Props {
@@ -27,10 +28,17 @@ const t = readerMessages(document.locale.target);
 <article class="article-view" lang={document.locale.actual}>
   <header class="article-header">
     <h1 class="article-title">{document.title}</h1>
-    <div class="article-meta">
-      {document.locale.fallback && (
-        <span class="meta-chip meta-fallback">{t.document.fallbackChip}</span>
-      )}
+    <div class="article-meta-bar">
+      <div class="article-meta">
+        {document.locale.fallback && (
+          <span class="meta-chip meta-fallback">{t.document.fallbackChip}</span>
+        )}
+      </div>
+      <CopyMarkdownButton
+        source={source}
+        route={document.route}
+        uiLocale={document.locale.target}
+      />
     </div>
     {templateKey === "internal-knowledge" && (
       <div class="doc-meta-strip tabular" data-test="ik-doc-meta">

@@ -1,6 +1,14 @@
 import node from "@astrojs/node";
 import { defineConfig } from "astro/config";
-import { syncRemoteReader, syncVerifiedAssets } from "./src/lib/loader.ts";
+import { fileURLToPath } from "node:url";
+import { writeStaticExportArtifacts } from "./src/lib/aiDistribution.ts";
+import {
+  loadReaderSource,
+  readExportMetadata,
+  syncExportMetadata,
+  syncRemoteReader,
+  syncVerifiedAssets,
+} from "./src/lib/loader.ts";
 import {
   exportReaderConfig,
   isServerRendererMode,
@@ -17,6 +25,7 @@ import {
 //   - private: legacy P7-T004 single-Site private SSR (server output, no sync).
 const mode = rendererMode();
 const serverMode = isServerRendererMode();
+let exportMeta = null;
 
 if (mode === "fixture") {
   syncVerifiedAssets();
@@ -27,6 +36,7 @@ if (mode === "export") {
     new URL("./public/", import.meta.url).pathname,
     remote,
   );
+  exportMeta = await syncExportMetadata(remote);
   console.log(
     `astro: synced verified publication ${remote.siteId} from ${remote.coreBaseUrl}`,
   );
@@ -37,6 +47,29 @@ export default defineConfig({
   output: serverMode ? "server" : "static",
   adapter: serverMode ? node({ mode: "standalone" }) : undefined,
   trailingSlash: "never",
+  integrations:
+    mode === "export"
+      ? [
+          {
+            name: "docfabric-static-distribution",
+            hooks: {
+              "astro:build:done": ({ dir }) => {
+                const source = loadReaderSource();
+                const meta =
+                  exportMeta ?? readExportMetadata(exportReaderConfig());
+                const summary = writeStaticExportArtifacts({
+                  outDir: fileURLToPath(dir),
+                  source,
+                  redirects: meta.redirects,
+                });
+                console.log(
+                  `astro: generated ${summary.files.length} static SEO/AI distribution files`,
+                );
+              },
+            },
+          },
+        ]
+      : [],
   // The floating pill with the Astro mark, cursor, list and gear icons is the
   // Astro Dev Toolbar. Astro injects it only while `astro dev` serves pages
   // (its own pipeline checks `runtimeMode === "development"`), so `astro build`

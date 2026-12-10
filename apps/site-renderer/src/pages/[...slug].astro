@@ -45,6 +45,7 @@ import {
   tocOf,
 } from "../lib/site";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
+import CopyMarkdownButton from "../components/CopyMarkdownButton.astro";
 import DocumentArticle from "../components/DocumentArticle.astro";
 import KDocRenderer from "../components/KDocRenderer.astro";
 import ApiReference from "../components/ApiReference.astro";
@@ -335,6 +336,7 @@ function relatedDocsForPayload(
       api={api}
       payload={apiPayload}
       manifest={manifest}
+      source={source}
       indexRoute={apiIndexRoute(manifest, targetLocale)}
       mountPrefix={mountPrefix}
     />
@@ -594,18 +596,25 @@ function relatedDocsForPayload(
       </nav>
       <header class="article-header">
         <h1 class="article-title">{faq.title}</h1>
-        <div class="article-meta">
-          {faqChips(faqPayload).map((category) => (
-            <span class="faq-chip">{category.name}</span>
-          ))}
-          <span class="meta-chip tabular">
-            {t.common.revision(faq.revision)}
-          </span>
-          {faq.locale.fallback && (
-            <span class="meta-chip meta-fallback">
-              {t.common.untranslatedFallback}
+        <div class="article-meta-bar">
+          <div class="article-meta">
+            {faqChips(faqPayload).map((category) => (
+              <span class="faq-chip">{category.name}</span>
+            ))}
+            <span class="meta-chip tabular">
+              {t.common.revision(faq.revision)}
             </span>
-          )}
+            {faq.locale.fallback && (
+              <span class="meta-chip meta-fallback">
+                {t.common.untranslatedFallback}
+              </span>
+            )}
+          </div>
+          <CopyMarkdownButton
+            source={source}
+            route={faq.route}
+            uiLocale={shellLocale}
+          />
         </div>
       </header>
       <div class="kdoc-body">

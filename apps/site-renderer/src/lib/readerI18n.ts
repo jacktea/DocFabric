@@ -157,6 +157,11 @@ const en = {
     audience: (value: string) => `Audience: ${value}`,
     language: (value: string) => `Language: ${value}`,
     fallbackChip: "Untranslated (fallback to the default language)",
+    copyMarkdown: "Copy as Markdown",
+    copiedMarkdown: "Copied Markdown",
+    copyMarkdownFailed: "Copy failed. Open the Markdown view instead.",
+    openMarkdownView: "Open .md",
+    copyMarkdownAria: "Copy this page as Markdown",
   },
   feedback: {
     question: "Was this article helpful?",
@@ -703,6 +708,11 @@ const zhCN: ReaderMessages = {
     audience: (value: string) => `受众：${value}`,
     language: (value: string) => `语言：${value}`,
     fallbackChip: "未翻译（回退默认语言）",
+    copyMarkdown: "复制为 Markdown",
+    copiedMarkdown: "已复制 Markdown",
+    copyMarkdownFailed: "复制失败，可改为打开 Markdown 视图",
+    openMarkdownView: "打开 .md",
+    copyMarkdownAria: "复制本页为 Markdown",
   },
   feedback: {
     question: "这篇文章对您有帮助吗？",
