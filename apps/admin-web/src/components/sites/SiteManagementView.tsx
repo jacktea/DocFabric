@@ -30,6 +30,12 @@ import { SiteSourcesTab } from "./SiteSourcesTab.tsx";
 import { SiteAccessTab } from "./SiteAccessTab.tsx";
 import { SiteEntrypointsTab } from "./SiteEntrypointsTab.tsx";
 import { SiteAiSettingsSection } from "./SiteAiSettingsSection.tsx";
+import { SiteSettingsDistributionSection } from "./SiteSettingsDistributionSection.tsx";
+import {
+  FixtureSiteDistributionService,
+  HttpSiteDistributionService,
+  type SiteDistributionService,
+} from "../../services/siteDistributionService.ts";
 import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 import { formatSnapshotPrefix } from "./sitePublications.ts";
 import {
@@ -201,6 +207,7 @@ export function SiteManagementView({
   service,
   entrypointService,
   runtimeService,
+  distributionService,
   demo = false,
   initialSiteId,
   initialCreateOpen = false,
@@ -211,6 +218,7 @@ export function SiteManagementView({
   /** P3-T024 test/demo injection; the default path always uses real Core. */
   entrypointService?: SiteEntrypointService;
   runtimeService?: SiteRuntimeService;
+  distributionService?: SiteDistributionService;
   /** fixture 演示模式：负责人下拉改用离线成员名单。 */
   demo?: boolean;
   initialSiteId?: string | null;
@@ -221,6 +229,14 @@ export function SiteManagementView({
   const initial = useMemo(
     () => service ?? new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [service],
+  );
+  const distributionClient = useMemo<SiteDistributionService>(
+    () =>
+      distributionService ??
+      (demo
+        ? new FixtureSiteDistributionService({ projectId: currentProject.id })
+        : new HttpSiteDistributionService(DEFAULT_API_BASE_URL)),
+    [currentProject.id, demo, distributionService],
   );
   const teamService = useMemo<TeamService>(
     () =>
@@ -243,11 +259,14 @@ export function SiteManagementView({
     [draft, setDraft] = useState<SiteDraft | null>(null);
   const [owner, setOwner] = useState(""),
     [tab, setTab] = useState<SiteTabId>("overview");
-  const [settingsSubTab, setSettingsSubTab] = useState<"draft" | "ai">("draft");
+  const [settingsSubTab, setSettingsSubTab] = useState<
+    "draft" | "ai" | "distribution"
+  >("draft");
   const [aiDirty, setAiDirty] = useState(false);
+  const [distributionDirty, setDistributionDirty] = useState(false);
   const [pendingMainTab, setPendingMainTab] = useState<SiteTabId | null>(null);
   const [pendingSettingsSubTab, setPendingSettingsSubTab] = useState<
-    "draft" | "ai" | null
+    "draft" | "ai" | "distribution" | null
   >(null);
   const [members, setMembers] = useState<CoreProjectMember[]>([]);
   const [deactivateOpen, setDeactivateOpen] = useState(false),
@@ -321,6 +340,7 @@ export function SiteManagementView({
       setDeactivation(null);
       setSettingsSubTab("draft");
       setAiDirty(false);
+      setDistributionDirty(false);
       setPendingMainTab(null);
       setPendingSettingsSubTab(null);
       const deepTab = initialSiteTabRef.current;
@@ -497,13 +517,14 @@ export function SiteManagementView({
     setMessage("");
     setDiscardOpen(false);
     setAiDirty(false);
+    setDistributionDirty(false);
     setSettingsSubTab("draft");
     setPendingMainTab(null);
     setPendingSettingsSubTab(null);
     requestAnimationFrame(() => newButton.current?.focus());
   };
   const handleBackToList = () => {
-    if (dirty || aiDirty) {
+    if (dirty || aiDirty || distributionDirty) {
       setDiscardOpen(true);
       return;
     }
@@ -511,18 +532,19 @@ export function SiteManagementView({
   };
   const handleDetailTabChange = (nextTab: SiteTabId) => {
     if (nextTab === tab) return;
-    if (tab === "settings" && aiDirty) {
+    if (tab === "settings" && (aiDirty || distributionDirty)) {
       setPendingMainTab(nextTab);
       return;
     }
     setTab(nextTab);
   };
   const handleSettingsSubTabChange = (nextSubTab: string) => {
-    const target = nextSubTab as "draft" | "ai";
+    const target = nextSubTab as "draft" | "ai" | "distribution";
     if (target === settingsSubTab) return;
     const activeDirty =
       (settingsSubTab === "draft" && dirty) ||
-      (settingsSubTab === "ai" && aiDirty);
+      (settingsSubTab === "ai" && aiDirty) ||
+      (settingsSubTab === "distribution" && distributionDirty);
     if (activeDirty) {
       setPendingSettingsSubTab(target);
       return;
@@ -1124,6 +1146,12 @@ export function SiteManagementView({
         <TabsTrigger value="ai" data-testid="site-settings-tab-ai">
           AI 检索与问答
         </TabsTrigger>
+        <TabsTrigger
+          value="distribution"
+          data-testid="site-settings-tab-distribution"
+        >
+          SEO 与 AI 分发
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="draft">
@@ -1495,6 +1523,18 @@ export function SiteManagementView({
           onDirtyChange={setAiDirty}
         />
       </TabsContent>
+
+      <TabsContent value="distribution">
+        <SiteSettingsDistributionSection
+          siteId={selected.value.siteId}
+          accessMode={draft.accessMode}
+          canEdit={Boolean(canEdit)}
+          frozen={frozen}
+          service={distributionClient}
+          demo={demo}
+          onDirtyChange={setDistributionDirty}
+        />
+      </TabsContent>
     </Tabs>
   );
 
@@ -1674,9 +1714,19 @@ export function SiteManagementView({
             onOpenPublicationTab={() => setTab("publications")}
             entrypointService={entrypointService}
             runtimeService={runtimeService}
+            distributionService={distributionClient}
+            demo={demo}
           />
         ) : tab === "navigation" ? (
-          <SiteNavigationTab projectId={currentProject.id} site={selected} />
+          <SiteNavigationTab
+            projectId={currentProject.id}
+            site={selected}
+            canWrite={Boolean(canEdit)}
+            frozen={frozen}
+            demo={demo}
+            service={client}
+            distributionService={distributionClient}
+          />
         ) : tab === "theme" ? (
           <SiteThemeTab
             site={selected}
@@ -1844,8 +1894,10 @@ export function SiteManagementView({
               setDraft(structuredClone(selected.value.draft));
               setError(null);
               setMessage("");
-            } else {
+            } else if (settingsSubTab === "ai") {
               setAiDirty(false);
+            } else {
+              setDistributionDirty(false);
             }
             setSettingsSubTab(target);
           }}
@@ -1857,14 +1909,15 @@ export function SiteManagementView({
           onOpenChange={(open) => {
             if (!open) setPendingMainTab(null);
           }}
-          title="放弃未保存的站点 AI 设置更改？"
-          description="离开站点设置页签会丢失尚未保存的 AI 检索与问答修改。"
+          title="放弃未保存的站点设置更改？"
+          description="离开站点设置页签会丢失尚未保存的 AI 或 SEO 与 AI 分发配置修改。"
           confirmLabel="放弃并切换"
           cancelLabel="继续编辑"
           onConfirm={() => {
             const target = pendingMainTab;
             setPendingMainTab(null);
             setAiDirty(false);
+            setDistributionDirty(false);
             if (target) setTab(target);
           }}
         />

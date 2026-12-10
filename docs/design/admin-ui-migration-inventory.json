@@ -1581,6 +1581,20 @@
       "p3_t024_note": "New Site entrypoints/slug tab built on Section/AsyncState/StatusBadge/OverlayFocusRestorer/ConfirmAction plus @docfabric/ui Dialog/Field/Input/Checkbox; strong-If-Match slug editor with 412 draft preservation, runtime switch, verify/set-primary/irreversible revoke, revoked history and external_static export guidance."
     },
     {
+      "path": "apps/admin-web/src/components/sites/SiteRedirectsSection.tsx",
+      "issue": "P3-T048",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P3-T048.md",
+      "p3_t048_note": "Site path redirects CRUD section integrated into SiteEntrypointsTab using Section/FilterToolbar/DataTable/ModalDialog/ConfirmAction/StatusBadge/OverlayFocusRestorer with strong If-Match update/delete, Idempotency-Key create, 409/412/422 exact field mapping, and read-only _redirects/Nginx export modal."
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/SiteSettingsDistributionSection.tsx",
+      "issue": "P3-T048",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P3-T048.md",
+      "p3_t048_note": "Site settings SEO & AI distribution sub-tab section using @docfabric/ui Switch/Textarea/Input/Alert and patterns Section/FormField/FormActions/AsyncState/ConfirmAction/StatusBadge with robots.txt Sitemap: pre-validation, 64 KiB..10 MiB limit readout, read-only/archived guards, and 412 draft preservation."
+    },
+    {
       "path": "apps/admin-web/src/components/common/localeControls.tsx",
       "issue": "user-report-2026-11-25",
       "status": "Done",

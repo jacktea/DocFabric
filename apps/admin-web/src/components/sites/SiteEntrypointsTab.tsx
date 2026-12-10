@@ -46,6 +46,8 @@ import {
   type SiteEntrypointList,
   type SiteEntrypointService,
 } from "../../services/siteService.ts";
+import type { SiteDistributionService } from "../../services/siteDistributionService.ts";
+import { SiteRedirectsSection } from "./SiteRedirectsSection.tsx";
 import {
   AsyncState,
   ConfirmAction,
@@ -151,6 +153,8 @@ export function SiteEntrypointsTab({
   onOpenPublicationTab,
   entrypointService,
   runtimeService,
+  distributionService,
+  demo = false,
 }: {
   site: Tagged<Site>;
   organizationId: string;
@@ -163,6 +167,8 @@ export function SiteEntrypointsTab({
   onOpenPublicationTab?: () => void;
   entrypointService?: SiteEntrypointService;
   runtimeService?: SiteRuntimeService;
+  distributionService?: SiteDistributionService;
+  demo?: boolean;
 }) {
   const siteId = site.value.siteId;
   const service = useMemo(
@@ -1437,6 +1443,14 @@ export function SiteEntrypointsTab({
           </div>
         </Section>
       ) : null}
+
+      <SiteRedirectsSection
+        site={site}
+        canWrite={canWrite}
+        frozen={frozen}
+        service={distributionService}
+        demo={demo}
+      />
 
       <span role="status" aria-live="polite" className="sr-only">
         {copyAnnouncement}

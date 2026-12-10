@@ -7,10 +7,23 @@ import {
   type SiteNavigationResolution,
   type SiteService,
 } from "../../services/siteService.ts";
+import {
+  FixtureSiteDistributionService,
+  HttpSiteDistributionService,
+  SiteDistributionError,
+  detectNavigationSlugChanges,
+  type NavigationSlugChangeCandidate,
+  type SiteDistributionService,
+} from "../../services/siteDistributionService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { randomId } from "../../utils/randomId.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Button,
+  Checkbox,
   ConsoleIcon,
   Dialog,
   DialogBody,
@@ -116,14 +129,39 @@ function PublishBadge({
 export function SiteNavigationTab({
   projectId,
   site,
+  canWrite,
+  frozen = false,
+  demo = false,
+  service,
+  distributionService,
 }: {
   projectId: string;
   site: Tagged<Site>;
+  canWrite?: boolean;
+  frozen?: boolean;
+  demo?: boolean;
+  service?: SiteService;
+  distributionService?: SiteDistributionService;
 }) {
   const client: SiteService = useMemo(
-    () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [],
+    () => service ?? new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [service],
   );
+  const effectiveDistributionService: SiteDistributionService = useMemo(
+    () =>
+      distributionService ??
+      (demo
+        ? new FixtureSiteDistributionService({ siteId: site.value.siteId })
+        : new HttpSiteDistributionService(DEFAULT_API_BASE_URL)),
+    [demo, distributionService, site.value.siteId],
+  );
+  const writable =
+    canWrite !== undefined
+      ? canWrite && !frozen && site.value.lifecycle !== "archived"
+      : !frozen &&
+        site.value.lifecycle !== "archived" &&
+        (site.value.authorization.role === "administrator" ||
+          site.value.ownerUserId === site.value.authorization.principalId);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -151,12 +189,19 @@ export function SiteNavigationTab({
     useState<SpaceNavigationImportMode>("manual");
   const [importMerge, setImportMerge] =
     useState<SpaceNavigationMergeMode>("append");
+  const [redirectSuggestions, setRedirectSuggestions] = useState<
+    NavigationSlugChangeCandidate[]
+  >([]);
+  const [redirectCreating, setRedirectCreating] = useState(false);
+  const [redirectSuggestionError, setRedirectSuggestionError] = useState("");
   const importTriggerRef = useRef<HTMLButtonElement | null>(null);
   const seq = useRef(0);
   const load = useCallback(async () => {
     const n = ++seq.current;
     setLoading(true);
     setError(null);
+    setRedirectSuggestions([]);
+    setRedirectSuggestionError("");
     try {
       const [tree, preview, spaceList] = await Promise.all([
         client.navigation(site.value.siteId),
@@ -376,6 +421,8 @@ export function SiteNavigationTab({
       setBusy(true);
       setError(null);
       setMessage("");
+      setRedirectSuggestionError("");
+      const previousSavedNodes = saved;
       try {
         const result = await client.replaceNavigation(
           site.value.siteId,
@@ -388,12 +435,78 @@ export function SiteNavigationTab({
         setSaved(result.value.nodes);
         setResolution(preview.value);
         setMessage("导航已保存到站点草稿；当前发布版本保持不变。");
+        if (writable) {
+          const existingRedirects = await effectiveDistributionService
+            .listAllSiteRedirects(site.value.siteId)
+            .catch(() => null);
+          if (existingRedirects) {
+            const candidates = detectNavigationSlugChanges(
+              previousSavedNodes,
+              result.value.nodes,
+              existingRedirects,
+            );
+            if (candidates.length > 0) {
+              setRedirectSuggestions(candidates);
+            }
+          }
+        }
       } catch (e) {
         setError(e instanceof Error ? e : new Error("保存失败"));
       } finally {
         setBusy(false);
       }
     })();
+
+  const createSuggestedRedirects = async () => {
+    const selectedItems = redirectSuggestions.filter((item) => item.selected);
+    if (!writable || selectedItems.length === 0 || redirectCreating) return;
+    setRedirectCreating(true);
+    setRedirectSuggestionError("");
+    let createdCount = 0;
+    const failedIds = new Set<string>();
+    let firstFailureMessage = "";
+    for (const item of selectedItems) {
+      try {
+        await effectiveDistributionService.createSiteRedirect(
+          site.value.siteId,
+          {
+            sourcePath: item.oldRoute,
+            targetPath: item.newRoute,
+            statusCode: 301,
+            note: "导航改路径自动补建 301",
+          },
+          randomId(),
+        );
+        createdCount += 1;
+      } catch (err) {
+        failedIds.add(item.nodeId);
+        if (!firstFailureMessage) {
+          firstFailureMessage =
+            err instanceof SiteDistributionError
+              ? err.message
+              : err instanceof Error
+                ? err.message
+                : "创建重定向失败";
+        }
+      }
+    }
+    setRedirectCreating(false);
+    if (failedIds.size === 0) {
+      setRedirectSuggestions([]);
+      setMessage(
+        `已批量创建 ${createdCount} 条 301 重定向规则（可在「域名与入口 → 路径重定向」管理或导出）。`,
+      );
+      return;
+    }
+    setRedirectSuggestions((prev) =>
+      prev.filter((item) => failedIds.has(item.nodeId)),
+    );
+    setRedirectSuggestionError(
+      createdCount > 0
+        ? `已成功创建 ${createdCount} 条 301 规则，仍有 ${failedIds.size} 条失败：${firstFailureMessage}`
+        : `创建 301 重定向失败：${firstFailureMessage}`,
+    );
+  };
   if (loading)
     return (
       <AsyncState
@@ -526,6 +639,101 @@ export function SiteNavigationTab({
             重新加载
           </Button>
         </div>
+      )}
+      {writable && redirectSuggestions.length > 0 && (
+        <Alert
+          variant="info"
+          role="region"
+          aria-label="改路径一键补建 301 重定向建议"
+          data-testid="nav-slug-redirect-suggestion"
+        >
+          <ConsoleIcon name="compare_arrows" size={16} />
+          <div className="min-w-0 flex-1 space-y-2.5">
+            <AlertTitle>
+              检测到 {redirectSuggestions.length} 个页面路径变更，是否自动补建
+              301 重定向？
+            </AlertTitle>
+            <AlertDescription className="space-y-2.5">
+              <p>
+                为旧路径创建 301 重定向可避免外部书签或搜索引擎访问
+                404；此建议非阻断，可随时跳过。
+              </p>
+              {redirectSuggestionError && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-destructive-border bg-destructive-surface px-2.5 py-1.5 text-xs text-destructive-surface-foreground"
+                >
+                  {redirectSuggestionError}
+                </p>
+              )}
+              <ul className="space-y-1.5">
+                {redirectSuggestions.map((item) => (
+                  <li
+                    key={item.nodeId}
+                    className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background/70 px-2.5 py-1.5 text-xs"
+                  >
+                    <Checkbox
+                      id={`nav-redirect-suggest-${item.nodeId}`}
+                      aria-label={`为 ${item.oldRoute} 补建 301 重定向`}
+                      checked={item.selected}
+                      disabled={redirectCreating}
+                      onCheckedChange={(checked) =>
+                        setRedirectSuggestions((prev) =>
+                          prev.map((row) =>
+                            row.nodeId === item.nodeId
+                              ? { ...row, selected: checked === true }
+                              : row,
+                          ),
+                        )
+                      }
+                    />
+                    <label
+                      htmlFor={`nav-redirect-suggest-${item.nodeId}`}
+                      className="min-w-0 flex-1 cursor-pointer break-words font-medium text-foreground"
+                    >
+                      {item.label}
+                    </label>
+                    <span className="break-all font-mono text-[11px] text-muted-foreground">
+                      {item.oldRoute} → {item.newRoute}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="xs"
+                  data-testid="nav-slug-redirect-create-btn"
+                  disabled={
+                    redirectCreating ||
+                    redirectSuggestions.every((item) => !item.selected)
+                  }
+                  onClick={() => void createSuggestedRedirects()}
+                >
+                  {redirectCreating
+                    ? "正在创建…"
+                    : `一键创建所选 301 重定向 (${
+                        redirectSuggestions.filter((item) => item.selected)
+                          .length
+                      })`}
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  data-testid="nav-slug-redirect-skip-btn"
+                  disabled={redirectCreating}
+                  onClick={() => {
+                    setRedirectSuggestions([]);
+                    setRedirectSuggestionError("");
+                  }}
+                >
+                  跳过
+                </Button>
+              </div>
+            </AlertDescription>
+          </div>
+        </Alert>
       )}
       <Section
         title={
