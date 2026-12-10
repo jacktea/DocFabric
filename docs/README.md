@@ -27,7 +27,7 @@
 | `./design/prototypes/` | 2026-10-17 原型 HTML/PNG 与评审资产原件 | archived |
 | `./design/review-archive/` | 评审过程记录（自动复审/人工核对/评审准则） | archived |
 | `./design/review-gallery.html` | 52 原型截图画廊（评审导航视图） | archived（可浏览） |
-| `./plans/` | 实施计划：PHASE-0 与各功能批次计划文档 | living（批次收口后转参考） |
+| `./plans/` | 实施计划与演进路线：包含 [ROADMAP.md](./plans/ROADMAP.md)（`v1.1`～`v2.0` 活路线图）及 PHASE-0 / 各功能批次计划文档 | living（批次收口后转参考） |
 | `./issues/` | 本地任务系统总入口（见 [issues/README.md](issues/README.md)） | — |
 | `./issues/registry.json` | **任务状态唯一权威源**（ID/状态/依赖/Owner/路径） | living |
 | `./issues/DEPENDENCIES.md` | 依赖索引与邻接表（数据源是 registry） | living |
@@ -37,7 +37,7 @@
 | `./issues/handoffs/` | 每任务一次性交接提示词（next-session） | per-task（Done 后为冻结历史） |
 | `./issues/evidence/` | Issue/Gate 验证证据链（见 [evidence/README.md](issues/evidence/README.md)） | per-task（不可变） |
 | `./issues/ISSUE-TEMPLATE.md` | Issue 拆分与状态记录模板 | living |
-| `./history/` | 过程记录归档：status-log 编年流水账、phase 进展叙述、PREPARATION-REPORT、HANDOFF（首项指令）、MODEL-ASSIGNMENTS（模型推荐表） | archived |
+| `./history/` | 过程记录归档：status-log 编年流水账（含 [2026-11-19～2026-12-10 归档](./history/status-log-2026-12-10.md)）、phase 进展叙述、PREPARATION-REPORT、HANDOFF（首项指令）、MODEL-ASSIGNMENTS（模型推荐表） | archived |
 | `./development/toolchain.md` | 工具链版本与安装（prettier 管辖的唯一 docs 文件） | living |
 | `../api/`、`../packages/*`、`../backend/`、`../apps/*` | 各模块 README 与正式合同（OpenAPI/Schema/事件） | living |
 

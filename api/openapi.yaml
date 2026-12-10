@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.95.0
+  version: 0.96.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -155,6 +155,14 @@ info:
     artifacts, closed `DRAWING_SCHEMA_INVALID` (422), `DRAWING_SVG_UNSAFE`
     (422), and `DRAWING_PAYLOAD_TOO_LARGE` (413) problems, and sandboxed SVG
     delivery headers.
+    P3-T044 (ADR-068) additively introduces Site distribution settings
+    (`getSiteDistributionSettings`, `replaceSiteDistributionSettings`) and
+    real-time Site path redirects (`listSiteRedirects`, `createSiteRedirect`,
+    `updateSiteRedirect`, `deleteSiteRedirect`) with closed
+    `SITE_REDIRECT_CONFLICT` (409), `SITE_REDIRECT_CYCLE` (422), and
+    `SITE_REDIRECT_LIMIT_EXCEEDED` (422) problems, and extends
+    `RuntimeEntrypointResolution` with optional `distribution` and `redirect`
+    fields while keeping Publication Schema V1/V2/V3 unchanged.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -10920,6 +10928,207 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/StorageUnavailable" }
+  /sites/{siteId}/distribution-settings:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [Sites]
+      operationId: getSiteDistributionSettings
+      summary: Read Site SEO and AI-Ready distribution settings
+      description: >-
+        Project members with Site read visibility may read Site SEO and
+        AI-Ready distribution settings (`robotsDisallowAll`, `robotsExtraRules`,
+        `llmsTxtEnabled`, `llmsFullTxtEnabled`, `llmsFullMaxBytes`,
+        `markdownEndpointsEnabled`). When no row has been persisted yet, Core
+        returns authoritative defaults (`updatedAt: null`) with a deterministic
+        strong ETag.
+      responses:
+        "200":
+          description: Site distribution settings and current strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteDistributionSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    put:
+      tags: [Sites]
+      operationId: replaceSiteDistributionSettings
+      summary: Replace Site SEO and AI-Ready distribution settings
+      description: >-
+        Project administrator or admitted Site owner only; requires strong ETag
+        `If-Match` and is frozen when the owning Project is archived (`409
+        ARCHIVED`). Validates `robotsExtraRules` allowlist (forbids `Sitemap:`)
+        and `llmsFullMaxBytes` bounds, and invalidates active multi-site
+        renderers on commit.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/ReplaceSiteDistributionSettings" }
+      responses:
+        "200":
+          description: Updated Site distribution settings
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteDistributionSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /sites/{siteId}/redirects:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [Sites]
+      operationId: listSiteRedirects
+      summary: List real-time path redirect rules for a Site
+      description: >-
+        Project members with Site read visibility may list Site redirect rules
+        with optional substring filtering on `sourcePath`/`targetPath`, cursor
+        pagination, and total count.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: >-
+            Optional case-insensitive substring filter matching `sourcePath` or
+            `targetPath`.
+          schema: { type: string, maxLength: 200 }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Cursor page of Site redirect rules
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteRedirectList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      tags: [Sites]
+      operationId: createSiteRedirect
+      summary: Create a real-time path redirect rule for a Site
+      description: >-
+        Project administrator or admitted Site owner only; requires
+        `Idempotency-Key` (24h replay). Enforces the per-Site 500-rule limit
+        (`422 SITE_REDIRECT_LIMIT_EXCEEDED`), reserved route protection,
+        duplicate `sourcePath` rejection (`409 SITE_REDIRECT_CONFLICT`), and
+        DFS cycle detection (`422 SITE_REDIRECT_CYCLE`), and is frozen when the
+        owning Project is archived (`409 ARCHIVED`).
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateSiteRedirect" }
+      responses:
+        "201":
+          description: Site redirect rule created or replayed
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteRedirect" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SiteRedirectCreateConflict" }
+        "422": { $ref: "#/components/responses/SiteRedirectRejected" }
+  /sites/{siteId}/redirects/{redirectId}:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+      - { $ref: "#/components/parameters/RedirectId" }
+    patch:
+      tags: [Sites]
+      operationId: updateSiteRedirect
+      summary: Update a Site redirect rule under strong If-Match
+      description: >-
+        Project administrator or admitted Site owner only; requires strong ETag
+        `If-Match`. Re-validates path normalization, reserved routes, duplicate
+        `sourcePath` (`409 SITE_REDIRECT_CONFLICT`), and DFS cycle detection
+        (`422 SITE_REDIRECT_CYCLE`), and is frozen when the owning Project is
+        archived (`409 ARCHIVED`).
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateSiteRedirect" }
+      responses:
+        "200":
+          description: Updated Site redirect rule
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteRedirect" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SiteRedirectUpdateConflict" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/SiteRedirectUpdateRejected" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+    delete:
+      tags: [Sites]
+      operationId: deleteSiteRedirect
+      summary: Delete a Site redirect rule under strong If-Match
+      description: >-
+        Project administrator or admitted Site owner only; requires strong ETag
+        `If-Match` and is frozen when the owning Project is archived (`409
+        ARCHIVED`). Hard-deletes the redirect rule and invalidates active
+        multi-site renderers on commit.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "204":
+          description: Site redirect rule deleted
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
 components:
   securitySchemes:
     bearerAuth:
@@ -11131,6 +11340,12 @@ components:
       required: true
       description: Exact immutable drawing revision number (>= 1)
       schema: { $ref: "#/components/schemas/RevisionNumber" }
+    RedirectId:
+      name: redirectId
+      in: path
+      required: true
+      description: Site redirect rule identity (`red_...`)
+      schema: { $ref: "#/components/schemas/Id" }
   headers:
     CacheControl:
       description: Never cache authorized content, errors or replay results
@@ -11694,6 +11909,48 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/DrawingRejectedProblem" }
+    SiteRedirectCreateConflict:
+      description: >-
+        Site redirect creation conflict: owning Project is archived
+        (`ARCHIVED`), `sourcePath` already exists on this Site
+        (`SITE_REDIRECT_CONFLICT`), or `Idempotency-Key` was reused/in-progress.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/SiteRedirectCreateConflictProblem" }
+    SiteRedirectUpdateConflict:
+      description: >-
+        Site redirect update conflict: owning Project is archived (`ARCHIVED`)
+        or the updated `sourcePath` already exists on this Site
+        (`SITE_REDIRECT_CONFLICT`).
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/SiteRedirectUpdateConflictProblem" }
+    SiteRedirectRejected:
+      description: >-
+        Site redirect validation failure: invalid fields (`VALIDATION_FAILED`),
+        cycle detected (`SITE_REDIRECT_CYCLE`), or per-Site 500-rule limit
+        reached (`SITE_REDIRECT_LIMIT_EXCEEDED`).
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/SiteRedirectRejectedProblem" }
+    SiteRedirectUpdateRejected:
+      description: >-
+        Site redirect update validation failure: invalid fields
+        (`VALIDATION_FAILED`) or cycle detected (`SITE_REDIRECT_CYCLE`).
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/SiteRedirectUpdateRejectedProblem" }
   schemas:
     TransferJobDirection:
       type: string
@@ -20877,6 +21134,11 @@ components:
         activeBuildId: { $ref: "#/components/schemas/NullableId" }
         canonicalBaseUrl: { type: string, minLength: 1, maxLength: 2048 }
         readerQaEnabled: { type: boolean }
+        distribution: { $ref: "#/components/schemas/RuntimeSiteDistribution" }
+        redirect:
+          anyOf:
+            - { $ref: "#/components/schemas/RuntimeRedirectDirective" }
+            - { type: "null" }
     DefaultRuntimeRequiredProblem:
       type: object
       additionalProperties: false
@@ -23635,3 +23897,211 @@ components:
         - { $ref: "#/components/schemas/DrawingSchemaInvalidProblem" }
         - { $ref: "#/components/schemas/DrawingSvgUnsafeProblem" }
         - { $ref: "#/components/schemas/InvalidProblem" }
+    SiteDistributionSettings:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          siteId,
+          projectId,
+          robotsDisallowAll,
+          robotsExtraRules,
+          llmsTxtEnabled,
+          llmsFullTxtEnabled,
+          llmsFullMaxBytes,
+          markdownEndpointsEnabled,
+          updatedAt,
+        ]
+      properties:
+        siteId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        robotsDisallowAll: { type: boolean }
+        robotsExtraRules: { type: string, maxLength: 4000 }
+        llmsTxtEnabled: { type: boolean }
+        llmsFullTxtEnabled: { type: boolean }
+        llmsFullMaxBytes: { type: integer, minimum: 65536, maximum: 10485760 }
+        markdownEndpointsEnabled: { type: boolean }
+        updatedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+    ReplaceSiteDistributionSettings:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          robotsDisallowAll,
+          robotsExtraRules,
+          llmsTxtEnabled,
+          llmsFullTxtEnabled,
+          llmsFullMaxBytes,
+          markdownEndpointsEnabled,
+        ]
+      properties:
+        robotsDisallowAll: { type: boolean }
+        robotsExtraRules: { type: string, maxLength: 4000 }
+        llmsTxtEnabled: { type: boolean }
+        llmsFullTxtEnabled: { type: boolean }
+        llmsFullMaxBytes: { type: integer, minimum: 65536, maximum: 10485760 }
+        markdownEndpointsEnabled: { type: boolean }
+    SiteRedirectStatusCode:
+      type: integer
+      enum: [301, 302, 307, 308]
+      x-enum-varnames:
+        - SiteRedirectStatusCode301
+        - SiteRedirectStatusCode302
+        - SiteRedirectStatusCode307
+        - SiteRedirectStatusCode308
+    SiteRedirect:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          redirectId,
+          siteId,
+          projectId,
+          sourcePath,
+          targetPath,
+          statusCode,
+          note,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        redirectId: { $ref: "#/components/schemas/Id" }
+        siteId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        sourcePath:
+          type: string
+          minLength: 2
+          maxLength: 512
+          pattern: "^/.+$"
+        targetPath: { type: string, minLength: 1, maxLength: 1024 }
+        statusCode: { $ref: "#/components/schemas/SiteRedirectStatusCode" }
+        note: { type: string, maxLength: 200 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SiteRedirectList:
+      type: object
+      additionalProperties: false
+      required: [siteId, projectId, total, items, nextCursor]
+      properties:
+        siteId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        total: { type: integer, minimum: 0 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/SiteRedirect" }
+        nextCursor:
+          oneOf:
+            - { type: "null" }
+            - { $ref: "#/components/schemas/CursorToken" }
+    CreateSiteRedirect:
+      type: object
+      additionalProperties: false
+      required: [sourcePath, targetPath]
+      properties:
+        sourcePath: { type: string, minLength: 1, maxLength: 512 }
+        targetPath: { type: string, minLength: 1, maxLength: 1024 }
+        statusCode: { $ref: "#/components/schemas/SiteRedirectStatusCode" }
+        note: { type: string, maxLength: 200 }
+    UpdateSiteRedirect:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        sourcePath: { type: string, minLength: 1, maxLength: 512 }
+        targetPath: { type: string, minLength: 1, maxLength: 1024 }
+        statusCode: { $ref: "#/components/schemas/SiteRedirectStatusCode" }
+        note: { type: string, maxLength: 200 }
+    RuntimeSiteDistribution:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          robotsDisallowAll,
+          robotsExtraRules,
+          llmsTxtEnabled,
+          llmsFullTxtEnabled,
+          llmsFullMaxBytes,
+          markdownEndpointsEnabled,
+        ]
+      properties:
+        robotsDisallowAll: { type: boolean }
+        robotsExtraRules: { type: string, maxLength: 4000 }
+        llmsTxtEnabled: { type: boolean }
+        llmsFullTxtEnabled: { type: boolean }
+        llmsFullMaxBytes: { type: integer, minimum: 65536, maximum: 10485760 }
+        markdownEndpointsEnabled: { type: boolean }
+    RuntimeRedirectDirective:
+      type: object
+      additionalProperties: false
+      required: [statusCode, location]
+      properties:
+        statusCode: { $ref: "#/components/schemas/SiteRedirectStatusCode" }
+        location: { type: string, minLength: 1, maxLength: 2048 }
+    SiteRedirectConflictProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:site-redirect-conflict"
+        title:
+          type: string
+          const: "Site redirect source path already exists"
+        status: { type: integer, const: 409 }
+        code: { type: string, const: "SITE_REDIRECT_CONFLICT" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    SiteRedirectCycleProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:site-redirect-cycle"
+        title:
+          type: string
+          const: "Site redirect forms a cycle"
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "SITE_REDIRECT_CYCLE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+        errors:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/InputIssue" }
+    SiteRedirectLimitExceededProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:site-redirect-limit-exceeded"
+        title:
+          type: string
+          const: "Site redirect rule limit exceeded"
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "SITE_REDIRECT_LIMIT_EXCEEDED" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    SiteRedirectCreateConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/KeyReusedProblem" }
+        - { $ref: "#/components/schemas/KeyPendingProblem" }
+        - { $ref: "#/components/schemas/SiteRedirectConflictProblem" }
+    SiteRedirectUpdateConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/SiteRedirectConflictProblem" }
+    SiteRedirectRejectedProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/InvalidProblem" }
+        - { $ref: "#/components/schemas/SiteRedirectCycleProblem" }
+        - { $ref: "#/components/schemas/SiteRedirectLimitExceededProblem" }
+    SiteRedirectUpdateRejectedProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/InvalidProblem" }
+        - { $ref: "#/components/schemas/SiteRedirectCycleProblem" }

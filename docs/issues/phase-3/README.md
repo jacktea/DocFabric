@@ -118,3 +118,16 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T041](P3-T041.md)：读者端交互增强（可折叠文档树〔Folder 仅折叠 / 父文档可打开可折叠〕、`Cmd/Ctrl+K` 同源检索弹层、TOC Scrollspy + `#` 锚点复制、图片 Lightbox），**Done / `self_review_passed`**（自审；已并入 `codex/site-templates-and-ux`；证据 [P3-T041](../evidence/P3-T041.md)）
 - [P3-T042](P3-T042.md)：管理端「主题与模板」统一配置体验、动态模板预览与设置页清理，**Done / `self_review_passed`**（自审；证据 [P3-T042](../evidence/P3-T042.md)）
 - [P3-T043](P3-T043.md)：站点模板与阅读体验真实栈全链路联合验收与 `0060→0061` 升级演练，**Done / `self_review_passed`**（自审；证据 [P3-T043](../evidence/P3-T043.md)）：隔离 PG 双库（空库 `0001..0061` + `0060→0061` 存量演练库含历史 V1/V2/旧 V3 已激活制品）+ 真实 Core/Worker + 单多站点 Renderer 不重启 + 生产 Admin + Chromium，**204 PASS / 0 fail / 0 unverified 连续两轮全绿**（报告 [P3-T043-e2e-report.json](../evidence/P3-T043-e2e-report.json)）；覆盖升级无损（manifest/site_theme/审计逐字节）、`V3→V2→V1→V3` 回滚复用制品、Logo v2 冻结不追写、Admin 端到端（保留/重置弹窗、412 保留输入、归档 409）、5 模板 × 明暗 × 1440/390 × 四页面 **80 组合零溢出 + axe 0**、四项阅读交互、受限站零泄露；联合验收暴露并修复站点导航 API 拒绝合法最大深度树的真实缺陷（`validateSiteNavigation` walk 空列表守卫 + 回归用例）与 4 处读者端 AA 对比度缺陷（`--reader-brand-strong` / `--reader-brand-on-solid`）。`P3-E10` 六项全部完成，批次收口。
+
+## P3-E11
+
+### 站点 SEO、实时 301 重定向与 AI-Ready 静态分发（2026-12-10 立项）
+
+[ADR-068](../../adr/ADR-068-seo-redirects-and-ai-ready-distribution.md) · [功能规格](../../design/seo-redirects-and-ai-ready-spec.md) · [实施计划](../../plans/seo-redirects-and-ai-ready-plan.md) · [首项交接](../handoffs/P3-T044-next-session.md)。依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
+
+- [P3-T044](P3-T044.md)：SEO、301 重定向与 AI-Ready 分发契约与迁移收口（OpenAPI `0.96.0` / 迁移 `0003`），**Done / `self_review_passed`**（自审；OpenAPI `0.96.0` / 272 操作、`0003_site_seo_and_redirects.sql` 142 表、双端 codegen 与 6 个 `501` 路由存根；证据 [P3-T044](../evidence/P3-T044.md)）
+- [P3-T045](P3-T045.md)：Core 站点分发设置、301 重定向 CRUD、环路校验与内部解析失效，**`Ready`**（待授权，交接 [P3-T045-next-session.md](../handoffs/P3-T045-next-session.md)）
+- [P3-T046](P3-T046.md)：共享 `@docfabric/kdoc-renderer/markdown` 序列化器与站点 SEO / 301 运行时，**`Ready`**（待授权，可与 `P3-T045` 并行，交接 [P3-T046-next-session.md](../handoffs/P3-T046-next-session.md)）
+- [P3-T047](P3-T047.md)：Reader AI-Ready 端点（`llms.txt` / `*.md`）、受限鉴权、「复制为 Markdown」与静态导出，`Planned`
+- [P3-T048](P3-T048.md)：管理端「SEO 与 AI 分发」设置、路径重定向管理与改 Slug 一键补 301，`Planned`
+- [P3-T049](P3-T049.md)：`P3-E11` 真实隔离全栈联合验收、`0002→0003` 无损升级演练与批次收口，`Planned`

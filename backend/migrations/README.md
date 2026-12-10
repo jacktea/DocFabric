@@ -8,6 +8,13 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0003 — Site SEO, real-time redirects and AI-Ready distribution (`0003_site_seo_and_redirects.sql`)
+
+Forward `0003_site_seo_and_redirects.sql` (P3-T044 / ADR-068) preserves `0001_core.sql` and `0002_drawings.sql` byte-for-byte and brings the manifest to **3 migrations / 142 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no new `z_core_change` triggers). It adds:
+
+- `public.site_distribution_settings`: 1:1 Site-scoped (`ON DELETE CASCADE`) distribution policy (`robots_disallow_all`, `robots_extra_rules` <= 4000 chars, `llms_txt_enabled`, `llms_full_txt_enabled`, `llms_full_max_bytes` 65536..10485760 default 2097152, `markdown_endpoints_enabled`, `metadata_version`, timestamps). Existing Sites require zero backfill and read authoritative defaults until first `PUT`.
+- `public.site_redirects`: Site-scoped (`ON DELETE CASCADE`) real-time path redirects with `UNIQUE (site_id, source_path)`, closed `status_code IN (301, 302, 307, 308)`, path length/prefix/distinctness bounds, `note` <= 200 chars, nullable `created_by_user_id` (`ON DELETE SET NULL`), and `site_redirects_site_updated_idx` on `(site_id, updated_at DESC, id)`.
+
 ## 0002 — Drawing Board tables and reference ledger (`0002_drawings.sql`)
 
 Forward `0002_drawings.sql` (P2-T122 / ADR-064) preserves `0001_core.sql` byte-for-byte and brings the manifest to **2 migrations / 140 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no new `z_core_change` triggers). It adds:

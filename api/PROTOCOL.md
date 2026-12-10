@@ -1,5 +1,17 @@
 # Core HTTP protocol — P0-T010
 
+## 站点 SEO、实时 301 重定向与 AI-Ready 分发契约（0.96.0）
+
+OpenAPI `0.96.0`（272 操作 / 897 contract cases / 2010 protocol cases / 54 protocol sequences）在 `Sites` Tag 下增量引入 6 个站点分发设置与实时重定向操作（`ADR-068`），向后兼容扩展 `RuntimeEntrypointResolution`，并交付数据库前向迁移 `0003_site_seo_and_redirects.sql`（3 迁移 / 142 表 / 42 `z_core_change` 触发器）：
+
+- **`getSiteDistributionSettings`（`GET /sites/{siteId}/distribution-settings`）**：Project `read` 可读；返回 `SiteDistributionSettings`（含 `robotsDisallowAll`、`robotsExtraRules`、`llmsTxtEnabled`、`llmsFullTxtEnabled`、`llmsFullMaxBytes`、`markdownEndpointsEnabled`、`updatedAt`）与强 `ETag`。缺行时返回权威默认值（`updatedAt: null`）。
+- **`replaceSiteDistributionSettings`（`PUT /sites/{siteId}/distribution-settings`，必填强 `If-Match`）**：仅项目管理员或站点负责人可写（`403 FORBIDDEN`），归档 Project `409 ARCHIVED`；校验 `robotsExtraRules` 受控指令（禁止 `Sitemap:`）与 `llmsFullMaxBytes`（`65536..10485760`），提交后触发实时渲染器缓存失效。
+- **`listSiteRedirects`（`GET /sites/{siteId}/redirects`）**：Project `read` 可读；支持可选关键字 `q` 与游标分页，返回 `SiteRedirectList`（含 `total`、`items`、`nextCursor`）。
+- **`createSiteRedirect`（`POST /sites/{siteId}/redirects`，必填 `Idempotency-Key`）**：仅项目管理员或站点负责人可写；校验单站 `500` 条上限（`422 SITE_REDIRECT_LIMIT_EXCEEDED`）、保留路径/协议拦截、同站唯一性（`409 SITE_REDIRECT_CONFLICT`）及 DFS 环路检测（`422 SITE_REDIRECT_CYCLE`）；支持 24 小时幂等回放。
+- **`updateSiteRedirect`（`PATCH /sites/{siteId}/redirects/{redirectId}`，必填强 `If-Match`）**：仅项目管理员或站点负责人可写；支持局部更新并重跑路径规范化、保留路径、冲突（`409 SITE_REDIRECT_CONFLICT`）与环路校验（`422 SITE_REDIRECT_CYCLE`）。
+- **`deleteSiteRedirect`（`DELETE /sites/{siteId}/redirects/{redirectId}`，必填强 `If-Match`）**：仅项目管理员或站点负责人可写；硬删除规则并返回 `204` 无响应体，提交后触发失效推送。
+- **`RuntimeEntrypointResolution` 向后兼容扩展**：新增可选属性 `distribution?: RuntimeSiteDistribution` 与 `redirect?: RuntimeRedirectDirective | null`，不破坏既有只读旧客户端；`Publication` Schema V1/V2/V3 保持零变更。`P3-T044` 仅交付契约、迁移、codegen 与诚实 `501` 路由存根；Core 完整运行时归 `P3-T045`。
+
 ## 画板内容块契约（0.95.0）
 
 OpenAPI `0.95.0`（266 操作 / 874 contract cases / 1961 protocol cases / 52 protocol sequences）在 `Drawings` Tag 下增量引入 5 个项目级画板操作（`ADR-064`），并交付数据库前向迁移 `0002_drawings.sql`（2 迁移 / 140 表 / 42 `z_core_change` 触发器）：
@@ -749,6 +761,9 @@ JSON Pointer input positions and fixed codes only. All error schemas are closed.
 | 413    | DRAWING_PAYLOAD_TOO_LARGE                        | Drawing `schemaJson`/`svgContent` (> 4 MiB) or `pngBase64` (> 8 MiB) exceeded (`part` + `limitBytes`) |
 | 422    | DRAWING_SCHEMA_INVALID                           | Submitted drawing `ViewSchema` JSON is malformed or violates structural budget                        |
 | 422    | DRAWING_SVG_UNSAFE                               | Submitted drawing SVG failed XML root or static XSS/external-reference safety scan                    |
+| 409    | SITE_REDIRECT_CONFLICT                           | Site redirect `sourcePath` already exists on this Site                                                |
+| 422    | SITE_REDIRECT_CYCLE                              | Site redirect rule forms a self-loop or multi-hop cycle                                               |
+| 422    | SITE_REDIRECT_LIMIT_EXCEEDED                     | Site reached the maximum limit of 500 redirect rules                                                  |
 | 422    | IMPORT_UNSUPPORTED_FORMAT                        | Upload is not `.md`/`.docx`/`.zip`, or that entry point refuses the format                            |
 | 422    | IMPORT_ARCHIVE_UNSAFE                            | Archive traversal, absolute path, expansion ratio or entry ceiling; never committable                 |
 | 422    | IMPORT_TREE_DEPTH_EXCEEDED                       | Archive tree would exceed the Space maximum depth of 10 (`maxDepth` + `depth`)                        |

@@ -453,3 +453,16 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P2-T147](phase-2/P2-T147.md) | P2-T145（Done）→ **Done**（[证据](evidence/P2-T147.md)）                                                        |
 | [P2-T148](phase-2/P2-T148.md) | P2-T146, P2-T147（Done）→ **Done**（[证据](evidence/P2-T148.md)）                                               |
 | [P2-T149](phase-2/P2-T149.md) | P2-T148（Done）→ **Done**（[证据](evidence/P2-T149.md) · [收口交接](handoffs/P2-E31-closeout-next-session.md)） |
+
+## 2026-12-10 P3-E11 站点 SEO、实时 301 重定向与 AI-Ready 静态分发
+
+`P3-T044`～`P3-T049` 于 2026-12-10 完成边界拍板与立项登记（[ADR-068](../adr/ADR-068-seo-redirects-and-ai-ready-distribution.md) · [功能规格](../design/seo-redirects-and-ai-ready-spec.md) · [实施计划](../plans/seo-redirects-and-ai-ready-plan.md)）。`P3-T044` 已于 2026-12-10 完成（Done / `self_review_passed`，证据 [P3-T044](evidence/P3-T044.md)），现 **`P3-T045`**（[交接](handoffs/P3-T045-next-session.md)）与 **`P3-T046`**（[交接](handoffs/P3-T046-next-session.md)）均已 **`Ready`** 可并行推进。
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T044](phase-3/P3-T044.md) | [P3-T043](phase-3/P3-T043.md)（Done）, [P2-T149](phase-2/P2-T149.md)（Done）→ **Done / `self_review_passed`**（[证据](evidence/P3-T044.md)） |
+| [P3-T045](phase-3/P3-T045.md) | [P3-T044](phase-3/P3-T044.md)（Done）→ **Ready**（[交接](handoffs/P3-T045-next-session.md)） |
+| [P3-T046](phase-3/P3-T046.md) | [P3-T044](phase-3/P3-T044.md)（Done）→ **Ready**（[交接](handoffs/P3-T046-next-session.md)） |
+| [P3-T047](phase-3/P3-T047.md) | [P3-T045](phase-3/P3-T045.md), [P3-T046](phase-3/P3-T046.md) |
+| [P3-T048](phase-3/P3-T048.md) | [P3-T045](phase-3/P3-T045.md) |
+| [P3-T049](phase-3/P3-T049.md) | [P3-T047](phase-3/P3-T047.md), [P3-T048](phase-3/P3-T048.md) |

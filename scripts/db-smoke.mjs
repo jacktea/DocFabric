@@ -95,7 +95,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "140");
+  assert.equal(tableCount, "142");
   assert.equal(
     query(
       "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
@@ -106,6 +106,8 @@ try {
     "drawings",
     "drawing_revisions",
     "drawing_content_references",
+    "site_distribution_settings",
+    "site_redirects",
     "document_annotation_threads",
     "document_annotation_comments",
     "document_annotation_mentions",
@@ -489,7 +491,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     /search_query_metrics_reader_filters/,
   );
 
-  // Forward incremental upgrade probe: 0001 baseline -> 0002 drawings -> synthetic 0003.
+  // Forward incremental upgrade probe: 0001..0002 baseline (140 tables) -> 0003 site_seo_and_redirects (142 tables) -> synthetic 0004.
   if (!ownsContainer) {
     docker([
       "exec",
@@ -538,15 +540,18 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     );
     assert.equal(result.status, 0, result.stderr);
   };
-  applyForward(migrations.slice(0, 1));
+  applyForward(migrations.slice(0, 2));
   assert.equal(
     forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "137",
+    "140",
   );
   forwardQuery(`
     INSERT INTO organizations(id,name) VALUES ('fwd_org','Forward Org');
+    INSERT INTO users(id,display_name) VALUES ('fwd_u','Forward User');
     INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
       VALUES ('fwd_proj','fwd_org','Forward Project','en-US','fpm1');
+    INSERT INTO sites(id,project_id,organization_id,slug,owner_user_id,draft,metadata_version)
+      VALUES ('fwd_site','fwd_proj','fwd_org','fwd-site','fwd_u','{"name":"Forward Site"}'::jsonb,'fsm1');
   `);
   const outboxBeforeFwd = forwardQuery("SELECT count(*) FROM outbox_events;");
   applyForward(migrations);
@@ -557,7 +562,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "140",
+    "142",
   );
   assert.equal(
     forwardQuery(

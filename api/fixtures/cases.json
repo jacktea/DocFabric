@@ -23755,6 +23755,533 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getSiteDistributionSettings-request",
+      "operationId": "getSiteDistributionSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteDistributionSettings-response",
+      "operationId": "getSiteDistributionSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"dist-v1\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "robotsDisallowAll": false,
+          "robotsExtraRules": "User-agent: GPTBot\nDisallow: /internal/",
+          "llmsTxtEnabled": true,
+          "llmsFullTxtEnabled": true,
+          "llmsFullMaxBytes": 2097152,
+          "markdownEndpointsEnabled": true,
+          "updatedAt": "2026-12-10T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteDistributionSettings-default-null-updatedAt-response",
+      "operationId": "getSiteDistributionSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"dist-default\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "robotsDisallowAll": false,
+          "robotsExtraRules": "",
+          "llmsTxtEnabled": true,
+          "llmsFullTxtEnabled": true,
+          "llmsFullMaxBytes": 2097152,
+          "markdownEndpointsEnabled": true,
+          "updatedAt": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteDistributionSettings-request",
+      "operationId": "replaceSiteDistributionSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"dist-v1\""
+        },
+        "body": {
+          "robotsDisallowAll": false,
+          "robotsExtraRules": "User-agent: *\nDisallow: /private/",
+          "llmsTxtEnabled": true,
+          "llmsFullTxtEnabled": true,
+          "llmsFullMaxBytes": 4194304,
+          "markdownEndpointsEnabled": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteDistributionSettings-response",
+      "operationId": "replaceSiteDistributionSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"dist-v2\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "robotsDisallowAll": false,
+          "robotsExtraRules": "User-agent: *\nDisallow: /private/",
+          "llmsTxtEnabled": true,
+          "llmsFullTxtEnabled": true,
+          "llmsFullMaxBytes": 4194304,
+          "markdownEndpointsEnabled": true,
+          "updatedAt": "2026-12-10T10:05:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteDistributionSettings-invalid-max-bytes-low",
+      "operationId": "replaceSiteDistributionSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"dist-v1\""
+        },
+        "body": {
+          "robotsDisallowAll": false,
+          "robotsExtraRules": "",
+          "llmsTxtEnabled": true,
+          "llmsFullTxtEnabled": true,
+          "llmsFullMaxBytes": 65535,
+          "markdownEndpointsEnabled": true
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "replaceSiteDistributionSettings-invalid-max-bytes-high",
+      "operationId": "replaceSiteDistributionSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"dist-v1\""
+        },
+        "body": {
+          "robotsDisallowAll": false,
+          "robotsExtraRules": "",
+          "llmsTxtEnabled": true,
+          "llmsFullTxtEnabled": true,
+          "llmsFullMaxBytes": 10485761,
+          "markdownEndpointsEnabled": true
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "replaceSiteDistributionSettings-invalid-extra-field",
+      "operationId": "replaceSiteDistributionSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"dist-v1\""
+        },
+        "body": {
+          "robotsDisallowAll": false,
+          "robotsExtraRules": "",
+          "llmsTxtEnabled": true,
+          "llmsFullTxtEnabled": true,
+          "llmsFullMaxBytes": 2097152,
+          "markdownEndpointsEnabled": true,
+          "sitemapUrl": "https://docs.example.test/sitemap.xml"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "listSiteRedirects-request",
+      "operationId": "listSiteRedirects",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "q": "guide",
+          "limit": 20
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSiteRedirects-response",
+      "operationId": "listSiteRedirects",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "total": 1,
+          "items": [
+            {
+              "redirectId": "red_01jf00000000000001",
+              "siteId": "site-1",
+              "projectId": "project-1",
+              "sourcePath": "/docs/old-guide",
+              "targetPath": "/docs/new-guide",
+              "statusCode": 301,
+              "note": "Slug renamed",
+              "createdAt": "2026-12-10T10:00:00Z",
+              "updatedAt": "2026-12-10T10:00:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSiteRedirect-request",
+      "operationId": "createSiteRedirect",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "redirect-create-key-0001"
+        },
+        "body": {
+          "sourcePath": "/docs/old-guide",
+          "targetPath": "/docs/new-guide",
+          "statusCode": 301,
+          "note": "Slug renamed"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSiteRedirect-response",
+      "operationId": "createSiteRedirect",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"red-v1\""
+        },
+        "body": {
+          "redirectId": "red_01jf00000000000001",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "sourcePath": "/docs/old-guide",
+          "targetPath": "/docs/new-guide",
+          "statusCode": 301,
+          "note": "Slug renamed",
+          "createdAt": "2026-12-10T10:00:00Z",
+          "updatedAt": "2026-12-10T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSiteRedirect-invalid-status-code",
+      "operationId": "createSiteRedirect",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "redirect-create-key-0002"
+        },
+        "body": {
+          "sourcePath": "/docs/old-guide",
+          "targetPath": "/docs/new-guide",
+          "statusCode": 303
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createSiteRedirect-invalid-empty-source",
+      "operationId": "createSiteRedirect",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "redirect-create-key-0003"
+        },
+        "body": {
+          "sourcePath": "",
+          "targetPath": "/docs/new-guide"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateSiteRedirect-request",
+      "operationId": "updateSiteRedirect",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "redirectId": "red_01jf00000000000001"
+        },
+        "headers": {
+          "if-match": "\"red-v1\""
+        },
+        "body": {
+          "targetPath": "/docs/v2-guide",
+          "statusCode": 302,
+          "note": "Temporary redirect"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSiteRedirect-response",
+      "operationId": "updateSiteRedirect",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"red-v2\""
+        },
+        "body": {
+          "redirectId": "red_01jf00000000000001",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "sourcePath": "/docs/old-guide",
+          "targetPath": "/docs/v2-guide",
+          "statusCode": 302,
+          "note": "Temporary redirect",
+          "createdAt": "2026-12-10T10:00:00Z",
+          "updatedAt": "2026-12-10T10:10:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSiteRedirect-invalid-empty-body",
+      "operationId": "updateSiteRedirect",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "redirectId": "red_01jf00000000000001"
+        },
+        "headers": {
+          "if-match": "\"red-v1\""
+        },
+        "body": {}
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "deleteSiteRedirect-request",
+      "operationId": "deleteSiteRedirect",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "redirectId": "red_01jf00000000000001"
+        },
+        "headers": {
+          "if-match": "\"red-v2\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSiteRedirect-response",
+      "operationId": "deleteSiteRedirect",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveRuntimeEntrypoint-distribution-redirect-response",
+      "operationId": "resolveRuntimeEntrypoint",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "matched": true,
+          "entrypointId": "ept_0123456789abcdef",
+          "siteId": "site-1",
+          "organizationId": "org-1",
+          "mountPrefix": "/s/help-center",
+          "servingState": "serving",
+          "accessMode": "public",
+          "activePublicationId": "pub-1",
+          "activeBuildId": "bld-1",
+          "canonicalBaseUrl": "https://docs.example.test/s/help-center",
+          "readerQaEnabled": true,
+          "distribution": {
+            "robotsDisallowAll": false,
+            "robotsExtraRules": "",
+            "llmsTxtEnabled": true,
+            "llmsFullTxtEnabled": true,
+            "llmsFullMaxBytes": 2097152,
+            "markdownEndpointsEnabled": true
+          },
+          "redirect": {
+            "statusCode": 301,
+            "location": "/s/help-center/new-guide"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveRuntimeEntrypoint-null-redirect-response",
+      "operationId": "resolveRuntimeEntrypoint",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "matched": true,
+          "entrypointId": "ept_0123456789abcdef",
+          "siteId": "site-1",
+          "organizationId": "org-1",
+          "mountPrefix": "",
+          "servingState": "serving",
+          "accessMode": "restricted",
+          "activePublicationId": "pub-1",
+          "activeBuildId": "bld-1",
+          "canonicalBaseUrl": "https://docs.example.test",
+          "distribution": {
+            "robotsDisallowAll": true,
+            "robotsExtraRules": "",
+            "llmsTxtEnabled": true,
+            "llmsFullTxtEnabled": false,
+            "llmsFullMaxBytes": 65536,
+            "markdownEndpointsEnabled": true
+          },
+          "redirect": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveRuntimeEntrypoint-invalid-redirect-status",
+      "operationId": "resolveRuntimeEntrypoint",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "matched": true,
+          "entrypointId": "ept_0123456789abcdef",
+          "siteId": "site-1",
+          "organizationId": "org-1",
+          "mountPrefix": "",
+          "servingState": "serving",
+          "accessMode": "public",
+          "activePublicationId": "pub-1",
+          "activeBuildId": "bld-1",
+          "canonicalBaseUrl": "https://docs.example.test",
+          "redirect": {
+            "statusCode": 303,
+            "location": "/new-guide"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "resolveRuntimeEntrypoint-invalid-distribution-max-bytes",
+      "operationId": "resolveRuntimeEntrypoint",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "matched": true,
+          "entrypointId": "ept_0123456789abcdef",
+          "siteId": "site-1",
+          "organizationId": "org-1",
+          "mountPrefix": "",
+          "servingState": "serving",
+          "accessMode": "public",
+          "activePublicationId": "pub-1",
+          "activeBuildId": "bld-1",
+          "canonicalBaseUrl": "https://docs.example.test",
+          "distribution": {
+            "robotsDisallowAll": false,
+            "robotsExtraRules": "",
+            "llmsTxtEnabled": true,
+            "llmsFullTxtEnabled": true,
+            "llmsFullMaxBytes": 1024,
+            "markdownEndpointsEnabled": true
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

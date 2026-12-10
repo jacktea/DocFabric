@@ -182,6 +182,32 @@ func TestOperationsReportNotImplemented(t *testing.T) {
 			_, err := api.MarkProjectAnnotationInboxRead(context.Background(), coreapi.MarkProjectAnnotationInboxReadRequestObject{ProjectId: "p"})
 			return err
 		}},
+		// P3-T044 declares the 6 Site distribution settings & redirect operations
+		// in OpenAPI 0.96.0; full business runtime handlers belong to P3-T045.
+		{"GetSiteDistributionSettings", func() error {
+			_, err := api.GetSiteDistributionSettings(context.Background(), coreapi.GetSiteDistributionSettingsRequestObject{SiteId: "s"})
+			return err
+		}},
+		{"ReplaceSiteDistributionSettings", func() error {
+			_, err := api.ReplaceSiteDistributionSettings(context.Background(), coreapi.ReplaceSiteDistributionSettingsRequestObject{SiteId: "s"})
+			return err
+		}},
+		{"ListSiteRedirects", func() error {
+			_, err := api.ListSiteRedirects(context.Background(), coreapi.ListSiteRedirectsRequestObject{SiteId: "s"})
+			return err
+		}},
+		{"CreateSiteRedirect", func() error {
+			_, err := api.CreateSiteRedirect(context.Background(), coreapi.CreateSiteRedirectRequestObject{SiteId: "s"})
+			return err
+		}},
+		{"UpdateSiteRedirect", func() error {
+			_, err := api.UpdateSiteRedirect(context.Background(), coreapi.UpdateSiteRedirectRequestObject{SiteId: "s", RedirectId: "red_1"})
+			return err
+		}},
+		{"DeleteSiteRedirect", func() error {
+			_, err := api.DeleteSiteRedirect(context.Background(), coreapi.DeleteSiteRedirectRequestObject{SiteId: "s", RedirectId: "red_1"})
+			return err
+		}},
 	}
 	for _, op := range operations {
 		if err := op.call(); !errors.Is(err, ErrNotImplemented) {

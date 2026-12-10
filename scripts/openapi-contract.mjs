@@ -547,6 +547,16 @@ export const routes = {
     "/projects/{projectId}/drawings/{drawingId}/revisions/{version}/schema",
     "get",
   ],
+  // 0.96.0 (P3-T044 / ADR-068) Site SEO, real-time redirects, and AI-Ready distribution.
+  getSiteDistributionSettings: ["/sites/{siteId}/distribution-settings", "get"],
+  replaceSiteDistributionSettings: [
+    "/sites/{siteId}/distribution-settings",
+    "put",
+  ],
+  listSiteRedirects: ["/sites/{siteId}/redirects", "get"],
+  createSiteRedirect: ["/sites/{siteId}/redirects", "post"],
+  updateSiteRedirect: ["/sites/{siteId}/redirects/{redirectId}", "patch"],
+  deleteSiteRedirect: ["/sites/{siteId}/redirects/{redirectId}", "delete"],
 };
 
 // Anonymous login/session operations and the management operations that may

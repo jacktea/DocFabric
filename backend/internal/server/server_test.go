@@ -534,3 +534,71 @@ func TestDrawingRoutesReportBusinessGap(t *testing.T) {
 		}
 	}
 }
+
+// P3-T044 declares the 6 Site distribution settings and redirect operations in
+// OpenAPI 0.96.0 while their runtime handlers belong to P3-T045. All 6 routes
+// must bind cleanly and report an honest 501 business gap.
+func TestSiteDistributionAndRedirectRoutesReportBusinessGap(t *testing.T) {
+	router := NewRouter(stubPinger{}, core.New())
+	requests := []struct {
+		method string
+		path   string
+		body   string
+		header map[string]string
+	}{
+		{
+			http.MethodGet,
+			"/api/v1/sites/s-1/distribution-settings",
+			"",
+			nil,
+		},
+		{
+			http.MethodPut,
+			"/api/v1/sites/s-1/distribution-settings",
+			`{"robotsDisallowAll":false,"robotsExtraRules":"","llmsTxtEnabled":true,"llmsFullTxtEnabled":true,"llmsFullMaxBytes":2097152,"markdownEndpointsEnabled":true}`,
+			map[string]string{"If-Match": `"dist-v1"`},
+		},
+		{
+			http.MethodGet,
+			"/api/v1/sites/s-1/redirects",
+			"",
+			nil,
+		},
+		{
+			http.MethodPost,
+			"/api/v1/sites/s-1/redirects",
+			`{"sourcePath":"/old","targetPath":"/new","statusCode":301,"note":""}`,
+			map[string]string{"Idempotency-Key": "redirect-route-key-01"},
+		},
+		{
+			http.MethodPatch,
+			"/api/v1/sites/s-1/redirects/red_1",
+			`{"targetPath":"/new-v2"}`,
+			map[string]string{"If-Match": `"red-v1"`},
+		},
+		{
+			http.MethodDelete,
+			"/api/v1/sites/s-1/redirects/red_1",
+			"",
+			map[string]string{"If-Match": `"red-v1"`},
+		},
+	}
+	for _, request := range requests {
+		recorder := httptest.NewRecorder()
+		httpRequest := httptest.NewRequest(
+			request.method, request.path, strings.NewReader(request.body))
+		for name, value := range request.header {
+			httpRequest.Header.Set(name, value)
+		}
+		if request.body != "" {
+			httpRequest.Header.Set("Content-Type", "application/json")
+		}
+		router.ServeHTTP(recorder, httpRequest)
+		if recorder.Code != http.StatusNotImplemented {
+			t.Fatalf("%s %s = %d, want 501 (body=%q)", request.method, request.path, recorder.Code, recorder.Body.String())
+		}
+		if body := recorder.Body.String(); !strings.Contains(body, "not implemented") {
+			t.Errorf("%s %s body %q does not state the gap", request.method, request.path, body)
+		}
+	}
+}

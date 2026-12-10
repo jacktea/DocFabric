@@ -30,6 +30,10 @@ test("migration plan discovers exact files and uses version/checksum transaction
   assert(migrations.length >= 1);
   assert.equal(migrations[0].name, "0001_core.sql");
   assert.deepEqual(
+    migrations.map((m) => m.name),
+    ["0001_core.sql", "0002_drawings.sql", "0003_site_seo_and_redirects.sql"],
+  );
+  assert.deepEqual(
     migrations.map((m) => m.version),
     Array.from({ length: migrations.length }, (_, i) => i + 1),
   );

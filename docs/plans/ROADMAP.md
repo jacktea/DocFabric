@@ -1,0 +1,104 @@
+# DocFabric 后续演进 Roadmap（v1.1 ～ v2.0）
+
+Last updated: 2026-12-10
+Status: **Approved Direction（仅路线规划基线，不自动授权执行；各批次开工前须按规则逐项拍板并登记 `registry.json`）**
+
+本文档定义 DocFabric 在完成 `v1.0.5`（Phase 0～8 与 Phase 9 AI 1/2 期）后的下一阶段演进路线，作为长期活文档（living plan）持续维护。
+
+---
+
+## 1. 当前基线锚点（2026-12-10）
+
+- **主干版本**：`main` @ `v1.0.5`（`71a9ea07`，与 `origin/main` 一致），容器镜像与一键安装脚本已发布 `v1.0.0` ～ `v1.0.5`。
+- **任务与门禁**：[registry.json](../issues/registry.json) 中 **282/282** 个 Issue、**72** 个业务 Epic 与 **9/9** 阶段门禁（`P0-EXIT` ～ `P8-EXIT`）均已 `Done`；仅原始远期项 [P9-E01（Yjs 实时协同）](../issues/phase-9/README.md#p9-e01--realtime-collaboration-yjs--deferred) 维持 `Deferred`。
+- **正式契约**：OpenAPI `0.95.0`（266 操作，见 [api/openapi.yaml](../../api/openapi.yaml)）；数据库迁移收敛为 `0001_core.sql` + `0002_drawings.sql`（140 表）。
+- **核心能力现状**：已完成统一知识核心与空间树、块式/传统双壳可嵌入编辑器（含画板、分栏、嵌套容器、多级编号与结构化 Diff）、全格式导入导出（Markdown / DOCX / Typst PDF / EPUB）、划词批注与站内收件箱、无状态多站点渲染与入口生命周期、5 套站点模板、双索引物理隔离检索、OIDC+本地双登录、治理分析以及 Phase 9 AI 一/二期（写作、变体翻译、双端 RAG 问答、文档 → FAQ、OpenAPI → 入门指南）。
+
+---
+
+## 2. 规划原则与不可破坏边界
+
+1. **只增价值，不破产品不变量**：坚持 Content 与 Site 解耦、KDoc 为长期正文契约、Active Publication 不可变、管理端与读者端搜索物理隔离、不把 Git/PR 变成核心业务模型。
+2. **AI 与自动化写操作严守审批边界**：外部 AI Agent（MCP）或 CI/CLI 写入的内容默认仅进入 `WorkingCopy` 草稿或触发「提交审阅」，**绝不绕过人工审核直接修改或激活线上站点**；全链路强制带操作者身份写入事务级审计日志。
+3. **零额外基础设施优先**：保持 [ADR-054](../adr/ADR-054-console-embedding-and-deployment-packaging.md) 确立的三应用单元部署形态（`docfabric-server` + `docfabric-worker` + `site-renderer`）及三件套底座（PostgreSQL + RustFS + Meilisearch），不提前引入 Kafka、Redis 或独立协同集群。
+4. **先补“对外分发与企业可用性短板”，再做“重架构跃迁”**：优先打通 SEO、外链防断、AI-Ready 分发、外部 Agent/CI 接入与 IM/邮件触达；将 Yjs 实时协同后置为 `v2.0` 独立里程碑。
+
+---
+
+## 3. 分阶段演进蓝图
+
+```mermaid
+flowchart LR
+    V10["v1.0.5 基线<br/>核心闭环 + AI 1/2期 + 专业编辑"]
+    V11A["v1.1 批次 A<br/>SEO · 301 重定向 · AI-Ready"]
+    V11B["v1.1 批次 B<br/>双端 MCP Server"]
+    V11C["v1.1 批次 C<br/>Go CLI · CI/CD 集成"]
+    V11D["v1.1 批次 D<br/>Outbound Webhooks · 通知"]
+    V12["v1.2<br/>Context Help SDK · 企业运维 · 模板/批量"]
+    V13["v1.3<br/>AI 知识自愈 · 多模态 · 组件生态"]
+    V20["v2.0<br/>Yjs 实时协同（P9-E01）"]
+
+    V10 --> V11A --> V11B --> V11C --> V11D --> V12 --> V13 --> V20
+```
+
+### 阶段一：`v1.1` — AI-Native 分发、MCP 生态与工程集成（优先推进）
+
+将 DocFabric 从“写得好、能发布”升级为“**搜得到、AI 读得准、Agent 接得进、变更推得出**”，严格按以下 4 个批次依次落地：
+
+| 顺序 | 建议批次 | 核心交付内容 | 复用锚点与架构约束 |
+| --- | --- | --- | --- |
+| **1（首推 · 已立项 `P3-E11`）** | **批次 A：SEO、301 重定向与 AI-Ready 静态分发**<br>（[ADR-068](../adr/ADR-068-seo-redirects-and-ai-ready-distribution.md) · [Spec](../design/seo-redirects-and-ai-ready-spec.md) · [Plan](./seo-redirects-and-ai-ready-plan.md) · [P3-T044 Ready](../issues/phase-3/P3-T044.md)） | • **传统 SEO**：站点自动生成 `sitemap.xml`、`robots.txt`（受限站默认禁收），页面补齐 Canonical / OpenGraph / JSON-LD 元数据<br>• **301 重定向**：Site 级路径重定向规则管理（冲突/环路校验、改 slug 建议补规则、避免外部链接 404）<br>• **AI-Ready 分发**：`site-renderer` 暴露 `/llms.txt`、`/llms-full.txt` 与单页 `*.md` 纯文本端点，并在阅读页提供「复制为 Markdown」 | 零新基础设施；复用现有 KDoc → Markdown 渲染与 Active Publication 快照边界，严禁草稿或无权内容泄露 |
+| **2** | **批次 B：DocFabric 双端 MCP Server** | • **读者侧只读 MCP**（`/{mountPrefix}/_mcp`）：暴露 `search_docs`、`get_page`、`list_navigation`、`get_api_operation`、`list_faqs` 等工具，严格绑定 Active Publication 与受限站实时鉴权<br>• **管理侧受控读写 MCP**（`docfabric-server` 暴露 `/mcp/v1`）：复用现有 API Token + RBAC，提供空间树/搜索/健康度/OpenAPI 只读工具，以及受控写草稿、追加批注、新建 FAQ 草稿、触发「提交审阅」工具 | 标准 Streamable HTTP；写操作经 `transfer/markdown` 校验落 KDoc 并强制 `If-Match` 防覆盖；默认不暴露直接激活线上站点工具；操作记入审计日志 |
+| **3** | **批次 C：DocFabric Go CLI 与 CI/CD 推送集成** | • 单文件 Go CLI（`docfabric`）：支持 `api push`（同步 `openapi.yaml`）、`doc sync`（同步 Markdown/ZIP 至指定 Space 草稿）、`site build`（受控触发候选构建并轮询结果）<br>• 提供 `docfabric mcp --endpoint ...` 将远端 HTTP MCP 桥接为本地 `stdio`，兼容主流 IDE 与桌面 Agent | 严格复用 OpenAPI 契约与现有 API Token；不将 Git/PR 变成核心领域概念 |
+| **4** | **批次 D：Outbound Webhooks 与外部通知闭环** | • 基于 PostgreSQL Outbox 新增组织/项目级 Webhook 订阅（HMAC-SHA256 签名、指数退避重试、投递记录与一键测试）<br>• 内置通知适配器：飞书 / 企微 / 钉钉 / Slack / SMTP 邮件，覆盖文档提审/退回/批准、批注 `@提及`、站点激活/失败、文档过期告警 | 与批次 B/C 形成闭环：Agent/CI 推送草稿并提审后，审核人即刻收到通知并直达 `KdocDiffView` 审阅页 |
+
+---
+
+### 阶段二：`v1.2` — 嵌入式分发与企业生产运维
+
+1. **Context Help SDK（兑现 [packages/site-sdk](../../packages/site-sdk/README.md) 占位）**
+   - 交付轻量嵌入式帮助挂件（`<docfabric-help-widget>` / JS SDK），支持宿主业务系统按路由规则推荐关联文档，并在挂件内嵌入站点检索与 RAG 问答抽屉（复用无 Tailwind / Shadow DOM 经验）。
+2. **企业运维与可观测性控制面**
+   - 管理端「审计日志」查询与 CSV/JSON 合规导出（消费现有事务级配对审计表）；
+   - Worker Outbox 死信队列（DLQ）可视化查看与单条/批量重放；
+   - Prometheus `/metrics` 指标端点与备份恢复脚本（PostgreSQL + RustFS + Meilisearch 重建校验）。
+3. **企业身份增强与高频编校提效**
+   - OIDC Groups Claim → Team 自动同步与活跃会话查看/强制撤销；
+   - Project/Space 级文档模板库（PRD / SOP / 故障复盘 / Release Notes 一键建文）、文档台账批量操作（改 Owner / Audience / 移动目录 / 批量提审）与审阅指派（Assigned Reviewer）。
+
+---
+
+### 阶段三：`v1.3` — AI 知识自愈、多模态与组件生态
+
+1. **AI 知识自愈（Governance + AI 联动）**
+   - 基于 Phase 8 的无结果检索词、低有帮助率页面与过期文档，定期生成知识缺口报告与更新草稿 Diff 建议；
+   - 文档或 OpenAPI 修订变更时，自动检测关联 FAQ / 入门指南是否失真并生成同步更新草案（仍走人工确认与提审流）。
+2. **可选多模态与画板 AI**
+   - 按需点亮 [ADR-059](../adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md) / [ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md) 已在 `ai_jobs` 表中预留的 `generate_asset_alt_text` 与 `vision_config`；
+   - 评估接入画板 `@drawing-board/ai-plugin`（遵循 [ADR-064](../adr/ADR-064-drawing-board-block.md) 边界），保持独立开关控制。
+3. **KDoc 独立组件库生态**
+   - 承接 [ADR-066](../adr/ADR-066-classic-editor-embeddable-components-and-standalone-diff.md) Follow-ups：建立 `@docfabric/kdoc-{schema,renderer,editor,diff}` 独立发版流水线、外部接入文档与 Vue/Web Component 示例。
+
+---
+
+### 阶段四：`v2.0` — 实时协同跃迁（远期）
+
+- 重启原始规划中唯一剩余的 `Deferred` 项 **[P9-E01（Yjs 实时协同）](../issues/phase-9/README.md#p9-e01--realtime-collaboration-yjs--deferred)**：采用可选协同网关模式（WebSocket + Yjs 协同状态与 PostgreSQL KDoc `WorkingCopy` 定期快照落盘），与现有乐观锁、划词批注和精确 Revision 审批流无损兼容，避免给不需要实时协同的自托管用户增加默认部署复杂度。
+
+---
+
+## 4. 横向治理与就绪评估事项
+
+- **状态快照卫生**：定期把已收口批次流水账从根目录 [STATUS.md](../../STATUS.md) 归档至 [docs/history/](../history/)，保持 `STATUS.md` 为轻量快照。
+- **刷新生产就绪基线**：[P8-EXIT-release-readiness-r2.md](../issues/evidence/P8-EXIT-release-readiness-r2.md) 仍记录 2026-11-17 旧提交的 `not_ready` 口径；计划在 `v1.1` 阶段基于 `v1.0.5+` 补做大规模站点构建/并发检索压测与生产就绪复判。
+
+---
+
+## 5. 立项与执行门禁约定
+
+- 本路线图不直接产生可执行的 `Ready` 任务，也不自动修改 [registry.json](../issues/registry.json) 或历史门禁（`P0-EXIT` ～ `P8-EXIT`）。
+- 每个批次启动前须严格走完：
+  1. 范围与产品边界人工拍板；
+  2. 冻结 ADR + 功能 Spec + 实施计划（放入 `docs/adr/`、`docs/design/`、`docs/plans/`）；
+  3. 拆解 Issue 并登记至 [registry.json](../issues/registry.json) 与对应 Phase README；
+  4. 获明确授权后逐项认领执行与全栈联合验收。

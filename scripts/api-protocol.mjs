@@ -21,6 +21,7 @@ function listIdentity(item) {
     item.version ??
     item.runtimeId ??
     item.entrypointId ??
+    item.redirectId ??
     item.siteId ??
     item.assetId ??
     item.snippetId ??
@@ -212,7 +213,8 @@ export function checkResponseSemantics(operation, status, input) {
         operation !== "listProjectAiJobs" &&
         operation !== "listSitePublicationHistory" &&
         operation !== "listProjectTransferJobs" &&
-        operation !== "listProjectAnnotationInbox"
+        operation !== "listProjectAnnotationInbox" &&
+        operation !== "listSiteRedirects"
       )
         fail(
           identities.every(
@@ -568,6 +570,9 @@ export function checkResponseSemantics(operation, status, input) {
         "resolveDocumentAnnotationThread",
         "reopenDocumentAnnotationThread",
         "deleteDocumentAnnotationThread",
+        "replaceSiteDistributionSettings",
+        "updateSiteRedirect",
+        "deleteSiteRedirect",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
@@ -834,6 +839,41 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
       body.siteId !== request.path?.siteId
     )
       errors.push("AI Site identity mismatch");
+    if (
+      [
+        "getSiteDistributionSettings",
+        "replaceSiteDistributionSettings",
+        "listSiteRedirects",
+        "createSiteRedirect",
+        "updateSiteRedirect",
+      ].includes(operationId) &&
+      body.siteId !== request.path?.siteId
+    )
+      errors.push("Site distribution/redirect Site identity mismatch");
+    if (
+      operationId === "updateSiteRedirect" &&
+      body.redirectId !== request.path?.redirectId
+    )
+      errors.push("Site redirect identity mismatch");
+    if (
+      operationId === "replaceSiteDistributionSettings" &&
+      (body.robotsDisallowAll !== request.body?.robotsDisallowAll ||
+        body.robotsExtraRules !== request.body?.robotsExtraRules ||
+        body.llmsTxtEnabled !== request.body?.llmsTxtEnabled ||
+        body.llmsFullTxtEnabled !== request.body?.llmsFullTxtEnabled ||
+        body.llmsFullMaxBytes !== request.body?.llmsFullMaxBytes ||
+        body.markdownEndpointsEnabled !==
+          request.body?.markdownEndpointsEnabled)
+    )
+      errors.push("Site distribution settings mismatch");
+    if (operationId === "listSiteRedirects") {
+      if (body.total < body.items.length)
+        errors.push("Site redirect total cannot be less than returned items");
+      for (const item of body.items) {
+        if (item.siteId !== request.path?.siteId)
+          errors.push("Site redirect list Site scope mismatch");
+      }
+    }
     if (
       ["getAiJob", "cancelAiJob"].includes(operationId) &&
       body.jobId !== request.path?.jobId
@@ -1458,7 +1498,8 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
           id <= previousId &&
           current.operationId !== "listProjectGovernance" &&
           current.operationId !== "listProjectAiJobs" &&
-          current.operationId !== "listProjectAnnotationInbox"
+          current.operationId !== "listProjectAnnotationInbox" &&
+          current.operationId !== "listSiteRedirects"
         )
           errors.push("list order is not strictly ascending");
         previousId = id;

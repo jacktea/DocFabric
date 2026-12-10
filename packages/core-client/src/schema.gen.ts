@@ -4449,6 +4449,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/sites/{siteId}/distribution-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read Site SEO and AI-Ready distribution settings
+     * @description Project members with Site read visibility may read Site SEO and AI-Ready distribution settings (`robotsDisallowAll`, `robotsExtraRules`, `llmsTxtEnabled`, `llmsFullTxtEnabled`, `llmsFullMaxBytes`, `markdownEndpointsEnabled`). When no row has been persisted yet, Core returns authoritative defaults (`updatedAt: null`) with a deterministic strong ETag.
+     */
+    get: operations["getSiteDistributionSettings"];
+    /**
+     * Replace Site SEO and AI-Ready distribution settings
+     * @description Project administrator or admitted Site owner only; requires strong ETag `If-Match` and is frozen when the owning Project is archived (`409 ARCHIVED`). Validates `robotsExtraRules` allowlist (forbids `Sitemap:`) and `llmsFullMaxBytes` bounds, and invalidates active multi-site renderers on commit.
+     */
+    put: operations["replaceSiteDistributionSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/redirects": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List real-time path redirect rules for a Site
+     * @description Project members with Site read visibility may list Site redirect rules with optional substring filtering on `sourcePath`/`targetPath`, cursor pagination, and total count.
+     */
+    get: operations["listSiteRedirects"];
+    put?: never;
+    /**
+     * Create a real-time path redirect rule for a Site
+     * @description Project administrator or admitted Site owner only; requires `Idempotency-Key` (24h replay). Enforces the per-Site 500-rule limit (`422 SITE_REDIRECT_LIMIT_EXCEEDED`), reserved route protection, duplicate `sourcePath` rejection (`409 SITE_REDIRECT_CONFLICT`), and DFS cycle detection (`422 SITE_REDIRECT_CYCLE`), and is frozen when the owning Project is archived (`409 ARCHIVED`).
+     */
+    post: operations["createSiteRedirect"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/redirects/{redirectId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        /** @description Site redirect rule identity (`red_...`) */
+        redirectId: components["parameters"]["RedirectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete a Site redirect rule under strong If-Match
+     * @description Project administrator or admitted Site owner only; requires strong ETag `If-Match` and is frozen when the owning Project is archived (`409 ARCHIVED`). Hard-deletes the redirect rule and invalidates active multi-site renderers on commit.
+     */
+    delete: operations["deleteSiteRedirect"];
+    options?: never;
+    head?: never;
+    /**
+     * Update a Site redirect rule under strong If-Match
+     * @description Project administrator or admitted Site owner only; requires strong ETag `If-Match`. Re-validates path normalization, reserved routes, duplicate `sourcePath` (`409 SITE_REDIRECT_CONFLICT`), and DFS cycle detection (`422 SITE_REDIRECT_CYCLE`), and is frozen when the owning Project is archived (`409 ARCHIVED`).
+     */
+    patch: operations["updateSiteRedirect"];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8199,6 +8279,8 @@ export interface components {
       activeBuildId: components["schemas"]["NullableId"];
       canonicalBaseUrl: string;
       readerQaEnabled?: boolean;
+      distribution?: components["schemas"]["RuntimeSiteDistribution"];
+      redirect?: components["schemas"]["RuntimeRedirectDirective"] | null;
     };
     DefaultRuntimeRequiredProblem: {
       /** @constant */
@@ -9610,6 +9692,120 @@ export interface components {
       | components["schemas"]["DrawingSchemaInvalidProblem"]
       | components["schemas"]["DrawingSvgUnsafeProblem"]
       | components["schemas"]["InvalidProblem"];
+    SiteDistributionSettings: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      robotsDisallowAll: boolean;
+      robotsExtraRules: string;
+      llmsTxtEnabled: boolean;
+      llmsFullTxtEnabled: boolean;
+      llmsFullMaxBytes: number;
+      markdownEndpointsEnabled: boolean;
+      updatedAt: string | null;
+    };
+    ReplaceSiteDistributionSettings: {
+      robotsDisallowAll: boolean;
+      robotsExtraRules: string;
+      llmsTxtEnabled: boolean;
+      llmsFullTxtEnabled: boolean;
+      llmsFullMaxBytes: number;
+      markdownEndpointsEnabled: boolean;
+    };
+    /** @enum {integer} */
+    SiteRedirectStatusCode: 301 | 302 | 307 | 308;
+    SiteRedirect: {
+      redirectId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      sourcePath: string;
+      targetPath: string;
+      statusCode: components["schemas"]["SiteRedirectStatusCode"];
+      note: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    SiteRedirectList: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      total: number;
+      items: components["schemas"]["SiteRedirect"][];
+      nextCursor: null | components["schemas"]["CursorToken"];
+    };
+    CreateSiteRedirect: {
+      sourcePath: string;
+      targetPath: string;
+      statusCode?: components["schemas"]["SiteRedirectStatusCode"];
+      note?: string;
+    };
+    UpdateSiteRedirect: {
+      sourcePath?: string;
+      targetPath?: string;
+      statusCode?: components["schemas"]["SiteRedirectStatusCode"];
+      note?: string;
+    };
+    RuntimeSiteDistribution: {
+      robotsDisallowAll: boolean;
+      robotsExtraRules: string;
+      llmsTxtEnabled: boolean;
+      llmsFullTxtEnabled: boolean;
+      llmsFullMaxBytes: number;
+      markdownEndpointsEnabled: boolean;
+    };
+    RuntimeRedirectDirective: {
+      statusCode: components["schemas"]["SiteRedirectStatusCode"];
+      location: string;
+    };
+    SiteRedirectConflictProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:site-redirect-conflict";
+      /** @constant */
+      title: "Site redirect source path already exists";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "SITE_REDIRECT_CONFLICT";
+      traceId: components["schemas"]["Id"];
+    };
+    SiteRedirectCycleProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:site-redirect-cycle";
+      /** @constant */
+      title: "Site redirect forms a cycle";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "SITE_REDIRECT_CYCLE";
+      traceId: components["schemas"]["Id"];
+      errors?: components["schemas"]["InputIssue"][];
+    };
+    SiteRedirectLimitExceededProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:site-redirect-limit-exceeded";
+      /** @constant */
+      title: "Site redirect rule limit exceeded";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "SITE_REDIRECT_LIMIT_EXCEEDED";
+      traceId: components["schemas"]["Id"];
+    };
+    SiteRedirectCreateConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"]
+      | components["schemas"]["SiteRedirectConflictProblem"];
+    SiteRedirectUpdateConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["SiteRedirectConflictProblem"];
+    SiteRedirectRejectedProblem:
+      | components["schemas"]["InvalidProblem"]
+      | components["schemas"]["SiteRedirectCycleProblem"]
+      | components["schemas"]["SiteRedirectLimitExceededProblem"];
+    SiteRedirectUpdateRejectedProblem:
+      | components["schemas"]["InvalidProblem"]
+      | components["schemas"]["SiteRedirectCycleProblem"];
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -10665,6 +10861,46 @@ export interface components {
         "application/problem+json": components["schemas"]["DrawingRejectedProblem"];
       };
     };
+    /** @description Site redirect creation conflict: owning Project is archived (`ARCHIVED`), `sourcePath` already exists on this Site (`SITE_REDIRECT_CONFLICT`), or `Idempotency-Key` was reused/in-progress. */
+    SiteRedirectCreateConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteRedirectCreateConflictProblem"];
+      };
+    };
+    /** @description Site redirect update conflict: owning Project is archived (`ARCHIVED`) or the updated `sourcePath` already exists on this Site (`SITE_REDIRECT_CONFLICT`). */
+    SiteRedirectUpdateConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteRedirectUpdateConflictProblem"];
+      };
+    };
+    /** @description Site redirect validation failure: invalid fields (`VALIDATION_FAILED`), cycle detected (`SITE_REDIRECT_CYCLE`), or per-Site 500-rule limit reached (`SITE_REDIRECT_LIMIT_EXCEEDED`). */
+    SiteRedirectRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteRedirectRejectedProblem"];
+      };
+    };
+    /** @description Site redirect update validation failure: invalid fields (`VALIDATION_FAILED`) or cycle detected (`SITE_REDIRECT_CYCLE`). */
+    SiteRedirectUpdateRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteRedirectUpdateRejectedProblem"];
+      };
+    };
   };
   parameters: {
     SnippetId: components["schemas"]["Id"];
@@ -10712,6 +10948,8 @@ export interface components {
     DrawingId: components["schemas"]["Id"];
     /** @description Exact immutable drawing revision number (>= 1) */
     DrawingVersion: components["schemas"]["RevisionNumber"];
+    /** @description Site redirect rule identity (`red_...`) */
+    RedirectId: components["schemas"]["Id"];
   };
   requestBodies: never;
   headers: {
@@ -20441,6 +20679,220 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  getSiteDistributionSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Site distribution settings and current strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteDistributionSettings"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  replaceSiteDistributionSettings: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceSiteDistributionSettings"];
+      };
+    };
+    responses: {
+      /** @description Updated Site distribution settings */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteDistributionSettings"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listSiteRedirects: {
+    parameters: {
+      query?: {
+        /** @description Optional case-insensitive substring filter matching `sourcePath` or `targetPath`. */
+        q?: string;
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cursor page of Site redirect rules */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteRedirectList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createSiteRedirect: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSiteRedirect"];
+      };
+    };
+    responses: {
+      /** @description Site redirect rule created or replayed */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteRedirect"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteRedirectCreateConflict"];
+      422: components["responses"]["SiteRedirectRejected"];
+    };
+  };
+  deleteSiteRedirect: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+        /** @description Site redirect rule identity (`red_...`) */
+        redirectId: components["parameters"]["RedirectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Site redirect rule deleted */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  updateSiteRedirect: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+        /** @description Site redirect rule identity (`red_...`) */
+        redirectId: components["parameters"]["RedirectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateSiteRedirect"];
+      };
+    };
+    responses: {
+      /** @description Updated Site redirect rule */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteRedirect"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteRedirectUpdateConflict"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["SiteRedirectUpdateRejected"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
 }

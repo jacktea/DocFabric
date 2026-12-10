@@ -7467,6 +7467,210 @@ func (e SitePreviewSummaryStaleReasons) Valid() bool {
 	}
 }
 
+// Defines values for SiteRedirectConflictProblemCode.
+const (
+	SITEREDIRECTCONFLICT SiteRedirectConflictProblemCode = "SITE_REDIRECT_CONFLICT"
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectConflictProblemCode enum.
+func (e SiteRedirectConflictProblemCode) Valid() bool {
+	switch e {
+	case SITEREDIRECTCONFLICT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectConflictProblemStatus.
+const (
+	SiteRedirectConflictProblemStatusN409 SiteRedirectConflictProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectConflictProblemStatus enum.
+func (e SiteRedirectConflictProblemStatus) Valid() bool {
+	switch e {
+	case SiteRedirectConflictProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectConflictProblemTitle.
+const (
+	SiteRedirectSourcePathAlreadyExists SiteRedirectConflictProblemTitle = "Site redirect source path already exists"
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectConflictProblemTitle enum.
+func (e SiteRedirectConflictProblemTitle) Valid() bool {
+	switch e {
+	case SiteRedirectSourcePathAlreadyExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectConflictProblemType.
+const (
+	UrnDocfabricProblemSiteRedirectConflict SiteRedirectConflictProblemType = "urn:docfabric:problem:site-redirect-conflict"
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectConflictProblemType enum.
+func (e SiteRedirectConflictProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemSiteRedirectConflict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectCycleProblemCode.
+const (
+	SITEREDIRECTCYCLE SiteRedirectCycleProblemCode = "SITE_REDIRECT_CYCLE"
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectCycleProblemCode enum.
+func (e SiteRedirectCycleProblemCode) Valid() bool {
+	switch e {
+	case SITEREDIRECTCYCLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectCycleProblemStatus.
+const (
+	SiteRedirectCycleProblemStatusN422 SiteRedirectCycleProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectCycleProblemStatus enum.
+func (e SiteRedirectCycleProblemStatus) Valid() bool {
+	switch e {
+	case SiteRedirectCycleProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectCycleProblemTitle.
+const (
+	SiteRedirectFormsACycle SiteRedirectCycleProblemTitle = "Site redirect forms a cycle"
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectCycleProblemTitle enum.
+func (e SiteRedirectCycleProblemTitle) Valid() bool {
+	switch e {
+	case SiteRedirectFormsACycle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectCycleProblemType.
+const (
+	UrnDocfabricProblemSiteRedirectCycle SiteRedirectCycleProblemType = "urn:docfabric:problem:site-redirect-cycle"
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectCycleProblemType enum.
+func (e SiteRedirectCycleProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemSiteRedirectCycle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectLimitExceededProblemCode.
+const (
+	SITEREDIRECTLIMITEXCEEDED SiteRedirectLimitExceededProblemCode = "SITE_REDIRECT_LIMIT_EXCEEDED"
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectLimitExceededProblemCode enum.
+func (e SiteRedirectLimitExceededProblemCode) Valid() bool {
+	switch e {
+	case SITEREDIRECTLIMITEXCEEDED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectLimitExceededProblemStatus.
+const (
+	SiteRedirectLimitExceededProblemStatusN422 SiteRedirectLimitExceededProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectLimitExceededProblemStatus enum.
+func (e SiteRedirectLimitExceededProblemStatus) Valid() bool {
+	switch e {
+	case SiteRedirectLimitExceededProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectLimitExceededProblemTitle.
+const (
+	SiteRedirectRuleLimitExceeded SiteRedirectLimitExceededProblemTitle = "Site redirect rule limit exceeded"
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectLimitExceededProblemTitle enum.
+func (e SiteRedirectLimitExceededProblemTitle) Valid() bool {
+	switch e {
+	case SiteRedirectRuleLimitExceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectLimitExceededProblemType.
+const (
+	UrnDocfabricProblemSiteRedirectLimitExceeded SiteRedirectLimitExceededProblemType = "urn:docfabric:problem:site-redirect-limit-exceeded"
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectLimitExceededProblemType enum.
+func (e SiteRedirectLimitExceededProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemSiteRedirectLimitExceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRedirectStatusCode.
+const (
+	SiteRedirectStatusCode301 SiteRedirectStatusCode = 301
+	SiteRedirectStatusCode302 SiteRedirectStatusCode = 302
+	SiteRedirectStatusCode307 SiteRedirectStatusCode = 307
+	SiteRedirectStatusCode308 SiteRedirectStatusCode = 308
+)
+
+// Valid indicates whether the value is a known member of the SiteRedirectStatusCode enum.
+func (e SiteRedirectStatusCode) Valid() bool {
+	switch e {
+	case SiteRedirectStatusCode301:
+		return true
+	case SiteRedirectStatusCode302:
+		return true
+	case SiteRedirectStatusCode307:
+		return true
+	case SiteRedirectStatusCode308:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SiteRuntimeHealthStatus.
 const (
 	SiteRuntimeHealthStatusExternal  SiteRuntimeHealthStatus = "external"
@@ -10744,6 +10948,14 @@ type CreateSitePreview = map[string]interface{}
 
 // CreateSitePublication defines model for CreateSitePublication.
 type CreateSitePublication = map[string]interface{}
+
+// CreateSiteRedirect defines model for CreateSiteRedirect.
+type CreateSiteRedirect struct {
+	Note       *string                 `json:"note,omitempty"`
+	SourcePath string                  `json:"sourcePath"`
+	StatusCode *SiteRedirectStatusCode `json:"statusCode,omitempty"`
+	TargetPath string                  `json:"targetPath"`
+}
 
 // CreateSiteRuntime defines model for CreateSiteRuntime.
 type CreateSiteRuntime struct {
@@ -14539,6 +14751,16 @@ type ReplaceSiteAiSettings struct {
 	ReaderQaEnabled     bool `json:"readerQaEnabled"`
 }
 
+// ReplaceSiteDistributionSettings defines model for ReplaceSiteDistributionSettings.
+type ReplaceSiteDistributionSettings struct {
+	LlmsFullMaxBytes         int    `json:"llmsFullMaxBytes"`
+	LlmsFullTxtEnabled       bool   `json:"llmsFullTxtEnabled"`
+	LlmsTxtEnabled           bool   `json:"llmsTxtEnabled"`
+	MarkdownEndpointsEnabled bool   `json:"markdownEndpointsEnabled"`
+	RobotsDisallowAll        bool   `json:"robotsDisallowAll"`
+	RobotsExtraRules         string `json:"robotsExtraRules"`
+}
+
 // ReplaceSiteNavigation defines model for ReplaceSiteNavigation.
 type ReplaceSiteNavigation struct {
 	Nodes []SiteNavigationNode `json:"nodes"`
@@ -14702,15 +14924,17 @@ type RollbackPolicyAudiences string
 
 // RuntimeEntrypointResolution defines model for RuntimeEntrypointResolution.
 type RuntimeEntrypointResolution struct {
-	AccessMode          RuntimeEntrypointResolutionAccessMode `json:"accessMode"`
-	ActiveBuildId       nullable.Nullable[NullableId]         `json:"activeBuildId"`
-	ActivePublicationId nullable.Nullable[NullableId]         `json:"activePublicationId"`
-	CanonicalBaseUrl    string                                `json:"canonicalBaseUrl"`
-	EntrypointId        Id                                    `json:"entrypointId"`
-	Matched             RuntimeEntrypointResolutionMatched    `json:"matched"`
-	MountPrefix         string                                `json:"mountPrefix"`
-	OrganizationId      Id                                    `json:"organizationId"`
-	ReaderQaEnabled     *bool                                 `json:"readerQaEnabled,omitempty"`
+	AccessMode          RuntimeEntrypointResolutionAccessMode       `json:"accessMode"`
+	ActiveBuildId       nullable.Nullable[NullableId]               `json:"activeBuildId"`
+	ActivePublicationId nullable.Nullable[NullableId]               `json:"activePublicationId"`
+	CanonicalBaseUrl    string                                      `json:"canonicalBaseUrl"`
+	Distribution        *RuntimeSiteDistribution                    `json:"distribution,omitempty"`
+	EntrypointId        Id                                          `json:"entrypointId"`
+	Matched             RuntimeEntrypointResolutionMatched          `json:"matched"`
+	MountPrefix         string                                      `json:"mountPrefix"`
+	OrganizationId      Id                                          `json:"organizationId"`
+	ReaderQaEnabled     *bool                                       `json:"readerQaEnabled,omitempty"`
+	Redirect            nullable.Nullable[RuntimeRedirectDirective] `json:"redirect,omitempty"`
 
 	// ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
 	ServingState ServingState `json:"servingState"`
@@ -14722,6 +14946,22 @@ type RuntimeEntrypointResolutionAccessMode string
 
 // RuntimeEntrypointResolutionMatched defines model for RuntimeEntrypointResolution.Matched.
 type RuntimeEntrypointResolutionMatched bool
+
+// RuntimeRedirectDirective defines model for RuntimeRedirectDirective.
+type RuntimeRedirectDirective struct {
+	Location   string                 `json:"location"`
+	StatusCode SiteRedirectStatusCode `json:"statusCode"`
+}
+
+// RuntimeSiteDistribution defines model for RuntimeSiteDistribution.
+type RuntimeSiteDistribution struct {
+	LlmsFullMaxBytes         int    `json:"llmsFullMaxBytes"`
+	LlmsFullTxtEnabled       bool   `json:"llmsFullTxtEnabled"`
+	LlmsTxtEnabled           bool   `json:"llmsTxtEnabled"`
+	MarkdownEndpointsEnabled bool   `json:"markdownEndpointsEnabled"`
+	RobotsDisallowAll        bool   `json:"robotsDisallowAll"`
+	RobotsExtraRules         string `json:"robotsExtraRules"`
+}
 
 // SaveSnippetDraft defines model for SaveSnippetDraft.
 type SaveSnippetDraft struct {
@@ -15004,6 +15244,19 @@ type SiteDeletionBinding struct {
 // SiteDeletionBindingKind defines model for SiteDeletionBindingKind.
 type SiteDeletionBindingKind string
 
+// SiteDistributionSettings defines model for SiteDistributionSettings.
+type SiteDistributionSettings struct {
+	LlmsFullMaxBytes         int                          `json:"llmsFullMaxBytes"`
+	LlmsFullTxtEnabled       bool                         `json:"llmsFullTxtEnabled"`
+	LlmsTxtEnabled           bool                         `json:"llmsTxtEnabled"`
+	MarkdownEndpointsEnabled bool                         `json:"markdownEndpointsEnabled"`
+	ProjectId                Id                           `json:"projectId"`
+	RobotsDisallowAll        bool                         `json:"robotsDisallowAll"`
+	RobotsExtraRules         string                       `json:"robotsExtraRules"`
+	SiteId                   Id                           `json:"siteId"`
+	UpdatedAt                nullable.Nullable[time.Time] `json:"updatedAt"`
+}
+
 // SiteDraft defines model for SiteDraft.
 type SiteDraft struct {
 	AccessMode   SiteDraftAccessMode `json:"accessMode"`
@@ -15208,6 +15461,115 @@ type SitePreviewSummaryStaleReasons string
 // SitePreviewSummaryList defines model for SitePreviewSummaryList.
 type SitePreviewSummaryList struct {
 	Items []SitePreviewSummary `json:"items"`
+}
+
+// SiteRedirect defines model for SiteRedirect.
+type SiteRedirect struct {
+	CreatedAt  time.Time              `json:"createdAt"`
+	Note       string                 `json:"note"`
+	ProjectId  Id                     `json:"projectId"`
+	RedirectId Id                     `json:"redirectId"`
+	SiteId     Id                     `json:"siteId"`
+	SourcePath string                 `json:"sourcePath"`
+	StatusCode SiteRedirectStatusCode `json:"statusCode"`
+	TargetPath string                 `json:"targetPath"`
+	UpdatedAt  time.Time              `json:"updatedAt"`
+}
+
+// SiteRedirectConflictProblem defines model for SiteRedirectConflictProblem.
+type SiteRedirectConflictProblem struct {
+	Code    SiteRedirectConflictProblemCode   `json:"code"`
+	Status  SiteRedirectConflictProblemStatus `json:"status"`
+	Title   SiteRedirectConflictProblemTitle  `json:"title"`
+	TraceId Id                                `json:"traceId"`
+	Type    SiteRedirectConflictProblemType   `json:"type"`
+}
+
+// SiteRedirectConflictProblemCode defines model for SiteRedirectConflictProblem.Code.
+type SiteRedirectConflictProblemCode string
+
+// SiteRedirectConflictProblemStatus defines model for SiteRedirectConflictProblem.Status.
+type SiteRedirectConflictProblemStatus int
+
+// SiteRedirectConflictProblemTitle defines model for SiteRedirectConflictProblem.Title.
+type SiteRedirectConflictProblemTitle string
+
+// SiteRedirectConflictProblemType defines model for SiteRedirectConflictProblem.Type.
+type SiteRedirectConflictProblemType string
+
+// SiteRedirectCreateConflictProblem defines model for SiteRedirectCreateConflictProblem.
+type SiteRedirectCreateConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteRedirectCycleProblem defines model for SiteRedirectCycleProblem.
+type SiteRedirectCycleProblem struct {
+	Code    SiteRedirectCycleProblemCode   `json:"code"`
+	Errors  *[]InputIssue                  `json:"errors,omitempty"`
+	Status  SiteRedirectCycleProblemStatus `json:"status"`
+	Title   SiteRedirectCycleProblemTitle  `json:"title"`
+	TraceId Id                             `json:"traceId"`
+	Type    SiteRedirectCycleProblemType   `json:"type"`
+}
+
+// SiteRedirectCycleProblemCode defines model for SiteRedirectCycleProblem.Code.
+type SiteRedirectCycleProblemCode string
+
+// SiteRedirectCycleProblemStatus defines model for SiteRedirectCycleProblem.Status.
+type SiteRedirectCycleProblemStatus int
+
+// SiteRedirectCycleProblemTitle defines model for SiteRedirectCycleProblem.Title.
+type SiteRedirectCycleProblemTitle string
+
+// SiteRedirectCycleProblemType defines model for SiteRedirectCycleProblem.Type.
+type SiteRedirectCycleProblemType string
+
+// SiteRedirectLimitExceededProblem defines model for SiteRedirectLimitExceededProblem.
+type SiteRedirectLimitExceededProblem struct {
+	Code    SiteRedirectLimitExceededProblemCode   `json:"code"`
+	Status  SiteRedirectLimitExceededProblemStatus `json:"status"`
+	Title   SiteRedirectLimitExceededProblemTitle  `json:"title"`
+	TraceId Id                                     `json:"traceId"`
+	Type    SiteRedirectLimitExceededProblemType   `json:"type"`
+}
+
+// SiteRedirectLimitExceededProblemCode defines model for SiteRedirectLimitExceededProblem.Code.
+type SiteRedirectLimitExceededProblemCode string
+
+// SiteRedirectLimitExceededProblemStatus defines model for SiteRedirectLimitExceededProblem.Status.
+type SiteRedirectLimitExceededProblemStatus int
+
+// SiteRedirectLimitExceededProblemTitle defines model for SiteRedirectLimitExceededProblem.Title.
+type SiteRedirectLimitExceededProblemTitle string
+
+// SiteRedirectLimitExceededProblemType defines model for SiteRedirectLimitExceededProblem.Type.
+type SiteRedirectLimitExceededProblemType string
+
+// SiteRedirectList defines model for SiteRedirectList.
+type SiteRedirectList struct {
+	Items      []SiteRedirect                 `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	ProjectId  Id                             `json:"projectId"`
+	SiteId     Id                             `json:"siteId"`
+	Total      int                            `json:"total"`
+}
+
+// SiteRedirectRejectedProblem defines model for SiteRedirectRejectedProblem.
+type SiteRedirectRejectedProblem struct {
+	union json.RawMessage
+}
+
+// SiteRedirectStatusCode defines model for SiteRedirectStatusCode.
+type SiteRedirectStatusCode int
+
+// SiteRedirectUpdateConflictProblem defines model for SiteRedirectUpdateConflictProblem.
+type SiteRedirectUpdateConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteRedirectUpdateRejectedProblem defines model for SiteRedirectUpdateRejectedProblem.
+type SiteRedirectUpdateRejectedProblem struct {
+	union json.RawMessage
 }
 
 // SiteRuntime defines model for SiteRuntime.
@@ -16272,6 +16634,14 @@ type UpdateSite struct {
 	OwnerUserId Id `json:"ownerUserId"`
 }
 
+// UpdateSiteRedirect defines model for UpdateSiteRedirect.
+type UpdateSiteRedirect struct {
+	Note       *string                 `json:"note,omitempty"`
+	SourcePath *string                 `json:"sourcePath,omitempty"`
+	StatusCode *SiteRedirectStatusCode `json:"statusCode,omitempty"`
+	TargetPath *string                 `json:"targetPath,omitempty"`
+}
+
 // UpdateSiteRuntime defines model for UpdateSiteRuntime.
 type UpdateSiteRuntime struct {
 	InternalUrl   nullable.Nullable[AbsoluteUrl] `json:"internalUrl,omitempty"`
@@ -16472,6 +16842,9 @@ type OrganizationId = Id
 // ProjectId defines model for ProjectId.
 type ProjectId = Id
 
+// RedirectId defines model for RedirectId.
+type RedirectId = Id
+
 // RuntimeId defines model for RuntimeId.
 type RuntimeId = Id
 
@@ -16630,6 +17003,18 @@ type SiteEntrypointRevokeConflict = SiteEntrypointRevokeConflictProblem
 
 // SiteEntrypointVerifyConflict defines model for SiteEntrypointVerifyConflict.
 type SiteEntrypointVerifyConflict = SiteEntrypointVerifyConflictProblem
+
+// SiteRedirectCreateConflict defines model for SiteRedirectCreateConflict.
+type SiteRedirectCreateConflict = SiteRedirectCreateConflictProblem
+
+// SiteRedirectRejected defines model for SiteRedirectRejected.
+type SiteRedirectRejected = SiteRedirectRejectedProblem
+
+// SiteRedirectUpdateConflict defines model for SiteRedirectUpdateConflict.
+type SiteRedirectUpdateConflict = SiteRedirectUpdateConflictProblem
+
+// SiteRedirectUpdateRejected defines model for SiteRedirectUpdateRejected.
+type SiteRedirectUpdateRejected = SiteRedirectUpdateRejectedProblem
 
 // SiteRuntimeConflict defines model for SiteRuntimeConflict.
 type SiteRuntimeConflict = SiteRuntimeConflictProblem
@@ -17840,6 +18225,12 @@ type SetSiteDefaultRuntimeParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// ReplaceSiteDistributionSettingsParams defines parameters for ReplaceSiteDistributionSettings.
+type ReplaceSiteDistributionSettingsParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // SaveSiteDraftParams defines parameters for SaveSiteDraft.
 type SaveSiteDraftParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -17922,6 +18313,34 @@ type CreateSiteActivationBuildParams struct {
 // CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody defines parameters for CreateSiteActivationBuild.
 type CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
+}
+
+// ListSiteRedirectsParams defines parameters for ListSiteRedirects.
+type ListSiteRedirectsParams struct {
+	// Q Optional case-insensitive substring filter matching `sourcePath` or `targetPath`.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateSiteRedirectParams defines parameters for CreateSiteRedirect.
+type CreateSiteRedirectParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DeleteSiteRedirectParams defines parameters for DeleteSiteRedirect.
+type DeleteSiteRedirectParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// UpdateSiteRedirectParams defines parameters for UpdateSiteRedirect.
+type UpdateSiteRedirectParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
 }
 
 // UpdateSiteSlugParams defines parameters for UpdateSiteSlug.
@@ -18373,6 +18792,9 @@ type DeactivateSiteJSONRequestBody = ConfirmDeactivation
 // SetSiteDefaultRuntimeJSONRequestBody defines body for SetSiteDefaultRuntime for application/json ContentType.
 type SetSiteDefaultRuntimeJSONRequestBody = SetSiteDefaultRuntime
 
+// ReplaceSiteDistributionSettingsJSONRequestBody defines body for ReplaceSiteDistributionSettings for application/json ContentType.
+type ReplaceSiteDistributionSettingsJSONRequestBody = ReplaceSiteDistributionSettings
+
 // SaveSiteDraftJSONRequestBody defines body for SaveSiteDraft for application/json ContentType.
 type SaveSiteDraftJSONRequestBody = SiteDraft
 
@@ -18408,6 +18830,12 @@ type CreatePublicationBuildJSONRequestBody = CreatePublicationBuild
 
 // CreateSiteActivationBuildJSONRequestBody defines body for CreateSiteActivationBuild for application/json ContentType.
 type CreateSiteActivationBuildJSONRequestBody = CreateActivationBuild
+
+// CreateSiteRedirectJSONRequestBody defines body for CreateSiteRedirect for application/json ContentType.
+type CreateSiteRedirectJSONRequestBody = CreateSiteRedirect
+
+// UpdateSiteRedirectJSONRequestBody defines body for UpdateSiteRedirect for application/json ContentType.
+type UpdateSiteRedirectJSONRequestBody = UpdateSiteRedirect
 
 // UpdateSiteSlugJSONRequestBody defines body for UpdateSiteSlug for application/json ContentType.
 type UpdateSiteSlugJSONRequestBody = UpdateSiteSlug
@@ -22880,6 +23308,332 @@ func (t SiteEntrypointVerifyConflictProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *SiteEntrypointVerifyConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteRedirectCreateConflictProblem as a ArchivedProblem
+func (t SiteRedirectCreateConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteRedirectCreateConflictProblem as the provided ArchivedProblem
+func (t *SiteRedirectCreateConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteRedirectCreateConflictProblem, using the provided ArchivedProblem
+func (t *SiteRedirectCreateConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the SiteRedirectCreateConflictProblem as a KeyReusedProblem
+func (t SiteRedirectCreateConflictProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the SiteRedirectCreateConflictProblem as the provided KeyReusedProblem
+func (t *SiteRedirectCreateConflictProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the SiteRedirectCreateConflictProblem, using the provided KeyReusedProblem
+func (t *SiteRedirectCreateConflictProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the SiteRedirectCreateConflictProblem as a KeyPendingProblem
+func (t SiteRedirectCreateConflictProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the SiteRedirectCreateConflictProblem as the provided KeyPendingProblem
+func (t *SiteRedirectCreateConflictProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the SiteRedirectCreateConflictProblem, using the provided KeyPendingProblem
+func (t *SiteRedirectCreateConflictProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSiteRedirectConflictProblem returns the union data inside the SiteRedirectCreateConflictProblem as a SiteRedirectConflictProblem
+func (t SiteRedirectCreateConflictProblem) AsSiteRedirectConflictProblem() (SiteRedirectConflictProblem, error) {
+	var body SiteRedirectConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSiteRedirectConflictProblem overwrites any union data inside the SiteRedirectCreateConflictProblem as the provided SiteRedirectConflictProblem
+func (t *SiteRedirectCreateConflictProblem) FromSiteRedirectConflictProblem(v SiteRedirectConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSiteRedirectConflictProblem performs a merge with any union data inside the SiteRedirectCreateConflictProblem, using the provided SiteRedirectConflictProblem
+func (t *SiteRedirectCreateConflictProblem) MergeSiteRedirectConflictProblem(v SiteRedirectConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteRedirectCreateConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteRedirectCreateConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsInvalidProblem returns the union data inside the SiteRedirectRejectedProblem as a InvalidProblem
+func (t SiteRedirectRejectedProblem) AsInvalidProblem() (InvalidProblem, error) {
+	var body InvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidProblem overwrites any union data inside the SiteRedirectRejectedProblem as the provided InvalidProblem
+func (t *SiteRedirectRejectedProblem) FromInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidProblem performs a merge with any union data inside the SiteRedirectRejectedProblem, using the provided InvalidProblem
+func (t *SiteRedirectRejectedProblem) MergeInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSiteRedirectCycleProblem returns the union data inside the SiteRedirectRejectedProblem as a SiteRedirectCycleProblem
+func (t SiteRedirectRejectedProblem) AsSiteRedirectCycleProblem() (SiteRedirectCycleProblem, error) {
+	var body SiteRedirectCycleProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSiteRedirectCycleProblem overwrites any union data inside the SiteRedirectRejectedProblem as the provided SiteRedirectCycleProblem
+func (t *SiteRedirectRejectedProblem) FromSiteRedirectCycleProblem(v SiteRedirectCycleProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSiteRedirectCycleProblem performs a merge with any union data inside the SiteRedirectRejectedProblem, using the provided SiteRedirectCycleProblem
+func (t *SiteRedirectRejectedProblem) MergeSiteRedirectCycleProblem(v SiteRedirectCycleProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSiteRedirectLimitExceededProblem returns the union data inside the SiteRedirectRejectedProblem as a SiteRedirectLimitExceededProblem
+func (t SiteRedirectRejectedProblem) AsSiteRedirectLimitExceededProblem() (SiteRedirectLimitExceededProblem, error) {
+	var body SiteRedirectLimitExceededProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSiteRedirectLimitExceededProblem overwrites any union data inside the SiteRedirectRejectedProblem as the provided SiteRedirectLimitExceededProblem
+func (t *SiteRedirectRejectedProblem) FromSiteRedirectLimitExceededProblem(v SiteRedirectLimitExceededProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSiteRedirectLimitExceededProblem performs a merge with any union data inside the SiteRedirectRejectedProblem, using the provided SiteRedirectLimitExceededProblem
+func (t *SiteRedirectRejectedProblem) MergeSiteRedirectLimitExceededProblem(v SiteRedirectLimitExceededProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteRedirectRejectedProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteRedirectRejectedProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteRedirectUpdateConflictProblem as a ArchivedProblem
+func (t SiteRedirectUpdateConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteRedirectUpdateConflictProblem as the provided ArchivedProblem
+func (t *SiteRedirectUpdateConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteRedirectUpdateConflictProblem, using the provided ArchivedProblem
+func (t *SiteRedirectUpdateConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSiteRedirectConflictProblem returns the union data inside the SiteRedirectUpdateConflictProblem as a SiteRedirectConflictProblem
+func (t SiteRedirectUpdateConflictProblem) AsSiteRedirectConflictProblem() (SiteRedirectConflictProblem, error) {
+	var body SiteRedirectConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSiteRedirectConflictProblem overwrites any union data inside the SiteRedirectUpdateConflictProblem as the provided SiteRedirectConflictProblem
+func (t *SiteRedirectUpdateConflictProblem) FromSiteRedirectConflictProblem(v SiteRedirectConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSiteRedirectConflictProblem performs a merge with any union data inside the SiteRedirectUpdateConflictProblem, using the provided SiteRedirectConflictProblem
+func (t *SiteRedirectUpdateConflictProblem) MergeSiteRedirectConflictProblem(v SiteRedirectConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteRedirectUpdateConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteRedirectUpdateConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsInvalidProblem returns the union data inside the SiteRedirectUpdateRejectedProblem as a InvalidProblem
+func (t SiteRedirectUpdateRejectedProblem) AsInvalidProblem() (InvalidProblem, error) {
+	var body InvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidProblem overwrites any union data inside the SiteRedirectUpdateRejectedProblem as the provided InvalidProblem
+func (t *SiteRedirectUpdateRejectedProblem) FromInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidProblem performs a merge with any union data inside the SiteRedirectUpdateRejectedProblem, using the provided InvalidProblem
+func (t *SiteRedirectUpdateRejectedProblem) MergeInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSiteRedirectCycleProblem returns the union data inside the SiteRedirectUpdateRejectedProblem as a SiteRedirectCycleProblem
+func (t SiteRedirectUpdateRejectedProblem) AsSiteRedirectCycleProblem() (SiteRedirectCycleProblem, error) {
+	var body SiteRedirectCycleProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSiteRedirectCycleProblem overwrites any union data inside the SiteRedirectUpdateRejectedProblem as the provided SiteRedirectCycleProblem
+func (t *SiteRedirectUpdateRejectedProblem) FromSiteRedirectCycleProblem(v SiteRedirectCycleProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSiteRedirectCycleProblem performs a merge with any union data inside the SiteRedirectUpdateRejectedProblem, using the provided SiteRedirectCycleProblem
+func (t *SiteRedirectUpdateRejectedProblem) MergeSiteRedirectCycleProblem(v SiteRedirectCycleProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteRedirectUpdateRejectedProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteRedirectUpdateRejectedProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -27397,6 +28151,12 @@ type ServerInterface interface {
 	// SetSiteDefaultRuntime Bind or rebind the Site platform address to a SiteRuntime
 	// (PUT /sites/{siteId}/default-runtime)
 	SetSiteDefaultRuntime(w http.ResponseWriter, r *http.Request, siteId Id, params SetSiteDefaultRuntimeParams)
+	// GetSiteDistributionSettings Read Site SEO and AI-Ready distribution settings
+	// (GET /sites/{siteId}/distribution-settings)
+	GetSiteDistributionSettings(w http.ResponseWriter, r *http.Request, siteId Id)
+	// ReplaceSiteDistributionSettings Replace Site SEO and AI-Ready distribution settings
+	// (PUT /sites/{siteId}/distribution-settings)
+	ReplaceSiteDistributionSettings(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteDistributionSettingsParams)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams)
@@ -27472,6 +28232,18 @@ type ServerInterface interface {
 	// GetPublicationHealth Evaluate dependency closure inside one frozen Publication snapshot
 	// (GET /sites/{siteId}/publications/{publicationId}/health)
 	GetPublicationHealth(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id)
+	// ListSiteRedirects List real-time path redirect rules for a Site
+	// (GET /sites/{siteId}/redirects)
+	ListSiteRedirects(w http.ResponseWriter, r *http.Request, siteId Id, params ListSiteRedirectsParams)
+	// CreateSiteRedirect Create a real-time path redirect rule for a Site
+	// (POST /sites/{siteId}/redirects)
+	CreateSiteRedirect(w http.ResponseWriter, r *http.Request, siteId Id, params CreateSiteRedirectParams)
+	// DeleteSiteRedirect Delete a Site redirect rule under strong If-Match
+	// (DELETE /sites/{siteId}/redirects/{redirectId})
+	DeleteSiteRedirect(w http.ResponseWriter, r *http.Request, siteId Id, redirectId RedirectId, params DeleteSiteRedirectParams)
+	// UpdateSiteRedirect Update a Site redirect rule under strong If-Match
+	// (PATCH /sites/{siteId}/redirects/{redirectId})
+	UpdateSiteRedirect(w http.ResponseWriter, r *http.Request, siteId Id, redirectId RedirectId, params UpdateSiteRedirectParams)
 	// DeletePublicationRollback Delete a Publication rollback record
 	// (DELETE /sites/{siteId}/rollbacks/{rollbackId})
 	DeletePublicationRollback(w http.ResponseWriter, r *http.Request, siteId Id, rollbackId Id)
@@ -37663,6 +38435,86 @@ func (siw *ServerInterfaceWrapper) SetSiteDefaultRuntime(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// GetSiteDistributionSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetSiteDistributionSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSiteDistributionSettings(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplaceSiteDistributionSettings operation middleware
+func (siw *ServerInterfaceWrapper) ReplaceSiteDistributionSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReplaceSiteDistributionSettingsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplaceSiteDistributionSettings(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SaveSiteDraft operation middleware
 func (siw *ServerInterfaceWrapper) SaveSiteDraft(w http.ResponseWriter, r *http.Request) {
 
@@ -38750,6 +39602,254 @@ func (siw *ServerInterfaceWrapper) GetPublicationHealth(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetPublicationHealth(w, r, siteId, publicationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSiteRedirects operation middleware
+func (siw *ServerInterfaceWrapper) ListSiteRedirects(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSiteRedirectsParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSiteRedirects(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSiteRedirect operation middleware
+func (siw *ServerInterfaceWrapper) CreateSiteRedirect(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSiteRedirectParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSiteRedirect(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSiteRedirect operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSiteRedirect(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "redirectId" -------------
+	var redirectId RedirectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "redirectId", r.PathValue("redirectId"), &redirectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "redirectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteSiteRedirectParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSiteRedirect(w, r, siteId, redirectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSiteRedirect operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSiteRedirect(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "redirectId" -------------
+	var redirectId RedirectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "redirectId", r.PathValue("redirectId"), &redirectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "redirectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateSiteRedirectParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSiteRedirect(w, r, siteId, redirectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -40853,6 +41953,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/rollback", wrapper.RollbackSitePublication)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/deactivate", wrapper.DeactivateSite)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/default-runtime", wrapper.SetSiteDefaultRuntime)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/distribution-settings", wrapper.GetSiteDistributionSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/distribution-settings", wrapper.ReplaceSiteDistributionSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/entrypoints", wrapper.ListSiteEntrypoints)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints", wrapper.CreateSiteEntrypoint)
@@ -40878,6 +41980,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds", wrapper.CreatePublicationBuild)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds-with-activation", wrapper.CreateSiteActivationBuild)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/health", wrapper.GetPublicationHealth)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/redirects", wrapper.ListSiteRedirects)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/redirects", wrapper.CreateSiteRedirect)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/sites/{siteId}/redirects/{redirectId}", wrapper.DeleteSiteRedirect)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/sites/{siteId}/redirects/{redirectId}", wrapper.UpdateSiteRedirect)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/sites/{siteId}/rollbacks/{rollbackId}", wrapper.DeletePublicationRollback)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/sites/{siteId}/slug", wrapper.UpdateSiteSlug)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.GetSiteSources)
@@ -41337,6 +42443,42 @@ type SiteEntrypointVerifyConflictApplicationProblemPlusJSONResponse struct {
 	Body SiteEntrypointVerifyConflictProblem
 
 	Headers SiteEntrypointVerifyConflictResponseHeaders
+}
+
+type SiteRedirectCreateConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteRedirectCreateConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteRedirectCreateConflictProblem
+
+	Headers SiteRedirectCreateConflictResponseHeaders
+}
+
+type SiteRedirectRejectedResponseHeaders struct {
+	CacheControl string
+}
+type SiteRedirectRejectedApplicationProblemPlusJSONResponse struct {
+	Body SiteRedirectRejectedProblem
+
+	Headers SiteRedirectRejectedResponseHeaders
+}
+
+type SiteRedirectUpdateConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteRedirectUpdateConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteRedirectUpdateConflictProblem
+
+	Headers SiteRedirectUpdateConflictResponseHeaders
+}
+
+type SiteRedirectUpdateRejectedResponseHeaders struct {
+	CacheControl string
+}
+type SiteRedirectUpdateRejectedApplicationProblemPlusJSONResponse struct {
+	Body SiteRedirectUpdateRejectedProblem
+
+	Headers SiteRedirectUpdateRejectedResponseHeaders
 }
 
 type SiteRuntimeConflictResponseHeaders struct {
@@ -68874,6 +70016,295 @@ func (response SetSiteDefaultRuntime428ApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type GetSiteDistributionSettingsRequestObject struct {
+	SiteId Id `json:"siteId"`
+}
+
+type GetSiteDistributionSettingsResponseObject interface {
+	VisitGetSiteDistributionSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetSiteDistributionSettings200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetSiteDistributionSettings200JSONResponse struct {
+	Body    SiteDistributionSettings
+	Headers GetSiteDistributionSettings200ResponseHeaders
+}
+
+func (response GetSiteDistributionSettings200JSONResponse) VisitGetSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteDistributionSettings400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteDistributionSettings400ApplicationProblemPlusJSONResponse) VisitGetSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteDistributionSettings401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteDistributionSettings401ApplicationProblemPlusJSONResponse) VisitGetSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteDistributionSettings403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteDistributionSettings403ApplicationProblemPlusJSONResponse) VisitGetSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteDistributionSettings404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteDistributionSettings404ApplicationProblemPlusJSONResponse) VisitGetSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteDistributionSettings422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteDistributionSettings422ApplicationProblemPlusJSONResponse) VisitGetSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteDistributionSettingsRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params ReplaceSiteDistributionSettingsParams
+	Body   *ReplaceSiteDistributionSettingsJSONRequestBody
+}
+
+type ReplaceSiteDistributionSettingsResponseObject interface {
+	VisitReplaceSiteDistributionSettingsResponse(w http.ResponseWriter) error
+}
+
+type ReplaceSiteDistributionSettings200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ReplaceSiteDistributionSettings200JSONResponse struct {
+	Body    SiteDistributionSettings
+	Headers ReplaceSiteDistributionSettings200ResponseHeaders
+}
+
+func (response ReplaceSiteDistributionSettings200JSONResponse) VisitReplaceSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteDistributionSettings400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteDistributionSettings400ApplicationProblemPlusJSONResponse) VisitReplaceSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteDistributionSettings401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteDistributionSettings401ApplicationProblemPlusJSONResponse) VisitReplaceSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteDistributionSettings403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteDistributionSettings403ApplicationProblemPlusJSONResponse) VisitReplaceSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteDistributionSettings404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteDistributionSettings404ApplicationProblemPlusJSONResponse) VisitReplaceSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteDistributionSettings409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteDistributionSettings409ApplicationProblemPlusJSONResponse) VisitReplaceSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteDistributionSettings412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteDistributionSettings412ApplicationProblemPlusJSONResponse) VisitReplaceSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteDistributionSettings422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteDistributionSettings422ApplicationProblemPlusJSONResponse) VisitReplaceSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceSiteDistributionSettings428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceSiteDistributionSettings428ApplicationProblemPlusJSONResponse) VisitReplaceSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SaveSiteDraftRequestObject struct {
 	SiteId Id `json:"siteId"`
 	Params SaveSiteDraftParams
@@ -72210,6 +73641,593 @@ func (response GetPublicationHealth422ApplicationProblemPlusJSONResponse) VisitG
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteRedirectsRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params ListSiteRedirectsParams
+}
+
+type ListSiteRedirectsResponseObject interface {
+	VisitListSiteRedirectsResponse(w http.ResponseWriter) error
+}
+
+type ListSiteRedirects200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListSiteRedirects200JSONResponse struct {
+	Body    SiteRedirectList
+	Headers ListSiteRedirects200ResponseHeaders
+}
+
+func (response ListSiteRedirects200JSONResponse) VisitListSiteRedirectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteRedirects400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListSiteRedirects400ApplicationProblemPlusJSONResponse) VisitListSiteRedirectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteRedirects401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListSiteRedirects401ApplicationProblemPlusJSONResponse) VisitListSiteRedirectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteRedirects403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListSiteRedirects403ApplicationProblemPlusJSONResponse) VisitListSiteRedirectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteRedirects404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListSiteRedirects404ApplicationProblemPlusJSONResponse) VisitListSiteRedirectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteRedirects422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListSiteRedirects422ApplicationProblemPlusJSONResponse) VisitListSiteRedirectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteRedirectRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params CreateSiteRedirectParams
+	Body   *CreateSiteRedirectJSONRequestBody
+}
+
+type CreateSiteRedirectResponseObject interface {
+	VisitCreateSiteRedirectResponse(w http.ResponseWriter) error
+}
+
+type CreateSiteRedirect201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateSiteRedirect201JSONResponse struct {
+	Body    SiteRedirect
+	Headers CreateSiteRedirect201ResponseHeaders
+}
+
+func (response CreateSiteRedirect201JSONResponse) VisitCreateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteRedirect400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteRedirect400ApplicationProblemPlusJSONResponse) VisitCreateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteRedirect401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteRedirect401ApplicationProblemPlusJSONResponse) VisitCreateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteRedirect403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteRedirect403ApplicationProblemPlusJSONResponse) VisitCreateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteRedirect404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteRedirect404ApplicationProblemPlusJSONResponse) VisitCreateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteRedirect409ApplicationProblemPlusJSONResponse struct {
+	SiteRedirectCreateConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteRedirect409ApplicationProblemPlusJSONResponse) VisitCreateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteRedirect422ApplicationProblemPlusJSONResponse struct {
+	SiteRedirectRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteRedirect422ApplicationProblemPlusJSONResponse) VisitCreateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSiteRedirectRequestObject struct {
+	SiteId     Id         `json:"siteId"`
+	RedirectId RedirectId `json:"redirectId"`
+	Params     DeleteSiteRedirectParams
+}
+
+type DeleteSiteRedirectResponseObject interface {
+	VisitDeleteSiteRedirectResponse(w http.ResponseWriter) error
+}
+
+type DeleteSiteRedirect204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteSiteRedirect204Response struct {
+	Headers DeleteSiteRedirect204ResponseHeaders
+}
+
+func (response DeleteSiteRedirect204Response) VisitDeleteSiteRedirectResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSiteRedirect400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSiteRedirect400ApplicationProblemPlusJSONResponse) VisitDeleteSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSiteRedirect401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSiteRedirect401ApplicationProblemPlusJSONResponse) VisitDeleteSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSiteRedirect403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSiteRedirect403ApplicationProblemPlusJSONResponse) VisitDeleteSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSiteRedirect404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSiteRedirect404ApplicationProblemPlusJSONResponse) VisitDeleteSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSiteRedirect409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSiteRedirect409ApplicationProblemPlusJSONResponse) VisitDeleteSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSiteRedirect412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSiteRedirect412ApplicationProblemPlusJSONResponse) VisitDeleteSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSiteRedirect422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSiteRedirect422ApplicationProblemPlusJSONResponse) VisitDeleteSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSiteRedirect428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSiteRedirect428ApplicationProblemPlusJSONResponse) VisitDeleteSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteRedirectRequestObject struct {
+	SiteId     Id         `json:"siteId"`
+	RedirectId RedirectId `json:"redirectId"`
+	Params     UpdateSiteRedirectParams
+	Body       *UpdateSiteRedirectJSONRequestBody
+}
+
+type UpdateSiteRedirectResponseObject interface {
+	VisitUpdateSiteRedirectResponse(w http.ResponseWriter) error
+}
+
+type UpdateSiteRedirect200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateSiteRedirect200JSONResponse struct {
+	Body    SiteRedirect
+	Headers UpdateSiteRedirect200ResponseHeaders
+}
+
+func (response UpdateSiteRedirect200JSONResponse) VisitUpdateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteRedirect400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteRedirect400ApplicationProblemPlusJSONResponse) VisitUpdateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteRedirect401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteRedirect401ApplicationProblemPlusJSONResponse) VisitUpdateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteRedirect403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteRedirect403ApplicationProblemPlusJSONResponse) VisitUpdateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteRedirect404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteRedirect404ApplicationProblemPlusJSONResponse) VisitUpdateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteRedirect409ApplicationProblemPlusJSONResponse struct {
+	SiteRedirectUpdateConflictApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteRedirect409ApplicationProblemPlusJSONResponse) VisitUpdateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteRedirect412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteRedirect412ApplicationProblemPlusJSONResponse) VisitUpdateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteRedirect422ApplicationProblemPlusJSONResponse struct {
+	SiteRedirectUpdateRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteRedirect422ApplicationProblemPlusJSONResponse) VisitUpdateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteRedirect428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteRedirect428ApplicationProblemPlusJSONResponse) VisitUpdateSiteRedirectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -78166,6 +80184,12 @@ type StrictServerInterface interface {
 	// SetSiteDefaultRuntime Bind or rebind the Site platform address to a SiteRuntime
 	// (PUT /sites/{siteId}/default-runtime)
 	SetSiteDefaultRuntime(ctx context.Context, request SetSiteDefaultRuntimeRequestObject) (SetSiteDefaultRuntimeResponseObject, error)
+	// GetSiteDistributionSettings Read Site SEO and AI-Ready distribution settings
+	// (GET /sites/{siteId}/distribution-settings)
+	GetSiteDistributionSettings(ctx context.Context, request GetSiteDistributionSettingsRequestObject) (GetSiteDistributionSettingsResponseObject, error)
+	// ReplaceSiteDistributionSettings Replace Site SEO and AI-Ready distribution settings
+	// (PUT /sites/{siteId}/distribution-settings)
+	ReplaceSiteDistributionSettings(ctx context.Context, request ReplaceSiteDistributionSettingsRequestObject) (ReplaceSiteDistributionSettingsResponseObject, error)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(ctx context.Context, request SaveSiteDraftRequestObject) (SaveSiteDraftResponseObject, error)
@@ -78241,6 +80265,18 @@ type StrictServerInterface interface {
 	// GetPublicationHealth Evaluate dependency closure inside one frozen Publication snapshot
 	// (GET /sites/{siteId}/publications/{publicationId}/health)
 	GetPublicationHealth(ctx context.Context, request GetPublicationHealthRequestObject) (GetPublicationHealthResponseObject, error)
+	// ListSiteRedirects List real-time path redirect rules for a Site
+	// (GET /sites/{siteId}/redirects)
+	ListSiteRedirects(ctx context.Context, request ListSiteRedirectsRequestObject) (ListSiteRedirectsResponseObject, error)
+	// CreateSiteRedirect Create a real-time path redirect rule for a Site
+	// (POST /sites/{siteId}/redirects)
+	CreateSiteRedirect(ctx context.Context, request CreateSiteRedirectRequestObject) (CreateSiteRedirectResponseObject, error)
+	// DeleteSiteRedirect Delete a Site redirect rule under strong If-Match
+	// (DELETE /sites/{siteId}/redirects/{redirectId})
+	DeleteSiteRedirect(ctx context.Context, request DeleteSiteRedirectRequestObject) (DeleteSiteRedirectResponseObject, error)
+	// UpdateSiteRedirect Update a Site redirect rule under strong If-Match
+	// (PATCH /sites/{siteId}/redirects/{redirectId})
+	UpdateSiteRedirect(ctx context.Context, request UpdateSiteRedirectRequestObject) (UpdateSiteRedirectResponseObject, error)
 	// DeletePublicationRollback Delete a Publication rollback record
 	// (DELETE /sites/{siteId}/rollbacks/{rollbackId})
 	DeletePublicationRollback(ctx context.Context, request DeletePublicationRollbackRequestObject) (DeletePublicationRollbackResponseObject, error)
@@ -84489,6 +86525,66 @@ func (sh *strictHandler) SetSiteDefaultRuntime(w http.ResponseWriter, r *http.Re
 	}
 }
 
+// GetSiteDistributionSettings operation middleware
+func (sh *strictHandler) GetSiteDistributionSettings(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request GetSiteDistributionSettingsRequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSiteDistributionSettings(ctx, request.(GetSiteDistributionSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSiteDistributionSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSiteDistributionSettingsResponseObject); ok {
+		if err := validResponse.VisitGetSiteDistributionSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplaceSiteDistributionSettings operation middleware
+func (sh *strictHandler) ReplaceSiteDistributionSettings(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteDistributionSettingsParams) {
+	var request ReplaceSiteDistributionSettingsRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body ReplaceSiteDistributionSettingsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReplaceSiteDistributionSettings(ctx, request.(ReplaceSiteDistributionSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplaceSiteDistributionSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplaceSiteDistributionSettingsResponseObject); ok {
+		if err := validResponse.VisitReplaceSiteDistributionSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // SaveSiteDraft operation middleware
 func (sh *strictHandler) SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams) {
 	var request SaveSiteDraftRequestObject
@@ -85242,6 +87338,130 @@ func (sh *strictHandler) GetPublicationHealth(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetPublicationHealthResponseObject); ok {
 		if err := validResponse.VisitGetPublicationHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSiteRedirects operation middleware
+func (sh *strictHandler) ListSiteRedirects(w http.ResponseWriter, r *http.Request, siteId Id, params ListSiteRedirectsParams) {
+	var request ListSiteRedirectsRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSiteRedirects(ctx, request.(ListSiteRedirectsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSiteRedirects")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSiteRedirectsResponseObject); ok {
+		if err := validResponse.VisitListSiteRedirectsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSiteRedirect operation middleware
+func (sh *strictHandler) CreateSiteRedirect(w http.ResponseWriter, r *http.Request, siteId Id, params CreateSiteRedirectParams) {
+	var request CreateSiteRedirectRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body CreateSiteRedirectJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateSiteRedirect(ctx, request.(CreateSiteRedirectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSiteRedirect")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSiteRedirectResponseObject); ok {
+		if err := validResponse.VisitCreateSiteRedirectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSiteRedirect operation middleware
+func (sh *strictHandler) DeleteSiteRedirect(w http.ResponseWriter, r *http.Request, siteId Id, redirectId RedirectId, params DeleteSiteRedirectParams) {
+	var request DeleteSiteRedirectRequestObject
+
+	request.SiteId = siteId
+	request.RedirectId = redirectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteSiteRedirect(ctx, request.(DeleteSiteRedirectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSiteRedirect")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSiteRedirectResponseObject); ok {
+		if err := validResponse.VisitDeleteSiteRedirectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSiteRedirect operation middleware
+func (sh *strictHandler) UpdateSiteRedirect(w http.ResponseWriter, r *http.Request, siteId Id, redirectId RedirectId, params UpdateSiteRedirectParams) {
+	var request UpdateSiteRedirectRequestObject
+
+	request.SiteId = siteId
+	request.RedirectId = redirectId
+	request.Params = params
+
+	var body UpdateSiteRedirectJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateSiteRedirect(ctx, request.(UpdateSiteRedirectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSiteRedirect")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSiteRedirectResponseObject); ok {
+		if err := validResponse.VisitUpdateSiteRedirectResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

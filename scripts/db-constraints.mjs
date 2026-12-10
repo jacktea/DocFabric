@@ -1655,9 +1655,16 @@ try {
     query(FRESH, "SELECT count(*) FROM schema_migrations;"),
     String(migrations.length),
   );
-  // Replay path: apply the full baseline set, then replay idempotently.
+  // Upgrade path: apply the 0001..0002 prefix first (140 tables), upgrade to 0003 (142 tables), then replay idempotently.
   console.log(
-    `Upgrade initial history:\n${query(UPGRADE, migrationSQL(migrations))}`,
+    `Upgrade 0001..0002 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 2)))}`,
+  );
+  assert.equal(
+    query(UPGRADE, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
+    "140",
+  );
+  console.log(
+    `Upgrade 0002->0003 history:\n${query(UPGRADE, migrationSQL(migrations))}`,
   );
   console.log(
     `Upgrade replay history:\n${query(UPGRADE, migrationSQL(migrations))}`,
@@ -1717,7 +1724,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b140\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 tables (drawings, drawing_revisions, drawing_content_references) to 140.
+      /\b142\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 tables to 140; 0003_site_seo_and_redirects adds 2 tables to 142.
     );
     assert.equal(
       query(
@@ -3355,6 +3362,143 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     );
     console.log(
       "PASS: 0002_drawings enforces monotonic revisions, 4/8 MiB & sha256/dimension bounds, immutability, archive guard, and core_drawing_references tracking.",
+    );
+
+    // 0003_site_seo_and_redirects: site_distribution_settings & site_redirects constraints, defaults, index, and cascade deletes.
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM pg_trigger
+          WHERE tgname = 'z_core_change'
+            AND tgrelid IN (
+              'public.site_distribution_settings'::regclass,
+              'public.site_redirects'::regclass
+            );`,
+      ),
+      "0",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM pg_indexes
+          WHERE schemaname='public' AND tablename='site_redirects' AND indexname='site_redirects_site_updated_idx';`,
+      ),
+      "1",
+    );
+    query(
+      db,
+      `INSERT INTO sites(id,project_id,organization_id,slug,owner_user_id,draft,metadata_version)
+       VALUES
+         ('site_seo_1','project','org','site-seo-1','user','{"name":"SEO Site 1"}'::jsonb,'seo_m1'),
+         ('site_seo_2','project','org','site-seo-2','user','{"name":"SEO Site 2"}'::jsonb,'seo_m2');
+       INSERT INTO users(id,display_name) VALUES ('user_seo_creator','SEO Creator');
+       INSERT INTO site_distribution_settings(site_id,metadata_version)
+         VALUES ('site_seo_1','dist_m1');
+       INSERT INTO site_redirects(id,site_id,source_path,target_path,metadata_version,created_by_user_id)
+         VALUES ('red_1','site_seo_1','/docs/old-1','/docs/new-1','red_m1','user_seo_creator');
+       INSERT INTO site_redirects(id,site_id,source_path,target_path,status_code,note,metadata_version)
+         VALUES
+           ('red_2','site_seo_1','/docs/old-2','https://example.com/target',302,'External', 'red_m2'),
+           ('red_3','site_seo_1','/docs/old-3','/docs/new-3',307,'Temp 307','red_m3'),
+           ('red_4','site_seo_1','/docs/old-4','/docs/new-4',308,'Perm 308','red_m4'),
+           ('red_5','site_seo_2','/docs/old-1','/docs/site2-new',301,'Same source on other site','red_m5');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (NOT robots_disallow_all)
+            AND (robots_extra_rules = '')
+            AND llms_txt_enabled
+            AND llms_full_txt_enabled
+            AND (llms_full_max_bytes = 2097152)
+            AND markdown_endpoints_enabled
+         FROM site_distribution_settings WHERE site_id='site_seo_1';`,
+      ),
+      "t",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT status_code || '|' || note FROM site_redirects WHERE id='red_1';`,
+      ),
+      "301|",
+    );
+    for (const [sql, err] of /** @type {const} */ ([
+      [
+        `UPDATE site_distribution_settings SET robots_extra_rules = repeat('x', 4001) WHERE site_id='site_seo_1'`,
+        /site_distribution_settings_robots_extra_rules_check/,
+      ],
+      [
+        `UPDATE site_distribution_settings SET llms_full_max_bytes = 65535 WHERE site_id='site_seo_1'`,
+        /site_distribution_settings_llms_full_max_bytes_check/,
+      ],
+      [
+        `UPDATE site_distribution_settings SET llms_full_max_bytes = 10485761 WHERE site_id='site_seo_1'`,
+        /site_distribution_settings_llms_full_max_bytes_check/,
+      ],
+      [
+        `INSERT INTO site_redirects(id,site_id,source_path,target_path,metadata_version) VALUES ('red_dup','site_seo_1','/docs/old-1','/docs/other','m')`,
+        /site_redirects_site_source_key/,
+      ],
+      [
+        `INSERT INTO site_redirects(id,site_id,source_path,target_path,status_code,metadata_version) VALUES ('red_bad_code','site_seo_1','/docs/bad-code','/docs/new',303,'m')`,
+        /site_redirects_status_code_check/,
+      ],
+      [
+        `INSERT INTO site_redirects(id,site_id,source_path,target_path,metadata_version) VALUES ('red_root','site_seo_1','/','/docs/new','m')`,
+        /site_redirects_source_path_check/,
+      ],
+      [
+        `INSERT INTO site_redirects(id,site_id,source_path,target_path,metadata_version) VALUES ('red_noslash','site_seo_1','docs/old','/docs/new','m')`,
+        /site_redirects_source_path_check/,
+      ],
+      [
+        `INSERT INTO site_redirects(id,site_id,source_path,target_path,metadata_version) VALUES ('red_srclen','site_seo_1','/' || repeat('a', 512),'/docs/new','m')`,
+        /site_redirects_source_path_check/,
+      ],
+      [
+        `INSERT INTO site_redirects(id,site_id,source_path,target_path,metadata_version) VALUES ('red_tgt_blank','site_seo_1','/docs/blank','   ','m')`,
+        /site_redirects_target_path_check/,
+      ],
+      [
+        `INSERT INTO site_redirects(id,site_id,source_path,target_path,metadata_version) VALUES ('red_tgtlen','site_seo_1','/docs/tgtlen','/' || repeat('b', 1024),'m')`,
+        /site_redirects_target_path_check/,
+      ],
+      [
+        `INSERT INTO site_redirects(id,site_id,source_path,target_path,metadata_version) VALUES ('red_self','site_seo_1','/docs/same','/docs/same','m')`,
+        /site_redirects_distinct_paths_check/,
+      ],
+      [
+        `INSERT INTO site_redirects(id,site_id,source_path,target_path,note,metadata_version) VALUES ('red_notelen','site_seo_1','/docs/notelen','/docs/new',repeat('n', 201),'m')`,
+        /site_redirects_note_check/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    // Deleting creator sets created_by_user_id to NULL; deleting Site cascades distribution settings and redirects.
+    query(
+      db,
+      `DELETE FROM users WHERE id='user_seo_creator';
+       DELETE FROM sites WHERE id='site_seo_2';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT coalesce(created_by_user_id, '<NULL>') FROM site_redirects WHERE id='red_1';`,
+      ),
+      "<NULL>",
+    );
+    query(db, `DELETE FROM sites WHERE id='site_seo_1';`);
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT count(*) FROM site_distribution_settings WHERE site_id IN ('site_seo_1','site_seo_2'))
+              + (SELECT count(*) FROM site_redirects WHERE site_id IN ('site_seo_1','site_seo_2'));`,
+      ),
+      "0",
+    );
+    console.log(
+      "PASS: 0003_site_seo_and_redirects enforces distribution defaults/bounds, redirect uniqueness/status/path/note checks, SET NULL creator, ON DELETE CASCADE, and zero z_core_change triggers.",
     );
 
     console.log(

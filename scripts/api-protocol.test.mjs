@@ -94,8 +94,9 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // success + 400/401/403/404/409/422).
   // 0.94.0 adds export_space_epub and EpubOptions cover mode exchanges.
   // 0.95.0 (P2-T122) adds 37 Drawings exchanges and 1 idempotency sequence.
-  assert.equal(report.cases, 1961);
-  assert.equal(report.sequences, 52);
+  // 0.96.0 (P3-T044) adds 49 Site distribution/redirect exchanges, 1 idempotency sequence, and 1 cursor sequence.
+  assert.equal(report.cases, 2010);
+  assert.equal(report.sequences, 54);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
   // An apparently successful review response cannot redirect the selected
