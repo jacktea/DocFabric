@@ -6251,14 +6251,14 @@
       "owner": "ZCode (DeepSeek V4.1 Flash)",
       "id": "P3-T058",
       "title": "doc sync（Markdown/ZIP → 指定 Space 草稿）",
-      "status": "Ready",
+      "status": "Done",
       "depends_on": [
         "P3-T057"
       ],
       "baseline": null,
       "started_at": null,
-      "completed_at": null,
-      "review": null,
+      "completed_at": "2026-12-11",
+      "review": "self_review_passed",
       "evidence": [
         "evidence/P3-T058.md"
       ],
@@ -6272,7 +6272,7 @@
       "owner": "ZCode (DeepSeek V4.1 Flash)",
       "id": "P3-T059",
       "title": "site build（候选构建触发与轮询，零激活）",
-      "status": "Planned",
+      "status": "Ready",
       "depends_on": [
         "P3-T057"
       ],

@@ -200,3 +200,18 @@ func (a *App) runAPI(args []string) int {
 		return a.reportError(usageErrorf("unknown api command %q; only 'push' is supported", args[0]))
 	}
 }
+
+func (a *App) runDoc(args []string) int {
+	if len(args) == 0 {
+		return a.reportError(usageErrorf("usage: docfabric doc sync <file-or-directory> [flags]"))
+	}
+	switch args[0] {
+	case "sync":
+		return a.runDocSync(args[1:])
+	case "help", "--help", "-h":
+		fmt.Fprint(a.Stdout, docSyncUsage)
+		return exitOK
+	default:
+		return a.reportError(usageErrorf("unknown doc command %q; only 'sync' is supported", args[0]))
+	}
+}

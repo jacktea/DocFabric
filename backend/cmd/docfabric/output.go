@@ -29,6 +29,7 @@ func usageErrorf(format string, args ...any) error {
 type validationError struct {
 	message     string
 	diagnostics []Diagnostic
+	details     map[string]any
 }
 
 func (e *validationError) Error() string { return e.message }
@@ -118,7 +119,11 @@ func ErrorObject(err error) map[string]any {
 	if errors.As(err, &ve) {
 		object["code"] = "VALIDATION_REJECTED"
 		object["status"] = 422
-		object["details"] = map[string]any{"diagnostics": ve.diagnostics}
+		if len(ve.details) > 0 {
+			object["details"] = ve.details
+		} else {
+			object["details"] = map[string]any{"diagnostics": ve.diagnostics}
+		}
 		return object
 	}
 	var ue *usageError
