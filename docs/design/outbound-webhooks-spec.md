@@ -1,0 +1,293 @@
+# DocFabric Outbound Webhooks 与外部通知闭环功能规格（`P3-E14`）
+
+- Status: **Frozen — 实施中**（2026-12-11 用户完成 4 项范围拍板并冻结；`P3-T063`～`P3-T069` 逐项交付）
+- ADR: [ADR-071](../adr/ADR-071-outbound-webhooks-and-notifications.md)
+- Scope: 组织/项目双层 Webhook 订阅、同事务分发、独立投递循环与指数退避重试、投递记录、一键测试、5 类渠道适配器（通用 Webhook / 飞书 / 企微 / 钉钉 / Slack / SMTP），覆盖 8 类业务事件与可选全量 `core.change.v1` 原始事件订阅。基线为 OpenAPI `0.97.0` / 272 操作 / 迁移 `0001`～`0004` / 142 表；本批次交付 OpenAPI `0.98.0` / 290 操作与迁移 `0005` / 145 表。
+
+---
+
+## 1. 领域模型与迁移 `0005`
+
+### 1.1 `webhook_subscriptions`
+
+| 列 | 类型 | 约束 |
+| --- | --- | --- |
+| `id` | `core_id` | 主键，`whs_...` 前缀短 ID |
+| `organization_id` | `core_id` | `NOT NULL`，`REFERENCES organizations` `ON DELETE CASCADE` |
+| `project_id` | `core_id` | 可空；`NULL` = 组织级订阅，非空 = 项目级订阅；复合外键保证项目属于同一组织 |
+| `name` | `text` | `NOT NULL`，长度 1～120 |
+| `channel` | `text` | `NOT NULL`，`CHECK IN ('webhook','feishu','wecom','dingtalk','slack','smtp')` |
+| `target_url` | `text` | 可空；非 `smtp` 渠道必填，长度 8～2048，写入时通过 SSRF 校验（§7.3） |
+| `recipients` | `text[]` | 可空；`smtp` 渠道必填（1～20 个地址，单地址 ≤ 320） |
+| `event_filters` | `jsonb` | `NOT NULL`，`{"business": ["<kind>", ...], "raw": <bool>}`；`business` 必须为 §3.1 封闭集合的子集，`raw` 布尔 |
+| `secret_encrypted` | `text` | 可空；密文，正则 `^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$` |
+| `secret_prefix` | `text` | 可空；掩码展示用（前 6 位） |
+| `enabled` | `boolean` | `NOT NULL DEFAULT true` |
+| `metadata_version` | `core_token` | `NOT NULL`，强 ETag 源 |
+| `created_by_user_id` | `core_id` | `NOT NULL`，`REFERENCES users` |
+| `created_at` / `updated_at` | `timestamptz` | `NOT NULL DEFAULT now()` |
+
+约束：`CHECK ((channel = 'smtp') = (recipients IS NOT NULL))`；`CHECK ((channel = 'smtp') = (target_url IS NULL))`；secret 与渠道的对应关系由 Core 校验（`webhook` 渠道必填 secret；`feishu`/`wecom`/`dingtalk` 可选；`slack`/`smtp` 禁止）。
+
+### 1.2 `webhook_deliveries`
+
+| 列 | 类型 | 约束 |
+| --- | --- | --- |
+| `id` | `core_id` | 主键，`whd_...` 前缀短 ID |
+| `subscription_id` | `core_id` | `NOT NULL`，`REFERENCES webhook_subscriptions` `ON DELETE CASCADE` |
+| `organization_id` | `core_id` | `NOT NULL` |
+| `project_id` | `core_id` | 可空（组织级订阅的投递） |
+| `event_id` | `core_id` | 可空，`REFERENCES outbox_events(id)`；合成测试投递为 `NULL` |
+| `event_type` | `text` | `NOT NULL`，`'notification.event.v1'` 或 `'core.change.v1'` |
+| `event_kind` | `text` | 可空；业务事件 kind（原始事件为 `NULL`） |
+| `payload` | `jsonb` | `NOT NULL`；投递快照（发送信封的 `payload` 部分） |
+| `state` | `text` | `NOT NULL DEFAULT 'pending'`，`CHECK IN ('pending','succeeded','dead')` |
+| `attempts` | `int` | `NOT NULL DEFAULT 0`，`>= 0` |
+| `max_attempts` | `int` | `NOT NULL DEFAULT 8` |
+| `available_at` | `timestamptz` | `NOT NULL DEFAULT now()`（下次可投递时间） |
+| `last_attempt_at` / `completed_at` | `timestamptz` | 可空 |
+| `response_status` | `int` | 可空，HTTP 状态码 |
+| `error_code` | `text` | 可空，§6.4 封闭错误码 |
+| `error_message` | `text` | 可空，脱敏摘要，长度 ≤ 1000 |
+| `duration_ms` | `int` | 可空 |
+| `is_test` | `boolean` | `NOT NULL DEFAULT false` |
+| `triggered_by_user_id` | `core_id` | 可空（测试投递发起人） |
+| `created_at` | `timestamptz` | `NOT NULL DEFAULT now()` |
+
+约束与索引：`UNIQUE (subscription_id, event_id)`（分发幂等；`event_id IS NULL` 的测试投递不受唯一限制）；索引 `(state, available_at)`、`(subscription_id, created_at DESC)`、`(organization_id, created_at DESC, id)`、`(project_id, created_at DESC)`。
+
+### 1.3 `notification_smtp_settings`
+
+组织级 1:1：`organization_id` 主键 `REFERENCES organizations ON DELETE CASCADE`；`host`（1～255）、`port`（1～65535）、`username`（≤255，可空）、`password_encrypted`（可空，与 `username` 同时存在或同时为空）、`from_address`（3～320，必须含 `@`）、`from_name`（≤120，可空）、`security`（`CHECK IN ('starttls','tls','none')`）、`enabled`（`NOT NULL DEFAULT false`）、`metadata_version`、`created_at` / `updated_at`。
+
+缺行时读取返回权威默认值（`enabled=false`、`security='starttls'`、无凭据），首次 `PUT` 落行；`channel='smtp'` 的订阅在创建/启用时校验 `enabled=true`，否则 `422 NOTIFICATION_SMTP_NOT_CONFIGURED`。
+
+### 1.4 分发触发器
+
+`outbox_events` 新增 `AFTER INSERT` 触发器 `z_webhook_fanout` → 函数 `webhook_fanout()`：
+
+1. 以 `NEW.project_id` 关联 `projects.organization_id` 得到事件所属组织；
+2. 匹配 `enabled = true` 且满足以下任一作用域的订阅：组织级（`s.project_id IS NULL AND s.organization_id = 事件组织`）或项目级（`s.project_id = NEW.project_id`）；
+3. 过滤匹配：业务事件 `NEW.event_type = 'notification.event.v1' AND NEW.payload->>'kind' = ANY(business)`；原始事件 `NEW.event_type = 'core.change.v1' AND (event_filters->>'raw')::boolean IS TRUE`；
+4. 为每个匹配订阅插入 `webhook_deliveries`（`state='pending'`、`event_id=NEW.id`、`payload` 取事件信封的 `payload`），`ON CONFLICT (subscription_id, event_id) DO NOTHING`。
+
+触发器不在 `outbox_events` 上产生新事件，不递归；`0001`～`0004` 逐字节不变。
+
+---
+
+## 2. 事件信封与投递信封
+
+### 2.1 业务事件 `notification.event.v1`
+
+```json
+{
+  "kind": "revision.submitted",
+  "organizationId": "org_...",
+  "projectId": "prj_...",
+  "target": { "kind": "document", "id": "doc_...", "locale": "zh-CN", "revision": 7 },
+  "actor": { "userId": "usr_...", "displayName": "张三" },
+  "title": "快速开始",
+  "summary": "张三提交了《快速开始》的修订 7 审阅",
+  "occurredAt": "2026-12-11T09:00:00Z",
+  "deepLink": "/projects/prj_.../documents/doc_...?revision=7"
+}
+```
+
+- `target.kind` ∈ `document` / `faq` / `site` / `publication`；`target.revision`、`target.locale` 可空。
+- `title` ≤ 300；`summary` ≤ 500；`deepLink` 为控制台相对路径（不含 host），渲染时按组织配置或用户既定域名补全；缺失时渠道降级为纯文案。
+- 信封**绝不**包含正文、批注正文、素材 URL、Token、邮箱等敏感字段；`actor.displayName` 是唯一个人信息字段。
+
+### 2.2 投递信封（通用 Webhook）
+
+```json
+{
+  "version": 1,
+  "deliveryId": "whd_...",
+  "event": "notification.event.v1",
+  "eventKind": "revision.submitted",
+  "subscriptionId": "whs_...",
+  "occurredAt": "2026-12-11T09:00:00Z",
+  "payload": { "...": "§2.1 信封，测试投递为合成事件" }
+}
+```
+
+原始事件订阅（`rawEvents`）的 `event` 为 `core.change.v1`、`eventKind` 为 `null`，`payload` 为 outbox 信封（`api/events/change.schema.json` 的字段集合），不含正文快照。
+
+---
+
+## 3. 事件目录与发射点
+
+### 3.1 业务事件 kind（封闭集合）
+
+| kind | 触发 | 发射点 |
+| --- | --- | --- |
+| `revision.submitted` | Document/FAQ 提审 | `document_editorial_decisions` / `faq_editorial_decisions` `AFTER INSERT` 触发器，`action='submit'` |
+| `revision.returned` | 退回 | 同上，`action='return'` |
+| `revision.approved` | 批准 | 同上，`action='approve'` |
+| `annotation.mentioned` | 批注新增 `@提及` | `document_annotation_mentions` `AFTER INSERT` 触发器（评论编辑重算只对新增提及行发射） |
+| `site.activated` | 站点激活（含自动激活） | `publication_activations` `AFTER INSERT` 触发器 |
+| `site.build_failed` | 候选构建失败 | Worker `publication_builds` 终态收尾（新增发射点） |
+| `document.expiring` | 进入过期告警窗口（默认 30 天） | Worker 每日治理扫描（新增发射点，幂等） |
+| `document.expired` | 跨过 `expiration_date` | 同上 |
+
+- 归档类动作（`action='archive'`）与停用不产生业务事件（保持 4 类范围）。
+- 发射统一写入 `outbox_events`：触发器路径与业务写入同事务；Worker 路径（`site.build_failed`、`document.*`）为独立事务，失败只记日志不回滚业务终态。
+- 过期扫描的 `document.expiring` / `document.expired` 事件 ID 由 `(documentId, kind)` 稳定派生（确定性 UUID），插入 `ON CONFLICT (id) DO NOTHING` 保证**跨天重复扫描不重复告警**；无订阅关注这两类事件时不发射。
+- 过期扫描间隔默认 24h，环境变量 `DOCFABRIC_WORKER_EXPIRY_SCAN_INTERVAL`；告警窗口默认 30 天，`DOCFABRIC_WORKER_EXPIRY_WINDOW_DAYS`。
+
+### 3.2 原始事件订阅
+
+`event_filters.raw = true` 时，订阅接收全部 `core.change.v1` 行（与 Worker 消费者同一信封）。原始订阅不改变 Worker 既有消费语义，也不要求事件注册新 handler。
+
+---
+
+## 4. 管理端契约（OpenAPI 0.98.0 / 290 操作）
+
+### 4.1 操作清单（18 项新增）
+
+| # | operationId | 方法与路径 |
+| --- | --- | --- |
+| 1 | `listOrganizationWebhookSubscriptions` | `GET /organizations/{organizationId}/webhook-subscriptions` |
+| 2 | `createOrganizationWebhookSubscription` | `POST /organizations/{organizationId}/webhook-subscriptions` |
+| 3 | `getOrganizationWebhookSubscription` | `GET /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}` |
+| 4 | `updateOrganizationWebhookSubscription` | `PATCH /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}` |
+| 5 | `deleteOrganizationWebhookSubscription` | `DELETE /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}` |
+| 6 | `rotateOrganizationWebhookSecret` | `POST /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/secret-rotations` |
+| 7 | `testOrganizationWebhookSubscription` | `POST /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/tests` |
+| 8 | `listOrganizationWebhookDeliveries` | `GET /organizations/{organizationId}/webhook-deliveries` |
+| 9 | `getOrganizationNotificationSmtpSettings` | `GET /organizations/{organizationId}/notification-smtp-settings` |
+| 10 | `updateOrganizationNotificationSmtpSettings` | `PUT /organizations/{organizationId}/notification-smtp-settings` |
+| 11 | `listProjectWebhookSubscriptions` | `GET /projects/{projectId}/webhook-subscriptions` |
+| 12 | `createProjectWebhookSubscription` | `POST /projects/{projectId}/webhook-subscriptions` |
+| 13 | `getProjectWebhookSubscription` | `GET /projects/{projectId}/webhook-subscriptions/{subscriptionId}` |
+| 14 | `updateProjectWebhookSubscription` | `PATCH /projects/{projectId}/webhook-subscriptions/{subscriptionId}` |
+| 15 | `deleteProjectWebhookSubscription` | `DELETE /projects/{projectId}/webhook-subscriptions/{subscriptionId}` |
+| 16 | `rotateProjectWebhookSecret` | `POST /projects/{projectId}/webhook-subscriptions/{subscriptionId}/secret-rotations` |
+| 17 | `testProjectWebhookSubscription` | `POST /projects/{projectId}/webhook-subscriptions/{subscriptionId}/tests` |
+| 18 | `listProjectWebhookDeliveries` | `GET /projects/{projectId}/webhook-deliveries` |
+
+### 4.2 约定
+
+1. **分页**：列表统一 `cursor` + `limit`（复用 `Cursor` / `Limit` 参数），返回 `{items, nextCursor}`。
+2. **并发**：`PATCH` 必须携带强 `If-Match`（缺失 `428`、不匹配 `412`），响应返回新的 `metadataVersion` 作为 ETag。
+3. **幂等**：`POST` 创建与 `POST .../tests` 携带 `Idempotency-Key`。
+4. **secret 一次性**：`create`/`rotate` 响应包含明文 `secret`；此后所有读取只返回 `secretPrefix` 与 `hasSecret`，响应中永不含密文。
+5. **权限**：组织范围操作要求组织管理员；项目范围操作要求项目管理员或组织管理员；无权限 `403`（不泄露对象是否存在）。非授权主体的读取同样 `403`。
+6. **归档冻结**：归档项目/组织下所有写操作 `409 ARCHIVED`，读取保留只读可见。
+7. **错误**：统一 `application/problem+json`；新错误码 `WEBHOOK_SUBSCRIPTION_NOT_FOUND`（`404`）、`WEBHOOK_CHANNEL_CONFIG_INVALID`（`422`）、`WEBHOOK_TARGET_URL_BLOCKED`（`422`）、`WEBHOOK_SMTP_NOT_CONFIGURED`（`422`）、`WEBHOOK_TEST_DELIVERY_FAILED`（不出现于同步响应：测试为异步 `202`）。
+8. **测试语义**：`POST .../tests` 同步只做校验与入队，返回 `202 {deliveryId, state}`；结果经投递记录查询（`isTest=true`），不重试。
+
+---
+
+## 5. 分发与投递
+
+### 5.1 分发（同事务 fan-out）
+
+- §1.4 触发器在业务事务内为匹配订阅创建 `pending` 投递记录；测试投递由 API 直接插入（`is_test=true`、`event_id=NULL`、`max_attempts=1`）。
+- 投递记录 `payload` 为事件信封快照，创建后不可变（投递尝试只更新状态列）。
+
+### 5.2 投递循环
+
+1. Worker 新增投递循环：`SELECT ... FROM webhook_deliveries WHERE state='pending' AND available_at <= clock_timestamp() AND attempts < max_attempts ORDER BY available_at, id FOR UPDATE SKIP LOCKED LIMIT n`；同一订阅串行、跨订阅并发（并发默认 4）。
+2. 每个投递按 `subscription.channel` 选择适配器；成功（渠道适配器判定 2xx 且响应可解析）→ `state='succeeded'`、`completed_at=now()`；失败 → `attempts+1`、写 `response_status`/`error_code`/`error_message`/`duration_ms`，按 §5.3 决定重试或 `dead`。
+3. `attempts` 达到 `max_attempts` 或命中"不重试"错误 → `state='dead'`、`completed_at=now()`，保留记录供管理端查看。
+
+### 5.3 重试与退避
+
+- 退避序列（按尝试次数 n=1..8）：`30s, 2m, 10m, 30m, 2h, 6h, 12h, 24h`；`available_at = now() + delay`。
+- 可重试：网络错误/超时、`408`、`425`、`429`、`5xx`、渠道限流与渠道暂时不可用。
+- 不重试（直接 `dead`）：`400`、`401`、`403`、`404`、`405`、`410`、`413`、`415`、`422` 与 `CHANNEL_CONFIG_INVALID`、`SSRF_BLOCKED`。
+- 测试投递 `max_attempts=1`，一次失败即 `dead`。
+
+### 5.4 保留期
+
+`webhook_deliveries` 默认保留 30 天（`DOCFABRIC_WORKER_WEBHOOK_RETENTION_DAYS`），Worker 定时清理（启动即跑 + ticker，默认 24h）；清理只删除终态（`succeeded`/`dead`）且已超过保留期的记录。
+
+---
+
+## 6. 渠道适配器
+
+### 6.1 通用 Webhook
+
+- `POST` `target_url`，`Content-Type: application/json`，超时默认 10s（`DOCFABRIC_WEBHOOK_TIMEOUT`）。
+- 请求头：`X-DocFabric-Signature: sha256=<hex>`、`X-DocFabric-Signature-Version: v1`、`X-DocFabric-Timestamp: <unix 秒>`、`X-DocFabric-Delivery: <deliveryId>`、`X-DocFabric-Event: <kind|core.change.v1>`、`User-Agent: docfabric-webhook/1`。
+- 签名：`HMAC-SHA256(secret, "<timestamp>.<原始请求体>")` 的十六进制。
+- 成功判定：`2xx`；重定向视为失败（SSRF 客户端拒绝重定向）。
+- 禁用代理环境变量、不复用 Cookie、不做重试外的任何副作用。
+
+### 6.2 IM 渠道
+
+| 渠道 | 端点 | 载荷 | 加签 |
+| --- | --- | --- | --- |
+| 飞书 | 群机器人 `target_url` | `msg_type=text`（默认）或 `interactive` 卡片；`content.text` 为渲染文案 | 可选：`timestamp` + `sign`，`HMAC-SHA256(secret, timestamp + "\n" + secret)` 后 base64 |
+| 企微 | 群机器人 `target_url`（含 `key`） | `msgtype=text`（默认）或 `markdown` | 无（凭 URL key） |
+| 钉钉 | 自定义机器人 `target_url` | `msgtype=markdown`，`markdown.title` + `markdown.text` | 加签：`timestamp` 毫秒 + `sign` = urlencode(base64(HMAC-SHA256(secret, timestamp + "\n" + secret))) |
+| Slack | Incoming Webhook `target_url` | `{"text": ..., "mrkdwn": true}` | 无 |
+
+- 统一渲染模板：`【DocFabric】<summary>` + 目标 `title` + 操作者 + 深链；正文按渠道上限截断（飞书/企微 4096、钉钉 20000、Slack 40000 字符），截断保留深链。
+- 渠道响应非 `2xx` 或 JSON 结构不符合预期 → 映射为 §6.4 错误码；渠道返回业务错误码（如钉钉 `errcode != 0`、企微 `errcode != 0`、飞书 `code != 0`、Slack `ok != true`）同样视为失败并按可重试性分类。
+
+### 6.3 SMTP 邮件
+
+- 采用组织级配置；`security='tls'` 直连 TLS、`'starttls'` STARTTLS、`'none'` 明文（仅允许在显式开启 `DOCFABRIC_WEBHOOK_ALLOW_PLAINTEXT_SMTP=1` 或环回测试场景使用）。
+- 发件人 = 配置 `from_name` + `from_address`；收件人 = 订阅 `recipients`；主题 `【DocFabric】<summary>`；正文为纯文本渲染（含深链）。
+- 使用 Go 标准库 `net/smtp` + `crypto/tls`，零新增依赖；失败按 §5.3 分类（`535` 认证失败 → `CHANNEL_AUTH_FAILED` 不重试）。
+
+### 6.4 错误码（封闭集合）
+
+`CHANNEL_CONFIG_INVALID`、`CHANNEL_AUTH_FAILED`、`CHANNEL_RATE_LIMITED`、`CHANNEL_UNAVAILABLE`、`CHANNEL_RESPONSE_INVALID`、`SSRF_BLOCKED`、`PAYLOAD_TOO_LARGE`、`INTERNAL_ERROR`。
+
+---
+
+## 7. 安全、权限与审计
+
+1. **密文**：secret 与 SMTP 密码使用 AES-256-GCM 密文（`v1.<nonce>.<ct>`），AAD 固定为 `docfabric-notify-v1`（与 OIDC 的 `docfabric-oidc-v1` 隔离）；密钥来自现有 `DOCFABRIC_OIDC_SECRET_KEY` 主密钥（复用密钥、隔离用途）。
+2. **一次性明文**：`create` / `rotate` 响应返回明文 secret，之后不可再取；管理端一次性展示（复用 API 令牌页范式），不落 Web Storage。
+3. **SSRF**：写入与投递双重校验 —— 绝对 `http(s)`、拒绝 userinfo、禁止环回/私网/链路本地/云元数据地址（复用 `validateResolvedIP` 语义与 `ALLOW_LOOPBACK` 开关）；投递使用 SSRF-safe 客户端（连接前解析校验、拒绝重定向）。
+4. **目标 URL 展示**：对项目管理员/组织管理员展示完整 URL；其他角色不可见订阅。
+5. **审计**：订阅创建/更新/删除/轮换/测试与 SMTP 配置变更写入事务级审计（项目级 `core_change_audit` 配对；组织级扩展 `organization_change_audit` operation 白名单）。
+6. **零泄露**：通知载荷、投递记录 `payload`、错误摘要中不得出现正文标记、批注正文、Token、Cookie、secret 明文或密文。
+
+---
+
+## 8. 管理端 UI
+
+1. **组织设置 →「通知与 Webhooks」**（新组织导航项，路径 `#/org/notifications`）：
+   - SMTP 服务器配置卡（主机/端口/用户名/密码一次性写入/发件人/加密方式/启用开关；`hasPassword` 掩码）；
+   - 订阅列表（名称、渠道、作用域=组织、事件过滤摘要、启用开关、最近投递状态）与创建/编辑对话框（渠道切换时字段联动、事件勾选、`rawEvents` 开关、secret 轮换入口）；
+   - 投递记录表（时间、事件、渠道、状态、尝试次数、HTTP 状态、耗时、错误码；按状态/渠道/订阅筛选；测试记录标记）；
+   - 一键测试按钮（返回 `202` 后轮询记录状态）。
+2. **项目设置 →「通知」**（项目导航项，`#/projects/{id}/notifications`）：项目级订阅与投递记录，权限跟随项目管理员；组织级配置以只读提示引用。
+3. **状态与交互**：加载/空/错误/`403`/归档只读；`412` 保留草稿并确认重载；一次性 secret 展示与"我已保存"清空；`1440×900` 与 `390×844` × 明暗双主题零横向溢出、axe `0` critical/serious、键盘可达与焦点恢复。
+4. **不复用**：不新增运行时依赖，不引入表单库；校验为手写纯函数（复用 `FormField`/`Field` 组件与 problem 映射范式）。
+
+---
+
+## 9. 验收矩阵（`P3-T069` 必测）
+
+| 场景 | 断言 |
+| --- | --- |
+| S1 迁移与升级 | 空库 `0001..0005` = 5 迁移 / 145 表 / 幂等重放；存量 `0004→0005` 全部 142 张既有表逐字节一致（`md5(row_to_json)` 多重集）、零合成 outbox/audit 行 |
+| S2 组织级订阅 | 组织管理员 CRUD 成功；普通成员读写均 `403`；`If-Match` 缺失 `428`、不匹配 `412`；同 `Idempotency-Key` 重放不重复创建；跨组织隔离 `404` |
+| S3 项目级订阅 | 项目管理员 CRUD 成功；`Viewer`/`Editor` `403`；归档项目写 `409`、读只读；订阅只影响本项目事件 |
+| S4 secret 生命周期 | `create`/`rotate` 各返回一次明文；之后读取只有 `secretPrefix`/`hasSecret`；数据库列内无明文（SQL 断言）；密文 AAD 与 OIDC 隔离（错 AAD 解封失败） |
+| S5 事件发射 | 提审/退回/批准各产生一条对应 kind；评论编辑重算不重复发射既有提及；站点激活发射 `site.activated`；构建失败发射 `site.build_failed`；过期扫描幂等（连续两次扫描不重复告警） |
+| S6 通用 Webhook 投递 | 本地接收端校验签名（用 secret 独立复算）、`timestamp`/`delivery`/`event` 头、信封结构；载荷 grep 无正文/批注正文/Token 标记 |
+| S7 重试与死信 | 端点先 `500` 后 `200` → 最终 `succeeded` 且 `attempts>1`；持续 `401` → 立即 `dead` 不重试；持续 `500` → `attempts` 达上限后 `dead`；`available_at` 按退避序列推进（缩短退避的测试配置下验证序列） |
+| S8 IM 适配器 | 飞书/企微/钉钉/Slack 各一个本地 mock 端点，校验协议字段与加签（钉钉 `timestamp+sign`、飞书 `timestamp+sign`、企微 key、Slack mrkdwn）；渠道业务错误码 → `dead` 判定符合 §5.3 |
+| S9 SMTP | 本地 SMTP 捕获服务收到邮件（收件人/主题/正文含深链）；认证失败映射 `CHANNEL_AUTH_FAILED` 不重试；未配置 SMTP 时订阅创建被 `422` 拒绝 |
+| S10 一键测试 | `POST .../tests` 返回 `202`；投递记录 `isTest=true`、`max_attempts=1`、失败不重试；不进入正式告警 |
+| S11 保留期清理 | 将终态记录 `created_at` 回拨超过保留期 → Worker 清理删除；`pending` 记录不被清理 |
+| S12 管理端 UI | 组织页与项目页完整 CRUD、投递记录筛选、一次性 secret 展示与清空、`412` 保留草稿、归档只读；`1440×900`/`390×844` × pine/midnight 零横向溢出、axe `0` critical/serious、焦点恢复；成员访问 `403` 视图 |
+| S13 根级门禁 | `toolchain:check`/`validate-contracts`/`codegen:check`/`db:smoke`/`db:constraints`/`core:integration`（290/290 零豁免）/`worker:smoke`/`lint`/`test`/`build` 全部退出码 `0`；两轮隔离验收 `0` fail / `0` unverified |
+
+---
+
+## 10. 非目标
+
+- 不做站内通知中心（站内已有批注收件箱）；不改造其派生逻辑。
+- 不做历史事件重放、DLQ 批量重放与告警升级策略（归 `v1.2` 运维控制面）。
+- 不做渠道侧配置探测、机器人创建或第三方账号管理。
+- 不投递正文/快照，不提供"把通知作为审批动作"的能力。
+- 不新增运行时基础设施（MQ/缓存/协同服务）与前端运行时依赖。
+- 不修改 KDoc / Publication / Search / MCP 契约，不重开历史门禁（`P0-EXIT`～`P8-EXIT`）。
