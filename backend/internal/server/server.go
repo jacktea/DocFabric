@@ -89,6 +89,14 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 		coreHandler = readers.PublicReaderHandler(coreHandler)
 	}
 	mux.Handle("/api/v1/", publicReaderCORS(coreHandler))
+	// P3-T051: mount the admin MCP endpoint on the exact /mcp/v1 path without
+	// publicReaderCORS so browser wildcards are never exposed and Bearer-only
+	// auth stays enforced.
+	if mcpAPI, ok := coreAPI.(interface {
+		AdminMCPHandler() http.Handler
+	}); ok {
+		mux.Handle("/mcp/v1", mcpAPI.AdminMCPHandler())
+	}
 	// P3-T028: the production admin-web build is embedded in the binary and
 	// served same-origin under /admin. The longest-pattern match layers on top
 	// of the routes above without changing any of them.

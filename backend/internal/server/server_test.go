@@ -603,3 +603,52 @@ func TestSiteDistributionAndRedirectRoutesRequireDatabase(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminMCPRouteMountingAndSecurityHeaders(t *testing.T) {
+	router := NewRouter(stubPinger{}, core.New())
+
+	// Non-POST methods on /mcp/v1 must return 405 + Allow: POST + no-store + no CORS wildcard.
+	for _, method := range []string{http.MethodGet, http.MethodDelete, http.MethodPut, http.MethodOptions} {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(method, "/mcp/v1", nil)
+		router.ServeHTTP(rec, req)
+		if rec.Code != http.StatusMethodNotAllowed {
+			t.Fatalf("%s /mcp/v1 status = %d, want 405", method, rec.Code)
+		}
+		if got := rec.Header().Get("Allow"); got != http.MethodPost {
+			t.Fatalf("%s /mcp/v1 Allow = %q, want POST", method, got)
+		}
+		if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "" {
+			t.Fatalf("%s /mcp/v1 exposed unexpected CORS header %q", method, got)
+		}
+		if got := rec.Header().Get("Cache-Control"); !strings.Contains(got, "no-store") {
+			t.Fatalf("%s /mcp/v1 Cache-Control = %q, want no-store", method, got)
+		}
+		if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+			t.Fatalf("%s /mcp/v1 X-Content-Type-Options = %q, want nosniff", method, got)
+		}
+	}
+
+	// Trailing slash / subpaths stay 404 (exact mount only).
+	recSub := httptest.NewRecorder()
+	router.ServeHTTP(recSub, httptest.NewRequest(http.MethodPost, "/mcp/v1/extra", nil))
+	if recSub.Code != http.StatusNotFound {
+		t.Fatalf("POST /mcp/v1/extra status = %d, want 404", recSub.Code)
+	}
+
+	// Cookie-only POST /mcp/v1 must return 401 + WWW-Authenticate: Bearer.
+	recCookie := httptest.NewRecorder()
+	reqCookie := httptest.NewRequest(http.MethodPost, "/mcp/v1", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
+	reqCookie.Header.Set("Content-Type", "application/json")
+	reqCookie.AddCookie(&http.Cookie{Name: "docfabric_session", Value: strings.Repeat("s", 40)})
+	router.ServeHTTP(recCookie, reqCookie)
+	if recCookie.Code != http.StatusUnauthorized {
+		t.Fatalf("cookie-only POST /mcp/v1 status = %d, want 401", recCookie.Code)
+	}
+	if got := recCookie.Header().Get("WWW-Authenticate"); got != "Bearer" {
+		t.Fatalf("cookie-only POST /mcp/v1 WWW-Authenticate = %q, want Bearer", got)
+	}
+	if got := recCookie.Header().Get("Access-Control-Allow-Origin"); got != "" {
+		t.Fatalf("POST /mcp/v1 exposed unexpected CORS header %q", got)
+	}
+}

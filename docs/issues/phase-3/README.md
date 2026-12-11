@@ -139,8 +139,8 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 [ADR-069](../../adr/ADR-069-dual-mcp-server.md) · [功能规格](../../design/mcp-server-spec.md) · [实施计划](../../plans/mcp-server-plan.md) · [首项交接](../handoffs/P3-T050-next-session.md)。依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
 
 - [P3-T050](P3-T050.md)：双端 MCP 契约与迁移收口（OpenAPI `0.97.0` 维持 272 操作、共享 `mcp-protocol.json`、迁移 `0004` 维持 142 表、Core `mcpEnabled` + `/_mcp` 保留前缀 + 全局 `read_only` Bearer 写拦截），**Done / `self_review_passed`**（自审；证据 [P3-T050](../evidence/P3-T050.md)）
-- [P3-T051](P3-T051.md)：Go 无状态 MCP 协议内核与管理侧 `/mcp/v1` 只读工具集（Bearer-only 拒收 Cookie、11 只读工具、组织与 RBAC 实时过滤），**`Ready`**（交接 [P3-T051-next-session.md](../handoffs/P3-T051-next-session.md)）
-- [P3-T052](P3-T052.md)：管理侧 `/mcp/v1` 受控写工具集、富块覆写保护与审计红线回归（6 受控写工具、`read_only` 隐藏与拒写、强 `If-Match`、富块 `confirmLossyOverwrite` 拦截、`mcp.<tool>` 审计），**`Planned`**
+- [P3-T051](P3-T051.md)：Go 无状态 MCP 协议内核与管理侧 `/mcp/v1` 只读工具集（Bearer-only 拒收 Cookie、11 只读工具、组织与 RBAC 实时过滤），**Done / `self_review_passed`**（自审；证据 [P3-T051](../evidence/P3-T051.md)）
+- [P3-T052](P3-T052.md)：管理侧 `/mcp/v1` 受控写工具集、富块覆写保护与审计红线回归（6 受控写工具、`read_only` 隐藏与拒写、强 `If-Match`、富块 `confirmLossyOverwrite` 拦截、`mcp.<tool>` 审计），**`Ready`**（交接 [P3-T052-next-session.md](../handoffs/P3-T052-next-session.md)）
 - [P3-T053](P3-T053.md)：`site-renderer` 读者侧无状态 MCP Server（`/{mountPrefix}/_mcp` 6 只读工具 + `resources/*`、受限站鉴权先于 `mcpEnabled` 零泄露、`robots.txt` 默认禁收），**`Ready`**（交接 [P3-T053-next-session.md](../handoffs/P3-T053-next-session.md)）
 - [P3-T054](P3-T054.md)：管理端读者 MCP 配置接入与 API 令牌权限级别 UI（站点分发区 `mcpEnabled` + 复制配置、API 令牌 `read_only`/`read_write` + `/mcp/v1` 接入指引），**`Ready`**（交接 [P3-T054-next-session.md](../handoffs/P3-T054-next-session.md)）
 - [P3-T055](P3-T055.md)：`P3-E12` 真实隔离全栈联合验收、`0003→0004` 无损升级演练与批次收口，**`Planned`**
