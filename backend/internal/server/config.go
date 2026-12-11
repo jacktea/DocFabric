@@ -77,6 +77,11 @@ type Config struct {
 	RendererRoutingMode   string
 	RendererSecret        string
 	RendererAllowLoopback bool
+	// WebhookAllowLoopback/WebhookTimeout configure outbound notification target
+	// validation and delivery (ADR-071/P3-T064). Private ranges stay blocked even
+	// when loopback is allowed for local deployments.
+	WebhookAllowLoopback bool
+	WebhookTimeout       time.Duration
 	// AI holds deployment-level OpenAI-Compatible fallback configuration,
 	// SSRF private/loopback overrides, and public rate limit ceiling (P9-T002).
 	AI ai.EnvConfig
@@ -339,6 +344,23 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		}
 		cfg.MaxExportDocuments = limit
 	}
+	// P3-T064/ADR-071: outbound notification target policy. Loopback stays off
+	// unless a local deployment explicitly opts in; private ranges stay blocked.
+	cfg.WebhookTimeout = serverDefaultWebhookTimeout
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_WEBHOOK_TIMEOUT"); ok {
+		timeout, err := time.ParseDuration(raw)
+		if err != nil || timeout <= 0 || timeout > time.Minute {
+			return cfg, fmt.Errorf("DOCFABRIC_WEBHOOK_TIMEOUT %q must be a positive duration up to 1m", raw)
+		}
+		cfg.WebhookTimeout = timeout
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_WEBHOOK_ALLOW_LOOPBACK"); ok {
+		allow, err := strconv.ParseBool(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_WEBHOOK_ALLOW_LOOPBACK must be a boolean: %w", err)
+		}
+		cfg.WebhookAllowLoopback = allow
+	}
 
 	return cfg, nil
 }
@@ -346,6 +368,7 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 const (
 	serverDefaultExportRetention    = 24 * time.Hour
 	serverDefaultMaxExportDocuments = 1000
+	serverDefaultWebhookTimeout     = 10 * time.Second
 	serverDefaultExportTimeout      = 5 * time.Minute
 )
 

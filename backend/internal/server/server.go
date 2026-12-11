@@ -261,6 +261,9 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		RoutingMode:   cfg.RendererRoutingMode,
 		Secret:        cfg.RendererSecret,
 		AllowLoopback: cfg.RendererAllowLoopback,
+	}).WithWebhook(core.WebhookConfig{
+		AllowLoopback: cfg.WebhookAllowLoopback,
+		Timeout:       cfg.WebhookTimeout,
 	}).WithAI(cfg.AI)
 	if err := coreInstance.SyncBootstrapSiteRuntimes(ctx); err != nil {
 		_ = listener.Close()

@@ -3671,6 +3671,48 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     ])) {
       assert.match(query(db, sql, false), err);
     }
+    // Business emission triggers expand editorial decisions and annotation mentions
+    // into notification events for subscribed kinds only. The `site.activated`
+    // emitter shares this helper but is proven end to end in the P3-T069 real-stack
+    // acceptance, where the real activation path satisfies the active-head guards.
+    query(
+      db,
+      `UPDATE webhook_subscriptions
+          SET event_filters = '{"business":["revision.submitted","revision.returned","annotation.mentioned"],"raw":true}'::jsonb
+        WHERE id='whs_project';
+       INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id,reason)
+         VALUES ('decision_notify','doc','en-US',91,'submit',1,'user',NULL),
+                ('decision_notify_return','doc','en-US',92,'return',1,'user','Needs work');
+       INSERT INTO document_annotation_threads(id,organization_id,project_id,document_id,locale,status,created_by_user_id,anchor_kind,anchor_payload,comment_count)
+         VALUES ('at_notify','org','project','doc','en-US','open','user','block','{"kind":"block","blockId":"b1","blockType":"paragraph","excerpt":""}'::jsonb,1);
+       INSERT INTO document_annotation_comments(id,thread_id,organization_id,project_id,document_id,author_user_id,is_root,body)
+         VALUES ('ac_notify','at_notify','org','project','doc','user',true,'Notify body');
+       INSERT INTO document_annotation_mentions(comment_id,thread_id,organization_id,project_id,document_id,mentioned_user_id)
+         VALUES ('ac_notify','at_notify','org','project','doc','user');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT string_agg(event_kind || '@' || subscription_id, ',' ORDER BY event_kind, subscription_id)
+           FROM webhook_deliveries
+          WHERE event_kind IN ('revision.submitted','revision.returned','annotation.mentioned')
+            AND event_id IN (SELECT id FROM outbox_events WHERE event_type='notification.event.v1' AND jsonb_exists(payload, 'target'));`,
+      ),
+      "annotation.mentioned@whs_project,revision.returned@whs_project,revision.submitted@whs_org,revision.submitted@whs_project",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT count(*) FROM outbox_events WHERE event_type='notification.event.v1' AND jsonb_exists(payload,'target') AND payload->>'kind'='document.expired')
+           || '|' || (SELECT count(*) FROM outbox_events WHERE event_type='notification.event.v1' AND jsonb_exists(payload,'target') AND (jsonb_exists(payload,'body') OR jsonb_exists(payload,'answer') OR jsonb_exists(payload,'comment')))
+           || '|' || (SELECT count(*) FROM outbox_events WHERE event_type='notification.event.v1' AND jsonb_exists(payload,'target') AND coalesce(payload->>'deepLink','') NOT LIKE '/projects/%');`,
+      ),
+      "0|0|0",
+    );
+    console.log(
+      "PASS: 0005 business emission expands editorial decisions and annotation mentions into notification events for subscribed kinds only, carrying target metadata, titles and deep links (no bodies; activation emission proven by P3-T069).",
+    );
+
     // Paired audit: the trigger derives the operation from the transaction context and
     // writes the organization ledger for org-scoped rows and the project ledger otherwise.
     query(

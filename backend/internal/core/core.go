@@ -86,6 +86,9 @@ type API struct {
 	// transfer holds the export pipeline policy the Core process owns
 	// (artifact retention, whole-scope document cap and the Typst probe).
 	transfer TransferConfig
+	// webhook holds the outbound notification target policy (ADR-071/P3-T064).
+	webhook           WebhookConfig
+	webhookHTTPClient *http.Client
 }
 
 // RendererConfig configures default managed SiteRuntime provisioning and the
@@ -115,6 +118,47 @@ func (a *API) WithRenderer(cfg RendererConfig) *API {
 func (a *API) WithRendererHTTPClient(client *http.Client) *API {
 	a.rendererHTTPClient = client
 	return a
+}
+
+// WebhookConfig configures outbound notification target validation and delivery
+// (ADR-071/P3-T064). AllowLoopback stays false outside local deployments; the
+// delivery client never follows redirects and always re-checks resolved
+// addresses, and private ranges stay blocked.
+type WebhookConfig struct {
+	AllowLoopback bool
+	Timeout       time.Duration
+}
+
+const defaultWebhookHTTPTimeout = 10 * time.Second
+
+// WithWebhook attaches the outbound notification delivery policy.
+func (a *API) WithWebhook(cfg WebhookConfig) *API {
+	if cfg.Timeout <= 0 {
+		cfg.Timeout = defaultWebhookHTTPTimeout
+	}
+	a.webhook = cfg
+	return a
+}
+
+// WithWebhookHTTPClient overrides the outbound notification delivery client
+// (testing only). Production callers keep the default SSRF-safe client.
+func (a *API) WithWebhookHTTPClient(client *http.Client) *API {
+	a.webhookHTTPClient = client
+	return a
+}
+
+// webhookClient returns the SSRF-hardened client used for target validation
+// probes and delivery. Private ranges are always blocked; loopback only when
+// the deployment explicitly allows it.
+func (a *API) webhookClient() *http.Client {
+	if a.webhookHTTPClient != nil {
+		return a.webhookHTTPClient
+	}
+	timeout := a.webhook.Timeout
+	if timeout <= 0 {
+		timeout = defaultWebhookHTTPTimeout
+	}
+	return newSSRFSafeHTTPClient(a.webhook.AllowLoopback, false, timeout)
 }
 
 // IdentityConfig is the server-only identity integration policy. SecretKey is

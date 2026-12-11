@@ -174,6 +174,160 @@ CREATE TRIGGER z_webhook_fanout
     AFTER INSERT ON public.outbox_events
     FOR EACH ROW EXECUTE FUNCTION public.webhook_fanout();
 
+-- Business notification emission (ADR-071 D3): editorial decisions, annotation
+-- mentions and publication activations expand into notification.event.v1 outbox
+-- envelopes in the same transaction; the fan-out trigger above turns matching
+-- envelopes into pending delivery rows. Only event metadata, a summary and a
+-- console deep link are emitted - never bodies, annotation text or credentials.
+CREATE FUNCTION public.core_insert_notification_event(
+    p_kind text, p_org text, p_project text, p_target_kind text, p_target_id text,
+    p_locale text, p_revision bigint, p_actor text, p_title text, p_summary text, p_deeplink text)
+    RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  display text;
+  target jsonb;
+  happened timestamptz := clock_timestamp();
+/* notification emit body */ BEGIN
+  IF p_kind IS NULL OR p_org IS NULL OR p_project IS NULL OR p_actor IS NULL OR p_target_id IS NULL THEN
+    RETURN;
+  END IF;
+  SELECT coalesce(nullif(btrim(u.display_name), ''), u.id) INTO display FROM public.users u WHERE u.id = p_actor;
+  target := jsonb_build_object('kind', p_target_kind, 'id', p_target_id);
+  IF p_locale IS NOT NULL THEN
+    target := target || jsonb_build_object('locale', p_locale);
+  END IF;
+  IF p_revision IS NOT NULL THEN
+    target := target || jsonb_build_object('revision', p_revision);
+  END IF;
+  INSERT INTO public.outbox_events (id, project_id, event_type, aggregate_id, payload, occurred_at)
+    VALUES (gen_random_uuid()::text, p_project, 'notification.event.v1', p_target_id,
+      jsonb_build_object(
+        'kind', p_kind, 'organizationId', p_org, 'projectId', p_project, 'target', target,
+        'actor', jsonb_build_object('userId', p_actor, 'displayName', coalesce(display, '')),
+        'title', coalesce(p_title, ''), 'summary', coalesce(p_summary, ''),
+        'occurredAt', to_char(happened AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+        'deepLink', p_deeplink),
+      happened)
+    ON CONFLICT (id) DO NOTHING;
+END $$;
+
+CREATE FUNCTION public.core_capture_editorial_notification() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  kind text;
+  verb text;
+  org_key text;
+  project_key text;
+  target_kind text;
+  target_id text;
+  title_key text;
+  actor_name text;
+  space_key text;
+/* editorial notify body */ BEGIN
+  IF NEW.action NOT IN ('submit', 'approve', 'return') THEN
+    RETURN NULL;
+  END IF;
+  kind := CASE NEW.action WHEN 'submit' THEN 'revision.submitted' WHEN 'approve' THEN 'revision.approved' ELSE 'revision.returned' END;
+  verb := CASE NEW.action WHEN 'submit' THEN '提交审阅' WHEN 'approve' THEN '批准修订' ELSE '退回修订' END;
+  IF TG_TABLE_NAME = 'document_editorial_decisions' THEN
+    target_kind := 'document';
+    target_id := NEW.document_id;
+    SELECT d.project_id, d.space_id, p.organization_id INTO project_key, space_key, org_key
+      FROM public.documents d JOIN public.projects p ON p.id = d.project_id
+     WHERE d.id = NEW.document_id;
+    SELECT w.title INTO title_key FROM public.document_working_copies w
+     WHERE w.document_id = NEW.document_id AND w.locale = NEW.locale;
+  ELSE
+    target_kind := 'faq';
+    target_id := NEW.faq_id;
+    SELECT f.project_id, p.organization_id INTO project_key, org_key
+      FROM public.faqs f JOIN public.projects p ON p.id = f.project_id
+     WHERE f.id = NEW.faq_id;
+    SELECT w.question INTO title_key FROM public.faq_working_copies w
+     WHERE w.faq_id = NEW.faq_id AND w.locale = NEW.locale;
+  END IF;
+  IF project_key IS NULL OR org_key IS NULL THEN
+    RETURN NULL;
+  END IF;
+  SELECT coalesce(nullif(btrim(u.display_name), ''), u.id) INTO actor_name FROM public.users u WHERE u.id = NEW.actor_id;
+  PERFORM public.core_insert_notification_event(
+    kind, org_key, project_key, target_kind, target_id, NEW.locale, NEW.revision_no, NEW.actor_id,
+    title_key,
+    coalesce(actor_name, NEW.actor_id) || ' ' || verb || '：' || coalesce(title_key, target_id),
+    CASE WHEN target_kind = 'document' AND space_key IS NOT NULL
+      THEN '/projects/' || project_key || '/spaces/' || space_key || '/docs/' || target_id || '/review?locale=' || NEW.locale
+      ELSE '/projects/' || project_key || '/documents/' || target_id || '?locale=' || NEW.locale || '&mode=review' END);
+  RETURN NULL;
+END $$;
+
+CREATE TRIGGER z_notify_editorial_documents
+    AFTER INSERT ON public.document_editorial_decisions
+    FOR EACH ROW EXECUTE FUNCTION public.core_capture_editorial_notification();
+
+CREATE TRIGGER z_notify_editorial_faqs
+    AFTER INSERT ON public.faq_editorial_decisions
+    FOR EACH ROW EXECUTE FUNCTION public.core_capture_editorial_notification();
+
+CREATE FUNCTION public.core_capture_mention_notification() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  author text;
+  actor_name text;
+  title_key text;
+/* mention notify body */ BEGIN
+  SELECT c.author_user_id INTO author FROM public.document_annotation_comments c WHERE c.id = NEW.comment_id;
+  IF author IS NULL THEN
+    RETURN NULL;
+  END IF;
+  SELECT w.title INTO title_key FROM public.document_working_copies w
+    JOIN public.projects p ON p.id = NEW.project_id
+   WHERE w.document_id = NEW.document_id
+   ORDER BY (w.locale = p.default_locale) DESC, w.locale
+   LIMIT 1;
+  SELECT coalesce(nullif(btrim(u.display_name), ''), u.id) INTO actor_name FROM public.users u WHERE u.id = author;
+  PERFORM public.core_insert_notification_event(
+    'annotation.mentioned', NEW.organization_id, NEW.project_id, 'document', NEW.document_id,
+    NULL, NULL, author, title_key,
+    coalesce(actor_name, author) || ' 在批注中提到了你：' || coalesce(title_key, NEW.document_id),
+    '/projects/' || NEW.project_id || '/documents/' || NEW.document_id);
+  RETURN NULL;
+END $$;
+
+CREATE TRIGGER z_notify_annotation_mentions
+    AFTER INSERT ON public.document_annotation_mentions
+    FOR EACH ROW EXECUTE FUNCTION public.core_capture_mention_notification();
+
+CREATE FUNCTION public.core_capture_activation_notification() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  org_key text;
+  site_name text;
+  actor_name text;
+/* activation notify body */ BEGIN
+  SELECT p.organization_id, coalesce(nullif(btrim(s.draft->>'name'), ''), s.slug) INTO org_key, site_name
+    FROM public.sites s JOIN public.projects p ON p.id = s.project_id
+   WHERE s.id = NEW.site_id;
+  IF org_key IS NULL THEN
+    RETURN NULL;
+  END IF;
+  SELECT coalesce(nullif(btrim(u.display_name), ''), u.id) INTO actor_name FROM public.users u WHERE u.id = NEW.activated_by;
+  PERFORM public.core_insert_notification_event(
+    'site.activated', org_key, NEW.project_id, 'publication', NEW.publication_id,
+    NULL, NULL, NEW.activated_by, site_name,
+    coalesce(actor_name, NEW.activated_by) || CASE WHEN NEW.mode = 'automatic' THEN ' 自动激活了站点发布：' ELSE ' 激活了站点发布：' END || coalesce(site_name, NEW.site_id),
+    '/projects/' || NEW.project_id || '/sites?siteId=' || NEW.site_id);
+  RETURN NULL;
+END $$;
+
+CREATE TRIGGER z_notify_publication_activations
+    AFTER INSERT ON public.publication_activations
+    FOR EACH ROW EXECUTE FUNCTION public.core_capture_activation_notification();
+
 -- Paired transactional audit for notification configuration and test deliveries.
 -- Project-scoped rows land in the immutable outbox ledger (pre-marked processed
 -- so the Worker never claims them) plus core_change_audit; organization-scoped

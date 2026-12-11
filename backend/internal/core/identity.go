@@ -30,6 +30,17 @@ func (a *API) openSecret(envelope string) (string, error) {
 	return ai.OpenSecret(a.identity.SecretKey, envelope)
 }
 
+// Notification secrets (webhook signing keys, IM additional-signature keys and
+// SMTP passwords) reuse the deployment key under a distinct AAD so they can
+// never be decrypted as an identity/provider envelope (ADR-071/P3-T064).
+func (a *API) sealNotificationSecret(plain string) (string, error) {
+	return ai.SealSecretWithAAD(a.identity.SecretKey, plain, ai.NotificationSecretAAD)
+}
+
+func (a *API) openNotificationSecret(envelope string) (string, error) {
+	return ai.OpenSecretWithAAD(a.identity.SecretKey, envelope, ai.NotificationSecretAAD)
+}
+
 // absoluteURL accepts HTTPS everywhere and plain HTTP only for loopback
 // development, matching the database constraint in 0036.
 func absoluteURL(raw string) bool {

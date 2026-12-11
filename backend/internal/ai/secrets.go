@@ -14,9 +14,25 @@ import (
 
 const secretAAD = "docfabric-oidc-v1"
 
+// NotificationSecretAAD isolates webhook signing secrets and SMTP passwords from
+// the OIDC/identity and AI provider key domain even though all of them share the
+// deployment key (ADR-071/P3-T064).
+const NotificationSecretAAD = "docfabric-notify-v1"
+
 // SealSecret encrypts a plaintext provider API key or identity secret using
 // AES-256-GCM with the deployment's 32-byte key.
 func SealSecret(key []byte, plain string) (string, error) {
+	return SealSecretWithAAD(key, plain, secretAAD)
+}
+
+// OpenSecret decrypts an AES-256-GCM envelope produced by SealSecret.
+func OpenSecret(key []byte, envelope string) (string, error) {
+	return OpenSecretWithAAD(key, envelope, secretAAD)
+}
+
+// SealSecretWithAAD seals a plaintext secret under an explicit AAD so distinct
+// domains cannot decrypt each other's envelopes.
+func SealSecretWithAAD(key []byte, plain, aad string) (string, error) {
 	if len(key) != 32 {
 		return "", errors.New("identity secret key is not configured")
 	}
@@ -32,13 +48,13 @@ func SealSecret(key []byte, plain string) (string, error) {
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
 		return "", err
 	}
-	sealed := gcm.Seal(nil, nonce, []byte(plain), []byte(secretAAD))
+	sealed := gcm.Seal(nil, nonce, []byte(plain), []byte(aad))
 	return "v1." + base64.RawURLEncoding.EncodeToString(nonce) + "." +
 		base64.RawURLEncoding.EncodeToString(sealed), nil
 }
 
-// OpenSecret decrypts an AES-256-GCM envelope produced by SealSecret.
-func OpenSecret(key []byte, envelope string) (string, error) {
+// OpenSecretWithAAD decrypts an envelope sealed under an explicit AAD.
+func OpenSecretWithAAD(key []byte, envelope, aad string) (string, error) {
 	if len(key) != 32 {
 		return "", errors.New("identity secret key is not configured")
 	}
@@ -65,7 +81,7 @@ func OpenSecret(key []byte, envelope string) (string, error) {
 	if len(nonce) != gcm.NonceSize() {
 		return "", errors.New("invalid secret nonce")
 	}
-	plain, err := gcm.Open(nil, nonce, ciphertext, []byte(secretAAD))
+	plain, err := gcm.Open(nil, nonce, ciphertext, []byte(aad))
 	if err != nil {
 		return "", err
 	}
