@@ -6,10 +6,10 @@ Last updated: 2026-12-11
 
 ## Current Stage
 
-- **主干与发布版本**：`main` 本地已 fast-forward 合并 `v1.1` 批次 A（`P3-E11`，`71a9ea07` → `3c8dad0a`，6 提交），领先 `origin/main` 6 提交、尚未 push；发布镜像基线仍为 `v1.0.5`（`71a9ea07`）。自 2026-12-05 发布首个 `v1.0.0` 起已连续发布 `v1.0.0` ～ `v1.0.5` 多架构（`linux/amd64,linux/arm64`）容器镜像（`docfabric-server` / `docfabric-worker` / `docfabric-site-renderer`）与一键自托管脚本。仓库与镜像包当前仍为 **private**。
-- **任务与门禁收口状态**：[registry.json](./docs/issues/registry.json) 共登记 **294** 个 Issue（**294** Done / `self_review_passed`，无 `Ready` 或活跃执行项），**75** 个 Epic 与 **9/9** 阶段门禁（`P0-EXIT`～`P8-EXIT`）中历史门禁均已收口；原始规划唯一剩余项 `P9-E01`（Yjs 实时协同）维持 `Deferred`。
-- **最新立项批次**：`P3-E12`（DocFabric 双端 MCP Server：`/{mountPrefix}/_mcp` 与 `/mcp/v1`，[ADR-069](./docs/adr/ADR-069-dual-mcp-server.md) · [功能规格](./docs/design/mcp-server-spec.md) · [实施计划](./docs/plans/mcp-server-plan.md)）已全部收口 [P3-T050](./docs/issues/phase-3/P3-T050.md)～[P3-T055](./docs/issues/phase-3/P3-T055.md)：契约 `0.97.0`、迁移 `0004`、Go `/mcp/v1` 17 工具与富块保护、`site-renderer` `/_mcp` 6 工具 + 资源、管理端轻量接入 UI，以及两轮真实隔离全栈验收（每轮 `48` checks / `0` unverified / `0` pageerror；证据 [P3-T055.md](./docs/issues/evidence/P3-T055.md) · [报告](./docs/issues/evidence/P3-T055-report.json)）。
-- **最新收口批次**：`P3-E12`（双端 MCP Server，`P3-T050`～`P3-T055`）已收口：`0003→0004` 全部 `142` 张既有表零漂移，根级门禁（含 `core:integration` `272/272` 零豁免）全绿；代码在 `codex/p3-e12-dual-mcp` 分支本地提交，尚未 push / 合并 `main`。上一批次 `P3-E11`（站点 SEO、实时 301 重定向与 AI-Ready 静态分发，[证据](./docs/issues/evidence/P3-T049.md)）保持已收口。
+- **主干与发布版本**：`main` 本地已 fast-forward 合并 `v1.1` 批次 A（`P3-E11`）与批次 B（`P3-E12`），HEAD `97b22198`，领先 `origin/main` 14 提交、尚未 push；批次 C 在 `codex/v1.1-batch-c` 分支执行。发布镜像基线仍为 `v1.0.5`（`71a9ea07`）。自 2026-12-05 发布首个 `v1.0.0` 起已连续发布 `v1.0.0` ～ `v1.0.5` 多架构（`linux/amd64,linux/arm64`）容器镜像（`docfabric-server` / `docfabric-worker` / `docfabric-site-renderer`）与一键自托管脚本。仓库与镜像包当前仍为 **private**。
+- **任务与门禁收口状态**：[registry.json](./docs/issues/registry.json) 共登记 **301** 个 Issue（`294` Done / `self_review_passed`；`P3-T056` Ready、`P3-T057`～`P3-T062` Planned），**76** 个 Epic 与 **9/9** 阶段门禁（`P0-EXIT`～`P8-EXIT`）中历史门禁均已收口；原始规划唯一剩余项 `P9-E01`（Yjs 实时协同）维持 `Deferred`。
+- **最新立项批次**：`P3-E13`（DocFabric Go CLI 与 CI/CD 集成：[ADR-070](./docs/adr/ADR-070-go-cli-and-ci-integration.md) · [功能规格](./docs/design/cli-and-ci-spec.md) · [实施计划](./docs/plans/cli-and-ci-plan.md)）于 2026-12-11 立项，规划 [P3-T056](./docs/issues/phase-3/P3-T056.md)～[P3-T062](./docs/issues/phase-3/P3-T062.md)：单静态二进制 `docfabric`（`api push` / `doc sync` / `site build`）、`docfabric mcp` HTTP→stdio 桥接，以及 GitHub Actions 与 Gitea 模板；严格复用 OpenAPI `0.97.0` 与现有 API Token，零服务端契约/迁移变更。
+- **上一收口批次**：`P3-E12`（双端 MCP Server，`P3-T050`～`P3-T055`）已收口：`0003→0004` 全部 `142` 张既有表零漂移，根级门禁（含 `core:integration` `272/272` 零豁免）全绿；代码已合入本地 `main`，尚未 push / 合并 `origin/main`。再上一批次 `P3-E11`（站点 SEO、实时 301 重定向与 AI-Ready 静态分发，[证据](./docs/issues/evidence/P3-T049.md)）保持已收口。
 - **当前正式契约基线**：OpenAPI `0.97.0`（272 操作，[api/openapi.yaml](./api/openapi.yaml)，全部 `272/272` 已实现零豁免实测通过；共享 MCP 固件 [api/fixtures/mcp-protocol.json](./api/fixtures/mcp-protocol.json)）；数据库迁移收敛为 `0001_core.sql` + `0002_drawings.sql` + `0003_site_seo_and_redirects.sql` + `0004_mcp_and_token_scopes.sql`（4 迁移 / 142 表 / 42 `z_core_change`）。
 - **独立发布就绪记录**：历史候选 `fdd941b` / `3a644e8` 的 V1 发布就绪复判维持独立评估口径 **not_ready**（[P8-EXIT-release-readiness-r2](./docs/issues/evidence/P8-EXIT-release-readiness-r2.md)），待后续基于 `v1.0.5+` 另行安排压测与复判。
 
@@ -20,7 +20,7 @@ Last updated: 2026-12-11
 | Phase 0 Architecture Bootstrap | Done | `P0-T001`～`P0-T021`（21/21）+ `P0-EXIT` |
 | Phase 1 Knowledge Core | Done | `P1-T001`～`P1-T012`（12/12）+ `P1-EXIT`（[证据](./docs/issues/evidence/P1-EXIT.md)） |
 | Phase 2 Editor & Admin | Done | 原批 `T001`～`T015` + `P2-EXIT`，及 post-gate 扩展 `P2-E05`～`P2-E31`（空间统一树、版本退役、两级删除/回收站、布局治理、Snippet 双模式、KDoc Diff、全格式导入导出与 Typst PDF、划词批注、画板内容块、嵌套容器、传统可嵌入编辑器与独立 Diff、UI 一致性、编号/分栏/WPS 导入）均已收口 |
-| Phase 3 Publishing | Done | 原批 `T001`～`T014` + `P3-EXIT`，及 `P3-E04`～`P3-E12` 已收口；`P3-E11`（站点 SEO、301 重定向与 AI-Ready 分发，[证据](./docs/issues/evidence/P3-T049.md)）与 `P3-E12`（双端 MCP Server，[证据](./docs/issues/evidence/P3-T055.md)）均完成两轮真实全栈验收 |
+| Phase 3 Publishing | Done | 原批 `T001`～`T014` + `P3-EXIT`，及 `P3-E04`～`P3-E13` 已收口/进行中；`P3-E11`（站点 SEO、301 重定向与 AI-Ready 分发，[证据](./docs/issues/evidence/P3-T049.md)）与 `P3-E12`（双端 MCP Server，[证据](./docs/issues/evidence/P3-T055.md)）均完成两轮真实全栈验收；`P3-E13`（Go CLI 与 CI/CD 集成）进行中 |
 | Phase 4 Search | Done | `P4-T001`～`P4-T008` + `P4-EXIT`（管理/读者双索引物理隔离，[证据](./docs/issues/evidence/P4-EXIT.md)） |
 | Phase 5 FAQ | Done | `P5-T001`～`P5-T005` + `P5-EXIT`（[证据](./docs/issues/evidence/P5-EXIT.md)） |
 | Phase 6 Developer Portal | Done | `P6-T001`～`P6-T007` + `P6-EXIT`（[证据](./docs/issues/evidence/P6-EXIT.md)） |
@@ -33,8 +33,8 @@ Last updated: 2026-12-11
 ## Immediate Next Steps
 
 - **后续演进总纲已确立**：见 [ROADMAP.md](./docs/plans/ROADMAP.md)（覆盖 `v1.1` AI-Native 分发与 MCP/CLI/Webhook 生态 → `v1.2` Context Help SDK 与企业运维 → `v1.3` AI 知识自愈与组件生态 → `v2.0` Yjs 实时协同）。
-- **当前执行状态**：`v1.1` 批次 B `P3-E12`（分支 `codex/p3-e12-dual-mcp`）已全部完成 **[P3-T050](./docs/issues/phase-3/P3-T050.md)**～**[P3-T055](./docs/issues/phase-3/P3-T055.md)**（验收证据见 [P3-T055.md](./docs/issues/evidence/P3-T055.md) · [报告](./docs/issues/evidence/P3-T055-report.json)），批次已收口。
-- **下一待授权任务**：`v1.1` 批次 C（DocFabric Go CLI 与 CI/CD 推送集成）尚未拆解登记为 Issue，等待用户明确调度后先完成范围拍板、ADR/Spec/Plan 冻结与 Issue 登记；交接见 [P3-E12-closeout-next-session.md](./docs/issues/handoffs/P3-E12-closeout-next-session.md)。
+- **当前执行状态**：`v1.1` 批次 C `P3-E13`（分支 `codex/v1.1-batch-c`）已立项，按 **[P3-T056](./docs/issues/phase-3/P3-T056.md)**（立项冻结）→ **[P3-T057](./docs/issues/phase-3/P3-T057.md)**～**[P3-T062](./docs/issues/phase-3/P3-T062.md)** 顺序执行；`P3-T056` 为 `Ready`，其余 `Planned`。
+- **下一待执行任务**：`P3-T056` 完成后解锁 `P3-T057`（CLI 基座 + `api push`）；全批次收口后下一候选为 `v1.1` 批次 D（Outbound Webhooks 与通知，尚未立项）。交接见 [P3-T056-next-session.md](./docs/issues/handoffs/P3-T056-next-session.md)。
 
 ## Risks / Watch Items
 
