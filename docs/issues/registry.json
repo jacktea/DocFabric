@@ -930,6 +930,19 @@
         "P3-T069"
       ],
       "path": "phase-3/README.md#p3-e14"
+    },
+    {
+      "id": "P3-E15",
+      "phase": 3,
+      "title": "管理侧 MCP 建模与素材能力扩展及本地传图桥接（2026-12-12 立项）",
+      "issue_ids": [
+        "P3-T070",
+        "P3-T071",
+        "P3-T072",
+        "P3-T073",
+        "P3-T074"
+      ],
+      "path": "phase-3/README.md#p3-e15"
     }
   ],
   "issues": [
@@ -6522,6 +6535,85 @@
         "evidence/P3-T069-report.json"
       ],
       "handoff": "handoffs/P3-E14-closeout-next-session.md"
+    },
+    {
+      "id": "P3-T070",
+      "phase": 3,
+      "epic": "P3-E15",
+      "title": "P3-E15 立项与 ADR-072 / 规格 / 实施计划冻结",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T069"
+      ],
+      "owner": "Antigravity (Gemini)",
+      "review": "self_review_passed",
+      "path": "phase-3/P3-T070.md",
+      "baseline": "codex/mcp-authoring-and-assets@d65362b1",
+      "started_at": "2026-12-12",
+      "completed_at": "2026-12-12",
+      "evidence": [
+        "evidence/P3-T070.md"
+      ],
+      "handoff": "handoffs/P3-T071-next-session.md"
+    },
+    {
+      "id": "P3-T071",
+      "phase": 3,
+      "epic": "P3-E15",
+      "title": "transfer/markdown 解析增强（<img> 白名单提取、docfabric://asset/ 与路径兼容）",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T070"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-3/P3-T071.md",
+      "handoff": "handoffs/P3-T071-next-session.md"
+    },
+    {
+      "id": "P3-T072",
+      "phase": 3,
+      "epic": "P3-E15",
+      "title": "管理侧 /mcp/v1 容器/素材工具与 initialize.instructions 树指引",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T071"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-3/P3-T072.md"
+    },
+    {
+      "id": "P3-T073",
+      "phase": 3,
+      "epic": "P3-E15",
+      "title": "docfabric CLI 与 docfabric mcp 本地传图增强（upload_local_asset + .avif 转码 + asset upload）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T072"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-3/P3-T073.md"
+    },
+    {
+      "id": "P3-T074",
+      "phase": 3,
+      "epic": "P3-E15",
+      "title": "P3-E15 两轮真实隔离全栈验收（含 MDE 轻量典型样本）与批次收口",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T072",
+        "P3-T073"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-3/P3-T074.md"
     }
   ],
   "gates": [

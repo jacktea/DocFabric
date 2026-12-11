@@ -466,3 +466,15 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P3-T047](phase-3/P3-T047.md) | [P3-T045](phase-3/P3-T045.md), [P3-T046](phase-3/P3-T046.md) |
 | [P3-T048](phase-3/P3-T048.md) | [P3-T045](phase-3/P3-T045.md) |
 | [P3-T049](phase-3/P3-T049.md) | [P3-T047](phase-3/P3-T047.md), [P3-T048](phase-3/P3-T048.md) |
+
+## 2026-12-12 P3-E15 管理侧 MCP 建模与素材能力扩展及本地传图桥接
+
+`P3-T070`～`P3-T074` 于 2026-12-12 完成立项登记（[ADR-072](../adr/ADR-072-mcp-authoring-and-asset-ingestion.md) · [功能规格](../design/mcp-authoring-and-assets-spec.md) · [实施计划](../plans/mcp-authoring-and-assets-plan.md)）。`P3-T070` 已冻结文档并交付交接，`P3-T071` 为 **`Ready`** 待调度。
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T070](phase-3/P3-T070.md) | [P3-T069](phase-3/P3-T069.md)（Done）→ **Done / `self_review_passed`**（[证据](evidence/P3-T070.md)） |
+| [P3-T071](phase-3/P3-T071.md) | [P3-T070](phase-3/P3-T070.md)（Done）→ **Ready**（[交接](handoffs/P3-T071-next-session.md)） |
+| [P3-T072](phase-3/P3-T072.md) | [P3-T071](phase-3/P3-T071.md) |
+| [P3-T073](phase-3/P3-T073.md) | [P3-T072](phase-3/P3-T072.md) |
+| [P3-T074](phase-3/P3-T074.md) | [P3-T072](phase-3/P3-T072.md), [P3-T073](phase-3/P3-T073.md) |
