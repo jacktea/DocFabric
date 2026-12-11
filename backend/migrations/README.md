@@ -8,6 +8,17 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0005 — Outbound webhooks and notification delivery (`0005_outbound_webhooks.sql`)
+
+Forward `0005_outbound_webhooks.sql` (P3-T064 / ADR-071) preserves `0001_core.sql`, `0002_drawings.sql`, `0003_site_seo_and_redirects.sql`, and `0004_mcp_and_token_scopes.sql` byte-for-byte and brings the manifest to **5 migrations / 145 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no new `z_core_change` triggers). It adds:
+
+- `public.notification_smtp_settings`: Organization-scoped 1:1 SMTP server for the email notification channel (`host` ≤ 255, `port` 1..65535, optional `username`/`password_encrypted` that must appear together, `from_address` ≤ 320, optional `from_name`, closed `security IN ('starttls','tls','none')`, `enabled` default `false`, `metadata_version`). Missing rows read as authoritative defaults.
+- `public.webhook_subscriptions`: Organization-level (`project_id IS NULL`) or project-level (`project_id` + composite FK to `projects(id, organization_id)`) subscriptions with a closed `channel IN ('webhook','feishu','wecom','dingtalk','slack','smtp')`, channel-consistent `target_url`/`recipients` pairing, `event_filters jsonb` (`{"business": [...], "raw": bool}`), optional sealed `secret_encrypted` (`v1.<nonce>.<ct>` shape) with `secret_prefix` mask, `enabled`, and `metadata_version`.
+- `public.webhook_deliveries`: At-least-once delivery queue with `UNIQUE (subscription_id, event_id)` fan-out idempotency, closed `event_type IN ('notification.event.v1','core.change.v1')`, `event_kind` pairing for business events, `state IN ('pending','succeeded','dead')`, attempts/backoff columns (`attempts`, `max_attempts`, `available_at`, `last_attempt_at`, `completed_at`), `response_status`, closed `error_code` set, masked `error_message` ≤ 1000, `duration_ms`, `is_test` + `triggered_by_user_id`, and partial indexes for the pending queue and per-scope history.
+- `public.webhook_fanout()` + `z_webhook_fanout` (`AFTER INSERT ON outbox_events`): expands every `notification.event.v1` (subscribed business kind) and optionally every `core.change.v1` envelope into delivery rows for the matching organization-level and project-level enabled subscriptions in the same transaction.
+- `public.core_capture_webhook_change()` + `z_webhook_audit_*` triggers: paired transactional audit for subscription create/update/delete, secret rotation, test deliveries, and SMTP settings changes — organization-scoped rows into `organization_change_outbox`/`organization_change_audit`, project-scoped rows into `outbox_events` (pre-marked `processed_at`) / `core_change_audit`.
+- `public.organization_change_audit` operation whitelist extended with `notification-subscription-{create,update,delete,rotate,test}` and `notification-smtp-settings-update`.
+
 ## 0004 — Reader MCP toggle and API token access scopes (`0004_mcp_and_token_scopes.sql`)
 
 Forward `0004_mcp_and_token_scopes.sql` (P3-T050 / ADR-069) preserves `0001_core.sql`, `0002_drawings.sql`, and `0003_site_seo_and_redirects.sql` byte-for-byte and brings the manifest to **4 migrations / 142 public tables including `schema_migrations` / 42 `z_core_change` triggers**. It adds:

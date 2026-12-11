@@ -95,7 +95,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "142");
+  assert.equal(tableCount, "145");
   assert.equal(
     query(
       "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
@@ -108,6 +108,9 @@ try {
     "drawing_content_references",
     "site_distribution_settings",
     "site_redirects",
+    "notification_smtp_settings",
+    "webhook_subscriptions",
+    "webhook_deliveries",
     "document_annotation_threads",
     "document_annotation_comments",
     "document_annotation_mentions",
@@ -491,7 +494,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     /search_query_metrics_reader_filters/,
   );
 
-  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004 mcp_and_token_scopes (142 tables) -> synthetic 0005.
+  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004 mcp_and_token_scopes (142 tables) -> 0005 outbound webhooks (145 tables) -> synthetic next version.
   if (!ownsContainer) {
     docker([
       "exec",
@@ -566,7 +569,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "142",
+    "145",
   );
   assert.equal(
     forwardQuery(

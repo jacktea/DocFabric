@@ -1655,7 +1655,7 @@ try {
     query(FRESH, "SELECT count(*) FROM schema_migrations;"),
     String(migrations.length),
   );
-  // Upgrade path: apply the 0001..0003 prefix first (142 tables), upgrade to 0004 (142 tables), then replay idempotently.
+  // Upgrade path: apply the 0001..0003 prefix first (142 tables), upgrade to 0004 (142 tables) and 0005 (145 tables), then replay idempotently.
   console.log(
     `Upgrade 0001..0003 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 3)))}`,
   );
@@ -1724,7 +1724,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b142\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 tables to 140; 0003_site_seo_and_redirects adds 2 tables to 142.
+      /\b145\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 3 to 145.
     );
     assert.equal(
       query(
@@ -3557,6 +3557,178 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     );
     console.log(
       "PASS: 0004_mcp_and_token_scopes enforces site_distribution_settings.mcp_enabled (DEFAULT true NOT NULL) and identity_credentials.access_scope (DEFAULT 'read_write' CHECK IN ('read_only','read_write')).",
+    );
+
+    // 0005_outbound_webhooks: subscription/delivery/SMTP constraints, same-transaction fan-out
+    // (business kinds + optional raw core.change.v1) with unique-index idempotency, and the
+    // extended organization audit operation whitelist.
+    query(
+      db,
+      `INSERT INTO webhook_subscriptions(id,organization_id,project_id,name,channel,target_url,event_filters,metadata_version,created_by_user_id,enabled)
+         VALUES ('whs_org','org',NULL,'Org Hook','webhook','https://hooks.example.com/org','{"business":["revision.submitted"],"raw":false}'::jsonb,'whs_m1','user',true),
+                ('whs_project','org','project','Project Hook','slack','https://hooks.slack.com/services/T000/B000/XXXX','{"business":["revision.submitted","annotation.mentioned"],"raw":true}'::jsonb,'whs_m2','user',true),
+                ('whs_off','org','project','Disabled Hook','webhook','https://hooks.example.com/off','{"business":["revision.submitted"],"raw":false}'::jsonb,'whs_m3','user',false);
+       INSERT INTO notification_smtp_settings(organization_id,host,port,from_address,metadata_version)
+         VALUES ('org','smtp.example.com',587,'docs@example.com','smtp_m1');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT enabled FROM webhook_subscriptions WHERE id='whs_org')::text
+           || '|' || (SELECT security FROM notification_smtp_settings WHERE organization_id='org')
+           || '|' || (SELECT count(*) FROM webhook_deliveries);`,
+      ),
+      "true|starttls|0",
+    );
+    query(
+      db,
+      `INSERT INTO outbox_events(id,project_id,event_type,aggregate_id,payload,occurred_at)
+         VALUES ('evt_wh_business','project','notification.event.v1','doc_wh','{"kind":"revision.submitted"}'::jsonb, clock_timestamp());`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT string_agg(subscription_id || ':' || event_kind || ':' || state, ',' ORDER BY subscription_id)
+           FROM webhook_deliveries WHERE event_id='evt_wh_business';`,
+      ),
+      "whs_org:revision.submitted:pending,whs_project:revision.submitted:pending",
+    );
+    query(
+      db,
+      `INSERT INTO outbox_events(id,project_id,event_type,aggregate_id,payload,occurred_at)
+         VALUES ('evt_wh_raw','project','core.change.v1','doc_wh','{"id":"evt_wh_raw","eventType":"core.change.v1"}'::jsonb, clock_timestamp()),
+                ('evt_wh_unsubscribed','project','notification.event.v1','doc_wh','{"kind":"document.expired"}'::jsonb, clock_timestamp());`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT string_agg(subscription_id, ',' ORDER BY subscription_id) FROM webhook_deliveries WHERE event_id='evt_wh_raw';`,
+      ),
+      "whs_project",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT count(*) FROM webhook_deliveries WHERE event_id='evt_wh_unsubscribed')
+           || '|' || (SELECT count(*) FROM webhook_deliveries WHERE event_kind IS NULL)
+           || '|' || (SELECT count(*) FROM pg_trigger WHERE tgname='z_webhook_fanout' AND NOT tgisinternal);`,
+      ),
+      "0|1|1",
+    );
+    for (const [sql, err] of /** @type {const} */ ([
+      [
+        `INSERT INTO webhook_deliveries(id,subscription_id,organization_id,project_id,event_id,event_type,event_kind,payload) VALUES ('whd_dup','whs_org','org','project','evt_wh_business','notification.event.v1','revision.submitted','{}'::jsonb)`,
+        /webhook_deliveries_subscription_event_key/,
+      ],
+      [
+        `INSERT INTO webhook_subscriptions(id,organization_id,project_id,name,channel,target_url,event_filters,metadata_version,created_by_user_id) VALUES ('whs_bad_channel','org',NULL,'Bad','telegram','https://hooks.example.com/x','{}'::jsonb,'m','user')`,
+        /webhook_subscriptions_channel_check/,
+      ],
+      [
+        `INSERT INTO webhook_subscriptions(id,organization_id,project_id,name,channel,target_url,recipients,event_filters,metadata_version,created_by_user_id) VALUES ('whs_smtp_target','org',NULL,'Bad','smtp','https://hooks.example.com/x',ARRAY['a@example.com'],'{}'::jsonb,'m','user')`,
+        /webhook_subscriptions_channel_target_check/,
+      ],
+      [
+        `INSERT INTO webhook_subscriptions(id,organization_id,project_id,name,channel,target_url,recipients,event_filters,metadata_version,created_by_user_id) VALUES ('whs_slack_recipients','org',NULL,'Bad','slack','https://hooks.slack.com/services/A/B/C',ARRAY['a@example.com'],'{}'::jsonb,'m','user')`,
+        /webhook_subscriptions_channel_recipients_check/,
+      ],
+      [
+        `INSERT INTO webhook_subscriptions(id,organization_id,project_id,name,channel,target_url,event_filters,secret_encrypted,metadata_version,created_by_user_id) VALUES ('whs_bad_secret','org',NULL,'Bad','webhook','https://hooks.example.com/x','{}'::jsonb,'plaintext','m','user')`,
+        /webhook_subscriptions_secret_encrypted_check/,
+      ],
+      [
+        `INSERT INTO webhook_subscriptions(id,organization_id,project_id,name,channel,target_url,event_filters,metadata_version,created_by_user_id) VALUES ('whs_short_url','org',NULL,'Bad','webhook','http://','{}'::jsonb,'m','user')`,
+        /webhook_subscriptions_target_url_check/,
+      ],
+      [
+        `INSERT INTO webhook_subscriptions(id,organization_id,project_id,name,channel,target_url,event_filters,metadata_version,created_by_user_id) VALUES ('whs_cross_org','org_absent','project','Bad','webhook','https://hooks.example.com/x','{}'::jsonb,'m','user')`,
+        /webhook_subscriptions_project_id_organization_id_fkey|webhook_subscriptions_organization_id_fkey/,
+      ],
+      [
+        `INSERT INTO webhook_deliveries(id,subscription_id,organization_id,project_id,event_type,payload) VALUES ('whd_bad_type','whs_org','org','project','ai.job.v1','{}'::jsonb)`,
+        /webhook_deliveries_event_type_check/,
+      ],
+      [
+        `INSERT INTO webhook_deliveries(id,subscription_id,organization_id,project_id,event_type,event_kind,payload) VALUES ('whd_missing_kind','whs_org','org','project','core.change.v1','revision.submitted','{}'::jsonb)`,
+        /webhook_deliveries_kind_check/,
+      ],
+      [
+        `INSERT INTO webhook_deliveries(id,subscription_id,organization_id,project_id,event_type,payload,attempts,max_attempts) VALUES ('whd_over_attempts','whs_org','org','project','core.change.v1','{}'::jsonb,9,8)`,
+        /webhook_deliveries_attempts_check/,
+      ],
+      [
+        `INSERT INTO webhook_deliveries(id,subscription_id,organization_id,project_id,event_type,payload,error_code) VALUES ('whd_bad_error','whs_org','org','project','core.change.v1','{}'::jsonb,'BOOM')`,
+        /webhook_deliveries_error_code_check/,
+      ],
+      [
+        `INSERT INTO notification_smtp_settings(organization_id,host,username,from_address,metadata_version) VALUES ('org','smtp.example.com','user-only','docs@example.com','m2')`,
+        /notification_smtp_settings_credentials_check/,
+      ],
+      [
+        `INSERT INTO notification_smtp_settings(organization_id,host,security,from_address,metadata_version) VALUES ('org','smtp.example.com','ssl','docs@example.com','m3')`,
+        /notification_smtp_settings_security_check/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    // Paired audit: the trigger derives the operation from the transaction context and
+    // writes the organization ledger for org-scoped rows and the project ledger otherwise.
+    query(
+      db,
+      `BEGIN;
+       SELECT set_config('docfabric.actor_id','user',true),
+              set_config('docfabric.operation','notification-subscription-create',true),
+              set_config('docfabric.mutation_id','mut_wh_audit',true);
+       INSERT INTO webhook_subscriptions(id,organization_id,project_id,name,channel,target_url,event_filters,metadata_version,created_by_user_id)
+         VALUES ('whs_audit_org','org',NULL,'Audited Org Hook','webhook','https://hooks.example.com/audit-org','{"business":["revision.submitted"],"raw":false}'::jsonb,'whs_m4','user'),
+                ('whs_audit_project','org','project','Audited Project Hook','webhook','https://hooks.example.com/audit-project','{"business":["revision.approved"],"raw":false}'::jsonb,'whs_m5','user');
+       COMMIT;`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT count(*) FROM organization_change_outbox WHERE organization_id='org' AND payload->>'operation'='notification-subscription-create')
+           || '|' || (SELECT count(*) FROM organization_change_audit WHERE organization_id='org' AND operation='notification-subscription-create' AND mutation_id='mut_wh_audit')
+           || '|' || (SELECT count(*) FROM core_change_audit WHERE operation='notification-subscription-create' AND mutation_id='mut_wh_audit')
+           || '|' || (SELECT count(*) FROM outbox_events WHERE event_type='webhook.subscription.v1' AND processed_at IS NOT NULL AND payload->>'operation'='notification-subscription-create');`,
+      ),
+      "1|1|1|1",
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO organization_change_outbox(id,organization_id,payload,occurred_at)
+           VALUES ('22222222-2222-2222-2222-222222222222','org','{}'::jsonb, clock_timestamp());
+         INSERT INTO organization_change_audit(event_id,organization_id,actor_id,operation,mutation_id,occurred_at)
+           VALUES ('22222222-2222-2222-2222-222222222222','org','user','bogus-operation','mut_wh_2',clock_timestamp());`,
+        false,
+      ),
+      /organization_change_audit_operation_check/,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal
+           AND tgrelid IN ('webhook_subscriptions'::regclass,'webhook_deliveries'::regclass,'notification_smtp_settings'::regclass);`,
+      ),
+      "0",
+    );
+    query(
+      db,
+      `DELETE FROM webhook_subscriptions WHERE id IN ('whs_org','whs_project','whs_off','whs_audit_org','whs_audit_project');
+       DELETE FROM notification_smtp_settings WHERE organization_id='org';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT count(*) FROM webhook_deliveries)
+           || '|' || (SELECT count(*) FROM webhook_subscriptions)
+           || '|' || (SELECT count(*) FROM notification_smtp_settings);`,
+      ),
+      "0|0|0",
+    );
+    console.log(
+      "PASS: 0005_outbound_webhooks enforces subscription channel/target/recipient/secret checks, delivery state/attempt/error/kind checks, SMTP security/credential pairing, same-transaction fan-out for business kinds and optional raw core.change.v1 with unique-index idempotency, CASCADE cleanup, and the extended organization audit whitelist.",
     );
 
     console.log(
