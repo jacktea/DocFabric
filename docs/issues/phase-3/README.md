@@ -131,3 +131,16 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T047](P3-T047.md)：Reader AI-Ready 端点（`llms.txt` / `*.md`）、受限鉴权、「复制为 Markdown」与静态导出，**Done / `self_review_passed`**（自审；新增 `aiDistribution.ts` 实现 `/llms.txt`、`/llms-full.txt` UTF-8 文档边界截断与 `*.md`/历史 `basePath` 归一化、公开 ETag/304 与受限 401/403 零泄露+`no-store`/`X-Robots-Tag` 中间件、Document/FAQ/API 页「复制为 Markdown」按钮与 `DOCFABRIC_RENDERER_MODE=export` 全套静态导出产物，`242/242` + `test:geometry` + 根级全绿；证据 [P3-T047](../evidence/P3-T047.md)）
 - [P3-T048](P3-T048.md)：管理端「SEO 与 AI 分发」设置、路径重定向管理与改 Slug 一键补 301，**Done / `self_review_passed`**（自审；新增 `siteDistributionService.ts` 与 `?demo=fixture` 状态机、`SiteSettingsDistributionSection`、`SiteRedirectsSection`（含 `_redirects` / Nginx 静态导出与 `ModalDialog`/`OverlayFocusRestorer` 焦点恢复）及 `SiteNavigationTab` 改 Slug 批量 301 建议，admin-web `760/760` + 219 TSX UI 卫生闭合 + 根级全绿；证据 [P3-T048](../evidence/P3-T048.md)）
 - [P3-T049](P3-T049.md)：`P3-E11` 真实隔离全栈联合验收、`0002→0003` 无损升级演练与批次收口，**`Done` / `self_review_passed`**（自审；连续两轮 `36/36` checks、`0` unverified、`0` pageerror，`0002→0003` 140 张既有表逐字节一致，S2～S7 全覆盖并修复 V3 `generatedAt` 缺失与导航 slug 301 缺少 Locale 前缀两处真实缺陷；证据 [P3-T049](../evidence/P3-T049.md) · [报告](../evidence/P3-T049-report.json) · 批次交接 [P3-E11-closeout-next-session.md](../handoffs/P3-E11-closeout-next-session.md)）
+
+## P3-E12
+
+### DocFabric 双端 MCP Server：读者侧 `/_mcp` 与管理侧 `/mcp/v1`（2026-12-11 立项）
+
+[ADR-069](../../adr/ADR-069-dual-mcp-server.md) · [功能规格](../../design/mcp-server-spec.md) · [实施计划](../../plans/mcp-server-plan.md) · [首项交接](../handoffs/P3-T050-next-session.md)。依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
+
+- [P3-T050](P3-T050.md)：双端 MCP 契约与迁移收口（OpenAPI `0.97.0` 维持 272 操作、共享 `mcp-protocol.json`、迁移 `0004` 维持 142 表、Core `mcpEnabled` + `/_mcp` 保留前缀 + 全局 `read_only` Bearer 写拦截），**`Ready`**（未认领）
+- [P3-T051](P3-T051.md)：Go 无状态 MCP 协议内核与管理侧 `/mcp/v1` 只读工具集（Bearer-only 拒收 Cookie、11 只读工具、组织与 RBAC 实时过滤），**`Planned`**
+- [P3-T052](P3-T052.md)：管理侧 `/mcp/v1` 受控写工具集、富块覆写保护与审计红线回归（6 受控写工具、`read_only` 隐藏与拒写、强 `If-Match`、富块 `confirmLossyOverwrite` 拦截、`mcp.<tool>` 审计），**`Planned`**
+- [P3-T053](P3-T053.md)：`site-renderer` 读者侧无状态 MCP Server（`/{mountPrefix}/_mcp` 6 只读工具 + `resources/*`、受限站鉴权先于 `mcpEnabled` 零泄露、`robots.txt` 默认禁收），**`Planned`**
+- [P3-T054](P3-T054.md)：管理端读者 MCP 配置接入与 API 令牌权限级别 UI（站点分发区 `mcpEnabled` + 复制配置、API 令牌 `read_only`/`read_write` + `/mcp/v1` 接入指引），**`Planned`**
+- [P3-T055](P3-T055.md)：`P3-E12` 真实隔离全栈联合验收、`0003→0004` 无损升级演练与批次收口，**`Planned`**

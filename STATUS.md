@@ -7,7 +7,8 @@ Last updated: 2026-12-11
 ## Current Stage
 
 - **主干与发布版本**：`main` 本地已 fast-forward 合并 `v1.1` 批次 A（`P3-E11`，`71a9ea07` → `3c8dad0a`，6 提交），领先 `origin/main` 6 提交、尚未 push；发布镜像基线仍为 `v1.0.5`（`71a9ea07`）。自 2026-12-05 发布首个 `v1.0.0` 起已连续发布 `v1.0.0` ～ `v1.0.5` 多架构（`linux/amd64,linux/arm64`）容器镜像（`docfabric-server` / `docfabric-worker` / `docfabric-site-renderer`）与一键自托管脚本。仓库与镜像包当前仍为 **private**。
-- **任务与门禁收口状态**：[registry.json](./docs/issues/registry.json) 共登记 **288** 个 Issue（**288** Done / `self_review_passed`），**74** 个 Epic 与 **9/9** 阶段门禁（`P0-EXIT`～`P8-EXIT`）均已收口；原始规划唯一剩余项 `P9-E01`（Yjs 实时协同）维持 `Deferred`。
+- **任务与门禁收口状态**：[registry.json](./docs/issues/registry.json) 共登记 **294** 个 Issue（**288** Done / `self_review_passed`，新立项 `P3-E12` 共 **6** 项：1 `Ready`〔`P3-T050`〕+ 5 `Planned`〔`P3-T051`～`P3-T055`〕），**75** 个 Epic 与 **9/9** 阶段门禁（`P0-EXIT`～`P8-EXIT`）中历史门禁均已收口；原始规划唯一剩余项 `P9-E01`（Yjs 实时协同）维持 `Deferred`。
+- **最新立项批次**：`P3-E12`（DocFabric 双端 MCP Server：`/{mountPrefix}/_mcp` 与 `/mcp/v1`，[ADR-069](./docs/adr/ADR-069-dual-mcp-server.md) · [功能规格](./docs/design/mcp-server-spec.md) · [实施计划](./docs/plans/mcp-server-plan.md)）已完成 4 项边界拍板并登记入库，`P3-T050` 为 `Ready` 待用户授权开工（规划阶段零产品代码修改）。
 - **最新收口批次**：`P3-E11`（站点 SEO、实时 301 重定向与 AI-Ready 静态分发，`P3-T044`～`P3-T049`，[ADR-068](./docs/adr/ADR-068-seo-redirects-and-ai-ready-distribution.md) · [联合验收证据](./docs/issues/evidence/P3-T049.md) · [报告](./docs/issues/evidence/P3-T049-report.json)）已收口：两轮真实隔离全栈 `72` checks / `0` unverified / `0` pageerror，`0002→0003` 140 张既有表逐字节一致，根级门禁全绿；已合并本地 `main`，尚未 push。
 - **当前正式契约基线**：OpenAPI `0.96.0`（272 操作，[api/openapi.yaml](./api/openapi.yaml)，全部 `272/272` 已实现零豁免实测通过）；数据库迁移收敛为 `0001_core.sql` + `0002_drawings.sql` + `0003_site_seo_and_redirects.sql`（142 表）。
 - **独立发布就绪记录**：历史候选 `fdd941b` / `3a644e8` 的 V1 发布就绪复判维持独立评估口径 **not_ready**（[P8-EXIT-release-readiness-r2](./docs/issues/evidence/P8-EXIT-release-readiness-r2.md)），待后续基于 `v1.0.5+` 另行安排压测与复判。
@@ -32,8 +33,8 @@ Last updated: 2026-12-11
 ## Immediate Next Steps
 
 - **后续演进总纲已确立**：见 [ROADMAP.md](./docs/plans/ROADMAP.md)（覆盖 `v1.1` AI-Native 分发与 MCP/CLI/Webhook 生态 → `v1.2` Context Help SDK 与企业运维 → `v1.3` AI 知识自愈与组件生态 → `v2.0` Yjs 实时协同）。
-- **当前执行状态**：`v1.1` 批次 A `P3-E11` 已完成并收口，`P3-T044`～`P3-T049` 全部 `Done / self_review_passed`；[P3-T049](./docs/issues/phase-3/P3-T049.md) 两轮真实隔离全栈验收全绿（[证据](./docs/issues/evidence/P3-T049.md) · [报告](./docs/issues/evidence/P3-T049-report.json)），批次已合并本地 `main`（`3c8dad0a`），尚未 push。
-- **下一候选**：按 [ROADMAP.md](./docs/plans/ROADMAP.md) 推进 `v1.1` 批次 B（DocFabric 双端 MCP Server），尚未登记与授权；交接见 [P3-E11-closeout-next-session.md](./docs/issues/handoffs/P3-E11-closeout-next-session.md)。
+- **当前执行状态**：`v1.1` 批次 A `P3-E11` 已完成并收口，`P3-T044`～`P3-T049` 全部 `Done / self_review_passed`；批次已合并本地 `main`（`b94c2c36`），尚未 push。
+- **下一待授权任务**：`v1.1` 批次 B `P3-E12`（DocFabric 双端 MCP Server）已完成规划登记，首项 **[P3-T050](./docs/issues/phase-3/P3-T050.md)**（OpenAPI `0.97.0`、迁移 `0004`、`mcp-protocol.json` 与全局只读令牌守卫）处于 **`Ready`**，等待用户明确授权开工；交接见 [P3-T050-next-session.md](./docs/issues/handoffs/P3-T050-next-session.md)。
 
 ## Risks / Watch Items
 
