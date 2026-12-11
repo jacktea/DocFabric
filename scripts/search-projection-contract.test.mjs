@@ -376,7 +376,8 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // pre-existing importAssetFromUrl handler already emitted (it was missing from
   // the enum, which only surfaced once the operation gained a live capture).
   // P9-T013 adds the two cross-entity commit operations (drafts stay unindexed).
-  assert.equal(report.coreOperations, 88);
+  // P3-T052 adds the five Core-audited MCP write operations (draft/submit).
+  assert.equal(report.coreOperations, 93);
 });
 
 test("all three admin search projection schemas reject retired applicableProductVersionIds", () => {
@@ -466,7 +467,9 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   // P9-T013 adds the two cross-entity commit operations to the Core event
   // vocabulary; both stay outside the projection trigger allowlists because
   // generated drafts are not indexed by design.
-  assert.equal(first.coreOperations, 88);
+  // P3-T052 adds the five Core-audited MCP write operations to both Core events
+  // and the admin search projection allowlists.
+  assert.equal(first.coreOperations, 93);
   assert.deepEqual(first.matrix, {
     entries: 59,
     admin: 23,

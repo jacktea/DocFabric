@@ -1,6 +1,8 @@
 package core
 
 import (
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/mcp"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -74,7 +76,7 @@ func TestAdminMCPToolRegistryAndCookieRejectionWithoutDB(t *testing.T) {
 	api := New()
 	srv := api.newAdminMCPServer()
 	names := srv.RegisteredToolNames()
-	want := []string{
+	wantAll := []string{
 		"list_projects",
 		"list_spaces",
 		"get_space_tree",
@@ -86,9 +88,38 @@ func TestAdminMCPToolRegistryAndCookieRejectionWithoutDB(t *testing.T) {
 		"get_project_governance",
 		"list_api_definitions",
 		"get_api_contract",
+		"create_document_draft",
+		"update_document_draft",
+		"submit_document_for_review",
+		"add_document_annotation",
+		"upsert_faq_draft",
+		"submit_faq_for_review",
 	}
-	if !slices.Equal(names, want) {
-		t.Fatalf("registered tools = %v, want %v", names, want)
+	if !slices.Equal(names, wantAll) {
+		t.Fatalf("registered tools = %v, want %v", names, wantAll)
+	}
+
+	readOnlyDefs := srv.ToolsForScope(mcp.AccessScopeReadOnly)
+	readOnlyNames := make([]string, len(readOnlyDefs))
+	for i, d := range readOnlyDefs {
+		readOnlyNames[i] = d.Name
+		if !d.Annotations.ReadOnlyHint {
+			t.Fatalf("read-only tool %q must set readOnlyHint=true", d.Name)
+		}
+	}
+	wantReadOnly := wantAll[:11]
+	if !slices.Equal(readOnlyNames, wantReadOnly) {
+		t.Fatalf("read_only tools = %v, want %v", readOnlyNames, wantReadOnly)
+	}
+
+	readWriteDefs := srv.ToolsForScope(mcp.AccessScopeReadWrite)
+	if len(readWriteDefs) != 17 {
+		t.Fatalf("read_write tools count = %d, want 17", len(readWriteDefs))
+	}
+	for _, d := range readWriteDefs[11:] {
+		if d.Annotations.ReadOnlyHint {
+			t.Fatalf("write tool %q must set readOnlyHint=false", d.Name)
+		}
 	}
 
 	forbidden := []string{"approve", "reject", "activate", "rollback", "deactivate", "purge", "delete", "permission", "role", "member", "token", "oidc", "secret"}
@@ -112,5 +143,43 @@ func TestAdminMCPToolRegistryAndCookieRejectionWithoutDB(t *testing.T) {
 	}
 	if got := rec.Header().Get("WWW-Authenticate"); got != "Bearer" {
 		t.Fatalf("WWW-Authenticate = %q, want Bearer", got)
+	}
+}
+
+func TestParseMCPMarkdownAndAudienceHelpers(t *testing.T) {
+	body, warnings, toolErr := parseMCPMarkdown("# Heading\n\n<script>alert(1)</script>\n\nSafe **text**.", "doc.md", "/markdown")
+	if toolErr != nil {
+		t.Fatalf("parseMCPMarkdown unexpected error: %+v", toolErr)
+	}
+	if body["schema"] != "kdoc" || body["type"] != "document" {
+		t.Fatalf("unexpected KDoc envelope: %+v", body)
+	}
+	if len(warnings) == 0 {
+		t.Fatalf("expected raw HTML warning when stripping <script>, got %+v", warnings)
+	}
+
+	if _, _, badErr := parseMCPMarkdown(string([]byte{0xff, 0xfe}), "bad.md", "/markdown"); badErr == nil || badErr.Code != mcp.ToolErrValidationFailed {
+		t.Fatalf("expected VALIDATION_FAILED for invalid UTF-8, got %+v", badErr)
+	}
+
+	cases := map[string]coreapi.Audience{
+		"Public":     "Public",
+		"public":     "Public",
+		"internal":   "Internal",
+		"restricted": "Private",
+		"Private":    "Private",
+		"Customer":   "Customer",
+		"partner":    "Partner",
+	}
+	for input, want := range cases {
+		in := input
+		got, err := normalizeMCPAudience(&in, "Customer")
+		if err != nil || got != want {
+			t.Fatalf("normalizeMCPAudience(%q) = (%q, %+v), want %q", input, got, err, want)
+		}
+	}
+	badAud := "secret_only"
+	if _, err := normalizeMCPAudience(&badAud, "Customer"); err == nil || err.Code != mcp.ToolErrValidationFailed {
+		t.Fatalf("expected VALIDATION_FAILED for bad audience, got %+v", err)
 	}
 }

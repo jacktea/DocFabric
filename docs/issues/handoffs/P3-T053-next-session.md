@@ -2,13 +2,14 @@
 
 - 交接生成时间：2026-12-11
 - 当前分支：`codex/p3-e12-dual-mcp`
-- 前置完成任务：[`P3-T050`](../phase-3/P3-T050.md)（已于 2026-12-11 标记 `Done` / `self_review_passed`，证据见 [`P3-T050.md`](../evidence/P3-T050.md)）
-- 当前候选任务：[`P3-T053`](../phase-3/P3-T053.md)（当前状态 `Ready`，可与 [`P3-T051`](../phase-3/P3-T051.md)、[`P3-T054`](../phase-3/P3-T054.md) 并行开发，等待用户授权启动）
+- 前置完成任务：[`P3-T050`](../phase-3/P3-T050.md)、[`P3-T051`](../phase-3/P3-T051.md) 与 [`P3-T052`](../phase-3/P3-T052.md)（均已标记 `Done` / `self_review_passed`，证据见 [`P3-T050.md`](../evidence/P3-T050.md)、[`P3-T051.md`](../evidence/P3-T051.md)、[`P3-T052.md`](../evidence/P3-T052.md)）
+- 当前候选任务：[`P3-T053`](../phase-3/P3-T053.md)（当前状态 `Ready`，可与 [`P3-T054`](../phase-3/P3-T054.md) 并行开发，完成后即解锁 [`P3-T055`](../phase-3/P3-T055.md)，等待用户授权启动）
 
 ## 1. 当前进度摘要
 
 - `P3-T050` 已完成 OpenAPI `0.97.0`（`RuntimeSiteDistribution.mcpEnabled`）、Core `resolveRuntimeEntrypoint` 透传 `mcpEnabled`（缺行默认 `true`）、`site_redirects` 拦截 `/_mcp` 保留前缀，以及共享协议固件 `api/fixtures/mcp-protocol.json`。
-- `apps/site-renderer` 在 `P3-T050` 中保持零改动，现已具备实施 `/{mountPrefix}/_mcp` 的完整契约与固件基础。
+- `P3-T051` 与 `P3-T052` 已完成管理侧 `/mcp/v1` 无状态 MCP 内核、全部 11 个只读工具与 6 个受控写工具（`coreOperations: 93`、`pnpm core:integration` 与全仓门禁全绿）。
+- `apps/site-renderer` 在 `P3-T050`～`P3-T052` 中保持零改动，现已具备实施 `/{mountPrefix}/_mcp` 的完整契约与固件基础。
 
 ## 2. 关键代码与契约锚点
 

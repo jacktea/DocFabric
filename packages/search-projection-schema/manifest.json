@@ -120,7 +120,9 @@
             "document-duplicate",
             "document-delete",
             "document-restore",
-            "document-purge"
+            "document-purge",
+            "mcp.create_document_draft",
+            "mcp.update_document_draft"
           ],
           "reason": "身份、所属 Project/Space 或回收站状态变化改变检索范围与可见性。"
         },
@@ -137,7 +139,9 @@
             "document-purge",
             "document-variant-delete",
             "document-variant-restore",
-            "document-variant-purge"
+            "document-variant-purge",
+            "mcp.create_document_draft",
+            "mcp.submit_document_for_review"
           ],
           "reason": "编校态、审批指针、Locale 变体与回收站状态属于管理检索的必要字段。"
         },
@@ -151,20 +155,22 @@
             "document-purge",
             "document-variant-delete",
             "document-variant-restore",
-            "document-variant-purge"
+            "document-variant-purge",
+            "mcp.create_document_draft",
+            "mcp.update_document_draft"
           ],
           "reason": "管理检索索引的是 WorkingCopy 正文（含未提审草稿），保存、创建/复制或删除/还原/彻底删除变体即改变可检索文本。"
         },
         {
           "kind": "document_revision",
           "role": "trigger",
-          "operations": ["revision-create"],
+          "operations": ["revision-create", "mcp.submit_document_for_review"],
           "reason": "精确修订号进入审批上下文字段，供管理端区分副本与修订。"
         },
         {
           "kind": "editorial_decision",
           "role": "trigger",
-          "operations": ["editorial-action"],
+          "operations": ["editorial-action", "mcp.submit_document_for_review"],
           "reason": "提审/批准/退回/归档改变编校态，管理检索必须覆盖全部编校态。"
         },
         {
@@ -177,7 +183,8 @@
             "document-create",
             "document-duplicate",
             "document-delete",
-            "document-restore"
+            "document-restore",
+            "mcp.create_document_draft"
           ],
           "reason": "空间统一树节点新建、重命名、移动、删除或还原可能影响管理端位置过滤或关联文档索引。"
         },
@@ -317,7 +324,8 @@
             "faq-create",
             "faq-delete",
             "faq-restore",
-            "faq-purge"
+            "faq-purge",
+            "mcp.upsert_faq_draft"
           ],
           "reason": "P5-T005 indexes a Project FAQ in the admin projection; creating, trashing, restoring, or purging the FAQ identity updates its admin search family."
         },
@@ -333,7 +341,9 @@
             "faq-purge",
             "faq-variant-delete",
             "faq-variant-restore",
-            "faq-variant-purge"
+            "faq-variant-purge",
+            "mcp.upsert_faq_draft",
+            "mcp.submit_faq_for_review"
           ],
           "reason": "P5-T005 indexes the editorial state, approval pointers, trash state and Locale set of every FAQ variant."
         },
@@ -349,20 +359,21 @@
             "faq-purge",
             "faq-variant-delete",
             "faq-variant-restore",
-            "faq-variant-purge"
+            "faq-variant-purge",
+            "mcp.upsert_faq_draft"
           ],
           "reason": "P5-T005 indexes the FAQ WorkingCopy question and answer text, including unsubmitted drafts and variant trash/restore/purge."
         },
         {
           "kind": "faq_revision",
           "role": "trigger",
-          "operations": ["faq-revision-create"],
+          "operations": ["faq-revision-create", "mcp.submit_faq_for_review"],
           "reason": "P5-T005 carries the exact approved/review revision numbers in the admin FAQ projection."
         },
         {
           "kind": "faq_editorial_decision",
           "role": "trigger",
-          "operations": ["faq-editorial-action"],
+          "operations": ["faq-editorial-action", "mcp.submit_faq_for_review"],
           "reason": "P5-T005 must cover submit/approve/return/archive in the admin FAQ projection."
         },
         {

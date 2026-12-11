@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -124,6 +126,11 @@ func (a *API) newAdminMCPServer() *mcp.Server {
 		ReadOnlyHint:    true,
 		DestructiveHint: false,
 		IdempotentHint:  true,
+	}
+	writeAnnotations := mcp.ToolAnnotations{
+		ReadOnlyHint:    false,
+		DestructiveHint: false,
+		IdempotentHint:  false,
 	}
 
 	tools := []mcp.Tool{
@@ -292,6 +299,108 @@ func (a *API) newAdminMCPServer() *mcp.Server {
 			ReadOnly: true,
 			Handler:  a.mcpGetApiContract,
 		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "create_document_draft",
+				Description: "Create a new Document and initial WorkingCopy draft in a Space from Markdown.",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"spaceId":      mcpStringSchema("Target Space ID."),
+					"title":        mcpStringSchema("Document title."),
+					"markdown":     mcpStringSchema("Markdown body converted and validated into KDoc V1."),
+					"parentNodeId": mcpStringSchema("Optional parent SpaceNode ID inside the Space."),
+					"slug":         mcpStringSchema("Optional lowercase URL slug; auto-allocated when omitted."),
+					"locale":       mcpStringSchema("Optional BCP-47 locale; defaults to the Space or Project default locale."),
+					"audience":     mcpEnumSchema([]string{"Public", "Customer", "Partner", "Internal", "Private", "public", "customer", "partner", "internal", "private", "restricted"}, "Optional audience classification; defaults to the Space default audience."),
+				}, []string{"spaceId", "title", "markdown"}),
+				Annotations: writeAnnotations,
+			},
+			ReadOnly: false,
+			Handler:  a.mcpCreateDocumentDraft,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "update_document_draft",
+				Description: "Update an existing Document WorkingCopy draft from Markdown with strong ETag optimistic locking and rich-block overwrite confirmation.",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"documentId":            mcpStringSchema("Target Document ID."),
+					"etag":                  mcpStringSchema("Strong ETag of the current WorkingCopy (returned by get_document)."),
+					"markdown":              mcpStringSchema("Replacement Markdown body converted and validated into KDoc V1."),
+					"locale":                mcpStringSchema("Optional BCP-47 locale; defaults to the Space/Project default or first active variant."),
+					"title":                 mcpStringSchema("Optional replacement title; preserves current draft title when omitted."),
+					"confirmLossyOverwrite": mcpBoolSchema("Must be true to overwrite a draft containing drawingBlock, snippetRef, documentRef, or apiRef blocks."),
+				}, []string{"documentId", "etag", "markdown"}),
+				Annotations: writeAnnotations,
+			},
+			ReadOnly: false,
+			Handler:  a.mcpUpdateDocumentDraft,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "submit_document_for_review",
+				Description: "Snapshot an exact Document Revision from the current WorkingCopy and submit it for human review (in_review); never approves or publishes.",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"documentId": mcpStringSchema("Target Document ID."),
+					"etag":       mcpStringSchema("Strong ETag of the current WorkingCopy (returned by get_document)."),
+					"locale":     mcpStringSchema("Optional BCP-47 locale; defaults to the Space/Project default or first active variant."),
+					"note":       mcpStringSchema("Optional submission note recorded on the editorial decision."),
+				}, []string{"documentId", "etag"}),
+				Annotations: writeAnnotations,
+			},
+			ReadOnly: false,
+			Handler:  a.mcpSubmitDocumentForReview,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "add_document_annotation",
+				Description: "Create an open inline annotation thread or append a reply to an existing thread without modifying WorkingCopy or ETag (viewer+ allowed with read_write token).",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"documentId":       mcpStringSchema("Target Document ID."),
+					"locale":           mcpStringSchema("Optional BCP-47 locale; defaults to the Space/Project default or first active variant."),
+					"body":             mcpStringSchema("Annotation comment body (1..4000 characters)."),
+					"threadId":         mcpStringSchema("Optional existing annotation thread ID to reply to; creates a new open thread when omitted."),
+					"blockId":          mcpStringSchema("Optional KDoc blockId anchor for a new thread."),
+					"quote":            mcpStringSchema("Optional excerpt text for a new thread anchor."),
+					"mentionedUserIds": mcpStringArraySchema("Optional list of readable Project member user IDs to @mention."),
+				}, []string{"documentId", "body"}),
+				Annotations: writeAnnotations,
+			},
+			ReadOnly: false,
+			Handler:  a.mcpAddDocumentAnnotation,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "upsert_faq_draft",
+				Description: "Create a new FAQ draft or update an existing FAQ WorkingCopy draft from Markdown with strong ETag locking and rich-block overwrite confirmation.",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"projectId":             mcpStringSchema("Target Project ID."),
+					"faqId":                 mcpStringSchema("Optional existing FAQ ID; when omitted, creates a new FAQ and draft."),
+					"etag":                  mcpStringSchema("Strong ETag of the current FAQ WorkingCopy (required when faqId is provided)."),
+					"question":              mcpStringSchema("FAQ question text."),
+					"answerMarkdown":        mcpStringSchema("FAQ answer Markdown converted and validated into KDoc V1."),
+					"locale":                mcpStringSchema("Optional BCP-47 locale; defaults to the Project default or first active variant."),
+					"audience":              mcpEnumSchema([]string{"Public", "Customer", "Partner", "Internal", "Private", "public", "customer", "partner", "internal", "private", "restricted"}, "Optional audience classification."),
+					"confirmLossyOverwrite": mcpBoolSchema("Must be true to overwrite an FAQ draft containing drawingBlock, snippetRef, documentRef, or apiRef blocks."),
+				}, []string{"projectId", "question", "answerMarkdown"}),
+				Annotations: writeAnnotations,
+			},
+			ReadOnly: false,
+			Handler:  a.mcpUpsertFaqDraft,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "submit_faq_for_review",
+				Description: "Snapshot an exact FAQ Revision from the current WorkingCopy and submit it for human review (in_review); never approves or publishes.",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"faqId":  mcpStringSchema("Target FAQ ID."),
+					"etag":   mcpStringSchema("Strong ETag of the current FAQ WorkingCopy (returned by get_faq)."),
+					"locale": mcpStringSchema("Optional BCP-47 locale; defaults to the Project default or first active variant."),
+					"note":   mcpStringSchema("Optional submission note recorded on the editorial decision."),
+				}, []string{"faqId", "etag"}),
+				Annotations: writeAnnotations,
+			},
+			ReadOnly: false,
+			Handler:  a.mcpSubmitFaqForReview,
+		},
 	}
 
 	for _, tool := range tools {
@@ -410,6 +519,27 @@ func (a *API) runMCPReadTx(
 	query url.Values,
 	fn func(s *projectSession) (*projectResponse, error),
 ) (any, error) {
+	return a.runMCPTx(ctx, caller, operation, http.MethodGet, query, fn)
+}
+
+func (a *API) runMCPWriteTx(
+	ctx context.Context,
+	caller mcp.CallerContext,
+	operation string,
+	query url.Values,
+	fn func(s *projectSession) (*projectResponse, error),
+) (any, error) {
+	return a.runMCPTx(ctx, caller, operation, http.MethodPost, query, fn)
+}
+
+func (a *API) runMCPTx(
+	ctx context.Context,
+	caller mcp.CallerContext,
+	operation string,
+	httpMethod string,
+	query url.Values,
+	fn func(s *projectSession) (*projectResponse, error),
+) (any, error) {
 	if a.db == nil {
 		return nil, errors.New("core database unavailable")
 	}
@@ -447,6 +577,13 @@ func (a *API) runMCPReadTx(
 			Retryable: false,
 		}
 	}
+	if httpMethod != http.MethodGet && freshCaller.AccessScope == mcp.AccessScopeReadOnly {
+		return nil, &mcp.ToolError{
+			Code:      mcp.ToolErrTokenScopeReadOnly,
+			Message:   "API token accessScope is read_only; write tools are forbidden",
+			Retryable: false,
+		}
+	}
 
 	principal := &authPrincipal{
 		UserID:            freshCaller.UserID,
@@ -461,7 +598,7 @@ func (a *API) runMCPReadTx(
 		reqURL.RawQuery = query.Encode()
 	}
 	dummyReq := &http.Request{
-		Method: http.MethodGet,
+		Method: httpMethod,
 		URL:    reqURL,
 		Header: http.Header{"Authorization": []string{"Bearer " + token}},
 	}
@@ -480,6 +617,15 @@ func (a *API) runMCPReadTx(
 		api:       a,
 		storage:   a.storage,
 	}
+	committed := false
+	defer func() {
+		if committed {
+			return
+		}
+		for _, undo := range s.cleanup {
+			undo()
+		}
+	}()
 	resp, err := fn(s)
 	if err != nil {
 		return nil, err
@@ -493,6 +639,7 @@ func (a *API) runMCPReadTx(
 	if err = tx.Commit(ctx); err != nil {
 		return nil, err
 	}
+	committed = true
 	for _, fn := range s.afterCommit {
 		fn()
 	}
@@ -528,6 +675,12 @@ func mapProjectResponseToToolError(resp *projectResponse) *mcp.ToolError {
 			Message:   "Action denied",
 			Retryable: false,
 		}
+	case http.StatusPreconditionFailed:
+		return &mcp.ToolError{
+			Code:      mcp.ToolErrPreconditionFailed,
+			Message:   nonEmpty(title, "Precondition failed"),
+			Retryable: true,
+		}
 	case http.StatusConflict:
 		if code == "ARCHIVED" {
 			return &mcp.ToolError{
@@ -536,10 +689,15 @@ func mapProjectResponseToToolError(resp *projectResponse) *mcp.ToolError {
 				Retryable: false,
 			}
 		}
+		var conflictDetails any
+		if code != "" {
+			conflictDetails = map[string]any{"reason": code}
+		}
 		return &mcp.ToolError{
 			Code:      mcp.ToolErrValidationFailed,
 			Message:   nonEmpty(title, "Conflict"),
 			Retryable: false,
+			Details:   conflictDetails,
 		}
 	case http.StatusServiceUnavailable:
 		return &mcp.ToolError{
@@ -558,6 +716,20 @@ func mapProjectResponseToToolError(resp *projectResponse) *mcp.ToolError {
 				Message:   "Cursor unavailable or expired",
 				Retryable: false,
 				Details:   map[string]any{"reason": "INVALID_CURSOR"},
+			}
+		}
+		if code == "ANNOTATION_MENTION_FORBIDDEN" {
+			mentionDetails := map[string]any{"reason": "ANNOTATION_MENTION_FORBIDDEN"}
+			if m, ok := resp.body.(map[string]any); ok {
+				if forbiddenIDs, has := m["forbiddenUserIds"]; has {
+					mentionDetails["forbiddenUserIds"] = forbiddenIDs
+				}
+			}
+			return &mcp.ToolError{
+				Code:      mcp.ToolErrForbidden,
+				Message:   nonEmpty(title, "One or more mentioned users cannot access this document"),
+				Retryable: false,
+				Details:   mentionDetails,
 			}
 		}
 		return &mcp.ToolError{
@@ -1447,4 +1619,1155 @@ func mcpEnumSchema(values []string, description string) map[string]any {
 		"enum":        values,
 		"description": description,
 	}
+}
+
+func mcpBoolSchema(description string) map[string]any {
+	return map[string]any{
+		"type":        "boolean",
+		"description": description,
+	}
+}
+
+func mcpStringArraySchema(description string) map[string]any {
+	return map[string]any{
+		"type":        "array",
+		"items":       map[string]any{"type": "string"},
+		"description": description,
+	}
+}
+
+// ---- Controlled Write Tools (P3-T052, ReadOnly: false) ----
+
+func parseMCPMarkdown(rawMarkdown, fileName, pointer string) (map[string]any, []coreapi.ImportWarning, *mcp.ToolError) {
+	if !utf8.ValidString(rawMarkdown) || strings.ContainsRune(rawMarkdown, 0) {
+		return nil, nil, toolValidationError(pointer, "markdown must be valid UTF-8 without NUL bytes")
+	}
+	parsed, err := markdown.Parse([]byte(rawMarkdown), markdown.ParseOptions{
+		FileName:  fileName,
+		EntryPath: fileName,
+	})
+	if err != nil {
+		return nil, nil, toolValidationError(pointer, "failed to parse markdown into KDoc V1")
+	}
+	cleanBody, err := ReplaceImportImagePlaceholders(parsed.Body, nil, parsed.Images)
+	if err != nil {
+		return nil, nil, toolValidationError(pointer, "failed to normalize parsed KDoc body")
+	}
+	if _, err := transfer.ToCoreAPIKDoc(cleanBody); err != nil {
+		return nil, nil, toolValidationError(pointer, "parsed KDoc V1 failed contract validation")
+	}
+	return cleanBody, ImportWarningsOrEmpty(parsed.Warnings), nil
+}
+
+func normalizeMCPAudience(raw *string, fallback coreapi.Audience) (coreapi.Audience, *mcp.ToolError) {
+	if raw == nil {
+		return fallback, nil
+	}
+	switch strings.ToLower(strings.TrimSpace(*raw)) {
+	case "public":
+		return coreapi.Audience("Public"), nil
+	case "customer":
+		return coreapi.Audience("Customer"), nil
+	case "partner":
+		return coreapi.Audience("Partner"), nil
+	case "internal":
+		return coreapi.Audience("Internal"), nil
+	case "private", "restricted":
+		return coreapi.Audience("Private"), nil
+	default:
+		return "", toolValidationError("/audience", "audience must be Public, Customer, Partner, Internal, or Private (or public/internal/restricted)")
+	}
+}
+
+func parseMCPOptionalNote(raw *string) (*string, *mcp.ToolError) {
+	if raw == nil {
+		return nil, nil
+	}
+	if !utf8.ValidString(*raw) || strings.ContainsRune(*raw, 0) {
+		return nil, toolValidationError("/note", "note must be valid UTF-8")
+	}
+	trimmed := strings.TrimSpace(*raw)
+	if utf8.RuneCountInString(trimmed) > 4000 {
+		return nil, toolValidationError("/note", "note must be at most 4000 characters")
+	}
+	if trimmed == "" {
+		return nil, nil
+	}
+	return &trimmed, nil
+}
+
+func mcpPreconditionFailedError(message, currentETag string) *mcp.ToolError {
+	return &mcp.ToolError{
+		Code:      mcp.ToolErrPreconditionFailed,
+		Message:   message,
+		Retryable: true,
+		Details:   map[string]any{"currentEtag": currentETag},
+	}
+}
+
+func mcpLossyOverwriteError(lossy []string) *mcp.ToolError {
+	return &mcp.ToolError{
+		Code:      mcp.ToolErrLossyOverwrite,
+		Message:   "Existing draft contains rich blocks that cannot round-trip through Markdown; pass confirmLossyOverwrite=true to overwrite",
+		Retryable: true,
+		Details:   map[string]any{"lossyBlocks": lossy},
+	}
+}
+
+// ---- Tool 12: create_document_draft ----
+
+type mcpCreateDocumentDraftResult struct {
+	DocumentID     string                  `json:"documentId"`
+	NodeID         string                  `json:"nodeId"`
+	ProjectID      string                  `json:"projectId"`
+	SpaceID        string                  `json:"spaceId"`
+	Slug           string                  `json:"slug"`
+	Locale         string                  `json:"locale"`
+	Title          string                  `json:"title"`
+	Audience       coreapi.Audience        `json:"audience"`
+	EditorialState string                  `json:"editorialState"`
+	ETag           string                  `json:"etag"`
+	Warnings       []coreapi.ImportWarning `json:"warnings"`
+}
+
+func (a *API) mcpCreateDocumentDraft(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		SpaceID      string  `json:"spaceId"`
+		Title        string  `json:"title"`
+		Markdown     string  `json:"markdown"`
+		ParentNodeID *string `json:"parentNodeId"`
+		Slug         *string `json:"slug"`
+		Locale       *string `json:"locale"`
+		Audience     *string `json:"audience"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.SpaceID) {
+		return nil, toolValidationError("/spaceId", "invalid spaceId")
+	}
+	trimmedTitle := strings.TrimSpace(args.Title)
+	if trimmedTitle == "" || !utf8.ValidString(trimmedTitle) || strings.ContainsRune(trimmedTitle, 0) {
+		return nil, toolValidationError("/title", "title must not be empty")
+	}
+	if args.ParentNodeID != nil && !idPattern.MatchString(*args.ParentNodeID) {
+		return nil, toolValidationError("/parentNodeId", "invalid parentNodeId")
+	}
+	var explicitSlug *string
+	if args.Slug != nil {
+		if len(*args.Slug) > maxContentSlug || !contentSlugPattern.MatchString(*args.Slug) {
+			return nil, toolValidationError("/slug", "invalid slug")
+		}
+		s := *args.Slug
+		explicitSlug = &s
+	}
+	if args.Locale != nil && !localePattern.MatchString(*args.Locale) {
+		return nil, toolValidationError("/locale", "invalid locale")
+	}
+	if args.Audience != nil {
+		if _, err := normalizeMCPAudience(args.Audience, ""); err != nil {
+			return nil, err
+		}
+	}
+
+	parsedBody, warnings, mdErr := parseMCPMarkdown(args.Markdown, trimmedTitle+".md", "/markdown")
+	if mdErr != nil {
+		return nil, mdErr
+	}
+
+	return a.runMCPWriteTx(ctx, caller, "create_document_draft", nil, func(s *projectSession) (*projectResponse, error) {
+		project, reject, err := s.spaceProject(args.SpaceID)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		p, _, reject, err := s.loadProject(project, true)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		owner, reject, err := s.loadSpace(args.SpaceID, project, true)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		if !slices.Contains(actionsFor(owner.role), coreapi.PermissionAction("edit")) {
+			return problem("FORBIDDEN"), nil
+		}
+		if p.Lifecycle == "archived" || owner.lifecycle == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+
+		targetLocale := p.DefaultLocale
+		if owner.locale != nil && *owner.locale != "" {
+			targetLocale = *owner.locale
+		}
+		if args.Locale != nil {
+			targetLocale = *args.Locale
+		}
+		if !localePattern.MatchString(targetLocale) {
+			return invalid("/locale"), nil
+		}
+
+		defaultAud := coreapi.Audience(owner.audience)
+		if defaultAud == "" {
+			defaultAud = coreapi.Audience("Customer")
+		}
+		targetAudience, audErr := normalizeMCPAudience(args.Audience, defaultAud)
+		if audErr != nil {
+			return nil, audErr
+		}
+
+		if reject, err := s.validateTargetParent(args.SpaceID, "", "document", args.ParentNodeID, 1); reject != nil || err != nil {
+			return reject, err
+		}
+		if !s.validKDocForWrite(parsedBody) {
+			return invalid("/markdown"), nil
+		}
+		if reject, err := s.validateInlineDocumentTargets(project, parsedBody, "/markdown"); reject != nil || err != nil {
+			return reject, err
+		}
+		if reject, err := s.validateSnippetRefs(project, targetLocale, parsedBody); reject != nil || err != nil {
+			return reject, err
+		}
+
+		siblings, err := s.listSiblingNodes(args.SpaceID, args.ParentNodeID, "")
+		if err != nil {
+			return nil, err
+		}
+		pos := len(siblings) + 1
+		slug, err := s.allocateContentSlug(args.SpaceID, trimmedTitle, "document", explicitSlug)
+		if err != nil {
+			return contentSlugWriteError(err)
+		}
+
+		docID := newEntityID("d")
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO documents(id,project_id,space_id,owner_user_id,metadata_version,slug)
+ VALUES($1,$2,$3,NULL,$4,$5)`, docID, project, args.SpaceID, randomSecretToken(), slug); err != nil {
+			return contentSlugWriteError(err)
+		}
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, docID, targetLocale); err != nil {
+			return nil, err
+		}
+		bodyJSON, _ := json.Marshal(parsedBody)
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+ VALUES($1,$2,$3,$4,$5,$6)`, docID, targetLocale, randomSecretToken(), trimmedTitle, targetAudience, bodyJSON); err != nil {
+			return nil, err
+		}
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version)
+ VALUES($1,$2,'document',$3,$4,$1,$5)`, docID, args.SpaceID, args.ParentNodeID, pos, randomSecretToken()); err != nil {
+			return nil, err
+		}
+
+		r, reject, err := s.loadDocument(docID, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		wc, err := s.draftRepresentation(docID, targetLocale, r.role())
+		if err != nil {
+			return nil, err
+		}
+		return &projectResponse{
+			status: http.StatusCreated,
+			body: mcpCreateDocumentDraftResult{
+				DocumentID:     docID,
+				NodeID:         docID,
+				ProjectID:      project,
+				SpaceID:        args.SpaceID,
+				Slug:           slug,
+				Locale:         targetLocale,
+				Title:          wc.Title,
+				Audience:       wc.Audience,
+				EditorialState: "draft",
+				ETag:           strconv.Quote(wc.WorkingCopyVersion),
+				Warnings:       warnings,
+			},
+		}, nil
+	})
+}
+
+// ---- Tool 13: update_document_draft ----
+
+type mcpUpdateDocumentDraftResult struct {
+	DocumentID            string                  `json:"documentId"`
+	Locale                string                  `json:"locale"`
+	Title                 string                  `json:"title"`
+	ETag                  string                  `json:"etag"`
+	Warnings              []coreapi.ImportWarning `json:"warnings"`
+	OverwrittenRichBlocks []string                `json:"overwrittenRichBlocks"`
+}
+
+func (a *API) mcpUpdateDocumentDraft(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		DocumentID            string  `json:"documentId"`
+		ETag                  string  `json:"etag"`
+		Markdown              string  `json:"markdown"`
+		Locale                *string `json:"locale"`
+		Title                 *string `json:"title"`
+		ConfirmLossyOverwrite bool    `json:"confirmLossyOverwrite"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.DocumentID) {
+		return nil, toolValidationError("/documentId", "invalid documentId")
+	}
+	if strings.TrimSpace(args.ETag) == "" {
+		return nil, toolValidationError("/etag", "etag is required")
+	}
+	if args.Locale != nil && !localePattern.MatchString(*args.Locale) {
+		return nil, toolValidationError("/locale", "invalid locale")
+	}
+	var nextTitle *string
+	if args.Title != nil {
+		trimmed := strings.TrimSpace(*args.Title)
+		if trimmed == "" || !utf8.ValidString(trimmed) || strings.ContainsRune(trimmed, 0) {
+			return nil, toolValidationError("/title", "title must not be empty")
+		}
+		nextTitle = &trimmed
+	}
+	if !utf8.ValidString(args.Markdown) || strings.ContainsRune(args.Markdown, 0) {
+		return nil, toolValidationError("/markdown", "markdown must be valid UTF-8 without NUL bytes")
+	}
+
+	return a.runMCPWriteTx(ctx, caller, "update_document_draft", nil, func(s *projectSession) (*projectResponse, error) {
+		var projectID string
+		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL`, args.DocumentID).Scan(&projectID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		p, _, reject, err := s.loadProject(projectID, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		r, reject, err := s.loadDocument(args.DocumentID, true)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		if !slices.Contains(actionsFor(r.role()), coreapi.PermissionAction("edit")) {
+			return problem("FORBIDDEN"), nil
+		}
+		if r.projectArchived || r.spaceArchived {
+			return problem("ARCHIVED"), nil
+		}
+
+		targetLocale, found, err := s.resolveMCPDocumentLocale(args.DocumentID, r.space, p.DefaultLocale, args.Locale)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			return problem("NOT_FOUND"), nil
+		}
+
+		var state string
+		err = s.tx.QueryRow(s.ctx, `SELECT editorial_state FROM document_variants WHERE document_id=$1 AND locale=$2 AND deleted_at IS NULL FOR UPDATE`, args.DocumentID, targetLocale).Scan(&state)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if state == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+
+		current, err := s.draftRepresentation(args.DocumentID, targetLocale, r.role())
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		currentETag := strconv.Quote(current.WorkingCopyVersion)
+		if args.ETag != currentETag {
+			return nil, mcpPreconditionFailedError("WorkingCopy etag does not match; re-read get_document before retrying", currentETag)
+		}
+
+		lossy := ScanLossyKDocBlocks(current.Body)
+		if len(lossy) > 0 && !args.ConfirmLossyOverwrite {
+			return nil, mcpLossyOverwriteError(lossy)
+		}
+
+		resolvedTitle := current.Title
+		if nextTitle != nil {
+			resolvedTitle = *nextTitle
+		}
+		parsedBody, warnings, mdErr := parseMCPMarkdown(args.Markdown, resolvedTitle+".md", "/markdown")
+		if mdErr != nil {
+			return nil, mdErr
+		}
+		if !s.validKDocForWrite(parsedBody) {
+			return invalid("/markdown"), nil
+		}
+		if reject, err := s.validateInlineDocumentTargets(projectID, parsedBody, "/markdown"); reject != nil || err != nil {
+			return reject, err
+		}
+		if reject, err := s.validateSnippetRefs(projectID, targetLocale, parsedBody); reject != nil || err != nil {
+			return reject, err
+		}
+
+		bodyJSON, _ := json.Marshal(parsedBody)
+		if _, err = s.tx.Exec(s.ctx, `UPDATE document_working_copies SET version=$3,title=$4,audience=$5,
+ body=$6,updated_at=clock_timestamp() WHERE document_id=$1 AND locale=$2`,
+			args.DocumentID, targetLocale, randomSecretToken(), resolvedTitle, current.Audience, bodyJSON); err != nil {
+			return nil, err
+		}
+		if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET metadata_version=$2 WHERE id=$1`, args.DocumentID, randomSecretToken()); err != nil {
+			return nil, err
+		}
+		updated, err := s.draftRepresentation(args.DocumentID, targetLocale, r.role())
+		if err != nil {
+			return nil, err
+		}
+		return &projectResponse{
+			status: http.StatusOK,
+			body: mcpUpdateDocumentDraftResult{
+				DocumentID:            args.DocumentID,
+				Locale:                targetLocale,
+				Title:                 updated.Title,
+				ETag:                  strconv.Quote(updated.WorkingCopyVersion),
+				Warnings:              warnings,
+				OverwrittenRichBlocks: lossy,
+			},
+		}, nil
+	})
+}
+
+// ---- Tool 14: submit_document_for_review ----
+
+type mcpSubmitDocumentForReviewResult struct {
+	DocumentID     string `json:"documentId"`
+	Locale         string `json:"locale"`
+	Revision       int    `json:"revision"`
+	EditorialState string `json:"editorialState"`
+}
+
+func (a *API) mcpSubmitDocumentForReview(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		DocumentID string  `json:"documentId"`
+		ETag       string  `json:"etag"`
+		Locale     *string `json:"locale"`
+		Note       *string `json:"note"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.DocumentID) {
+		return nil, toolValidationError("/documentId", "invalid documentId")
+	}
+	if strings.TrimSpace(args.ETag) == "" {
+		return nil, toolValidationError("/etag", "etag is required")
+	}
+	if args.Locale != nil && !localePattern.MatchString(*args.Locale) {
+		return nil, toolValidationError("/locale", "invalid locale")
+	}
+	reason, noteErr := parseMCPOptionalNote(args.Note)
+	if noteErr != nil {
+		return nil, noteErr
+	}
+
+	return a.runMCPWriteTx(ctx, caller, "submit_document_for_review", nil, func(s *projectSession) (*projectResponse, error) {
+		var projectID string
+		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL`, args.DocumentID).Scan(&projectID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		p, _, reject, err := s.loadProject(projectID, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		r, reject, err := s.loadDocument(args.DocumentID, true)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		if !slices.Contains(actionsFor(r.role()), coreapi.PermissionAction("submit_review")) {
+			return problem("FORBIDDEN"), nil
+		}
+		if r.projectArchived || r.spaceArchived {
+			return problem("ARCHIVED"), nil
+		}
+
+		targetLocale, found, err := s.resolveMCPDocumentLocale(args.DocumentID, r.space, p.DefaultLocale, args.Locale)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			return problem("NOT_FOUND"), nil
+		}
+
+		editorial, _, err := s.editorialRepresentation(args.DocumentID, targetLocale, r.role())
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if editorial.EditorialState == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+		if editorial.EditorialState != "draft" && editorial.EditorialState != "approved" {
+			return problem("EDITORIAL_CONFLICT"), nil
+		}
+
+		w, err := s.draftRepresentation(args.DocumentID, targetLocale, r.role())
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		currentETag := strconv.Quote(w.WorkingCopyVersion)
+		if args.ETag != currentETag {
+			return nil, mcpPreconditionFailedError("WorkingCopy etag does not match; re-read get_document before retrying", currentETag)
+		}
+		if reject, err := s.validateConsumerSnippetRefs(args.DocumentID, targetLocale, w.Body); reject != nil || err != nil {
+			return reject, err
+		}
+
+		var revNo int
+		if err = s.tx.QueryRow(s.ctx, `SELECT coalesce(max(revision_no),0)+1 FROM document_revisions WHERE document_id=$1 AND locale=$2`, args.DocumentID, targetLocale).Scan(&revNo); err != nil {
+			return nil, err
+		}
+		bodyJSON, _ := json.Marshal(w.Body)
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES($1,$2,$3,$4,$5,$6,$7)`, args.DocumentID, targetLocale, revNo, w.WorkingCopyVersion, w.Title, w.Audience, bodyJSON); err != nil {
+			return nil, err
+		}
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id,reason)
+ VALUES($1,$2,$3,$4,'submit',$5,$6,$7)`, newEntityID("ed"), args.DocumentID, targetLocale, len(editorial.Decisions)+1, revNo, s.principal, reason); err != nil {
+			return nil, err
+		}
+		var approved *int
+		if !editorial.ApprovedRevision.IsNull() {
+			n, _ := editorial.ApprovedRevision.Get()
+			approved = &n
+		}
+		if _, err = s.tx.Exec(s.ctx, `UPDATE document_variants SET editorial_state='in_review',review_revision=$3,approved_revision=$4
+ WHERE document_id=$1 AND locale=$2`, args.DocumentID, targetLocale, revNo, approved); err != nil {
+			return nil, err
+		}
+
+		return &projectResponse{
+			status: http.StatusOK,
+			body: mcpSubmitDocumentForReviewResult{
+				DocumentID:     args.DocumentID,
+				Locale:         targetLocale,
+				Revision:       revNo,
+				EditorialState: "in_review",
+			},
+		}, nil
+	})
+}
+
+// ---- Tool 15: add_document_annotation ----
+
+type mcpAddDocumentAnnotationResult struct {
+	ThreadID   string                             `json:"threadId"`
+	CommentID  string                             `json:"commentId"`
+	DocumentID string                             `json:"documentId"`
+	Locale     string                             `json:"locale"`
+	Status     string                             `json:"status"`
+	Thread     *coreapi.DocumentAnnotationThread  `json:"thread,omitempty"`
+	Comment    *coreapi.DocumentAnnotationComment `json:"comment,omitempty"`
+}
+
+func findBlockTypeInKDoc(body any, blockID string) string {
+	normalized, err := normalizeKDocMap(body)
+	if err != nil || normalized == nil {
+		return ""
+	}
+	var walk func(node any) string
+	walk = func(node any) string {
+		switch typed := node.(type) {
+		case map[string]any:
+			if id, _ := typed["id"].(string); id == blockID {
+				if typ, _ := typed["type"].(string); typ != "" {
+					return typ
+				}
+			}
+			if children, ok := typed["content"]; ok {
+				if found := walk(children); found != "" {
+					return found
+				}
+			}
+		case []any:
+			for _, item := range typed {
+				if found := walk(item); found != "" {
+					return found
+				}
+			}
+		}
+		return ""
+	}
+	return walk(normalized)
+}
+
+func (a *API) mcpAddDocumentAnnotation(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		DocumentID       string   `json:"documentId"`
+		Locale           *string  `json:"locale"`
+		Body             string   `json:"body"`
+		ThreadID         *string  `json:"threadId"`
+		BlockID          *string  `json:"blockId"`
+		Quote            *string  `json:"quote"`
+		MentionedUserIDs []string `json:"mentionedUserIds"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.DocumentID) {
+		return nil, toolValidationError("/documentId", "invalid documentId")
+	}
+	if args.Locale != nil && !localePattern.MatchString(*args.Locale) {
+		return nil, toolValidationError("/locale", "invalid locale")
+	}
+	if !utf8.ValidString(args.Body) || strings.ContainsRune(args.Body, 0) {
+		return nil, toolValidationError("/body", "body must be valid UTF-8")
+	}
+	bodyRunes := utf8.RuneCountInString(args.Body)
+	if bodyRunes < 1 || bodyRunes > 4000 || strings.TrimSpace(args.Body) == "" {
+		return nil, toolValidationError("/body", "body must be 1..4000 non-whitespace characters")
+	}
+	if args.ThreadID != nil && !idPattern.MatchString(*args.ThreadID) {
+		return nil, toolValidationError("/threadId", "invalid threadId")
+	}
+	if args.BlockID != nil && !idPattern.MatchString(*args.BlockID) {
+		return nil, toolValidationError("/blockId", "invalid blockId")
+	}
+	if args.Quote != nil && (!utf8.ValidString(*args.Quote) || strings.ContainsRune(*args.Quote, 0)) {
+		return nil, toolValidationError("/quote", "quote must be valid UTF-8")
+	}
+	if len(args.MentionedUserIDs) > 20 {
+		return nil, toolValidationError("/mentionedUserIds", "mentionedUserIds may contain at most 20 users")
+	}
+	seenMentions := make(map[string]bool, len(args.MentionedUserIDs))
+	for _, uid := range args.MentionedUserIDs {
+		if !idPattern.MatchString(uid) || seenMentions[uid] {
+			return nil, toolValidationError("/mentionedUserIds", "invalid or duplicate user ID in mentionedUserIds")
+		}
+		seenMentions[uid] = true
+	}
+
+	return a.runMCPWriteTx(ctx, caller, "add_document_annotation", nil, func(s *projectSession) (*projectResponse, error) {
+		p, doc, reject, err := s.authorizeAnnotationDocument(args.DocumentID, false, true)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		archived := p.Lifecycle == "archived" || doc.projectArchived || doc.spaceArchived
+		if archived {
+			return problem("ARCHIVED"), nil
+		}
+
+		forbiddenIDs, err := s.validateMentionedUsers(p.OrganizationId, doc, archived, args.MentionedUserIDs)
+		if err != nil {
+			return nil, err
+		}
+		if len(forbiddenIDs) > 0 {
+			return annotationMentionForbidden(forbiddenIDs), nil
+		}
+
+		var now time.Time
+		if err = s.tx.QueryRow(s.ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
+			return nil, err
+		}
+
+		if args.ThreadID != nil {
+			th, found, err := s.loadAnnotationThreadRow(args.DocumentID, *args.ThreadID, true)
+			if err != nil {
+				return nil, err
+			}
+			if !found {
+				return problem("NOT_FOUND"), nil
+			}
+			if args.Locale != nil && !strings.EqualFold(*args.Locale, th.locale) {
+				return problem("NOT_FOUND"), nil
+			}
+
+			commentID := newEntityID("ac")
+			if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_annotation_comments
+ (id, thread_id, organization_id, project_id, document_id, author_user_id, is_root, body, metadata_version, created_at, updated_at)
+ VALUES ($1,$2,$3,$4,$5,$6,false,$7,$8,$9,$9)`,
+				commentID, th.id, p.OrganizationId, doc.project, args.DocumentID, s.principal, args.Body, randomSecretToken(), now); err != nil {
+				return nil, err
+			}
+			for _, uid := range args.MentionedUserIDs {
+				if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_annotation_mentions
+ (comment_id, thread_id, organization_id, project_id, document_id, mentioned_user_id, read_at, created_at)
+ VALUES ($1,$2,$3,$4,$5,$6,NULL,$7)`,
+					commentID, th.id, p.OrganizationId, doc.project, args.DocumentID, uid, now); err != nil {
+					return nil, err
+				}
+			}
+			if _, err = s.tx.Exec(s.ctx, `UPDATE document_annotation_threads
+ SET comment_count=comment_count+1, last_activity_at=$2, updated_at=$2, metadata_version=$3
+ WHERE id=$1`, th.id, now, randomSecretToken()); err != nil {
+				return nil, err
+			}
+
+			var c annotationCommentRow
+			if err = s.tx.QueryRow(s.ctx, `SELECT id, thread_id, author_user_id, is_root, body, edited_at, deleted_at, metadata_version, created_at, updated_at
+ FROM document_annotation_comments WHERE id=$1`, commentID).
+				Scan(&c.id, &c.threadID, &c.authorUserID, &c.isRoot, &c.body, &c.editedAt, &c.deletedAt, &c.metadataVersion, &c.createdAt, &c.updatedAt); err != nil {
+				return nil, err
+			}
+			dto, err := s.hydrateAnnotationComment(doc, archived, c)
+			if err != nil {
+				return nil, err
+			}
+			return &projectResponse{
+				status: http.StatusCreated,
+				body: mcpAddDocumentAnnotationResult{
+					ThreadID:   th.id,
+					CommentID:  commentID,
+					DocumentID: args.DocumentID,
+					Locale:     th.locale,
+					Status:     th.status,
+					Comment:    &dto,
+				},
+			}, nil
+		}
+
+		targetLocale, found, err := s.resolveMCPDocumentLocale(args.DocumentID, doc.space, p.DefaultLocale, args.Locale)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			return problem("NOT_FOUND"), nil
+		}
+
+		anchorBlockID := "document"
+		anchorBlockType := "document"
+		if args.BlockID != nil {
+			anchorBlockID = *args.BlockID
+			anchorBlockType = "block"
+			var rawBody []byte
+			if err := s.tx.QueryRow(s.ctx, `SELECT body FROM document_working_copies WHERE document_id=$1 AND locale=$2`, args.DocumentID, targetLocale).Scan(&rawBody); err == nil {
+				var docBody any
+				if json.Unmarshal(rawBody, &docBody) == nil {
+					if detected := findBlockTypeInKDoc(docBody, anchorBlockID); detected != "" {
+						anchorBlockType = truncateRunes(detected, 64)
+					}
+				}
+			}
+		}
+		excerpt := ""
+		if args.Quote != nil {
+			excerpt = truncateRunes(strings.TrimSpace(*args.Quote), 200)
+		}
+		anchorPayload, _ := json.Marshal(coreapi.DocumentAnnotationBlockAnchor{
+			Kind:      coreapi.Block,
+			BlockId:   anchorBlockID,
+			BlockType: anchorBlockType,
+			Excerpt:   excerpt,
+		})
+		anchorContext := `{"source":"working_copy"}`
+
+		threadID := newEntityID("at")
+		commentID := newEntityID("ac")
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_annotation_threads
+ (id, organization_id, project_id, document_id, locale, status, created_by_user_id,
+  anchor_kind, anchor_payload, anchor_context, comment_count, last_activity_at,
+  metadata_version, created_at, updated_at)
+ VALUES ($1,$2,$3,$4,$5,'open',$6,'block',$7::jsonb,$8::jsonb,1,$9,$10,$9,$9)`,
+			threadID, p.OrganizationId, doc.project, args.DocumentID, targetLocale, s.principal,
+			string(anchorPayload), anchorContext, now, randomSecretToken()); err != nil {
+			return nil, err
+		}
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_annotation_comments
+ (id, thread_id, organization_id, project_id, document_id, author_user_id, is_root, body, metadata_version, created_at, updated_at)
+ VALUES ($1,$2,$3,$4,$5,$6,true,$7,$8,$9,$9)`,
+			commentID, threadID, p.OrganizationId, doc.project, args.DocumentID, s.principal, args.Body, randomSecretToken(), now); err != nil {
+			return nil, err
+		}
+		for _, uid := range args.MentionedUserIDs {
+			if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_annotation_mentions
+ (comment_id, thread_id, organization_id, project_id, document_id, mentioned_user_id, read_at, created_at)
+ VALUES ($1,$2,$3,$4,$5,$6,NULL,$7)`,
+				commentID, threadID, p.OrganizationId, doc.project, args.DocumentID, uid, now); err != nil {
+				return nil, err
+			}
+		}
+
+		th, found, err := s.loadAnnotationThreadRow(args.DocumentID, threadID, false)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			return nil, errors.New("inserted annotation thread not found")
+		}
+		items, err := s.hydrateAnnotationThreads(doc, archived, []annotationThreadRow{th})
+		if err != nil {
+			return nil, err
+		}
+		return &projectResponse{
+			status: http.StatusCreated,
+			body: mcpAddDocumentAnnotationResult{
+				ThreadID:   threadID,
+				CommentID:  commentID,
+				DocumentID: args.DocumentID,
+				Locale:     targetLocale,
+				Status:     "open",
+				Thread:     &items[0],
+			},
+		}, nil
+	})
+}
+
+// ---- Tool 16: upsert_faq_draft ----
+
+type mcpUpsertFaqDraftResult struct {
+	FaqID                 string                  `json:"faqId"`
+	ProjectID             string                  `json:"projectId"`
+	Locale                string                  `json:"locale"`
+	Question              string                  `json:"question"`
+	Audience              coreapi.Audience        `json:"audience"`
+	EditorialState        string                  `json:"editorialState"`
+	ETag                  string                  `json:"etag"`
+	Created               bool                    `json:"created"`
+	Warnings              []coreapi.ImportWarning `json:"warnings"`
+	OverwrittenRichBlocks []string                `json:"overwrittenRichBlocks"`
+}
+
+func (a *API) mcpUpsertFaqDraft(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		ProjectID             string  `json:"projectId"`
+		FaqID                 *string `json:"faqId"`
+		ETag                  *string `json:"etag"`
+		Question              string  `json:"question"`
+		AnswerMarkdown        string  `json:"answerMarkdown"`
+		Locale                *string `json:"locale"`
+		Audience              *string `json:"audience"`
+		ConfirmLossyOverwrite bool    `json:"confirmLossyOverwrite"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.ProjectID) {
+		return nil, toolValidationError("/projectId", "invalid projectId")
+	}
+	if args.FaqID != nil && !idPattern.MatchString(*args.FaqID) {
+		return nil, toolValidationError("/faqId", "invalid faqId")
+	}
+	if args.FaqID != nil && (args.ETag == nil || strings.TrimSpace(*args.ETag) == "") {
+		return nil, toolValidationError("/etag", "etag is required when updating an existing FAQ")
+	}
+	trimmedQuestion := strings.TrimSpace(args.Question)
+	if trimmedQuestion == "" || !utf8.ValidString(trimmedQuestion) || strings.ContainsRune(trimmedQuestion, 0) {
+		return nil, toolValidationError("/question", "question must not be empty")
+	}
+	if args.Locale != nil && !localePattern.MatchString(*args.Locale) {
+		return nil, toolValidationError("/locale", "invalid locale")
+	}
+	if args.Audience != nil {
+		if _, err := normalizeMCPAudience(args.Audience, ""); err != nil {
+			return nil, err
+		}
+	}
+	if !utf8.ValidString(args.AnswerMarkdown) || strings.ContainsRune(args.AnswerMarkdown, 0) {
+		return nil, toolValidationError("/answerMarkdown", "answerMarkdown must be valid UTF-8 without NUL bytes")
+	}
+
+	return a.runMCPWriteTx(ctx, caller, "upsert_faq_draft", nil, func(s *projectSession) (*projectResponse, error) {
+		if args.FaqID == nil {
+			p, _, reject, err := s.loadProject(args.ProjectID, true)
+			if reject != nil || err != nil {
+				return reject, err
+			}
+			role := string(p.Authorization.Role)
+			if !slices.Contains(actionsFor(role), coreapi.PermissionAction("edit")) {
+				return problem("FORBIDDEN"), nil
+			}
+			if p.Lifecycle == "archived" {
+				return problem("ARCHIVED"), nil
+			}
+			targetLocale := p.DefaultLocale
+			if args.Locale != nil {
+				targetLocale = *args.Locale
+			}
+			if !localePattern.MatchString(targetLocale) {
+				return invalid("/locale"), nil
+			}
+			targetAudience, audErr := normalizeMCPAudience(args.Audience, coreapi.Audience("Customer"))
+			if audErr != nil {
+				return nil, audErr
+			}
+			parsedBody, warnings, mdErr := parseMCPMarkdown(args.AnswerMarkdown, "faq.md", "/answerMarkdown")
+			if mdErr != nil {
+				return nil, mdErr
+			}
+			if !s.validKDocForWrite(parsedBody) {
+				return invalid("/answerMarkdown"), nil
+			}
+			if reject, err := s.validateFaqAnswerRefs(args.ProjectID, targetLocale, parsedBody); reject != nil || err != nil {
+				return reject, err
+			}
+
+			faqID := newEntityID("faq")
+			if _, err = s.tx.Exec(s.ctx, `INSERT INTO faqs(id,project_id,metadata_version) VALUES($1,$2,$3)`, faqID, args.ProjectID, randomSecretToken()); err != nil {
+				return nil, err
+			}
+			if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_variants(faq_id,locale) VALUES($1,$2)`, faqID, targetLocale); err != nil {
+				return nil, err
+			}
+			answerJSON, _ := json.Marshal(parsedBody)
+			if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) VALUES($1,$2,$3,$4,$5,$6)`,
+				faqID, targetLocale, randomSecretToken(), trimmedQuestion, targetAudience, answerJSON); err != nil {
+				return nil, err
+			}
+			wc, err := s.faqDraftRepresentation(faqID, targetLocale, role)
+			if err != nil {
+				return nil, err
+			}
+			return &projectResponse{
+				status: http.StatusCreated,
+				body: mcpUpsertFaqDraftResult{
+					FaqID:                 faqID,
+					ProjectID:             args.ProjectID,
+					Locale:                targetLocale,
+					Question:              wc.Question,
+					Audience:              wc.Audience,
+					EditorialState:        "draft",
+					ETag:                  strconv.Quote(wc.WorkingCopyVersion),
+					Created:               true,
+					Warnings:              warnings,
+					OverwrittenRichBlocks: []string{},
+				},
+			}, nil
+		}
+
+		// Update existing FAQ draft.
+		faqID := *args.FaqID
+		var faqProjectID string
+		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL`, faqID).Scan(&faqProjectID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if faqProjectID != args.ProjectID {
+			return problem("NOT_FOUND"), nil
+		}
+		p, _, reject, err := s.loadProject(faqProjectID, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		role := string(p.Authorization.Role)
+		if !slices.Contains(actionsFor(role), coreapi.PermissionAction("edit")) {
+			return problem("FORBIDDEN"), nil
+		}
+		if p.Lifecycle == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+
+		targetLocale, found, err := s.resolveMCPFaqLocale(faqID, p.DefaultLocale, args.Locale)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			return problem("NOT_FOUND"), nil
+		}
+
+		var state string
+		err = s.tx.QueryRow(s.ctx, `SELECT editorial_state FROM faq_variants WHERE faq_id=$1 AND locale=$2 AND deleted_at IS NULL FOR UPDATE`, faqID, targetLocale).Scan(&state)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if state == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+
+		current, err := s.faqDraftRepresentation(faqID, targetLocale, role)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		currentETag := strconv.Quote(current.WorkingCopyVersion)
+		if *args.ETag != currentETag {
+			return nil, mcpPreconditionFailedError("WorkingCopy etag does not match; re-read get_faq before retrying", currentETag)
+		}
+
+		lossy := ScanLossyKDocBlocks(current.Answer)
+		if len(lossy) > 0 && !args.ConfirmLossyOverwrite {
+			return nil, mcpLossyOverwriteError(lossy)
+		}
+
+		targetAudience, audErr := normalizeMCPAudience(args.Audience, current.Audience)
+		if audErr != nil {
+			return nil, audErr
+		}
+		parsedBody, warnings, mdErr := parseMCPMarkdown(args.AnswerMarkdown, "faq.md", "/answerMarkdown")
+		if mdErr != nil {
+			return nil, mdErr
+		}
+		if !s.validKDocForWrite(parsedBody) {
+			return invalid("/answerMarkdown"), nil
+		}
+		if reject, err := s.validateFaqAnswerRefs(faqProjectID, targetLocale, parsedBody); reject != nil || err != nil {
+			return reject, err
+		}
+
+		answerJSON, _ := json.Marshal(parsedBody)
+		if _, err = s.tx.Exec(s.ctx, `UPDATE faq_working_copies SET version=$3,question=$4,audience=$5,
+ answer=$6,updated_at=clock_timestamp() WHERE faq_id=$1 AND locale=$2`,
+			faqID, targetLocale, randomSecretToken(), trimmedQuestion, targetAudience, answerJSON); err != nil {
+			return nil, err
+		}
+		if _, err = s.tx.Exec(s.ctx, `UPDATE faqs SET metadata_version=$2 WHERE id=$1`, faqID, randomSecretToken()); err != nil {
+			return nil, err
+		}
+		updated, err := s.faqDraftRepresentation(faqID, targetLocale, role)
+		if err != nil {
+			return nil, err
+		}
+		return &projectResponse{
+			status: http.StatusOK,
+			body: mcpUpsertFaqDraftResult{
+				FaqID:                 faqID,
+				ProjectID:             faqProjectID,
+				Locale:                targetLocale,
+				Question:              updated.Question,
+				Audience:              updated.Audience,
+				EditorialState:        state,
+				ETag:                  strconv.Quote(updated.WorkingCopyVersion),
+				Created:               false,
+				Warnings:              warnings,
+				OverwrittenRichBlocks: lossy,
+			},
+		}, nil
+	})
+}
+
+// ---- Tool 17: submit_faq_for_review ----
+
+type mcpSubmitFaqForReviewResult struct {
+	FaqID          string `json:"faqId"`
+	Locale         string `json:"locale"`
+	Revision       int    `json:"revision"`
+	EditorialState string `json:"editorialState"`
+}
+
+func (a *API) mcpSubmitFaqForReview(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		FaqID  string  `json:"faqId"`
+		ETag   string  `json:"etag"`
+		Locale *string `json:"locale"`
+		Note   *string `json:"note"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.FaqID) {
+		return nil, toolValidationError("/faqId", "invalid faqId")
+	}
+	if strings.TrimSpace(args.ETag) == "" {
+		return nil, toolValidationError("/etag", "etag is required")
+	}
+	if args.Locale != nil && !localePattern.MatchString(*args.Locale) {
+		return nil, toolValidationError("/locale", "invalid locale")
+	}
+	reason, noteErr := parseMCPOptionalNote(args.Note)
+	if noteErr != nil {
+		return nil, noteErr
+	}
+
+	return a.runMCPWriteTx(ctx, caller, "submit_faq_for_review", nil, func(s *projectSession) (*projectResponse, error) {
+		var projectID string
+		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL`, args.FaqID).Scan(&projectID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		p, _, reject, err := s.loadProject(projectID, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		role := string(p.Authorization.Role)
+		if !slices.Contains(actionsFor(role), coreapi.PermissionAction("submit_review")) {
+			return problem("FORBIDDEN"), nil
+		}
+		if p.Lifecycle == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+
+		targetLocale, found, err := s.resolveMCPFaqLocale(args.FaqID, p.DefaultLocale, args.Locale)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			return problem("NOT_FOUND"), nil
+		}
+
+		editorial, _, err := s.faqEditorialRepresentation(args.FaqID, targetLocale, role)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if editorial.EditorialState == "archived" {
+			return problem("ARCHIVED"), nil
+		}
+		if editorial.EditorialState != "draft" && editorial.EditorialState != "approved" {
+			return problem("EDITORIAL_CONFLICT"), nil
+		}
+
+		w, err := s.faqDraftRepresentation(args.FaqID, targetLocale, role)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		currentETag := strconv.Quote(w.WorkingCopyVersion)
+		if args.ETag != currentETag {
+			return nil, mcpPreconditionFailedError("WorkingCopy etag does not match; re-read get_faq before retrying", currentETag)
+		}
+		if reject, err := s.validateFaqAnswerRefsByID(args.FaqID, targetLocale, w.Answer); reject != nil || err != nil {
+			return reject, err
+		}
+
+		var revNo int
+		if err = s.tx.QueryRow(s.ctx, `SELECT coalesce(max(revision_no),0)+1 FROM faq_revisions WHERE faq_id=$1 AND locale=$2`, args.FaqID, targetLocale).Scan(&revNo); err != nil {
+			return nil, err
+		}
+		answerJSON, _ := json.Marshal(w.Answer)
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer)
+ VALUES($1,$2,$3,$4,$5,$6,$7)`, args.FaqID, targetLocale, revNo, w.WorkingCopyVersion, w.Question, w.Audience, answerJSON); err != nil {
+			return nil, err
+		}
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_editorial_decisions(id,faq_id,locale,sequence_no,action,revision_no,actor_id,reason)
+ VALUES($1,$2,$3,$4,'submit',$5,$6,$7)`, newEntityID("ed"), args.FaqID, targetLocale, len(editorial.Decisions)+1, revNo, s.principal, reason); err != nil {
+			return nil, err
+		}
+		var approved *int
+		if !editorial.ApprovedRevision.IsNull() {
+			n, _ := editorial.ApprovedRevision.Get()
+			approved = &n
+		}
+		if _, err = s.tx.Exec(s.ctx, `UPDATE faq_variants SET editorial_state='in_review',review_revision=$3,approved_revision=$4
+ WHERE faq_id=$1 AND locale=$2`, args.FaqID, targetLocale, revNo, approved); err != nil {
+			return nil, err
+		}
+
+		return &projectResponse{
+			status: http.StatusOK,
+			body: mcpSubmitFaqForReviewResult{
+				FaqID:          args.FaqID,
+				Locale:         targetLocale,
+				Revision:       revNo,
+				EditorialState: "in_review",
+			},
+		}, nil
+	})
 }

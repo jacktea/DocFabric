@@ -127,7 +127,12 @@
         "api-definition-purge",
         "api-definition-revision-import",
         "ai-commit-faq-drafts",
-        "ai-commit-api-guide"
+        "ai-commit-api-guide",
+        "mcp.create_document_draft",
+        "mcp.update_document_draft",
+        "mcp.submit_document_for_review",
+        "mcp.upsert_faq_draft",
+        "mcp.submit_faq_for_review"
       ]
     },
     "occurredAt": {
