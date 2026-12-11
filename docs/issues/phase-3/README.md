@@ -156,5 +156,5 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T058](P3-T058.md)：`doc sync`（Markdown/ZIP → 指定 Space 草稿），**Done / `self_review_passed`**（自审；证据 [P3-T058](../evidence/P3-T058.md)）
 - [P3-T059](P3-T059.md)：`site build`（候选构建触发与轮询，零激活），**Done / `self_review_passed`**（自审；证据 [P3-T059](../evidence/P3-T059.md)）
 - [P3-T060](P3-T060.md)：`docfabric mcp` HTTP→stdio 桥接，**Done / `self_review_passed`**（自审；证据 [P3-T060](../evidence/P3-T060.md)）
-- [P3-T061](P3-T061.md)：GitHub Actions 与 Gitea CI/CD 集成模板，**Ready**（待执行）
-- [P3-T062](P3-T062.md)：`P3-E13` 两轮真实隔离全栈验收、根级门禁与批次收口，**Planned**
+- [P3-T061](P3-T061.md)：GitHub Actions 与 Gitea CI/CD 集成模板，**Done / `self_review_passed`**（自审；证据 [P3-T061](../evidence/P3-T061.md)）
+- [P3-T062](P3-T062.md)：`P3-E13` 两轮真实隔离全栈验收、根级门禁与批次收口，**Ready**（待执行）

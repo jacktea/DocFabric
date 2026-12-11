@@ -1,0 +1,162 @@
+# P3-E13 Gitea manual publish helper — mirrors
+# .github/workflows/docfabric-publish.yml. It never approves, activates,
+# rolls back or deletes.
+name: DocFabric publish (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Command to run (api-push, doc-sync, site-build)"
+        required: true
+        default: "api-push"
+      file:
+        description: "OpenAPI file (api-push) or Markdown/ZIP/directory path (doc-sync)"
+        required: false
+        default: "api/openapi.yaml"
+      project_id:
+        description: "Project ID (api-push by slug)"
+        required: false
+        default: ""
+      api_definition:
+        description: "API definition ID (api-push)"
+        required: false
+        default: ""
+      api_slug:
+        description: "API definition slug (api-push)"
+        required: false
+        default: ""
+      create_api_definition:
+        description: "true to create the API definition when the slug is absent"
+        required: false
+        default: "false"
+      space_id:
+        description: "Space ID (doc-sync)"
+        required: false
+        default: ""
+      locale:
+        description: "Locale (doc-sync)"
+        required: false
+        default: "en"
+      audience:
+        description: "Audience (doc-sync)"
+        required: false
+        default: "Internal"
+      parent_node:
+        description: "Parent node ID (doc-sync; empty means Space root)"
+        required: false
+        default: ""
+      site_id:
+        description: "Site ID (site-build)"
+        required: false
+        default: ""
+      publication_id:
+        description: "Publication ID or latest (site-build)"
+        required: false
+        default: "latest"
+      dry_run:
+        description: "true for api-push preflight only / doc-sync preview only"
+        required: false
+        default: "false"
+      timeout:
+        description: "Async wait timeout (default 10m)"
+        required: false
+        default: "10m"
+      interval:
+        description: "Poll interval (default 2s)"
+        required: false
+        default: "2s"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    name: docfabric ${{ inputs.operation }}
+    runs-on: ubuntu-latest
+    env:
+      DOCFABRIC_BASE_URL: ${{ secrets.DOCFABRIC_BASE_URL }}
+      DOCFABRIC_TOKEN: ${{ secrets.DOCFABRIC_TOKEN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+          cache: false
+      - name: Build static CLI
+        working-directory: backend
+        run: |
+          CGO_ENABLED=0 go build -trimpath \
+            -ldflags "-s -w -X main.version=${GITEA_SHA::12}" \
+            -o "${RUNNER_TEMP}/docfabric" ./cmd/docfabric
+        env:
+          GITEA_SHA: ${{ gitea.sha }}
+      - name: Run selected command
+        env:
+          OPERATION: ${{ inputs.operation }}
+          FILE: ${{ inputs.file }}
+          PROJECT_ID: ${{ inputs.project_id }}
+          API_DEFINITION: ${{ inputs.api_definition }}
+          API_SLUG: ${{ inputs.api_slug }}
+          CREATE_API_DEFINITION: ${{ inputs.create_api_definition }}
+          SPACE_ID: ${{ inputs.space_id }}
+          LOCALE: ${{ inputs.locale }}
+          AUDIENCE: ${{ inputs.audience }}
+          PARENT_NODE: ${{ inputs.parent_node }}
+          SITE_ID: ${{ inputs.site_id }}
+          PUBLICATION_ID: ${{ inputs.publication_id }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          TIMEOUT: ${{ inputs.timeout }}
+          INTERVAL: ${{ inputs.interval }}
+        run: |
+          set -euo pipefail
+          CLI="${RUNNER_TEMP}/docfabric"
+          if [[ -z "${DOCFABRIC_BASE_URL:-}" || -z "${DOCFABRIC_TOKEN:-}" ]]; then
+            echo "DOCFABRIC_BASE_URL and DOCFABRIC_TOKEN secrets are required" >&2
+            exit 2
+          fi
+          case "${OPERATION}" in
+            api-push)
+              args=(api push --file "${FILE}")
+              [[ -n "${PROJECT_ID}" ]] && args+=(--project "${PROJECT_ID}")
+              [[ -n "${API_DEFINITION}" ]] && args+=(--api-definition "${API_DEFINITION}")
+              [[ -n "${API_SLUG}" ]] && args+=(--slug "${API_SLUG}")
+              [[ "${CREATE_API_DEFINITION}" == "true" ]] && args+=(--create)
+              [[ "${DRY_RUN}" == "true" ]] && args+=(--preflight-only)
+              "${CLI}" "${args[@]}"
+              ;;
+            doc-sync)
+              if [[ -z "${SPACE_ID}" ]]; then
+                echo "space_id is required for doc-sync" >&2
+                exit 2
+              fi
+              args=(doc sync "${FILE}" --space "${SPACE_ID}" --locale "${LOCALE}" --audience "${AUDIENCE}" --timeout "${TIMEOUT}" --interval "${INTERVAL}")
+              [[ -n "${PARENT_NODE}" ]] && args+=(--parent-node "${PARENT_NODE}")
+              [[ "${DRY_RUN}" == "true" ]] && args+=(--dry-run)
+              "${CLI}" "${args[@]}"
+              ;;
+            site-build)
+              if [[ -z "${SITE_ID}" ]]; then
+                echo "site_id is required for site-build" >&2
+                exit 2
+              fi
+              if [[ "${DRY_RUN}" == "true" ]]; then
+                echo "site-build has no dry-run mode; it always creates a candidate build" >&2
+                exit 2
+              fi
+              args=(site build --site "${SITE_ID}" --publication "${PUBLICATION_ID}" --timeout "${TIMEOUT}" --interval "${INTERVAL}")
+              "${CLI}" "${args[@]}"
+              ;;
+            *)
+              echo "unknown operation: ${OPERATION}" >&2
+              exit 2
+              ;;
+          esac

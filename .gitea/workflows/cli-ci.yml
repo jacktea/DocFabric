@@ -1,0 +1,46 @@
+# P3-E13 Gitea CLI CI — mirrors .github/workflows/cli-ci.yml.
+name: CLI CI
+
+on:
+  - push
+  - pull_request
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cli:
+    name: docfabric build / vet / test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+          cache: false
+      - name: Check gofmt
+        run: test -z "$(gofmt -l backend/cmd/docfabric)"
+      - name: Vet
+        working-directory: backend
+        run: go vet ./cmd/docfabric/...
+      - name: Unit tests
+        working-directory: backend
+        run: go test ./cmd/docfabric/...
+      - name: Build static binary
+        working-directory: backend
+        run: |
+          CGO_ENABLED=0 go build -trimpath \
+            -ldflags "-s -w -X main.version=${GITEA_SHA::12}" \
+            -o "${RUNNER_TEMP}/docfabric" ./cmd/docfabric
+        env:
+          GITEA_SHA: ${{ gitea.sha }}
+      - name: Smoke version
+        run: "${RUNNER_TEMP}/docfabric --version"

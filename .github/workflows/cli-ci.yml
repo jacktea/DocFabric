@@ -1,0 +1,58 @@
+# P3-E13 CLI CI — build, vet and unit-test the stdlib-only docfabric binary.
+name: CLI CI
+
+on:
+  push:
+    paths:
+      - "backend/cmd/docfabric/**"
+      - "backend/go.mod"
+      - "backend/go.sum"
+      - ".github/workflows/cli-ci.yml"
+  pull_request:
+    paths:
+      - "backend/cmd/docfabric/**"
+      - "backend/go.mod"
+      - "backend/go.sum"
+      - ".github/workflows/cli-ci.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cli:
+    name: docfabric build / vet / test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+          cache: false
+      - name: Check gofmt
+        run: test -z "$(gofmt -l backend/cmd/docfabric)"
+      - name: Vet
+        working-directory: backend
+        run: go vet ./cmd/docfabric/...
+      - name: Unit tests
+        working-directory: backend
+        run: go test ./cmd/docfabric/...
+      - name: Build static binary
+        working-directory: backend
+        run: |
+          CGO_ENABLED=0 go build -trimpath \
+            -ldflags "-s -w -X main.version=${GITHUB_SHA::12}" \
+            -o "${RUNNER_TEMP}/docfabric" ./cmd/docfabric
+      - name: Smoke version
+        run: "${RUNNER_TEMP}/docfabric --version"

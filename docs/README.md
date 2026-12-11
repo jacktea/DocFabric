@@ -39,6 +39,7 @@
 | `./issues/ISSUE-TEMPLATE.md` | Issue 拆分与状态记录模板 | living |
 | `./history/` | 过程记录归档：status-log 编年流水账（含 [2026-11-19～2026-12-10 归档](./history/status-log-2026-12-10.md)）、phase 进展叙述、PREPARATION-REPORT、HANDOFF（首项指令）、MODEL-ASSIGNMENTS（模型推荐表） | archived |
 | `./development/toolchain.md` | 工具链版本与安装（prettier 管辖的唯一 docs 文件） | living |
+| `./development/cli-and-ci.md` | `docfabric` CLI 构建/配置/命令与 GitHub/Gitea CI 集成 | living |
 | `../api/`、`../packages/*`、`../backend/`、`../apps/*` | 各模块 README 与正式合同（OpenAPI/Schema/事件） | living |
 
 ## 分层阅读协议

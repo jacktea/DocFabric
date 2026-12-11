@@ -6314,7 +6314,7 @@
       "owner": "ZCode (DeepSeek V4.1 Flash)",
       "id": "P3-T061",
       "title": "GitHub Actions 与 Gitea CI/CD 集成模板",
-      "status": "Ready",
+      "status": "Done",
       "depends_on": [
         "P3-T058",
         "P3-T059",
@@ -6322,8 +6322,8 @@
       ],
       "baseline": null,
       "started_at": null,
-      "completed_at": null,
-      "review": null,
+      "completed_at": "2026-12-11",
+      "review": "self_review_passed",
       "evidence": [
         "evidence/P3-T061.md"
       ],
@@ -6337,7 +6337,7 @@
       "owner": "ZCode (DeepSeek V4.1 Flash)",
       "id": "P3-T062",
       "title": "P3-E13 两轮真实隔离全栈验收、根级门禁与批次收口",
-      "status": "Planned",
+      "status": "Ready",
       "depends_on": [
         "P3-T058",
         "P3-T059",
