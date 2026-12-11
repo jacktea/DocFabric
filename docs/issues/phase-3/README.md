@@ -147,9 +147,9 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 ## P3-E13
 
-### DocFabric Go CLI 与 CI/CD 集成（2026-12-11 立项）
+### DocFabric Go CLI 与 CI/CD 集成（2026-12-11 立项并收口）
 
-[ADR-070](../../adr/ADR-070-go-cli-and-ci-integration.md) · [功能规格](../../design/cli-and-ci-spec.md) · [实施计划](../../plans/cli-and-ci-plan.md) · [首项交接](../handoffs/P3-T056-next-session.md)。复用 OpenAPI `0.97.0` 与双端 MCP，不修改服务端契约/迁移，不重开已通过的 `P3-EXIT` 历史门禁。
+[ADR-070](../../adr/ADR-070-go-cli-and-ci-integration.md) · [功能规格](../../design/cli-and-ci-spec.md) · [实施计划](../../plans/cli-and-ci-plan.md) · [批次交接](../handoffs/P3-E13-closeout-next-session.md)。复用 OpenAPI `0.97.0` 与双端 MCP，不修改服务端契约/迁移，不重开已通过的 `P3-EXIT` 历史门禁。
 
 - [P3-T056](P3-T056.md)：`P3-E13` 立项与 ADR-070 / CLI Spec / Plan 冻结，**Done / `self_review_passed`**（自审；证据 [P3-T056](../evidence/P3-T056.md)）
 - [P3-T057](P3-T057.md)：`docfabric` CLI 基座、配置鉴权、错误模型与 `api push`，**Done / `self_review_passed`**（自审；证据 [P3-T057](../evidence/P3-T057.md)）
@@ -157,4 +157,4 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T059](P3-T059.md)：`site build`（候选构建触发与轮询，零激活），**Done / `self_review_passed`**（自审；证据 [P3-T059](../evidence/P3-T059.md)）
 - [P3-T060](P3-T060.md)：`docfabric mcp` HTTP→stdio 桥接，**Done / `self_review_passed`**（自审；证据 [P3-T060](../evidence/P3-T060.md)）
 - [P3-T061](P3-T061.md)：GitHub Actions 与 Gitea CI/CD 集成模板，**Done / `self_review_passed`**（自审；证据 [P3-T061](../evidence/P3-T061.md)）
-- [P3-T062](P3-T062.md)：`P3-E13` 两轮真实隔离全栈验收、根级门禁与批次收口，**Ready**（待执行）
+- [P3-T062](P3-T062.md)：`P3-E13` 两轮真实隔离全栈验收、根级门禁与批次收口，**Done / `self_review_passed`**（自审；两轮各 `30` checks / `0` fail，根级门禁 `10/10` 退出码 `0`；证据 [P3-T062](../evidence/P3-T062.md) · [报告](../evidence/P3-T062-report.json) · 批次交接 [P3-E13-closeout-next-session.md](../handoffs/P3-E13-closeout-next-session.md)）

@@ -1,6 +1,6 @@
 # DocFabric Go CLI 与 CI/CD 集成功能规格（`P3-E13`）
 
-- Status: **Draft**（2026-12-11 立项并冻结；实现与验收状态以 `P3-T062` 收口记录为准）
+- Status: **Implemented — Done**（2026-12-11；`P3-T056`～`P3-T062` 全部交付并通过两轮真实隔离全栈验收，证据 [P3-T062](../issues/evidence/P3-T062.md)）
 - ADR: [ADR-070](../adr/ADR-070-go-cli-and-ci-integration.md)
 - Scope: 单静态二进制 Go CLI `docfabric`（`backend/cmd/docfabric`，仅标准库）、`api push`、`doc sync`、`site build`、`docfabric mcp` HTTP→stdio 桥接，以及 GitHub Actions / Gitea 模板。冻结基线为 OpenAPI `0.97.0` / 272 操作与双端 MCP；不修改服务端契约、迁移或产品语义。
 

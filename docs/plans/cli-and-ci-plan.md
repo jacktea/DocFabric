@@ -4,7 +4,7 @@
 - Epic: `P3-E13`（Phase 3 退出后扩展，不重开历史 `P3-EXIT`）
 - ADR: [ADR-070](../adr/ADR-070-go-cli-and-ci-integration.md)
 - Spec: [cli-and-ci-spec.md](../design/cli-and-ci-spec.md)
-- Status: **In Progress / Ready to execute**（2026-12-11 用户完成范围拍板并授权按 `P3-T056`～`P3-T062` 顺序执行；以收口证据为准）
+- Status: **Implemented — Done**（2026-12-11；`P3-T056`～`P3-T062` 全部交付，两轮真实隔离全栈验收各 `30` checks / `0` fail，根级门禁 `10/10` 退出码 `0`，证据 [P3-T062](../issues/evidence/P3-T062.md)）
 - Baseline: `codex/v1.1-batch-c@97b22198`（`main` 已包含 `P3-E12`）
 
 ---
@@ -40,7 +40,7 @@ flowchart LR
 4. **[P3-T059](../issues/phase-3/P3-T059.md)**（`Done` / `self_review_passed`）：实现 `site build`：Publication 解析（含 `latest` 按 `snapshotNo`）、`createPublicationBuild`、`getPublicationBuild` 轮询、`--no-wait`、超时/失败语义；验证零激活调用与 Active Publication 不变。
 5. **[P3-T060](../issues/phase-3/P3-T060.md)**（`Done` / `self_review_passed`）：实现 `docfabric mcp --endpoint`：NDJSON stdin/stdout、HTTP POST、JSON/SSE 响应、通知无输出、`Mcp-Session-Id` 回传、Bearer 与自定义头、HTTP 错误→JSON-RPC `-32000`、stdout 纯净。
 6. **[P3-T061](../issues/phase-3/P3-T061.md)**（`Done` / `self_review_passed`）：交付 GitHub Actions 与 Gitea 的 CLI CI 与手动发布模板、使用文档；模板通过 YAML 解析与本地命令验证，且不含批准/激活/回滚/删除步骤。
-7. **[P3-T062](../issues/phase-3/P3-T062.md)**（`Ready`，依赖 T058～T061）：两轮真实隔离全栈验收（PostgreSQL/RustFS/Meilisearch + 真实 Core/Worker/site-renderer + 构建后的 CLI），覆盖 Spec §8 S1～S9；运行全部根级门禁（Spec §8 S10）；编写证据、批次交接与 registry 收口。
+7. **[P3-T062](../issues/phase-3/P3-T062.md)**（`Done` / `self_review_passed`）：两轮真实隔离全栈验收（PostgreSQL/RustFS/Meilisearch + 真实 Core/Worker/site-renderer + 构建后的 CLI），覆盖 Spec §8 S1～S9；运行全部根级门禁（Spec §8 S10）；编写证据、批次交接与 registry 收口。
 
 ---
 
