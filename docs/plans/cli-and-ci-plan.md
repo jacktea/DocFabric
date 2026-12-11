@@ -35,8 +35,8 @@ flowchart LR
 ```
 
 1. **[P3-T056](../issues/phase-3/P3-T056.md)**（`Done` / `self_review_passed`）：冻结 ADR-070、CLI/CI 功能规格与实施计划，登记 `P3-E13`、`P3-T056`～`P3-T062` 到 `registry.json` 与 Phase 3 README；不写产品代码。
-2. **[P3-T057](../issues/phase-3/P3-T057.md)**（`Ready`，依赖 T056）：在 `backend/cmd/docfabric` 建立仅标准库的 CLI 基座（flag 解析、配置、Token、Base URL 归一化、HTTP 客户端、problem+json、稳定退出码、JSON 输出），实现 `api push`（身份解析/可选创建、preflight、revision import、幂等键）。
-3. **[P3-T058](../issues/phase-3/P3-T058.md)**（`Planned`，依赖 T057）：实现 `doc sync`：Markdown 单文件、ZIP 与目录确定性打包、preview/commit 两阶段、multipart 字段、归档 `TransferJob` 轮询、`--dry-run` 与失败退出码；验证零 Revision/零提审/零发布。
+2. **[P3-T057](../issues/phase-3/P3-T057.md)**（`Done` / `self_review_passed`）：在 `backend/cmd/docfabric` 建立仅标准库的 CLI 基座（flag 解析、配置、Token、Base URL 归一化、HTTP 客户端、problem+json、稳定退出码、JSON 输出），实现 `api push`（身份解析/可选创建、preflight、revision import、幂等键）。
+3. **[P3-T058](../issues/phase-3/P3-T058.md)**（`Ready`，依赖 T057）：实现 `doc sync`：Markdown 单文件、ZIP 与目录确定性打包、preview/commit 两阶段、multipart 字段、归档 `TransferJob` 轮询、`--dry-run` 与失败退出码；验证零 Revision/零提审/零发布。
 4. **[P3-T059](../issues/phase-3/P3-T059.md)**（`Planned`，依赖 T057）：实现 `site build`：Publication 解析（含 `latest` 按 `snapshotNo`）、`createPublicationBuild`、`getPublicationBuild` 轮询、`--no-wait`、超时/失败语义；验证零激活调用与 Active Publication 不变。
 5. **[P3-T060](../issues/phase-3/P3-T060.md)**（`Planned`，依赖 T057）：实现 `docfabric mcp --endpoint`：NDJSON stdin/stdout、HTTP POST、JSON/SSE 响应、通知无输出、`Mcp-Session-Id` 回传、Bearer 与自定义头、HTTP 错误→JSON-RPC `-32000`、stdout 纯净。
 6. **[P3-T061](../issues/phase-3/P3-T061.md)**（`Planned`，依赖 T058～T060）：交付 GitHub Actions 与 Gitea 的 CLI CI 与手动发布模板、使用文档；模板通过 YAML 解析与本地命令验证，且不含批准/激活/回滚/删除步骤。
