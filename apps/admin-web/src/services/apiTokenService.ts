@@ -2,6 +2,7 @@ import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
 
+export type ApiTokenAccessScope = components["schemas"]["ApiTokenAccessScope"];
 export type OrganizationApiToken =
   components["schemas"]["OrganizationApiToken"];
 export type OrganizationApiTokenList =
@@ -58,7 +59,7 @@ export class HttpApiTokenService implements ApiTokenService {
         UNAUTHENTICATED: "登录已失效，请重新登录（401）。",
         NOT_FOUND: "令牌或组织不可见（404）。",
         OWNER_NOT_MEMBER: "令牌所有者不是当前组织成员（409）。",
-        VALIDATION_FAILED: "令牌名称、成员或有效期不合法（422）。",
+        VALIDATION_FAILED: "令牌名称、成员、权限范围或有效期不合法（422）。",
       };
       const error = new Error(
         (problem.code && messages[problem.code]) ??
@@ -164,4 +165,42 @@ function idempotencyKey(): string {
     return randomId();
   }
   return `api-token-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Resolves the admin-side stateless MCP endpoint (`<origin>/mcp/v1`) from an
+ * explicit origin or the browser's current origin.
+ */
+export function resolveAdminMcpEndpoint(origin?: string): string {
+  const explicit = origin?.trim().replace(/\/+$/, "");
+  if (explicit) return `${explicit}/mcp/v1`;
+  if (
+    typeof window !== "undefined" &&
+    window.location?.origin &&
+    window.location.origin !== "null"
+  ) {
+    return `${window.location.origin.replace(/\/+$/, "")}/mcp/v1`;
+  }
+  return "<origin>/mcp/v1";
+}
+
+/**
+ * Builds standard `mcpServers` JSON config for the admin-side `/mcp/v1` endpoint.
+ * Always emits a `<YOUR_API_TOKEN>` placeholder and never embeds any raw secret.
+ */
+export function buildAdminMcpClientConfigJson(endpointUrl: string): string {
+  return JSON.stringify(
+    {
+      mcpServers: {
+        "docfabric-admin": {
+          url: endpointUrl,
+          headers: {
+            Authorization: "Bearer <YOUR_API_TOKEN>",
+          },
+        },
+      },
+    },
+    null,
+    2,
+  );
 }

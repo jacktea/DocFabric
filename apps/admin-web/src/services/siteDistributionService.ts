@@ -2,7 +2,12 @@ import { createCoreClient, type components } from "@docfabric/core-client";
 import { randomId } from "../utils/randomId.ts";
 import type { Tagged } from "./editorService.ts";
 import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
-import type { SiteNavigationNode } from "./siteService.ts";
+import {
+  siteEntryAddress,
+  type Site,
+  type SiteDraft,
+  type SiteNavigationNode,
+} from "./siteService.ts";
 
 type Schemas = components["schemas"];
 
@@ -48,6 +53,7 @@ const RESERVED_REDIRECT_PREFIXES = [
   "/_internal",
   "/_healthz",
   "/_docfabric",
+  "/_mcp",
   "/.well-known",
 ];
 
@@ -105,6 +111,9 @@ export function describeSiteDistributionProblem(
       }
       if (pointer === "/markdownEndpointsEnabled") {
         return "Markdown 端点开关值不合法。";
+      }
+      if (pointer === "/mcpEnabled") {
+        return "读者侧只读 MCP 开关值不合法。";
       }
       if (pointer === "/sourcePath") {
         return "源路径不合法：须以 / 开头、不含 // / .. / ? / # / \\、不占用保留路径或 *.md。";
@@ -235,6 +244,7 @@ export function distributionFieldErrorsFromProblem(
     else if (pointer === "/llmsFullMaxBytes") fields.llmsFullMaxBytes = msg;
     else if (pointer === "/markdownEndpointsEnabled")
       fields.markdownEndpointsEnabled = msg;
+    else if (pointer === "/mcpEnabled") fields.mcpEnabled = msg;
   }
   return fields;
 }
@@ -753,6 +763,110 @@ export function detectNavigationSlugChanges(
 }
 
 /* ------------------------------------------------------------------------- */
+/* Reader MCP endpoint & client config helpers (P3-T054 / ADR-069 §D6)       */
+/* ------------------------------------------------------------------------- */
+
+export interface ReaderMcpEndpointResolution {
+  url: string | null;
+  unavailableReason:
+    "deactivated" | "unactivated" | "missing_entrypoint" | null;
+  sourceLabel: "主入口" | "平台托管入口" | null;
+}
+
+/**
+ * Resolves the reader-side stateless MCP endpoint (`https://<host><mountPrefix>/_mcp`)
+ * from the site's authoritative `primaryEntrypoint ?? defaultEntrypoint` address
+ * (only when the site has an active online publication and is not deactivated).
+ */
+export function resolveReaderMcpEndpoint(
+  site?: Pick<
+    Site,
+    | "servingState"
+    | "currentPublicationId"
+    | "primaryEntrypoint"
+    | "defaultEntrypoint"
+  > | null,
+  entrypointUrl?: string | null,
+): ReaderMcpEndpointResolution {
+  if (site) {
+    if (site.servingState === "deactivated") {
+      return {
+        url: null,
+        unavailableReason: "deactivated",
+        sourceLabel: null,
+      };
+    }
+    if (!site.currentPublicationId) {
+      return {
+        url: null,
+        unavailableReason: "unactivated",
+        sourceLabel: null,
+      };
+    }
+    const primary = site.primaryEntrypoint?.url?.trim() ?? "";
+    const fallback = site.defaultEntrypoint?.url?.trim() ?? "";
+    const raw = primary || fallback || siteEntryAddress(site);
+    if (!raw) {
+      return {
+        url: null,
+        unavailableReason: "missing_entrypoint",
+        sourceLabel: null,
+      };
+    }
+    return {
+      url: `${raw.replace(/\/+$/, "")}/_mcp`,
+      unavailableReason: null,
+      sourceLabel: primary ? "主入口" : "平台托管入口",
+    };
+  }
+
+  const normalized = entrypointUrl?.trim().replace(/\/+$/, "") ?? "";
+  if (!normalized) {
+    return {
+      url: null,
+      unavailableReason: "missing_entrypoint",
+      sourceLabel: null,
+    };
+  }
+  return {
+    url: `${normalized}/_mcp`,
+    unavailableReason: null,
+    sourceLabel: "主入口",
+  };
+}
+
+/**
+ * Builds standard `mcpServers` JSON config for the reader-side `/_mcp` endpoint.
+ * Restricted sites include an `Authorization: Bearer <YOUR_API_TOKEN>` placeholder;
+ * public sites omit credentials.
+ */
+export function buildReaderMcpClientConfigJson(
+  endpointUrl: string,
+  accessMode: SiteDraft["accessMode"],
+): string {
+  const serverConfig =
+    accessMode === "restricted"
+      ? {
+          url: endpointUrl,
+          headers: {
+            Authorization: "Bearer <YOUR_API_TOKEN>",
+          },
+        }
+      : {
+          url: endpointUrl,
+        };
+  return JSON.stringify(
+    {
+      mcpServers: {
+        "docfabric-reader": serverConfig,
+      },
+    },
+    null,
+    2,
+  );
+}
+
+/* ------------------------------------------------------------------------- */
 /* Service interface + Http implementation                                    */
 /* ------------------------------------------------------------------------- */
 
@@ -1227,7 +1341,8 @@ export class FixtureSiteDistributionService implements SiteDistributionService {
       llmsFullTxtEnabled: Boolean(input.llmsFullTxtEnabled),
       llmsFullMaxBytes: input.llmsFullMaxBytes,
       markdownEndpointsEnabled: Boolean(input.markdownEndpointsEnabled),
-      mcpEnabled: Boolean(input.mcpEnabled),
+      mcpEnabled:
+        input.mcpEnabled !== undefined ? Boolean(input.mcpEnabled) : true,
       updatedAt: new Date().toISOString(),
     };
     return {

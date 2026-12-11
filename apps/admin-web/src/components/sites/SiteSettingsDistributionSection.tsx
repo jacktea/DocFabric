@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   AlertDescription,
@@ -19,14 +19,17 @@ import {
   MAX_ROBOTS_EXTRA_RULES_LENGTH,
   MIN_LLMS_FULL_MAX_BYTES,
   SiteDistributionError,
+  buildReaderMcpClientConfigJson,
   distributionFieldErrorsFromProblem,
   formatBytesLabel,
+  resolveReaderMcpEndpoint,
   validateLlmsFullMaxBytes,
   validateRobotsExtraRules,
   type SiteDistributionService,
   type SiteDistributionSettings,
+  type ReaderMcpEndpointResolution,
 } from "../../services/siteDistributionService.ts";
-import type { SiteDraft } from "../../services/siteService.ts";
+import type { Site, SiteDraft } from "../../services/siteService.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
   AsyncState,
@@ -35,6 +38,7 @@ import {
   FormField,
   Section,
   StatusBadge,
+  copyTextToClipboard,
 } from "../patterns/index.ts";
 
 export interface SiteSettingsDistributionSectionProps {
@@ -42,6 +46,15 @@ export interface SiteSettingsDistributionSectionProps {
   accessMode: SiteDraft["accessMode"];
   canEdit: boolean;
   frozen: boolean;
+  site?: Pick<
+    Site,
+    | "slug"
+    | "servingState"
+    | "currentPublicationId"
+    | "primaryEntrypoint"
+    | "defaultEntrypoint"
+  > | null;
+  entrypointUrl?: string | null;
   service?: SiteDistributionService;
   demo?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
@@ -54,11 +67,165 @@ const MAX_BYTES_PRESETS = [
   { label: "10 MiB", value: 10_485_760 },
 ] as const;
 
+export interface ReaderMcpConfigCardProps {
+  accessMode: SiteDraft["accessMode"];
+  mcpEnabled: boolean;
+  mcpEndpoint: ReaderMcpEndpointResolution;
+  readerMcpConfigJson: string;
+  copiedTarget: "url" | "config" | null;
+  copyAnnouncement: string;
+  onCopy: (target: "url" | "config", text: string) => void;
+}
+
+export function ReaderMcpConfigCard({
+  accessMode,
+  mcpEnabled,
+  mcpEndpoint,
+  readerMcpConfigJson,
+  copiedTarget,
+  copyAnnouncement,
+  onCopy,
+}: ReaderMcpConfigCardProps) {
+  return (
+    <div
+      className="min-w-0 space-y-3 rounded-lg border border-border bg-muted/25 p-4"
+      data-testid="reader-mcp-config-card"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 space-y-0.5">
+          <h3 className="text-sm font-medium text-foreground">
+            读者侧 MCP 接入地址与客户端配置
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            只读接入当前站点的已激活发布内容；可直接粘贴至 Cursor、Claude Code
+            或支持 Streamable HTTP 的 MCP 客户端。
+          </p>
+        </div>
+        <StatusBadge
+          tone={
+            !mcpEnabled
+              ? "neutral"
+              : accessMode === "restricted"
+                ? "warning"
+                : "success"
+          }
+        >
+          {!mcpEnabled
+            ? "MCP 已关闭"
+            : accessMode === "restricted"
+              ? "受限站 · 需 Bearer 令牌"
+              : "公开站 · 匿名只读"}
+        </StatusBadge>
+      </div>
+
+      {!mcpEndpoint.url ? (
+        <Alert
+          variant="info"
+          role="status"
+          data-testid="reader-mcp-unavailable-notice"
+        >
+          <ConsoleIcon name="info" size={16} />
+          <AlertDescription>
+            {mcpEndpoint.unavailableReason === "deactivated"
+              ? "当前站点线上访问服务已停用，需恢复发布上线并绑定可用访问入口后方可使用 /_mcp。"
+              : "需先发布并绑定可用访问入口：请先在「发布」页签激活站点快照，并在「域名与入口」页签绑定主入口或平台托管入口后，系统将自动拼装 /_mcp 接入地址与客户端配置。"}
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <div className="min-w-0 space-y-3">
+          {!mcpEnabled && (
+            <Alert variant="warning" role="status">
+              <ConsoleIcon name="warning" size={16} />
+              <AlertDescription>
+                当前已关闭读者侧 MCP 开关；开启并保存设置后外部客户端方可连接
+                /_mcp（关闭期间请求将返回 404）。
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-foreground">
+                端点地址
+                {mcpEndpoint.sourceLabel
+                  ? `（来自${mcpEndpoint.sourceLabel}）`
+                  : ""}
+              </span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                data-testid="reader-mcp-copy-url"
+                onClick={() => onCopy("url", mcpEndpoint.url ?? "")}
+              >
+                <ConsoleIcon
+                  name={copiedTarget === "url" ? "check" : "content_copy"}
+                  size={12}
+                />
+                {copiedTarget === "url" ? "已复制地址" : "复制地址"}
+              </Button>
+            </div>
+            <code
+              className="block min-w-0 break-all rounded-md border border-border bg-surface px-3 py-2 font-mono text-xs text-foreground"
+              data-testid="reader-mcp-endpoint-url"
+            >
+              {mcpEndpoint.url}
+            </code>
+          </div>
+
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-foreground">
+                客户端配置（mcpServers JSON）
+              </span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                data-testid="reader-mcp-copy-config"
+                onClick={() => onCopy("config", readerMcpConfigJson)}
+              >
+                <ConsoleIcon
+                  name={copiedTarget === "config" ? "check" : "content_copy"}
+                  size={12}
+                />
+                {copiedTarget === "config" ? "已复制配置" : "复制配置"}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {accessMode === "restricted"
+                ? "受限站点模板已预置 Authorization: Bearer <YOUR_API_TOKEN> 占位头；请替换为拥有当前项目读权限的成员凭证，未认证或无权请求将被实时拒绝（401/403）。"
+                : "公开站点无需携带认证头即可匿名只读检索已激活发布内容。"}
+            </p>
+            <pre
+              tabIndex={0}
+              className="max-w-full overflow-x-auto rounded-md border border-border bg-surface p-3 font-mono text-xs leading-relaxed text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+              data-testid="reader-mcp-config-json"
+            >
+              {readerMcpConfigJson}
+            </pre>
+          </div>
+        </div>
+      )}
+
+      <span
+        className="sr-only"
+        aria-live="polite"
+        data-testid="reader-mcp-copy-status"
+      >
+        {copyAnnouncement}
+      </span>
+    </div>
+  );
+}
+
 export function SiteSettingsDistributionSection({
   siteId,
   accessMode,
   canEdit,
   frozen,
+  site,
+  entrypointUrl,
   service,
   demo = false,
   onDirtyChange,
@@ -85,6 +252,7 @@ export function SiteSettingsDistributionSection({
   );
   const [markdownEndpointsEnabled, setMarkdownEndpointsEnabled] =
     useState(true);
+  const [mcpEnabled, setMcpEnabled] = useState(true);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -94,6 +262,19 @@ export function SiteSettingsDistributionSection({
   const [serverBytesError, setServerBytesError] = useState("");
   const [conflict, setConflict] = useState(false);
   const [reloadOpen, setReloadOpen] = useState(false);
+  const [copiedTarget, setCopiedTarget] = useState<"url" | "config" | null>(
+    null,
+  );
+  const [copyAnnouncement, setCopyAnnouncement] = useState("");
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const applyBasis = useCallback((tagged: Tagged<SiteDistributionSettings>) => {
     setBasis(tagged);
@@ -103,6 +284,7 @@ export function SiteSettingsDistributionSection({
     setLlmsFullTxtEnabled(tagged.value.llmsFullTxtEnabled);
     setLlmsFullMaxBytes(String(tagged.value.llmsFullMaxBytes));
     setMarkdownEndpointsEnabled(tagged.value.markdownEndpointsEnabled);
+    setMcpEnabled(tagged.value.mcpEnabled ?? true);
     setServerRulesError("");
     setServerBytesError("");
     setConflict(false);
@@ -145,8 +327,49 @@ export function SiteSettingsDistributionSection({
       llmsTxtEnabled !== basis.value.llmsTxtEnabled ||
       llmsFullTxtEnabled !== basis.value.llmsFullTxtEnabled ||
       llmsFullMaxBytes.trim() !== String(basis.value.llmsFullMaxBytes) ||
-      markdownEndpointsEnabled !== basis.value.markdownEndpointsEnabled),
+      markdownEndpointsEnabled !== basis.value.markdownEndpointsEnabled ||
+      mcpEnabled !== basis.value.mcpEnabled),
   );
+
+  const mcpEndpoint = useMemo(
+    () => resolveReaderMcpEndpoint(site, entrypointUrl),
+    [site, entrypointUrl],
+  );
+  const readerMcpConfigJson = useMemo(
+    () =>
+      mcpEndpoint.url
+        ? buildReaderMcpClientConfigJson(mcpEndpoint.url, accessMode)
+        : "",
+    [mcpEndpoint.url, accessMode],
+  );
+
+  const handleCopyReaderMcp = async (
+    target: "url" | "config",
+    text: string,
+  ) => {
+    if (!text) return;
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      setCopiedTarget(target);
+      setCopyAnnouncement(
+        target === "url"
+          ? "已复制读者侧 MCP 接入地址"
+          : "已复制读者侧 MCP 客户端配置",
+      );
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedTarget(null);
+        setCopyAnnouncement("");
+        copyTimerRef.current = null;
+      }, 2000);
+    } else {
+      setCopiedTarget(null);
+      setCopyAnnouncement("无法访问剪贴板，请手动复制。");
+    }
+  };
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -179,7 +402,7 @@ export function SiteSettingsDistributionSection({
           llmsFullTxtEnabled,
           llmsFullMaxBytes: parsedBytes,
           markdownEndpointsEnabled,
-          mcpEnabled: basis.value.mcpEnabled,
+          mcpEnabled,
         },
         basis.etag,
       );
@@ -489,6 +712,42 @@ export function SiteSettingsDistributionSection({
                 }}
               />
             </div>
+
+            <div className="flex items-start justify-between gap-4 rounded-lg border border-border p-4">
+              <div className="min-w-0 space-y-1">
+                <Label
+                  htmlFor="site-dist-mcp-enabled"
+                  className="text-sm font-medium text-foreground"
+                >
+                  启用读者侧只读 MCP（/_mcp）
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  开启后外部 AI IDE 与 Agent 可通过无状态 Streamable HTTP
+                  只读检索已激活发布内容、目录与 OpenAPI
+                  契约；受限站点仍强制实时鉴权，零草稿或批注泄露。
+                </p>
+              </div>
+              <Switch
+                id="site-dist-mcp-enabled"
+                aria-label="启用读者侧只读 MCP（/_mcp）"
+                checked={mcpEnabled}
+                disabled={!writable || saving}
+                onCheckedChange={(checked) => {
+                  setMcpEnabled(checked);
+                  setSaved(false);
+                }}
+              />
+            </div>
+
+            <ReaderMcpConfigCard
+              accessMode={accessMode}
+              mcpEnabled={mcpEnabled}
+              mcpEndpoint={mcpEndpoint}
+              readerMcpConfigJson={readerMcpConfigJson}
+              copiedTarget={copiedTarget}
+              copyAnnouncement={copyAnnouncement}
+              onCopy={(target, text) => void handleCopyReaderMcp(target, text)}
+            />
           </div>
 
           <FormActions

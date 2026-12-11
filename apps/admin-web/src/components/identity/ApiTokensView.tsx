@@ -17,12 +17,16 @@ import {
   DialogFooter,
   DialogHeader,
   Input,
+  Label,
+  RadioGroup,
+  RadioGroupItem,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@docfabric/ui";
+import { cn } from "@docfabric/ui/lib/utils";
 import type { Organization } from "../../types.ts";
 import {
   FixtureOrganizationMemberService,
@@ -32,6 +36,9 @@ import {
 import {
   FixtureApiTokenService,
   HttpApiTokenService,
+  buildAdminMcpClientConfigJson,
+  resolveAdminMcpEndpoint,
+  type ApiTokenAccessScope,
   type ApiTokenService,
   type OrganizationApiToken,
 } from "../../services/apiTokenService.ts";
@@ -54,6 +61,160 @@ import {
   type DataTableColumn,
 } from "../patterns/index.ts";
 
+export function ApiTokenScopeBadge({
+  accessScope,
+}: {
+  accessScope?: ApiTokenAccessScope | null;
+}) {
+  const isReadOnly = accessScope === "read_only";
+  return (
+    <StatusBadge tone={isReadOnly ? "info" : "warning"}>
+      {isReadOnly ? "只读" : "读写"}
+    </StatusBadge>
+  );
+}
+
+export interface AdminMcpGuideSectionProps {
+  open: boolean;
+  onToggle: () => void;
+  endpointUrl: string;
+  configJson: string;
+  copiedTarget: "endpoint" | "config" | null;
+  announcement: string;
+  onCopy: (target: "endpoint" | "config", text: string) => void;
+}
+
+export function AdminMcpGuideSection({
+  open,
+  onToggle,
+  endpointUrl,
+  configJson,
+  copiedTarget,
+  announcement,
+  onCopy,
+}: AdminMcpGuideSectionProps) {
+  return (
+    <Section
+      id="admin-mcp-guide-heading"
+      title="管理侧 MCP 接入指引"
+      description="通过无状态 Streamable HTTP 端点（/mcp/v1）在 AI IDE 中盘点知识空间、检索全编校状态或起草/提审文档草稿。"
+      actions={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-expanded={open}
+          aria-controls="admin-mcp-guide-panel"
+          data-testid="admin-mcp-guide-toggle"
+          onClick={onToggle}
+        >
+          <ConsoleIcon name={open ? "expand_less" : "expand_more"} size={14} />
+          {open ? "收起指引" : "展开指引"}
+        </Button>
+      }
+    >
+      {!open ? (
+        <p className="text-xs text-muted-foreground">
+          端点地址{" "}
+          <code className="font-mono text-foreground">{endpointUrl}</code>
+          ；仅接受 Bearer 令牌（拒收浏览器会话 Cookie），AI
+          写操作仅进入草稿或提交审阅，绝不直接批准或激活线上站点。
+        </p>
+      ) : (
+        <div
+          id="admin-mcp-guide-panel"
+          data-testid="admin-mcp-guide-panel"
+          className="min-w-0 space-y-4"
+        >
+          <Alert variant="info" role="status">
+            <ConsoleIcon name="shield" size={16} />
+            <AlertDescription className="space-y-1">
+              <p>
+                <strong>安全与审批红线：</strong>
+                /mcp/v1 仅接受 Authorization: Bearer 令牌，明确拒收控制台登录
+                Cookie（401）；所有写工具仅操作草稿、批注或提交审阅（in_review），绝不自动批准修订、激活发布站点或彻底删除资源。
+              </p>
+              <p>
+                <strong>权限范围约束：</strong>
+                只读（read_only）令牌在 /mcp/v1 仅可见 11 个只读工具，并在
+                /api/v1/*
+                全局阻断写操作（403）；读写（read_write）令牌实时继承所属成员在当前组织的权限与归档冻结约束。
+              </p>
+            </AlertDescription>
+          </Alert>
+
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-foreground">
+                管理侧 MCP 端点地址
+              </span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                data-testid="admin-mcp-copy-endpoint"
+                onClick={() => onCopy("endpoint", endpointUrl)}
+              >
+                <ConsoleIcon
+                  name={copiedTarget === "endpoint" ? "check" : "content_copy"}
+                  size={12}
+                />
+                {copiedTarget === "endpoint" ? "已复制端点" : "复制端点"}
+              </Button>
+            </div>
+            <code
+              className="block min-w-0 break-all rounded-md border border-border bg-surface px-3 py-2 font-mono text-xs text-foreground"
+              data-testid="admin-mcp-endpoint-url"
+            >
+              {endpointUrl}
+            </code>
+          </div>
+
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-foreground">
+                客户端配置（mcpServers JSON）
+              </span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                data-testid="admin-mcp-copy-config"
+                onClick={() => onCopy("config", configJson)}
+              >
+                <ConsoleIcon
+                  name={copiedTarget === "config" ? "check" : "content_copy"}
+                  size={12}
+                />
+                {copiedTarget === "config" ? "已复制配置" : "复制配置"}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              请手动将 &lt;YOUR_API_TOKEN&gt;
+              替换为签发时复制的一次性明文令牌；控制台绝不持久化或向配置模板回填历史明文令牌。
+            </p>
+            <pre
+              tabIndex={0}
+              className="max-w-full overflow-x-auto rounded-md border border-border bg-surface p-3 font-mono text-xs leading-relaxed text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+              data-testid="admin-mcp-config-json"
+            >
+              {configJson}
+            </pre>
+          </div>
+
+          <span
+            className="sr-only"
+            aria-live="polite"
+            data-testid="admin-mcp-copy-status"
+          >
+            {announcement}
+          </span>
+        </div>
+      )}
+    </Section>
+  );
+}
+
 /**
  * Organization-scoped API tokens for third-party Bearer integrations
  * (P7-T009/ADR-043). The console itself never uses these tokens.
@@ -61,7 +222,8 @@ import {
 export const ApiTokensView: React.FC<{
   currentOrg: Organization;
   demo?: boolean;
-}> = ({ currentOrg, demo = false }) => {
+  mcpOrigin?: string;
+}> = ({ currentOrg, demo = false, mcpOrigin }) => {
   const organizationId = demo ? "org-1" : currentOrg.id;
   const tokenService = useMemo<ApiTokenService>(
     () => (demo ? new FixtureApiTokenService() : new HttpApiTokenService()),
@@ -86,8 +248,17 @@ export const ApiTokensView: React.FC<{
   const [name, setName] = useState("");
   const [owner, setOwner] = useState("");
   const [days, setDays] = useState(90);
+  const [accessScope, setAccessScope] =
+    useState<ApiTokenAccessScope>("read_write");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideCopiedTarget, setGuideCopiedTarget] = useState<
+    "endpoint" | "config" | null
+  >(null);
+  const [guideAnnouncement, setGuideAnnouncement] = useState("");
+  const guideTimerRef = useRef<number | null>(null);
 
   const [revokeTarget, setRevokeTarget] = useState<OrganizationApiToken | null>(
     null,
@@ -99,6 +270,14 @@ export const ApiTokensView: React.FC<{
   const nameInputRef = useRef<HTMLInputElement>(null);
   const createOpenerRef = useRef<HTMLElement | null>(null);
   const revokeOpenerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (guideTimerRef.current !== null) {
+        window.clearTimeout(guideTimerRef.current);
+      }
+    };
+  }, []);
 
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current;
@@ -141,6 +320,7 @@ export const ApiTokensView: React.FC<{
     setCreateOpen(false);
     setFormError(null);
     setOwner("");
+    setAccessScope("read_write");
     setRevokeTarget(null);
     setRevokeError(null);
     void load();
@@ -150,6 +330,7 @@ export const ApiTokensView: React.FC<{
     createOpenerRef.current =
       trigger ?? (document.activeElement as HTMLElement | null);
     setFormError(null);
+    setAccessScope("read_write");
     setCreateOpen(true);
   };
 
@@ -163,11 +344,13 @@ export const ApiTokensView: React.FC<{
         name: name.trim(),
         userId: owner,
         expiresInDays: days,
+        accessScope,
       });
       setRawToken(result.token);
       setTokens((current) => [result.apiToken, ...current]);
       setCreateOpen(false);
       setName("");
+      setAccessScope("read_write");
       setNotice("API 令牌已签发；原始值只显示一次，请立即复制。");
     } catch (err) {
       const status = errorStatus(err);
@@ -226,6 +409,39 @@ export const ApiTokensView: React.FC<{
     }
   };
 
+  const adminMcpEndpoint = useMemo(
+    () => resolveAdminMcpEndpoint(mcpOrigin),
+    [mcpOrigin],
+  );
+  const adminMcpConfigJson = useMemo(
+    () => buildAdminMcpClientConfigJson(adminMcpEndpoint),
+    [adminMcpEndpoint],
+  );
+
+  const copyGuideText = async (target: "endpoint" | "config", text: string) => {
+    if (guideTimerRef.current !== null) {
+      window.clearTimeout(guideTimerRef.current);
+      guideTimerRef.current = null;
+    }
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      setGuideCopiedTarget(target);
+      setGuideAnnouncement(
+        target === "endpoint"
+          ? "已复制管理侧 MCP 端点地址"
+          : "已复制管理侧 MCP 客户端配置",
+      );
+      guideTimerRef.current = window.setTimeout(() => {
+        setGuideCopiedTarget(null);
+        setGuideAnnouncement("");
+        guideTimerRef.current = null;
+      }, 2000);
+    } else {
+      setGuideCopiedTarget(null);
+      setGuideAnnouncement("无法访问剪贴板，请手动复制。");
+    }
+  };
+
   const columns = useMemo<readonly DataTableColumn<OrganizationApiToken>[]>(
     () => [
       {
@@ -249,6 +465,11 @@ export const ApiTokensView: React.FC<{
             </StatusBadge>
           );
         },
+      },
+      {
+        id: "accessScope",
+        header: "权限范围",
+        cell: (token) => <ApiTokenScopeBadge accessScope={token.accessScope} />,
       },
       {
         id: "prefix",
@@ -410,6 +631,16 @@ export const ApiTokensView: React.FC<{
             }}
           />
         </Section>
+
+        <AdminMcpGuideSection
+          open={guideOpen}
+          onToggle={() => setGuideOpen((prev) => !prev)}
+          endpointUrl={adminMcpEndpoint}
+          configJson={adminMcpConfigJson}
+          copiedTarget={guideCopiedTarget}
+          announcement={guideAnnouncement}
+          onCopy={(target, text) => void copyGuideText(target, text)}
+        />
       </ListPage>
 
       <Dialog
@@ -537,6 +768,88 @@ export const ApiTokensView: React.FC<{
                   )}
                 </FormField>
               </div>
+
+              <FormField
+                id="api-token-access-scope"
+                label="权限范围（accessScope）"
+                required
+                disabled={busy}
+              >
+                {() => (
+                  <RadioGroup
+                    value={accessScope}
+                    onValueChange={(value) => {
+                      if (!busy) {
+                        setAccessScope(value as ApiTokenAccessScope);
+                      }
+                    }}
+                    aria-label="选择 API 令牌权限范围"
+                    className="grid gap-2.5 sm:grid-cols-2"
+                  >
+                    <Label
+                      htmlFor="api-token-scope-read-write"
+                      className={cn(
+                        "flex flex-col items-start gap-1.5 rounded-lg border p-3 font-normal",
+                        busy
+                          ? "cursor-not-allowed opacity-60"
+                          : "cursor-pointer hover:border-primary/40",
+                        accessScope === "read_write"
+                          ? "border-primary/50 bg-accent/40 ring-1 ring-primary/30"
+                          : "border-border bg-surface",
+                      )}
+                    >
+                      <div className="flex items-center gap-2">
+                        <RadioGroupItem
+                          id="api-token-scope-read-write"
+                          value="read_write"
+                          disabled={busy}
+                        />
+                        <span className="text-sm font-medium text-foreground">
+                          读写（read_write）
+                        </span>
+                        <StatusBadge tone="warning" variant="outline">
+                          默认
+                        </StatusBadge>
+                      </div>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        按成员角色开放 /api/v1/* 与 /mcp/v1 读写工具（MCP
+                        写操作仅进草稿或提审）。
+                      </p>
+                    </Label>
+
+                    <Label
+                      htmlFor="api-token-scope-read-only"
+                      className={cn(
+                        "flex flex-col items-start gap-1.5 rounded-lg border p-3 font-normal",
+                        busy
+                          ? "cursor-not-allowed opacity-60"
+                          : "cursor-pointer hover:border-primary/40",
+                        accessScope === "read_only"
+                          ? "border-primary/50 bg-accent/40 ring-1 ring-primary/30"
+                          : "border-border bg-surface",
+                      )}
+                    >
+                      <div className="flex items-center gap-2">
+                        <RadioGroupItem
+                          id="api-token-scope-read-only"
+                          value="read_only"
+                          disabled={busy}
+                        />
+                        <span className="text-sm font-medium text-foreground">
+                          只读（read_only）
+                        </span>
+                        <StatusBadge tone="info" variant="outline">
+                          只读检索
+                        </StatusBadge>
+                      </div>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        适合只读管理 MCP 检索与排查；对 /api/v1/* 与 /mcp/v1
+                        写操作均全局阻断。
+                      </p>
+                    </Label>
+                  </RadioGroup>
+                )}
+              </FormField>
             </DialogBody>
 
             <DialogFooter>

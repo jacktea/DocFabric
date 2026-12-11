@@ -1530,6 +1530,7 @@ export function SiteManagementView({
           accessMode={draft.accessMode}
           canEdit={Boolean(canEdit)}
           frozen={frozen}
+          site={selected.value}
           service={distributionClient}
           demo={demo}
           onDirtyChange={setDistributionDirty}
