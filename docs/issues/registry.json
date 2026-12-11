@@ -6293,14 +6293,14 @@
       "owner": "ZCode (DeepSeek V4.1 Flash)",
       "id": "P3-T060",
       "title": "docfabric mcp HTTP→stdio 桥接",
-      "status": "Ready",
+      "status": "Done",
       "depends_on": [
         "P3-T057"
       ],
       "baseline": null,
       "started_at": null,
-      "completed_at": null,
-      "review": null,
+      "completed_at": "2026-12-11",
+      "review": "self_review_passed",
       "evidence": [
         "evidence/P3-T060.md"
       ],
@@ -6314,7 +6314,7 @@
       "owner": "ZCode (DeepSeek V4.1 Flash)",
       "id": "P3-T061",
       "title": "GitHub Actions 与 Gitea CI/CD 集成模板",
-      "status": "Planned",
+      "status": "Ready",
       "depends_on": [
         "P3-T058",
         "P3-T059",

@@ -216,6 +216,10 @@ func (a *App) runDoc(args []string) int {
 	}
 }
 
+func (a *App) runMCP(args []string) int {
+	return a.runMCPBridge(args)
+}
+
 func (a *App) runSite(args []string) int {
 	if len(args) == 0 {
 		return a.reportError(usageErrorf("usage: docfabric site build [flags]"))
