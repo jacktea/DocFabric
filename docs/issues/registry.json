@@ -6396,28 +6396,32 @@
       "phase": 3,
       "epic": "P3-E14",
       "title": "Webhook 订阅与投递契约底座（迁移 0005 / OpenAPI 0.98.0 / Core API）",
-      "status": "Ready",
+      "status": "In Progress",
       "specification": "execution",
       "depends_on": [
         "P3-T063"
       ],
-      "owner": "未分配（待授权认领）",
-      "review": "unreviewed",
-      "path": "phase-3/P3-T064.md"
+      "owner": "ZCode (DeepSeek V4.1 Flash)",
+      "review": "in_review",
+      "path": "phase-3/P3-T064.md",
+      "baseline": "codex/v1.1-batch-d@a4b5896d",
+      "started_at": "2026-12-11"
     },
     {
       "id": "P3-T065",
       "phase": 3,
       "epic": "P3-E14",
       "title": "业务事件发射点补全与可选全量原始事件订阅",
-      "status": "Planned",
+      "status": "In Progress",
       "specification": "execution",
       "depends_on": [
         "P3-T064"
       ],
-      "owner": "未分配（待授权认领）",
-      "review": "unreviewed",
-      "path": "phase-3/P3-T065.md"
+      "owner": "ZCode (DeepSeek V4.1 Flash)",
+      "review": "in_review",
+      "path": "phase-3/P3-T065.md",
+      "baseline": "codex/v1.1-batch-d@df1fa951",
+      "started_at": "2026-12-11"
     },
     {
       "id": "P3-T066",
