@@ -585,3 +585,236 @@ func TestParseMarkdownSupportsMermaidBlockAndKeepsOtherFencesAsCodeBlock(t *test
 		t.Fatalf("expected block[2] codeBlock, got %+v", codeBlk)
 	}
 }
+
+func TestParseHTMLImgWhitelistQuotesAttributesAndSecurity(t *testing.T) {
+	t.Parallel()
+
+	pngBytes := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde}
+
+	// 1. Whitelisted block & inline <img> with double, single, and unquoted attrs,
+	// optional <br/>, table cell, heading, and inline flow; non-whitelist attrs discarded, zero html_stripped.
+	src := `# Title <img src="img/badge.png" alt="Badge" width="16">
+
+<img src="img/cover.webp" alt="Cover &amp; Guide" width="40%" style="border:0" class="hero" onclick="alert(1)"/>
+
+<img src='img/single.png' alt='Single Quote' height="100" />
+<br/>
+
+<img src=img/unquoted.png alt=Unquoted width=50%>
+
+<img src="./imgs/hero (1).png" width="60%"/><br/>
+
+Before <img src="img/inline.png" alt="Inline Pic" onerror="evil()"> after.
+
+| Col A | Col B |
+| --- | --- |
+| <img src="../tools/img/mf.jpg" width="20%" alt="Tool" /> | |
+`
+	resolvedMap := map[string]string{
+		"img/badge.png":       "img/badge.png",
+		"img/cover.webp":      "img/cover.webp",
+		"img/single.png":      "img/single.png",
+		"img/unquoted.png":    "img/unquoted.png",
+		"./imgs/hero (1).png": "imgs/hero (1).png",
+		"img/inline.png":      "img/inline.png",
+		"../tools/img/mf.jpg": "tools/img/mf.jpg",
+	}
+	res, err := markdown.Parse([]byte(src), markdown.ParseOptions{
+		FileName:  "book.md",
+		EntryPath: "ch1/book.md",
+		ResolveLocalImage: func(rawDest string) (string, []byte, string, bool) {
+			canon, ok := resolvedMap[rawDest]
+			if !ok {
+				return "", nil, "", false
+			}
+			return canon, pngBytes, "image/png", true
+		},
+	})
+	if err != nil {
+		t.Fatalf("markdown.Parse err: %v", err)
+	}
+	assertValidKDoc(t, res.Body)
+
+	if hasImportWarning(res.Warnings, coreapi.ImportWarningHTMLStripped) {
+		t.Fatalf("unexpected html_stripped warning for whitelisted <img> tags: %+v", res.Warnings)
+	}
+	if hasImportWarning(res.Warnings, coreapi.ImportWarningImageUnavailable) {
+		t.Fatalf("unexpected image_unavailable warning: %+v", res.Warnings)
+	}
+	if len(res.Images) != 7 {
+		t.Fatalf("expected 7 resolved images, got %d: %+v", len(res.Images), res.Images)
+	}
+	altByRef := make(map[string]string, len(res.Images))
+	for _, ref := range res.Images {
+		if !ref.AltText.IsNull() && ref.AltText.IsSpecified() {
+			altByRef[ref.SourceRef] = ref.AltText.MustGet()
+		}
+	}
+	if altByRef["img/cover.webp"] != "Cover & Guide" {
+		t.Fatalf("expected HTML-unescaped alt text, got %q", altByRef["img/cover.webp"])
+	}
+	if altByRef["img/single.png"] != "Single Quote" || altByRef["img/unquoted.png"] != "Unquoted" {
+		t.Fatalf("unexpected single/unquoted alt texts: %+v", altByRef)
+	}
+
+	rawJSON, _ := json.Marshal(res.Body)
+	if strings.Contains(string(rawJSON), "onclick") || strings.Contains(string(rawJSON), "onerror") || strings.Contains(string(rawJSON), "border:0") {
+		t.Fatalf("non-whitelist HTML attributes leaked into KDoc: %s", rawJSON)
+	}
+
+	// Verify table cell carries the extracted image block.
+	blocks, _ := res.Body["content"].([]any)
+	lastBlk, _ := blocks[len(blocks)-1].(map[string]any)
+	if lastBlk["type"] != "table" || len(collectImageAssetIDs(lastBlk)) != 1 {
+		t.Fatalf("expected table with 1 image block in last block, got %+v", lastBlk)
+	}
+
+	// 2. Dangerous protocols, multi-tag mixed HTML, and missing src must still be stripped & emit html_stripped.
+	dangerousCases := []struct {
+		name string
+		md   string
+	}{
+		{"javascript_block", `<img src="javascript:alert(1)" alt="xss">`},
+		{"javascript_entity", `<img src="&#x6a;avascript:alert(1)" alt="xss">`},
+		{"javascript_whitespace", `<img src="  Java&#x09;Script:alert(1)">`},
+		{"data_block", `<img src="data:image/svg+xml,<svg onload=alert(1)>">`},
+		{"vbscript_inline", `text <img src="vbscript:msgbox(1)"> end`},
+		{"mixed_div_wrapper", `<div><img src="img/cover.webp"></div>`},
+		{"two_imgs_in_html_block", "<img src=\"a.png\">\n<img src=\"b.png\">"},
+		{"img_with_trailing_text_in_block", "<img src=\"a.png\">\nhello"},
+		{"mixed_p_tag_with_text", `<p><img src="a.png"> hello</p>`},
+		{"missing_src", `<img alt="no src">`},
+		{"script_tag", `<script>alert(1)</script>`},
+	}
+	for _, tc := range dangerousCases {
+		t.Run(tc.name, func(t *testing.T) {
+			badRes, err := markdown.Parse([]byte(tc.md), markdown.ParseOptions{FileName: "bad.md"})
+			if err != nil {
+				t.Fatalf("Parse(%s) err: %v", tc.name, err)
+			}
+			assertValidKDoc(t, badRes.Body)
+			if !hasImportWarning(badRes.Warnings, coreapi.ImportWarningHTMLStripped) {
+				t.Fatalf("%s: expected html_stripped warning, got %+v", tc.name, badRes.Warnings)
+			}
+			if ids := collectImageAssetIDs(badRes.Body); len(ids) != 0 {
+				t.Fatalf("%s: expected 0 image blocks, got %v", tc.name, ids)
+			}
+			if len(badRes.Images) != 0 {
+				t.Fatalf("%s: expected 0 image refs, got %+v", tc.name, badRes.Images)
+			}
+		})
+	}
+}
+
+func TestParseDocFabricAssetURIAndSpaceEncodedPaths(t *testing.T) {
+	t.Parallel()
+
+	pngBytes := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde}
+
+	// 1. Valid and invalid docfabric://asset/{assetId} URIs across Markdown and <img>.
+	assetSrc := `
+![Arch](docfabric://asset/a_01JXYZ_valid-1)
+
+<img src="docfabric://asset/a_01JXYZ_valid-2" alt="HTML Asset" width="50%" />
+
+![BadSlash](docfabric://asset/a_bad/slash)
+
+![Empty](docfabric://asset/)
+
+<img src="docfabric://asset/bad?q=1" alt="BadQuery" />
+`
+	res, err := markdown.Parse([]byte(assetSrc), markdown.ParseOptions{FileName: "assets.md"})
+	if err != nil {
+		t.Fatalf("Parse(assetSrc) err: %v", err)
+	}
+	assertValidKDoc(t, res.Body)
+
+	if hasImportWarning(res.Warnings, coreapi.ImportWarningHTMLStripped) {
+		t.Fatalf("unexpected html_stripped for docfabric://asset/ <img>: %+v", res.Warnings)
+	}
+	if len(res.Images) != 2 {
+		t.Fatalf("expected 2 valid docfabric://asset refs, got %d: %+v", len(res.Images), res.Images)
+	}
+	if res.Images[0].SourceRef != "docfabric://asset/a_01JXYZ_valid-1" || res.Images[1].SourceRef != "docfabric://asset/a_01JXYZ_valid-2" {
+		t.Fatalf("unexpected docfabric://asset SourceRefs: %+v", res.Images)
+	}
+	bodyIDs := collectImageAssetIDs(res.Body)
+	if len(bodyIDs) != 2 || bodyIDs[0] != res.Images[0].PlaceholderAssetId || bodyIDs[1] != res.Images[1].PlaceholderAssetId {
+		t.Fatalf("body image blocks %v mismatch refs %+v", bodyIDs, res.Images)
+	}
+	// Only the 3 invalid docfabric://asset/ refs should emit image_unavailable.
+	unavailCount := 0
+	for _, w := range res.Warnings {
+		if w.Code == coreapi.ImportWarningImageUnavailable {
+			unavailCount++
+		}
+	}
+	if unavailCount != 3 {
+		t.Fatalf("expected 3 image_unavailable warnings for invalid asset IDs, got %d (%+v)", unavailCount, res.Warnings)
+	}
+
+	// 2. Space vs URL-encoded local paths normalize equivalently when ResolveLocalImage is nil.
+	singleSpace, err := markdown.Parse([]byte(`<img src="./imgs/hero (1).png" width="60%"/><br/>`), markdown.ParseOptions{FileName: "a.md"})
+	if err != nil {
+		t.Fatalf("Parse(singleSpace): %v", err)
+	}
+	singleEncoded, err := markdown.Parse([]byte(`![Hero](./imgs/hero%20(1).png)`), markdown.ParseOptions{FileName: "b.md"})
+	if err != nil {
+		t.Fatalf("Parse(singleEncoded): %v", err)
+	}
+	if len(singleSpace.Images) != 1 || len(singleEncoded.Images) != 1 {
+		t.Fatalf("expected 1 image each, got %d and %d", len(singleSpace.Images), len(singleEncoded.Images))
+	}
+	if singleSpace.Images[0].SourceRef != "./imgs/hero (1).png" || singleEncoded.Images[0].SourceRef != "./imgs/hero (1).png" {
+		t.Fatalf("expected normalized SourceRef ./imgs/hero (1).png, got %q and %q", singleSpace.Images[0].SourceRef, singleEncoded.Images[0].SourceRef)
+	}
+	if singleSpace.Images[0].PlaceholderAssetId != singleEncoded.Images[0].PlaceholderAssetId {
+		t.Fatalf("expected identical PlaceholderAssetId for space and %%20 paths, got %q vs %q", singleSpace.Images[0].PlaceholderAssetId, singleEncoded.Images[0].PlaceholderAssetId)
+	}
+
+	// External URL must NOT be unescaped.
+	extRes, err := markdown.Parse([]byte(`![Remote](https://cdn.example.org/hero%20(1).png)`), markdown.ParseOptions{FileName: "ext.md"})
+	if err != nil {
+		t.Fatalf("Parse(ext): %v", err)
+	}
+	if len(extRes.Images) != 1 || extRes.Images[0].SourceRef != "https://cdn.example.org/hero%20(1).png" {
+		t.Fatalf("external URL must stay raw, got %+v", extRes.Images)
+	}
+
+	// 3. ResolveLocalImage resolves both raw and url.PathUnescape paths.
+	resolvedUnescaped, err := markdown.Parse([]byte(`![Hero](./imgs/hero%20(1).png)`), markdown.ParseOptions{
+		FileName: "c.md",
+		ResolveLocalImage: func(rawDest string) (string, []byte, string, bool) {
+			if rawDest == "./imgs/hero (1).png" {
+				return "imgs/hero (1).png", pngBytes, "image/png", true
+			}
+			return "", nil, "", false
+		},
+	})
+	if err != nil {
+		t.Fatalf("Parse(resolvedUnescaped): %v", err)
+	}
+	if hasImportWarning(resolvedUnescaped.Warnings, coreapi.ImportWarningImageUnavailable) || len(resolvedUnescaped.Images) != 1 || len(resolvedUnescaped.ImageBytes) != 1 {
+		t.Fatalf("expected ./imgs/hero%%20(1).png resolved via unescaped fallback, got imgs=%+v warnings=%+v", resolvedUnescaped.Images, resolvedUnescaped.Warnings)
+	}
+
+	// 4. ZIP archive regression: <img> with space filename, table <img> with ../ path, and %20 Markdown link.
+	zipBytes := buildTestZip(t, map[string]string{
+		"book/chapter.md":        "# Chapter 1\n\n<img src=\"./imgs/hero (1).png\" width=\"60%\"/><br/>\n\n![Encoded](./imgs/hero%20(1).png)\n\n|<img src=\"../tools/img/mf.jpg\" width=\"20%\" />| |\n",
+		"book/imgs/hero (1).png": string(pngBytes),
+		"tools/img/mf.jpg":       string(pngBytes),
+	})
+	arch, err := markdown.ParseArchive(zipBytes, markdown.ArchiveParseOptions{})
+	if err != nil {
+		t.Fatalf("ParseArchive err: %v", err)
+	}
+	if arch.State != coreapi.ImportArchiveStateReady {
+		t.Fatalf("expected ready archive, got %s (%+v)", arch.State, arch.BlockingErrors)
+	}
+	if hasImportWarning(arch.Warnings, coreapi.ImportWarningHTMLStripped) || hasImportWarning(arch.Warnings, coreapi.ImportWarningImageUnavailable) {
+		t.Fatalf("unexpected warnings in ZIP import with <img> and space paths: %+v", arch.Warnings)
+	}
+	if arch.ImageCount != 2 || len(arch.ImageBytes) != 2 {
+		t.Fatalf("expected 2 deduplicated ZIP images, got count=%d bytes=%d", arch.ImageCount, len(arch.ImageBytes))
+	}
+}

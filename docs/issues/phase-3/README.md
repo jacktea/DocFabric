@@ -180,7 +180,7 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 [ADR-072](../../adr/ADR-072-mcp-authoring-and-asset-ingestion.md) · [功能规格](../../design/mcp-authoring-and-assets-spec.md) · [实施计划](../../plans/mcp-authoring-and-assets-plan.md) · [首项交接](../handoffs/P3-T071-next-session.md)。用户 2026-12-12 完成范围、方案 A、`.avif` 本地转码与 Space 树模型引导拍板；复用 OpenAPI `0.98.0` 与迁移 `0001`～`0005`，分支 `codex/mcp-authoring-and-assets` 仅本地提交。不重开已通过的 `P3-EXIT` 历史门禁。
 
 - [P3-T070](P3-T070.md)：`P3-E15` 立项与 ADR-072 / 功能规格 / 实施计划冻结，**Done / `self_review_passed`**（自审；证据 [P3-T070](../evidence/P3-T070.md)）
-- [P3-T071](P3-T071.md)：`transfer/markdown` 解析增强（`<img ...>` 白名单提取、`docfabric://asset/` 与路径兼容），**Ready**（[交接](../handoffs/P3-T071-next-session.md)）
-- [P3-T072](P3-T072.md)：管理侧 `/mcp/v1` 容器/素材工具（3 只读 + 5 写 + 2 写增强）与 `initialize.instructions` 树指引，**Planned**
+- [P3-T071](P3-T071.md)：`transfer/markdown` 解析增强（`<img ...>` 白名单提取、`docfabric://asset/` 与路径兼容），**Done / `self_review_passed`**（自审；证据 [P3-T071](../evidence/P3-T071.md)）
+- [P3-T072](P3-T072.md)：管理侧 `/mcp/v1` 容器/素材工具（3 只读 + 5 写 + 2 写增强）与 `initialize.instructions` 树指引，**Ready**（[交接](../handoffs/P3-T072-next-session.md)）
 - [P3-T073](P3-T073.md)：`docfabric` CLI 与 `docfabric mcp` 本地传图增强（`upload_local_asset` + `.avif` 转码 + `asset upload`），**Planned**
 - [P3-T074](P3-T074.md)：`P3-E15` 两轮真实隔离全栈验收（含 MDE 4 本轻量典型书 + 6.8 MB 大图样本）与根级门禁收口，**Planned**

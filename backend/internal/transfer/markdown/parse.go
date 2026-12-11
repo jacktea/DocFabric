@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -1126,6 +1127,10 @@ func (b *kdocBuilder) handleHTMLBlock(rawHTML string) []any {
 		b.pendingDrawingMeta = nil
 		return nil
 	}
+	if src, alt, ok := extractWhitelistedHTMLImageBlock(rawHTML); ok {
+		b.pendingHeadingMeta = nil
+		return []any{b.handleImage(src, alt)}
+	}
 	b.pendingDrawingMeta = nil
 	b.pendingHeadingMeta = nil
 	// Always strip HTML comments and dangerous elements completely; emit html_stripped.
@@ -1290,6 +1295,14 @@ func (b *kdocBuilder) collectFlowPieces(parent ast.Node, marks []inlineMark) []f
 				out = append(out, flowPiece{inline: map[string]any{"type": "hardBreak"}})
 				continue
 			}
+			if src, alt, ok := extractWhitelistedHTMLImageInline(raw); ok {
+				if b.inTableCell {
+					alt = strings.ReplaceAll(alt, `\|`, `|`)
+				}
+				imgBlock := b.handleImage(src, alt)
+				out = append(out, flowPiece{isBlock: true, block: imgBlock})
+				continue
+			}
 			b.doc.addWarning(
 				coreapi.ImportWarningHTMLStripped,
 				"inline raw HTML tag was stripped",
@@ -1309,22 +1322,19 @@ func (b *kdocBuilder) collectFlowPieces(parent ast.Node, marks []inlineMark) []f
 	return out
 }
 
+const docfabricAssetURIPrefix = "docfabric://asset/"
+
 func (b *kdocBuilder) handleImage(dest, alt string) map[string]any {
 	meta := b.pendingDrawingMeta
 	b.pendingDrawingMeta = nil
 
-	if b.opts.ResolveLocalDrawing != nil {
-		if drw, matched := b.opts.ResolveLocalDrawing(dest); matched {
-			return b.handleResolvedDrawing(drw, alt, meta)
-		}
-	}
-
-	lower := strings.ToLower(dest)
-	if dest == "" || strings.HasPrefix(lower, "javascript:") || strings.HasPrefix(lower, "data:") {
+	dest = strings.TrimSpace(dest)
+	if !isSafeHTMLImageSrc(dest) {
 		b.doc.addWarning(coreapi.ImportWarningImageUnavailable, "unsupported or empty image source degraded to text", b.opts.EntryPath)
 		return b.unavailableImageParagraph(alt)
 	}
 
+	lower := strings.ToLower(dest)
 	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
 		if len(dest) > 2048 {
 			b.doc.addWarning(coreapi.ImportWarningImageUnavailable, "external image URL exceeds maximum length", b.opts.EntryPath)
@@ -1334,9 +1344,40 @@ func (b *kdocBuilder) handleImage(dest, alt string) map[string]any {
 		return b.makeImageBlock(placeholder, alt)
 	}
 
+	if strings.HasPrefix(lower, docfabricAssetURIPrefix) {
+		assetID := strings.TrimSpace(dest[len(docfabricAssetURIPrefix):])
+		if !transfer.IsValidKDocID(assetID) {
+			b.doc.addWarning(
+				coreapi.ImportWarningImageUnavailable,
+				fmt.Sprintf("invalid docfabric asset reference %q degraded to text", dest),
+				b.opts.EntryPath,
+			)
+			return b.unavailableImageParagraph(alt)
+		}
+		canonicalRef := docfabricAssetURIPrefix + assetID
+		placeholder := b.recordImageRef(coreapi.ImportImageKindLocal, canonicalRef, alt, "", 0, nil)
+		return b.makeImageBlock(placeholder, alt)
+	}
+
+	unescapedDest, hasUnescaped := unescapeLocalImagePath(dest)
+
+	if b.opts.ResolveLocalDrawing != nil {
+		if drw, matched := b.opts.ResolveLocalDrawing(dest); matched {
+			return b.handleResolvedDrawing(drw, alt, meta)
+		}
+		if hasUnescaped {
+			if drw, matched := b.opts.ResolveLocalDrawing(unescapedDest); matched {
+				return b.handleResolvedDrawing(drw, alt, meta)
+			}
+		}
+	}
+
 	// Local relative image path.
 	if b.opts.ResolveLocalImage != nil {
 		resolvedRef, data, mediaType, ok := b.opts.ResolveLocalImage(dest)
+		if !ok && hasUnescaped {
+			resolvedRef, data, mediaType, ok = b.opts.ResolveLocalImage(unescapedDest)
+		}
 		if !ok || !transfer.SupportedImportImageMediaTypes[mediaType] || len(data) == 0 {
 			b.doc.addWarning(
 				coreapi.ImportWarningImageUnavailable,
@@ -1350,13 +1391,238 @@ func (b *kdocBuilder) handleImage(dest, alt string) map[string]any {
 	}
 
 	// Standalone single-file Markdown upload: keep placeholder ref + warn that local bytes are absent.
+	sourceRef := dest
+	if hasUnescaped {
+		sourceRef = unescapedDest
+	}
 	b.doc.addWarning(
 		coreapi.ImportWarningImageUnavailable,
-		fmt.Sprintf("local relative image %q has no file bytes in single-file Markdown upload", dest),
+		fmt.Sprintf("local relative image %q has no file bytes in single-file Markdown upload", sourceRef),
 		b.opts.EntryPath,
 	)
-	placeholder := b.recordImageRef(coreapi.ImportImageKindLocal, dest, alt, "", 0, nil)
+	placeholder := b.recordImageRef(coreapi.ImportImageKindLocal, sourceRef, alt, "", 0, nil)
 	return b.makeImageBlock(placeholder, alt)
+}
+
+func extractWhitelistedHTMLImageBlock(rawHTML string) (src, alt string, ok bool) {
+	i := 0
+	n := len(rawHTML)
+	seenImg := false
+	for i < n {
+		for i < n {
+			r, size := utf8.DecodeRuneInString(rawHTML[i:])
+			if !unicode.IsSpace(r) {
+				break
+			}
+			i += size
+		}
+		if i >= n {
+			break
+		}
+		if rawHTML[i] != '<' {
+			return "", "", false
+		}
+		tagEnd, validTag := scanHTMLTagEnd(rawHTML, i)
+		if !validTag {
+			return "", "", false
+		}
+		tag := rawHTML[i:tagEnd]
+		i = tagEnd
+
+		if brTagRe.MatchString(tag) {
+			continue
+		}
+		imgSrc, imgAlt, isImg := parseSingleImgTag(tag)
+		if !isImg || seenImg {
+			return "", "", false
+		}
+		src = imgSrc
+		alt = imgAlt
+		seenImg = true
+	}
+	if !seenImg {
+		return "", "", false
+	}
+	return src, alt, true
+}
+
+func extractWhitelistedHTMLImageInline(rawHTML string) (src, alt string, ok bool) {
+	trimmed := strings.TrimSpace(rawHTML)
+	if len(trimmed) < 5 || trimmed[0] != '<' {
+		return "", "", false
+	}
+	tagEnd, validTag := scanHTMLTagEnd(trimmed, 0)
+	if !validTag || tagEnd != len(trimmed) {
+		return "", "", false
+	}
+	return parseSingleImgTag(trimmed)
+}
+
+func scanHTMLTagEnd(s string, start int) (int, bool) {
+	if start < 0 || start >= len(s) || s[start] != '<' {
+		return 0, false
+	}
+	var quote byte
+	for i := start + 1; i < len(s); i++ {
+		ch := s[i]
+		if quote != 0 {
+			if ch == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch ch {
+		case '"', '\'':
+			quote = ch
+		case '<':
+			return 0, false
+		case '>':
+			return i + 1, true
+		}
+	}
+	return 0, false
+}
+
+func parseSingleImgTag(rawTag string) (src, alt string, ok bool) {
+	trimmed := strings.TrimSpace(rawTag)
+	if len(trimmed) < 5 || trimmed[0] != '<' || trimmed[len(trimmed)-1] != '>' {
+		return "", "", false
+	}
+	inner := trimmed[1 : len(trimmed)-1]
+	if len(inner) < 3 || !strings.EqualFold(inner[:3], "img") {
+		return "", "", false
+	}
+	i := 3
+	if i < len(inner) && !isHTMLSpace(inner[i]) && inner[i] != '/' {
+		return "", "", false
+	}
+
+	var hasSrc, hasAlt bool
+	for i < len(inner) {
+		for i < len(inner) && isHTMLSpace(inner[i]) {
+			i++
+		}
+		if i >= len(inner) {
+			break
+		}
+		if inner[i] == '/' {
+			i++
+			for i < len(inner) && isHTMLSpace(inner[i]) {
+				i++
+			}
+			if i != len(inner) {
+				return "", "", false
+			}
+			break
+		}
+
+		nameStart := i
+		for i < len(inner) && !isHTMLSpace(inner[i]) && inner[i] != '=' && inner[i] != '/' {
+			if inner[i] == '"' || inner[i] == '\'' || inner[i] == '<' {
+				return "", "", false
+			}
+			i++
+		}
+		attrName := strings.ToLower(inner[nameStart:i])
+		if attrName == "" {
+			return "", "", false
+		}
+
+		for i < len(inner) && isHTMLSpace(inner[i]) {
+			i++
+		}
+
+		attrVal := ""
+		if i < len(inner) && inner[i] == '=' {
+			i++
+			for i < len(inner) && isHTMLSpace(inner[i]) {
+				i++
+			}
+			if i >= len(inner) {
+				return "", "", false
+			}
+			switch inner[i] {
+			case '"', '\'':
+				q := inner[i]
+				i++
+				valStart := i
+				for i < len(inner) && inner[i] != q {
+					i++
+				}
+				if i >= len(inner) {
+					return "", "", false
+				}
+				attrVal = inner[valStart:i]
+				i++
+			default:
+				valStart := i
+				for i < len(inner) && !isHTMLSpace(inner[i]) {
+					if inner[i] == '"' || inner[i] == '\'' || inner[i] == '=' || inner[i] == '<' || inner[i] == '`' {
+						return "", "", false
+					}
+					i++
+				}
+				attrVal = inner[valStart:i]
+				if attrVal == "" {
+					return "", "", false
+				}
+			}
+		}
+
+		switch attrName {
+		case "src":
+			if !hasSrc {
+				src = strings.TrimSpace(html.UnescapeString(attrVal))
+				hasSrc = true
+			}
+		case "alt":
+			if !hasAlt {
+				alt = strings.TrimSpace(html.UnescapeString(attrVal))
+				hasAlt = true
+			}
+		}
+	}
+
+	if !hasSrc || !isSafeHTMLImageSrc(src) {
+		return "", "", false
+	}
+	return src, alt, true
+}
+
+func isHTMLSpace(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '\f'
+}
+
+func isSafeHTMLImageSrc(src string) bool {
+	if src == "" || strings.ContainsRune(src, 0) {
+		return false
+	}
+	var norm strings.Builder
+	norm.Grow(len(src))
+	for _, r := range src {
+		if r <= 0x20 || unicode.IsSpace(r) {
+			continue
+		}
+		norm.WriteRune(unicode.ToLower(r))
+	}
+	s := norm.String()
+	if s == "" {
+		return false
+	}
+	return !strings.HasPrefix(s, "javascript:") &&
+		!strings.HasPrefix(s, "data:") &&
+		!strings.HasPrefix(s, "vbscript:")
+}
+
+func unescapeLocalImagePath(raw string) (string, bool) {
+	if raw == "" {
+		return "", false
+	}
+	unescaped, err := url.PathUnescape(raw)
+	if err != nil || unescaped == "" || unescaped == raw {
+		return raw, false
+	}
+	return unescaped, true
 }
 
 func (b *kdocBuilder) handleResolvedDrawing(drw ResolvedLocalDrawing, alt string, meta *drawingCommentMeta) map[string]any {
