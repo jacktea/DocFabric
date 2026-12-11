@@ -1,12 +1,6 @@
 package main
 
-// Temporary command stubs. Each is replaced by its P3-T059/T060
-// implementation; keeping them here lets earlier tasks compile and be tested
-// independently.
-func (a *App) runSite(args []string) int {
-	return a.reportError(usageErrorf("site build is not implemented yet"))
-}
-
+// Temporary command stub. It is replaced by the P3-T060 mcp bridge.
 func (a *App) runMCP(args []string) int {
 	return a.reportError(usageErrorf("mcp bridge is not implemented yet"))
 }

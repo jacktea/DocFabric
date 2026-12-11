@@ -215,3 +215,18 @@ func (a *App) runDoc(args []string) int {
 		return a.reportError(usageErrorf("unknown doc command %q; only 'sync' is supported", args[0]))
 	}
 }
+
+func (a *App) runSite(args []string) int {
+	if len(args) == 0 {
+		return a.reportError(usageErrorf("usage: docfabric site build [flags]"))
+	}
+	switch args[0] {
+	case "build":
+		return a.runSiteBuild(args[1:])
+	case "help", "--help", "-h":
+		fmt.Fprint(a.Stdout, siteBuildUsage)
+		return exitOK
+	default:
+		return a.reportError(usageErrorf("unknown site command %q; only 'build' is supported", args[0]))
+	}
+}
