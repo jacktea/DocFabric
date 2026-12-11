@@ -48,3 +48,27 @@ test("migration plan discovers exact files and uses version/checksum transaction
   assert.match(sql, /Migration history mismatch/);
   assert(migrations.every((m) => sql.includes(m.checksum)));
 });
+test("frozen baseline migrations stay byte-for-byte unchanged", () => {
+  // 0001_core.sql is frozen from v1.0 onward; 0002..0004 are already released
+  // baselines. Every later migration must be a new forward file (ADR-071 rule
+  // enforced for the P3-E14 batch and all future batches).
+  /** @type {Record<string, string>} */
+  const frozen = {
+    "0001_core.sql":
+      "c2944c948e9961de748879710756192c62a38107b26d4d7b3c81505cd270d24e",
+    "0002_drawings.sql":
+      "c361342094eda9a53370f27df8f2340c1479aba8b48618f02389cda0fa309475",
+    "0003_site_seo_and_redirects.sql":
+      "df3ed930c42d4979cc057a61e7b647976c3db3e19b4487850e376db35a763cdc",
+    "0004_mcp_and_token_scopes.sql":
+      "ef78693990e9c72931e195ce0cac77c5f011fb192eebaba9ea7bfddda325a850",
+  };
+  for (const migration of loadMigrations()) {
+    if (!(migration.name in frozen)) continue;
+    assert.equal(
+      migration.checksum,
+      frozen[migration.name],
+      `${migration.name} must stay byte-for-byte frozen`,
+    );
+  }
+});

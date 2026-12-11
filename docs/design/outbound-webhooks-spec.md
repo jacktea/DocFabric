@@ -73,6 +73,17 @@
 
 触发器不在 `outbox_events` 上产生新事件，不递归；`0001`～`0004` 逐字节不变。
 
+### 1.5 业务事件发射触发器与配对审计触发器
+
+| 触发器 | 源表 | 行为 |
+| --- | --- | --- |
+| `z_notify_editorial_documents` / `z_notify_editorial_faqs` | `document_editorial_decisions` / `faq_editorial_decisions`（`AFTER INSERT`） | `action IN ('submit','approve','return')` 映射 `revision.submitted` / `revision.approved` / `revision.returned`；标题取同 Locale 的工作副本（Document 取 `document_working_copies.title`，FAQ 取 `faq_working_copies.question`），深链指向审阅页 |
+| `z_notify_annotation_mentions` | `document_annotation_mentions`（`AFTER INSERT`） | 每个新增提及一行 `annotation.mentioned`（评论编辑重算只对新增行发射）；标题取项目默认 Locale 优先的工作副本标题；不携带批注正文 |
+| `z_notify_publication_activations` | `publication_activations`（`AFTER INSERT`） | `site.activated`（`mode='automatic'` 的摘要体现自动激活）；标题取 `sites.draft->>'name'` |
+| `z_webhook_audit_subscriptions` / `z_webhook_audit_deliveries` / `z_webhook_audit_smtp` | `webhook_subscriptions`（INSERT/UPDATE/DELETE）、`webhook_deliveries`（INSERT，仅 `is_test`）、`notification_smtp_settings`（INSERT/UPDATE） | 事务级配对审计：项目范围写 `outbox_events`（`processed_at` 预置，Worker 不消费）＋ `core_change_audit`；组织范围写 `organization_change_outbox` ＋ `organization_change_audit`（operation 白名单已扩展）。操作名来自请求上下文（`docfabric.operation`），非通知类操作直接跳过 |
+
+事件统一经 `core_insert_notification_event()` 构造信封（`kind/organizationId/projectId/target/actor/title/summary/occurredAt/deepLink`），只写元数据、标题与深链，绝不写正文、批注正文或凭据。
+
 ---
 
 ## 2. 事件信封与投递信封
@@ -132,7 +143,7 @@
 
 - 归档类动作（`action='archive'`）与停用不产生业务事件（保持 4 类范围）。
 - 发射统一写入 `outbox_events`：触发器路径与业务写入同事务；Worker 路径（`site.build_failed`、`document.*`）为独立事务，失败只记日志不回滚业务终态。
-- 过期扫描的 `document.expiring` / `document.expired` 事件 ID 由 `(documentId, kind)` 稳定派生（确定性 UUID），插入 `ON CONFLICT (id) DO NOTHING` 保证**跨天重复扫描不重复告警**；无订阅关注这两类事件时不发射。
+- 过期扫描的 `document.expiring` / `document.expired` 事件 ID 使用确定性字符串 `expiry_<documentId>_<expiring|expired>`（可读、稳定、满足 `core_id` 约束），插入 `ON CONFLICT (id) DO NOTHING` 保证**跨天重复扫描不重复告警**；无订阅关注这两类事件时不发射。
 - 过期扫描间隔默认 24h，环境变量 `DOCFABRIC_WORKER_EXPIRY_SCAN_INTERVAL`；告警窗口默认 30 天，`DOCFABRIC_WORKER_EXPIRY_WINDOW_DAYS`。
 
 ### 3.2 原始事件订阅
@@ -169,12 +180,19 @@
 ### 4.2 约定
 
 1. **分页**：列表统一 `cursor` + `limit`（复用 `Cursor` / `Limit` 参数），返回 `{items, nextCursor}`。
-2. **并发**：`PATCH` 必须携带强 `If-Match`（缺失 `428`、不匹配 `412`），响应返回新的 `metadataVersion` 作为 ETag。
-3. **幂等**：`POST` 创建与 `POST .../tests` 携带 `Idempotency-Key`。
+2. **并发**：`PATCH`（订阅更新）必须携带强 `If-Match`（缺失 `428`、不匹配 `412 RESOURCE_CONFLICT`），响应返回新的 `metadataVersion` 作为 ETag。创建（`POST`）与 SMTP `PUT` 不要求 `If-Match`（无既有版本基线可校验），也不声明 `412`。
+3. **幂等**：订阅创建 `POST` 携带 `Idempotency-Key`（键复用为 `409 IDEMPOTENCY_KEY_REUSED`）；`POST .../tests`、`POST .../secret-rotations` 与 SMTP `PUT` 不声明幂等键（重复调用分别返回新的测试投递、新的 secret 与覆盖写）。
 4. **secret 一次性**：`create`/`rotate` 响应包含明文 `secret`；此后所有读取只返回 `secretPrefix` 与 `hasSecret`，响应中永不含密文。
-5. **权限**：组织范围操作要求组织管理员；项目范围操作要求项目管理员或组织管理员；无权限 `403`（不泄露对象是否存在）。非授权主体的读取同样 `403`。
-6. **归档冻结**：归档项目/组织下所有写操作 `409 ARCHIVED`，读取保留只读可见。
-7. **错误**：统一 `application/problem+json`；新错误码 `WEBHOOK_SUBSCRIPTION_NOT_FOUND`（`404`）、`WEBHOOK_CHANNEL_CONFIG_INVALID`（`422`）、`WEBHOOK_TARGET_URL_BLOCKED`（`422`）、`WEBHOOK_SMTP_NOT_CONFIGURED`（`422`）、`WEBHOOK_TEST_DELIVERY_FAILED`（不出现于同步响应：测试为异步 `202`）。
+5. **权限**：组织范围操作要求组织管理员；项目范围操作要求项目管理员或组织管理员；无权限 `403 FORBIDDEN`（不泄露对象是否存在）。跨组织/跨项目读取同样按 `404 NOT_FOUND` 掩码。
+6. **归档冻结**：归档 Project 下所有写操作 `409 ARCHIVED`，读取保留只读可见。Organization 无归档状态（本批次不引入）；组织范围订阅在组织失去管理员或删除时随 `ON DELETE CASCADE` 清理。
+7. **错误口径**（与冻结契约一致，均为既有通用问题码，便于管理端统一映射）：
+   - `400 MALFORMED_REQUEST`：查询参数不在允许集合、游标不可解析；
+   - `401 UNAUTHENTICATED` / `403 FORBIDDEN`；
+   - `404 NOT_FOUND`：组织、项目、订阅或 SMTP 资源不存在（含跨范围掩码）；
+   - `409 ARCHIVED` / `409 IDEMPOTENCY_KEY_REUSED`；
+   - `412 RESOURCE_CONFLICT`：`If-Match` 元数据基线过期（仅 PATCH）；
+   - `422 VALIDATION_FAILED`：字段级校验失败，`pointer` 区分具体原因 —— `/targetUrl`（非绝对 http(s)、长度越界或 SSRF 策略拒绝）、`/recipients`（数量或地址形态非法）、`/channel`（渠道与目标/收件人不匹配）、`/smtp`（`channel='smtp'` 但组织未配置或未启用）；
+   - `428 PRECONDITION_REQUIRED`：PATCH 缺少 `If-Match`。
 8. **测试语义**：`POST .../tests` 同步只做校验与入队，返回 `202 {deliveryId, state}`；结果经投递记录查询（`isTest=true`），不重试。
 
 ---
@@ -219,7 +237,7 @@
 
 | 渠道 | 端点 | 载荷 | 加签 |
 | --- | --- | --- | --- |
-| 飞书 | 群机器人 `target_url` | `msg_type=text`（默认）或 `interactive` 卡片；`content.text` 为渲染文案 | 可选：`timestamp` + `sign`，`HMAC-SHA256(secret, timestamp + "\n" + secret)` 后 base64 |
+| 飞书 | 群机器人 `target_url` | `msg_type=text`（默认）或 `interactive` 卡片；`content.text` 为渲染文案 | 可选：`timestamp`（秒字符串）与 `sign = base64(HMAC-SHA256(key = timestamp + "\n" + secret, message = ""))`（官方自定义机器人算法：签名串作 HMAC key、消息为空） |
 | 企微 | 群机器人 `target_url`（含 `key`） | `msgtype=text`（默认）或 `markdown` | 无（凭 URL key） |
 | 钉钉 | 自定义机器人 `target_url` | `msgtype=markdown`，`markdown.title` + `markdown.text` | 加签：`timestamp` 毫秒 + `sign` = urlencode(base64(HMAC-SHA256(secret, timestamp + "\n" + secret))) |
 | Slack | Incoming Webhook `target_url` | `{"text": ..., "mrkdwn": true}` | 无 |

@@ -126,9 +126,10 @@ func main() {
 	transferCfg.Concurrency = cfg.TransferConcurrency
 
 	theWorker := worker.New(pool, cfg, logger, map[string]worker.Handler{
-		worker.ProbeEventType:       worker.ProbeHandler(logger),
-		worker.AIJobEventType:       worker.AIJobHandler(pool, aiJobCfg),
-		worker.TransferJobEventType: worker.TransferJobHandler(transferScheduler, pool, transferCfg),
+		worker.ProbeEventType:        worker.ProbeHandler(logger),
+		worker.NotificationEventType: worker.NotificationEventHandler(),
+		worker.AIJobEventType:        worker.AIJobHandler(pool, aiJobCfg),
+		worker.TransferJobEventType:  worker.TransferJobHandler(transferScheduler, pool, transferCfg),
 		worker.CoreChangeEventType: worker.RouteCoreChangeWithChunks(
 			worker.PublicationBuildHandler(pool, store),
 			worker.AdminSearchProjectionHandler(pool, engine, logger),
@@ -191,6 +192,26 @@ func main() {
 		defer close(aiWatchdogDone)
 		worker.RunJobWatchdogs(cleanupCtx, pool, worker.DefaultAIJobStaleAfter, worker.DefaultBuildStaleAfter, cfg.MaxAttempts, worker.DefaultAIJobWatchdogInterval, logger)
 	}()
+	// Outbound notification delivery (ADR-071 / P3-T066, P3-T067): an
+	// independent loop claims webhook_deliveries rows created by the database
+	// fan-out trigger, so no event_type handler is involved.
+	webhookDone := make(chan struct{})
+	go func() {
+		defer close(webhookDone)
+		worker.RunWebhookDeliveries(cleanupCtx, pool, cfg, logger)
+	}()
+	webhookCleanupDone := make(chan struct{})
+	go func() {
+		defer close(webhookCleanupDone)
+		worker.RunWebhookDeliveryCleanup(cleanupCtx, pool, logger, cfg.WebhookRetentionDays, cfg.WebhookCleanupInterval)
+	}()
+	// Document governance scan (ADR-071 / P3-T065): emits document.expiring and
+	// document.expired once per (document, kind); a startup run always happens.
+	expiryDone := make(chan struct{})
+	go func() {
+		defer close(expiryDone)
+		worker.RunDocumentExpiryScan(cleanupCtx, pool, logger, cfg.ExpiryScanInterval, cfg.ExpiryWindowDays)
+	}()
 	done := make(chan struct{})
 	go func() {
 		theWorker.Run(context.Background())
@@ -239,6 +260,9 @@ func main() {
 	<-retentionDone
 	<-aiRetentionDone
 	<-aiWatchdogDone
+	<-webhookDone
+	<-webhookCleanupDone
+	<-expiryDone
 	pool.Close()
 	logger.Info("database pool closed")
 	logger.Info("shutdown complete", "reason", reason)

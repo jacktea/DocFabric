@@ -198,6 +198,15 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			if e != nil {
 				return e
 			}
+			if next == "failed" {
+				// ADR-071/P3-T065: a terminal business failure emits one
+				// site.build_failed notification in this same transaction. The
+				// outbox row is independent of publication_build_inbox and never
+				// changes the build's terminal semantics.
+				if e = emitSiteBuildFailedEvent(ctx, tx, id, project, site, publication, actor); e != nil {
+					return e
+				}
+			}
 			if e = core.CompleteBuildActivation(ctx, tx, store, actor, site, id, next == "succeeded"); e != nil {
 				return e
 			}
@@ -453,8 +462,8 @@ func finishDeadBuild(ctx context.Context, tx pgx.Tx, event Event) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, id); err != nil {
 		return err
 	}
-	var state, actor, project, token string
-	err := tx.QueryRow(ctx, `SELECT state,created_by,project_id,metadata_version FROM publication_builds WHERE id=$1 FOR UPDATE`, id).Scan(&state, &actor, &project, &token)
+	var state, actor, project, token, publication, site string
+	err := tx.QueryRow(ctx, `SELECT state,created_by,project_id,metadata_version,publication_id,site_id FROM publication_builds WHERE id=$1 FOR UPDATE`, id).Scan(&state, &actor, &project, &token, &publication, &site)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -471,6 +480,9 @@ func finishDeadBuild(ctx context.Context, tx pgx.Tx, event Event) error {
 	if err != nil {
 		return err
 	}
+	if err = emitSiteBuildFailedEvent(ctx, tx, id, project, site, publication, actor); err != nil {
+		return err
+	}
 	if _, err = tx.Exec(ctx, `UPDATE publication_build_intents SET status='build_failed' WHERE id=$1 AND status='pending'`, id); err != nil {
 		return err
 	}
@@ -481,6 +493,57 @@ func finishDeadBuild(ctx context.Context, tx pgx.Tx, event Event) error {
 // DefaultBuildStaleAfter bounds how long an uncompleted publication_build with no
 // active outbox event may remain non-terminal before watchdog recovery marks it failed.
 const DefaultBuildStaleAfter = 5 * time.Minute
+
+// emitSiteBuildFailedEvent appends one notification.event.v1 outbox row for a
+// terminal failed build (ADR-071/P3-T065). It runs inside the build's final
+// transaction: a failure rolls the terminal state back with the event, so a
+// persisted failure always has its notification and no extra inbox row is
+// introduced. Title prefers the site name, then the site slug, then the build
+// number; the actor is the build's created_by user.
+func emitSiteBuildFailedEvent(ctx context.Context, tx pgx.Tx, buildID, projectID, siteID, publicationID, actorID string) error {
+	var title, actorName, organizationID string
+	var occurredAt time.Time
+	err := tx.QueryRow(ctx, `
+SELECT COALESCE(NULLIF(p.manifest->'site'->>'name', ''), s.slug, b.build_no::text),
+       COALESCE(u.display_name, ''), s.organization_id, clock_timestamp()
+FROM publication_builds b
+JOIN publications p ON p.id = b.publication_id
+JOIN sites s ON s.id = b.site_id
+LEFT JOIN users u ON u.id = b.created_by
+WHERE b.id = $1 AND b.project_id = $2 AND b.site_id = $3 AND b.publication_id = $4`,
+		buildID, projectID, siteID, publicationID).
+		Scan(&title, &actorName, &organizationID, &occurredAt)
+	if err != nil {
+		return fmt.Errorf("read build failure notification context: %w", err)
+	}
+	payload, err := json.Marshal(notificationEventPayload{
+		Kind:           "site.build_failed",
+		OrganizationID: organizationID,
+		ProjectID:      projectID,
+		Target: notificationTarget{
+			Kind: "publication",
+			ID:   publicationID,
+		},
+		Actor: notificationActor{
+			UserID:      actorID,
+			DisplayName: actorName,
+		},
+		Title:      truncateRunes(title, 300),
+		Summary:    "站点构建失败",
+		OccurredAt: occurredAt.UTC().Format(time.RFC3339),
+		DeepLink:   fmt.Sprintf("/projects/%s/sites/%s/publishing", projectID, siteID),
+	})
+	if err != nil {
+		return fmt.Errorf("encode build failure notification: %w", err)
+	}
+	if _, err = tx.Exec(ctx, `
+INSERT INTO outbox_events (id, project_id, event_type, aggregate_id, payload, occurred_at)
+VALUES (gen_random_uuid()::text, $1, $2, $3, $4::jsonb, $5)`,
+		projectID, NotificationEventType, siteID, payload, occurredAt); err != nil {
+		return fmt.Errorf("emit build failure notification: %w", err)
+	}
+	return nil
+}
 
 // RecoverStalePublicationBuilds marks orphaned queued/resolving/validating/building
 // publication builds whose outbox delivery is exhausted or absent as BUILD_INTERRUPTED.

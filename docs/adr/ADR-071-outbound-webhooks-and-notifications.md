@@ -96,7 +96,7 @@
    ```
 
    签名内容为 `<timestamp>.<原始请求体>` 的 HMAC-SHA256（密钥为该订阅的签名 secret），防重放窗口由消费端校验。
-2. **飞书 / 企微 / 钉钉 / Slack**：群机器人 URL 直投，按各渠道原生协议渲染受控文案 —— 飞书 `text`/卡片（支持可选加签）、企微 `text`/`markdown`、钉钉 `markdown` + 加签（`timestamp + "\n" + secret` 的 HMAC-SHA256 → base64 → urlencode）、Slack `text`（mrkdwn）；所有渠道对正文做长度上限截断并保留深链。
+2. **飞书 / 企微 / 钉钉 / Slack**：群机器人 URL 直投，按各渠道原生协议渲染受控文案 —— 飞书 `text`/卡片（可选加签：签名串作 HMAC key、消息为空）、企微 `text`/`markdown`、钉钉 `markdown` + 加签（`timestamp + "\n" + secret` 的 HMAC-SHA256 → base64 → urlencode）、Slack `text`（mrkdwn）；所有渠道对正文做长度上限截断并保留深链。
 3. **SMTP 邮件**：组织级 1:1 邮件服务器配置（主机、端口、用户名、密文密码、发件人、加密方式），订阅配置收件人列表；主题与正文由事件摘要渲染；发送使用 Go 标准库 `net/smtp` 与 `crypto/tls`，**零新增 Go 依赖**。
 4. **失败分类**：适配器统一把失败映射为封闭错误码（`CHANNEL_CONFIG_INVALID`、`CHANNEL_AUTH_FAILED`、`CHANNEL_RATE_LIMITED`、`CHANNEL_UNAVAILABLE`、`CHANNEL_RESPONSE_INVALID`、`SSRF_BLOCKED`），并据此决定是否重试。
 5. **渠道无状态**：适配器不缓存渠道令牌、不做渠道侧配置探测写入、不代用户调用其他第三方 API。
@@ -124,7 +124,7 @@
 
 1. **组织设置新增「通知与 Webhooks」**：SMTP 服务器配置（含密码一次性写入与掩码）、组织级订阅列表与编辑（渠道、目标、事件过滤、启用开关、secret 轮换）、投递记录（按状态/渠道筛选）与一键测试。
 2. **项目设置新增「通知」**：项目级订阅与投递记录，权限跟随项目管理员。
-3. **交互与状态**：复用既有 shadcn/ui 组件与服务层范式（强 ETag 412 保留草稿并确认重载、错误码映射、归档项目/组织只读冻结），加载/空/错/鉴权状态与 1440/390 明暗双模式 axe AA 必须通过验收。
+3. **交互与状态**：复用既有 shadcn/ui 组件与服务层范式（强 ETag 412 `RESOURCE_CONFLICT` 保留草稿并确认重载、既有通用问题码映射、归档 Project 只读冻结），加载/空/错/鉴权状态与 1440/390 明暗双模式 axe AA 必须通过验收。
 
 ---
 

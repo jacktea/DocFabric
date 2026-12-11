@@ -122,6 +122,52 @@ func TestLoadConfigBlankOptionalsFallBack(t *testing.T) {
 	}
 }
 
+func TestLoadConfigWebhookDefaults(t *testing.T) {
+	cfg, err := LoadConfig(env("PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key"))
+	if err != nil {
+		t.Fatalf("defaults rejected: %v", err)
+	}
+	if !cfg.WebhookEnabled ||
+		cfg.WebhookConcurrency != DefaultWebhookConcurrency ||
+		cfg.WebhookPollInterval != DefaultWebhookPollInterval ||
+		cfg.WebhookRetentionDays != DefaultWebhookRetentionDays ||
+		cfg.WebhookCleanupInterval != DefaultWebhookCleanupInterval ||
+		cfg.WebhookTimeout != DefaultWebhookTimeout ||
+		cfg.WebhookAllowLoopback || cfg.WebhookAllowPlaintextSMTP ||
+		cfg.ExpiryScanInterval != DefaultExpiryScanInterval ||
+		cfg.ExpiryWindowDays != DefaultExpiryWindowDays {
+		t.Fatalf("unexpected webhook defaults: %+v", cfg)
+	}
+}
+
+func TestLoadConfigWebhookOverrides(t *testing.T) {
+	cfg, err := LoadConfig(env(
+		"PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key",
+		"DOCFABRIC_WORKER_WEBHOOK_ENABLED", "false",
+		"DOCFABRIC_WORKER_WEBHOOK_CONCURRENCY", "7",
+		"DOCFABRIC_WORKER_WEBHOOK_POLL_INTERVAL", "250ms",
+		"DOCFABRIC_WORKER_WEBHOOK_RETENTION_DAYS", "7",
+		"DOCFABRIC_WORKER_WEBHOOK_CLEANUP_INTERVAL", "2h",
+		"DOCFABRIC_WEBHOOK_TIMEOUT", "45s",
+		"DOCFABRIC_WEBHOOK_ALLOW_LOOPBACK", "1",
+		"DOCFABRIC_WEBHOOK_ALLOW_PLAINTEXT_SMTP", "true",
+		"DOCFABRIC_WORKER_EXPIRY_SCAN_INTERVAL", "6h",
+		"DOCFABRIC_WORKER_EXPIRY_WINDOW_DAYS", "14",
+	))
+	if err != nil {
+		t.Fatalf("valid overrides rejected: %v", err)
+	}
+	if cfg.WebhookEnabled || cfg.WebhookConcurrency != 7 ||
+		cfg.WebhookPollInterval != 250*time.Millisecond || cfg.WebhookRetentionDays != 7 ||
+		cfg.WebhookCleanupInterval != 2*time.Hour || cfg.WebhookTimeout != 45*time.Second ||
+		!cfg.WebhookAllowLoopback || !cfg.WebhookAllowPlaintextSMTP ||
+		cfg.ExpiryScanInterval != 6*time.Hour || cfg.ExpiryWindowDays != 14 {
+		t.Fatalf("webhook overrides not applied: %+v", cfg)
+	}
+}
+
 func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 	base := env("PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
 		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key")
@@ -142,6 +188,18 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		{"DOCFABRIC_EXPORT_TIMEOUT", "0s"},
 		{"DOCFABRIC_EXPORT_TIMEOUT", "-10s"},
 		{"DOCFABRIC_EXPORT_TIMEOUT", "never"},
+		{"DOCFABRIC_WORKER_WEBHOOK_CONCURRENCY", "0"},
+		{"DOCFABRIC_WORKER_WEBHOOK_CONCURRENCY", "33"},
+		{"DOCFABRIC_WORKER_WEBHOOK_POLL_INTERVAL", "fast"},
+		{"DOCFABRIC_WORKER_WEBHOOK_RETENTION_DAYS", "0"},
+		{"DOCFABRIC_WORKER_WEBHOOK_CLEANUP_INTERVAL", "0s"},
+		{"DOCFABRIC_WEBHOOK_TIMEOUT", "2m"},
+		{"DOCFABRIC_WEBHOOK_TIMEOUT", "0s"},
+		{"DOCFABRIC_WEBHOOK_ALLOW_LOOPBACK", "maybe"},
+		{"DOCFABRIC_WEBHOOK_ALLOW_PLAINTEXT_SMTP", "maybe"},
+		{"DOCFABRIC_WORKER_WEBHOOK_ENABLED", "maybe"},
+		{"DOCFABRIC_WORKER_EXPIRY_SCAN_INTERVAL", "-1h"},
+		{"DOCFABRIC_WORKER_EXPIRY_WINDOW_DAYS", "0"},
 	}
 	for _, pair := range cases {
 		getenv := func(key string) (string, bool) {

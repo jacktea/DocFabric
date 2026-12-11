@@ -29,6 +29,16 @@ const (
 	// DefaultExportTimeout bounds Typst PDF compilation and whole-Space export
 	// jobs (ADR-061 D1/D4).
 	DefaultExportTimeout = 5 * time.Minute
+	// Outbound webhook delivery defaults (ADR-071 / P3-T066, P3-T067).
+	DefaultWebhookConcurrency     = 4
+	DefaultWebhookPollInterval    = 1 * time.Second
+	DefaultWebhookRetentionDays   = 30
+	DefaultWebhookCleanupInterval = 24 * time.Hour
+	DefaultWebhookTimeout         = 10 * time.Second
+	MaxWebhookTimeout             = time.Minute
+	// Document expiry scan defaults (ADR-071 / P3-T065 worker side).
+	DefaultExpiryScanInterval = 24 * time.Hour
+	DefaultExpiryWindowDays   = 30
 )
 
 // Config is the validated worker configuration. Like the server config it
@@ -89,6 +99,28 @@ type Config struct {
 	// TransferCleanupInterval is how often the 24h artifact retention sweep
 	// runs (P2-T106 / ADR-061 D2).
 	TransferCleanupInterval time.Duration
+	// Webhook delivery loop (ADR-071 D4/D5). The loop is independent of the
+	// outbox claim loop: deliveries are created by the database fan-out trigger
+	// and consumed from webhook_deliveries only.
+	WebhookEnabled       bool
+	WebhookConcurrency   int
+	WebhookPollInterval  time.Duration
+	WebhookRetentionDays int
+	// WebhookCleanupInterval is how often terminal deliveries older than the
+	// retention window are deleted (startup run included).
+	WebhookCleanupInterval time.Duration
+	// WebhookTimeout bounds one outbound HTTP delivery attempt.
+	WebhookTimeout time.Duration
+	// WebhookAllowLoopback mirrors the SSRF allowLoopback switch for local
+	// deployments and tests. Private address space stays blocked regardless.
+	WebhookAllowLoopback bool
+	// WebhookAllowPlaintextSMTP permits security='none' SMTP configurations;
+	// production deployments must leave it false.
+	WebhookAllowPlaintextSMTP bool
+	// ExpiryScanInterval/ExpiryWindowDays configure the daily document
+	// governance scan that emits document.expiring/document.expired.
+	ExpiryScanInterval time.Duration
+	ExpiryWindowDays   int
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -251,6 +283,62 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	}
 	cfg.TransferCleanupInterval = cleanupInterval
 
+	// Outbound webhook delivery loop (ADR-071 / P3-T066). Every setting has a
+	// production default; a blank value falls back like the other optionals.
+	webhookEnabled, err := boolOrDefault(getenv, "DOCFABRIC_WORKER_WEBHOOK_ENABLED", true)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.WebhookEnabled = webhookEnabled
+	webhookConcurrency, err := intInRangeOrDefault(getenv, "DOCFABRIC_WORKER_WEBHOOK_CONCURRENCY", DefaultWebhookConcurrency, 1, MaxWorkerConcurrency)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.WebhookConcurrency = webhookConcurrency
+	webhookPoll, err := durationOrDefault(getenv, "DOCFABRIC_WORKER_WEBHOOK_POLL_INTERVAL", DefaultWebhookPollInterval)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.WebhookPollInterval = webhookPoll
+	webhookRetention, err := intInRangeOrDefault(getenv, "DOCFABRIC_WORKER_WEBHOOK_RETENTION_DAYS", DefaultWebhookRetentionDays, 1, 3650)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.WebhookRetentionDays = webhookRetention
+	webhookCleanup, err := durationOrDefault(getenv, "DOCFABRIC_WORKER_WEBHOOK_CLEANUP_INTERVAL", DefaultWebhookCleanupInterval)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.WebhookCleanupInterval = webhookCleanup
+	webhookTimeout, err := durationOrDefault(getenv, "DOCFABRIC_WEBHOOK_TIMEOUT", DefaultWebhookTimeout)
+	if err != nil {
+		return cfg, err
+	}
+	if webhookTimeout > MaxWebhookTimeout {
+		return cfg, fmt.Errorf("DOCFABRIC_WEBHOOK_TIMEOUT %s exceeds the 1m maximum", webhookTimeout)
+	}
+	cfg.WebhookTimeout = webhookTimeout
+	webhookAllowLoopback, err := boolOrDefault(getenv, "DOCFABRIC_WEBHOOK_ALLOW_LOOPBACK", false)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.WebhookAllowLoopback = webhookAllowLoopback
+	webhookAllowPlaintextSMTP, err := boolOrDefault(getenv, "DOCFABRIC_WEBHOOK_ALLOW_PLAINTEXT_SMTP", false)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.WebhookAllowPlaintextSMTP = webhookAllowPlaintextSMTP
+	expiryScan, err := durationOrDefault(getenv, "DOCFABRIC_WORKER_EXPIRY_SCAN_INTERVAL", DefaultExpiryScanInterval)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.ExpiryScanInterval = expiryScan
+	expiryWindow, err := intInRangeOrDefault(getenv, "DOCFABRIC_WORKER_EXPIRY_WINDOW_DAYS", DefaultExpiryWindowDays, 1, 3650)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.ExpiryWindowDays = expiryWindow
+
 	return cfg, nil
 }
 
@@ -303,4 +391,19 @@ func intInRangeOrDefault(getenv func(string) (string, bool), name string, def, m
 		return 0, fmt.Errorf("%s %d must be between %d and %d", name, v, minVal, maxVal)
 	}
 	return v, nil
+}
+
+// boolOrDefault parses an explicit boolean switch. strconv.ParseBool accepts
+// the documented 1/0 and true/false spellings; anything else is a startup
+// error rather than a silent fallback.
+func boolOrDefault(getenv func(string) (string, bool), name string, def bool) (bool, error) {
+	raw, ok := optionalEnv(getenv, name)
+	if !ok {
+		return def, nil
+	}
+	value, err := strconv.ParseBool(raw)
+	if err != nil {
+		return false, fmt.Errorf("%s %q is not a boolean: %w", name, raw, err)
+	}
+	return value, nil
 }

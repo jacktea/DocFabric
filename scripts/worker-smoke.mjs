@@ -9,7 +9,9 @@
 // success/failure/retry-cap/shutdown behavior including two concurrent
 // workers on one queue.
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,6 +37,8 @@ const buildDir = mkdtempSync(join(tmpdir(), "docfabric-worker-smoke-"));
 const binary = join(buildDir, "docfabric-worker");
 /** @type {import("node:child_process").ChildProcess[]} */
 const running = [];
+/** @type {import("node:http").Server[]} */
+const servers = [];
 /** @param {string[]} args */
 function run(args, options = {}) {
   const result = spawnSync(args[0], args.slice(1), {
@@ -233,6 +237,97 @@ function processedIds(/** @type {string} */ output) {
     });
 }
 
+// P3-T066/P3-T067: seal a notification secret exactly like ai.SealSecretWithAAD
+// (AES-256-GCM, AAD docfabric-notify-v1, envelope v1.<nonce>.<ciphertext+tag>).
+const webhookKeyHex =
+  "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+const webhookSecret = "smoke-webhook-secret";
+function sealNotificationSecret(
+  /** @type {string} */ keyHex,
+  /** @type {string} */ plain,
+) {
+  const key = Buffer.from(keyHex, "hex");
+  const nonce = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, nonce);
+  cipher.setAAD(Buffer.from("docfabric-notify-v1", "utf8"));
+  const ciphertext = Buffer.concat([
+    cipher.update(plain, "utf8"),
+    cipher.final(),
+    cipher.getAuthTag(),
+  ]);
+  return `v1.${nonce.toString("base64url")}.${ciphertext.toString("base64url")}`;
+}
+/** Seed one org/project/webhook subscription plus one pending delivery. */
+function seedWebhookDelivery(
+  /** @type {string} */ prefix,
+  /** @type {string} */ targetUrl,
+  /** @type {string} */ secretEnvelope,
+) {
+  sql(
+    `INSERT INTO users (id, display_name) VALUES ('${prefix}-user', 'Smoke User');`,
+  );
+  sql(
+    `INSERT INTO organizations (id, name) VALUES ('${prefix}', '${prefix}');`,
+  );
+  sql(`INSERT INTO projects (id, organization_id, name, default_locale, metadata_version)
+VALUES ('${prefix}', '${prefix}', '${prefix}', 'en', 'smoke');`);
+  sql(`INSERT INTO webhook_subscriptions
+(id, organization_id, project_id, name, channel, target_url, event_filters,
+ secret_encrypted, created_by_user_id, metadata_version)
+VALUES ('${prefix}-sub', '${prefix}', '${prefix}', 'Smoke webhook', 'webhook', '${targetUrl}',
+        '{"business":["revision.submitted"],"raw":false}'::jsonb, '${secretEnvelope}',
+        '${prefix}-user', 'smoke');`);
+  const payload = JSON.stringify({
+    kind: "revision.submitted",
+    organizationId: prefix,
+    projectId: prefix,
+    target: { kind: "document", id: `${prefix}-doc` },
+    actor: { userId: `${prefix}-user`, displayName: "Smoke" },
+    title: "Smoke document",
+    summary: "Smoke submitted a revision",
+    occurredAt: "2026-12-11T09:00:00Z",
+    deepLink: `/projects/${prefix}/documents/${prefix}-doc`,
+  });
+  sql(`INSERT INTO webhook_deliveries
+(id, subscription_id, organization_id, project_id, event_type, event_kind, payload)
+VALUES ('${prefix}-del', '${prefix}-sub', '${prefix}', '${prefix}',
+        'notification.event.v1', 'revision.submitted', '${payload}'::jsonb);`);
+}
+function cleanupWebhook(/** @type {string} */ prefix) {
+  sql(`DELETE FROM outbox_events WHERE project_id = '${prefix}';`);
+  sql(`DELETE FROM webhook_subscriptions WHERE organization_id = '${prefix}';`);
+  sql(`DELETE FROM projects WHERE id = '${prefix}';`);
+  sql(`DELETE FROM organizations WHERE id = '${prefix}';`);
+  sql(`DELETE FROM users WHERE id = '${prefix}-user';`);
+}
+/** Loopback receiver that captures the first delivery and answers 204. */
+async function startWebhookReceiver() {
+  /** @type {{headers?: import("node:http").IncomingHttpHeaders, body?: Buffer}} */
+  const received = {};
+  const server = createServer((request, response) => {
+    /** @type {Buffer[]} */
+    const chunks = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      received.headers = request.headers;
+      received.body = Buffer.concat(chunks);
+      response.writeHead(204);
+      response.end();
+    });
+  });
+  await new Promise((resolveListen) => {
+    server.listen(0, "127.0.0.1", () => resolveListen(undefined));
+  });
+  servers.push(server);
+  const address = server.address();
+  assert(address && typeof address === "object");
+  return {
+    server,
+    received,
+    url: `http://127.0.0.1:${address.port}/hook`,
+  };
+}
+
 try {
   console.log(
     `Worker smoke: container=${container}; database=${database}; loopback-only published port; cwd=${process.cwd()}`,
@@ -403,6 +498,16 @@ try {
     "TestImportMarkdownZipUnsafeArchiveFails",
     "TestImportMarkdownZipTooDeepArchiveFails",
     "TestTransferCleanupReclaimsUnconfirmedImport",
+    // P3-T066/P3-T067 outbound webhooks: signed claim/success, retry then
+    // dead-letter, non-retryable terminal classification, retention deleting
+    // only old terminal rows, expiry-scan idempotency + zero-subscription rule
+    // and the build-failure notification emitter.
+    "TestWebhookDeliveryClaimSuccessSignsAndCompletes",
+    "TestWebhookDeliveryRetriesThenDeadLetters",
+    "TestWebhookDeliveryNonRetryableDiesImmediately",
+    "TestWebhookRetentionDeletesOnlyOldTerminalRows",
+    "TestExpiryScanIsIdempotentAndRequiresSubscription",
+    "TestFinishDeadBuildEmitsSiteBuildFailedNotification",
   ])
     assert.match(goTests.stdout, new RegExp(`--- PASS: ${name}`));
   console.log(
@@ -500,6 +605,70 @@ try {
   );
   cleanup("smokeunk");
 
+  // Outbound webhook delivery through the real worker binary: a signed
+  // notification delivery is claimed, posted to a loopback receiver and
+  // recorded as succeeded. The receiver independently recomputes the HMAC.
+  const receiver = await startWebhookReceiver();
+  const sealedSecret = sealNotificationSecret(webhookKeyHex, webhookSecret);
+  seedWebhookDelivery("smokewh", receiver.url, sealedSecret);
+  const webhookWorker = startWorker({
+    ...dbEnv,
+    DOCFABRIC_OIDC_SECRET_KEY: webhookKeyHex,
+    DOCFABRIC_WEBHOOK_ALLOW_LOOPBACK: "1",
+    DOCFABRIC_WEBHOOK_TIMEOUT: "2s",
+    DOCFABRIC_WORKER_WEBHOOK_POLL_INTERVAL: "50ms",
+    DOCFABRIC_WORKER_WEBHOOK_CLEANUP_INTERVAL: "1h",
+    DOCFABRIC_WORKER_EXPIRY_SCAN_INTERVAL: "1h",
+    DOCFABRIC_WORKER_MAX_ATTEMPTS: "1",
+  });
+  await waitForOutput(webhookWorker.output, "worker started", 15000);
+  await until(
+    "SELECT state FROM webhook_deliveries WHERE id = 'smokewh-del';",
+    "succeeded",
+    "signed webhook delivery succeeded",
+    20000,
+  );
+  await stopWorker(webhookWorker.child, "webhook delivery worker");
+  assert(receiver.received.headers && receiver.received.body);
+  const deliveredAt = receiver.received.headers["x-docfabric-timestamp"];
+  const deliveredSignature = receiver.received.headers["x-docfabric-signature"];
+  assert.equal(typeof deliveredAt, "string");
+  assert.equal(
+    receiver.received.headers["x-docfabric-delivery"],
+    "smokewh-del",
+  );
+  assert.equal(
+    receiver.received.headers["x-docfabric-event"],
+    "revision.submitted",
+  );
+  const expectedSignature = `sha256=${crypto
+    .createHmac("sha256", webhookSecret)
+    .update(`${deliveredAt}.`)
+    .update(receiver.received.body)
+    .digest("hex")}`;
+  assert.equal(deliveredSignature, expectedSignature);
+  const envelope = JSON.parse(receiver.received.body.toString("utf8"));
+  assert.equal(envelope.version, 1);
+  assert.equal(envelope.deliveryId, "smokewh-del");
+  assert.equal(envelope.event, "notification.event.v1");
+  assert.equal(envelope.eventKind, "revision.submitted");
+  assert.equal(
+    envelope.payload.deepLink,
+    "/projects/smokewh/documents/smokewh-doc",
+  );
+  assert.equal(
+    sql(
+      "SELECT attempts || '|' || response_status FROM webhook_deliveries WHERE id = 'smokewh-del';",
+    ),
+    "1|204",
+  );
+  receiver.server.closeAllConnections?.();
+  receiver.server.close();
+  console.log(
+    "PASS: real worker binary delivered a signed webhook (headers + HMAC recomputed) and recorded succeeded/204",
+  );
+  cleanupWebhook("smokewh");
+
   // Concurrent workers: eight probe events, two worker processes, every
   // event processed exactly once across both.
   seed(
@@ -576,14 +745,18 @@ try {
   );
 
   console.log(
-    "PASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown.",
+    "PASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, signed outbound webhook delivery, graceful shutdown.",
   );
   console.log(
-    "LIMIT: claim-loop smoke only — Core producer/actor/transaction acceptance is in core:integration; no business consumer, search indexer, site builder or exactly-once delivery is claimed; delivery is at-least-once.",
+    "LIMIT: claim-loop smoke plus one loopback webhook delivery — Core producer/actor/transaction acceptance is in core:integration; channel-specific IM/SMTP mocks and retry/dead-letter/retention/expiry are covered by the real-database Go tests above; delivery is at-least-once.",
   );
 } finally {
   for (const child of running)
     if (child.exitCode === null) child.kill("SIGKILL");
+  for (const server of servers) {
+    server.closeAllConnections?.();
+    server.close();
+  }
   if (ownsContainer) {
     spawnSync("docker", ["rm", "--force", "--volumes", container]);
     console.log(
