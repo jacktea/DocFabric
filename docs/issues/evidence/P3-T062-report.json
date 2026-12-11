@@ -1,0 +1,649 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-11T07:05:18.416Z",
+  "passed": true,
+  "runs": [
+    {
+      "label": "round-1",
+      "startedAt": "2026-12-11T07:03:13.808Z",
+      "startedAtMs": 1796972593812,
+      "finishedAt": "2026-12-11T07:04:06.950Z",
+      "result": "passed",
+      "environment": {
+        "postgres": {
+          "container": "docfabric-p3t062-20564-pg",
+          "port": 38085,
+          "tables": 142
+        },
+        "rustfs": {
+          "container": "docfabric-p3t062-20564-storage",
+          "bucket": "docfabric-p3t062-20564"
+        },
+        "meilisearch": {
+          "container": "docfabric-p3t062-20564-meili",
+          "port": 38087
+        },
+        "builds": [
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "admin-embed",
+            "exitCode": 0,
+            "seconds": 12
+          },
+          {
+            "label": "go-server",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-worker",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-bootstrap",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "go-cli",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "site-renderer",
+            "exitCode": 0,
+            "seconds": 23
+          }
+        ],
+        "cli": {
+          "version": "docfabric p3t062",
+          "binary": "docfabric"
+        }
+      },
+      "checks": [
+        {
+          "label": "一次性 PostgreSQL 就绪，0001..0004 迁移完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS 与 bucket 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Core/Worker/identity-bootstrap、CLI 与 site-renderer 构建完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "身份 bootstrap、Project/Space 与管理员成员关系就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Worker 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 site-renderer 就绪（multi-site）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 CLI 构建、版本与帮助",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "api push: 未指定 --create 时不会静默创建身份",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "api push: 创建身份并导入修订 revision=1",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "api push: 同一身份修订递增至 2，零 Publication 变更",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "api push: read_only 令牌 preflight 被 403 阻断（退出码 4）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 api push 预检、身份创建、修订导入与 read_only 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "doc sync: 单文件 dry-run 零写入",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "doc sync: 创建草稿 Document，零 Revision / 零提审 / 零发布",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 doc sync 单文件：dry-run 零写入与草稿创建",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "doc sync: 目录归档经 Worker 导入 2 篇草稿，零 Revision",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 doc sync 目录归档：确定性 ZIP、Worker 导入与 importResult",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开站点发布激活 publication=pub_06h67tmatffmxt71",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "site build: 候选构建 bld_06h67tmd68ekq5mr succeeded，Active Publication 保持 pub_06h67tmatffmxt71",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 site build 候选构建成功且 Active Publication 不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "管理侧 mcp: initialize / 11 只读工具 / list_projects / 写工具 TOKEN_SCOPE_READ_ONLY",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 管理侧 mcp 桥接：read_only 11 工具与写工具拒写",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开读者侧 mcp: initialize / 6 工具 / get_site_info 零内部 ID",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 公开读者侧 mcp 桥接：6 工具与 get_site_info",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限读者侧 mcp: 未认证 401 错误封套、管理员 Token 成功、零正文泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S8 受限读者侧 mcp 桥接：无 Token 401 与有 Token 成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "CI: 4 个模板存在、命令一致、Token 经环境注入、零发布控制动词",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S9 CI 模板存在性、命令一致与零发布控制动词",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "scenes": [
+        {
+          "id": 1,
+          "title": "CLI 构建、版本与帮助",
+          "status": "pass",
+          "detail": {
+            "cli": "docfabric p3t062"
+          }
+        },
+        {
+          "id": 2,
+          "title": "api push 预检、身份创建、修订导入与 read_only 403",
+          "status": "pass",
+          "detail": {
+            "apiDefinitionId": "api_06h67tm661xybv39",
+            "revisions": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "id": 3,
+          "title": "doc sync 单文件：dry-run 零写入与草稿创建",
+          "status": "pass",
+          "detail": {
+            "documentId": "d_06h67tm7157n3tkw"
+          }
+        },
+        {
+          "id": 4,
+          "title": "doc sync 目录归档：确定性 ZIP、Worker 导入与 importResult",
+          "status": "pass",
+          "detail": {
+            "jobId": "trj_06h67tm7s0xpy9yc",
+            "importResult": {
+              "foldersCreated": 1,
+              "documentsCreated": 2,
+              "assetsUploaded": 0,
+              "assetsReused": 0,
+              "linksResolved": 0,
+              "linksUnresolved": 0,
+              "warnings": []
+            }
+          }
+        },
+        {
+          "id": 5,
+          "title": "site build 候选构建成功且 Active Publication 不变",
+          "status": "pass",
+          "detail": {
+            "buildId": "bld_06h67tmd68ekq5mr",
+            "publicationId": "pub_06h67tmatffmxt71"
+          }
+        },
+        {
+          "id": 6,
+          "title": "管理侧 mcp 桥接：read_only 11 工具与写工具拒写",
+          "status": "pass",
+          "detail": {
+            "tools": 11,
+            "writeCode": "TOKEN_SCOPE_READ_ONLY"
+          }
+        },
+        {
+          "id": 7,
+          "title": "公开读者侧 mcp 桥接：6 工具与 get_site_info",
+          "status": "pass",
+          "detail": {
+            "tools": 6
+          }
+        },
+        {
+          "id": 8,
+          "title": "受限读者侧 mcp 桥接：无 Token 401 与有 Token 成功",
+          "status": "pass",
+          "detail": {
+            "publicationId": "pub_06h67tmftm45mpn8"
+          }
+        },
+        {
+          "id": 9,
+          "title": "CI 模板存在性、命令一致与零发布控制动词",
+          "status": "pass",
+          "detail": {
+            "files": 4
+          }
+        }
+      ],
+      "error": null,
+      "seconds": 53
+    },
+    {
+      "label": "round-2",
+      "startedAt": "2026-12-11T07:04:25.856Z",
+      "startedAtMs": 1796972665857,
+      "finishedAt": "2026-12-11T07:05:17.769Z",
+      "result": "passed",
+      "environment": {
+        "postgres": {
+          "container": "docfabric-p3t062-22813-pg",
+          "port": 38088,
+          "tables": 142
+        },
+        "rustfs": {
+          "container": "docfabric-p3t062-22813-storage",
+          "bucket": "docfabric-p3t062-22813"
+        },
+        "meilisearch": {
+          "container": "docfabric-p3t062-22813-meili",
+          "port": 38090
+        },
+        "builds": [
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "admin-embed",
+            "exitCode": 0,
+            "seconds": 11
+          },
+          {
+            "label": "go-server",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-worker",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-bootstrap",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "go-cli",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "site-renderer",
+            "exitCode": 0,
+            "seconds": 23
+          }
+        ],
+        "cli": {
+          "version": "docfabric p3t062",
+          "binary": "docfabric"
+        }
+      },
+      "checks": [
+        {
+          "label": "一次性 PostgreSQL 就绪，0001..0004 迁移完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS 与 bucket 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Core/Worker/identity-bootstrap、CLI 与 site-renderer 构建完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "身份 bootstrap、Project/Space 与管理员成员关系就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Worker 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 site-renderer 就绪（multi-site）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 CLI 构建、版本与帮助",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "api push: 未指定 --create 时不会静默创建身份",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "api push: 创建身份并导入修订 revision=1",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "api push: 同一身份修订递增至 2，零 Publication 变更",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "api push: read_only 令牌 preflight 被 403 阻断（退出码 4）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 api push 预检、身份创建、修订导入与 read_only 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "doc sync: 单文件 dry-run 零写入",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "doc sync: 创建草稿 Document，零 Revision / 零提审 / 零发布",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 doc sync 单文件：dry-run 零写入与草稿创建",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "doc sync: 目录归档经 Worker 导入 2 篇草稿，零 Revision",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 doc sync 目录归档：确定性 ZIP、Worker 导入与 importResult",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开站点发布激活 publication=pub_06h67twzhm85psq1",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "site build: 候选构建 bld_06h67tx1yx5hth13 succeeded，Active Publication 保持 pub_06h67twzhm85psq1",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 site build 候选构建成功且 Active Publication 不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "管理侧 mcp: initialize / 11 只读工具 / list_projects / 写工具 TOKEN_SCOPE_READ_ONLY",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 管理侧 mcp 桥接：read_only 11 工具与写工具拒写",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开读者侧 mcp: initialize / 6 工具 / get_site_info 零内部 ID",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 公开读者侧 mcp 桥接：6 工具与 get_site_info",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限读者侧 mcp: 未认证 401 错误封套、管理员 Token 成功、零正文泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S8 受限读者侧 mcp 桥接：无 Token 401 与有 Token 成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "CI: 4 个模板存在、命令一致、Token 经环境注入、零发布控制动词",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S9 CI 模板存在性、命令一致与零发布控制动词",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "scenes": [
+        {
+          "id": 1,
+          "title": "CLI 构建、版本与帮助",
+          "status": "pass",
+          "detail": {
+            "cli": "docfabric p3t062"
+          }
+        },
+        {
+          "id": 2,
+          "title": "api push 预检、身份创建、修订导入与 read_only 403",
+          "status": "pass",
+          "detail": {
+            "apiDefinitionId": "api_06h67twtvqcm0ev5",
+            "revisions": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "id": 3,
+          "title": "doc sync 单文件：dry-run 零写入与草稿创建",
+          "status": "pass",
+          "detail": {
+            "documentId": "d_06h67twvmwzpm2qh"
+          }
+        },
+        {
+          "id": 4,
+          "title": "doc sync 目录归档：确定性 ZIP、Worker 导入与 importResult",
+          "status": "pass",
+          "detail": {
+            "jobId": "trj_06h67twwcpg9g0x5",
+            "importResult": {
+              "foldersCreated": 1,
+              "documentsCreated": 2,
+              "assetsUploaded": 0,
+              "assetsReused": 0,
+              "linksResolved": 0,
+              "linksUnresolved": 0,
+              "warnings": []
+            }
+          }
+        },
+        {
+          "id": 5,
+          "title": "site build 候选构建成功且 Active Publication 不变",
+          "status": "pass",
+          "detail": {
+            "buildId": "bld_06h67tx1yx5hth13",
+            "publicationId": "pub_06h67twzhm85psq1"
+          }
+        },
+        {
+          "id": 6,
+          "title": "管理侧 mcp 桥接：read_only 11 工具与写工具拒写",
+          "status": "pass",
+          "detail": {
+            "tools": 11,
+            "writeCode": "TOKEN_SCOPE_READ_ONLY"
+          }
+        },
+        {
+          "id": 7,
+          "title": "公开读者侧 mcp 桥接：6 工具与 get_site_info",
+          "status": "pass",
+          "detail": {
+            "tools": 6
+          }
+        },
+        {
+          "id": 8,
+          "title": "受限读者侧 mcp 桥接：无 Token 401 与有 Token 成功",
+          "status": "pass",
+          "detail": {
+            "publicationId": "pub_06h67tx4j7nh6yk0"
+          }
+        },
+        {
+          "id": 9,
+          "title": "CI 模板存在性、命令一致与零发布控制动词",
+          "status": "pass",
+          "detail": {
+            "files": 4
+          }
+        }
+      ],
+      "error": null,
+      "seconds": 52
+    }
+  ]
+}
