@@ -6,9 +6,9 @@ Last updated: 2026-12-11
 
 ## Current Stage
 
-- **主干与发布版本**：`main` 当前位于 `v1.0.5`（`71a9ea07`，与 `origin/main` 一致）；`P3-E11` 开发在分支 `codex/p3-e11-seo-redirects-ai` 推进。自 2026-12-05 发布首个 `v1.0.0` 起已连续发布 `v1.0.0` ～ `v1.0.5` 多架构（`linux/amd64,linux/arm64`）容器镜像（`docfabric-server` / `docfabric-worker` / `docfabric-site-renderer`）与一键自托管脚本。仓库与镜像包当前仍为 **private**。
-- **任务与门禁收口状态**：[registry.json](./docs/issues/registry.json) 共登记 **288** 个 Issue（**287** Done / `self_review_passed`，**1** `Ready`：`P3-T049`），**73** 个业务 Epic（72 Done + 1 InProgress `P3-E11`）与 **9/9** 阶段门禁（`P0-EXIT`～`P8-EXIT`）均已 `Done / self_review_passed`；原始规划唯一剩余项 `P9-E01`（Yjs 实时协同）维持 `Deferred`。
-- **最新收口批次**：`P2-E31`（列表三级循环与重排、标题多级编号、分栏布局块及 WPS 导入链接修复，`P2-T144`～`P2-T149`，[ADR-067](./docs/adr/ADR-067-heading-numbering-list-cycles-and-columns-block.md) · [联合验收证据](./docs/issues/evidence/P2-T149.md)）已收口并随 `v1.0.5` 合入 `main`。
+- **主干与发布版本**：`main` 当前位于 `v1.0.5`（`71a9ea07`，与 `origin/main` 一致）；`v1.1` 批次 A（`P3-E11`）已完成并收口于本地分支 `codex/p3-e11-seo-redirects-ai`（尚未 commit / push / 合并 `main`）。自 2026-12-05 发布首个 `v1.0.0` 起已连续发布 `v1.0.0` ～ `v1.0.5` 多架构（`linux/amd64,linux/arm64`）容器镜像（`docfabric-server` / `docfabric-worker` / `docfabric-site-renderer`）与一键自托管脚本。仓库与镜像包当前仍为 **private**。
+- **任务与门禁收口状态**：[registry.json](./docs/issues/registry.json) 共登记 **288** 个 Issue（**288** Done / `self_review_passed`），**74** 个 Epic 与 **9/9** 阶段门禁（`P0-EXIT`～`P8-EXIT`）均已收口；原始规划唯一剩余项 `P9-E01`（Yjs 实时协同）维持 `Deferred`。
+- **最新收口批次**：`P3-E11`（站点 SEO、实时 301 重定向与 AI-Ready 静态分发，`P3-T044`～`P3-T049`，[ADR-068](./docs/adr/ADR-068-seo-redirects-and-ai-ready-distribution.md) · [联合验收证据](./docs/issues/evidence/P3-T049.md) · [报告](./docs/issues/evidence/P3-T049-report.json)）已收口：两轮真实隔离全栈 `72` checks / `0` unverified / `0` pageerror，`0002→0003` 140 张既有表逐字节一致，根级门禁全绿；尚未合并/推送。
 - **当前正式契约基线**：OpenAPI `0.96.0`（272 操作，[api/openapi.yaml](./api/openapi.yaml)，全部 `272/272` 已实现零豁免实测通过）；数据库迁移收敛为 `0001_core.sql` + `0002_drawings.sql` + `0003_site_seo_and_redirects.sql`（142 表）。
 - **独立发布就绪记录**：历史候选 `fdd941b` / `3a644e8` 的 V1 发布就绪复判维持独立评估口径 **not_ready**（[P8-EXIT-release-readiness-r2](./docs/issues/evidence/P8-EXIT-release-readiness-r2.md)），待后续基于 `v1.0.5+` 另行安排压测与复判。
 
@@ -19,7 +19,7 @@ Last updated: 2026-12-11
 | Phase 0 Architecture Bootstrap | Done | `P0-T001`～`P0-T021`（21/21）+ `P0-EXIT` |
 | Phase 1 Knowledge Core | Done | `P1-T001`～`P1-T012`（12/12）+ `P1-EXIT`（[证据](./docs/issues/evidence/P1-EXIT.md)） |
 | Phase 2 Editor & Admin | Done | 原批 `T001`～`T015` + `P2-EXIT`，及 post-gate 扩展 `P2-E05`～`P2-E31`（空间统一树、版本退役、两级删除/回收站、布局治理、Snippet 双模式、KDoc Diff、全格式导入导出与 Typst PDF、划词批注、画板内容块、嵌套容器、传统可嵌入编辑器与独立 Diff、UI 一致性、编号/分栏/WPS 导入）均已收口 |
-| Phase 3 Publishing | InProgress (`P3-E11`) | 原批 `T001`～`T014` + `P3-EXIT`，及 `P3-E04`～`P3-E10` 已收口；2026-12-10 新增 `P3-E11`（站点 SEO、301 重定向与 AI-Ready 分发，`P3-T044`～`P3-T048` Done、`P3-T049` **`Ready`**） |
+| Phase 3 Publishing | Done | 原批 `T001`～`T014` + `P3-EXIT`，及 `P3-E04`～`P3-E11` 已收口；`P3-E11`（站点 SEO、301 重定向与 AI-Ready 分发，`P3-T044`～`P3-T049`）已完成两轮真实全栈验收（[证据](./docs/issues/evidence/P3-T049.md)） |
 | Phase 4 Search | Done | `P4-T001`～`P4-T008` + `P4-EXIT`（管理/读者双索引物理隔离，[证据](./docs/issues/evidence/P4-EXIT.md)） |
 | Phase 5 FAQ | Done | `P5-T001`～`P5-T005` + `P5-EXIT`（[证据](./docs/issues/evidence/P5-EXIT.md)） |
 | Phase 6 Developer Portal | Done | `P6-T001`～`P6-T007` + `P6-EXIT`（[证据](./docs/issues/evidence/P6-EXIT.md)） |
@@ -32,8 +32,8 @@ Last updated: 2026-12-11
 ## Immediate Next Steps
 
 - **后续演进总纲已确立**：见 [ROADMAP.md](./docs/plans/ROADMAP.md)（覆盖 `v1.1` AI-Native 分发与 MCP/CLI/Webhook 生态 → `v1.2` Context Help SDK 与企业运维 → `v1.3` AI 知识自愈与组件生态 → `v2.0` Yjs 实时协同）。
-- **当前执行状态**：`v1.1` 批次 A `P3-E11` 中 **[P3-T044](./docs/issues/phase-3/P3-T044.md)**（OpenAPI `0.96.0` / 迁移 `0003`，证据 [P3-T044.md](./docs/issues/evidence/P3-T044.md)）、**[P3-T045](./docs/issues/phase-3/P3-T045.md)**（Core 分发设置、301 重定向 CRUD、环路校验、内部解析与 `272/272` 零豁免集成，证据 [P3-T045.md](./docs/issues/evidence/P3-T045.md)）、**[P3-T046](./docs/issues/phase-3/P3-T046.md)**（`@docfabric/kdoc-renderer/markdown` 序列化器与站点 SEO / 301 运行时，证据 [P3-T046.md](./docs/issues/evidence/P3-T046.md)）、**[P3-T047](./docs/issues/phase-3/P3-T047.md)**（AI-Ready 端点、受限鉴权、「复制为 Markdown」与静态导出，证据 [P3-T047.md](./docs/issues/evidence/P3-T047.md)）与 **[P3-T048](./docs/issues/phase-3/P3-T048.md)**（管理端「SEO 与 AI 分发」设置、路径重定向管理与改 Slug 一键补 301，证据 [P3-T048.md](./docs/issues/evidence/P3-T048.md)）均已完成并标记 `Done / self_review_passed`；**[P3-T049](./docs/issues/phase-3/P3-T049.md)**（交接 [P3-T049-next-session.md](./docs/issues/handoffs/P3-T049-next-session.md)）现处于 **`Ready`** 待用户授权启动。
-- **后续方向**：`P3-E11` 完成后，按 [ROADMAP.md](./docs/plans/ROADMAP.md) 推进 `v1.1` 批次 B（DocFabric 双端 MCP Server）。
+- **当前执行状态**：`v1.1` 批次 A `P3-E11` 已完成并收口，`P3-T044`～`P3-T049` 全部 `Done / self_review_passed`；[P3-T049](./docs/issues/phase-3/P3-T049.md) 两轮真实隔离全栈验收全绿（[证据](./docs/issues/evidence/P3-T049.md) · [报告](./docs/issues/evidence/P3-T049-report.json)），当前分支改动尚未 commit / push / 合并 `main`。
+- **下一候选**：按 [ROADMAP.md](./docs/plans/ROADMAP.md) 推进 `v1.1` 批次 B（DocFabric 双端 MCP Server），尚未登记与授权；交接见 [P3-E11-closeout-next-session.md](./docs/issues/handoffs/P3-E11-closeout-next-session.md)。
 
 ## Risks / Watch Items
 
@@ -52,3 +52,5 @@ Last updated: 2026-12-11
 - **P3-T036 后的部署前置**：若存在 `0056`/`0057` 之前的旧库 `crossSite`/`version:2` 历史内容，升级前需按 [document-links-excerpts-plan.md](./docs/plans/document-links-excerpts-plan.md) §4 先清理并校验归零，再部署并重新生成/激活站点。
 - Renderer 的 `/_docfabric/follow|arrive`、Reader V2 链接封套与 `PublicationReaderLink` 已删除；退役跨站历史制品不再作为回滚目标（缺失/不兼容制品返回 503 且不可选）。
 - **P9-E05 合同口径（已冻结，勿按 outline 简写改回）**：归档 Project 的 AI 生成/提交返回 `409 ARCHIVED`；归档源 Space 与 OpenAPI 指南目标 Space 的权限/归档问题按 OpenAPI `0.93.0` / `P9-T013` 返回掩码 `422 AI_SOURCE_SCOPE_INVALID`；FAQ `viewer` 入队/提交为 `403 FORBIDDEN`，指南入队因目标 Space 无 `edit` 亦为掩码 422。UI 侧 `viewer` 在三处入口全部隐藏；改变这些状态码会引入 scope 探测或破坏已发布契约。
+- **P3-E11 V3 时间锚点**：Publication V3 的 `generatedAt` 是**可选**字段；历史快照缺失时 `sitemap.xml` 不输出 `<lastmod>`、`*.md` 不输出 `updatedAt/url`，不得把缺失判为非法或自行补造时间。
+- **P3-E11 导航 301 语言前缀**：真实读者 URL 为 `/{locale}/{route}`；导航改 slug 的 301 必须按启用 Locale 生成前缀规则，无 Locale 的规则不会命中真实旧地址。

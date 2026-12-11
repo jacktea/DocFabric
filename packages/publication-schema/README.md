@@ -128,6 +128,7 @@ V1 关闭未知字段，改变必需字段、引用含义或接受集合须显�
 - **Publication Manifest V3**（[schema-v3.json](schema-v3.json)）：`schema: "publication", version: 3`，完整继承 V2 的 `excerpts[]` 闭合规则与嵌套导航，**彻底移除顶层 `productVersion` 与 `$defs.productVersion`**；对象继续封闭（`additionalProperties: false`），携带 `productVersion`（含 `null`）直接判失败。
 - **FAQ Payload V3**（[faq-payload-v3.schema.json](faq-payload-v3.schema.json)）：`schema: "faq-payload", version: 3`，完整继承 V1 FAQ payload 结构并**彻底移除 `applicableProductVersionIds`**；直接跳过 `version: 2` 以与 Publication V3 版本号对齐并规避历史上已退役的 ADR-049 跨站 `faq-payload v2` 外层封套。
 - **V1/V2/V3 读写矩阵**：新构建写入唯一使用 Publication V3 + FAQ Payload V3；只读消费与回滚路径接受 `Publication version ∈ {1, 2, 3}`（`version == 3` 绑定 `faq-payload v3`，`version ∈ {1, 2}` 绑定 `faq-payload v1`），对历史 V1/V2 残留的产品版本字段静默忽略。
+- **`generatedAt` 可选时间锚点（ADR-068）**：V3 新增可选顶层 `generatedAt`（RFC3339），由 Core 快照生成时写入，作为读者端 `sitemap.xml` 的 `<lastmod>` 锚点；历史 V3 快照缺少该字段时继续可读，读者端省略 `<lastmod>`，不升级 V4、不改变必需字段。
 - **离线验证与 Fixtures**：[fixtures/v3/](fixtures/v3/) 覆盖 V3 合法 manifest 与携带 `productVersion`（`null` 及对象）反例；[fixtures/airplm/reader-v3.json](fixtures/airplm/reader-v3.json) 与 [fixtures/airplm/faq/airplm-faq-r1-en.json](fixtures/airplm/faq/airplm-faq-r1-en.json) 验证 V3 manifest + FAQ V3 payload + SHA-256 一致性。
 
 ## Publication V3 站点模板与受控外观可选扩展（P3-T038 / ADR-058）

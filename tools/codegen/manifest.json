@@ -10,7 +10,7 @@
   "inputs": {
     "packages/publication-schema/schema.json": "72b05b4efd0544d93da93ae5067cc29999387bb9d8a7daa19add2050cca9219d",
     "packages/publication-schema/schema-v2.json": "4d3d0d5e241830c846081b9b0e61f8adb5d960b0ff9d6b910f6694dfe0f24b33",
-    "packages/publication-schema/schema-v3.json": "9dae9b960bea31207cb3e5bb69bd905dc62efcec6f05e82ca94c6998b36e350e",
+    "packages/publication-schema/schema-v3.json": "05542209928d00b5155d6d259b26aaf0ae13e1c16e6ee8453f39bce4896e0c15",
     "packages/publication-schema/faq-payload.schema.json": "5009955cd22b73a0bd7748a95c774504af93ad006a76809c612fb6bc8d9acb12",
     "packages/publication-schema/faq-payload-v3.schema.json": "8bd45ab662969dc0ba4f665a80c0a0dcc9800b4f839ccc2bcb881dd3413171e1",
     "api/openapi.yaml": "9cee390b83a43aee428a6219103d258d74aedfbeceded450cee525be2461673a",

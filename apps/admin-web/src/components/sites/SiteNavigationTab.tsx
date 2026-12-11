@@ -444,6 +444,7 @@ export function SiteNavigationTab({
               previousSavedNodes,
               result.value.nodes,
               existingRedirects,
+              site.value.draft.enabledLocales,
             );
             if (candidates.length > 0) {
               setRedirectSuggestions(candidates);
@@ -464,6 +465,8 @@ export function SiteNavigationTab({
     setRedirectSuggestionError("");
     let createdCount = 0;
     const failedIds = new Set<string>();
+    const candidateIdentity = (item: NavigationSlugChangeCandidate) =>
+      `${item.nodeId}:${item.locale ?? ""}`;
     let firstFailureMessage = "";
     for (const item of selectedItems) {
       try {
@@ -479,7 +482,7 @@ export function SiteNavigationTab({
         );
         createdCount += 1;
       } catch (err) {
-        failedIds.add(item.nodeId);
+        failedIds.add(candidateIdentity(item));
         if (!firstFailureMessage) {
           firstFailureMessage =
             err instanceof SiteDistributionError
@@ -499,7 +502,7 @@ export function SiteNavigationTab({
       return;
     }
     setRedirectSuggestions((prev) =>
-      prev.filter((item) => failedIds.has(item.nodeId)),
+      prev.filter((item) => failedIds.has(candidateIdentity(item))),
     );
     setRedirectSuggestionError(
       createdCount > 0
@@ -667,37 +670,42 @@ export function SiteNavigationTab({
                 </p>
               )}
               <ul className="space-y-1.5">
-                {redirectSuggestions.map((item) => (
-                  <li
-                    key={item.nodeId}
-                    className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background/70 px-2.5 py-1.5 text-xs"
-                  >
-                    <Checkbox
-                      id={`nav-redirect-suggest-${item.nodeId}`}
-                      aria-label={`为 ${item.oldRoute} 补建 301 重定向`}
-                      checked={item.selected}
-                      disabled={redirectCreating}
-                      onCheckedChange={(checked) =>
-                        setRedirectSuggestions((prev) =>
-                          prev.map((row) =>
-                            row.nodeId === item.nodeId
-                              ? { ...row, selected: checked === true }
-                              : row,
-                          ),
-                        )
-                      }
-                    />
-                    <label
-                      htmlFor={`nav-redirect-suggest-${item.nodeId}`}
-                      className="min-w-0 flex-1 cursor-pointer break-words font-medium text-foreground"
+                {redirectSuggestions.map((item) => {
+                  const identity = `${item.nodeId}:${item.locale ?? ""}`;
+                  return (
+                    <li
+                      key={identity}
+                      className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background/70 px-2.5 py-1.5 text-xs"
                     >
-                      {item.label}
-                    </label>
-                    <span className="break-all font-mono text-[11px] text-muted-foreground">
-                      {item.oldRoute} → {item.newRoute}
-                    </span>
-                  </li>
-                ))}
+                      <Checkbox
+                        id={`nav-redirect-suggest-${identity.replace(/[^A-Za-z0-9_-]/g, "-")}`}
+                        aria-label={`为 ${item.oldRoute} 补建 301 重定向`}
+                        checked={item.selected}
+                        disabled={redirectCreating}
+                        onCheckedChange={(checked) =>
+                          setRedirectSuggestions((prev) =>
+                            prev.map((row) =>
+                              row.nodeId === item.nodeId &&
+                              (row.locale ?? "") === (item.locale ?? "")
+                                ? { ...row, selected: checked === true }
+                                : row,
+                            ),
+                          )
+                        }
+                      />
+                      <label
+                        htmlFor={`nav-redirect-suggest-${identity.replace(/[^A-Za-z0-9_-]/g, "-")}`}
+                        className="min-w-0 flex-1 cursor-pointer break-words font-medium text-foreground"
+                      >
+                        {item.label}
+                        {item.locale ? `（${item.locale}）` : ""}
+                      </label>
+                      <span className="break-all font-mono text-[11px] text-muted-foreground">
+                        {item.oldRoute} → {item.newRoute}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
               <div className="flex flex-wrap items-center gap-2">
                 <Button

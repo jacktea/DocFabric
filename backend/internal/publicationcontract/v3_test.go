@@ -77,6 +77,12 @@ func TestValidateV3ValidAndFixtures(t *testing.T) {
 	if err := ValidateV3(encodeManifest(t, manifest), files); err != nil {
 		t.Fatalf("valid V3 manifest rejected: %v", err)
 	}
+	// ADR-068: generatedAt is optional and must be RFC3339 when present.
+	withGeneratedAt := v3Manifest(t, faqBytes)
+	withGeneratedAt["generatedAt"] = "2026-12-11T00:00:00Z"
+	if err := ValidateV3(encodeManifest(t, withGeneratedAt), files); err != nil {
+		t.Fatalf("V3 manifest with generatedAt rejected: %v", err)
+	}
 
 	readFixture := func(parts ...string) []byte {
 		t.Helper()
@@ -214,6 +220,14 @@ func TestValidateV3RejectsInvalidCases(t *testing.T) {
 		{
 			name:   "unknown top-level field rejected",
 			mutate: func(m, _ map[string]any) { m["unexpected"] = true },
+		},
+		{
+			name:   "malformed generatedAt rejected",
+			mutate: func(m, _ map[string]any) { m["generatedAt"] = "not-rfc3339" },
+		},
+		{
+			name:   "non-string generatedAt rejected",
+			mutate: func(m, _ map[string]any) { m["generatedAt"] = 123 },
 		},
 		{
 			name:   "missing excerpts field rejected",

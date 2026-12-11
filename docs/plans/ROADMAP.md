@@ -1,17 +1,17 @@
 # DocFabric 后续演进 Roadmap（v1.1 ～ v2.0）
 
-Last updated: 2026-12-10
-Status: **Approved Direction（仅路线规划基线，不自动授权执行；各批次开工前须按规则逐项拍板并登记 `registry.json`）**
+Last updated: 2026-12-11
+Status: **Approved Direction（仅路线规划基线，不自动授权执行；各批次开工前须按规则逐项拍板并登记 `registry.json`）**。`v1.1` 批次 A（`P3-E11`）已完成并收口；批次 B 尚未登记，等待用户明确调度。
 
 本文档定义 DocFabric 在完成 `v1.0.5`（Phase 0～8 与 Phase 9 AI 1/2 期）后的下一阶段演进路线，作为长期活文档（living plan）持续维护。
 
 ---
 
-## 1. 当前基线锚点（2026-12-10）
+## 1. 当前基线锚点（2026-12-11）
 
-- **主干版本**：`main` @ `v1.0.5`（`71a9ea07`，与 `origin/main` 一致），容器镜像与一键安装脚本已发布 `v1.0.0` ～ `v1.0.5`。
-- **任务与门禁**：[registry.json](../issues/registry.json) 中 **282/282** 个 Issue、**72** 个业务 Epic 与 **9/9** 阶段门禁（`P0-EXIT` ～ `P8-EXIT`）均已 `Done`；仅原始远期项 [P9-E01（Yjs 实时协同）](../issues/phase-9/README.md#p9-e01--realtime-collaboration-yjs--deferred) 维持 `Deferred`。
-- **正式契约**：OpenAPI `0.95.0`（266 操作，见 [api/openapi.yaml](../../api/openapi.yaml)）；数据库迁移收敛为 `0001_core.sql` + `0002_drawings.sql`（140 表）。
+- **主干版本**：`main` @ `v1.0.5`（`71a9ea07`，与 `origin/main` 一致），容器镜像与一键安装脚本已发布 `v1.0.0` ～ `v1.0.5`；`v1.1` 批次 A 在本地分支 `codex/p3-e11-seo-redirects-ai` 完成，尚未合并/推送。
+- **任务与门禁**：[registry.json](../issues/registry.json) 中 **288/288** 个 Issue 与 **9/9** 阶段门禁（`P0-EXIT` ～ `P8-EXIT`）均已收口；**74** 个 Epic 中仅原始远期项 [P9-E01（Yjs 实时协同）](../issues/phase-9/README.md#p9-e01--realtime-collaboration-yjs--deferred) 维持 `Deferred`，其余均已收口。
+- **正式契约**：OpenAPI `0.96.0`（272 操作，见 [api/openapi.yaml](../../api/openapi.yaml)）；数据库迁移收敛为 `0001_core.sql` + `0002_drawings.sql` + `0003_site_seo_and_redirects.sql`（142 表）。
 - **核心能力现状**：已完成统一知识核心与空间树、块式/传统双壳可嵌入编辑器（含画板、分栏、嵌套容器、多级编号与结构化 Diff）、全格式导入导出（Markdown / DOCX / Typst PDF / EPUB）、划词批注与站内收件箱、无状态多站点渲染与入口生命周期、5 套站点模板、双索引物理隔离检索、OIDC+本地双登录、治理分析以及 Phase 9 AI 一/二期（写作、变体翻译、双端 RAG 问答、文档 → FAQ、OpenAPI → 入门指南）。
 
 ---
@@ -47,7 +47,7 @@ flowchart LR
 
 | 顺序 | 建议批次 | 核心交付内容 | 复用锚点与架构约束 |
 | --- | --- | --- | --- |
-| **1（首推 · 已立项 `P3-E11`）** | **批次 A：SEO、301 重定向与 AI-Ready 静态分发**<br>（[ADR-068](../adr/ADR-068-seo-redirects-and-ai-ready-distribution.md) · [Spec](../design/seo-redirects-and-ai-ready-spec.md) · [Plan](./seo-redirects-and-ai-ready-plan.md) · [P3-T044 Ready](../issues/phase-3/P3-T044.md)） | • **传统 SEO**：站点自动生成 `sitemap.xml`、`robots.txt`（受限站默认禁收），页面补齐 Canonical / OpenGraph / JSON-LD 元数据<br>• **301 重定向**：Site 级路径重定向规则管理（冲突/环路校验、改 slug 建议补规则、避免外部链接 404）<br>• **AI-Ready 分发**：`site-renderer` 暴露 `/llms.txt`、`/llms-full.txt` 与单页 `*.md` 纯文本端点，并在阅读页提供「复制为 Markdown」 | 零新基础设施；复用现有 KDoc → Markdown 渲染与 Active Publication 快照边界，严禁草稿或无权内容泄露 |
+| **1（已完成 `P3-E11`）** | **批次 A：SEO、301 重定向与 AI-Ready 静态分发**<br>（[ADR-068](../adr/ADR-068-seo-redirects-and-ai-ready-distribution.md) · [Spec](../design/seo-redirects-and-ai-ready-spec.md) · [Plan](./seo-redirects-and-ai-ready-plan.md) · [证据 `P3-T049`](../issues/evidence/P3-T049.md)） | • **传统 SEO**：站点自动生成 `sitemap.xml`、`robots.txt`（受限站默认禁收），页面补齐 Canonical / OpenGraph / JSON-LD 元数据<br>• **301 重定向**：Site 级路径重定向规则管理（冲突/环路校验、改 slug 建议补规则、避免外部链接 404）<br>• **AI-Ready 分发**：`site-renderer` 暴露 `/llms.txt`、`/llms-full.txt` 与单页 `*.md` 纯文本端点，并在阅读页提供「复制为 Markdown」 | **已完成**：两轮真实全栈验收 `72` checks / `0` unverified / `0` pageerror；OpenAPI `0.96.0` / 272 操作 / 迁移 `0003` / 142 表；零新基础设施；复用现有 KDoc → Markdown 渲染与 Active Publication 快照边界，严禁草稿或无权内容泄露 |
 | **2** | **批次 B：DocFabric 双端 MCP Server** | • **读者侧只读 MCP**（`/{mountPrefix}/_mcp`）：暴露 `search_docs`、`get_page`、`list_navigation`、`get_api_operation`、`list_faqs` 等工具，严格绑定 Active Publication 与受限站实时鉴权<br>• **管理侧受控读写 MCP**（`docfabric-server` 暴露 `/mcp/v1`）：复用现有 API Token + RBAC，提供空间树/搜索/健康度/OpenAPI 只读工具，以及受控写草稿、追加批注、新建 FAQ 草稿、触发「提交审阅」工具 | 标准 Streamable HTTP；写操作经 `transfer/markdown` 校验落 KDoc 并强制 `If-Match` 防覆盖；默认不暴露直接激活线上站点工具；操作记入审计日志 |
 | **3** | **批次 C：DocFabric Go CLI 与 CI/CD 推送集成** | • 单文件 Go CLI（`docfabric`）：支持 `api push`（同步 `openapi.yaml`）、`doc sync`（同步 Markdown/ZIP 至指定 Space 草稿）、`site build`（受控触发候选构建并轮询结果）<br>• 提供 `docfabric mcp --endpoint ...` 将远端 HTTP MCP 桥接为本地 `stdio`，兼容主流 IDE 与桌面 Agent | 严格复用 OpenAPI 契约与现有 API Token；不将 Git/PR 变成核心领域概念 |
 | **4** | **批次 D：Outbound Webhooks 与外部通知闭环** | • 基于 PostgreSQL Outbox 新增组织/项目级 Webhook 订阅（HMAC-SHA256 签名、指数退避重试、投递记录与一键测试）<br>• 内置通知适配器：飞书 / 企微 / 钉钉 / Slack / SMTP 邮件，覆盖文档提审/退回/批准、批注 `@提及`、站点激活/失败、文档过期告警 | 与批次 B/C 形成闭环：Agent/CI 推送草稿并提审后，审核人即刻收到通知并直达 `KdocDiffView` 审阅页 |

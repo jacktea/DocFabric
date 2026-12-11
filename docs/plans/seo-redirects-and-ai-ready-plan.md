@@ -4,6 +4,7 @@
 - Epic: `P3-E11`（Phase 3 退出后扩展，不重开历史 `P3-EXIT`）
 - ADR: [ADR-068](../adr/ADR-068-seo-redirects-and-ai-ready-distribution.md)
 - Spec: [seo-redirects-and-ai-ready-spec.md](../design/seo-redirects-and-ai-ready-spec.md)
+- Status: **Completed**（2026-12-11；`P3-T044`～`P3-T049` 全部 `Done` / `self_review_passed`；双轮真实全栈验收 `72` checks / `0` unverified / `0` pageerror，证据 [P3-T049](../issues/evidence/P3-T049.md)）
 
 ---
 
@@ -27,12 +28,12 @@ flowchart LR
     T048 --> T049
 ```
 
-1. **[P3-T044](../issues/phase-3/P3-T044.md)**（`Ready`）：OpenAPI `0.95.0 → 0.96.0`、协议用例与 fixtures、Go/TS codegen、前向迁移 `0003_site_seo_and_redirects.sql`（140 → 142 表），6 个新端点返回诚实 `501`。
-2. **[P3-T045](../issues/phase-3/P3-T045.md)**（`Planned`，依赖 `T044`）：Core 分发设置 upsert/ETag、重定向 CRUD + 环路检测 + 500 条限制 + 保留路径校验、`resolveRuntimeEntrypoint` O(1) 命中与 `scheduleSiteInvalidation` 推送、`core:integration` 全操作覆盖。
-3. **[P3-T046](../issues/phase-3/P3-T046.md)**（`Planned`，依赖 `T044`，可与 `T045` 并行）：`@docfabric/kdoc-renderer/markdown` 完整 20+ 块只读序列化器；`site-renderer` 页面 SEO Meta / JSON-LD、`sitemap.xml`、`robots.txt` 与 301 重定向中间件（含受限站鉴权前移）。
-4. **[P3-T047](../issues/phase-3/P3-T047.md)**（`Planned`，依赖 `T045`, `T046`）：`site-renderer` `/llms.txt`、`/llms-full.txt`（体量上限与安全截断）、单页 `*.md`（含 FAQ/API/首页）、受限站鉴权守卫、阅读页「复制为 Markdown」与静态导出 `_redirects`/SEO 文件。
-5. **[P3-T048](../issues/phase-3/P3-T048.md)**（`Planned`，依赖 `T045`）：`admin-web` 接入 `@docfabric/core-client` `0.96.0`，交付「设置 → SEO 与 AI 分发」子页签、「域名与入口 → 路径重定向」CRUD + `_redirects`/Nginx 导出弹窗、以及「导航 → 改 slug 一键补 301」建议流程（严格遵守 `P2-E30` UI 卫生守卫）。
-6. **[P3-T049](../issues/phase-3/P3-T049.md)**（`Planned`，依赖 `T047`, `T048`）：一次性隔离 PostgreSQL 17.2（空库 `0001..0003` + `0002 → 0003` 存量逐字节无损升级演练）+ RustFS + Meilisearch + 真实 Go Core（内嵌 `/admin/`）+ Go Worker + 多站点 `site-renderer` + Playwright Chromium & `@axe-core/playwright` 连续两轮联合验收并收口 `P3-E11`。
+1. **[P3-T044](../issues/phase-3/P3-T044.md)**（`Done` / `self_review_passed`；证据 [P3-T044](../issues/evidence/P3-T044.md)）：OpenAPI `0.95.0 → 0.96.0`、协议用例与 fixtures、Go/TS codegen、前向迁移 `0003_site_seo_and_redirects.sql`（140 → 142 表），6 个新端点返回诚实 `501`。
+2. **[P3-T045](../issues/phase-3/P3-T045.md)**（`Done` / `self_review_passed`；证据 [P3-T045](../issues/evidence/P3-T045.md)）：Core 分发设置 upsert/ETag、重定向 CRUD + 环路检测 + 500 条限制 + 保留路径校验、`resolveRuntimeEntrypoint` O(1) 命中与 `scheduleSiteInvalidation` 推送、`core:integration` 全操作覆盖。
+3. **[P3-T046](../issues/phase-3/P3-T046.md)**（`Done` / `self_review_passed`；证据 [P3-T046](../issues/evidence/P3-T046.md)）：`@docfabric/kdoc-renderer/markdown` 完整 20+ 块只读序列化器；`site-renderer` 页面 SEO Meta / JSON-LD、`sitemap.xml`、`robots.txt` 与 301 重定向中间件（含受限站鉴权前移）。
+4. **[P3-T047](../issues/phase-3/P3-T047.md)**（`Done` / `self_review_passed`；证据 [P3-T047](../issues/evidence/P3-T047.md)）：`site-renderer` `/llms.txt`、`/llms-full.txt`（体量上限与安全截断）、单页 `*.md`（含 FAQ/API/首页）、受限站鉴权守卫、阅读页「复制为 Markdown」与静态导出 `_redirects`/SEO 文件。
+5. **[P3-T048](../issues/phase-3/P3-T048.md)**（`Done` / `self_review_passed`；证据 [P3-T048](../issues/evidence/P3-T048.md)）：`admin-web` 接入 `@docfabric/core-client` `0.96.0`，交付「设置 → SEO 与 AI 分发」子页签、「域名与入口 → 路径重定向」CRUD + `_redirects`/Nginx 导出弹窗、以及「导航 → 改 slug 一键补 301」建议流程（严格遵守 `P2-E30` UI 卫生守卫）。
+6. **[P3-T049](../issues/phase-3/P3-T049.md)**（`Done` / `self_review_passed`；证据 [P3-T049](../issues/evidence/P3-T049.md)）：一次性隔离 PostgreSQL 17.2（空库 `0001..0003` + `0002 → 0003` 存量逐字节无损升级演练）+ RustFS + Meilisearch + 真实 Go Core（内嵌 `/admin/`）+ Go Worker + 多站点 `site-renderer` + Playwright Chromium & `@axe-core/playwright` 连续两轮联合验收并收口 `P3-E11`。
 
 ---
 

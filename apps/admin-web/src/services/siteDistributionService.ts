@@ -642,6 +642,8 @@ export interface NavigationSlugChangeCandidate {
   documentId: string | null;
   oldRoute: string;
   newRoute: string;
+  /** Enabled site locale prefix used by the public reader route, when known. */
+  locale?: string;
   selected: boolean;
 }
 
@@ -672,6 +674,7 @@ export function detectNavigationSlugChanges(
   beforeNodes: readonly SiteNavigationNode[],
   afterNodes: readonly SiteNavigationNode[],
   existingRedirects: readonly Pick<SiteRedirect, "sourcePath">[],
+  enabledLocales: readonly string[] = [],
 ): NavigationSlugChangeCandidate[] {
   const beforePages = flattenPageNodes(beforeNodes);
   const afterPages = flattenPageNodes(afterNodes);
@@ -709,23 +712,41 @@ export function detectNavigationSlugChanges(
     const oldRoute = normalizeNavRoute(beforeNode.route);
     const newRoute = normalizeNavRoute(afterNode.route);
     if (!oldRoute || !newRoute || oldRoute === newRoute) continue;
-    if (existingSources.has(oldRoute) || seenOldRoutes.has(oldRoute)) continue;
 
-    const validSource = normalizeRedirectSourcePath(oldRoute);
-    if (!validSource.ok) continue;
+    // The reader manifest prefixes every page route with its target Locale
+    // (`/{locale}{navRoute}`), so a real 301 must be emitted per enabled
+    // locale. Without locales the historical locale-less diff is kept for
+    // fixture/back-compat callers.
+    const routePairs = (enabledLocales.length > 0 ? enabledLocales : [""]).map(
+      (locale) => ({
+        locale,
+        oldRoute: locale ? `/${locale}${oldRoute}` : oldRoute,
+        newRoute: locale ? `/${locale}${newRoute}` : newRoute,
+      }),
+    );
 
-    const validTarget = normalizeRedirectTargetPath(newRoute);
-    if (!validTarget.ok) continue;
-
-    seenOldRoutes.add(validSource.value);
-    candidates.push({
-      nodeId: afterNode.nodeId,
-      label: afterNode.label,
-      documentId: afterNode.documentId ?? null,
-      oldRoute: validSource.value,
-      newRoute: validTarget.value,
-      selected: true,
-    });
+    for (const pair of routePairs) {
+      if (
+        existingSources.has(pair.oldRoute) ||
+        seenOldRoutes.has(pair.oldRoute)
+      ) {
+        continue;
+      }
+      const validSource = normalizeRedirectSourcePath(pair.oldRoute);
+      if (!validSource.ok) continue;
+      const validTarget = normalizeRedirectTargetPath(pair.newRoute);
+      if (!validTarget.ok) continue;
+      seenOldRoutes.add(validSource.value);
+      candidates.push({
+        nodeId: afterNode.nodeId,
+        label: afterNode.label,
+        documentId: afterNode.documentId ?? null,
+        oldRoute: validSource.value,
+        newRoute: validTarget.value,
+        ...(pair.locale ? { locale: pair.locale } : {}),
+        selected: true,
+      });
+    }
   }
 
   return candidates;

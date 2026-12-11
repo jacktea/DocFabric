@@ -1,0 +1,1278 @@
+{
+  "task": "P3-T049",
+  "epic": "P3-E11",
+  "generatedAt": "2026-12-10T23:53:35.103Z",
+  "baseline": "1a420c53de89bde47bf3e5e2ca8877451cfe5e6e",
+  "environment": {
+    "postgres": {
+      "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+      "port": 37982
+    },
+    "rustfs": {
+      "container": "docfabric-p3t049-94674-storage",
+      "bucket": "docfabric-p3t049"
+    },
+    "meilisearch": {
+      "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+      "port": 37984
+    },
+    "builds": [
+      {
+        "label": "@docfabric/kdoc-renderer",
+        "exitCode": 0,
+        "seconds": 2
+      },
+      {
+        "label": "@docfabric/kdoc-tiptap",
+        "exitCode": 0,
+        "seconds": 1
+      },
+      {
+        "label": "@docfabric/kdoc-diff",
+        "exitCode": 0,
+        "seconds": 1
+      },
+      {
+        "label": "@docfabric/kdoc-editor",
+        "exitCode": 0,
+        "seconds": 2
+      },
+      {
+        "label": "admin-embed",
+        "exitCode": 0,
+        "seconds": 10
+      },
+      {
+        "label": "go-server",
+        "exitCode": 0,
+        "seconds": 1
+      },
+      {
+        "label": "go-worker",
+        "exitCode": 0,
+        "seconds": 1
+      },
+      {
+        "label": "go-bootstrap",
+        "exitCode": 0,
+        "seconds": 0
+      },
+      {
+        "label": "site-renderer",
+        "exitCode": 0,
+        "seconds": 23
+      }
+    ]
+  },
+  "runs": [
+    {
+      "startedAtMs": 1796946589948,
+      "label": "round-1",
+      "startedAt": "2026-12-10T23:49:49.948Z",
+      "finishedAt": "2026-12-10T23:51:35.632Z",
+      "result": "pass",
+      "baseline": "1a420c53de89bde47bf3e5e2ca8877451cfe5e6e",
+      "environment": {
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 37979
+        },
+        "rustfs": {
+          "container": "docfabric-p3t049-86962-storage",
+          "bucket": "docfabric-p3t049"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 37981
+        },
+        "builds": [
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "admin-embed",
+            "exitCode": 0,
+            "seconds": 10
+          },
+          {
+            "label": "go-server",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-worker",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-bootstrap",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "site-renderer",
+            "exitCode": 0,
+            "seconds": 22
+          }
+        ]
+      },
+      "dbDrill": {
+        "defaultReadback": {
+          "siteId": "site-p3t049-legacy",
+          "defaults": {
+            "llmsFullMaxBytes": 2097152,
+            "llmsFullTxtEnabled": true,
+            "llmsTxtEnabled": true,
+            "markdownEndpointsEnabled": true,
+            "projectId": "prj-p3t049-legacy",
+            "robotsDisallowAll": false,
+            "robotsExtraRules": "",
+            "siteId": "site-p3t049-legacy",
+            "updatedAt": null
+          },
+          "rowCreatedByRead": false
+        }
+      },
+      "seo": {
+        "guideRoute": "/zh-CN/quick-start",
+        "referenceRoute": "/zh-CN/reference",
+        "faqRoute": "/zh-CN/faq/faq-f6b33a7807",
+        "apiRoute": "/zh-CN/api/p3e11-api",
+        "canonicalBase": "http://127.0.0.1:56246/s/p3e11-gong-kai-seo-zhan-dian",
+        "robots": "User-agent: *\nAllow: /\nDisallow: /_auth/\nDisallow: /_gateway/\nDisallow: /search\n\nUser-agent: GPTBot\nDisallow: /private-bot\n\nSitemap: http://127.0.0.1:56246/s/p3e11-gong-kai-seo-zhan-dian/sitemap.xml\n",
+        "sitemapEntries": [
+          "/zh-CN/quick-start",
+          "/zh-CN/reference",
+          "/zh-CN/faq/faq-f6b33a7807",
+          "/zh-CN/api/p3e11-api"
+        ],
+        "jsonLdBlocks": 1,
+        "instantDisallowWithoutRestart": true
+      },
+      "redirects": {
+        "sourcePath": "/zh-CN/quick-start",
+        "targetPath": "/zh-CN/quick-start-v2",
+        "statusCode": 301,
+        "legacyDeleted": true,
+        "external302Passthrough": true,
+        "reservedPaths422": 5,
+        "cycle422": true
+      },
+      "aiDistribution": {
+        "llmsTxt": true,
+        "llmsFull": true,
+        "truncation": {
+          "included": 1,
+          "total": 4,
+          "maxBytes": 65536
+        },
+        "copyMarkdown": true,
+        "toggles404": true
+      },
+      "restricted": {
+        "robotsDisallow": true,
+        "sitemap404": true,
+        "anonymous401": 5,
+        "authorized200": 5,
+        "revoked403": 5
+      },
+      "export": {
+        "mode": "export",
+        "files": [
+          "_redirects",
+          "index.md",
+          "llms-full.txt",
+          "llms.txt",
+          "robots.txt",
+          "sitemap.xml",
+          "zh-CN/api.md",
+          "zh-CN/api/p3e11-api.md",
+          "zh-CN/excerpt-target.md",
+          "zh-CN/faq.md",
+          "zh-CN/faq/faq-f6b33a7807.md",
+          "zh-CN/quick-start-v2.md",
+          "zh-CN/reference.md"
+        ],
+        "redirectsFile": "/zh-CN/quick-start /zh-CN/quick-start-v2 301\n/external-docs https://example.com/docs 302\n/loop-a /loop-b 301",
+        "sitemapBase": "https://seo-acceptance.example.com"
+      },
+      "adminMatrix": [
+        {
+          "viewport": "1440x900",
+          "scheme": "light",
+          "distributionOverflow": 0,
+          "redirectsOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "redirects": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "1440x900",
+          "scheme": "dark",
+          "distributionOverflow": 0,
+          "redirectsOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "redirects": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "390x844",
+          "scheme": "light",
+          "distributionOverflow": 0,
+          "redirectsOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "redirects": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "390x844",
+          "scheme": "dark",
+          "distributionOverflow": 0,
+          "redirectsOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "redirects": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "label": "S1 空库 0001..0003：142 表 / 42 个 z_core_change 触发器 / 0003 新增 2 表 13 约束 1 索引 / 幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 存量 0002→0003：全部 140 张既有表（139 业务表 + schema_migrations 的 ≤2 前缀）md5(row_to_json) 多集逐字节一致（零漂移）、历史校验和一致、零伪造 outbox/审计、0003 新表保持空、幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 PostgreSQL 双路径演练：空库 0001..0003（142 表/42 触发器）与存量 0002→0003 逐字节无损升级、缺行默认读回",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS 就绪（S3 兼容 + 一次性 bucket）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "kdoc-renderer/kdoc-editor/admin-web 生产构建 + 真实 Go Core/Worker 编译完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core 启动，最新 admin-web 已 go:embed 到 /admin/",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Worker 启动（poll 150ms）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 site-renderer 就绪（http://127.0.0.1:56246，multi-site）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "四个本地账号登录（admin/editor/viewer/member）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 存量站点缺行默认读回：GET distribution-settings 返回默认值且不写行（robotsDisallowAll=false / 2 MiB / 全开关 true）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 API 创建并批准富内容文档（表格/公式/分栏/编号/画板/片段/摘录）、参考文档、FAQ 与 OpenAPI API 定义",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开站点发布激活：Documents=3 / FAQs=1 / APIs=1（guide=/zh-CN/quick-start / faq=/zh-CN/faq/faq-f6b33a7807 / api=/zh-CN/api/p3e11-api）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 公开站点 SEO：robots.txt / sitemap.xml（Document+FAQ+API+lastmod）/ canonical+OG+JSON-LD+alternate Markdown / robotsDisallowAll 不重启即时切换",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin 新增 301 秒级生效、query 参数透传、HEAD 同样返回 301（短缓存）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "环路 / 自环 / 保留路径（/、/search、/robots.txt、/sitemap.xml、/llms.txt）全部 422 并定位字段；外部 302 与 query 透传正确",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin 导航改 slug 后非阻断建议流按启用 Locale 一键创建 /zh-CN/quick-start → /zh-CN/quick-start-v2 的 301",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "重新构建激活后：旧语言路径 301 → 新语言路径 200（内容标记命中）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin 删除重定向后即时恢复 404（无需重启 renderer）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 实时 301/302：Admin 新增规则秒级生效、query 透传、环路/保留路径 422、导航改 slug 一键补 301 并真实跳转、删除即时恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "llms.txt 目录、llms-full.txt 全量、富内容单页 Markdown（表格/公式/分栏/编号/画板/片段/冻结摘录）、FAQ 与 API Markdown 全部命中且零内部 ID 泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "阅读页「复制为 Markdown」写入真实剪贴板、内容与 *.md 端点一致、aria-live 状态播报且 axe 0",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "关闭 *.md / llms.txt / llms-full.txt 开关后端点即时 404，重新开启恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "大站 /llms-full.txt 在文档边界安全截断：1/4 篇，UTF-8 36831 ≤ 65536 字节，附截断索引尾注",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 AI-Ready：/llms.txt、/llms-full.txt 全量与超限截断、富内容 *.md（表格/公式/分栏/编号/摘录/画板/片段/FAQ/API）、复制为 Markdown、开关关闭即时 404",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站未登录：robots 固定 Disallow / sitemap 404；301 源路径、llms*.txt、*.md 与页面一律 401，零目标路径/正文泄露且 no-store, private + Vary",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站本地账号登录 200：页面与 AI 端点均带 no-store, private + Vary(Cookie,Authorization) + X-Robots-Tag noindex；301 仅在鉴权后下发",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "撤销项目成员资格后同一受限站会话即时 403，页面 / 301 源路径 / AI 端点零泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 受限站点防泄露：robots 固定 Disallow / sitemap 404、未登录 301 源路径与 AI 端点 401 零泄露、登录后 200（no-store/Vary/noindex）、撤权 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "静态导出产物齐全：robots.txt/sitemap.xml/llms.txt/llms-full.txt/8 个 *.md/_redirects（排除已删除规则）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 DOCFABRIC_RENDERER_MODE=export 静态导出：robots.txt / sitemap.xml / llms.txt / llms-full.txt / *.md / _redirects",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "管理端「SEO 与 AI 分发」与「路径重定向」在 1440×900 / 390×844 × 明暗双主题：0 横向溢出、axe 0 critical/serious",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "viewer 与非负责人 editor：分发设置/重定向只读 UI，写 API 返回 403 FORBIDDEN",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "强 If-Match 412：设置保存冲突保留本地输入（开关仍为 checked）并可确认重载最新设置",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "归档项目：分发设置与重定向写 API 返回 409 ARCHIVED，管理端只读 UI 隐藏保存/添加操作",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 管理端权限/归档/412 保留输入：viewer 与非负责人只读（403）、归档 409、强 If-Match 412 保留输入、1440/390 × 明暗 axe 0 与 0 横向溢出",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "scenes": [
+        {
+          "id": 1,
+          "title": "PostgreSQL 双路径演练：空库 0001..0003（142 表/42 触发器）与存量 0002→0003 逐字节无损升级、缺行默认读回",
+          "empty": {
+            "migrations": 3,
+            "tables": 142,
+            "triggers": 42,
+            "constraints0003": 13,
+            "idempotentReplay": true
+          },
+          "upgrade": {
+            "from": 2,
+            "to": 3,
+            "tablesBefore": 140,
+            "businessTablesCompared": 139,
+            "schemaMigrationPrefixCompared": true,
+            "tablesAfter": 142,
+            "driftedTables": 0,
+            "idempotentReplay": true,
+            "outboxEvents": 0,
+            "auditRows": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "公开站点 SEO：robots.txt / sitemap.xml（Document+FAQ+API+lastmod）/ canonical+OG+JSON-LD+alternate Markdown / robotsDisallowAll 不重启即时切换",
+          "publicSlug": "p3e11-gong-kai-seo-zhan-dian",
+          "canonicalBase": "http://127.0.0.1:56246/s/p3e11-gong-kai-seo-zhan-dian",
+          "jsonLdBlocks": 1,
+          "robots": "User-agent: *\nAllow: /\nDisallow: /_auth/\nDisallow: /_gateway/\nDisallow: /search\n\nUser-agent: GPTBot\nDisallow: /private-bot\n\nSitemap: http://127.0.0.1:56246/s/p3e11-gong-kai-seo-zhan-dian/sitemap.xml\n",
+          "sitemapBytes": 1271,
+          "instantDisallowWithoutRestart": true,
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "实时 301/302：Admin 新增规则秒级生效、query 透传、环路/保留路径 422、导航改 slug 一键补 301 并真实跳转、删除即时恢复",
+          "uiCreated": "/legacy-guide",
+          "navSlugRedirect": {
+            "sourcePath": "/zh-CN/quick-start",
+            "targetPath": "/zh-CN/quick-start-v2",
+            "statusCode": 301,
+            "rebuiltPublicationId": "pub_06h64qfk054jk9vy"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "AI-Ready：/llms.txt、/llms-full.txt 全量与超限截断、富内容 *.md（表格/公式/分栏/编号/摘录/画板/片段/FAQ/API）、复制为 Markdown、开关关闭即时 404",
+          "copyMarkdown": true,
+          "truncation": {
+            "included": 1,
+            "total": 4,
+            "maxBytes": 65536
+          },
+          "richMarkdownMarkers": [
+            "P3E11DOCMARKERZQ",
+            "P3E11TABLEMARKER",
+            "E = mc^2 + P3E11MATH",
+            "P3E11COLUMNMARKER",
+            "P3E11NUMBERMARKER",
+            "P3E11 架构画板",
+            "P3E11SNIPPETMARKER",
+            "P3E11EXCERPTMARKER",
+            "P3E11FAQMARKERZQ",
+            "listUsers"
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "受限站点防泄露：robots 固定 Disallow / sitemap 404、未登录 301 源路径与 AI 端点 401 零泄露、登录后 200（no-store/Vary/noindex）、撤权 403",
+          "anonymous401": 5,
+          "authorized": [
+            "page",
+            "llms.txt",
+            "llms-full.txt",
+            "page.md",
+            "redirect"
+          ],
+          "revoked403": 5,
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "DOCFABRIC_RENDERER_MODE=export 静态导出：robots.txt / sitemap.xml / llms.txt / llms-full.txt / *.md / _redirects",
+          "files": [
+            "_redirects",
+            "index.md",
+            "llms-full.txt",
+            "llms.txt",
+            "robots.txt",
+            "sitemap.xml",
+            "zh-CN/api.md",
+            "zh-CN/api/p3e11-api.md",
+            "zh-CN/excerpt-target.md",
+            "zh-CN/faq.md",
+            "zh-CN/faq/faq-f6b33a7807.md",
+            "zh-CN/quick-start-v2.md",
+            "zh-CN/reference.md"
+          ],
+          "sitemapEntries": [
+            "/zh-CN/quick-start-v2",
+            "/zh-CN/reference",
+            "/zh-CN/excerpt-target"
+          ],
+          "redirectsFile": "/zh-CN/quick-start /zh-CN/quick-start-v2 301\n/external-docs https://example.com/docs 302\n/loop-a /loop-b 301",
+          "status": "pass"
+        },
+        {
+          "id": 7,
+          "title": "管理端权限/归档/412 保留输入：viewer 与非负责人只读（403）、归档 409、强 If-Match 412 保留输入、1440/390 × 明暗 axe 0 与 0 横向溢出",
+          "matrix": [
+            {
+              "viewport": "1440x900",
+              "scheme": "light",
+              "distributionOverflow": 0,
+              "redirectsOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "redirects": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "1440x900",
+              "scheme": "dark",
+              "distributionOverflow": 0,
+              "redirectsOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "redirects": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "scheme": "light",
+              "distributionOverflow": 0,
+              "redirectsOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "redirects": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "scheme": "dark",
+              "distributionOverflow": 0,
+              "redirectsOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "redirects": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            }
+          ],
+          "viewerForbidden": true,
+          "editorReadonly": true,
+          "conflict412Retained": true,
+          "archived409": true,
+          "status": "pass"
+        }
+      ],
+      "pageErrors": [],
+      "unverified": []
+    },
+    {
+      "startedAtMs": 1796946709420,
+      "label": "round-2",
+      "startedAt": "2026-12-10T23:51:49.420Z",
+      "finishedAt": "2026-12-10T23:53:35.102Z",
+      "result": "pass",
+      "baseline": "1a420c53de89bde47bf3e5e2ca8877451cfe5e6e",
+      "environment": {
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 37982
+        },
+        "rustfs": {
+          "container": "docfabric-p3t049-94674-storage",
+          "bucket": "docfabric-p3t049"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 37984
+        },
+        "builds": [
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "admin-embed",
+            "exitCode": 0,
+            "seconds": 10
+          },
+          {
+            "label": "go-server",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-worker",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-bootstrap",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "site-renderer",
+            "exitCode": 0,
+            "seconds": 23
+          }
+        ]
+      },
+      "dbDrill": {
+        "defaultReadback": {
+          "siteId": "site-p3t049-legacy",
+          "defaults": {
+            "llmsFullMaxBytes": 2097152,
+            "llmsFullTxtEnabled": true,
+            "llmsTxtEnabled": true,
+            "markdownEndpointsEnabled": true,
+            "projectId": "prj-p3t049-legacy",
+            "robotsDisallowAll": false,
+            "robotsExtraRules": "",
+            "siteId": "site-p3t049-legacy",
+            "updatedAt": null
+          },
+          "rowCreatedByRead": false
+        }
+      },
+      "seo": {
+        "guideRoute": "/zh-CN/quick-start",
+        "referenceRoute": "/zh-CN/reference",
+        "faqRoute": "/zh-CN/faq/faq-21f3e983a6",
+        "apiRoute": "/zh-CN/api/p3e11-api",
+        "canonicalBase": "http://127.0.0.1:56841/s/p3e11-gong-kai-seo-zhan-dian",
+        "robots": "User-agent: *\nAllow: /\nDisallow: /_auth/\nDisallow: /_gateway/\nDisallow: /search\n\nUser-agent: GPTBot\nDisallow: /private-bot\n\nSitemap: http://127.0.0.1:56841/s/p3e11-gong-kai-seo-zhan-dian/sitemap.xml\n",
+        "sitemapEntries": [
+          "/zh-CN/quick-start",
+          "/zh-CN/reference",
+          "/zh-CN/faq/faq-21f3e983a6",
+          "/zh-CN/api/p3e11-api"
+        ],
+        "jsonLdBlocks": 1,
+        "instantDisallowWithoutRestart": true
+      },
+      "redirects": {
+        "sourcePath": "/zh-CN/quick-start",
+        "targetPath": "/zh-CN/quick-start-v2",
+        "statusCode": 301,
+        "legacyDeleted": true,
+        "external302Passthrough": true,
+        "reservedPaths422": 5,
+        "cycle422": true
+      },
+      "aiDistribution": {
+        "llmsTxt": true,
+        "llmsFull": true,
+        "truncation": {
+          "included": 1,
+          "total": 4,
+          "maxBytes": 65536
+        },
+        "copyMarkdown": true,
+        "toggles404": true
+      },
+      "restricted": {
+        "robotsDisallow": true,
+        "sitemap404": true,
+        "anonymous401": 5,
+        "authorized200": 5,
+        "revoked403": 5
+      },
+      "export": {
+        "mode": "export",
+        "files": [
+          "_redirects",
+          "index.md",
+          "llms-full.txt",
+          "llms.txt",
+          "robots.txt",
+          "sitemap.xml",
+          "zh-CN/api.md",
+          "zh-CN/api/p3e11-api.md",
+          "zh-CN/excerpt-target.md",
+          "zh-CN/faq.md",
+          "zh-CN/faq/faq-21f3e983a6.md",
+          "zh-CN/quick-start-v2.md",
+          "zh-CN/reference.md"
+        ],
+        "redirectsFile": "/zh-CN/quick-start /zh-CN/quick-start-v2 301\n/external-docs https://example.com/docs 302\n/loop-a /loop-b 301",
+        "sitemapBase": "https://seo-acceptance.example.com"
+      },
+      "adminMatrix": [
+        {
+          "viewport": "1440x900",
+          "scheme": "light",
+          "distributionOverflow": 0,
+          "redirectsOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "redirects": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "1440x900",
+          "scheme": "dark",
+          "distributionOverflow": 0,
+          "redirectsOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "redirects": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "390x844",
+          "scheme": "light",
+          "distributionOverflow": 0,
+          "redirectsOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "redirects": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "390x844",
+          "scheme": "dark",
+          "distributionOverflow": 0,
+          "redirectsOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "redirects": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "label": "S1 空库 0001..0003：142 表 / 42 个 z_core_change 触发器 / 0003 新增 2 表 13 约束 1 索引 / 幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 存量 0002→0003：全部 140 张既有表（139 业务表 + schema_migrations 的 ≤2 前缀）md5(row_to_json) 多集逐字节一致（零漂移）、历史校验和一致、零伪造 outbox/审计、0003 新表保持空、幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 PostgreSQL 双路径演练：空库 0001..0003（142 表/42 触发器）与存量 0002→0003 逐字节无损升级、缺行默认读回",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS 就绪（S3 兼容 + 一次性 bucket）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "kdoc-renderer/kdoc-editor/admin-web 生产构建 + 真实 Go Core/Worker 编译完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core 启动，最新 admin-web 已 go:embed 到 /admin/",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Worker 启动（poll 150ms）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 site-renderer 就绪（http://127.0.0.1:56841，multi-site）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "四个本地账号登录（admin/editor/viewer/member）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 存量站点缺行默认读回：GET distribution-settings 返回默认值且不写行（robotsDisallowAll=false / 2 MiB / 全开关 true）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 API 创建并批准富内容文档（表格/公式/分栏/编号/画板/片段/摘录）、参考文档、FAQ 与 OpenAPI API 定义",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开站点发布激活：Documents=3 / FAQs=1 / APIs=1（guide=/zh-CN/quick-start / faq=/zh-CN/faq/faq-21f3e983a6 / api=/zh-CN/api/p3e11-api）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 公开站点 SEO：robots.txt / sitemap.xml（Document+FAQ+API+lastmod）/ canonical+OG+JSON-LD+alternate Markdown / robotsDisallowAll 不重启即时切换",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin 新增 301 秒级生效、query 参数透传、HEAD 同样返回 301（短缓存）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "环路 / 自环 / 保留路径（/、/search、/robots.txt、/sitemap.xml、/llms.txt）全部 422 并定位字段；外部 302 与 query 透传正确",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin 导航改 slug 后非阻断建议流按启用 Locale 一键创建 /zh-CN/quick-start → /zh-CN/quick-start-v2 的 301",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "重新构建激活后：旧语言路径 301 → 新语言路径 200（内容标记命中）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin 删除重定向后即时恢复 404（无需重启 renderer）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 实时 301/302：Admin 新增规则秒级生效、query 透传、环路/保留路径 422、导航改 slug 一键补 301 并真实跳转、删除即时恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "llms.txt 目录、llms-full.txt 全量、富内容单页 Markdown（表格/公式/分栏/编号/画板/片段/冻结摘录）、FAQ 与 API Markdown 全部命中且零内部 ID 泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "阅读页「复制为 Markdown」写入真实剪贴板、内容与 *.md 端点一致、aria-live 状态播报且 axe 0",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "关闭 *.md / llms.txt / llms-full.txt 开关后端点即时 404，重新开启恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "大站 /llms-full.txt 在文档边界安全截断：1/4 篇，UTF-8 36831 ≤ 65536 字节，附截断索引尾注",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 AI-Ready：/llms.txt、/llms-full.txt 全量与超限截断、富内容 *.md（表格/公式/分栏/编号/摘录/画板/片段/FAQ/API）、复制为 Markdown、开关关闭即时 404",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站未登录：robots 固定 Disallow / sitemap 404；301 源路径、llms*.txt、*.md 与页面一律 401，零目标路径/正文泄露且 no-store, private + Vary",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站本地账号登录 200：页面与 AI 端点均带 no-store, private + Vary(Cookie,Authorization) + X-Robots-Tag noindex；301 仅在鉴权后下发",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "撤销项目成员资格后同一受限站会话即时 403，页面 / 301 源路径 / AI 端点零泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 受限站点防泄露：robots 固定 Disallow / sitemap 404、未登录 301 源路径与 AI 端点 401 零泄露、登录后 200（no-store/Vary/noindex）、撤权 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "静态导出产物齐全：robots.txt/sitemap.xml/llms.txt/llms-full.txt/8 个 *.md/_redirects（排除已删除规则）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 DOCFABRIC_RENDERER_MODE=export 静态导出：robots.txt / sitemap.xml / llms.txt / llms-full.txt / *.md / _redirects",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "管理端「SEO 与 AI 分发」与「路径重定向」在 1440×900 / 390×844 × 明暗双主题：0 横向溢出、axe 0 critical/serious",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "viewer 与非负责人 editor：分发设置/重定向只读 UI，写 API 返回 403 FORBIDDEN",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "强 If-Match 412：设置保存冲突保留本地输入（开关仍为 checked）并可确认重载最新设置",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "归档项目：分发设置与重定向写 API 返回 409 ARCHIVED，管理端只读 UI 隐藏保存/添加操作",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 管理端权限/归档/412 保留输入：viewer 与非负责人只读（403）、归档 409、强 If-Match 412 保留输入、1440/390 × 明暗 axe 0 与 0 横向溢出",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "scenes": [
+        {
+          "id": 1,
+          "title": "PostgreSQL 双路径演练：空库 0001..0003（142 表/42 触发器）与存量 0002→0003 逐字节无损升级、缺行默认读回",
+          "empty": {
+            "migrations": 3,
+            "tables": 142,
+            "triggers": 42,
+            "constraints0003": 13,
+            "idempotentReplay": true
+          },
+          "upgrade": {
+            "from": 2,
+            "to": 3,
+            "tablesBefore": 140,
+            "businessTablesCompared": 139,
+            "schemaMigrationPrefixCompared": true,
+            "tablesAfter": 142,
+            "driftedTables": 0,
+            "idempotentReplay": true,
+            "outboxEvents": 0,
+            "auditRows": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "公开站点 SEO：robots.txt / sitemap.xml（Document+FAQ+API+lastmod）/ canonical+OG+JSON-LD+alternate Markdown / robotsDisallowAll 不重启即时切换",
+          "publicSlug": "p3e11-gong-kai-seo-zhan-dian",
+          "canonicalBase": "http://127.0.0.1:56841/s/p3e11-gong-kai-seo-zhan-dian",
+          "jsonLdBlocks": 1,
+          "robots": "User-agent: *\nAllow: /\nDisallow: /_auth/\nDisallow: /_gateway/\nDisallow: /search\n\nUser-agent: GPTBot\nDisallow: /private-bot\n\nSitemap: http://127.0.0.1:56841/s/p3e11-gong-kai-seo-zhan-dian/sitemap.xml\n",
+          "sitemapBytes": 1271,
+          "instantDisallowWithoutRestart": true,
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "实时 301/302：Admin 新增规则秒级生效、query 透传、环路/保留路径 422、导航改 slug 一键补 301 并真实跳转、删除即时恢复",
+          "uiCreated": "/legacy-guide",
+          "navSlugRedirect": {
+            "sourcePath": "/zh-CN/quick-start",
+            "targetPath": "/zh-CN/quick-start-v2",
+            "statusCode": 301,
+            "rebuiltPublicationId": "pub_06h64qy7g2g8h9tz"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "AI-Ready：/llms.txt、/llms-full.txt 全量与超限截断、富内容 *.md（表格/公式/分栏/编号/摘录/画板/片段/FAQ/API）、复制为 Markdown、开关关闭即时 404",
+          "copyMarkdown": true,
+          "truncation": {
+            "included": 1,
+            "total": 4,
+            "maxBytes": 65536
+          },
+          "richMarkdownMarkers": [
+            "P3E11DOCMARKERZQ",
+            "P3E11TABLEMARKER",
+            "E = mc^2 + P3E11MATH",
+            "P3E11COLUMNMARKER",
+            "P3E11NUMBERMARKER",
+            "P3E11 架构画板",
+            "P3E11SNIPPETMARKER",
+            "P3E11EXCERPTMARKER",
+            "P3E11FAQMARKERZQ",
+            "listUsers"
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "受限站点防泄露：robots 固定 Disallow / sitemap 404、未登录 301 源路径与 AI 端点 401 零泄露、登录后 200（no-store/Vary/noindex）、撤权 403",
+          "anonymous401": 5,
+          "authorized": [
+            "page",
+            "llms.txt",
+            "llms-full.txt",
+            "page.md",
+            "redirect"
+          ],
+          "revoked403": 5,
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "DOCFABRIC_RENDERER_MODE=export 静态导出：robots.txt / sitemap.xml / llms.txt / llms-full.txt / *.md / _redirects",
+          "files": [
+            "_redirects",
+            "index.md",
+            "llms-full.txt",
+            "llms.txt",
+            "robots.txt",
+            "sitemap.xml",
+            "zh-CN/api.md",
+            "zh-CN/api/p3e11-api.md",
+            "zh-CN/excerpt-target.md",
+            "zh-CN/faq.md",
+            "zh-CN/faq/faq-21f3e983a6.md",
+            "zh-CN/quick-start-v2.md",
+            "zh-CN/reference.md"
+          ],
+          "sitemapEntries": [
+            "/zh-CN/quick-start-v2",
+            "/zh-CN/reference",
+            "/zh-CN/excerpt-target"
+          ],
+          "redirectsFile": "/zh-CN/quick-start /zh-CN/quick-start-v2 301\n/external-docs https://example.com/docs 302\n/loop-a /loop-b 301",
+          "status": "pass"
+        },
+        {
+          "id": 7,
+          "title": "管理端权限/归档/412 保留输入：viewer 与非负责人只读（403）、归档 409、强 If-Match 412 保留输入、1440/390 × 明暗 axe 0 与 0 横向溢出",
+          "matrix": [
+            {
+              "viewport": "1440x900",
+              "scheme": "light",
+              "distributionOverflow": 0,
+              "redirectsOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "redirects": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "1440x900",
+              "scheme": "dark",
+              "distributionOverflow": 0,
+              "redirectsOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "redirects": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "scheme": "light",
+              "distributionOverflow": 0,
+              "redirectsOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "redirects": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "scheme": "dark",
+              "distributionOverflow": 0,
+              "redirectsOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "redirects": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            }
+          ],
+          "viewerForbidden": true,
+          "editorReadonly": true,
+          "conflict412Retained": true,
+          "archived409": true,
+          "status": "pass"
+        }
+      ],
+      "pageErrors": [],
+      "unverified": []
+    }
+  ],
+  "totalChecks": 72,
+  "pageErrors": [],
+  "unverified": [],
+  "passed": true,
+  "rounds": 2
+}

@@ -1,6 +1,6 @@
 # SEO、301 重定向与 AI-Ready 分发功能规格（`P3-E11`）
 
-- Status: **Approved Design Baseline**（2026-12-10，对应 [ADR-068](../adr/ADR-068-seo-redirects-and-ai-ready-distribution.md)）
+- Status: **Approved Design Baseline — Implemented and accepted**（2026-12-10 冻结；2026-12-11 由 `P3-E11` / `P3-T049` 双轮真实全栈验收通过，证据 [P3-T049](../issues/evidence/P3-T049.md)）
 - Scope: `site-renderer`（公开/受限/静态导出）、`@docfabric/kdoc-renderer/markdown`、Core API、PostgreSQL 迁移 `0003`、`admin-web` 站点配置界面。
 
 ---

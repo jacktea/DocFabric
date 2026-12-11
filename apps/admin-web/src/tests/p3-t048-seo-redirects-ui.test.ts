@@ -846,6 +846,45 @@ test("P3-T048 validation, _redirects/Nginx export formatting, and navigation slu
     newRoute: "/guides/quickstart",
     selected: true,
   });
+
+  // The public reader route carries `/{locale}{navRoute}`; the suggestion must
+  // emit one locale-prefixed 301 per enabled locale or the old URL stays 404.
+  const localized = detectNavigationSlugChanges(
+    before,
+    after,
+    [],
+    ["zh-CN", "en"],
+  ).filter((candidate) => candidate.nodeId === "nav-1");
+  assert.deepEqual(localized, [
+    {
+      nodeId: "nav-1",
+      label: "快速开始",
+      documentId: "doc-1",
+      oldRoute: "/zh-CN/guides/old-start",
+      newRoute: "/zh-CN/guides/quickstart",
+      locale: "zh-CN",
+      selected: true,
+    },
+    {
+      nodeId: "nav-1",
+      label: "快速开始",
+      documentId: "doc-1",
+      oldRoute: "/en/guides/old-start",
+      newRoute: "/en/guides/quickstart",
+      locale: "en",
+      selected: true,
+    },
+  ]);
+  const localizedSkipExisting = detectNavigationSlugChanges(
+    before,
+    after,
+    [{ sourcePath: "/zh-CN/guides/old-start" }],
+    ["zh-CN", "en"],
+  ).filter((candidate) => candidate.nodeId === "nav-1");
+  assert.deepEqual(
+    localizedSkipExisting.map((candidate) => candidate.locale),
+    ["en"],
+  );
 });
 
 test("P3-T048 UI SSR, SiteManagementView 9-tab invariant, and UI hygiene checks", () => {

@@ -1456,17 +1456,21 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	}
 	manifest := map[string]any{
 		"schema": "publication", "version": 3, "publicationId": publicationID,
-		"site":       map[string]any{"siteId": id, "projectId": project, "name": draft.Name, "access": map[string]any{"mode": draft.AccessMode}},
-		"theme":      manifestTheme,
-		"locales":    map[string]any{"default": draft.DefaultLocale, "targets": targets, "missingTranslation": missingPolicy},
-		"navigation": manifestNavigation,
-		"documents":  manifestDocuments,
-		"snippets":   snippetList,
-		"faqs":       manifestFaqs,
-		"apis":       manifestApis,
-		"assets":     manifestAssets,
-		"resolution": map[string]any{"hidden": hiddenList, "archivedSpaces": archivedOrder},
-		"excerpts":   excerpts,
+		// ADR-068: reader sitemap.xml <lastmod> anchor. The snapshot time is
+		// immutable with the manifest; historical snapshots without the field
+		// keep serving (the renderer simply omits <lastmod> for them).
+		"generatedAt": happened.UTC().Format(time.RFC3339),
+		"site":        map[string]any{"siteId": id, "projectId": project, "name": draft.Name, "access": map[string]any{"mode": draft.AccessMode}},
+		"theme":       manifestTheme,
+		"locales":     map[string]any{"default": draft.DefaultLocale, "targets": targets, "missingTranslation": missingPolicy},
+		"navigation":  manifestNavigation,
+		"documents":   manifestDocuments,
+		"snippets":    snippetList,
+		"faqs":        manifestFaqs,
+		"apis":        manifestApis,
+		"assets":      manifestAssets,
+		"resolution":  map[string]any{"hidden": hiddenList, "archivedSpaces": archivedOrder},
+		"excerpts":    excerpts,
 	}
 	if len(manifestDrawings) > 0 {
 		manifest["drawings"] = manifestDrawings

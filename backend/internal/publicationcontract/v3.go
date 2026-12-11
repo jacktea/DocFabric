@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
@@ -20,11 +21,14 @@ var v3ManifestKeys = []string{
 }
 
 var v3ManifestKeySet = func() map[string]bool {
-	set := make(map[string]bool, len(v3ManifestKeys)+1)
+	set := make(map[string]bool, len(v3ManifestKeys)+2)
 	for _, k := range v3ManifestKeys {
 		set[k] = true
 	}
 	set["drawings"] = true
+	// Optional ADR-068 timestamp anchor for sitemap.xml <lastmod>. Historical
+	// snapshots without it stay valid.
+	set["generatedAt"] = true
 	return set
 }()
 
@@ -180,6 +184,15 @@ func validateV3Envelope(manifest map[string]any) (map[string]bool, string, error
 	}
 	if text(manifest["publicationId"]) == "" {
 		return nil, "", fmt.Errorf("publication V3 manifest has empty publicationId")
+	}
+	if rawGeneratedAt, has := manifest["generatedAt"]; has {
+		generatedAt, ok := rawGeneratedAt.(string)
+		if !ok {
+			return nil, "", fmt.Errorf("publication V3 manifest generatedAt is not a string")
+		}
+		if _, err := time.Parse(time.RFC3339, generatedAt); err != nil {
+			return nil, "", fmt.Errorf("publication V3 manifest generatedAt is not RFC3339")
+		}
 	}
 	site := object(manifest["site"])
 	projectID := text(site["projectId"])
