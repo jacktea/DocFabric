@@ -1646,7 +1646,7 @@
       "path": "apps/admin-web/src/components/notifications/OrganizationNotificationsView.tsx",
       "issue": "P3-T068",
       "status": "Done",
-      "baseline_sha256": "4b68c22cba714f53d937eb9bd84c24448cc281f1ae1dfcf32bd46b12ff3c3f72",
+      "baseline_sha256": "e848a8ab9d2fa756fa1d1279d84b5884b857df8e5f3e976ca929454e3587511f",
       "evidence": "docs/issues/evidence/P3-T068.md",
       "p3_t068_note": "Organization #/org/notifications and Project #/projects/{id}/notifications built on ListPage/Section/DataTable/FilterToolbar/AsyncState/ConfirmAction/OverlayFocusRestorer/CopyableId/FormField/FormActions and @docfabric/ui Dialog/Checkbox/Switch; SMTP hasPassword-only masking, once-only secret in component state, strong-ETag enable/disable, 412 draft preservation, archived read-only, and member 403 without any read."
     }

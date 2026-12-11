@@ -28,6 +28,7 @@ import {
   DELIVERY_STATE_LABELS,
   EVENT_KIND_LABELS,
   FixtureWebhookService,
+  HttpWebhookService,
   WebhookError,
   channelCapabilities,
   createSubscriptionBody,
@@ -151,6 +152,11 @@ function deliveryMatchesFilter(
 function secretChannelAllowed(channel: WebhookSubscriptionChannel): boolean {
   return channelCapabilities(channel).secretRequirement !== "forbidden";
 }
+
+// The live console always talks to the real Core; the fixture service is only
+// selected by the explicit `?demo=fixture` journey. This is the P3-T068
+// wiring fix exposed by the P3-T069 browser pass.
+const liveWebhookService = new HttpWebhookService();
 
 /* ------------------------------------------------------------------------- */
 /* Subscription editor                                                        */
@@ -2267,7 +2273,7 @@ export const OrganizationNotificationsView: React.FC<
       title="通知与 Webhooks"
       description="配置组织级 SMTP 邮件发送、订阅外部 Webhook/IM 通知并查看投递记录；签名密钥只显示一次。"
       canManage={manage}
-      service={service}
+      service={service ?? (demo ? undefined : liveWebhookService)}
       organizationId={organizationId}
     />
   );
@@ -2307,7 +2313,7 @@ export const ProjectNotificationsView: React.FC<
       description="维护项目级 Webhook/IM 订阅并查看本项目投递记录；邮件渠道共享组织级 SMTP 配置。"
       canManage={manage}
       archived={currentProject.status === "archived"}
-      service={service}
+      service={service ?? (demo ? undefined : liveWebhookService)}
       organizationId={currentProject.orgId || "org-1"}
     />
   );

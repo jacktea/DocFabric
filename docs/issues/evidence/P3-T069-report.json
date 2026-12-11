@@ -1,0 +1,2047 @@
+{
+  "schemaVersion": 1,
+  "task": "P3-T069",
+  "epic": "P3-E14",
+  "baseline": "codex/v1.1-batch-d@8f244499",
+  "updatedAt": "2026-12-11T18:37:45.344Z",
+  "passed": true,
+  "totalChecks": 170,
+  "runs": [
+    {
+      "label": "round-1",
+      "startedAt": "2026-12-11T18:35:18.148Z",
+      "startedAtMs": 1797014118148,
+      "finishedAt": "2026-12-11T18:36:33.350Z",
+      "result": "passed",
+      "environment": {
+        "infrastructure": {
+          "roundTag": "p3t069-round-1-80486",
+          "postgres": {
+            "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+            "version": "17.2",
+            "container": "p3t069-round-1-80486-pg",
+            "port": 38194,
+            "database": "p3t069_round_1_80486_main"
+          },
+          "rustfs": {
+            "image": "rustfs/rustfs@sha256:9ca9559533b537d10482fe923288b676ad08f92a7069d9a17327fbae3cab688b",
+            "container": "p3t069-round-1-80486-storage",
+            "bucket": "docfabric-p3t069-round-1-80486",
+            "prefix": "p3t069/round-1/"
+          },
+          "meilisearch": {
+            "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+            "container": "p3t069-round-1-80486-meili",
+            "url": "http://127.0.0.1:38196"
+          },
+          "coreOrigin": "http://127.0.0.1:61637"
+        },
+        "builds": [
+          {
+            "label": "pnpm --filter @docfabric/ui build",
+            "command": "pnpm --filter @docfabric/ui build",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "pnpm --filter @docfabric/core-client build",
+            "command": "pnpm --filter @docfabric/core-client build",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "pnpm --filter @docfabric/kdoc-renderer build",
+            "command": "pnpm --filter @docfabric/kdoc-renderer build",
+            "exitCode": 0,
+            "seconds": 3
+          },
+          {
+            "label": "pnpm --filter @docfabric/kdoc-tiptap build",
+            "command": "pnpm --filter @docfabric/kdoc-tiptap build",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "pnpm --filter @docfabric/kdoc-diff build",
+            "command": "pnpm --filter @docfabric/kdoc-diff build",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "pnpm --filter @docfabric/kdoc-editor build",
+            "command": "pnpm --filter @docfabric/kdoc-editor build",
+            "exitCode": 0,
+            "seconds": 3
+          },
+          {
+            "label": "pnpm console:embed --skip-go",
+            "command": "pnpm console:embed --skip-go",
+            "exitCode": 0,
+            "seconds": 14
+          },
+          {
+            "label": "go build ./cmd/server",
+            "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/docfabric-server ./cmd/server",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go build ./cmd/worker",
+            "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/docfabric-worker ./cmd/worker",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go build ./cmd/identity-bootstrap",
+            "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/identity-bootstrap ./cmd/identity-bootstrap",
+            "exitCode": 0,
+            "seconds": 0
+          }
+        ],
+        "binaries": {
+          "steps": [
+            {
+              "label": "pnpm --filter @docfabric/ui build",
+              "command": "pnpm --filter @docfabric/ui build",
+              "exitCode": 0,
+              "seconds": 2
+            },
+            {
+              "label": "pnpm --filter @docfabric/core-client build",
+              "command": "pnpm --filter @docfabric/core-client build",
+              "exitCode": 0,
+              "seconds": 2
+            },
+            {
+              "label": "pnpm --filter @docfabric/kdoc-renderer build",
+              "command": "pnpm --filter @docfabric/kdoc-renderer build",
+              "exitCode": 0,
+              "seconds": 3
+            },
+            {
+              "label": "pnpm --filter @docfabric/kdoc-tiptap build",
+              "command": "pnpm --filter @docfabric/kdoc-tiptap build",
+              "exitCode": 0,
+              "seconds": 2
+            },
+            {
+              "label": "pnpm --filter @docfabric/kdoc-diff build",
+              "command": "pnpm --filter @docfabric/kdoc-diff build",
+              "exitCode": 0,
+              "seconds": 1
+            },
+            {
+              "label": "pnpm --filter @docfabric/kdoc-editor build",
+              "command": "pnpm --filter @docfabric/kdoc-editor build",
+              "exitCode": 0,
+              "seconds": 3
+            },
+            {
+              "label": "pnpm console:embed --skip-go",
+              "command": "pnpm console:embed --skip-go",
+              "exitCode": 0,
+              "seconds": 14
+            },
+            {
+              "label": "go build ./cmd/server",
+              "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/docfabric-server ./cmd/server",
+              "exitCode": 0,
+              "seconds": 1
+            },
+            {
+              "label": "go build ./cmd/worker",
+              "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/docfabric-worker ./cmd/worker",
+              "exitCode": 0,
+              "seconds": 1
+            },
+            {
+              "label": "go build ./cmd/identity-bootstrap",
+              "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/identity-bootstrap ./cmd/identity-bootstrap",
+              "exitCode": 0,
+              "seconds": 0
+            }
+          ],
+          "serverBin": "/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/docfabric-server",
+          "workerBin": "/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/docfabric-worker",
+          "bootstrapBin": "/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/identity-bootstrap"
+        },
+        "mocks": {
+          "receiverPort": 61974,
+          "smtpPort": 61975
+        },
+        "browser": {
+          "engine": "chromium",
+          "playwright": "1.65.1",
+          "axe": "@axe-core/playwright 4.14.0"
+        }
+      },
+      "checks": [
+        {
+          "id": "E1",
+          "label": "工作区包、生产 admin-web 与 Go Core/Worker 构建退出码 0",
+          "status": "pass",
+          "detail": {
+            "steps": 10
+          }
+        },
+        {
+          "id": "E2",
+          "label": "真实 Core 就绪 /readyz 200",
+          "status": "pass",
+          "detail": {
+            "origin": "http://127.0.0.1:61637"
+          }
+        },
+        {
+          "id": "E3",
+          "label": "真实 Worker 进程运行",
+          "status": "pass",
+          "detail": {
+            "container": "real Go worker"
+          }
+        },
+        {
+          "id": "E4",
+          "label": "一次性 PostgreSQL 17.2 / 146 表 / 8 个 0005 触发器",
+          "status": "pass",
+          "detail": {
+            "tables": 146,
+            "triggers": 173,
+            "webhookDeliveries": 0
+          }
+        },
+        {
+          "id": "S1.1",
+          "label": "空库 0001..0005 共 5 条迁移且幂等重放",
+          "status": "pass",
+          "detail": {
+            "migrations": 5
+          }
+        },
+        {
+          "id": "S1.2",
+          "label": "0004 基线 142 张表（141 数据表 + schema_migrations）",
+          "status": "pass",
+          "detail": {
+            "tables": 142,
+            "dataTables": 141
+          }
+        },
+        {
+          "id": "S1.3",
+          "label": "0004→0005 后 146 张表",
+          "status": "pass",
+          "detail": {
+            "tables": 146
+          }
+        },
+        {
+          "id": "S1.4",
+          "label": "141 张既有数据表 md5(row_to_json) 多重集逐字节一致",
+          "status": "pass",
+          "detail": {
+            "tables": 141,
+            "drift": 0
+          }
+        },
+        {
+          "id": "S1.5",
+          "label": "历史迁移版本与校验和不变",
+          "status": "pass",
+          "detail": {
+            "historicalChecksums": "unchanged"
+          }
+        },
+        {
+          "id": "S1.6",
+          "label": "零合成 outbox/audit/organization 账本行",
+          "status": "pass",
+          "detail": {
+            "outboxEvents": 1,
+            "auditRows": 1,
+            "organizationOutbox": 1,
+            "organizationAudit": 1
+          }
+        },
+        {
+          "id": "S1.7",
+          "label": "4 张新表初始为空",
+          "status": "pass",
+          "detail": {
+            "tables": 4
+          }
+        },
+        {
+          "id": "S1.8",
+          "label": "0001～0004 迁移文件逐字节不变",
+          "status": "pass",
+          "detail": {
+            "baseCommit": "775f3acb",
+            "diffExit": 0
+          }
+        },
+        {
+          "id": "S2.1",
+          "label": "组织管理员订阅 CRUD 全流程成功",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6cs16sv1yv05r"
+          }
+        },
+        {
+          "id": "S2.2",
+          "label": "普通组织成员读取订阅/投递 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.3",
+          "label": "普通组织成员写入订阅 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.4",
+          "label": "PATCH 缺少 If-Match 返回 428 PRECONDITION_REQUIRED",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.5",
+          "label": "PATCH If-Match 不匹配返回 412 RESOURCE_CONFLICT",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.6",
+          "label": "同 Idempotency-Key 重放返回同一订阅与当前 secret",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6cs16xg51hswj"
+          }
+        },
+        {
+          "id": "S2.7",
+          "label": "创建缺少 Idempotency-Key 返回 400 MALFORMED_REQUEST",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.8",
+          "label": "跨组织读取掩码为 404 NOT_FOUND",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.9",
+          "label": "组织级订阅审计 operation 写入 organization_change_audit",
+          "status": "pass",
+          "detail": {
+            "operations": 5
+          }
+        },
+        {
+          "id": "S3.1",
+          "label": "项目管理员订阅 CRUD 全流程成功",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6cs17d91qh8g0"
+          }
+        },
+        {
+          "id": "S3.2",
+          "label": "项目 Viewer 读写订阅 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S3.3",
+          "label": "项目 Editor 读写订阅 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S3.4",
+          "label": "归档项目创建/更新/删除/轮换/测试全部 409 ARCHIVED",
+          "status": "pass",
+          "detail": {
+            "operations": 5
+          }
+        },
+        {
+          "id": "S3.5",
+          "label": "归档项目订阅与投递只读可读",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6cs17h6v97cey"
+          }
+        },
+        {
+          "id": "S3.6",
+          "label": "组织级与项目级订阅作用域隔离，事件只影响本项目",
+          "status": "pass",
+          "detail": {
+            "projectSubscriptions": 3,
+            "archivedDeliveries": 0
+          }
+        },
+        {
+          "id": "S4.1",
+          "label": "创建响应返回一次性明文 secret，后续读取只有前缀/布尔",
+          "status": "pass",
+          "detail": {
+            "prefix": "P3T069"
+          }
+        },
+        {
+          "id": "S4.2",
+          "label": "轮换返回新明文与更新后的 secretPrefix/metadataVersion",
+          "status": "pass",
+          "detail": {
+            "secretPrefix": "WbeTwB"
+          }
+        },
+        {
+          "id": "S4.3",
+          "label": "数据库列内无明文 secret（密文 v1 信封）",
+          "status": "pass",
+          "detail": {
+            "envelope": "v1.<nonce>.<ciphertext>"
+          }
+        },
+        {
+          "id": "S4.4",
+          "label": "Node AES-256-GCM 以 AAD docfabric-notify-v1 正确解封",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S4.5",
+          "label": "错 AAD（docfabric-oidc-v1）解封必败，与 OIDC 隔离",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S4.6",
+          "label": "轮换后投递签名只认新 secret",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_06h6cs1919xfcra6"
+          }
+        },
+        {
+          "id": "S5.1",
+          "label": "提审发射一条 revision.submitted",
+          "status": "pass",
+          "detail": {
+            "kinds": [
+              "revision.submitted",
+              "revision.approved"
+            ]
+          }
+        },
+        {
+          "id": "S5.2",
+          "label": "退回发射一条 revision.returned",
+          "status": "pass",
+          "detail": {
+            "kinds": [
+              "revision.submitted",
+              "revision.returned"
+            ]
+          }
+        },
+        {
+          "id": "S5.3",
+          "label": "批准发射一条 revision.approved",
+          "status": "pass",
+          "detail": {
+            "kinds": [
+              "revision.submitted",
+              "revision.approved"
+            ]
+          }
+        },
+        {
+          "id": "S5.4",
+          "label": "批注提及发射一条 annotation.mentioned",
+          "status": "pass",
+          "detail": {
+            "threadId": "at_06h6cs1aaabbpcsh"
+          }
+        },
+        {
+          "id": "S5.5",
+          "label": "评论编辑重算不重复发射既有提及",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S5.6",
+          "label": "站点激活发射 site.activated",
+          "status": "pass",
+          "detail": {
+            "publicationId": "pub_06h6cs1d9t1fx9q3"
+          }
+        },
+        {
+          "id": "S5.7",
+          "label": "构建失败发射 site.build_failed",
+          "status": "pass",
+          "detail": {
+            "buildId": "bld_06h6cs1gqxawza7m",
+            "error": "SOURCE_ARCHIVED"
+          }
+        },
+        {
+          "id": "S5.8",
+          "label": "过期扫描连续两轮不重复告警",
+          "status": "pass",
+          "detail": {
+            "eventId": "expiry_d_06h6cs1k4cfa49e6_expiring",
+            "scansObserved": ">=2"
+          }
+        },
+        {
+          "id": "S6.1",
+          "label": "本地接收端收到真实通用 Webhook 投递",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_d0bec2dbbaa1456aba662434d0cf2907"
+          }
+        },
+        {
+          "id": "S6.2",
+          "label": "HMAC-SHA256(timestamp.rawBody) 独立复算一致",
+          "status": "pass",
+          "detail": {
+            "timestamp": "1797014170"
+          }
+        },
+        {
+          "id": "S6.3",
+          "label": "timestamp/delivery/event/signature-version 头正确",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S6.4",
+          "label": "投递信封 version/deliveryId/event/eventKind/subscriptionId/payload 完整",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S6.5",
+          "label": "载荷与请求体 grep 无正文/批注正文/Token/Cookie/secret",
+          "status": "pass",
+          "detail": {
+            "markers": 7
+          }
+        },
+        {
+          "id": "S6.6",
+          "label": "载荷快照与 outbox_events.payload 逐字一致",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_d0bec2dbbaa1456aba662434d0cf2907"
+          }
+        },
+        {
+          "id": "S7.1",
+          "label": "先 500 后 200 的端点最终 succeeded 且 attempts>1",
+          "status": "pass",
+          "detail": {
+            "attempts": 2
+          }
+        },
+        {
+          "id": "S7.2",
+          "label": "首次失败 available_at-last_attempt_at ≈ 30s",
+          "status": "pass",
+          "detail": {
+            "seconds": 30
+          }
+        },
+        {
+          "id": "S7.3",
+          "label": "持续 401 立即 dead、attempts=1、CHANNEL_AUTH_FAILED",
+          "status": "pass",
+          "detail": {
+            "attempts": 1
+          }
+        },
+        {
+          "id": "S7.4",
+          "label": "持续 500 在 MAX_ATTEMPTS=3 后 dead、attempts=3",
+          "status": "pass",
+          "detail": {
+            "attempts": 3
+          }
+        },
+        {
+          "id": "S7.5",
+          "label": "第二次失败退避差额 ≈ 2m（30s/2m 序列）",
+          "status": "pass",
+          "detail": {
+            "seconds": 120
+          }
+        },
+        {
+          "id": "S7.6",
+          "label": "DOCFABRIC_WORKER_WEBHOOK_MAX_ATTEMPTS=3 实际生效",
+          "status": "pass",
+          "detail": {
+            "effectiveMaxAttempts": 3,
+            "rowMaxAttempts": 8
+          }
+        },
+        {
+          "id": "S8.1",
+          "label": "飞书 msg_type/content.text 与文本渲染",
+          "status": "pass",
+          "detail": {
+            "msgType": "text"
+          }
+        },
+        {
+          "id": "S8.2",
+          "label": "飞书 timestamp+sign 独立复算一致",
+          "status": "pass",
+          "detail": {
+            "timestamp": "1797014176"
+          }
+        },
+        {
+          "id": "S8.3",
+          "label": "企微 URL key 保留、msgtype=text、text.content",
+          "status": "pass",
+          "detail": {
+            "key": "p3t069-wecom-key"
+          }
+        },
+        {
+          "id": "S8.4",
+          "label": "钉钉 msgtype=markdown、title/text 与毫秒 timestamp+sign",
+          "status": "pass",
+          "detail": {
+            "timestamp": "1797014176737"
+          }
+        },
+        {
+          "id": "S8.5",
+          "label": "Slack body text/mrkdwn 与纯文本 ok 成功判定",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S8.6",
+          "label": "渠道业务错误码 300001 → CHANNEL_AUTH_FAILED dead 不重试",
+          "status": "pass",
+          "detail": {
+            "errorCode": "CHANNEL_AUTH_FAILED"
+          }
+        },
+        {
+          "id": "S9.1",
+          "label": "未配置 SMTP 时启用 smtp 订阅被 422 /smtp 拒绝",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S9.2",
+          "label": "本地 SMTP 捕获服务收到邮件",
+          "status": "pass",
+          "detail": {
+            "recipients": 1
+          }
+        },
+        {
+          "id": "S9.3",
+          "label": "邮件收件人/主题/正文含深链正确",
+          "status": "pass",
+          "detail": {
+            "subject": "【DocFabric】P3T069 Admin 触发 了一条测试通知 ：P3T069 邮件通知"
+          }
+        },
+        {
+          "id": "S9.4",
+          "label": "SMTP 535 认证失败映射 CHANNEL_AUTH_FAILED 不重试",
+          "status": "pass",
+          "detail": {
+            "attempts": 1
+          }
+        },
+        {
+          "id": "S10.1",
+          "label": "POST .../tests 返回 202 deliveryId/state",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_06h6cs26gxvh588p"
+          }
+        },
+        {
+          "id": "S10.2",
+          "label": "测试记录 is_test=true / max_attempts=1 / event_id NULL",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S10.3",
+          "label": "测试失败 attempts=1 即 dead，不重试",
+          "status": "pass",
+          "detail": {
+            "attempts": 1
+          }
+        },
+        {
+          "id": "S10.4",
+          "label": "测试事件不进入正式 outbox 告警流",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S11.1",
+          "label": "终态记录超过保留期被 Worker 清理删除",
+          "status": "pass",
+          "detail": {
+            "succeeded": "whd_a97af3d518f64ebdbd7804e4135d1a0a",
+            "dead": "whd_96f937b33c1d4428a05424df48f57b46"
+          }
+        },
+        {
+          "id": "S11.2",
+          "label": "pending 记录即使超期也不被清理",
+          "status": "pass",
+          "detail": {
+            "pending": "whd-p3t069-retention-pending"
+          }
+        },
+        {
+          "id": "S12.1",
+          "label": "组织通知页加载订阅、SMTP 与投递记录",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.2",
+          "label": "UI 创建订阅、一次性 secret 展示与存储零残留",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.3",
+          "label": "关闭一次性 secret 后刷新不可再见",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6cs2qj1pqv3vr"
+          }
+        },
+        {
+          "id": "S12.4",
+          "label": "412 保留草稿，显式查看并确认重载后才替换",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.5",
+          "label": "启停先 GET 单订阅再 PATCH 携带精确强 If-Match",
+          "status": "pass",
+          "detail": {
+            "ifMatch": "\"IhqjCQBKIFb6OtJp-HsUXlWVcmWcVhLToFAEteVa6yY\""
+          }
+        },
+        {
+          "id": "S12.6",
+          "label": "一键测试 202 后轮询投递记录并显示测试结果",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.7",
+          "label": "投递记录状态筛选与游标分页真实生效",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.8",
+          "label": "归档项目通知页只读、隐藏写/测试/轮换/删除",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.9",
+          "label": "成员访问组织通知页 403 视图且不请求订阅端点",
+          "status": "pass",
+          "detail": {
+            "requests": 47
+          }
+        },
+        {
+          "id": "S12.10",
+          "label": "组织页 1440×900/390×844 × pine/midnight 零横向溢出",
+          "status": "pass",
+          "detail": {
+            "combinations": 4
+          }
+        },
+        {
+          "id": "S12.11",
+          "label": "组织页 axe 0 critical/serious",
+          "status": "pass",
+          "detail": {
+            "axe": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "S12.12",
+          "label": "项目页 1440×900/390×844 × pine/midnight 零横向溢出",
+          "status": "pass",
+          "detail": {
+            "combinations": 4
+          }
+        },
+        {
+          "id": "S12.13",
+          "label": "项目页 axe 0 critical/serious",
+          "status": "pass",
+          "detail": {
+            "axe": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "S12.14",
+          "label": "Dialog 关闭后焦点回到触发器",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.15",
+          "label": "键盘 Tab 可达筛选、Switch 与行操作",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.16",
+          "label": "浏览器零 pageerror/console.error/5xx",
+          "status": "pass",
+          "detail": {
+            "errors": 0
+          }
+        }
+      ],
+      "scenes": [
+        {
+          "id": 1,
+          "title": "空库与 0004→0005 无损升级",
+          "status": "pass",
+          "detail": {
+            "emptyMigrations": 5,
+            "preTables": 142,
+            "upgradedTables": 146,
+            "comparedDataTables": 141,
+            "outboxEvents": 1,
+            "auditRows": 1,
+            "triggers": 8
+          }
+        },
+        {
+          "id": "boot",
+          "title": "构建与真实 Core/Worker 启动",
+          "status": "pass",
+          "detail": {
+            "steps": [
+              {
+                "label": "pnpm --filter @docfabric/ui build",
+                "command": "pnpm --filter @docfabric/ui build",
+                "exitCode": 0,
+                "seconds": 2
+              },
+              {
+                "label": "pnpm --filter @docfabric/core-client build",
+                "command": "pnpm --filter @docfabric/core-client build",
+                "exitCode": 0,
+                "seconds": 2
+              },
+              {
+                "label": "pnpm --filter @docfabric/kdoc-renderer build",
+                "command": "pnpm --filter @docfabric/kdoc-renderer build",
+                "exitCode": 0,
+                "seconds": 3
+              },
+              {
+                "label": "pnpm --filter @docfabric/kdoc-tiptap build",
+                "command": "pnpm --filter @docfabric/kdoc-tiptap build",
+                "exitCode": 0,
+                "seconds": 2
+              },
+              {
+                "label": "pnpm --filter @docfabric/kdoc-diff build",
+                "command": "pnpm --filter @docfabric/kdoc-diff build",
+                "exitCode": 0,
+                "seconds": 1
+              },
+              {
+                "label": "pnpm --filter @docfabric/kdoc-editor build",
+                "command": "pnpm --filter @docfabric/kdoc-editor build",
+                "exitCode": 0,
+                "seconds": 3
+              },
+              {
+                "label": "pnpm console:embed --skip-go",
+                "command": "pnpm console:embed --skip-go",
+                "exitCode": 0,
+                "seconds": 14
+              },
+              {
+                "label": "go build ./cmd/server",
+                "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/docfabric-server ./cmd/server",
+                "exitCode": 0,
+                "seconds": 1
+              },
+              {
+                "label": "go build ./cmd/worker",
+                "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/docfabric-worker ./cmd/worker",
+                "exitCode": 0,
+                "seconds": 1
+              },
+              {
+                "label": "go build ./cmd/identity-bootstrap",
+                "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-1-80486-TB8uMa/identity-bootstrap ./cmd/identity-bootstrap",
+                "exitCode": 0,
+                "seconds": 0
+              }
+            ]
+          }
+        },
+        {
+          "id": 2,
+          "title": "组织级订阅权限、幂等与跨组织隔离",
+          "status": "pass",
+          "detail": {
+            "auditOps": 5
+          }
+        },
+        {
+          "id": 3,
+          "title": "项目级订阅权限、归档冻结与作用域隔离",
+          "status": "pass",
+          "detail": {
+            "projectSubscriptions": 3
+          }
+        },
+        {
+          "id": 4,
+          "title": "secret 生命周期与密文 AAD 隔离",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6cs18g7dv4b65"
+          }
+        },
+        {
+          "id": 5,
+          "title": "8 类业务事件发射与过期扫描幂等",
+          "status": "pass",
+          "detail": {
+            "documentId": "d_06h6cs19fbhxs8sk",
+            "expiryId": "expiry_d_06h6cs1k4cfa49e6_expiring"
+          }
+        },
+        {
+          "id": 6,
+          "title": "通用 Webhook 真实签名投递与零泄露",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_d0bec2dbbaa1456aba662434d0cf2907"
+          }
+        },
+        {
+          "id": 7,
+          "title": "重试、退避差额与死信分类",
+          "status": "pass",
+          "detail": {
+            "flaky": 2,
+            "persistent": 3
+          }
+        },
+        {
+          "id": 8,
+          "title": "IM 渠道协议字段与加签",
+          "status": "pass",
+          "detail": {
+            "channels": 5
+          }
+        },
+        {
+          "id": 9,
+          "title": "SMTP 配置、捕获与认证失败分类",
+          "status": "pass",
+          "detail": {
+            "subject": "【DocFabric】P3T069 Admin 触发 了一条测试通知 ：P3T069 邮件通知"
+          }
+        },
+        {
+          "id": 10,
+          "title": "一键测试投递语义",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_06h6cs26gxvh588p"
+          }
+        },
+        {
+          "id": 11,
+          "title": "保留期清理只删除终态",
+          "status": "pass"
+        },
+        {
+          "id": 12,
+          "title": "管理端浏览器状态矩阵（生产 admin-web）",
+          "status": "pass",
+          "detail": {
+            "orgCombinations": 4,
+            "projectCombinations": 4
+          }
+        }
+      ],
+      "pageErrors": [],
+      "screenshots": [
+        "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P3-T069/round-1-org-desktop-pine.png",
+        "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P3-T069/round-1-project-mobile-midnight.png"
+      ],
+      "error": null,
+      "seconds": 75,
+      "summary": {
+        "pass": 85,
+        "fail": 0,
+        "unverified": 0
+      }
+    },
+    {
+      "label": "round-2",
+      "startedAt": "2026-12-11T18:36:34.140Z",
+      "startedAtMs": 1797014194140,
+      "finishedAt": "2026-12-11T18:37:44.717Z",
+      "result": "passed",
+      "environment": {
+        "infrastructure": {
+          "roundTag": "p3t069-round-2-88473",
+          "postgres": {
+            "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+            "version": "17.2",
+            "container": "p3t069-round-2-88473-pg",
+            "port": 38197,
+            "database": "p3t069_round_2_88473_main"
+          },
+          "rustfs": {
+            "image": "rustfs/rustfs@sha256:9ca9559533b537d10482fe923288b676ad08f92a7069d9a17327fbae3cab688b",
+            "container": "p3t069-round-2-88473-storage",
+            "bucket": "docfabric-p3t069-round-2-88473",
+            "prefix": "p3t069/round-2/"
+          },
+          "meilisearch": {
+            "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+            "container": "p3t069-round-2-88473-meili",
+            "url": "http://127.0.0.1:38199"
+          },
+          "coreOrigin": "http://127.0.0.1:62213"
+        },
+        "builds": [
+          {
+            "label": "pnpm --filter @docfabric/ui build",
+            "command": "pnpm --filter @docfabric/ui build",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "pnpm --filter @docfabric/core-client build",
+            "command": "pnpm --filter @docfabric/core-client build",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "pnpm --filter @docfabric/kdoc-renderer build",
+            "command": "pnpm --filter @docfabric/kdoc-renderer build",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "pnpm --filter @docfabric/kdoc-tiptap build",
+            "command": "pnpm --filter @docfabric/kdoc-tiptap build",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "pnpm --filter @docfabric/kdoc-diff build",
+            "command": "pnpm --filter @docfabric/kdoc-diff build",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "pnpm --filter @docfabric/kdoc-editor build",
+            "command": "pnpm --filter @docfabric/kdoc-editor build",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "pnpm console:embed --skip-go",
+            "command": "pnpm console:embed --skip-go",
+            "exitCode": 0,
+            "seconds": 13
+          },
+          {
+            "label": "go build ./cmd/server",
+            "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/docfabric-server ./cmd/server",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go build ./cmd/worker",
+            "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/docfabric-worker ./cmd/worker",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go build ./cmd/identity-bootstrap",
+            "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/identity-bootstrap ./cmd/identity-bootstrap",
+            "exitCode": 0,
+            "seconds": 0
+          }
+        ],
+        "binaries": {
+          "steps": [
+            {
+              "label": "pnpm --filter @docfabric/ui build",
+              "command": "pnpm --filter @docfabric/ui build",
+              "exitCode": 0,
+              "seconds": 2
+            },
+            {
+              "label": "pnpm --filter @docfabric/core-client build",
+              "command": "pnpm --filter @docfabric/core-client build",
+              "exitCode": 0,
+              "seconds": 2
+            },
+            {
+              "label": "pnpm --filter @docfabric/kdoc-renderer build",
+              "command": "pnpm --filter @docfabric/kdoc-renderer build",
+              "exitCode": 0,
+              "seconds": 2
+            },
+            {
+              "label": "pnpm --filter @docfabric/kdoc-tiptap build",
+              "command": "pnpm --filter @docfabric/kdoc-tiptap build",
+              "exitCode": 0,
+              "seconds": 2
+            },
+            {
+              "label": "pnpm --filter @docfabric/kdoc-diff build",
+              "command": "pnpm --filter @docfabric/kdoc-diff build",
+              "exitCode": 0,
+              "seconds": 1
+            },
+            {
+              "label": "pnpm --filter @docfabric/kdoc-editor build",
+              "command": "pnpm --filter @docfabric/kdoc-editor build",
+              "exitCode": 0,
+              "seconds": 2
+            },
+            {
+              "label": "pnpm console:embed --skip-go",
+              "command": "pnpm console:embed --skip-go",
+              "exitCode": 0,
+              "seconds": 13
+            },
+            {
+              "label": "go build ./cmd/server",
+              "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/docfabric-server ./cmd/server",
+              "exitCode": 0,
+              "seconds": 1
+            },
+            {
+              "label": "go build ./cmd/worker",
+              "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/docfabric-worker ./cmd/worker",
+              "exitCode": 0,
+              "seconds": 1
+            },
+            {
+              "label": "go build ./cmd/identity-bootstrap",
+              "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/identity-bootstrap ./cmd/identity-bootstrap",
+              "exitCode": 0,
+              "seconds": 0
+            }
+          ],
+          "serverBin": "/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/docfabric-server",
+          "workerBin": "/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/docfabric-worker",
+          "bootstrapBin": "/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/identity-bootstrap"
+        },
+        "mocks": {
+          "receiverPort": 62489,
+          "smtpPort": 62490
+        },
+        "browser": {
+          "engine": "chromium",
+          "playwright": "1.65.1",
+          "axe": "@axe-core/playwright 4.14.0"
+        }
+      },
+      "checks": [
+        {
+          "id": "E1",
+          "label": "工作区包、生产 admin-web 与 Go Core/Worker 构建退出码 0",
+          "status": "pass",
+          "detail": {
+            "steps": 10
+          }
+        },
+        {
+          "id": "E2",
+          "label": "真实 Core 就绪 /readyz 200",
+          "status": "pass",
+          "detail": {
+            "origin": "http://127.0.0.1:62213"
+          }
+        },
+        {
+          "id": "E3",
+          "label": "真实 Worker 进程运行",
+          "status": "pass",
+          "detail": {
+            "container": "real Go worker"
+          }
+        },
+        {
+          "id": "E4",
+          "label": "一次性 PostgreSQL 17.2 / 146 表 / 8 个 0005 触发器",
+          "status": "pass",
+          "detail": {
+            "tables": 146,
+            "triggers": 173,
+            "webhookDeliveries": 0
+          }
+        },
+        {
+          "id": "S1.1",
+          "label": "空库 0001..0005 共 5 条迁移且幂等重放",
+          "status": "pass",
+          "detail": {
+            "migrations": 5
+          }
+        },
+        {
+          "id": "S1.2",
+          "label": "0004 基线 142 张表（141 数据表 + schema_migrations）",
+          "status": "pass",
+          "detail": {
+            "tables": 142,
+            "dataTables": 141
+          }
+        },
+        {
+          "id": "S1.3",
+          "label": "0004→0005 后 146 张表",
+          "status": "pass",
+          "detail": {
+            "tables": 146
+          }
+        },
+        {
+          "id": "S1.4",
+          "label": "141 张既有数据表 md5(row_to_json) 多重集逐字节一致",
+          "status": "pass",
+          "detail": {
+            "tables": 141,
+            "drift": 0
+          }
+        },
+        {
+          "id": "S1.5",
+          "label": "历史迁移版本与校验和不变",
+          "status": "pass",
+          "detail": {
+            "historicalChecksums": "unchanged"
+          }
+        },
+        {
+          "id": "S1.6",
+          "label": "零合成 outbox/audit/organization 账本行",
+          "status": "pass",
+          "detail": {
+            "outboxEvents": 1,
+            "auditRows": 1,
+            "organizationOutbox": 1,
+            "organizationAudit": 1
+          }
+        },
+        {
+          "id": "S1.7",
+          "label": "4 张新表初始为空",
+          "status": "pass",
+          "detail": {
+            "tables": 4
+          }
+        },
+        {
+          "id": "S1.8",
+          "label": "0001～0004 迁移文件逐字节不变",
+          "status": "pass",
+          "detail": {
+            "baseCommit": "775f3acb",
+            "diffExit": 0
+          }
+        },
+        {
+          "id": "S2.1",
+          "label": "组织管理员订阅 CRUD 全流程成功",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6csa5j5wmfn67"
+          }
+        },
+        {
+          "id": "S2.2",
+          "label": "普通组织成员读取订阅/投递 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.3",
+          "label": "普通组织成员写入订阅 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.4",
+          "label": "PATCH 缺少 If-Match 返回 428 PRECONDITION_REQUIRED",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.5",
+          "label": "PATCH If-Match 不匹配返回 412 RESOURCE_CONFLICT",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.6",
+          "label": "同 Idempotency-Key 重放返回同一订阅与当前 secret",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6csa5p0s8q6j8"
+          }
+        },
+        {
+          "id": "S2.7",
+          "label": "创建缺少 Idempotency-Key 返回 400 MALFORMED_REQUEST",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.8",
+          "label": "跨组织读取掩码为 404 NOT_FOUND",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S2.9",
+          "label": "组织级订阅审计 operation 写入 organization_change_audit",
+          "status": "pass",
+          "detail": {
+            "operations": 5
+          }
+        },
+        {
+          "id": "S3.1",
+          "label": "项目管理员订阅 CRUD 全流程成功",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6csa64tcf0ndk"
+          }
+        },
+        {
+          "id": "S3.2",
+          "label": "项目 Viewer 读写订阅 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S3.3",
+          "label": "项目 Editor 读写订阅 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S3.4",
+          "label": "归档项目创建/更新/删除/轮换/测试全部 409 ARCHIVED",
+          "status": "pass",
+          "detail": {
+            "operations": 5
+          }
+        },
+        {
+          "id": "S3.5",
+          "label": "归档项目订阅与投递只读可读",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6csa69a4rjcca"
+          }
+        },
+        {
+          "id": "S3.6",
+          "label": "组织级与项目级订阅作用域隔离，事件只影响本项目",
+          "status": "pass",
+          "detail": {
+            "projectSubscriptions": 3,
+            "archivedDeliveries": 0
+          }
+        },
+        {
+          "id": "S4.1",
+          "label": "创建响应返回一次性明文 secret，后续读取只有前缀/布尔",
+          "status": "pass",
+          "detail": {
+            "prefix": "P3T069"
+          }
+        },
+        {
+          "id": "S4.2",
+          "label": "轮换返回新明文与更新后的 secretPrefix/metadataVersion",
+          "status": "pass",
+          "detail": {
+            "secretPrefix": "l0EQkx"
+          }
+        },
+        {
+          "id": "S4.3",
+          "label": "数据库列内无明文 secret（密文 v1 信封）",
+          "status": "pass",
+          "detail": {
+            "envelope": "v1.<nonce>.<ciphertext>"
+          }
+        },
+        {
+          "id": "S4.4",
+          "label": "Node AES-256-GCM 以 AAD docfabric-notify-v1 正确解封",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S4.5",
+          "label": "错 AAD（docfabric-oidc-v1）解封必败，与 OIDC 隔离",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S4.6",
+          "label": "轮换后投递签名只认新 secret",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_06h6csa7sq8anr28"
+          }
+        },
+        {
+          "id": "S5.1",
+          "label": "提审发射一条 revision.submitted",
+          "status": "pass",
+          "detail": {
+            "kinds": [
+              "revision.submitted",
+              "revision.approved"
+            ]
+          }
+        },
+        {
+          "id": "S5.2",
+          "label": "退回发射一条 revision.returned",
+          "status": "pass",
+          "detail": {
+            "kinds": [
+              "revision.submitted",
+              "revision.returned"
+            ]
+          }
+        },
+        {
+          "id": "S5.3",
+          "label": "批准发射一条 revision.approved",
+          "status": "pass",
+          "detail": {
+            "kinds": [
+              "revision.submitted",
+              "revision.approved"
+            ]
+          }
+        },
+        {
+          "id": "S5.4",
+          "label": "批注提及发射一条 annotation.mentioned",
+          "status": "pass",
+          "detail": {
+            "threadId": "at_06h6csa921n2j8sv"
+          }
+        },
+        {
+          "id": "S5.5",
+          "label": "评论编辑重算不重复发射既有提及",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S5.6",
+          "label": "站点激活发射 site.activated",
+          "status": "pass",
+          "detail": {
+            "publicationId": "pub_06h6csac9m3stmxz"
+          }
+        },
+        {
+          "id": "S5.7",
+          "label": "构建失败发射 site.build_failed",
+          "status": "pass",
+          "detail": {
+            "buildId": "bld_06h6csafj5hqr663",
+            "error": "SOURCE_ARCHIVED"
+          }
+        },
+        {
+          "id": "S5.8",
+          "label": "过期扫描连续两轮不重复告警",
+          "status": "pass",
+          "detail": {
+            "eventId": "expiry_d_06h6csahvj8xbhxr_expiring",
+            "scansObserved": ">=2"
+          }
+        },
+        {
+          "id": "S6.1",
+          "label": "本地接收端收到真实通用 Webhook 投递",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_4d30ac0bc39d4b6ab510a53c9b8ff4f4"
+          }
+        },
+        {
+          "id": "S6.2",
+          "label": "HMAC-SHA256(timestamp.rawBody) 独立复算一致",
+          "status": "pass",
+          "detail": {
+            "timestamp": "1797014243"
+          }
+        },
+        {
+          "id": "S6.3",
+          "label": "timestamp/delivery/event/signature-version 头正确",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S6.4",
+          "label": "投递信封 version/deliveryId/event/eventKind/subscriptionId/payload 完整",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S6.5",
+          "label": "载荷与请求体 grep 无正文/批注正文/Token/Cookie/secret",
+          "status": "pass",
+          "detail": {
+            "markers": 7
+          }
+        },
+        {
+          "id": "S6.6",
+          "label": "载荷快照与 outbox_events.payload 逐字一致",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_4d30ac0bc39d4b6ab510a53c9b8ff4f4"
+          }
+        },
+        {
+          "id": "S7.1",
+          "label": "先 500 后 200 的端点最终 succeeded 且 attempts>1",
+          "status": "pass",
+          "detail": {
+            "attempts": 2
+          }
+        },
+        {
+          "id": "S7.2",
+          "label": "首次失败 available_at-last_attempt_at ≈ 30s",
+          "status": "pass",
+          "detail": {
+            "seconds": 30
+          }
+        },
+        {
+          "id": "S7.3",
+          "label": "持续 401 立即 dead、attempts=1、CHANNEL_AUTH_FAILED",
+          "status": "pass",
+          "detail": {
+            "attempts": 1
+          }
+        },
+        {
+          "id": "S7.4",
+          "label": "持续 500 在 MAX_ATTEMPTS=3 后 dead、attempts=3",
+          "status": "pass",
+          "detail": {
+            "attempts": 3
+          }
+        },
+        {
+          "id": "S7.5",
+          "label": "第二次失败退避差额 ≈ 2m（30s/2m 序列）",
+          "status": "pass",
+          "detail": {
+            "seconds": 120
+          }
+        },
+        {
+          "id": "S7.6",
+          "label": "DOCFABRIC_WORKER_WEBHOOK_MAX_ATTEMPTS=3 实际生效",
+          "status": "pass",
+          "detail": {
+            "effectiveMaxAttempts": 3,
+            "rowMaxAttempts": 8
+          }
+        },
+        {
+          "id": "S8.1",
+          "label": "飞书 msg_type/content.text 与文本渲染",
+          "status": "pass",
+          "detail": {
+            "msgType": "text"
+          }
+        },
+        {
+          "id": "S8.2",
+          "label": "飞书 timestamp+sign 独立复算一致",
+          "status": "pass",
+          "detail": {
+            "timestamp": "1797014249"
+          }
+        },
+        {
+          "id": "S8.3",
+          "label": "企微 URL key 保留、msgtype=text、text.content",
+          "status": "pass",
+          "detail": {
+            "key": "p3t069-wecom-key"
+          }
+        },
+        {
+          "id": "S8.4",
+          "label": "钉钉 msgtype=markdown、title/text 与毫秒 timestamp+sign",
+          "status": "pass",
+          "detail": {
+            "timestamp": "1797014249264"
+          }
+        },
+        {
+          "id": "S8.5",
+          "label": "Slack body text/mrkdwn 与纯文本 ok 成功判定",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S8.6",
+          "label": "渠道业务错误码 300001 → CHANNEL_AUTH_FAILED dead 不重试",
+          "status": "pass",
+          "detail": {
+            "errorCode": "CHANNEL_AUTH_FAILED"
+          }
+        },
+        {
+          "id": "S9.1",
+          "label": "未配置 SMTP 时启用 smtp 订阅被 422 /smtp 拒绝",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S9.2",
+          "label": "本地 SMTP 捕获服务收到邮件",
+          "status": "pass",
+          "detail": {
+            "recipients": 1
+          }
+        },
+        {
+          "id": "S9.3",
+          "label": "邮件收件人/主题/正文含深链正确",
+          "status": "pass",
+          "detail": {
+            "subject": "【DocFabric】P3T069 Admin 触发 了一条测试通知 ：P3T069 邮件通知"
+          }
+        },
+        {
+          "id": "S9.4",
+          "label": "SMTP 535 认证失败映射 CHANNEL_AUTH_FAILED 不重试",
+          "status": "pass",
+          "detail": {
+            "attempts": 1
+          }
+        },
+        {
+          "id": "S10.1",
+          "label": "POST .../tests 返回 202 deliveryId/state",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_06h6csb1s35j9k52"
+          }
+        },
+        {
+          "id": "S10.2",
+          "label": "测试记录 is_test=true / max_attempts=1 / event_id NULL",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S10.3",
+          "label": "测试失败 attempts=1 即 dead，不重试",
+          "status": "pass",
+          "detail": {
+            "attempts": 1
+          }
+        },
+        {
+          "id": "S10.4",
+          "label": "测试事件不进入正式 outbox 告警流",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S11.1",
+          "label": "终态记录超过保留期被 Worker 清理删除",
+          "status": "pass",
+          "detail": {
+            "succeeded": "whd_331bcdda1fd64f568453ae3c82415a64",
+            "dead": "whd_1319a0674cb74c8c9b0cd6224cfa9c80"
+          }
+        },
+        {
+          "id": "S11.2",
+          "label": "pending 记录即使超期也不被清理",
+          "status": "pass",
+          "detail": {
+            "pending": "whd-p3t069-retention-pending"
+          }
+        },
+        {
+          "id": "S12.1",
+          "label": "组织通知页加载订阅、SMTP 与投递记录",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.2",
+          "label": "UI 创建订阅、一次性 secret 展示与存储零残留",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.3",
+          "label": "关闭一次性 secret 后刷新不可再见",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6csbf4tx59ewa"
+          }
+        },
+        {
+          "id": "S12.4",
+          "label": "412 保留草稿，显式查看并确认重载后才替换",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.5",
+          "label": "启停先 GET 单订阅再 PATCH 携带精确强 If-Match",
+          "status": "pass",
+          "detail": {
+            "ifMatch": "\"Tb-1FuPx86jqHbQfFNMJAfqWA2_PiuLukIFIR-6ho68\""
+          }
+        },
+        {
+          "id": "S12.6",
+          "label": "一键测试 202 后轮询投递记录并显示测试结果",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.7",
+          "label": "投递记录状态筛选与游标分页真实生效",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.8",
+          "label": "归档项目通知页只读、隐藏写/测试/轮换/删除",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.9",
+          "label": "成员访问组织通知页 403 视图且不请求订阅端点",
+          "status": "pass",
+          "detail": {
+            "requests": 47
+          }
+        },
+        {
+          "id": "S12.10",
+          "label": "组织页 1440×900/390×844 × pine/midnight 零横向溢出",
+          "status": "pass",
+          "detail": {
+            "combinations": 4
+          }
+        },
+        {
+          "id": "S12.11",
+          "label": "组织页 axe 0 critical/serious",
+          "status": "pass",
+          "detail": {
+            "axe": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "S12.12",
+          "label": "项目页 1440×900/390×844 × pine/midnight 零横向溢出",
+          "status": "pass",
+          "detail": {
+            "combinations": 4
+          }
+        },
+        {
+          "id": "S12.13",
+          "label": "项目页 axe 0 critical/serious",
+          "status": "pass",
+          "detail": {
+            "axe": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "S12.14",
+          "label": "Dialog 关闭后焦点回到触发器",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.15",
+          "label": "键盘 Tab 可达筛选、Switch 与行操作",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "id": "S12.16",
+          "label": "浏览器零 pageerror/console.error/5xx",
+          "status": "pass",
+          "detail": {
+            "errors": 0
+          }
+        }
+      ],
+      "scenes": [
+        {
+          "id": 1,
+          "title": "空库与 0004→0005 无损升级",
+          "status": "pass",
+          "detail": {
+            "emptyMigrations": 5,
+            "preTables": 142,
+            "upgradedTables": 146,
+            "comparedDataTables": 141,
+            "outboxEvents": 1,
+            "auditRows": 1,
+            "triggers": 8
+          }
+        },
+        {
+          "id": "boot",
+          "title": "构建与真实 Core/Worker 启动",
+          "status": "pass",
+          "detail": {
+            "steps": [
+              {
+                "label": "pnpm --filter @docfabric/ui build",
+                "command": "pnpm --filter @docfabric/ui build",
+                "exitCode": 0,
+                "seconds": 2
+              },
+              {
+                "label": "pnpm --filter @docfabric/core-client build",
+                "command": "pnpm --filter @docfabric/core-client build",
+                "exitCode": 0,
+                "seconds": 2
+              },
+              {
+                "label": "pnpm --filter @docfabric/kdoc-renderer build",
+                "command": "pnpm --filter @docfabric/kdoc-renderer build",
+                "exitCode": 0,
+                "seconds": 2
+              },
+              {
+                "label": "pnpm --filter @docfabric/kdoc-tiptap build",
+                "command": "pnpm --filter @docfabric/kdoc-tiptap build",
+                "exitCode": 0,
+                "seconds": 2
+              },
+              {
+                "label": "pnpm --filter @docfabric/kdoc-diff build",
+                "command": "pnpm --filter @docfabric/kdoc-diff build",
+                "exitCode": 0,
+                "seconds": 1
+              },
+              {
+                "label": "pnpm --filter @docfabric/kdoc-editor build",
+                "command": "pnpm --filter @docfabric/kdoc-editor build",
+                "exitCode": 0,
+                "seconds": 2
+              },
+              {
+                "label": "pnpm console:embed --skip-go",
+                "command": "pnpm console:embed --skip-go",
+                "exitCode": 0,
+                "seconds": 13
+              },
+              {
+                "label": "go build ./cmd/server",
+                "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/docfabric-server ./cmd/server",
+                "exitCode": 0,
+                "seconds": 1
+              },
+              {
+                "label": "go build ./cmd/worker",
+                "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/docfabric-worker ./cmd/worker",
+                "exitCode": 0,
+                "seconds": 1
+              },
+              {
+                "label": "go build ./cmd/identity-bootstrap",
+                "command": "/Users/xiaogang/sdk/go1.25.5/bin/go build -o /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/p3t069-round-2-88473-sAeWfb/identity-bootstrap ./cmd/identity-bootstrap",
+                "exitCode": 0,
+                "seconds": 0
+              }
+            ]
+          }
+        },
+        {
+          "id": 2,
+          "title": "组织级订阅权限、幂等与跨组织隔离",
+          "status": "pass",
+          "detail": {
+            "auditOps": 5
+          }
+        },
+        {
+          "id": 3,
+          "title": "项目级订阅权限、归档冻结与作用域隔离",
+          "status": "pass",
+          "detail": {
+            "projectSubscriptions": 3
+          }
+        },
+        {
+          "id": 4,
+          "title": "secret 生命周期与密文 AAD 隔离",
+          "status": "pass",
+          "detail": {
+            "subscriptionId": "whs_06h6csa792csxbk5"
+          }
+        },
+        {
+          "id": 5,
+          "title": "8 类业务事件发射与过期扫描幂等",
+          "status": "pass",
+          "detail": {
+            "documentId": "d_06h6csa87c1djs06",
+            "expiryId": "expiry_d_06h6csahvj8xbhxr_expiring"
+          }
+        },
+        {
+          "id": 6,
+          "title": "通用 Webhook 真实签名投递与零泄露",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_4d30ac0bc39d4b6ab510a53c9b8ff4f4"
+          }
+        },
+        {
+          "id": 7,
+          "title": "重试、退避差额与死信分类",
+          "status": "pass",
+          "detail": {
+            "flaky": 2,
+            "persistent": 3
+          }
+        },
+        {
+          "id": 8,
+          "title": "IM 渠道协议字段与加签",
+          "status": "pass",
+          "detail": {
+            "channels": 5
+          }
+        },
+        {
+          "id": 9,
+          "title": "SMTP 配置、捕获与认证失败分类",
+          "status": "pass",
+          "detail": {
+            "subject": "【DocFabric】P3T069 Admin 触发 了一条测试通知 ：P3T069 邮件通知"
+          }
+        },
+        {
+          "id": 10,
+          "title": "一键测试投递语义",
+          "status": "pass",
+          "detail": {
+            "deliveryId": "whd_06h6csb1s35j9k52"
+          }
+        },
+        {
+          "id": 11,
+          "title": "保留期清理只删除终态",
+          "status": "pass"
+        },
+        {
+          "id": 12,
+          "title": "管理端浏览器状态矩阵（生产 admin-web）",
+          "status": "pass",
+          "detail": {
+            "orgCombinations": 4,
+            "projectCombinations": 4
+          }
+        }
+      ],
+      "pageErrors": [],
+      "screenshots": [
+        "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P3-T069/round-2-org-desktop-pine.png",
+        "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P3-T069/round-2-project-mobile-midnight.png"
+      ],
+      "error": null,
+      "seconds": 71,
+      "summary": {
+        "pass": 85,
+        "fail": 0,
+        "unverified": 0
+      }
+    }
+  ]
+}

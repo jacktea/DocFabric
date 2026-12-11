@@ -163,7 +163,7 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 ### Outbound Webhooks 与外部通知闭环（2026-12-11 立项并启动）
 
-[ADR-071](../../adr/ADR-071-outbound-webhooks-and-notifications.md) · [功能规格](../../design/outbound-webhooks-spec.md) · [实施计划](../../plans/outbound-webhooks-plan.md) · [首项交接](../handoffs/P3-T064-next-session.md)。用户 2026-12-11 完成 4 项范围拍板：Organization + Project 双层订阅、首期全量 5 类渠道（通用 Webhook / 飞书 / 企微 / 钉钉 / Slack / SMTP）、4 类业务事件 + 可选全量 `core.change.v1` 原始事件订阅、分支 `codex/v1.1-batch-d` 仅本地提交。实施分支不重开已通过的 `P3-EXIT` 历史门禁；已交付 OpenAPI `0.98.0` / 290 操作与迁移 `0005` / 146 表（`P3-T064`）、业务事件发射（`P3-T065`）、投递循环（`P3-T066`）、5 类渠道适配器（`P3-T067`）与管理端组织/项目通知页（`P3-T068`），剩余 `P3-T069` 两轮真实隔离全栈验收。
+[ADR-071](../../adr/ADR-071-outbound-webhooks-and-notifications.md) · [功能规格](../../design/outbound-webhooks-spec.md) · [实施计划](../../plans/outbound-webhooks-plan.md) · [首项交接](../handoffs/P3-T064-next-session.md)。用户 2026-12-11 完成 4 项范围拍板：Organization + Project 双层订阅、首期全量 5 类渠道（通用 Webhook / 飞书 / 企微 / 钉钉 / Slack / SMTP）、4 类业务事件 + 可选全量 `core.change.v1` 原始事件订阅、分支 `codex/v1.1-batch-d` 仅本地提交。实施分支不重开已通过的 `P3-EXIT` 历史门禁；已交付 OpenAPI `0.98.0` / 290 操作与迁移 `0005` / 146 表（`P3-T064`）、业务事件发射（`P3-T065`）、投递循环（`P3-T066`）、5 类渠道适配器（`P3-T067`）与管理端组织/项目通知页（`P3-T068`），并由 `P3-T069` 完成两轮真实隔离全栈验收与批次收口。
 
 - [P3-T063](P3-T063.md)：`P3-E14` 立项与 ADR-071 / Webhooks Spec / Plan 冻结，**Done / `self_review_passed`**（自审；证据 [P3-T063](../evidence/P3-T063.md)）
 - [P3-T064](P3-T064.md)：Webhook 订阅与投递契约底座（迁移 `0005` / OpenAPI `0.98.0` / Core API），**Done / `self_review_passed`**（自审；证据 [P3-T064](../evidence/P3-T064.md)）
@@ -171,4 +171,4 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T066](P3-T066.md)：Worker 投递循环（HMAC 签名、指数退避、死信与保留期），**Done / `self_review_passed`**（自审；证据 [P3-T066](../evidence/P3-T066.md)）
 - [P3-T067](P3-T067.md)：渠道适配器（飞书 / 企微 / 钉钉 / Slack / SMTP），**Done / `self_review_passed`**（自审；证据 [P3-T067](../evidence/P3-T067.md)）
 - [P3-T068](P3-T068.md)：管理端订阅管理、投递记录与一键测试 UI，**Done / `self_review_passed`**（自审；证据 [P3-T068](../evidence/P3-T068.md)）
-- [P3-T069](P3-T069.md)：`P3-E14` 两轮真实隔离全栈验收、根级门禁与批次收口，`Planned`
+- [P3-T069](P3-T069.md)：`P3-E14` 两轮真实隔离全栈验收、根级门禁与批次收口，**Done / `self_review_passed`**（自审；两轮各 `85` checks / `0` fail / `0` unverified / `0` pageerror，根级门禁 `10/10` 退出码 `0`；证据 [P3-T069](../evidence/P3-T069.md) · [报告](../evidence/P3-T069-report.json) · [门禁台账](../evidence/P3-T069-gates.json) · 批次交接 [P3-E14-closeout-next-session.md](../handoffs/P3-E14-closeout-next-session.md)）

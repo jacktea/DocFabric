@@ -6503,7 +6503,7 @@
       "phase": 3,
       "epic": "P3-E14",
       "title": "P3-E14 两轮真实隔离全栈验收、根级门禁与批次收口",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T065",
@@ -6511,9 +6511,17 @@
         "P3-T067",
         "P3-T068"
       ],
-      "owner": "未分配（待授权认领）",
-      "review": "unreviewed",
-      "path": "phase-3/P3-T069.md"
+      "owner": "ZCode (GLM-5.4)",
+      "review": "self_review_passed",
+      "path": "phase-3/P3-T069.md",
+      "baseline": "codex/v1.1-batch-d@8f244499",
+      "started_at": "2026-12-12",
+      "completed_at": "2026-12-12",
+      "evidence": [
+        "evidence/P3-T069.md",
+        "evidence/P3-T069-report.json"
+      ],
+      "handoff": "handoffs/P3-E14-closeout-next-session.md"
     }
   ],
   "gates": [
