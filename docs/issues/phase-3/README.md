@@ -151,8 +151,8 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 [ADR-070](../../adr/ADR-070-go-cli-and-ci-integration.md) · [功能规格](../../design/cli-and-ci-spec.md) · [实施计划](../../plans/cli-and-ci-plan.md) · [首项交接](../handoffs/P3-T056-next-session.md)。复用 OpenAPI `0.97.0` 与双端 MCP，不修改服务端契约/迁移，不重开已通过的 `P3-EXIT` 历史门禁。
 
-- [P3-T056](P3-T056.md)：`P3-E13` 立项与 ADR-070 / CLI Spec / Plan 冻结，**Ready**（待执行）
-- [P3-T057](P3-T057.md)：`docfabric` CLI 基座、配置鉴权、错误模型与 `api push`，**Planned**
+- [P3-T056](P3-T056.md)：`P3-E13` 立项与 ADR-070 / CLI Spec / Plan 冻结，**Done / `self_review_passed`**（自审；证据 [P3-T056](../evidence/P3-T056.md)）
+- [P3-T057](P3-T057.md)：`docfabric` CLI 基座、配置鉴权、错误模型与 `api push`，**Ready**（待执行）
 - [P3-T058](P3-T058.md)：`doc sync`（Markdown/ZIP → 指定 Space 草稿），**Planned**
 - [P3-T059](P3-T059.md)：`site build`（候选构建触发与轮询，零激活），**Planned**
 - [P3-T060](P3-T060.md)：`docfabric mcp` HTTP→stdio 桥接，**Planned**

@@ -6209,14 +6209,14 @@
       "owner": "ZCode (DeepSeek V4.1 Flash)",
       "id": "P3-T056",
       "title": "P3-E13 立项与 ADR-070 / CLI Spec / Plan 冻结",
-      "status": "Ready",
+      "status": "Done",
       "depends_on": [
         "P3-T055"
       ],
       "baseline": "codex/v1.1-batch-c@97b22198",
       "started_at": "2026-12-11",
-      "completed_at": null,
-      "review": null,
+      "completed_at": "2026-12-11",
+      "review": "self_review_passed",
       "evidence": [
         "evidence/P3-T056.md"
       ],
@@ -6230,7 +6230,7 @@
       "owner": "ZCode (DeepSeek V4.1 Flash)",
       "id": "P3-T057",
       "title": "docfabric CLI 基座、配置鉴权、错误模型与 api push",
-      "status": "Planned",
+      "status": "Ready",
       "depends_on": [
         "P3-T056"
       ],
