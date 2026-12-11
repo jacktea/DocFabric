@@ -47,6 +47,11 @@ export default defineConfig({
   output: serverMode ? "server" : "static",
   adapter: serverMode ? node({ mode: "standalone" }) : undefined,
   trailingSlash: "never",
+  // Non-browser API/MCP clients (Cursor, Claude Code, curl) call /_mcp and
+  // /_internal/invalidate with DELETE/PUT/POST without an Origin header or with
+  // non-JSON Content-Type (which must return 405/415, not Astro's 403). Browser
+  // form endpoints under /_auth/* enforce sameOriginAuthRequest() directly.
+  security: { checkOrigin: false },
   integrations:
     mode === "export"
       ? [

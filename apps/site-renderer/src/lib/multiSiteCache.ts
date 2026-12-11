@@ -35,9 +35,10 @@ export const DEFAULT_SITE_DISTRIBUTION: RuntimeSiteDistribution = {
   llmsFullTxtEnabled: true,
   llmsFullMaxBytes: 2_097_152,
   markdownEndpointsEnabled: true,
+  mcpEnabled: true,
 };
 
-/** Internal runtime resolution contract (OpenAPI 0.96.0, backward-compatible with 0.85.0). */
+/** Internal runtime resolution contract (OpenAPI 0.97.0, backward-compatible with 0.85.0/0.96.0). */
 export interface RuntimeEntrypoint {
   entrypointId: string;
   siteId: string;
@@ -77,6 +78,7 @@ export function effectiveSiteDistribution(
     llmsFullTxtEnabled: distribution.llmsFullTxtEnabled !== false,
     llmsFullMaxBytes,
     markdownEndpointsEnabled: distribution.markdownEndpointsEnabled !== false,
+    mcpEnabled: distribution.mcpEnabled !== false,
   };
 }
 

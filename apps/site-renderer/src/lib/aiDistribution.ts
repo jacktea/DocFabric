@@ -323,6 +323,7 @@ function renderDocumentMarkdown(
   source: ReaderSource,
   doc: PublicationDocument,
   apiPayloadCache: Map<string, ApiPayload | null>,
+  includeFrontmatter = true,
 ): string {
   const manifest = source.manifest;
   const blockIds = reachableBlockIds(doc.body.content, doc.bindings, manifest);
@@ -338,15 +339,17 @@ function renderDocumentMarkdown(
     documentLinkFormat: "markdown",
   }).trim();
 
-  const header = formatFrontmatter({
-    title: doc.title,
-    route: doc.route,
-    locale: doc.locale.actual || doc.locale.target,
-    updatedAt: manifestUpdatedAt(manifest),
-    url: canonicalOrMountedPageUrl(source, doc.route),
-  });
+  const header = includeFrontmatter
+    ? formatFrontmatter({
+        title: doc.title,
+        route: doc.route,
+        locale: doc.locale.actual || doc.locale.target,
+        updatedAt: manifestUpdatedAt(manifest),
+        url: canonicalOrMountedPageUrl(source, doc.route),
+      })
+    : null;
 
-  const parts = [header, `# ${doc.title}`];
+  const parts = header ? [header, `# ${doc.title}`] : [`# ${doc.title}`];
   if (body) parts.push(body);
   return `${parts.join("\n\n")}\n`;
 }
@@ -355,6 +358,7 @@ function renderFaqMarkdown(
   source: ReaderSource,
   faq: PublicationFaq,
   apiPayloadCache: Map<string, ApiPayload | null>,
+  includeFrontmatter = true,
 ): string {
   const manifest = source.manifest;
   const payload: FaqPayload = loadFaqPayload(source, faq);
@@ -386,15 +390,17 @@ function renderFaqMarkdown(
     );
   }
 
-  const header = formatFrontmatter({
-    title: faq.title,
-    route: faq.route,
-    locale: faq.locale.actual || faq.locale.target,
-    updatedAt: manifestUpdatedAt(manifest),
-    url: canonicalOrMountedPageUrl(source, faq.route),
-  });
+  const header = includeFrontmatter
+    ? formatFrontmatter({
+        title: faq.title,
+        route: faq.route,
+        locale: faq.locale.actual || faq.locale.target,
+        updatedAt: manifestUpdatedAt(manifest),
+        url: canonicalOrMountedPageUrl(source, faq.route),
+      })
+    : null;
 
-  const parts = [header, `# ${faq.title}`];
+  const parts = header ? [header, `# ${faq.title}`] : [`# ${faq.title}`];
   if (body) parts.push(body);
   if (relatedLines.length > 0) {
     const isZh = resolveUiLocale(faq.locale.target) === "zh-CN";
@@ -471,22 +477,28 @@ function formatOperationMarkdown(op: ApiContractOperation): string {
   return lines.join("\n");
 }
 
-function renderApiMarkdown(source: ReaderSource, api: PublicationApi): string {
+function renderApiMarkdown(
+  source: ReaderSource,
+  api: PublicationApi,
+  includeFrontmatter = true,
+): string {
   const manifest = source.manifest;
   const payload = loadApiPayload(source, api);
   const contract = payload.contract;
   const title = payload.title || api.title;
 
-  const header = formatFrontmatter({
-    title,
-    route: api.route,
-    locale: api.locale.actual || api.locale.target,
-    updatedAt: manifestUpdatedAt(manifest),
-    url: canonicalOrMountedPageUrl(source, api.route),
-  });
+  const header = includeFrontmatter
+    ? formatFrontmatter({
+        title,
+        route: api.route,
+        locale: api.locale.actual || api.locale.target,
+        updatedAt: manifestUpdatedAt(manifest),
+        url: canonicalOrMountedPageUrl(source, api.route),
+      })
+    : null;
 
   const sections: string[] = [
-    header,
+    ...(header ? [header] : []),
     `# ${title}`,
     `- API Version: ${payload.apiVersion}\n- OpenAPI Version: ${payload.openapiVersion}`,
   ];
@@ -536,21 +548,26 @@ function renderFaqIndexMarkdown(
   locale: string,
   entries: PublicationFaq[],
   route: string,
+  includeFrontmatter = true,
 ): string {
   const manifest = source.manifest;
   const t = readerMessages(locale);
-  const header = formatFrontmatter({
-    title: t.faq.title,
-    route,
-    locale,
-    updatedAt: manifestUpdatedAt(manifest),
-    url: canonicalOrMountedPageUrl(source, route),
-  });
+  const header = includeFrontmatter
+    ? formatFrontmatter({
+        title: t.faq.title,
+        route,
+        locale,
+        updatedAt: manifestUpdatedAt(manifest),
+        url: canonicalOrMountedPageUrl(source, route),
+      })
+    : null;
   const lines = entries.map(
     (entry) =>
       `- [${entry.title}](${internalMarkdownLink(source, entry.route)})`,
   );
-  const parts = [header, `# ${t.faq.title}`, t.faq.sub];
+  const parts = header
+    ? [header, `# ${t.faq.title}`, t.faq.sub]
+    : [`# ${t.faq.title}`, t.faq.sub];
   if (lines.length > 0) {
     parts.push(lines.join("\n"));
   }
@@ -562,42 +579,54 @@ function renderApiIndexMarkdown(
   locale: string,
   entries: PublicationApi[],
   route: string,
+  includeFrontmatter = true,
 ): string {
   const manifest = source.manifest;
   const t = readerMessages(locale);
-  const header = formatFrontmatter({
-    title: t.api.reference,
-    route,
-    locale,
-    updatedAt: manifestUpdatedAt(manifest),
-    url: canonicalOrMountedPageUrl(source, route),
-  });
+  const header = includeFrontmatter
+    ? formatFrontmatter({
+        title: t.api.reference,
+        route,
+        locale,
+        updatedAt: manifestUpdatedAt(manifest),
+        url: canonicalOrMountedPageUrl(source, route),
+      })
+    : null;
   const lines = entries.map(
     (entry) =>
       `- [${entry.title}](${internalMarkdownLink(source, entry.route)}) (${entry.apiVersion})`,
   );
-  const parts = [header, `# ${t.api.reference}`, t.api.catalogDesc];
+  const parts = header
+    ? [header, `# ${t.api.reference}`, t.api.catalogDesc]
+    : [`# ${t.api.reference}`, t.api.catalogDesc];
   if (lines.length > 0) {
     parts.push(lines.join("\n"));
   }
   return `${parts.join("\n\n")}\n`;
 }
 
-function renderSiteIndexMarkdown(source: ReaderSource): string {
+function renderSiteIndexMarkdown(
+  source: ReaderSource,
+  includeFrontmatter = true,
+): string {
   const manifest = source.manifest;
   const appearance = resolveSiteAppearance(manifest);
   const defaultLocale = manifest.locales.default;
   const t = readerMessages(defaultLocale);
 
-  const header = formatFrontmatter({
-    title: manifest.site.name,
-    route: "/",
-    locale: defaultLocale,
-    updatedAt: manifestUpdatedAt(manifest),
-    url: canonicalOrMountedPageUrl(source, "/"),
-  });
+  const header = includeFrontmatter
+    ? formatFrontmatter({
+        title: manifest.site.name,
+        route: "/",
+        locale: defaultLocale,
+        updatedAt: manifestUpdatedAt(manifest),
+        url: canonicalOrMountedPageUrl(source, "/"),
+      })
+    : null;
 
-  const parts: string[] = [header, `# ${manifest.site.name}`];
+  const parts: string[] = header
+    ? [header, `# ${manifest.site.name}`]
+    : [`# ${manifest.site.name}`];
   const subtitle = appearance.hero.subtitle || appearance.brandSubtitle;
   if (subtitle) {
     parts.push(`> ${subtitle}`);
@@ -646,6 +675,136 @@ function renderSiteIndexMarkdown(source: ReaderSource): string {
   return `${parts.join("\n\n")}\n`;
 }
 
+export interface RenderedPageMarkdown {
+  kind: "index" | "document" | "faq" | "api" | "faq_index" | "api_index";
+  title: string;
+  route: string;
+  locale: string;
+  updatedAt?: string;
+  markdown: string;
+}
+
+/**
+ * Render one page from the frozen Active Publication into Markdown together
+ * with its reader-safe metadata (never exposing internal identifiers).
+ * Accepts either a canonical inner route (`/en/v1/guide`) or a `.md` endpoint
+ * path (`/en/v1/guide.md`, `/index.md`), optionally carrying `source.mountPrefix`.
+ */
+export function renderMarkdownPageDetails(
+  source: ReaderSource,
+  routeOrPath: string,
+  options: { includeFrontmatter?: boolean } = {},
+): RenderedPageMarkdown | null {
+  const includeFrontmatter = options.includeFrontmatter !== false;
+  let normalizedTarget = normalizeRoutePath(routeOrPath);
+  const mountPrefix = normalizeRoutePath(source.mountPrefix ?? "");
+  if (
+    mountPrefix !== "/" &&
+    (normalizedTarget === mountPrefix ||
+      normalizedTarget.startsWith(`${mountPrefix}/`))
+  ) {
+    const rest = normalizedTarget.slice(mountPrefix.length);
+    normalizedTarget = rest ? normalizeRoutePath(rest) : "/";
+  }
+  if (normalizedTarget.toLowerCase().endsWith(".md")) {
+    const stripped = normalizedTarget.slice(0, -3);
+    normalizedTarget = stripped ? normalizeRoutePath(stripped) : "/";
+  }
+
+  const updatedAt = manifestUpdatedAt(source.manifest);
+  if (normalizedTarget === "/index" || normalizedTarget === "/") {
+    return {
+      kind: "index",
+      title: source.manifest.site.name,
+      route: "/",
+      locale: source.manifest.locales.default,
+      ...(updatedAt ? { updatedAt } : {}),
+      markdown: renderSiteIndexMarkdown(source, includeFrontmatter),
+    };
+  }
+
+  const props = readerRouteProps(source, normalizedTarget);
+  if (!props) return null;
+
+  const apiPayloadCache = new Map<string, ApiPayload | null>();
+  if (props.document) {
+    return {
+      kind: "document",
+      title: props.document.title,
+      route: props.document.route,
+      locale: props.document.locale.actual || props.document.locale.target,
+      ...(updatedAt ? { updatedAt } : {}),
+      markdown: renderDocumentMarkdown(
+        source,
+        props.document,
+        apiPayloadCache,
+        includeFrontmatter,
+      ),
+    };
+  }
+  if (props.faq) {
+    return {
+      kind: "faq",
+      title: props.faq.title,
+      route: props.faq.route,
+      locale: props.faq.locale.actual || props.faq.locale.target,
+      ...(updatedAt ? { updatedAt } : {}),
+      markdown: renderFaqMarkdown(
+        source,
+        props.faq,
+        apiPayloadCache,
+        includeFrontmatter,
+      ),
+    };
+  }
+  if (props.api) {
+    const payload = loadApiPayload(source, props.api);
+    return {
+      kind: "api",
+      title: payload.title || props.api.title,
+      route: props.api.route,
+      locale: props.api.locale.actual || props.api.locale.target,
+      ...(updatedAt ? { updatedAt } : {}),
+      markdown: renderApiMarkdown(source, props.api, includeFrontmatter),
+    };
+  }
+  if (props.faqIndex) {
+    const t = readerMessages(props.faqIndex.locale);
+    return {
+      kind: "faq_index",
+      title: t.faq.title,
+      route: normalizedTarget,
+      locale: props.faqIndex.locale,
+      ...(updatedAt ? { updatedAt } : {}),
+      markdown: renderFaqIndexMarkdown(
+        source,
+        props.faqIndex.locale,
+        props.faqIndex.entries,
+        normalizedTarget,
+        includeFrontmatter,
+      ),
+    };
+  }
+  if (props.apiIndex) {
+    const t = readerMessages(props.apiIndex.locale);
+    return {
+      kind: "api_index",
+      title: t.api.reference,
+      route: normalizedTarget,
+      locale: props.apiIndex.locale,
+      ...(updatedAt ? { updatedAt } : {}),
+      markdown: renderApiIndexMarkdown(
+        source,
+        props.apiIndex.locale,
+        props.apiIndex.entries,
+        normalizedTarget,
+        includeFrontmatter,
+      ),
+    };
+  }
+  return null;
+}
+
 /**
  * Render one single-page Markdown endpoint (`<page>.md`, including `/index.md`)
  * from the frozen Active Publication. Returns `null` when no active route
@@ -656,42 +815,11 @@ export function renderMarkdownPage(
   innerPath: string,
 ): string | null {
   if (!isMarkdownPagePath(innerPath)) return null;
-  const rawTarget = innerPath.slice(0, -3);
-  const normalizedTarget = normalizeRoutePath(rawTarget);
-  if (normalizedTarget === "/index" || normalizedTarget === "/") {
-    return renderSiteIndexMarkdown(source);
-  }
-
-  const props = readerRouteProps(source, normalizedTarget);
-  if (!props) return null;
-
-  const apiPayloadCache = new Map<string, ApiPayload | null>();
-  if (props.document) {
-    return renderDocumentMarkdown(source, props.document, apiPayloadCache);
-  }
-  if (props.faq) {
-    return renderFaqMarkdown(source, props.faq, apiPayloadCache);
-  }
-  if (props.api) {
-    return renderApiMarkdown(source, props.api);
-  }
-  if (props.faqIndex) {
-    return renderFaqIndexMarkdown(
-      source,
-      props.faqIndex.locale,
-      props.faqIndex.entries,
-      normalizedTarget,
-    );
-  }
-  if (props.apiIndex) {
-    return renderApiIndexMarkdown(
-      source,
-      props.apiIndex.locale,
-      props.apiIndex.entries,
-      normalizedTarget,
-    );
-  }
-  return null;
+  return (
+    renderMarkdownPageDetails(source, innerPath, {
+      includeFrontmatter: true,
+    })?.markdown ?? null
+  );
 }
 
 /**

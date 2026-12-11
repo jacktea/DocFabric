@@ -552,7 +552,7 @@ export interface PublicationManifestV3 extends Omit<
 export type PublicationManifest =
   PublicationManifestV1 | PublicationManifestV2 | PublicationManifestV3;
 
-/** Optional site distribution settings carried on internal runtime resolve (OpenAPI 0.96.0). */
+/** Optional site distribution settings carried on internal runtime resolve (OpenAPI 0.97.0). */
 export interface RuntimeSiteDistribution {
   robotsDisallowAll: boolean;
   robotsExtraRules: string;
@@ -560,6 +560,7 @@ export interface RuntimeSiteDistribution {
   llmsFullTxtEnabled: boolean;
   llmsFullMaxBytes: number;
   markdownEndpointsEnabled: boolean;
+  mcpEnabled: boolean;
 }
 
 /** Optional runtime 301/302/307/308 redirect directive (OpenAPI 0.96.0). */

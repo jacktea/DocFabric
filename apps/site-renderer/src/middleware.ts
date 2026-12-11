@@ -70,6 +70,12 @@ import {
   type ReaderAccessMode,
   type ReaderGatewayContext,
 } from "./lib/sameOriginGateway";
+import {
+  READER_MCP_PATH,
+  ReaderMcpHttpError,
+  createCoreSiteSearch,
+  handleReaderMcpRequest,
+} from "./lib/readerMcp";
 
 function isAstroAssetPath(pathname: string): boolean {
   return pathname.startsWith("/_astro/") || pathname === "/favicon.ico";
@@ -400,6 +406,119 @@ async function handlePrivateRequest(
       },
     );
   }
+  if (innerPath === READER_MCP_PATH) {
+    const dist = effectiveSiteDistribution(runtimeOptions?.distribution);
+    let cachedSource: ReaderSource | null = null;
+    let authenticatedEnvelope: Awaited<
+      ReturnType<typeof fetchPrivatePublication>
+    > | null = null;
+    return handleReaderMcpRequest(context.request, {
+      accessMode: "restricted",
+      mcpEnabled: dist.mcpEnabled,
+      authenticate: async () => {
+        if (!hasReaderCredential(context.request)) {
+          throw new ReaderMcpHttpError(
+            401,
+            "UNAUTHENTICATED",
+            "Authentication required",
+            "Bearer",
+          );
+        }
+        try {
+          const envelope = await fetchPrivatePublication(config, credentials);
+          const resolvedAccessMode = checkPrivateEnvelope(config, envelope);
+          if (
+            resolvedAccessMode === "restricted" &&
+            !hasReaderCredential(context.request)
+          ) {
+            throw new PrivateAccessError(401);
+          }
+          authenticatedEnvelope = envelope;
+        } catch (error) {
+          if (error instanceof PrivateAccessError) {
+            if (error.status === 401) {
+              throw new ReaderMcpHttpError(
+                401,
+                "UNAUTHENTICATED",
+                "Authentication required",
+                "Bearer",
+              );
+            }
+            if (error.status === 403) {
+              throw new ReaderMcpHttpError(403, "FORBIDDEN", "Forbidden");
+            }
+            if (error.status === 404) {
+              throw new ReaderMcpHttpError(404, "NOT_FOUND", "Not found");
+            }
+          }
+          throw new ReaderMcpHttpError(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Service unavailable",
+          );
+        }
+      },
+      loadSource: async () => {
+        if (cachedSource) return cachedSource;
+        const envelope = authenticatedEnvelope;
+        if (!envelope) {
+          throw new ReaderMcpHttpError(
+            401,
+            "UNAUTHENTICATED",
+            "Authentication required",
+            "Bearer",
+          );
+        }
+        try {
+          const payloads = await fetchPrivatePayloads(
+            config,
+            credentials,
+            envelope.manifest,
+          );
+          cachedSource = privateReaderSource(
+            envelope,
+            payloads,
+            mountPrefix,
+            readerQaEnabled,
+            {
+              canonicalBaseUrl:
+                runtimeOptions?.canonicalBaseUrl ?? config.publicUrl,
+              distribution: runtimeOptions?.distribution,
+            },
+          );
+          return cachedSource;
+        } catch (error) {
+          if (error instanceof PrivateAccessError) {
+            if (error.status === 401) {
+              throw new ReaderMcpHttpError(
+                401,
+                "UNAUTHENTICATED",
+                "Authentication required",
+                "Bearer",
+              );
+            }
+            if (error.status === 403) {
+              throw new ReaderMcpHttpError(403, "FORBIDDEN", "Forbidden");
+            }
+            if (error.status === 404) {
+              throw new ReaderMcpHttpError(404, "NOT_FOUND", "Not found");
+            }
+          }
+          throw new ReaderMcpHttpError(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Service unavailable",
+          );
+        }
+      },
+      searchSite: createCoreSiteSearch({
+        coreBaseUrl: config.coreBaseUrl,
+        siteId: config.siteId,
+        accessMode: "restricted",
+        request: context.request,
+      }),
+    });
+  }
   const hasRedirect = Boolean(runtimeOptions?.redirect);
   if (!isGetOrHead || (!hasRedirect && isStaticAsset(innerPath))) {
     return next();
@@ -601,6 +720,74 @@ async function multiSiteRequest(
       );
     }
     return genericStatusResponse(404);
+  }
+
+  // P3-T053 stateless reader MCP endpoint (`/{mountPrefix}/_mcp`) mounted
+  // before `isStaticAsset`, HTTP GET/HEAD gate, and redirect dispatch.
+  if (innerPath === READER_MCP_PATH) {
+    if (entrypoint.accessMode === "restricted") {
+      return handlePrivateRequest(
+        context,
+        next,
+        privateReaderConfigForEntrypoint(
+          multiSite.config.coreBaseUrl,
+          entrypoint.siteId,
+          entrypoint.organizationId,
+          entrypoint.canonicalBaseUrl,
+        ),
+        entrypoint.mountPrefix,
+        entrypoint.readerQaEnabled,
+        {
+          redirect: entrypoint.redirect,
+          distribution: entrypoint.distribution,
+          canonicalBaseUrl: entrypoint.canonicalBaseUrl,
+        },
+      );
+    }
+    const dist = effectiveSiteDistribution(entrypoint.distribution);
+    let cachedSource: ReaderSource | null = null;
+    return handleReaderMcpRequest(context.request, {
+      accessMode: "public",
+      mcpEnabled: dist.mcpEnabled,
+      loadSource: async () => {
+        if (cachedSource) return cachedSource;
+        const activePublicationId = entrypoint.activePublicationId;
+        const activeBuildId = entrypoint.activeBuildId;
+        if (!activePublicationId || !activeBuildId) {
+          throw new ReaderMcpHttpError(404, "NOT_FOUND", "Not found");
+        }
+        try {
+          const publication = await multiSite.materializer.load(
+            entrypoint.siteId,
+            activePublicationId,
+            activeBuildId,
+          );
+          cachedSource = materializedReaderSource(publication, entrypoint);
+          return cachedSource;
+        } catch (error) {
+          console.error(
+            "reader mcp materialization failed",
+            JSON.stringify({
+              siteId: entrypoint.siteId,
+              publicationId: activePublicationId,
+              buildId: activeBuildId,
+              reason: error instanceof Error ? error.message : String(error),
+            }),
+          );
+          throw new ReaderMcpHttpError(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Service unavailable",
+          );
+        }
+      },
+      searchSite: createCoreSiteSearch({
+        coreBaseUrl: multiSite.config.coreBaseUrl,
+        siteId: entrypoint.siteId,
+        accessMode: "public",
+        request: context.request,
+      }),
+    });
   }
 
   // Published resources: Public serves exact verified bytes with long-lived

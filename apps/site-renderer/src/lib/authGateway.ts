@@ -658,6 +658,9 @@ async function handleOidcCallback(
 
 async function handleLogout(context: ReaderGatewayContext): Promise<Response> {
   if (context.request.method !== "POST") return authNotFound();
+  if (!sameOriginAuthRequest(context)) {
+    return authBadRequest(context, "请求来源不受信任。", 403);
+  }
   let response: CoreTransportResponse;
   try {
     response = await coreAuthRequest(context, "/auth/logout");

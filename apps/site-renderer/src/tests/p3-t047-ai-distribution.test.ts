@@ -398,6 +398,7 @@ function makeSource(options: {
       llmsFullTxtEnabled: true,
       llmsFullMaxBytes: options.llmsFullMaxBytes ?? 2_097_152,
       markdownEndpointsEnabled: true,
+      mcpEnabled: true,
     },
   };
 }

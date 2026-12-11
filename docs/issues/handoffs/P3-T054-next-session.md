@@ -2,8 +2,8 @@
 
 - 交接生成时间：2026-12-11
 - 当前分支：`codex/p3-e12-dual-mcp`
-- 前置完成任务：[`P3-T050`](../phase-3/P3-T050.md)（已于 2026-12-11 标记 `Done` / `self_review_passed`，证据见 [`P3-T050.md`](../evidence/P3-T050.md)）
-- 当前候选任务：[`P3-T054`](../phase-3/P3-T054.md)（当前状态 `Ready`，可与 [`P3-T051`](../phase-3/P3-T051.md)、[`P3-T053`](../phase-3/P3-T053.md) 并行开发，等待用户授权启动）
+- 前置完成任务：[`P3-T050`](../phase-3/P3-T050.md)、[`P3-T051`](../phase-3/P3-T051.md)、[`P3-T052`](../phase-3/P3-T052.md) 与 [`P3-T053`](../phase-3/P3-T053.md)（均已标记 `Done` / `self_review_passed`，证据见 [`P3-T050.md`](../evidence/P3-T050.md)～[`P3-T053.md`](../evidence/P3-T053.md)）
+- 当前候选任务：[`P3-T054`](../phase-3/P3-T054.md)（当前唯一 `Ready` 任务，完成后即解锁 [`P3-T055`](../phase-3/P3-T055.md)，等待用户授权启动）
 
 ## 1. 当前进度摘要
 

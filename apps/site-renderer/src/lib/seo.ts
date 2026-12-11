@@ -212,6 +212,7 @@ export function buildRobotsTxt(options: BuildRobotsTxtOptions): string {
     "Disallow: /_auth/",
     "Disallow: /_gateway/",
     "Disallow: /search",
+    "Disallow: /_mcp",
   ];
 
   const extraLines = dist.robotsExtraRules
@@ -246,6 +247,7 @@ function isSitemapExcludedPath(
     lower === "/llms.txt" ||
     lower === "/llms-full.txt" ||
     lower === "/_healthz" ||
+    lower === "/_mcp" ||
     lower.endsWith(".md")
   ) {
     return true;
