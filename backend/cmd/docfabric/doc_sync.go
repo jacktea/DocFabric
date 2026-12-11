@@ -81,7 +81,7 @@ type importedDocument struct {
 	Slug               string          `json:"slug"`
 	ParentNodeID       *string         `json:"parentNodeId"`
 	Position           int             `json:"position"`
-	WorkingCopyVersion int64           `json:"workingCopyVersion"`
+	WorkingCopyVersion string          `json:"workingCopyVersion"`
 	Warnings           []importWarning `json:"warnings"`
 }
 
@@ -218,7 +218,7 @@ func (a *App) runDocSync(args []string) int {
 		a.Out.Info("doc sync: created draft document %s", document.DocumentID)
 		a.Out.Info("  title:              %s", document.Title)
 		a.Out.Info("  locale:             %s", document.Locale)
-		a.Out.Info("  workingCopyVersion: %d", document.WorkingCopyVersion)
+		a.Out.Info("  workingCopyVersion: %s", document.WorkingCopyVersion)
 		a.Out.Info("  note:               draft only; no Revision, review or publication was created")
 		return exitOK
 

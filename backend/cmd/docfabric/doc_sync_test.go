@@ -102,7 +102,7 @@ func (s *docSyncServer) handler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusCreated, map[string]any{
 			"documentId": "doc_1", "projectId": "prj_1", "spaceId": "spc_1", "locale": upload.fields["locale"],
 			"title": upload.fields["title"], "slug": "quickstart", "parentNodeId": nil, "position": 1,
-			"workingCopyVersion": 1, "warnings": []any{},
+			"workingCopyVersion": "1", "warnings": []any{},
 		})
 	case r.Method == http.MethodGet && r.URL.Path == "/api/v1/transfer-jobs/job_1":
 		s.mu.Lock()
@@ -187,7 +187,7 @@ func TestDocSyncSingleCommitUsesPreviewDigest(t *testing.T) {
 	}
 	payload := decodeJSON(t, result.stdout)
 	document, _ := payload["document"].(map[string]any)
-	if document["documentId"] != "doc_1" || document["workingCopyVersion"] != float64(1) {
+	if document["documentId"] != "doc_1" || document["workingCopyVersion"] != "1" {
 		t.Fatalf("unexpected document: %v", document)
 	}
 }
