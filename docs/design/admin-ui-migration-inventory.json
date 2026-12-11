@@ -1641,6 +1641,14 @@
       "baseline_sha256": null,
       "evidence": "docs/issues/evidence/P2-T118.md",
       "p2_t118_note": "Responsive document annotation sidebar (inline >=1120px / Sheet drawer <1120px) with P2-E21 focus restoration and role/archive gating."
+    },
+    {
+      "path": "apps/admin-web/src/components/notifications/OrganizationNotificationsView.tsx",
+      "issue": "P3-T068",
+      "status": "Done",
+      "baseline_sha256": "4b68c22cba714f53d937eb9bd84c24448cc281f1ae1dfcf32bd46b12ff3c3f72",
+      "evidence": "docs/issues/evidence/P3-T068.md",
+      "p3_t068_note": "Organization #/org/notifications and Project #/projects/{id}/notifications built on ListPage/Section/DataTable/FilterToolbar/AsyncState/ConfirmAction/OverlayFocusRestorer/CopyableId/FormField/FormActions and @docfabric/ui Dialog/Checkbox/Switch; SMTP hasPassword-only masking, once-only secret in component state, strong-ETag enable/disable, 412 draft preservation, archived read-only, and member 403 without any read."
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",

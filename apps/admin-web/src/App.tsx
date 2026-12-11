@@ -33,6 +33,7 @@ import { TeamsHub } from "./components/teams/TeamsHub.tsx";
 import { OrganizationMembersView } from "./components/organizations/OrganizationMembersView.tsx";
 import { OrganizationSettings } from "./components/organizations/OrganizationSettings.tsx";
 import { OrganizationSiteRuntimesView } from "./components/organizations/OrganizationSiteRuntimesView.tsx";
+import { OrganizationNotificationsView } from "./components/notifications/OrganizationNotificationsView.tsx";
 import { IdentityIntegration } from "./components/identity/IdentityIntegration.tsx";
 import { ApiTokensView } from "./components/identity/ApiTokensView.tsx";
 import { ProjectAppShell } from "./components/shell/ProjectAppShell.tsx";
@@ -681,6 +682,12 @@ const AppRoot: React.FC = () => {
               canManage={demo || auth.session?.role === "administrator"}
               href={organizationHref}
             />
+          ) : activeOrgNav === "notifications" ? (
+            <OrganizationNotificationsView
+              currentOrg={shellOrg}
+              demo={demo}
+              canManage={demo || auth.session?.role === "administrator"}
+            />
           ) : (
             <ProjectHub
               currentOrg={shellOrg}
@@ -745,6 +752,9 @@ const AppRoot: React.FC = () => {
         currentProject={currentProject}
         projects={orgFilteredShell}
         user={auth.user}
+        organizationAdministrator={
+          demo || auth.session?.role === "administrator"
+        }
         activeRoute={activeProjectRoute}
         parsedRoute={parsedRoute}
         initialSwitcherOpen={initialSwitcherOpen}

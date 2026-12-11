@@ -91,6 +91,8 @@ interface ProjectAppShellProps {
   currentProject: Project;
   projects: Project[];
   user: OperatorUser;
+  /** Organization administrator: may manage Project-scoped notification subscriptions. */
+  organizationAdministrator?: boolean;
   activeRoute: string;
   parsedRoute?: ParsedProjectRoute;
   initialSwitcherOpen?: boolean;
@@ -209,6 +211,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   currentProject,
   projects,
   user,
+  organizationAdministrator = false,
   activeRoute,
   parsedRoute,
   initialSwitcherOpen = false,
@@ -751,13 +754,15 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                             ? "复用内容"
                             : activeRoute === "members"
                               ? "成员与权限"
-                              : activeRoute === "search"
-                                ? "搜索"
-                                : activeRoute === "analytics"
-                                  ? "访问分析"
-                                  : activeRoute === "settings"
-                                    ? "项目设置"
-                                    : activeRoute
+                              : activeRoute === "notifications"
+                                ? "通知"
+                                : activeRoute === "search"
+                                  ? "搜索"
+                                  : activeRoute === "analytics"
+                                    ? "访问分析"
+                                    : activeRoute === "settings"
+                                      ? "项目设置"
+                                      : activeRoute
           }
           onNavigateToHub={onNavigateToHub}
         />
@@ -817,6 +822,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           currentProject={currentProject}
           organizationName={currentOrg.name}
           demo={demo}
+          organizationAdministrator={organizationAdministrator}
           activeRoute={activeRoute}
           parsedRoute={parsedRoute}
           searchFocusRequest={searchFocusRequest}

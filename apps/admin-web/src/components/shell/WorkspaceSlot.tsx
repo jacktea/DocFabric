@@ -42,6 +42,11 @@ const ProjectSettingsView = React.lazy(() =>
     default: module.ProjectSettingsView,
   })),
 );
+const ProjectNotificationsView = React.lazy(() =>
+  import("../notifications/OrganizationNotificationsView.tsx").then(
+    (module) => ({ default: module.ProjectNotificationsView }),
+  ),
+);
 const MembersPermissionsView = React.lazy(() =>
   import("../members/MembersPermissionsView.tsx").then((module) => ({
     default: module.MembersPermissionsView,
@@ -92,6 +97,8 @@ interface WorkspaceSlotProps {
   currentProject: Project;
   organizationName?: string;
   demo: boolean;
+  /** Organization administrator: may manage Project-scoped notification subscriptions. */
+  organizationAdministrator?: boolean;
   activeRoute: string;
   parsedRoute?: ParsedProjectRoute;
   searchFocusRequest: number;
@@ -112,6 +119,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   currentProject,
   organizationName,
   demo,
+  organizationAdministrator = false,
   activeRoute,
   parsedRoute,
   searchFocusRequest,
@@ -501,6 +509,25 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           onOpenEditor={(id, faqLocale) => {
             window.location.hash = `/projects/${encodeURIComponent(currentProject.id)}/faq?faqId=${encodeURIComponent(id)}${faqLocale ? `&locale=${encodeURIComponent(faqLocale)}` : ""}${faqDemo ? "&demo=fixture" : ""}`;
           }}
+        />
+      </React.Suspense>
+    );
+  }
+
+  // P3-T068 项目「通知」：项目级订阅与投递记录，权限跟随项目管理员。
+  if (activeRoute === "notifications") {
+    const notificationsDemo = demo || editorParams.get("demo") === "fixture";
+    return (
+      <React.Suspense fallback={slotLoadingFallback("正在加载通知…")}>
+        <ProjectNotificationsView
+          key={`${currentProject.id}/${notificationsDemo}`}
+          currentProject={currentProject}
+          demo={notificationsDemo}
+          canManage={
+            notificationsDemo ||
+            currentProject.role === "administrator" ||
+            organizationAdministrator
+          }
         />
       </React.Suspense>
     );

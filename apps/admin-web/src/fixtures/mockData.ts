@@ -243,6 +243,13 @@ export const PROJECT_NAV_ITEMS: ProjectNavItem[] = [
     path: "members",
   },
   {
+    id: "notifications",
+    label: "通知",
+    icon: "notifications",
+    section: "management",
+    path: "notifications",
+  },
+  {
     id: "settings",
     label: "项目设置",
     icon: "tune",
@@ -293,6 +300,13 @@ export const ORG_NAV_ITEMS: OrgNavItem[] = [
     icon: "hub",
     section: "settings",
     path: "runtimes",
+  },
+  {
+    id: "notifications",
+    label: "通知与 Webhooks",
+    icon: "notifications",
+    section: "settings",
+    path: "notifications",
   },
   {
     id: "settings",
