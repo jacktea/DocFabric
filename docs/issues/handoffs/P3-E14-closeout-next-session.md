@@ -1,9 +1,9 @@
 # P3-E14 批次收口交接 — Outbound Webhooks 与外部通知闭环
 
 - 生成时间：2026-12-12
-- 当前分支 / 基线：`codex/v1.1-batch-d`，`P3-T069` 基线 `8f244499`（工作区含 T068/T069 未提交变更）
+- 当前分支 / 基线：`codex/v1.1-batch-d`，`P3-T069` 基线 `8f244499`；批次最终本地提交 `9e772ab0`
 - 批次状态：`P3-E14` 的 `P3-T063`～`P3-T069` 全部 **Done / `self_review_passed`（自审）**
-- 推送边界：**仅本地工作区，未 push、未合并 `main`、未跑远端 CI**；本轮按指令未执行 `git add/commit`，最终本地提交由主会话统一调度
+- 推送边界：**仅本地分支提交（`08eeb7e2`、`caa65585`、`8f244499`、`9e772ab0`），未 push、未合并 `main`、未跑远端 CI**
 
 ## 1. 收口事实
 
@@ -27,7 +27,7 @@
 
 ## 3. 非目标边界
 
-- 不 push、不合并 `main`、不跑远端 CI；最终本地提交与用户裁决由主会话执行。
+- 不 push、不合并 `main`、不跑远端 CI；本地提交已由主会话完成，push/合并需用户显式授权。
 - 不自动开始下一条 Issue；`P9-E01`（Yjs 实时协同）保持 `Deferred`。
 - 不修改 `0001`～`0005` 迁移、OpenAPI、KDoc/Publication/Search/MCP 冻结契约；不重开 `P0-EXIT`～`P8-EXIT`。
 - 不把本地协议 mock 的通过说成第三方 IM/SMTP 租户端到端验证；不把 axe 单次扫描说成全站无障碍审计。
@@ -47,10 +47,10 @@
 3. docs/plans/ROADMAP.md 的「阶段二：v1.2」与 docs/issues/phase-9/README.md#p9-e01
 4. 如需复核基线：docs/design/outbound-webhooks-spec.md、docs/adr/ADR-071-outbound-webhooks-and-notifications.md
 
-当前事实：P3-E14 已在 codex/v1.1-batch-d 本地完成两轮真实隔离验收（每轮 85 checks / 0 fail / 0 unverified / 0 pageerror）与根级 10 门禁（10/10 退出码 0）；工作区未提交、未 push、未合并 main。S12 暴露并修复了 P3-T068 的在线 HttpWebhookService 接线缺陷（归属 T068）。
+当前事实：P3-E14 已在 codex/v1.1-batch-d 本地完成两轮真实隔离验收（每轮 85 checks / 0 fail / 0 unverified / 0 pageerror）与根级 10 门禁（10/10 退出码 0）；批次已本地提交（最终 9e772ab0），未 push、未合并 main。S12 暴露并修复了 P3-T068 的在线 HttpWebhookService 接线缺陷（归属 T068）。
 
 请先向用户确认下一阶段授权，不要自动开始：
 A. 若用户选择 v1.2：按 ROADMAP 阶段二列出首项候选与依赖，完成范围拍板后在 registry 登记新 Issue（Planned/Ready），再单独认领执行；不要在本次回复中直接实现。
 B. 若用户选择 P9-E01：说明其 Deferred 状态、重启所需的前置决策与资源，等待显式授权后再登记。
-C. 若用户要求先提交/推送 P3-E14：仅在用户明确授权后执行 git add/commit；push 与合并 main 需再次确认，默认不执行。
+C. 若用户要求推送/合并 P3-E14：本地提交已就绪（9e772ab0）；push 与合并 main 需用户明确授权，默认不执行。
 ```
