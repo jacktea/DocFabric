@@ -168,7 +168,7 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T063](P3-T063.md)：`P3-E14` 立项与 ADR-071 / Webhooks Spec / Plan 冻结，**Done / `self_review_passed`**（自审；证据 [P3-T063](../evidence/P3-T063.md)）
 - [P3-T064](P3-T064.md)：Webhook 订阅与投递契约底座（迁移 `0005` / OpenAPI `0.98.0` / Core API），**Done / `self_review_passed`**（自审；证据 [P3-T064](../evidence/P3-T064.md)）
 - [P3-T065](P3-T065.md)：业务事件发射点补全与可选全量原始事件订阅，**Done / `self_review_passed`**（自审；证据 [P3-T065](../evidence/P3-T065.md)）
-- [P3-T066](P3-T066.md)：Worker 投递循环（HMAC 签名、指数退避、死信与保留期），`Planned`（Worker 侧初版已提交，复核收口中）
-- [P3-T067](P3-T067.md)：渠道适配器（飞书 / 企微 / 钉钉 / Slack / SMTP），`Planned`
+- [P3-T066](P3-T066.md)：Worker 投递循环（HMAC 签名、指数退避、死信与保留期），**Done / `self_review_passed`**（自审；证据 [P3-T066](../evidence/P3-T066.md)）
+- [P3-T067](P3-T067.md)：渠道适配器（飞书 / 企微 / 钉钉 / Slack / SMTP），**Done / `self_review_passed`**（自审；证据 [P3-T067](../evidence/P3-T067.md)）
 - [P3-T068](P3-T068.md)：管理端订阅管理、投递记录与一键测试 UI，`Planned`
 - [P3-T069](P3-T069.md)：`P3-E14` 两轮真实隔离全栈验收、根级门禁与批次收口，`Planned`

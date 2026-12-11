@@ -55,7 +55,7 @@ func TestWebhookStatusClassification(t *testing.T) {
 		{http.StatusNotFound, errorCodeChannelConfigInvalid, false},
 		{http.StatusMethodNotAllowed, errorCodeChannelConfigInvalid, false},
 		{http.StatusGone, errorCodeChannelConfigInvalid, false},
-		{http.StatusRequestEntityTooLarge, errorCodeChannelConfigInvalid, false},
+		{http.StatusRequestEntityTooLarge, errorCodePayloadTooLarge, false},
 		{http.StatusUnsupportedMediaType, errorCodeChannelConfigInvalid, false},
 		{http.StatusUnprocessableEntity, errorCodeChannelConfigInvalid, false},
 		{http.StatusFound, errorCodeChannelConfigInvalid, false},

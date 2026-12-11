@@ -201,11 +201,9 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			if next == "failed" {
 				// ADR-071/P3-T065: a terminal business failure emits one
 				// site.build_failed notification in this same transaction. The
-				// outbox row is independent of publication_build_inbox and never
-				// changes the build's terminal semantics.
-				if e = emitSiteBuildFailedEvent(ctx, tx, id, project, site, publication, actor); e != nil {
-					return e
-				}
+				// emission runs in a savepoint so a notification failure cannot
+				// roll back the failed terminal state.
+				emitSiteBuildFailedEventIsolated(ctx, tx, id, project, site, publication, actor)
 			}
 			if e = core.CompleteBuildActivation(ctx, tx, store, actor, site, id, next == "succeeded"); e != nil {
 				return e
@@ -480,9 +478,7 @@ func finishDeadBuild(ctx context.Context, tx pgx.Tx, event Event) error {
 	if err != nil {
 		return err
 	}
-	if err = emitSiteBuildFailedEvent(ctx, tx, id, project, site, publication, actor); err != nil {
-		return err
-	}
+	emitSiteBuildFailedEventIsolated(ctx, tx, id, project, site, publication, actor)
 	if _, err = tx.Exec(ctx, `UPDATE publication_build_intents SET status='build_failed' WHERE id=$1 AND status='pending'`, id); err != nil {
 		return err
 	}
@@ -494,12 +490,35 @@ func finishDeadBuild(ctx context.Context, tx pgx.Tx, event Event) error {
 // active outbox event may remain non-terminal before watchdog recovery marks it failed.
 const DefaultBuildStaleAfter = 5 * time.Minute
 
+// emitSiteBuildFailedEventIsolated runs emitSiteBuildFailedEvent inside a
+// savepoint. The build's failed terminal state is the authoritative business
+// result; a notification read/encode/insert failure rolls back only the
+// savepoint, is logged, and never turns the terminal outcome into a claim
+// failure (which would retry and could flip an already-failed build).
+func emitSiteBuildFailedEventIsolated(ctx context.Context, tx pgx.Tx, buildID, projectID, siteID, publicationID, actorID string) {
+	savepoint, err := tx.Begin(ctx)
+	if err != nil {
+		slog.Default().Warn("site build failure notification skipped",
+			"build_id", buildID, "error", err.Error())
+		return
+	}
+	if err := emitSiteBuildFailedEvent(ctx, savepoint, buildID, projectID, siteID, publicationID, actorID); err != nil {
+		_ = savepoint.Rollback(ctx)
+		slog.Default().Warn("site build failure notification failed; the failed build state is kept",
+			"build_id", buildID, "error", err.Error())
+		return
+	}
+	if err := savepoint.Commit(ctx); err != nil {
+		_ = savepoint.Rollback(ctx)
+		slog.Default().Warn("site build failure notification savepoint could not commit",
+			"build_id", buildID, "error", err.Error())
+	}
+}
+
 // emitSiteBuildFailedEvent appends one notification.event.v1 outbox row for a
-// terminal failed build (ADR-071/P3-T065). It runs inside the build's final
-// transaction: a failure rolls the terminal state back with the event, so a
-// persisted failure always has its notification and no extra inbox row is
-// introduced. Title prefers the site name, then the site slug, then the build
-// number; the actor is the build's created_by user.
+// terminal failed build (ADR-071/P3-T065). Title prefers the site name, then
+// the site slug, then the build number; the actor is the build's created_by
+// user.
 func emitSiteBuildFailedEvent(ctx context.Context, tx pgx.Tx, buildID, projectID, siteID, publicationID, actorID string) error {
 	var title, actorName, organizationID string
 	var occurredAt time.Time

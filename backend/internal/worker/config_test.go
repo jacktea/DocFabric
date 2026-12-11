@@ -131,6 +131,7 @@ func TestLoadConfigWebhookDefaults(t *testing.T) {
 	if !cfg.WebhookEnabled ||
 		cfg.WebhookConcurrency != DefaultWebhookConcurrency ||
 		cfg.WebhookPollInterval != DefaultWebhookPollInterval ||
+		cfg.WebhookMaxAttempts != DefaultWebhookMaxAttempts ||
 		cfg.WebhookRetentionDays != DefaultWebhookRetentionDays ||
 		cfg.WebhookCleanupInterval != DefaultWebhookCleanupInterval ||
 		cfg.WebhookTimeout != DefaultWebhookTimeout ||
@@ -148,6 +149,7 @@ func TestLoadConfigWebhookOverrides(t *testing.T) {
 		"DOCFABRIC_WORKER_WEBHOOK_ENABLED", "false",
 		"DOCFABRIC_WORKER_WEBHOOK_CONCURRENCY", "7",
 		"DOCFABRIC_WORKER_WEBHOOK_POLL_INTERVAL", "250ms",
+		"DOCFABRIC_WORKER_WEBHOOK_MAX_ATTEMPTS", "3",
 		"DOCFABRIC_WORKER_WEBHOOK_RETENTION_DAYS", "7",
 		"DOCFABRIC_WORKER_WEBHOOK_CLEANUP_INTERVAL", "2h",
 		"DOCFABRIC_WEBHOOK_TIMEOUT", "45s",
@@ -160,7 +162,8 @@ func TestLoadConfigWebhookOverrides(t *testing.T) {
 		t.Fatalf("valid overrides rejected: %v", err)
 	}
 	if cfg.WebhookEnabled || cfg.WebhookConcurrency != 7 ||
-		cfg.WebhookPollInterval != 250*time.Millisecond || cfg.WebhookRetentionDays != 7 ||
+		cfg.WebhookPollInterval != 250*time.Millisecond || cfg.WebhookMaxAttempts != 3 ||
+		cfg.WebhookRetentionDays != 7 ||
 		cfg.WebhookCleanupInterval != 2*time.Hour || cfg.WebhookTimeout != 45*time.Second ||
 		!cfg.WebhookAllowLoopback || !cfg.WebhookAllowPlaintextSMTP ||
 		cfg.ExpiryScanInterval != 6*time.Hour || cfg.ExpiryWindowDays != 14 {
@@ -191,6 +194,9 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		{"DOCFABRIC_WORKER_WEBHOOK_CONCURRENCY", "0"},
 		{"DOCFABRIC_WORKER_WEBHOOK_CONCURRENCY", "33"},
 		{"DOCFABRIC_WORKER_WEBHOOK_POLL_INTERVAL", "fast"},
+		{"DOCFABRIC_WORKER_WEBHOOK_MAX_ATTEMPTS", "0"},
+		{"DOCFABRIC_WORKER_WEBHOOK_MAX_ATTEMPTS", "101"},
+		{"DOCFABRIC_WORKER_WEBHOOK_MAX_ATTEMPTS", "many"},
 		{"DOCFABRIC_WORKER_WEBHOOK_RETENTION_DAYS", "0"},
 		{"DOCFABRIC_WORKER_WEBHOOK_CLEANUP_INTERVAL", "0s"},
 		{"DOCFABRIC_WEBHOOK_TIMEOUT", "2m"},

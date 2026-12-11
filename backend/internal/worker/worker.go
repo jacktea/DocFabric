@@ -260,7 +260,10 @@ func NewPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("parse libpq database configuration: %w", err)
 	}
 	poolConfig.ConnConfig.ConnectTimeout = cfg.ConnectTimeout
-	minConns := int32(max(cfg.Concurrency+cfg.AIConcurrency+6, 12))
+	// Every webhook claim slot holds one connection for the whole remote
+	// attempt, so its concurrency must be part of the pool floor even though
+	// the loop reads SMTP settings on that same connection.
+	minConns := int32(max(cfg.Concurrency+cfg.AIConcurrency+cfg.WebhookConcurrency+6, 12))
 	if poolConfig.MaxConns < minConns {
 		poolConfig.MaxConns = minConns
 	}

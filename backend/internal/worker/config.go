@@ -32,6 +32,7 @@ const (
 	// Outbound webhook delivery defaults (ADR-071 / P3-T066, P3-T067).
 	DefaultWebhookConcurrency     = 4
 	DefaultWebhookPollInterval    = 1 * time.Second
+	DefaultWebhookMaxAttempts     = 8
 	DefaultWebhookRetentionDays   = 30
 	DefaultWebhookCleanupInterval = 24 * time.Hour
 	DefaultWebhookTimeout         = 10 * time.Second
@@ -102,9 +103,12 @@ type Config struct {
 	// Webhook delivery loop (ADR-071 D4/D5). The loop is independent of the
 	// outbox claim loop: deliveries are created by the database fan-out trigger
 	// and consumed from webhook_deliveries only.
-	WebhookEnabled       bool
-	WebhookConcurrency   int
-	WebhookPollInterval  time.Duration
+	WebhookEnabled      bool
+	WebhookConcurrency  int
+	WebhookPollInterval time.Duration
+	// WebhookMaxAttempts shortens the fan-out default attempt budget (8) for
+	// local/smoke deployments; it never raises a row's own max_attempts.
+	WebhookMaxAttempts   int
 	WebhookRetentionDays int
 	// WebhookCleanupInterval is how often terminal deliveries older than the
 	// retention window are deleted (startup run included).
@@ -295,6 +299,11 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		return cfg, err
 	}
 	cfg.WebhookConcurrency = webhookConcurrency
+	webhookMaxAttempts, err := intInRangeOrDefault(getenv, "DOCFABRIC_WORKER_WEBHOOK_MAX_ATTEMPTS", DefaultWebhookMaxAttempts, 1, 100)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.WebhookMaxAttempts = webhookMaxAttempts
 	webhookPoll, err := durationOrDefault(getenv, "DOCFABRIC_WORKER_WEBHOOK_POLL_INTERVAL", DefaultWebhookPollInterval)
 	if err != nil {
 		return cfg, err

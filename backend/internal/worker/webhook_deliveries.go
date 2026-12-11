@@ -92,6 +92,10 @@ type webhookDelivery struct {
 	IsTest         bool
 	CreatedAt      time.Time
 	Subscription   webhookSubscription
+	// SMTP carries the organization SMTP settings read inside the claim
+	// transaction. It is nil for HTTP channels and for unit tests that inject
+	// the dispatcher's settings loader.
+	SMTP *smtpSettings
 }
 
 // webhookOutcome is the closed-set result of one channel attempt.
@@ -113,19 +117,22 @@ func NewWebhookStore() *WebhookStore { return &WebhookStore{} }
 // row per subscription is the only eligible one, so a subscription is strictly
 // serial while distinct subscriptions proceed concurrently. A locked
 // subscription is skipped without blocking the claim.
-func (s *WebhookStore) Claim(ctx context.Context, tx pgx.Tx) (*webhookDelivery, error) {
+func (s *WebhookStore) Claim(ctx context.Context, tx pgx.Tx, maxAttempts int) (*webhookDelivery, error) {
+	if maxAttempts < 1 {
+		maxAttempts = DefaultWebhookMaxAttempts
+	}
 	delivery := &webhookDelivery{}
 	err := tx.QueryRow(ctx, `
 SELECT d.id, d.subscription_id, d.organization_id, COALESCE(d.project_id, ''),
        COALESCE(d.event_id, ''), d.event_type, COALESCE(d.event_kind, ''), d.payload,
-       d.attempts, d.max_attempts, d.is_test, d.created_at,
+       d.attempts, LEAST(d.max_attempts, $2), d.is_test, d.created_at,
        s.name, s.channel, COALESCE(s.target_url, ''),
        COALESCE(s.recipients, ARRAY[]::text[]), COALESCE(s.secret_encrypted, ''), s.enabled
 FROM webhook_deliveries d
 JOIN webhook_subscriptions s ON s.id = d.subscription_id
 WHERE d.state = 'pending'
   AND d.available_at <= clock_timestamp()
-  AND d.attempts < d.max_attempts
+  AND d.attempts < LEAST(d.max_attempts, $2)
   AND pg_try_advisory_xact_lock(hashtextextended($1 || d.subscription_id, 0))
   AND NOT EXISTS (
     SELECT 1 FROM webhook_deliveries older
@@ -137,7 +144,7 @@ WHERE d.state = 'pending'
   )
 ORDER BY d.available_at, d.id
 LIMIT 1
-FOR UPDATE OF d SKIP LOCKED`, webhookDeliveryLockPrefix).
+FOR UPDATE OF d SKIP LOCKED`, webhookDeliveryLockPrefix, maxAttempts).
 		Scan(&delivery.ID, &delivery.SubscriptionID, &delivery.OrganizationID,
 			&delivery.ProjectID, &delivery.EventID, &delivery.EventType, &delivery.EventKind,
 			&delivery.Payload, &delivery.Attempts, &delivery.MaxAttempts, &delivery.IsTest,
@@ -251,6 +258,10 @@ type WebhookRuntime struct {
 	logger       *slog.Logger
 	pollInterval time.Duration
 	backoff      func(int) time.Duration
+	// maxAttempts caps the effective per-delivery attempt budget. Rows created
+	// by the fan-out trigger default to 8; this deployment switch can only
+	// shorten that budget so a smoke test can exercise the retry schedule.
+	maxAttempts int
 }
 
 func NewWebhookRuntime(pool *pgxpool.Pool, cfg Config, logger *slog.Logger) *WebhookRuntime {
@@ -261,18 +272,19 @@ func NewWebhookRuntime(pool *pgxpool.Pool, cfg Config, logger *slog.Logger) *Web
 	if poll <= 0 {
 		poll = DefaultWebhookPollInterval
 	}
-	runtime := &WebhookRuntime{
+	maxAttempts := cfg.WebhookMaxAttempts
+	if maxAttempts < 1 {
+		maxAttempts = DefaultWebhookMaxAttempts
+	}
+	return &WebhookRuntime{
 		pool:         pool,
 		store:        NewWebhookStore(),
 		dispatcher:   newWebhookDispatcher(cfg),
 		logger:       logger,
 		pollInterval: poll,
 		backoff:      WebhookBackoff,
+		maxAttempts:  maxAttempts,
 	}
-	if pool != nil {
-		runtime.dispatcher.smtpSettings = smtpSettingsLoader(pool)
-	}
-	return runtime
 }
 
 // Run starts the configured number of claim slots and returns when ctx ends.
@@ -337,7 +349,7 @@ func (r *WebhookRuntime) ProcessOne(ctx context.Context) (bool, error) {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	delivery, err := r.store.Claim(ctx, tx)
+	delivery, err := r.store.Claim(ctx, tx, r.maxAttempts)
 	if err != nil {
 		return false, err
 	}
@@ -345,8 +357,30 @@ func (r *WebhookRuntime) ProcessOne(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 	started := time.Now()
-	outcome := r.dispatcher.Send(ctx, delivery.Subscription, *delivery)
+	var outcome webhookOutcome
+	if delivery.Subscription.Channel == "smtp" {
+		// Read the organization SMTP settings on the claim transaction's
+		// connection. Taking a second pool connection here would deadlock the
+		// pool once every claim slot holds one.
+		settings, readErr := readNotificationSMTPSettings(ctx, tx, delivery.OrganizationID)
+		if readErr != nil {
+			outcome = webhookFailure(0, errorCodeChannelUnavailable,
+				"smtp settings could not be read: "+sanitizeErrorMessage(readErr.Error(), 300))
+		} else {
+			delivery.SMTP = &settings
+			outcome = r.dispatcher.Send(ctx, delivery.Subscription, *delivery)
+		}
+	} else {
+		outcome = r.dispatcher.Send(ctx, delivery.Subscription, *delivery)
+	}
 	duration := time.Since(started)
+
+	// A shutdown can cancel the in-flight attempt (HTTP or SMTP). That is not a
+	// channel failure: roll back the claim so the row stays pending without an
+	// extra attempt or a last_error, and let the next worker pick it up.
+	if ctx.Err() != nil && !outcome.Succeeded {
+		return false, nil
+	}
 
 	// The attempt result must be persisted even when shutdown cancelled the
 	// loop context; otherwise a delivered message would be retried.

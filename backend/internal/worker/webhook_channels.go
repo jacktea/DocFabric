@@ -41,9 +41,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/ai"
 )
 
@@ -67,10 +67,12 @@ const (
 	// whole channel response into memory or into an error message.
 	channelResponseReadLimit = 8 << 10
 	// Per-channel text ceilings (Spec §6.2). Deep links survive truncation.
-	feishuTextLimit   = 4096
-	wecomTextLimit    = 4096
-	dingtalkTextLimit = 20000
-	slackTextLimit    = 40000
+	// WeCom's official text.content limit is 2048 bytes (Spec §6.2 says 4096
+	// characters; the adapter follows the stricter official byte limit).
+	feishuTextLimit     = 4096
+	wecomTextLimitBytes = 2048
+	dingtalkTextLimit   = 20000
+	slackTextLimit      = 40000
 	// notificationTimeFormat is the wire form of occurredAt in the event
 	// envelope: UTC with exactly six fractional digits, the same text the
 	// emission triggers build and api/events/notification-event.schema.json
@@ -236,6 +238,48 @@ func truncateRunes(value string, limit int) string {
 	return string(runes[:limit])
 }
 
+// truncateBytes bounds a message by UTF-8 byte length while always keeping the
+// deep link. WeCom counts text.content in bytes, so CJK text must be cut on a
+// rune boundary instead of a character count.
+func truncateKeepingDeepLinkBytes(text, deepLink string, limitBytes int) string {
+	if limitBytes <= 0 || len(text) <= limitBytes {
+		return text
+	}
+	suffix := ""
+	if deepLink != "" {
+		candidate := "\n" + deepLink
+		if strings.HasSuffix(text, candidate) {
+			suffix = candidate
+		}
+	}
+	budget := limitBytes - len(suffix)
+	if budget < 1 {
+		return truncateBytes(deepLink, limitBytes)
+	}
+	body := strings.TrimSuffix(text, suffix)
+	if budget <= len("…") {
+		// No room for both an ellipsis and the suffix; the deep link is the
+		// actionable part and stays intact.
+		return truncateBytes(deepLink, limitBytes)
+	}
+	return truncateBytes(body, budget-len("…")) + "…" + suffix
+}
+
+func truncateBytes(value string, limit int) string {
+	if limit <= 0 {
+		return ""
+	}
+	if len(value) <= limit {
+		return value
+	}
+	// Cut at the last complete UTF-8 rune that fits.
+	cut := limit
+	for cut > 0 && !utf8.ValidString(value[:cut]) {
+		cut--
+	}
+	return value[:cut]
+}
+
 var queryFragmentPattern = regexp.MustCompile(`\?[^\s"']*`)
 
 // sanitizeErrorMessage makes a channel message safe for webhook_deliveries:
@@ -281,46 +325,6 @@ func feishuSignature(secret, timestamp string) string {
 	mac := hmac.New(sha256.New, []byte(timestamp+"\n"+secret))
 	_, _ = mac.Write(nil)
 	return base64.StdEncoding.EncodeToString(mac.Sum(nil))
-}
-
-// validateDeliveryTarget pre-checks an outbound target before dialing. Query
-// strings stay allowed because IM bot URLs carry their credential there; the
-// SSRF-safe client re-resolves and validates every address at dial time and
-// refuses redirects.
-func validateDeliveryTarget(raw string, allowLoopback bool) (*url.URL, error) {
-	if raw == "" || len(raw) > 2048 {
-		return nil, errors.New("target URL length out of range")
-	}
-	parsed, err := url.Parse(raw)
-	if err != nil {
-		return nil, err
-	}
-	scheme := strings.ToLower(parsed.Scheme)
-	if scheme != "http" && scheme != "https" {
-		return nil, errors.New("target URL scheme must be http or https")
-	}
-	if parsed.Host == "" {
-		return nil, errors.New("target URL host is required")
-	}
-	if parsed.User != nil {
-		return nil, errors.New("target URL cannot include userinfo")
-	}
-	if parsed.Fragment != "" {
-		return nil, errors.New("target URL cannot include a fragment")
-	}
-	host := parsed.Hostname()
-	if ai.IsForbiddenMetadataHost(host) {
-		return nil, ai.ErrSSRFBlocked
-	}
-	if ai.IsLoopbackHostname(host) && !allowLoopback {
-		return nil, ai.ErrSSRFBlocked
-	}
-	if ip, ipErr := netip.ParseAddr(host); ipErr == nil {
-		if err := ai.ValidateResolvedIP(ip, allowLoopback, false); err != nil {
-			return nil, err
-		}
-	}
-	return parsed, nil
 }
 
 // webhookEnvelope is the §2.2 delivery envelope for the generic channel.
@@ -405,13 +409,6 @@ WHERE organization_id = $1`, organizationID).
 	return settings, nil
 }
 
-// smtpSettingsLoader adapts a pool to the dispatcher's per-organization loader.
-func smtpSettingsLoader(pool *pgxpool.Pool) func(context.Context, string) (smtpSettings, error) {
-	return func(ctx context.Context, organizationID string) (smtpSettings, error) {
-		return readNotificationSMTPSettings(ctx, pool, organizationID)
-	}
-}
-
 func (d *webhookDispatcher) openNotificationSecret(envelope string) (string, error) {
 	if strings.TrimSpace(envelope) == "" {
 		return "", errors.New("secret envelope is empty")
@@ -463,6 +460,8 @@ func errorCodeFromStatus(status int) string {
 	switch {
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
 		return errorCodeChannelAuthFailed
+	case status == http.StatusRequestEntityTooLarge:
+		return errorCodePayloadTooLarge
 	case status == http.StatusTooManyRequests:
 		return errorCodeChannelRateLimited
 	case status == http.StatusRequestTimeout || status == http.StatusTooEarly:
@@ -478,7 +477,9 @@ func errorCodeFromStatus(status int) string {
 // post sends the request through the SSRF-safe client and reads a bounded
 // response body. A redirect refusal returns both the 3xx response and an error.
 func (d *webhookDispatcher) post(ctx context.Context, target string, body []byte, headers http.Header) (*http.Response, []byte, error) {
-	if _, err := validateDeliveryTarget(target, d.allowLoopback); err != nil {
+	// The one write-time/pre-dial target policy shared with the Core API. The
+	// SSRF-safe client re-resolves and validates every address at dial time.
+	if _, err := ai.ValidateWebhookTargetURL(target, d.allowLoopback); err != nil {
 		return nil, nil, err
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(body))
@@ -536,6 +537,11 @@ func safeTransportError(err error) string {
 // channelBusinessFailure parses the channel-specific business code after a 2xx
 // response. DingTalk/WeCom use errcode, Feishu uses code and Slack uses ok.
 func channelBusinessFailure(channel string, body []byte, status int) (webhookOutcome, bool) {
+	// Slack Incoming Webhooks answer HTTP 200 with the plain-text body `ok` on
+	// success (the JSON {ok:true} shape belongs to the Web API). Accept both.
+	if channel == "slack" && strings.EqualFold(strings.TrimSpace(string(body)), "ok") {
+		return webhookOutcome{}, false
+	}
 	var parsed channelResponseBody
 	if len(body) == 0 || json.Unmarshal(body, &parsed) != nil {
 		return webhookFailure(status, errorCodeChannelResponseBad, "channel response is not valid JSON"), true
@@ -547,7 +553,7 @@ func channelBusinessFailure(channel string, body []byte, status int) (webhookOut
 			if parsed.ErrCode != nil {
 				code = *parsed.ErrCode
 			}
-			return webhookFailure(status, errorCodeChannelResponseBad, fmt.Sprintf(
+			return webhookFailure(status, channelBusinessErrorCode(channel, code), fmt.Sprintf(
 				"channel rejected the message (errcode %d): %s", code,
 				sanitizeErrorMessage(parsed.ErrMsg, 200))), true
 		}
@@ -561,7 +567,7 @@ func channelBusinessFailure(channel string, body []byte, status int) (webhookOut
 			if message == "" {
 				message = parsed.ErrMsg
 			}
-			return webhookFailure(status, errorCodeChannelResponseBad, fmt.Sprintf(
+			return webhookFailure(status, channelBusinessErrorCode(channel, code), fmt.Sprintf(
 				"channel rejected the message (code %d): %s", code,
 				sanitizeErrorMessage(message, 200))), true
 		}
@@ -576,6 +582,40 @@ func channelBusinessFailure(channel string, body []byte, status int) (webhookOut
 		}
 	}
 	return webhookOutcome{}, false
+}
+
+// channelBusinessErrorCode maps a channel business code onto the closed set of
+// Spec §6.4 codes. Only documented rate-limit, credential and configuration
+// codes are classified; every other code stays CHANNEL_RESPONSE_INVALID.
+func channelBusinessErrorCode(channel string, code int) string {
+	switch channel {
+	case "wecom":
+		switch code {
+		case 45009, 45033: // API frequency/concurrency limit
+			return errorCodeChannelRateLimited
+		case 40001, 40014, 42001: // invalid credential or expired access token
+			return errorCodeChannelAuthFailed
+		case 93000: // invalid webhook URL
+			return errorCodeChannelConfigInvalid
+		}
+	case "dingtalk":
+		switch code {
+		case 130101, 410100: // send frequency / single-chat limit
+			return errorCodeChannelRateLimited
+		case 300001, 310000: // token or signature rejected
+			return errorCodeChannelAuthFailed
+		}
+	case "feishu":
+		switch code {
+		case 99991400: // request frequency limit
+			return errorCodeChannelRateLimited
+		case 99991661, 99991663, 99991664: // tenant/app credential rejected
+			return errorCodeChannelAuthFailed
+		case 99991401: // IP not in the bot allowlist
+			return errorCodeChannelConfigInvalid
+		}
+	}
+	return errorCodeChannelResponseBad
 }
 
 func (d *webhookDispatcher) sendJSON(ctx context.Context, channel string, subscription webhookSubscription, body any) webhookOutcome {
@@ -675,7 +715,7 @@ func (d *webhookDispatcher) sendFeishu(ctx context.Context, subscription webhook
 
 func (d *webhookDispatcher) sendWeCom(ctx context.Context, subscription webhookSubscription, delivery webhookDelivery) webhookOutcome {
 	message := renderNotificationMessage(delivery.EventType, delivery.EventKind, delivery.Payload)
-	text := truncateKeepingDeepLink(message.text(), message.deepLink, wecomTextLimit)
+	text := truncateKeepingDeepLinkBytes(message.text(), message.deepLink, wecomTextLimitBytes)
 	body := map[string]any{
 		"msgtype": "text",
 		"text":    map[string]string{"content": text},
@@ -687,7 +727,16 @@ func (d *webhookDispatcher) sendDingTalk(ctx context.Context, subscription webho
 	if !subscription.Enabled {
 		return webhookFailure(0, errorCodeChannelConfigInvalid, "subscription is disabled")
 	}
-	target := subscription.TargetURL
+	target := strings.TrimSpace(subscription.TargetURL)
+	if target == "" {
+		return webhookFailure(0, errorCodeChannelConfigInvalid, "channel target URL is missing")
+	}
+	if _, err := ai.ValidateWebhookTargetURL(target, d.allowLoopback); err != nil {
+		if errors.Is(err, ai.ErrSSRFBlocked) {
+			return webhookFailure(0, errorCodeSSRFBlocked, "target address blocked by the SSRF policy")
+		}
+		return webhookFailure(0, errorCodeChannelConfigInvalid, "channel target URL is invalid")
+	}
 	if strings.TrimSpace(subscription.SecretEncrypted) != "" {
 		secret, err := d.openNotificationSecret(subscription.SecretEncrypted)
 		if err != nil {
@@ -760,13 +809,29 @@ func (d *webhookDispatcher) sendSMTP(ctx context.Context, subscription webhookSu
 	if len(subscription.Recipients) == 0 {
 		return webhookFailure(0, errorCodeChannelConfigInvalid, "smtp subscription has no recipients")
 	}
-	if d.smtpSettings == nil {
-		return webhookFailure(0, errorCodeChannelConfigInvalid, "smtp settings are unavailable")
+	// RCPT addresses are re-checked at delivery time: the API validates them on
+	// write, but a stored row must never smuggle CR/LF into the SMTP dialogue.
+	for _, recipient := range subscription.Recipients {
+		if !validSMTPRecipient(recipient) {
+			return webhookFailure(0, errorCodeChannelConfigInvalid, "smtp recipient address is invalid")
+		}
 	}
-	settings, err := d.smtpSettings(ctx, subscription.OrganizationID)
-	if err != nil {
-		return webhookFailure(0, errorCodeChannelUnavailable,
-			"smtp settings could not be read: "+sanitizeErrorMessage(err.Error(), 300))
+	// Production reads the settings inside the claim transaction and hands
+	// them to Send, so no second pool connection is taken while the claim row
+	// lock is held. The callback remains for unit tests.
+	var settings smtpSettings
+	var err error
+	switch {
+	case delivery.SMTP != nil:
+		settings = *delivery.SMTP
+	case d.smtpSettings != nil:
+		settings, err = d.smtpSettings(ctx, subscription.OrganizationID)
+		if err != nil {
+			return webhookFailure(0, errorCodeChannelUnavailable,
+				"smtp settings could not be read: "+sanitizeErrorMessage(err.Error(), 300))
+		}
+	default:
+		return webhookFailure(0, errorCodeChannelConfigInvalid, "smtp settings are unavailable")
 	}
 	if !settings.Enabled {
 		return webhookFailure(0, errorCodeChannelConfigInvalid, "smtp is not enabled for the organization")
@@ -775,10 +840,17 @@ func (d *webhookDispatcher) sendSMTP(ctx context.Context, subscription webhookSu
 		strings.TrimSpace(settings.FromAddress) == "" {
 		return webhookFailure(0, errorCodeChannelConfigInvalid, "smtp server configuration is incomplete")
 	}
+	// Literal hosts are checked before the security-mode policy so a metadata
+	// or private literal is always SSRF_BLOCKED, even for security='none'.
+	if err := smtpTargetSSRFCheck(settings.Host, d.allowLoopback); err != nil {
+		return webhookFailure(0, errorCodeSSRFBlocked, "smtp target address blocked by the SSRF policy")
+	}
 	switch settings.Security {
 	case "starttls", "tls":
 	case "none":
-		if !d.allowPlaintextSMTP {
+		// Plaintext SMTP needs the explicit deployment switch, except for a
+		// loopback-only host, which is the local capture/test scenario.
+		if !d.allowPlaintextSMTP && !smtpHostIsLoopback(ctx, settings.Host) {
 			return webhookFailure(0, errorCodeChannelConfigInvalid, "plaintext smtp is disabled by policy")
 		}
 	default:
@@ -797,7 +869,7 @@ func (d *webhookDispatcher) sendSMTP(ctx context.Context, subscription webhookSu
 	message := renderNotificationMessage(delivery.EventType, delivery.EventKind, delivery.Payload)
 	subject := "【DocFabric】" + message.summary
 	mail := buildSMTPMessage(settings, subscription.Recipients, subject, message.text())
-	if err := sendSMTPMessage(ctx, settings, password, subscription.Recipients, mail, d.timeout); err != nil {
+	if err := sendSMTPMessage(ctx, settings, password, subscription.Recipients, mail, d.timeout, d.allowLoopback); err != nil {
 		code, detail := classifySMTPFailure(err)
 		return webhookFailure(0, code, detail)
 	}
@@ -847,13 +919,63 @@ func sanitizeHeader(value string) string {
 	return strings.TrimSpace(value)
 }
 
-func sendSMTPMessage(ctx context.Context, settings smtpSettings, password string, recipients []string, message []byte, timeout time.Duration) error {
+// validSMTPRecipient rejects empty, overlong or control-character addresses
+// before they reach the RCPT command.
+func validSMTPRecipient(recipient string) bool {
+	if recipient == "" || len(recipient) > 320 || !strings.Contains(recipient, "@") {
+		return false
+	}
+	for _, r := range recipient {
+		if r <= 0x20 || r == 0x7f {
+			return false
+		}
+	}
+	return true
+}
+
+// smtpTargetSSRFCheck applies the literal half of the SSRF policy to an SMTP
+// host. DNS names are re-checked at dial time by ai.DialContextSSRF.
+func smtpTargetSSRFCheck(host string, allowLoopback bool) error {
+	unbracketed := strings.TrimPrefix(strings.TrimSuffix(strings.TrimSpace(host), "]"), "[")
+	if ai.IsForbiddenMetadataHost(unbracketed) {
+		return ai.ErrSSRFBlocked
+	}
+	if ai.IsLoopbackHostname(unbracketed) && !allowLoopback {
+		return ai.ErrSSRFBlocked
+	}
+	if ip, err := netip.ParseAddr(unbracketed); err == nil {
+		if err := ai.ValidateResolvedIP(ip, allowLoopback, false); err != nil {
+			return ai.ErrSSRFBlocked
+		}
+	}
+	return nil
+}
+
+// smtpHostIsLoopback reports whether every resolved address of the SMTP host is
+// loopback. Plaintext SMTP remains usable for a local capture service even when
+// DOCFABRIC_WEBHOOK_ALLOW_PLAINTEXT_SMTP is off; the dial still enforces the
+// configured loopback policy.
+func smtpHostIsLoopback(ctx context.Context, host string) bool {
+	unbracketed := strings.TrimPrefix(strings.TrimSuffix(strings.TrimSpace(host), "]"), "[")
+	addrs, err := ai.ResolveHostIPs(ctx, unbracketed)
+	if err != nil || len(addrs) == 0 {
+		return false
+	}
+	for _, addr := range addrs {
+		if !addr.Unmap().IsLoopback() {
+			return false
+		}
+	}
+	return true
+}
+
+func sendSMTPMessage(ctx context.Context, settings smtpSettings, password string, recipients []string, message []byte, timeout time.Duration, allowLoopback bool) error {
 	if timeout <= 0 {
 		timeout = DefaultWebhookTimeout
 	}
 	address := net.JoinHostPort(settings.Host, strconv.Itoa(settings.Port))
-	dialer := &net.Dialer{Timeout: timeout}
-	conn, err := dialer.DialContext(ctx, "tcp", address)
+	dialContext := ai.DialContextSSRF(allowLoopback, false, timeout)
+	conn, err := dialContext(ctx, "tcp", address)
 	if err != nil {
 		return err
 	}
@@ -904,6 +1026,9 @@ func sendSMTPMessage(ctx context.Context, settings smtpSettings, password string
 		return err
 	}
 	for _, recipient := range recipients {
+		if !validSMTPRecipient(recipient) {
+			return errors.New("smtp recipient address is invalid")
+		}
 		if err := client.Rcpt(recipient); err != nil {
 			return err
 		}
@@ -919,12 +1044,21 @@ func sendSMTPMessage(ctx context.Context, settings smtpSettings, password string
 	if err := writer.Close(); err != nil {
 		return err
 	}
-	return client.Quit()
+	// The server accepted the DATA payload, so the message is delivered. A
+	// failing QUIT is a connection-teardown detail and must not turn a
+	// successful delivery into a retry.
+	if err := client.Quit(); err != nil {
+		_ = client.Close()
+	}
+	return nil
 }
 
 // classifySMTPFailure maps SMTP status codes onto the closed delivery codes.
 // 535/534 are authentication failures and must never be retried.
 func classifySMTPFailure(err error) (string, string) {
+	if errors.Is(err, ai.ErrSSRFBlocked) {
+		return errorCodeSSRFBlocked, "smtp target address blocked by the SSRF policy"
+	}
 	var protocolErr *textproto.Error
 	if errors.As(err, &protocolErr) {
 		switch protocolErr.Code {

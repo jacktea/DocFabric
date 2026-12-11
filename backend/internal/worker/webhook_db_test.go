@@ -9,8 +9,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -119,6 +121,21 @@ INSERT INTO webhook_deliveries
 VALUES ($1, $2, $3, $4, 'notification.event.v1', $5, $6::jsonb, 'pending', 0, $7, clock_timestamp(), $8)`,
 		id, subscriptionID, organization, project, kind, payload, maxAttempts, createdAt); err != nil {
 		t.Fatalf("insert delivery %s: %v", id, err)
+	}
+}
+
+// insertTestDelivery seeds the one-shot subscription-test row: is_test=true,
+// max_attempts=1 and no event_id (Spec §5.1).
+func insertTestDelivery(t *testing.T, pool *pgxpool.Pool, id, subscriptionID, organization, project, kind, payload string) {
+	t.Helper()
+	if _, err := pool.Exec(context.Background(), `
+INSERT INTO webhook_deliveries
+(id, subscription_id, organization_id, project_id, event_type, event_kind, payload,
+ state, attempts, max_attempts, available_at, created_at, is_test)
+VALUES ($1, $2, $3, $4, 'notification.event.v1', $5, $6::jsonb, 'pending', 0, 1,
+        clock_timestamp(), clock_timestamp(), true)`,
+		id, subscriptionID, organization, project, kind, payload); err != nil {
+		t.Fatalf("insert test delivery %s: %v", id, err)
 	}
 }
 
@@ -268,6 +285,167 @@ func TestWebhookDeliveryNonRetryableDiesImmediately(t *testing.T) {
 		errorCode == nil || *errorCode != errorCodeChannelAuthFailed {
 		t.Fatalf("401 must dead-letter on the first attempt: state=%s attempts=%d status=%v code=%v",
 			state, attempts, status, errorCode)
+	}
+}
+
+func TestWebhookTestDeliveryDiesAfterOneFailure(t *testing.T) {
+	pool := requireDatabase(t)
+	const prefix = "whtest"
+	seedWebhookBase(t, pool, prefix)
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer server.Close()
+	insertWebhookSubscription(t, pool, prefix+"-sub", prefix, prefix, "slack", server.URL, nil, "", "revision.submitted")
+	insertTestDelivery(t, pool, prefix+"-del", prefix+"-sub", prefix, prefix,
+		"subscription.test", notificationPayload("revision.submitted", prefix, prefix+"-doc"))
+
+	cfg := Config{WebhookTimeout: 2 * time.Second, WebhookAllowLoopback: true, WebhookPollInterval: 10 * time.Millisecond}
+	runtime := NewWebhookRuntime(pool, cfg, NewLogger("error"))
+	if claimed, err := runtime.ProcessOne(context.Background()); err != nil || !claimed {
+		t.Fatalf("test delivery attempt failed: claimed=%v err=%v", claimed, err)
+	}
+	state, attempts, maxAttempts, _, errorCode := deliveryState(t, pool, prefix+"-del")
+	if state != "dead" || attempts != 1 || maxAttempts != 1 || errorCode == nil || *errorCode != errorCodeChannelUnavailable {
+		t.Fatalf("one-shot test delivery must dead-letter immediately: state=%s attempts=%d max=%d code=%v",
+			state, attempts, maxAttempts, errorCode)
+	}
+	if claimed, _ := runtime.ProcessOne(context.Background()); claimed {
+		t.Fatal("a dead test delivery must not be claimed again")
+	}
+}
+
+func TestWebhookMaxAttemptsConfigCapsFanoutRetries(t *testing.T) {
+	pool := requireDatabase(t)
+	const prefix = "whcap"
+	seedWebhookBase(t, pool, prefix)
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer server.Close()
+	insertWebhookSubscription(t, pool, prefix+"-sub", prefix, prefix, "slack", server.URL, nil, "", "revision.submitted")
+	// The fan-out rows default to 8; the deployment switch must shorten the
+	// effective budget without mutating the stored column.
+	insertNotificationDelivery(t, pool, prefix+"-del", prefix+"-sub", prefix, prefix,
+		"revision.submitted", notificationPayload("revision.submitted", prefix, prefix+"-doc"), 8, time.Now())
+
+	cfg := Config{
+		WebhookTimeout:       2 * time.Second,
+		WebhookAllowLoopback: true,
+		WebhookPollInterval:  10 * time.Millisecond,
+		WebhookMaxAttempts:   2,
+	}
+	runtime := NewWebhookRuntime(pool, cfg, NewLogger("error"))
+	runtime.backoff = func(int) time.Duration { return 0 }
+	if claimed, err := runtime.ProcessOne(context.Background()); err != nil || !claimed {
+		t.Fatalf("first attempt failed: claimed=%v err=%v", claimed, err)
+	}
+	if state, attempts, _, _, _ := deliveryState(t, pool, prefix+"-del"); state != "pending" || attempts != 1 {
+		t.Fatalf("first attempt state=%s attempts=%d, want pending/1", state, attempts)
+	}
+	if claimed, err := runtime.ProcessOne(context.Background()); err != nil || !claimed {
+		t.Fatalf("second attempt failed: claimed=%v err=%v", claimed, err)
+	}
+	state, attempts, storedMax, _, _ := deliveryState(t, pool, prefix+"-del")
+	if state != "dead" || attempts != 2 || storedMax != 8 {
+		t.Fatalf("config cap must dead-letter at 2 while the row keeps max=8: state=%s attempts=%d stored_max=%d",
+			state, attempts, storedMax)
+	}
+}
+
+func TestWebhookShutdownCancellationDoesNotCountAttempt(t *testing.T) {
+	pool := requireDatabase(t)
+	const prefix = "whcancel"
+	seedWebhookBase(t, pool, prefix)
+	started := make(chan struct{}, 1)
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		started <- struct{}{}
+		<-release
+		writer.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	insertWebhookSubscription(t, pool, prefix+"-sub", prefix, prefix, "slack", server.URL, nil, "", "revision.submitted")
+	insertNotificationDelivery(t, pool, prefix+"-del", prefix+"-sub", prefix, prefix,
+		"revision.submitted", notificationPayload("revision.submitted", prefix, prefix+"-doc"), 8, time.Now())
+
+	cfg := Config{WebhookTimeout: 2 * time.Second, WebhookAllowLoopback: true, WebhookPollInterval: 10 * time.Millisecond}
+	runtime := NewWebhookRuntime(pool, cfg, NewLogger("error"))
+	ctx, cancel := context.WithCancel(context.Background())
+	result := make(chan struct {
+		claimed bool
+		err     error
+	}, 1)
+	go func() {
+		claimed, err := runtime.ProcessOne(ctx)
+		result <- struct {
+			claimed bool
+			err     error
+		}{claimed, err}
+	}()
+	<-started
+	cancel()
+	got := <-result
+	close(release)
+	if got.err != nil || got.claimed {
+		t.Fatalf("cancelled attempt must roll back silently: claimed=%v err=%v", got.claimed, got.err)
+	}
+	state, attempts, _, status, errorCode := deliveryState(t, pool, prefix+"-del")
+	if state != "pending" || attempts != 0 || status != nil || errorCode != nil {
+		t.Fatalf("cancellation counted an attempt: state=%s attempts=%d status=%v code=%v", state, attempts, status, errorCode)
+	}
+	var lastAttempt *time.Time
+	if err := pool.QueryRow(context.Background(), `
+SELECT last_attempt_at FROM webhook_deliveries WHERE id = $1`, prefix+"-del").Scan(&lastAttempt); err != nil {
+		t.Fatal(err)
+	}
+	if lastAttempt != nil {
+		t.Fatalf("cancellation wrote last_attempt_at: %v", *lastAttempt)
+	}
+}
+
+func TestWebhookSMTPDeliveryReadsSettingsInClaimTransaction(t *testing.T) {
+	pool := requireDatabase(t)
+	const prefix = "whsmtp"
+	seedWebhookBase(t, pool, prefix)
+	server := startFakeSMTPServer(t)
+	host, portText, err := net.SplitHostPort(server.address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(portText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(context.Background(), `
+INSERT INTO notification_smtp_settings
+(organization_id, host, port, from_address, security, enabled, metadata_version)
+VALUES ($1, $2, $3, 'noreply@example.test', 'none', true, 'smoke')`, prefix, host, port); err != nil {
+		t.Fatalf("seed smtp settings: %v", err)
+	}
+	insertWebhookSubscription(t, pool, prefix+"-sub", prefix, prefix, "smtp", "",
+		[]string{"ops@example.test"}, "", "revision.submitted")
+	insertNotificationDelivery(t, pool, prefix+"-del", prefix+"-sub", prefix, prefix,
+		"revision.submitted", notificationPayload("revision.submitted", prefix, prefix+"-doc"), 8, time.Now())
+
+	// WebhookAllowPlaintextSMTP stays off: the loopback host exception must
+	// allow the local capture server, and the settings must come from the claim
+	// transaction rather than a second pool connection.
+	cfg := Config{WebhookTimeout: 5 * time.Second, WebhookAllowLoopback: true, WebhookPollInterval: 10 * time.Millisecond}
+	runtime := NewWebhookRuntime(pool, cfg, NewLogger("error"))
+	if claimed, err := runtime.ProcessOne(context.Background()); err != nil || !claimed {
+		t.Fatalf("smtp attempt failed: claimed=%v err=%v", claimed, err)
+	}
+	if state, attempts, _, _, errorCode := deliveryState(t, pool, prefix+"-del"); state != "succeeded" || attempts != 1 || errorCode != nil {
+		t.Fatalf("smtp delivery state=%s attempts=%d code=%v, want succeeded/1/nil", state, attempts, errorCode)
+	}
+	select {
+	case mail := <-server.data:
+		if !strings.Contains(mail, "/projects/"+prefix+"/documents/"+prefix+"-doc") {
+			t.Fatalf("smtp body lost the deep link:\n%s", mail)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("fake smtp server received no message")
 	}
 }
 

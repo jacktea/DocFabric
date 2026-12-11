@@ -127,6 +127,70 @@ func ValidateResolvedIP(addr netip.Addr, allowLoopback, allowPrivate bool) error
 	return nil
 }
 
+// ResolveHostIPs resolves a host (IP literal or DNS name) to the addresses a
+// dial would use, without applying the SSRF policy. Every returned address must
+// be checked with ValidateResolvedIP before use.
+func ResolveHostIPs(ctx context.Context, host string) ([]netip.Addr, error) {
+	if ip, err := netip.ParseAddr(host); err == nil {
+		return []netip.Addr{ip.Unmap()}, nil
+	}
+	resolved, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+	if err != nil {
+		return nil, err
+	}
+	addrs := make([]netip.Addr, 0, len(resolved))
+	for _, ip := range resolved {
+		addrs = append(addrs, ip.Unmap())
+	}
+	return addrs, nil
+}
+
+// DialContextSSRF returns a dial function that enforces the outbound SSRF
+// policy at connection time: split the host/port, reject metadata and (unless
+// allowed) loopback hostnames, resolve DNS, validate every resolved address,
+// then dial a pinned IP so a second resolution cannot rebind the target. HTTP
+// clients and protocol adapters (SMTP) share this implementation instead of
+// forking the dial-time policy.
+func DialContextSSRF(allowLoopback, allowPrivate bool, dialTimeout time.Duration) func(ctx context.Context, network, address string) (net.Conn, error) {
+	if dialTimeout <= 0 {
+		dialTimeout = defaultDialTimeout
+	}
+	dialer := &net.Dialer{Timeout: dialTimeout}
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(address)
+		if err != nil {
+			return nil, ErrSSRFBlocked
+		}
+		if IsForbiddenMetadataHost(host) {
+			return nil, ErrSSRFBlocked
+		}
+		if IsLoopbackHostname(host) && !allowLoopback {
+			return nil, ErrSSRFBlocked
+		}
+		targets, err := ResolveHostIPs(ctx, host)
+		if err != nil {
+			return nil, err
+		}
+		if len(targets) == 0 {
+			return nil, ErrSSRFBlocked
+		}
+		for _, ip := range targets {
+			if err := ValidateResolvedIP(ip, allowLoopback, allowPrivate); err != nil {
+				return nil, ErrSSRFBlocked
+			}
+		}
+		var lastErr error
+		for _, ip := range targets {
+			conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+			if err == nil {
+				return conn, nil
+			}
+			lastErr = err
+		}
+		return nil, lastErr
+	}
+}
+
 // ValidateEndpointURLSSRF validates a configured URL at write time or pre-dial
 // against forbidden hosts, loopback policy, and literal private IP addresses.
 // DNS names are checked again at dial time by NewSSRFSafeHTTPClient.
@@ -207,50 +271,8 @@ func NewSSRFSafeHTTPClient(allowLoopback, allowPrivate bool, clientTimeout time.
 	if clientTimeout > 0 && clientTimeout < dialTimeout {
 		dialTimeout = clientTimeout
 	}
-	dialer := &net.Dialer{Timeout: dialTimeout}
 	transport := &http.Transport{
-		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			host, port, err := net.SplitHostPort(addr)
-			if err != nil {
-				return nil, ErrSSRFBlocked
-			}
-			if IsForbiddenMetadataHost(host) {
-				return nil, ErrSSRFBlocked
-			}
-			if IsLoopbackHostname(host) && !allowLoopback {
-				return nil, ErrSSRFBlocked
-			}
-			var targets []netip.Addr
-			if ip, err := netip.ParseAddr(host); err == nil {
-				if err := ValidateResolvedIP(ip, allowLoopback, allowPrivate); err != nil {
-					return nil, err
-				}
-				targets = []netip.Addr{ip.Unmap()}
-			} else {
-				resolved, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
-				if err != nil {
-					return nil, err
-				}
-				for _, ip := range resolved {
-					if err := ValidateResolvedIP(ip, allowLoopback, allowPrivate); err != nil {
-						return nil, ErrSSRFBlocked
-					}
-					targets = append(targets, ip.Unmap())
-				}
-				if len(targets) == 0 {
-					return nil, ErrSSRFBlocked
-				}
-			}
-			var lastErr error
-			for _, ip := range targets {
-				conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
-				if err == nil {
-					return conn, nil
-				}
-				lastErr = err
-			}
-			return nil, lastErr
-		},
+		DialContext: DialContextSSRF(allowLoopback, allowPrivate, dialTimeout),
 	}
 	return &http.Client{
 		Timeout:   clientTimeout,

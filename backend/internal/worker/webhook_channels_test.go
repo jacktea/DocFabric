@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"mime"
 	"net"
@@ -17,6 +18,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jacktea/DocFabric/backend/internal/ai"
 )
@@ -281,8 +283,8 @@ func TestWeComChannelAndBusinessCode(t *testing.T) {
 	defer rejected.Close()
 	outcome = dispatcher.Send(context.Background(),
 		testSubscription("wecom", rejected.URL, ""), testDelivery())
-	if outcome.ErrorCode != errorCodeChannelResponseBad || webhookRetryable(outcome.ErrorCode) {
-		t.Fatalf("wecom business error must be a terminal response error: %+v", outcome)
+	if outcome.ErrorCode != errorCodeChannelConfigInvalid || webhookRetryable(outcome.ErrorCode) {
+		t.Fatalf("wecom 93000 must be a terminal config error: %+v", outcome)
 	}
 	if strings.Contains(outcome.ErrorMessage, "key=leak") {
 		t.Fatalf("response message leaked a query string: %q", outcome.ErrorMessage)
@@ -340,25 +342,36 @@ func TestDingTalkChannelSignsURL(t *testing.T) {
 	}
 }
 
-func TestSlackChannelAndOKFalse(t *testing.T) {
+func TestSlackChannelPlainTextOKAndFailures(t *testing.T) {
 	dispatcher, _ := testDispatcher(t)
 	var captured map[string]any
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+	success := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		captured = map[string]any{}
 		_ = json.NewDecoder(request.Body).Decode(&captured)
-		_, _ = writer.Write([]byte(`{"ok":true}`))
+		// Incoming Webhooks answer HTTP 200 with the plain-text body `ok`.
+		_, _ = writer.Write([]byte("ok"))
 	}))
-	defer server.Close()
+	defer success.Close()
 	outcome := dispatcher.Send(context.Background(),
-		testSubscription("slack", server.URL, ""), testDelivery())
+		testSubscription("slack", success.URL, ""), testDelivery())
 	if !outcome.Succeeded {
-		t.Fatalf("slack delivery failed: %+v", outcome)
+		t.Fatalf("plain-text ok delivery failed: %+v", outcome)
 	}
 	if captured["mrkdwn"] != true {
 		t.Fatalf("slack mrkdwn = %v", captured["mrkdwn"])
 	}
 	if text, _ := captured["text"].(string); !strings.Contains(text, "/projects/prj_1/documents/doc_1") {
 		t.Fatalf("slack text lost deep link: %q", text)
+	}
+
+	// The Web API JSON shape remains accepted for compatibility.
+	jsonOK := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		_, _ = writer.Write([]byte(`{"ok":true}`))
+	}))
+	defer jsonOK.Close()
+	if outcome := dispatcher.Send(context.Background(),
+		testSubscription("slack", jsonOK.URL, ""), testDelivery()); !outcome.Succeeded {
+		t.Fatalf("JSON ok:true compatibility failed: %+v", outcome)
 	}
 
 	rejected := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
@@ -380,7 +393,133 @@ func TestSlackChannelAndOKFalse(t *testing.T) {
 	if outcome.ErrorCode != errorCodeChannelResponseBad {
 		t.Fatalf("invalid JSON must map to CHANNEL_RESPONSE_INVALID: %+v", outcome)
 	}
+
+	// A non-2xx plain-text rejection is classified by HTTP status, not by JSON
+	// parsing, and stays terminal.
+	plain4xx := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.WriteHeader(http.StatusBadRequest)
+		_, _ = writer.Write([]byte(`invalid_payload`))
+	}))
+	defer plain4xx.Close()
+	outcome = dispatcher.Send(context.Background(),
+		testSubscription("slack", plain4xx.URL, ""), testDelivery())
+	if outcome.Succeeded || outcome.StatusCode != http.StatusBadRequest ||
+		outcome.ErrorCode != errorCodeChannelConfigInvalid || webhookRetryable(outcome.ErrorCode) {
+		t.Fatalf("slack 4xx plain-text must be a terminal config error: %+v", outcome)
+	}
 }
+
+func TestChannelBusinessCodesMapToClosedErrorCodes(t *testing.T) {
+	cases := []struct {
+		channel string
+		code    int
+		want    string
+	}{
+		{"wecom", 45009, errorCodeChannelRateLimited},
+		{"wecom", 45033, errorCodeChannelRateLimited},
+		{"dingtalk", 130101, errorCodeChannelRateLimited},
+		{"dingtalk", 410100, errorCodeChannelRateLimited},
+		{"feishu", 99991400, errorCodeChannelRateLimited},
+		{"wecom", 40001, errorCodeChannelAuthFailed},
+		{"wecom", 40014, errorCodeChannelAuthFailed},
+		{"wecom", 42001, errorCodeChannelAuthFailed},
+		{"dingtalk", 300001, errorCodeChannelAuthFailed},
+		{"dingtalk", 310000, errorCodeChannelAuthFailed},
+		{"feishu", 99991661, errorCodeChannelAuthFailed},
+		{"feishu", 99991663, errorCodeChannelAuthFailed},
+		{"feishu", 99991664, errorCodeChannelAuthFailed},
+		{"wecom", 93000, errorCodeChannelConfigInvalid},
+		{"feishu", 99991401, errorCodeChannelConfigInvalid},
+		{"wecom", 123456, errorCodeChannelResponseBad},
+		{"dingtalk", 999999, errorCodeChannelResponseBad},
+		{"feishu", 1, errorCodeChannelResponseBad},
+	}
+	for _, tc := range cases {
+		var body []byte
+		switch tc.channel {
+		case "wecom", "dingtalk":
+			body = []byte(fmt.Sprintf(`{"errcode":%d,"errmsg":"rejected"}`, tc.code))
+		case "feishu":
+			body = []byte(fmt.Sprintf(`{"code":%d,"msg":"rejected"}`, tc.code))
+		}
+		outcome, failed := channelBusinessFailure(tc.channel, body, http.StatusOK)
+		if !failed || outcome.ErrorCode != tc.want {
+			t.Fatalf("%s code %d mapped to %q (failed=%v), want %q", tc.channel, tc.code, outcome.ErrorCode, failed, tc.want)
+		}
+		if webhookRetryable(outcome.ErrorCode) != (tc.want == errorCodeChannelRateLimited) {
+			t.Fatalf("%s code %d retryable = %v, want %v", tc.channel, tc.code,
+				webhookRetryable(outcome.ErrorCode), tc.want == errorCodeChannelRateLimited)
+		}
+	}
+}
+
+func TestHTTPStatusPayloadTooLargeIsTerminal(t *testing.T) {
+	dispatcher, key := testDispatcher(t)
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.WriteHeader(http.StatusRequestEntityTooLarge)
+	}))
+	defer server.Close()
+	outcome := dispatcher.Send(context.Background(),
+		testSubscription("webhook", server.URL, sealTestSecret(t, key, testWebhookSecret)), testDelivery())
+	if outcome.ErrorCode != errorCodePayloadTooLarge || outcome.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Fatalf("413 must map to PAYLOAD_TOO_LARGE: %+v", outcome)
+	}
+	if webhookRetryable(outcome.ErrorCode) {
+		t.Fatalf("413 must not be retried")
+	}
+}
+
+func TestWeComTruncatesTo2048BytesKeepingDeepLink(t *testing.T) {
+	dispatcher, _ := testDispatcher(t)
+	captured := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		var body struct {
+			Text struct {
+				Content string `json:"content"`
+			} `json:"text"`
+		}
+		if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
+			t.Errorf("decode wecom body: %v", err)
+		}
+		captured <- body.Text.Content
+		_, _ = writer.Write([]byte(`{"errcode":0,"errmsg":"ok"}`))
+	}))
+	defer server.Close()
+	delivery := testDelivery()
+	payload := notificationEventPayload{
+		Kind:           "revision.submitted",
+		OrganizationID: "org_1",
+		ProjectID:      "prj_1",
+		Target:         notificationTarget{Kind: "document", ID: "doc_1", Locale: "zh-CN", Revision: ptrInt64(7)},
+		Actor:          notificationActor{UserID: "usr_1", DisplayName: "张三"},
+		Title:          "快速开始",
+		// 6 runes * 3 bytes = 18 bytes; 300 repetitions cross the 2048-byte cap.
+		Summary:    strings.Repeat("超长通知正文", 300),
+		OccurredAt: "2026-12-11T09:00:00Z",
+		DeepLink:   "/projects/prj_1/documents/doc_1?revision=7",
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	delivery.Payload = raw
+	outcome := dispatcher.Send(context.Background(), testSubscription("wecom", server.URL+"?key=abc", ""), delivery)
+	if !outcome.Succeeded {
+		t.Fatalf("wecom delivery failed: %+v", outcome)
+	}
+	text := <-captured
+	if len(text) > wecomTextLimitBytes {
+		t.Fatalf("wecom content is %d bytes, want <= %d", len(text), wecomTextLimitBytes)
+	}
+	if !utf8.ValidString(text) {
+		t.Fatalf("wecom content was cut mid-rune: %q", text)
+	}
+	if !strings.HasSuffix(text, "\n/projects/prj_1/documents/doc_1?revision=7") {
+		t.Fatalf("wecom content lost the deep link: %q", text)
+	}
+}
+
+func ptrInt64(value int64) *int64 { return &value }
 
 func TestHTTPStatusAuthenticationFailureIsTerminal(t *testing.T) {
 	dispatcher, key := testDispatcher(t)
@@ -471,15 +610,22 @@ func TestSMTPFailureClassification(t *testing.T) {
 type fakeSMTPServer struct {
 	address string
 	data    chan string
+	// dropQuit closes the connection after DATA is accepted instead of
+	// answering QUIT, exercising post-delivery teardown failures.
+	dropQuit bool
 }
 
 func startFakeSMTPServer(t *testing.T) *fakeSMTPServer {
+	return startFakeSMTPServerWithOptions(t, false)
+}
+
+func startFakeSMTPServerWithOptions(t *testing.T, dropQuit bool) *fakeSMTPServer {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen smtp: %v", err)
 	}
-	server := &fakeSMTPServer{address: listener.Addr().String(), data: make(chan string, 1)}
+	server := &fakeSMTPServer{address: listener.Addr().String(), data: make(chan string, 1), dropQuit: dropQuit}
 	go func() {
 		conn, err := listener.Accept()
 		if err != nil {
@@ -518,6 +664,9 @@ func startFakeSMTPServer(t *testing.T) *fakeSMTPServer {
 				server.data <- body.String()
 				_ = writer.PrintfLine("250 queued")
 			case command == "QUIT":
+				if server.dropQuit {
+					return
+				}
 				_ = writer.PrintfLine("221 bye")
 				return
 			default:
@@ -527,6 +676,114 @@ func startFakeSMTPServer(t *testing.T) *fakeSMTPServer {
 	}()
 	t.Cleanup(func() { _ = listener.Close() })
 	return server
+}
+
+func smtpRecipientSubscription() webhookSubscription {
+	subscription := testSubscription("smtp", "", "")
+	subscription.Recipients = []string{"ops@example.test"}
+	return subscription
+}
+
+func TestSMTPDeliveryRejectsSSRFTargets(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		host     string
+		security string
+	}{
+		{"metadata literal", "169.254.169.254", "starttls"},
+		{"private literal", "10.0.0.1", "starttls"},
+		{"carrier-grade NAT literal", "100.64.0.1", "starttls"},
+		{"metadata literal plaintext", "169.254.169.254", "none"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dispatcher, _ := testDispatcher(t)
+			dispatcher.smtpSettings = func(context.Context, string) (smtpSettings, error) {
+				return smtpSettings{
+					Host: tc.host, Port: 25, FromAddress: "noreply@example.test",
+					Security: tc.security, Enabled: true,
+				}, nil
+			}
+			subscription := smtpRecipientSubscription()
+			outcome := dispatcher.Send(context.Background(), subscription, testDelivery())
+			if outcome.ErrorCode != errorCodeSSRFBlocked || webhookRetryable(outcome.ErrorCode) {
+				t.Fatalf("smtp host %q must be SSRF-blocked and terminal: %+v", tc.host, outcome)
+			}
+		})
+	}
+}
+
+func TestSMTPPlaintextLoopbackAllowedWithoutExplicitSwitch(t *testing.T) {
+	server := startFakeSMTPServer(t)
+	host, portText, err := net.SplitHostPort(server.address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(portText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dispatcher, _ := testDispatcher(t)
+	// The deployment switch is off: the loopback-only host exception must keep
+	// the local capture path usable without weakening the plaintext policy for
+	// real servers.
+	dispatcher.allowPlaintextSMTP = false
+	dispatcher.smtpSettings = func(context.Context, string) (smtpSettings, error) {
+		return smtpSettings{
+			Host: host, Port: port, FromAddress: "noreply@example.test",
+			Security: "none", Enabled: true,
+		}, nil
+	}
+	outcome := dispatcher.Send(context.Background(), smtpRecipientSubscription(), testDelivery())
+	if !outcome.Succeeded {
+		t.Fatalf("loopback plaintext smtp must be allowed: %+v", outcome)
+	}
+	select {
+	case mail := <-server.data:
+		if !strings.Contains(mail, "/projects/prj_1/documents/doc_1") {
+			t.Fatalf("smtp body lost the deep link:\n%s", mail)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("fake smtp server received no message")
+	}
+}
+
+func TestSMTPRejectsControlCharactersInRecipient(t *testing.T) {
+	dispatcher, _ := testDispatcher(t)
+	dispatcher.smtpSettings = func(context.Context, string) (smtpSettings, error) {
+		return smtpSettings{
+			Host: "127.0.0.1", Port: 25, FromAddress: "noreply@example.test",
+			Security: "none", Enabled: true,
+		}, nil
+	}
+	subscription := smtpRecipientSubscription()
+	subscription.Recipients = []string{"ops@example.test\r\nRCPT TO:evil@example.test"}
+	outcome := dispatcher.Send(context.Background(), subscription, testDelivery())
+	if outcome.ErrorCode != errorCodeChannelConfigInvalid || webhookRetryable(outcome.ErrorCode) {
+		t.Fatalf("CRLF recipient must be a terminal config error: %+v", outcome)
+	}
+}
+
+func TestSMTPQuitFailureAfterDataAcceptedIsSuccess(t *testing.T) {
+	server := startFakeSMTPServerWithOptions(t, true)
+	host, portText, err := net.SplitHostPort(server.address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(portText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dispatcher, _ := testDispatcher(t)
+	dispatcher.smtpSettings = func(context.Context, string) (smtpSettings, error) {
+		return smtpSettings{
+			Host: host, Port: port, FromAddress: "noreply@example.test",
+			Security: "none", Enabled: true,
+		}, nil
+	}
+	outcome := dispatcher.Send(context.Background(), smtpRecipientSubscription(), testDelivery())
+	if !outcome.Succeeded {
+		t.Fatalf("a failing QUIT after an accepted DATA payload must not fail delivery: %+v", outcome)
+	}
 }
 
 func TestSMTPSendsRenderedMessage(t *testing.T) {
