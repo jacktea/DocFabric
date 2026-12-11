@@ -36,6 +36,7 @@ type siteDistributionRow struct {
 	llmsFullTxtEnabled       bool
 	llmsFullMaxBytes         int
 	markdownEndpointsEnabled bool
+	mcpEnabled               bool
 	version                  string
 	updatedAt                *time.Time
 }
@@ -48,6 +49,7 @@ func defaultSiteDistributionRow() siteDistributionRow {
 		llmsFullTxtEnabled:       true,
 		llmsFullMaxBytes:         defaultLlmsFullMaxBytes,
 		markdownEndpointsEnabled: true,
+		mcpEnabled:               true,
 		version:                  "empty",
 		updatedAt:                nil,
 	}
@@ -67,7 +69,7 @@ func (s *projectSession) loadSiteDistributionRow(siteID string, write bool) (sit
 	err := s.tx.QueryRow(s.ctx, `
 		SELECT robots_disallow_all, robots_extra_rules, llms_txt_enabled,
 		       llms_full_txt_enabled, llms_full_max_bytes, markdown_endpoints_enabled,
-		       metadata_version, updated_at
+		       mcp_enabled, metadata_version, updated_at
 		FROM site_distribution_settings
 		WHERE site_id = $1`+lock, siteID).Scan(
 		&row.robotsDisallowAll,
@@ -76,6 +78,7 @@ func (s *projectSession) loadSiteDistributionRow(siteID string, write bool) (sit
 		&row.llmsFullTxtEnabled,
 		&row.llmsFullMaxBytes,
 		&row.markdownEndpointsEnabled,
+		&row.mcpEnabled,
 		&row.version,
 		&updatedAt,
 	)
@@ -104,6 +107,7 @@ func toSiteDistributionSettingsDTO(siteID, projectID string, row siteDistributio
 		LlmsFullTxtEnabled:       row.llmsFullTxtEnabled,
 		LlmsFullMaxBytes:         row.llmsFullMaxBytes,
 		MarkdownEndpointsEnabled: row.markdownEndpointsEnabled,
+		McpEnabled:               row.mcpEnabled,
 		UpdatedAt:                updatedAt,
 	}
 }
@@ -196,6 +200,7 @@ type replaceDistributionInput struct {
 	llmsFullTxtEnabled       bool
 	llmsFullMaxBytes         int
 	markdownEndpointsEnabled bool
+	mcpEnabled               bool
 }
 
 func validateReplaceSiteDistributionBody(body map[string]json.RawMessage) (replaceDistributionInput, *projectResponse) {
@@ -207,6 +212,7 @@ func validateReplaceSiteDistributionBody(body map[string]json.RawMessage) (repla
 		"llmsFullTxtEnabled",
 		"llmsFullMaxBytes",
 		"markdownEndpointsEnabled",
+		"mcpEnabled",
 	}
 	allowed := map[string]bool{
 		"robotsDisallowAll":        true,
@@ -215,6 +221,7 @@ func validateReplaceSiteDistributionBody(body map[string]json.RawMessage) (repla
 		"llmsFullTxtEnabled":       true,
 		"llmsFullMaxBytes":         true,
 		"markdownEndpointsEnabled": true,
+		"mcpEnabled":               true,
 	}
 	for k := range body {
 		if !allowed[k] {
@@ -249,6 +256,9 @@ func validateReplaceSiteDistributionBody(body map[string]json.RawMessage) (repla
 	}
 	if out.markdownEndpointsEnabled, ok = decodeStrictJSONBool(body["markdownEndpointsEnabled"]); !ok {
 		return out, invalid("/markdownEndpointsEnabled")
+	}
+	if out.mcpEnabled, ok = decodeStrictJSONBool(body["mcpEnabled"]); !ok {
+		return out, invalid("/mcpEnabled")
 	}
 	return out, nil
 }
@@ -312,8 +322,8 @@ func (s *projectSession) siteDistributionSettings(siteID string, write bool) (*p
 		INSERT INTO site_distribution_settings (
 			site_id, robots_disallow_all, robots_extra_rules,
 			llms_txt_enabled, llms_full_txt_enabled, llms_full_max_bytes,
-			markdown_endpoints_enabled, metadata_version, created_at, updated_at
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp(), clock_timestamp())
+			markdown_endpoints_enabled, mcp_enabled, metadata_version, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, clock_timestamp(), clock_timestamp())
 		ON CONFLICT (site_id) DO UPDATE SET
 			robots_disallow_all = excluded.robots_disallow_all,
 			robots_extra_rules = excluded.robots_extra_rules,
@@ -321,6 +331,7 @@ func (s *projectSession) siteDistributionSettings(siteID string, write bool) (*p
 			llms_full_txt_enabled = excluded.llms_full_txt_enabled,
 			llms_full_max_bytes = excluded.llms_full_max_bytes,
 			markdown_endpoints_enabled = excluded.markdown_endpoints_enabled,
+			mcp_enabled = excluded.mcp_enabled,
 			metadata_version = excluded.metadata_version,
 			updated_at = clock_timestamp()
 		RETURNING updated_at`,
@@ -331,6 +342,7 @@ func (s *projectSession) siteDistributionSettings(siteID string, write bool) (*p
 		in.llmsFullTxtEnabled,
 		in.llmsFullMaxBytes,
 		in.markdownEndpointsEnabled,
+		in.mcpEnabled,
 		newVersion,
 	).Scan(&updatedAt)
 	if err != nil {
@@ -345,6 +357,7 @@ func (s *projectSession) siteDistributionSettings(siteID string, write bool) (*p
 		llmsFullTxtEnabled:       in.llmsFullTxtEnabled,
 		llmsFullMaxBytes:         in.llmsFullMaxBytes,
 		markdownEndpointsEnabled: in.markdownEndpointsEnabled,
+		mcpEnabled:               in.mcpEnabled,
 		version:                  newVersion,
 		updatedAt:                &utc,
 	}

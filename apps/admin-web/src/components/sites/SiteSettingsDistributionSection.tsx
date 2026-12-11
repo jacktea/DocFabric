@@ -179,6 +179,7 @@ export function SiteSettingsDistributionSection({
           llmsFullTxtEnabled,
           llmsFullMaxBytes: parsedBytes,
           markdownEndpointsEnabled,
+          mcpEnabled: basis.value.mcpEnabled,
         },
         basis.etag,
       );

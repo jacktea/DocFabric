@@ -18,6 +18,7 @@ import {
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
 import { loadMigrations } from "./db-migrate.mjs";
 import { openapiFiles } from "./openapi-contract.mjs";
+import { mcpProtocolFiles } from "./mcp-protocol-contract.mjs";
 import { coreEventFiles } from "./core-events-contract.mjs";
 import {
   searchProjectionFiles,
@@ -150,6 +151,10 @@ export function plan(root, action) {
     const hasOpenAPI =
       contractFiles.some((p) => relative(root, p).startsWith("api/")) ||
       existsSync(join(root, "scripts/openapi-contract.mjs"));
+    const hasMcpProtocol =
+      contractFiles.some(
+        (p) => relative(root, p) === "api/fixtures/mcp-protocol.json",
+      ) || existsSync(join(root, "scripts/mcp-protocol-contract.mjs"));
     const unowned = contractFiles.filter(
       (p) =>
         ![
@@ -158,6 +163,7 @@ export function plan(root, action) {
           ...searchProjectionFiles,
           ...searchProjectionFixtureFiles,
           ...openapiFiles,
+          ...mcpProtocolFiles,
           ...coreEventFiles,
         ].includes(relative(root, p)),
     );
@@ -211,6 +217,12 @@ export function plan(root, action) {
           if (!existsSync(join(root, path)))
             throw new Error(`Missing OpenAPI validation input: ${path}`);
         add("node", [join(root, "scripts/openapi-contract.mjs")]);
+      }
+      if (hasMcpProtocol) {
+        for (const path of mcpProtocolFiles)
+          if (!existsSync(join(root, path)))
+            throw new Error(`Missing MCP protocol validation input: ${path}`);
+        add("node", [join(root, "scripts/mcp-protocol-contract.mjs")]);
       }
       if (
         files(join(root, "tools/codegen")).length ||

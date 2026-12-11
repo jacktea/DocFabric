@@ -637,6 +637,10 @@ func (a *API) testOrganizationAiConnection(ctx context.Context, orgID string) (c
 		_ = tx.Rollback(ctx)
 		return problem("PASSWORD_CHANGE_REQUIRED"), nil
 	}
+	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
+		_ = tx.Rollback(ctx)
+		return reject, nil
+	}
 	if auth.OrganizationScope != nil && *auth.OrganizationScope != orgID {
 		_ = tx.Rollback(ctx)
 		return problem("NOT_FOUND"), nil

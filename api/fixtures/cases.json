@@ -12041,6 +12041,7 @@
               "userDisplayName": "Local User",
               "name": "Docs integration",
               "prefix": "AbCd12Ef",
+              "accessScope": "read_write",
               "createdAt": "2026-11-09T10:00:00Z",
               "expiresAt": "2027-02-07T10:00:00Z",
               "revokedAt": null
@@ -12089,6 +12090,7 @@
             "userDisplayName": "Local User",
             "name": "Docs integration",
             "prefix": "AbCd12Ef",
+            "accessScope": "read_write",
             "createdAt": "2026-11-09T10:00:00Z",
             "expiresAt": "2027-02-07T10:00:00Z",
             "revokedAt": null
@@ -23787,6 +23789,7 @@
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
           "markdownEndpointsEnabled": true,
+          "mcpEnabled": true,
           "updatedAt": "2026-12-10T10:00:00Z"
         }
       },
@@ -23812,6 +23815,7 @@
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
           "markdownEndpointsEnabled": true,
+          "mcpEnabled": true,
           "updatedAt": null
         }
       },
@@ -23834,7 +23838,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 4194304,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "expect": "valid"
@@ -23859,6 +23864,7 @@
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 4194304,
           "markdownEndpointsEnabled": true,
+          "mcpEnabled": true,
           "updatedAt": "2026-12-10T10:05:00Z"
         }
       },
@@ -23881,7 +23887,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 65535,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "expect": "invalid"
@@ -23903,7 +23910,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 10485761,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "expect": "invalid"
@@ -23926,6 +23934,7 @@
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
           "markdownEndpointsEnabled": true,
+          "mcpEnabled": true,
           "sitemapUrl": "https://docs.example.test/sitemap.xml"
         }
       },
@@ -24180,7 +24189,8 @@
             "llmsTxtEnabled": true,
             "llmsFullTxtEnabled": true,
             "llmsFullMaxBytes": 2097152,
-            "markdownEndpointsEnabled": true
+            "markdownEndpointsEnabled": true,
+            "mcpEnabled": true
           },
           "redirect": {
             "statusCode": 301,
@@ -24217,7 +24227,8 @@
             "llmsTxtEnabled": true,
             "llmsFullTxtEnabled": false,
             "llmsFullMaxBytes": 65536,
-            "markdownEndpointsEnabled": true
+            "markdownEndpointsEnabled": true,
+            "mcpEnabled": false
           },
           "redirect": null
         }
@@ -24280,8 +24291,99 @@
             "llmsTxtEnabled": true,
             "llmsFullTxtEnabled": true,
             "llmsFullMaxBytes": 1024,
-            "markdownEndpointsEnabled": true
+            "markdownEndpointsEnabled": true,
+            "mcpEnabled": true
           }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createOrganizationApiToken-readonly-request",
+      "operationId": "createOrganizationApiToken",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "api-token-create-0000003"
+        },
+        "body": {
+          "name": "Readonly MCP Assistant",
+          "userId": "user-local",
+          "expiresInDays": 30,
+          "accessScope": "read_only"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationApiToken-readonly-response",
+      "operationId": "createOrganizationApiToken",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "token": "fixture-api-token-0000000000000002",
+          "apiToken": {
+            "tokenId": "tok_2",
+            "organizationId": "org-1",
+            "userId": "user-local",
+            "userDisplayName": "Local User",
+            "name": "Readonly MCP Assistant",
+            "prefix": "RoMcp123",
+            "accessScope": "read_only",
+            "createdAt": "2026-12-11T10:00:00Z",
+            "expiresAt": "2027-01-10T10:00:00Z",
+            "revokedAt": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationApiToken-invalid-scope",
+      "operationId": "createOrganizationApiToken",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "api-token-create-0000004"
+        },
+        "body": {
+          "name": "Bad scope token",
+          "userId": "user-local",
+          "expiresInDays": 30,
+          "accessScope": "admin"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "replaceSiteDistributionSettings-invalid-missing-mcp-enabled",
+      "operationId": "replaceSiteDistributionSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"dist-v1\""
+        },
+        "body": {
+          "robotsDisallowAll": false,
+          "robotsExtraRules": "",
+          "llmsTxtEnabled": true,
+          "llmsFullTxtEnabled": true,
+          "llmsFullMaxBytes": 2097152,
+          "markdownEndpointsEnabled": true
         }
       },
       "expect": "invalid"

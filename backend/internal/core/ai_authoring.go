@@ -344,6 +344,9 @@ func (a *API) prepareAuthoringStream(ctx context.Context, projectID string, wire
 	if auth.MustChangePassword {
 		return out, problem("PASSWORD_CHANGE_REQUIRED"), nil
 	}
+	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
+		return out, reject, nil
+	}
 	if !idPattern.MatchString(projectID) {
 		return out, invalid("/projectId"), nil
 	}

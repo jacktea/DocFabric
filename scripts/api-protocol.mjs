@@ -863,9 +863,15 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         body.llmsFullTxtEnabled !== request.body?.llmsFullTxtEnabled ||
         body.llmsFullMaxBytes !== request.body?.llmsFullMaxBytes ||
         body.markdownEndpointsEnabled !==
-          request.body?.markdownEndpointsEnabled)
+          request.body?.markdownEndpointsEnabled ||
+        body.mcpEnabled !== request.body?.mcpEnabled)
     )
       errors.push("Site distribution settings mismatch");
+    if (operationId === "createOrganizationApiToken") {
+      const expectedScope = request.body?.accessScope ?? "read_write";
+      if (body.apiToken?.accessScope !== expectedScope)
+        errors.push("API token accessScope mismatch");
+    }
     if (operationId === "listSiteRedirects") {
       if (body.total < body.items.length)
         errors.push("Site redirect total cannot be less than returned items");

@@ -4460,7 +4460,7 @@ export interface paths {
     };
     /**
      * Read Site SEO and AI-Ready distribution settings
-     * @description Project members with Site read visibility may read Site SEO and AI-Ready distribution settings (`robotsDisallowAll`, `robotsExtraRules`, `llmsTxtEnabled`, `llmsFullTxtEnabled`, `llmsFullMaxBytes`, `markdownEndpointsEnabled`). When no row has been persisted yet, Core returns authoritative defaults (`updatedAt: null`) with a deterministic strong ETag.
+     * @description Project members with Site read visibility may read Site SEO and AI-Ready distribution settings (`robotsDisallowAll`, `robotsExtraRules`, `llmsTxtEnabled`, `llmsFullTxtEnabled`, `llmsFullMaxBytes`, `markdownEndpointsEnabled`, `mcpEnabled`). When no row has been persisted yet, Core returns authoritative defaults (`updatedAt: null`) with a deterministic strong ETag.
      */
     get: operations["getSiteDistributionSettings"];
     /**
@@ -7888,6 +7888,8 @@ export interface components {
       temporaryPassword?: string;
       mustChangePassword: boolean;
     };
+    /** @enum {string} */
+    ApiTokenAccessScope: "read_only" | "read_write";
     OrganizationApiToken: {
       tokenId: components["schemas"]["Id"];
       organizationId: components["schemas"]["Id"];
@@ -7895,6 +7897,7 @@ export interface components {
       userDisplayName: string;
       name: string;
       prefix: string;
+      accessScope: components["schemas"]["ApiTokenAccessScope"];
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
@@ -7909,6 +7912,7 @@ export interface components {
       name: string;
       userId: components["schemas"]["Id"];
       expiresInDays: number;
+      accessScope?: components["schemas"]["ApiTokenAccessScope"];
     };
     OrganizationApiTokenSecret: {
       /** @description Raw Bearer token; returned only once at creation. */
@@ -9701,6 +9705,7 @@ export interface components {
       llmsFullTxtEnabled: boolean;
       llmsFullMaxBytes: number;
       markdownEndpointsEnabled: boolean;
+      mcpEnabled: boolean;
       updatedAt: string | null;
     };
     ReplaceSiteDistributionSettings: {
@@ -9710,6 +9715,7 @@ export interface components {
       llmsFullTxtEnabled: boolean;
       llmsFullMaxBytes: number;
       markdownEndpointsEnabled: boolean;
+      mcpEnabled: boolean;
     };
     /** @enum {integer} */
     SiteRedirectStatusCode: 301 | 302 | 307 | 308;
@@ -9753,6 +9759,7 @@ export interface components {
       llmsFullTxtEnabled: boolean;
       llmsFullMaxBytes: number;
       markdownEndpointsEnabled: boolean;
+      mcpEnabled: boolean;
     };
     RuntimeRedirectDirective: {
       statusCode: components["schemas"]["SiteRedirectStatusCode"];

@@ -1,5 +1,19 @@
 # Core HTTP protocol — P0-T010
 
+## 双端 MCP 契约、只读令牌范围与站点 MCP 开关（0.97.0）
+
+OpenAPI `0.97.0`（272 操作 / 901 contract cases / 2015 protocol cases / 54 protocol sequences）按 [ADR-069](../docs/adr/ADR-069-dual-mcp-server.md) 与 [mcp-server-spec.md](../docs/design/mcp-server-spec.md) 维持全部 `272` REST 操作不变，向后兼容扩展既有机密与站点分发 Schema，并交付数据库前向迁移 `0004_mcp_and_token_scopes.sql`（4 迁移 / 142 表 / 42 `z_core_change` 触发器）与共享 MCP 协议固件 `api/fixtures/mcp-protocol.json`：
+
+- **`ApiTokenAccessScope`（`read_only` / `read_write`）**：
+  - `OrganizationApiToken` 新增必填属性 `accessScope: ApiTokenAccessScope`；
+  - `CreateOrganizationApiToken` 新增可选属性 `accessScope?: ApiTokenAccessScope`（省略默认 `read_write`，存量令牌与旧客户端零破坏）；
+  - 持 `read_only` Bearer 令牌访问 `/api/v1/*` 任一非安全写方法（`POST`/`PUT`/`PATCH`/`DELETE`，含标准 `projectOperation`、`ImportHTTP` 与 `AI` 写/流式端点）时，鉴权后统一返回 `403 FORBIDDEN`。
+- **站点分发开关 `mcpEnabled`**：
+  - `SiteDistributionSettings`、`ReplaceSiteDistributionSettings`、`RuntimeSiteDistribution` 各新增必填属性 `mcpEnabled: boolean`（缺行默认值 `true`）；
+  - `site_redirects` 将 `/_mcp` 加入保留前缀，禁止创建覆盖 `/_mcp` 的路径重定向。
+- **共享无状态 Streamable HTTP MCP 固件（`api/fixtures/mcp-protocol.json`）**：
+  - 独立于 OpenAPI 272 个 REST 操作，固定 `/mcp/v1`（Go 管理侧）与 `/{mountPrefix}/_mcp`（TS 读者侧）的 HTTP 方法/头降级码（`GET`/`DELETE`/`PUT` → `405` + `Allow: POST`、非 JSON → `415`、通知 → `202`、批量数组 → `-32600`、非法 JSON → `-32700`、未知方法 → `-32601`、协议版本协商 `2025-06-18` / `2025-03-26`、`isError: true` 结构化错误封套）。
+
 ## 站点 SEO、实时 301 重定向与 AI-Ready 分发契约（0.96.0）
 
 OpenAPI `0.96.0`（272 操作 / 897 contract cases / 2010 protocol cases / 54 protocol sequences）在 `Sites` Tag 下增量引入 6 个站点分发设置与实时重定向操作（`ADR-068`），向后兼容扩展 `RuntimeEntrypointResolution`，并交付数据库前向迁移 `0003_site_seo_and_redirects.sql`（3 迁移 / 142 表 / 42 `z_core_change` 触发器）：

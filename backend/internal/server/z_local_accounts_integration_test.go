@@ -427,7 +427,7 @@ func TestLocalAccountsIntegration(t *testing.T) {
 		rawToken, _ := created.body["token"].(string)
 		apiToken := created.body["apiToken"].(map[string]any)
 		tokenID := apiToken["tokenId"].(string)
-		if rawToken == "" || tokenID == "" || apiToken["prefix"] == "" {
+		if rawToken == "" || tokenID == "" || apiToken["prefix"] == "" || apiToken["accessScope"] != "read_write" {
 			t.Fatalf("token create %s", created.raw)
 		}
 		listed := call("listOrganizationApiTokens", "GET", "/organizations/acc-a/api-tokens?limit=50", "", cookie(adminCookie))

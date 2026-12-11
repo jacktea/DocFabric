@@ -37320,6 +37320,7 @@
                 "userDisplayName": "Local User",
                 "name": "Docs integration",
                 "prefix": "AbCd12Ef",
+                "accessScope": "read_write",
                 "createdAt": "2026-11-09T10:00:00Z",
                 "expiresAt": "2027-02-07T10:00:00Z",
                 "revokedAt": null
@@ -37515,6 +37516,7 @@
               "userDisplayName": "Local User",
               "name": "Docs integration",
               "prefix": "AbCd12Ef",
+              "accessScope": "read_write",
               "createdAt": "2026-11-09T10:00:00Z",
               "expiresAt": "2027-02-07T10:00:00Z",
               "revokedAt": null
@@ -70432,7 +70434,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "response": {
@@ -70465,7 +70468,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "response": {
@@ -70499,7 +70503,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "response": {
@@ -70532,7 +70537,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "response": {
@@ -70565,7 +70571,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "response": {
@@ -70598,7 +70605,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "response": {
@@ -70631,7 +70639,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "response": {
@@ -70664,7 +70673,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "response": {
@@ -70697,7 +70707,8 @@
           "llmsTxtEnabled": true,
           "llmsFullTxtEnabled": true,
           "llmsFullMaxBytes": 2097152,
-          "markdownEndpointsEnabled": true
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": true
         }
       },
       "response": {
@@ -70717,6 +70728,7 @@
             "llmsFullTxtEnabled": true,
             "llmsFullMaxBytes": 2097152,
             "markdownEndpointsEnabled": true,
+            "mcpEnabled": true,
             "updatedAt": "2026-12-10T10:05:00Z"
           }
         }
@@ -71622,6 +71634,200 @@
             "status": 428,
             "code": "PRECONDITION_REQUIRED",
             "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createOrganizationApiToken-readonly-201",
+      "operationId": "createOrganizationApiToken",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "api-token-create-0000003"
+        },
+        "body": {
+          "name": "Readonly MCP Assistant",
+          "userId": "user-local",
+          "expiresInDays": 30,
+          "accessScope": "read_only"
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "token": "fixture-api-token-0000000000000002",
+            "apiToken": {
+              "tokenId": "tok_2",
+              "organizationId": "org-1",
+              "userId": "user-local",
+              "userDisplayName": "Local User",
+              "name": "Readonly MCP Assistant",
+              "prefix": "RoMcp123",
+              "accessScope": "read_only",
+              "createdAt": "2026-12-11T10:00:00Z",
+              "expiresAt": "2027-01-10T10:00:00Z",
+              "revokedAt": null
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationApiToken-invalid-scope-mismatch",
+      "operationId": "createOrganizationApiToken",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "api-token-create-0000004"
+        },
+        "body": {
+          "name": "Readonly MCP Assistant",
+          "userId": "user-local",
+          "expiresInDays": 30,
+          "accessScope": "read_only"
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "token": "fixture-api-token-0000000000000003",
+            "apiToken": {
+              "tokenId": "tok_3",
+              "organizationId": "org-1",
+              "userId": "user-local",
+              "userDisplayName": "Local User",
+              "name": "Readonly MCP Assistant",
+              "prefix": "RoMcp123",
+              "accessScope": "read_write",
+              "createdAt": "2026-12-11T10:00:00Z",
+              "expiresAt": "2027-01-10T10:00:00Z",
+              "revokedAt": null
+            }
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getSiteDistributionSettings-200",
+      "operationId": "getSiteDistributionSettings",
+      "request": { "path": { "siteId": "site-1" } },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"dist-v1\""
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "robotsDisallowAll": false,
+            "robotsExtraRules": "",
+            "llmsTxtEnabled": true,
+            "llmsFullTxtEnabled": true,
+            "llmsFullMaxBytes": 2097152,
+            "markdownEndpointsEnabled": true,
+            "mcpEnabled": true,
+            "updatedAt": "2026-12-11T10:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteDistributionSettings-200",
+      "operationId": "replaceSiteDistributionSettings",
+      "request": {
+        "path": { "siteId": "site-1" },
+        "headers": { "if-match": "\"dist-v1\"" },
+        "body": {
+          "robotsDisallowAll": false,
+          "robotsExtraRules": "",
+          "llmsTxtEnabled": true,
+          "llmsFullTxtEnabled": true,
+          "llmsFullMaxBytes": 2097152,
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"dist-v2\""
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "robotsDisallowAll": false,
+            "robotsExtraRules": "",
+            "llmsTxtEnabled": true,
+            "llmsFullTxtEnabled": true,
+            "llmsFullMaxBytes": 2097152,
+            "markdownEndpointsEnabled": true,
+            "mcpEnabled": false,
+            "updatedAt": "2026-12-11T10:05:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteDistributionSettings-invalid-mcp-mismatch",
+      "operationId": "replaceSiteDistributionSettings",
+      "request": {
+        "path": { "siteId": "site-1" },
+        "headers": { "if-match": "\"dist-v1\"" },
+        "body": {
+          "robotsDisallowAll": false,
+          "robotsExtraRules": "",
+          "llmsTxtEnabled": true,
+          "llmsFullTxtEnabled": true,
+          "llmsFullMaxBytes": 2097152,
+          "markdownEndpointsEnabled": true,
+          "mcpEnabled": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"dist-v2\""
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "robotsDisallowAll": false,
+            "robotsExtraRules": "",
+            "llmsTxtEnabled": true,
+            "llmsFullTxtEnabled": true,
+            "llmsFullMaxBytes": 2097152,
+            "markdownEndpointsEnabled": true,
+            "mcpEnabled": true,
+            "updatedAt": "2026-12-11T10:05:00Z"
           }
         }
       },

@@ -1655,16 +1655,16 @@ try {
     query(FRESH, "SELECT count(*) FROM schema_migrations;"),
     String(migrations.length),
   );
-  // Upgrade path: apply the 0001..0002 prefix first (140 tables), upgrade to 0003 (142 tables), then replay idempotently.
+  // Upgrade path: apply the 0001..0003 prefix first (142 tables), upgrade to 0004 (142 tables), then replay idempotently.
   console.log(
-    `Upgrade 0001..0002 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 2)))}`,
+    `Upgrade 0001..0003 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 3)))}`,
   );
   assert.equal(
     query(UPGRADE, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "140",
+    "142",
   );
   console.log(
-    `Upgrade 0002->0003 history:\n${query(UPGRADE, migrationSQL(migrations))}`,
+    `Upgrade 0003->0004 history:\n${query(UPGRADE, migrationSQL(migrations))}`,
   );
   console.log(
     `Upgrade replay history:\n${query(UPGRADE, migrationSQL(migrations))}`,
@@ -3499,6 +3499,64 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     );
     console.log(
       "PASS: 0003_site_seo_and_redirects enforces distribution defaults/bounds, redirect uniqueness/status/path/note checks, SET NULL creator, ON DELETE CASCADE, and zero z_core_change triggers.",
+    );
+
+    // 0004_mcp_and_token_scopes: mcp_enabled default/not-null and identity_credentials.access_scope default/check.
+    query(
+      db,
+      `INSERT INTO sites(id,project_id,organization_id,slug,owner_user_id,draft,metadata_version)
+         VALUES ('site_mcp_1','project','org','site-mcp-1','user','{"name":"MCP Site"}'::jsonb,'mcp_m1');
+       INSERT INTO site_distribution_settings(site_id,metadata_version)
+         VALUES ('site_mcp_1','dist_mcp_1');
+       INSERT INTO identity_credentials(token_hash,id,user_id,organization_id,name,token_prefix,created_by,expires_at)
+         VALUES (repeat('a',64),'tok_default_scope','user','org','Default Scope','AbCd1234','user',now()+interval '1 day');
+       INSERT INTO identity_credentials(token_hash,id,user_id,organization_id,name,token_prefix,created_by,access_scope,expires_at)
+         VALUES (repeat('b',64),'tok_readonly_scope','user','org','ReadOnly Scope','EfGh5678','user','read_only',now()+interval '1 day');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT mcp_enabled FROM site_distribution_settings WHERE site_id='site_mcp_1';`,
+      ),
+      "t",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT access_scope FROM identity_credentials WHERE id='tok_default_scope')
+           || '|' || (SELECT access_scope FROM identity_credentials WHERE id='tok_readonly_scope');`,
+      ),
+      "read_write|read_only",
+    );
+    for (const [sql, err] of /** @type {const} */ ([
+      [
+        `UPDATE site_distribution_settings SET mcp_enabled = NULL WHERE site_id='site_mcp_1'`,
+        /mcp_enabled/,
+      ],
+      [
+        `INSERT INTO identity_credentials(token_hash,id,user_id,organization_id,name,token_prefix,created_by,access_scope,expires_at)
+           VALUES (repeat('c',64),'tok_bad_scope','user','org','Bad Scope','IjKl9012','user','admin',now()+interval '1 day')`,
+        /identity_credentials_access_scope_check/,
+      ],
+      [
+        `INSERT INTO identity_credentials(token_hash,id,user_id,organization_id,name,token_prefix,created_by,access_scope,expires_at)
+           VALUES (repeat('d',64),'tok_empty_scope','user','org','Empty Scope','MnOp3456','user','',now()+interval '1 day')`,
+        /identity_credentials_access_scope_check/,
+      ],
+      [
+        `UPDATE identity_credentials SET access_scope = NULL WHERE id='tok_default_scope'`,
+        /access_scope/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    query(
+      db,
+      `DELETE FROM identity_credentials WHERE id IN ('tok_default_scope','tok_readonly_scope');
+       DELETE FROM sites WHERE id='site_mcp_1';`,
+    );
+    console.log(
+      "PASS: 0004_mcp_and_token_scopes enforces site_distribution_settings.mcp_enabled (DEFAULT true NOT NULL) and identity_credentials.access_scope (DEFAULT 'read_write' CHECK IN ('read_only','read_write')).",
     );
 
     console.log(

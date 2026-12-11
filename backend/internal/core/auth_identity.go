@@ -10,6 +10,11 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+const (
+	apiTokenScopeReadOnly  = "read_only"
+	apiTokenScopeReadWrite = "read_write"
+)
+
 // authPrincipal is the single result of the shared bearer/cookie resolver.
 // OrganizationScope is nil only for a trusted bootstrap bearer credential;
 // browser sessions and console-issued API tokens always carry a scope.
@@ -19,6 +24,7 @@ type authPrincipal struct {
 	Email              *string
 	OrganizationScope  *string
 	Method             string // bearer | oidc | password
+	AccessScope        string // read_only | read_write
 	SessionID          string
 	CredentialID       string
 	MustChangePassword bool
@@ -52,10 +58,11 @@ func readRequestPrincipal(ctx context.Context, q rowQuerier, request *http.Reque
 		var p authPrincipal
 		var status string
 		var scope *string
-		err := q.QueryRow(ctx, `SELECT u.id,u.display_name,u.email,u.status,c.id,c.organization_id
+		var accessScope string
+		err := q.QueryRow(ctx, `SELECT u.id,u.display_name,u.email,u.status,c.id,c.organization_id,c.access_scope
   FROM identity_credentials c JOIN users u ON u.id=c.user_id
   WHERE c.token_hash=$1 AND c.revoked_at IS NULL AND c.expires_at>clock_timestamp()`+credentialLock, digest(parts[1])).Scan(
-			&p.UserID, &p.DisplayName, &p.Email, &status, &p.CredentialID, &scope)
+			&p.UserID, &p.DisplayName, &p.Email, &status, &p.CredentialID, &scope, &accessScope)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, problem("UNAUTHENTICATED"), nil
 		}
@@ -65,7 +72,11 @@ func readRequestPrincipal(ctx context.Context, q rowQuerier, request *http.Reque
 		if status != "active" {
 			return nil, problem("UNAUTHENTICATED"), nil
 		}
+		if accessScope == "" {
+			accessScope = apiTokenScopeReadWrite
+		}
 		p.Method = "bearer"
+		p.AccessScope = accessScope
 		p.OrganizationScope = scope
 		return &p, nil, nil
 	}
@@ -106,6 +117,15 @@ func unsafeMethod(method string) bool {
 	default:
 		return true
 	}
+}
+
+// readOnlyBearerWriteReject blocks any non-safe HTTP method authenticated by a
+// read_only Bearer API token across /api/v1/* (ADR-069).
+func readOnlyBearerWriteReject(auth *authPrincipal, method string) *projectResponse {
+	if auth != nil && auth.Method == "bearer" && auth.AccessScope == apiTokenScopeReadOnly && unsafeMethod(method) {
+		return problem("FORBIDDEN")
+	}
+	return nil
 }
 
 // csrfReject implements the cookie CSRF defense described in ADR-043:

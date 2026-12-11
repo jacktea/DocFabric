@@ -267,6 +267,10 @@ func (a *API) streamProjectAiAskHTTP(ctx context.Context, w http.ResponseWriter,
 		_ = problem("PASSWORD_CHANGE_REQUIRED").write(w)
 		return
 	}
+	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
+		_ = reject.write(w)
+		return
+	}
 	if !idPattern.MatchString(projectID) {
 		_ = invalid("/projectId").write(w)
 		return

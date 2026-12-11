@@ -794,6 +794,9 @@ func (a *API) prepareTranslateVariantStream(ctx context.Context, docID string, w
 	if auth.MustChangePassword {
 		return out, problem("PASSWORD_CHANGE_REQUIRED"), nil
 	}
+	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
+		return out, reject, nil
+	}
 
 	var projectID string
 	err = tx.QueryRow(ctx, `SELECT project_id FROM documents WHERE id = $1 AND deleted_at IS NULL`, docID).Scan(&projectID)

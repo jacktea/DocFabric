@@ -50,6 +50,7 @@ var reservedRedirectPrefixes = []string{
 	"/_internal",
 	"/_healthz",
 	"/_docfabric",
+	"/_mcp",
 	"/.well-known",
 }
 

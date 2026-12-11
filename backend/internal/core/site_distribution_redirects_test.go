@@ -83,6 +83,8 @@ func TestNormalizeRedirectSourceAndTargetPaths(t *testing.T) {
 		"/_internal/invalidate",
 		"/_healthz",
 		"/_docfabric/meta",
+		"/_mcp",
+		"/_mcp/tools",
 		"/.well-known/docfabric-verify",
 		"/" + strings.Repeat("a", maxSiteRedirectSourceLen),
 	}

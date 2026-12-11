@@ -8,6 +8,13 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0004 — Reader MCP toggle and API token access scopes (`0004_mcp_and_token_scopes.sql`)
+
+Forward `0004_mcp_and_token_scopes.sql` (P3-T050 / ADR-069) preserves `0001_core.sql`, `0002_drawings.sql`, and `0003_site_seo_and_redirects.sql` byte-for-byte and brings the manifest to **4 migrations / 142 public tables including `schema_migrations` / 42 `z_core_change` triggers**. It adds:
+
+- `public.site_distribution_settings.mcp_enabled`: `boolean NOT NULL DEFAULT true` (controls per-site reader `/_mcp` endpoint availability; missing rows default to `true`).
+- `public.identity_credentials.access_scope`: `text NOT NULL DEFAULT 'read_write'` with `identity_credentials_access_scope_check` (`IN ('read_only', 'read_write')`), so existing credentials preserve `read_write` while newly issued `read_only` tokens are enforced across `/mcp/v1` and `/api/v1/*`.
+
 ## 0003 — Site SEO, real-time redirects and AI-Ready distribution (`0003_site_seo_and_redirects.sql`)
 
 Forward `0003_site_seo_and_redirects.sql` (P3-T044 / ADR-068) preserves `0001_core.sql` and `0002_drawings.sql` byte-for-byte and brings the manifest to **3 migrations / 142 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no new `z_core_change` triggers). It adds:

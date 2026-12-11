@@ -31,7 +31,12 @@ test("migration plan discovers exact files and uses version/checksum transaction
   assert.equal(migrations[0].name, "0001_core.sql");
   assert.deepEqual(
     migrations.map((m) => m.name),
-    ["0001_core.sql", "0002_drawings.sql", "0003_site_seo_and_redirects.sql"],
+    [
+      "0001_core.sql",
+      "0002_drawings.sql",
+      "0003_site_seo_and_redirects.sql",
+      "0004_mcp_and_token_scopes.sql",
+    ],
   );
   assert.deepEqual(
     migrations.map((m) => m.version),

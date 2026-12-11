@@ -20,7 +20,10 @@ import (
 // already resolves the credential scope; every project/search/reader path
 // enforces it.
 
-func apiTokenView(org, id, userID, displayName, name, prefix string, createdAt, expiresAt time.Time, revokedAt *time.Time) coreapi.OrganizationApiToken {
+func apiTokenView(org, id, userID, displayName, name, prefix, accessScope string, createdAt, expiresAt time.Time, revokedAt *time.Time) coreapi.OrganizationApiToken {
+	if accessScope == "" {
+		accessScope = apiTokenScopeReadWrite
+	}
 	token := coreapi.OrganizationApiToken{
 		TokenId:         coreapi.Id(id),
 		OrganizationId:  coreapi.Id(org),
@@ -28,6 +31,7 @@ func apiTokenView(org, id, userID, displayName, name, prefix string, createdAt, 
 		UserDisplayName: displayName,
 		Name:            name,
 		Prefix:          prefix,
+		AccessScope:     coreapi.ApiTokenAccessScope(accessScope),
 		CreatedAt:       createdAt,
 		ExpiresAt:       expiresAt,
 		RevokedAt:       nullable.NewNullNullable[time.Time](),
@@ -64,7 +68,7 @@ func (s *projectSession) listOrganizationApiTokens(org string, q map[string][]st
 	if cursor != "" && !idPattern.MatchString(cursor) {
 		return invalid("/cursor"), nil
 	}
-	rows, err := s.tx.Query(s.ctx, `SELECT c.id,c.user_id,u.display_name,c.name,c.token_prefix,
+	rows, err := s.tx.Query(s.ctx, `SELECT c.id,c.user_id,u.display_name,c.name,c.token_prefix,c.access_scope,
   c.created_at,c.expires_at,c.revoked_at
   FROM identity_credentials c JOIN users u ON u.id=c.user_id
   WHERE c.organization_id=$1 AND ($2='' OR c.id COLLATE "C" > $2 COLLATE "C")
@@ -81,14 +85,14 @@ func (s *projectSession) listOrganizationApiTokens(org string, q map[string][]st
 		if count > limit {
 			break
 		}
-		var id, userID, displayName, name, prefix string
+		var id, userID, displayName, name, prefix, accessScope string
 		var createdAt, expiresAt time.Time
 		var revokedAt *time.Time
-		if err := rows.Scan(&id, &userID, &displayName, &name, &prefix,
+		if err := rows.Scan(&id, &userID, &displayName, &name, &prefix, &accessScope,
 			&createdAt, &expiresAt, &revokedAt); err != nil {
 			return nil, err
 		}
-		items = append(items, apiTokenView(org, id, userID, displayName, name, prefix, createdAt, expiresAt, revokedAt))
+		items = append(items, apiTokenView(org, id, userID, displayName, name, prefix, accessScope, createdAt, expiresAt, revokedAt))
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -113,7 +117,7 @@ func (s *projectSession) createOrganizationApiToken(org string) (*projectRespons
 	body := s.wire.body
 	for key := range body {
 		switch key {
-		case "name", "userId", "expiresInDays":
+		case "name", "userId", "expiresInDays", "accessScope":
 		default:
 			return invalid(""), nil
 		}
@@ -133,6 +137,15 @@ func (s *projectSession) createOrganizationApiToken(org string) (*projectRespons
 	if days < 1 || days > 365 {
 		return invalid("/expiresInDays"), nil
 	}
+	accessScope := apiTokenScopeReadWrite
+	if raw, present := body["accessScope"]; present {
+		var parsed string
+		if len(raw) == 0 || string(raw) == "null" || json.Unmarshal(raw, &parsed) != nil ||
+			(parsed != apiTokenScopeReadOnly && parsed != apiTokenScopeReadWrite) {
+			return invalid("/accessScope"), nil
+		}
+		accessScope = parsed
+	}
 	var displayName string
 	err = s.tx.QueryRow(s.ctx, `SELECT u.display_name
   FROM organization_memberships m JOIN users u ON u.id=m.user_id
@@ -148,10 +161,10 @@ func (s *projectSession) createOrganizationApiToken(org string) (*projectRespons
 	tokenID := newEntityID("tok")
 	var createdAt, expiresAt time.Time
 	err = s.tx.QueryRow(s.ctx, `INSERT INTO identity_credentials
-  (token_hash,id,user_id,organization_id,name,token_prefix,created_by,expires_at)
-  VALUES ($1,$2,$3,$4,$5,$6,$7,clock_timestamp()+$8::interval)
+  (token_hash,id,user_id,organization_id,name,token_prefix,created_by,access_scope,expires_at)
+  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,clock_timestamp()+$9::interval)
   RETURNING created_at,expires_at`,
-		digest(raw), tokenID, userID, org, name, prefix, s.principal,
+		digest(raw), tokenID, userID, org, name, prefix, s.principal, accessScope,
 		strconv.Itoa(days*24)+" hours").Scan(&createdAt, &expiresAt)
 	if err != nil {
 		var pgerr *pgconn.PgError
@@ -164,7 +177,7 @@ func (s *projectSession) createOrganizationApiToken(org string) (*projectRespons
 		status: 201,
 		body: coreapi.OrganizationApiTokenSecret{
 			Token: raw,
-			ApiToken: apiTokenView(org, tokenID, userID, displayName, name, prefix,
+			ApiToken: apiTokenView(org, tokenID, userID, displayName, name, prefix, accessScope,
 				createdAt, expiresAt, nil),
 		},
 	}, nil

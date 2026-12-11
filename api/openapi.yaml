@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.96.0
+  version: 0.97.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -163,6 +163,12 @@ info:
     `SITE_REDIRECT_LIMIT_EXCEEDED` (422) problems, and extends
     `RuntimeEntrypointResolution` with optional `distribution` and `redirect`
     fields while keeping Publication Schema V1/V2/V3 unchanged.
+    P3-T050 (ADR-069) keeps all 272 REST operations unchanged while
+    backward-compatibly adding `ApiTokenAccessScope` (`read_only` / `read_write`)
+    to `OrganizationApiToken` and `CreateOrganizationApiToken` (with global
+    REST write enforcement for `read_only` tokens), and adding `mcpEnabled` to
+    `SiteDistributionSettings`, `ReplaceSiteDistributionSettings`, and
+    `RuntimeSiteDistribution`.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -10942,7 +10948,7 @@ paths:
         Project members with Site read visibility may read Site SEO and
         AI-Ready distribution settings (`robotsDisallowAll`, `robotsExtraRules`,
         `llmsTxtEnabled`, `llmsFullTxtEnabled`, `llmsFullMaxBytes`,
-        `markdownEndpointsEnabled`). When no row has been persisted yet, Core
+        `markdownEndpointsEnabled`, `mcpEnabled`). When no row has been persisted yet, Core
         returns authoritative defaults (`updatedAt: null`) with a deterministic
         strong ETag.
       responses:
@@ -20391,6 +20397,12 @@ components:
           description: Present only when the server generated the password.
         mustChangePassword:
           type: boolean
+    ApiTokenAccessScope:
+      type: string
+      enum: [read_only, read_write]
+      x-enum-varnames:
+        - ApiTokenAccessScopeReadOnly
+        - ApiTokenAccessScopeReadWrite
     OrganizationApiToken:
       type: object
       additionalProperties: false
@@ -20402,6 +20414,7 @@ components:
           userDisplayName,
           name,
           prefix,
+          accessScope,
           createdAt,
           expiresAt,
         ]
@@ -20412,6 +20425,7 @@ components:
         userDisplayName: { type: string, minLength: 1, maxLength: 200 }
         name: { type: string, minLength: 1, maxLength: 120 }
         prefix: { type: string, minLength: 6, maxLength: 16 }
+        accessScope: { $ref: "#/components/schemas/ApiTokenAccessScope" }
         createdAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }
         revokedAt:
@@ -20438,6 +20452,7 @@ components:
         name: { type: string, minLength: 1, maxLength: 120 }
         userId: { $ref: "#/components/schemas/Id" }
         expiresInDays: { type: integer, minimum: 1, maximum: 365 }
+        accessScope: { $ref: "#/components/schemas/ApiTokenAccessScope" }
     OrganizationApiTokenSecret:
       type: object
       additionalProperties: false
@@ -23910,6 +23925,7 @@ components:
           llmsFullTxtEnabled,
           llmsFullMaxBytes,
           markdownEndpointsEnabled,
+          mcpEnabled,
           updatedAt,
         ]
       properties:
@@ -23921,6 +23937,7 @@ components:
         llmsFullTxtEnabled: { type: boolean }
         llmsFullMaxBytes: { type: integer, minimum: 65536, maximum: 10485760 }
         markdownEndpointsEnabled: { type: boolean }
+        mcpEnabled: { type: boolean }
         updatedAt:
           anyOf:
             - { type: string, format: date-time }
@@ -23936,6 +23953,7 @@ components:
           llmsFullTxtEnabled,
           llmsFullMaxBytes,
           markdownEndpointsEnabled,
+          mcpEnabled,
         ]
       properties:
         robotsDisallowAll: { type: boolean }
@@ -23944,6 +23962,7 @@ components:
         llmsFullTxtEnabled: { type: boolean }
         llmsFullMaxBytes: { type: integer, minimum: 65536, maximum: 10485760 }
         markdownEndpointsEnabled: { type: boolean }
+        mcpEnabled: { type: boolean }
     SiteRedirectStatusCode:
       type: integer
       enum: [301, 302, 307, 308]
@@ -24027,6 +24046,7 @@ components:
           llmsFullTxtEnabled,
           llmsFullMaxBytes,
           markdownEndpointsEnabled,
+          mcpEnabled,
         ]
       properties:
         robotsDisallowAll: { type: boolean }
@@ -24035,6 +24055,7 @@ components:
         llmsFullTxtEnabled: { type: boolean }
         llmsFullMaxBytes: { type: integer, minimum: 65536, maximum: 10485760 }
         markdownEndpointsEnabled: { type: boolean }
+        mcpEnabled: { type: boolean }
     RuntimeRedirectDirective:
       type: object
       additionalProperties: false

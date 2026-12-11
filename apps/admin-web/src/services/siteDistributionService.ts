@@ -1054,6 +1054,7 @@ function defaultFixtureSettings(
     llmsFullTxtEnabled: true,
     llmsFullMaxBytes: DEFAULT_LLMS_FULL_MAX_BYTES,
     markdownEndpointsEnabled: true,
+    mcpEnabled: true,
     updatedAt: "2026-12-10T00:00:00.000Z",
     ...overrides,
   };
@@ -1226,6 +1227,7 @@ export class FixtureSiteDistributionService implements SiteDistributionService {
       llmsFullTxtEnabled: Boolean(input.llmsFullTxtEnabled),
       llmsFullMaxBytes: input.llmsFullMaxBytes,
       markdownEndpointsEnabled: Boolean(input.markdownEndpointsEnabled),
+      mcpEnabled: Boolean(input.mcpEnabled),
       updatedAt: new Date().toISOString(),
     };
     return {

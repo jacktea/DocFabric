@@ -755,6 +755,10 @@ func (a *API) checkOrganizationSiteRuntimeHealth(ctx context.Context, r coreapi.
 		_ = tx.Rollback(ctx)
 		return problem("PASSWORD_CHANGE_REQUIRED"), nil
 	}
+	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
+		_ = tx.Rollback(ctx)
+		return reject, nil
+	}
 	if auth.OrganizationScope != nil && *auth.OrganizationScope != r.OrganizationId {
 		_ = tx.Rollback(ctx)
 		return problem("NOT_FOUND"), nil

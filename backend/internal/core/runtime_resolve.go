@@ -164,7 +164,8 @@ func (a *API) resolveRuntimeEntrypoint(ctx context.Context, r coreapi.ResolveRun
 		       COALESCE(d.llms_txt_enabled, true),
 		       COALESCE(d.llms_full_txt_enabled, true),
 		       COALESCE(d.llms_full_max_bytes, 2097152),
-		       COALESCE(d.markdown_endpoints_enabled, true)
+		       COALESCE(d.markdown_endpoints_enabled, true),
+		       COALESCE(d.mcp_enabled, true)
 		FROM site_entrypoints e
 		JOIN sites s ON s.id = e.site_id
 		LEFT JOIN site_activation_heads h ON h.site_id = s.id
@@ -189,7 +190,7 @@ func (a *API) resolveRuntimeEntrypoint(ctx context.Context, r coreapi.ResolveRun
 			&servingState, &pubID, &buildID, &accessMode, &readerQaEnabled,
 			&dist.RobotsDisallowAll, &dist.RobotsExtraRules,
 			&dist.LlmsTxtEnabled, &dist.LlmsFullTxtEnabled,
-			&dist.LlmsFullMaxBytes, &dist.MarkdownEndpointsEnabled,
+			&dist.LlmsFullMaxBytes, &dist.MarkdownEndpointsEnabled, &dist.McpEnabled,
 		); err != nil {
 			rows.Close()
 			return nil, err

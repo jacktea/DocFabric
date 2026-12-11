@@ -139,6 +139,7 @@ export class FixtureApiTokenService implements ApiTokenService {
       userDisplayName: input.userId,
       name: input.name,
       prefix: "Fixture12",
+      accessScope: input.accessScope ?? "read_write",
       createdAt: now.toISOString(),
       expiresAt: new Date(
         now.getTime() + input.expiresInDays * 24 * 60 * 60 * 1000,

@@ -1153,6 +1153,7 @@ export async function checkOpenAPI() {
   // No orphan fixture can silently escape validation.
   assert.deepEqual(readdirSync(resolve(repoRoot, "api/fixtures")).sort(), [
     "cases.json",
+    "mcp-protocol.json",
     "protocol.json",
   ]);
   const api = await loadOpenAPI();

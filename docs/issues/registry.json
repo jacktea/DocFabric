@@ -6063,13 +6063,19 @@
       "phase": 3,
       "epic": "P3-E12",
       "title": "双端 MCP 契约与迁移收口（OpenAPI 0.97.0 / 迁移 0004 / 只读 API 令牌全局守卫）",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T049"
       ],
-      "owner": null,
-      "evidence": [],
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/p3-e12-dual-mcp@3259ea1b",
+      "started_at": "2026-12-11",
+      "completed_at": "2026-12-11",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P3-T050.md"
+      ],
       "path": "phase-3/P3-T050.md",
       "handoff": "handoffs/P3-T050-next-session.md"
     },
@@ -6078,14 +6084,15 @@
       "phase": 3,
       "epic": "P3-E12",
       "title": "Go 无状态 MCP 协议内核与管理侧 /mcp/v1 只读工具集",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P3-T050"
       ],
       "owner": null,
       "evidence": [],
-      "path": "phase-3/P3-T051.md"
+      "path": "phase-3/P3-T051.md",
+      "handoff": "handoffs/P3-T051-next-session.md"
     },
     {
       "id": "P3-T052",
@@ -6106,28 +6113,30 @@
       "phase": 3,
       "epic": "P3-E12",
       "title": "site-renderer 读者侧无状态 MCP Server（/{mountPrefix}/_mcp）",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P3-T050"
       ],
       "owner": null,
       "evidence": [],
-      "path": "phase-3/P3-T053.md"
+      "path": "phase-3/P3-T053.md",
+      "handoff": "handoffs/P3-T053-next-session.md"
     },
     {
       "id": "P3-T054",
       "phase": 3,
       "epic": "P3-E12",
       "title": "管理端读者 MCP 配置接入与 API 令牌权限级别 UI",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P3-T050"
       ],
       "owner": null,
       "evidence": [],
-      "path": "phase-3/P3-T054.md"
+      "path": "phase-3/P3-T054.md",
+      "handoff": "handoffs/P3-T054-next-session.md"
     },
     {
       "id": "P3-T055",

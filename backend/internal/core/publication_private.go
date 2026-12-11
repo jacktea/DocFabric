@@ -71,6 +71,10 @@ func (a *API) PublicReaderHandler(next http.Handler) http.Handler {
 			w.Header().Add("Vary", "Cookie, Authorization")
 		}
 		if auth, reject, err := authenticateRequest(r.Context(), a.db, r); err == nil && reject == nil && auth != nil {
+			if forbidden := readOnlyBearerWriteReject(auth, r.Method); forbidden != nil {
+				_ = forbidden.write(w)
+				return
+			}
 			r = r.WithContext(context.WithValue(r.Context(), publicReaderPrincipalKey{}, publicReaderPrincipal{auth: auth}))
 		}
 		next.ServeHTTP(w, r)

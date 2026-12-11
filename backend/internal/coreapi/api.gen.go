@@ -1464,6 +1464,24 @@ func (e ApiDefinitionValidationDiagnosticSeverity) Valid() bool {
 	}
 }
 
+// Defines values for ApiTokenAccessScope.
+const (
+	ApiTokenAccessScopeReadOnly  ApiTokenAccessScope = "read_only"
+	ApiTokenAccessScopeReadWrite ApiTokenAccessScope = "read_write"
+)
+
+// Valid indicates whether the value is a known member of the ApiTokenAccessScope enum.
+func (e ApiTokenAccessScope) Valid() bool {
+	switch e {
+	case ApiTokenAccessScopeReadOnly:
+		return true
+	case ApiTokenAccessScopeReadWrite:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ArchiveImportPreviewFormat.
 const (
 	ArchiveImportPreviewFormatArchiveMarkdown ArchiveImportPreviewFormat = "archive_markdown"
@@ -10027,6 +10045,9 @@ type ApiDefinitionValidationDiagnostic struct {
 // ApiDefinitionValidationDiagnosticSeverity defines model for ApiDefinitionValidationDiagnostic.Severity.
 type ApiDefinitionValidationDiagnosticSeverity string
 
+// ApiTokenAccessScope defines model for ApiTokenAccessScope.
+type ApiTokenAccessScope string
+
 // ApplyAiJobConflictProblem defines model for ApplyAiJobConflictProblem.
 type ApplyAiJobConflictProblem struct {
 	union json.RawMessage
@@ -10862,9 +10883,10 @@ type CreateFaqVariantCopyBasis string
 
 // CreateOrganizationApiToken defines model for CreateOrganizationApiToken.
 type CreateOrganizationApiToken struct {
-	ExpiresInDays int    `json:"expiresInDays"`
-	Name          string `json:"name"`
-	UserId        Id     `json:"userId"`
+	AccessScope   *ApiTokenAccessScope `json:"accessScope,omitempty"`
+	ExpiresInDays int                  `json:"expiresInDays"`
+	Name          string               `json:"name"`
+	UserId        Id                   `json:"userId"`
 }
 
 // CreateOrganizationMember Exactly one of userId or email. userId admits an existing identity; email creates a local account and admits it in the same transaction. The email form requires displayName and initialPassword and accepts an optional username; when omitted, a valid username is derived from the email local part and suffixed on collision. A supplied username that is already taken returns 409 USERNAME_EXISTS. There is no invitation mail or pending state.
@@ -13762,6 +13784,7 @@ type OrganizationAiSettings struct {
 
 // OrganizationApiToken defines model for OrganizationApiToken.
 type OrganizationApiToken struct {
+	AccessScope     ApiTokenAccessScope          `json:"accessScope"`
 	CreatedAt       time.Time                    `json:"createdAt"`
 	ExpiresAt       time.Time                    `json:"expiresAt"`
 	Name            string                       `json:"name"`
@@ -14757,6 +14780,7 @@ type ReplaceSiteDistributionSettings struct {
 	LlmsFullTxtEnabled       bool   `json:"llmsFullTxtEnabled"`
 	LlmsTxtEnabled           bool   `json:"llmsTxtEnabled"`
 	MarkdownEndpointsEnabled bool   `json:"markdownEndpointsEnabled"`
+	McpEnabled               bool   `json:"mcpEnabled"`
 	RobotsDisallowAll        bool   `json:"robotsDisallowAll"`
 	RobotsExtraRules         string `json:"robotsExtraRules"`
 }
@@ -14959,6 +14983,7 @@ type RuntimeSiteDistribution struct {
 	LlmsFullTxtEnabled       bool   `json:"llmsFullTxtEnabled"`
 	LlmsTxtEnabled           bool   `json:"llmsTxtEnabled"`
 	MarkdownEndpointsEnabled bool   `json:"markdownEndpointsEnabled"`
+	McpEnabled               bool   `json:"mcpEnabled"`
 	RobotsDisallowAll        bool   `json:"robotsDisallowAll"`
 	RobotsExtraRules         string `json:"robotsExtraRules"`
 }
@@ -15250,6 +15275,7 @@ type SiteDistributionSettings struct {
 	LlmsFullTxtEnabled       bool                         `json:"llmsFullTxtEnabled"`
 	LlmsTxtEnabled           bool                         `json:"llmsTxtEnabled"`
 	MarkdownEndpointsEnabled bool                         `json:"markdownEndpointsEnabled"`
+	McpEnabled               bool                         `json:"mcpEnabled"`
 	ProjectId                Id                           `json:"projectId"`
 	RobotsDisallowAll        bool                         `json:"robotsDisallowAll"`
 	RobotsExtraRules         string                       `json:"robotsExtraRules"`

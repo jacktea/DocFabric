@@ -328,6 +328,10 @@ func (a *API) importAssetFromURL(ctx context.Context, r coreapi.ImportAssetFromU
 		_ = readTx.Rollback(ctx)
 		return problem("PASSWORD_CHANGE_REQUIRED"), nil
 	}
+	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
+		_ = readTx.Rollback(ctx)
+		return reject, nil
+	}
 	p, _, reject, err := readSess.loadProject(r.ProjectId, false)
 	if reject != nil || err != nil {
 		_ = readTx.Rollback(ctx)
@@ -419,6 +423,9 @@ func (a *API) importAssetFromURL(ctx context.Context, r coreapi.ImportAssetFromU
 	s.principal = wAuth.UserID
 	if wAuth.MustChangePassword {
 		return problem("PASSWORD_CHANGE_REQUIRED"), nil
+	}
+	if reject := readOnlyBearerWriteReject(wAuth, wire.request.Method); reject != nil {
+		return reject, nil
 	}
 	if _, err = writeTx.Exec(ctx, `SELECT set_config('docfabric.actor_id',$1,true),
  set_config('docfabric.operation',$2,true),set_config('docfabric.mutation_id',$3,true)`,

@@ -677,6 +677,10 @@ func (a *API) verifySiteEntrypoint(ctx context.Context, r coreapi.VerifySiteEntr
 		_ = tx.Rollback(ctx)
 		return problem("PASSWORD_CHANGE_REQUIRED"), nil
 	}
+	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
+		_ = tx.Rollback(ctx)
+		return reject, nil
+	}
 	project, reject, err := readSess.siteProject(r.SiteId)
 	if reject != nil || err != nil {
 		_ = tx.Rollback(ctx)
@@ -771,6 +775,9 @@ func (a *API) verifySiteEntrypoint(ctx context.Context, r coreapi.VerifySiteEntr
 	s.principal = wAuth.UserID
 	if wAuth.MustChangePassword {
 		return problem("PASSWORD_CHANGE_REQUIRED"), nil
+	}
+	if reject := readOnlyBearerWriteReject(wAuth, wire.request.Method); reject != nil {
+		return reject, nil
 	}
 	if _, err = writeTx.Exec(ctx, `SELECT set_config('docfabric.actor_id',$1,true),
  set_config('docfabric.operation',$2,true),set_config('docfabric.mutation_id',$3,true)`,

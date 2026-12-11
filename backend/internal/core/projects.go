@@ -108,6 +108,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if auth.MustChangePassword && !passwordChangeExempt(operation) {
 		return problem("PASSWORD_CHANGE_REQUIRED"), nil
 	}
+	if reject := readOnlyBearerWriteReject(auth, wire.request.Method); reject != nil {
+		return reject, nil
+	}
 	// Only authenticated, server-derived context reaches the Core persistence
 	// producer (ADR-019). Local settings expire with this transaction, including
 	// rejected requests, replay, rollback and pooled connection reuse.

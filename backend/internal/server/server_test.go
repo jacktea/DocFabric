@@ -556,7 +556,7 @@ func TestSiteDistributionAndRedirectRoutesRequireDatabase(t *testing.T) {
 		{
 			http.MethodPut,
 			"/api/v1/sites/s-1/distribution-settings",
-			`{"robotsDisallowAll":false,"robotsExtraRules":"","llmsTxtEnabled":true,"llmsFullTxtEnabled":true,"llmsFullMaxBytes":2097152,"markdownEndpointsEnabled":true}`,
+			`{"robotsDisallowAll":false,"robotsExtraRules":"","llmsTxtEnabled":true,"llmsFullTxtEnabled":true,"llmsFullMaxBytes":2097152,"markdownEndpointsEnabled":true,"mcpEnabled":true}`,
 			map[string]string{"If-Match": `"dist-v1"`},
 		},
 		{

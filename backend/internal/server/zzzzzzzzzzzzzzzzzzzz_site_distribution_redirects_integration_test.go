@@ -321,6 +321,7 @@ func TestSiteDistributionAndRedirectsIntegration(t *testing.T) {
 		distGet1.body["llmsFullTxtEnabled"] != true ||
 		int(distGet1.body["llmsFullMaxBytes"].(float64)) != 2097152 ||
 		distGet1.body["markdownEndpointsEnabled"] != true ||
+		distGet1.body["mcpEnabled"] != true ||
 		distGet1.body["updatedAt"] != nil {
 		t.Fatalf("unexpected default distribution settings: %s", distGet1.raw)
 	}
@@ -336,7 +337,7 @@ func TestSiteDistributionAndRedirectsIntegration(t *testing.T) {
 	resolveDefault := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/"+site1Slug+"/docs/intro", "", nil, rendererHeaders)
 	want(resolveDefault, 200, "")
 	distObj, ok := resolveDefault.body["distribution"].(map[string]any)
-	if !ok || distObj["robotsDisallowAll"] != false || int(distObj["llmsFullMaxBytes"].(float64)) != 2097152 || resolveDefault.body["redirect"] != nil {
+	if !ok || distObj["robotsDisallowAll"] != false || int(distObj["llmsFullMaxBytes"].(float64)) != 2097152 || distObj["mcpEnabled"] != true || resolveDefault.body["redirect"] != nil {
 		t.Fatalf("unexpected default resolve distribution/redirect: %s", resolveDefault.raw)
 	}
 
@@ -347,6 +348,7 @@ func TestSiteDistributionAndRedirectsIntegration(t *testing.T) {
 		"llmsFullTxtEnabled":       true,
 		"llmsFullMaxBytes":         1048576,
 		"markdownEndpointsEnabled": false,
+		"mcpEnabled":               false,
 	}
 
 	// Non-owner editor/viewer forbidden; outsider/foreign masked 404; archived 409.
@@ -369,6 +371,7 @@ func TestSiteDistributionAndRedirectsIntegration(t *testing.T) {
 		"llmsFullTxtEnabled":       true,
 		"llmsFullMaxBytes":         2097152,
 		"markdownEndpointsEnabled": true,
+		"mcpEnabled":               true,
 	}
 	rBadRobots := request(http.MethodPut, "/sites/"+site1ID+"/distribution-settings", "sdr_owner", badRobots, map[string]string{"If-Match": distGet1.etag})
 	want(rBadRobots, 422, "VALIDATION_FAILED")
@@ -383,6 +386,7 @@ func TestSiteDistributionAndRedirectsIntegration(t *testing.T) {
 		"llmsFullTxtEnabled":       true,
 		"llmsFullMaxBytes":         65535,
 		"markdownEndpointsEnabled": true,
+		"mcpEnabled":               true,
 	}
 	want(request(http.MethodPut, "/sites/"+site1ID+"/distribution-settings", "sdr_owner", badBytes, map[string]string{"If-Match": distGet1.etag}), 422, "VALIDATION_FAILED")
 
@@ -393,8 +397,13 @@ func TestSiteDistributionAndRedirectsIntegration(t *testing.T) {
 	if distPut1.etag == "" || distPut1.etag == distGet1.etag || distPut1.body["updatedAt"] == nil {
 		t.Fatalf("expected new ETag and non-null updatedAt after first upsert, got etag=%q body=%s", distPut1.etag, distPut1.raw)
 	}
-	if distPut1.body["robotsExtraRules"] != "# Allow docs bot\nUser-agent: GPTBot\nAllow: /docs/\nCrawl-delay: 2" {
-		t.Fatalf("expected CRLF normalized robotsExtraRules, got %q", distPut1.body["robotsExtraRules"])
+	if distPut1.body["robotsExtraRules"] != "# Allow docs bot\nUser-agent: GPTBot\nAllow: /docs/\nCrawl-delay: 2" || distPut1.body["mcpEnabled"] != false {
+		t.Fatalf("expected CRLF normalized robotsExtraRules and mcpEnabled=false, got %s", distPut1.raw)
+	}
+	resolveAfterPut := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/"+site1Slug+"/docs/intro", "", nil, rendererHeaders)
+	want(resolveAfterPut, 200, "")
+	if distAfter, _ := resolveAfterPut.body["distribution"].(map[string]any); distAfter["mcpEnabled"] != false {
+		t.Fatalf("expected resolve distribution mcpEnabled=false, got %s", resolveAfterPut.raw)
 	}
 	waitForInvalidation(site1ID, "distribution_updated")
 	if scalar(`SELECT count(*)::text FROM outbox_events WHERE project_id='sdr_proj1' AND event_type='site.distribution.v1' AND aggregate_id=$1 AND processed_at IS NOT NULL`, site1ID) != "1" {
@@ -419,7 +428,7 @@ func TestSiteDistributionAndRedirectsIntegration(t *testing.T) {
 	}, map[string]string{"Idempotency-Key": "sdr-red-arch-00001"}), 409, "ARCHIVED")
 
 	// Reserved source paths and unsafe targets rejected with 422.
-	for _, badSource := range []string{"/", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/search", "/_auth/login", "/guide.md", "/a/../b", "/a//b"} {
+	for _, badSource := range []string{"/", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/search", "/_auth/login", "/_mcp", "/_mcp/tools", "/guide.md", "/a/../b", "/a//b"} {
 		want(request(http.MethodPost, "/sites/"+site1ID+"/redirects", "sdr_owner", map[string]any{
 			"sourcePath": badSource,
 			"targetPath": "/docs/target",

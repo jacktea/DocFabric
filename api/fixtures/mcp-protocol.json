@@ -1,0 +1,428 @@
+{
+  "version": "0.97.0",
+  "spec": "docs/design/mcp-server-spec.md",
+  "supportedProtocolVersions": ["2025-06-18", "2025-03-26"],
+  "preferredProtocolVersion": "2025-06-18",
+  "limits": {
+    "adminMaxBodyBytes": 1048576,
+    "readerMaxBodyBytes": 131072
+  },
+  "surfaces": {
+    "admin": {
+      "endpoint": "/mcp/v1",
+      "serverInfo": {
+        "name": "docfabric-admin-mcp",
+        "version": "0.97.0"
+      },
+      "capabilities": {
+        "tools": {
+          "listChanged": false
+        }
+      },
+      "supportsResources": false
+    },
+    "reader": {
+      "endpoint": "/_mcp",
+      "serverInfo": {
+        "name": "docfabric-reader-mcp",
+        "version": "0.97.0"
+      },
+      "capabilities": {
+        "tools": {
+          "listChanged": false
+        },
+        "resources": {
+          "subscribe": false,
+          "listChanged": false
+        }
+      },
+      "supportsResources": true
+    }
+  },
+  "cases": [
+    {
+      "id": "get-method-not-allowed",
+      "surface": "both",
+      "request": {
+        "method": "GET",
+        "headers": {}
+      },
+      "expect": {
+        "status": 405,
+        "headers": {
+          "allow": "POST",
+          "cache-control-includes": "no-store"
+        }
+      }
+    },
+    {
+      "id": "delete-method-not-allowed",
+      "surface": "both",
+      "request": {
+        "method": "DELETE",
+        "headers": {}
+      },
+      "expect": {
+        "status": 405,
+        "headers": {
+          "allow": "POST",
+          "cache-control-includes": "no-store"
+        }
+      }
+    },
+    {
+      "id": "put-method-not-allowed",
+      "surface": "both",
+      "request": {
+        "method": "PUT",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"
+      },
+      "expect": {
+        "status": 405,
+        "headers": {
+          "allow": "POST",
+          "cache-control-includes": "no-store"
+        }
+      }
+    },
+    {
+      "id": "non-json-content-type",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "text/plain"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"
+      },
+      "expect": {
+        "status": 415
+      }
+    },
+    {
+      "id": "missing-content-type",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {},
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"
+      },
+      "expect": {
+        "status": 415
+      }
+    },
+    {
+      "id": "notification-initialized",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"
+      },
+      "expect": {
+        "status": 202,
+        "emptyBody": true
+      }
+    },
+    {
+      "id": "notification-cancelled",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "accept": "application/json, text/event-stream"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":\"req-1\"}}"
+      },
+      "expect": {
+        "status": 202,
+        "emptyBody": true
+      }
+    },
+    {
+      "id": "batch-array-rejected",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}]"
+      },
+      "expect": {
+        "status": 200,
+        "jsonrpc": {
+          "id": null,
+          "errorCode": -32600
+        }
+      }
+    },
+    {
+      "id": "malformed-json-parse-error",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":"
+      },
+      "expect": {
+        "status": 200,
+        "jsonrpc": {
+          "id": null,
+          "errorCode": -32700
+        }
+      }
+    },
+    {
+      "id": "invalid-jsonrpc-version",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":\"1.0\",\"id\":1,\"method\":\"ping\"}"
+      },
+      "expect": {
+        "status": 200,
+        "jsonrpc": {
+          "id": 1,
+          "errorCode": -32600
+        }
+      }
+    },
+    {
+      "id": "missing-method-invalid-request",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"id\":\"req-missing-method\"}"
+      },
+      "expect": {
+        "status": 200,
+        "jsonrpc": {
+          "id": "req-missing-method",
+          "errorCode": -32600
+        }
+      }
+    },
+    {
+      "id": "unknown-method-not-found",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"prompts/list\"}"
+      },
+      "expect": {
+        "status": 200,
+        "jsonrpc": {
+          "id": 2,
+          "errorCode": -32601
+        }
+      }
+    },
+    {
+      "id": "admin-resources-not-found",
+      "surface": "admin",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"resources/list\"}"
+      },
+      "expect": {
+        "status": 200,
+        "jsonrpc": {
+          "id": 3,
+          "errorCode": -32601
+        }
+      }
+    },
+    {
+      "id": "initialize-negotiate-2025-06-18",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"id\":\"init-1\",\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"cursor\",\"version\":\"1.0\"}}}"
+      },
+      "expect": {
+        "status": 200,
+        "jsonrpc": {
+          "id": "init-1",
+          "protocolVersion": "2025-06-18"
+        }
+      }
+    },
+    {
+      "id": "initialize-negotiate-2025-03-26",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"id\":\"init-2\",\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},\"clientInfo\":{\"name\":\"claude\",\"version\":\"1.0\"}}}"
+      },
+      "expect": {
+        "status": 200,
+        "jsonrpc": {
+          "id": "init-2",
+          "protocolVersion": "2025-03-26"
+        }
+      }
+    },
+    {
+      "id": "initialize-negotiate-fallback-preferred",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"id\":\"init-3\",\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"legacy\",\"version\":\"1.0\"}}}"
+      },
+      "expect": {
+        "status": 200,
+        "jsonrpc": {
+          "id": "init-3",
+          "protocolVersion": "2025-06-18"
+        }
+      }
+    },
+    {
+      "id": "ping-ok",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"id\":\"ping-1\",\"method\":\"ping\"}"
+      },
+      "expect": {
+        "status": 200,
+        "jsonrpc": {
+          "id": "ping-1",
+          "result": {}
+        }
+      }
+    },
+    {
+      "id": "tools-call-invalid-arguments-type",
+      "surface": "both",
+      "request": {
+        "method": "POST",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "rawBody": "{\"jsonrpc\":\"2.0\",\"id\":\"call-1\",\"method\":\"tools/call\",\"params\":{\"name\":\"get_site_info\",\"arguments\":\"invalid\"}}"
+      },
+      "expect": {
+        "status": 200,
+        "jsonrpc": {
+          "id": "call-1",
+          "errorCode": -32602
+        }
+      }
+    }
+  ],
+  "toolErrorEnvelopes": [
+    {
+      "id": "tool-error-token-scope-read-only",
+      "surface": "admin",
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"code\":\"TOKEN_SCOPE_READ_ONLY\",\"message\":\"API token accessScope is read_only; write tools are forbidden\",\"retryable\":false}"
+          }
+        ],
+        "structuredContent": {
+          "code": "TOKEN_SCOPE_READ_ONLY",
+          "message": "API token accessScope is read_only; write tools are forbidden",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "tool-error-precondition-failed",
+      "surface": "admin",
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"code\":\"PRECONDITION_FAILED\",\"message\":\"WorkingCopy etag does not match; re-read get_document before retrying\",\"retryable\":true,\"details\":{\"currentEtag\":\"\\\"wc-v2\\\"\"}}"
+          }
+        ],
+        "structuredContent": {
+          "code": "PRECONDITION_FAILED",
+          "message": "WorkingCopy etag does not match; re-read get_document before retrying",
+          "retryable": true,
+          "details": {
+            "currentEtag": "\"wc-v2\""
+          }
+        }
+      }
+    },
+    {
+      "id": "tool-error-lossy-overwrite",
+      "surface": "admin",
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"code\":\"LOSSY_OVERWRITE_REQUIRES_CONFIRMATION\",\"message\":\"Existing draft contains rich blocks that cannot round-trip through Markdown; pass confirmLossyOverwrite=true to overwrite\",\"retryable\":true,\"details\":{\"lossyBlocks\":[\"drawingBlock\",\"snippetRef\"]}}"
+          }
+        ],
+        "structuredContent": {
+          "code": "LOSSY_OVERWRITE_REQUIRES_CONFIRMATION",
+          "message": "Existing draft contains rich blocks that cannot round-trip through Markdown; pass confirmLossyOverwrite=true to overwrite",
+          "retryable": true,
+          "details": {
+            "lossyBlocks": ["drawingBlock", "snippetRef"]
+          }
+        }
+      }
+    },
+    {
+      "id": "tool-error-not-found",
+      "surface": "both",
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"code\":\"NOT_FOUND\",\"message\":\"Requested resource was not found\",\"retryable\":false}"
+          }
+        ],
+        "structuredContent": {
+          "code": "NOT_FOUND",
+          "message": "Requested resource was not found",
+          "retryable": false
+        }
+      }
+    }
+  ]
+}

@@ -491,7 +491,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     /search_query_metrics_reader_filters/,
   );
 
-  // Forward incremental upgrade probe: 0001..0002 baseline (140 tables) -> 0003 site_seo_and_redirects (142 tables) -> synthetic 0004.
+  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004 mcp_and_token_scopes (142 tables) -> synthetic 0005.
   if (!ownsContainer) {
     docker([
       "exec",
@@ -540,10 +540,10 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     );
     assert.equal(result.status, 0, result.stderr);
   };
-  applyForward(migrations.slice(0, 2));
+  applyForward(migrations.slice(0, 3));
   assert.equal(
     forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "140",
+    "142",
   );
   forwardQuery(`
     INSERT INTO organizations(id,name) VALUES ('fwd_org','Forward Org');
@@ -552,6 +552,10 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
       VALUES ('fwd_proj','fwd_org','Forward Project','en-US','fpm1');
     INSERT INTO sites(id,project_id,organization_id,slug,owner_user_id,draft,metadata_version)
       VALUES ('fwd_site','fwd_proj','fwd_org','fwd-site','fwd_u','{"name":"Forward Site"}'::jsonb,'fsm1');
+    INSERT INTO site_distribution_settings(site_id,metadata_version)
+      VALUES ('fwd_site','fdm1');
+    INSERT INTO identity_credentials(token_hash,id,user_id,organization_id,name,token_prefix,created_by,expires_at)
+      VALUES (repeat('f',64),'fwd_tok','fwd_u','fwd_org','Existing Token','FwdTok12','fwd_u',clock_timestamp()+interval '1 day');
   `);
   const outboxBeforeFwd = forwardQuery("SELECT count(*) FROM outbox_events;");
   applyForward(migrations);
@@ -573,6 +577,18 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   assert.equal(
     forwardQuery("SELECT count(*) FROM outbox_events;"),
     outboxBeforeFwd,
+  );
+  assert.equal(
+    forwardQuery(
+      "SELECT mcp_enabled FROM site_distribution_settings WHERE site_id='fwd_site';",
+    ),
+    "t",
+  );
+  assert.equal(
+    forwardQuery(
+      "SELECT access_scope FROM identity_credentials WHERE id='fwd_tok';",
+    ),
+    "read_write",
   );
   const nextMigration = [
     ...migrations,
