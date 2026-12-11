@@ -1,6 +1,6 @@
 # DocFabric 双端 MCP Server 功能规格（`P3-E12`）
 
-- Status: **Approved Design Baseline — Planned**（2026-12-11 冻结，待 `P3-E12` 授权实施）
+- Status: **Implemented — Done**（2026-12-11；`P3-T050`～`P3-T055` 全部交付并通过两轮真实隔离全栈验收，证据 [P3-T055](../issues/evidence/P3-T055.md) · [报告](../issues/evidence/P3-T055-report.json)）
 - ADR: [ADR-069](../adr/ADR-069-dual-mcp-server.md)
 - Scope: 迁移 `0004_mcp_and_token_scopes.sql`、OpenAPI `0.97.0`、Core 只读 API 令牌全局守卫、Go 无状态管理侧 MCP（`/mcp/v1`）、`site-renderer` 无状态读者侧 MCP（`/{mountPrefix}/_mcp`）、共享协议 fixtures（`api/fixtures/mcp-protocol.json`）及管理端轻量接入 UI。
 

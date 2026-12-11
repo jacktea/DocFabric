@@ -1,0 +1,1619 @@
+{
+  "task": "P3-T055",
+  "epic": "P3-E12",
+  "generatedAt": "2026-12-11T04:28:09.719Z",
+  "baseline": "f872f6cac0d4f9638b5a6016ecce0cb1ee574b8e",
+  "environment": {
+    "images": {
+      "postgres": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+      "meilisearch": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c"
+    },
+    "postgres": {
+      "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+      "port": 38060
+    },
+    "rustfs": {
+      "container": "docfabric-p3t055-91365-storage",
+      "bucket": "docfabric-p3t055-91365"
+    },
+    "meilisearch": {
+      "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+      "port": 38062
+    },
+    "builds": [
+      {
+        "label": "@docfabric/kdoc-renderer",
+        "exitCode": 0,
+        "seconds": 2
+      },
+      {
+        "label": "@docfabric/kdoc-tiptap",
+        "exitCode": 0,
+        "seconds": 2
+      },
+      {
+        "label": "@docfabric/kdoc-diff",
+        "exitCode": 0,
+        "seconds": 1
+      },
+      {
+        "label": "@docfabric/kdoc-editor",
+        "exitCode": 0,
+        "seconds": 2
+      },
+      {
+        "label": "admin-embed",
+        "exitCode": 0,
+        "seconds": 13
+      },
+      {
+        "label": "go-server",
+        "exitCode": 0,
+        "seconds": 1
+      },
+      {
+        "label": "go-worker",
+        "exitCode": 0,
+        "seconds": 1
+      },
+      {
+        "label": "go-bootstrap",
+        "exitCode": 0,
+        "seconds": 0
+      },
+      {
+        "label": "site-renderer",
+        "exitCode": 0,
+        "seconds": 23
+      }
+    ],
+    "tokens": {
+      "readOnly": "read_only",
+      "readWrite": "read_write",
+      "org2Scope": "read_write"
+    }
+  },
+  "runs": [
+    {
+      "startedAtMs": 1796963110585,
+      "label": "round-1",
+      "startedAt": "2026-12-11T04:25:10.585Z",
+      "finishedAt": "2026-12-11T04:26:41.708Z",
+      "result": "pass",
+      "baseline": "f872f6cac0d4f9638b5a6016ecce0cb1ee574b8e",
+      "environment": {
+        "images": {
+          "postgres": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "meilisearch": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c"
+        },
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 38057
+        },
+        "rustfs": {
+          "container": "docfabric-p3t055-84235-storage",
+          "bucket": "docfabric-p3t055-84235"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 38059
+        },
+        "builds": [
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "exitCode": 0,
+            "seconds": 3
+          },
+          {
+            "label": "admin-embed",
+            "exitCode": 0,
+            "seconds": 12
+          },
+          {
+            "label": "go-server",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-worker",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-bootstrap",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "site-renderer",
+            "exitCode": 0,
+            "seconds": 26
+          }
+        ],
+        "tokens": {
+          "readOnly": "read_only",
+          "readWrite": "read_write",
+          "org2Scope": "read_write"
+        }
+      },
+      "dbDrill": {
+        "empty": {
+          "migrations": 4,
+          "tables": 142,
+          "triggers": 42,
+          "mcpEnabledDefault": "true",
+          "accessScopeDefault": "read_write",
+          "scopeConstraint": true,
+          "idempotentReplay": true
+        },
+        "upgrade": {
+          "from": 3,
+          "to": 4,
+          "tablesBefore": 142,
+          "tablesAfter": 142,
+          "fullRowTables": 139,
+          "alteredTablesProjectionCompared": [
+            "site_distribution_settings",
+            "identity_credentials"
+          ],
+          "schemaMigrationPrefixCompared": true,
+          "driftedTables": 0,
+          "backfilledMcpEnabled": true,
+          "backfilledAccessScope": "read_write",
+          "idempotentReplay": true,
+          "outboxEvents": 0,
+          "auditRows": 0
+        },
+        "defaultReadback": {
+          "siteId": "site-p3t055-legacy",
+          "mcpEnabled": true,
+          "legacyRowPreserved": true
+        }
+      },
+      "readerPublic": {
+        "slug": "p3e12-gong-kai-mcp-zhan-dian",
+        "guideRoute": "/zh-CN/mcp-guide",
+        "faqRoute": "/zh-CN/faq/faq-6f4ae72b6f",
+        "apiRoute": "/zh-CN/api/p3t055-api",
+        "tools": [
+          "get_site_info",
+          "list_navigation",
+          "search_docs",
+          "get_page",
+          "list_faqs",
+          "get_api_operation"
+        ],
+        "resources": [
+          "docfabric://site/llms.txt",
+          "docfabric://page/index",
+          "docfabric://page/zh-CN/mcp-guide",
+          "docfabric://page/zh-CN/api/p3t055-api",
+          "docfabric://page/zh-CN/api",
+          "docfabric://page/zh-CN/faq",
+          "docfabric://page/zh-CN/faq/faq-6f4ae72b6f"
+        ],
+        "searchHits": 1,
+        "draftSearchHits": 0,
+        "robotsDisallowMcp": true,
+        "reservedMcpRedirect422": true,
+        "mcpEnabledInstant404": true
+      },
+      "readerRestricted": {
+        "slug": "p3e12-shou-xian-mcp-zhan-dian",
+        "anonymous401": true,
+        "disabledStill401": true,
+        "outsider403": true,
+        "crossOrg403": true,
+        "authorized200": true,
+        "revoked403": true,
+        "privateHeaders": true
+      },
+      "adminMcp": {
+        "cookieOnly401": true,
+        "readOnlyTools": 11,
+        "readWriteTools": 17,
+        "readOnlyWriteCode": "TOKEN_SCOPE_READ_ONLY",
+        "readOnlyRestWrite403": true,
+        "crossOrgMasked": true,
+        "viewerHiddenSpace": true
+      },
+      "controlledWrite": {
+        "documentId": "d_06h66phg7rbwbjy9",
+        "revision": 1,
+        "editorialState": "in_review",
+        "approvedRevision": null,
+        "publicationUnchanged": true,
+        "lossyBlocks": [
+          "snippetRef",
+          "documentRef"
+        ],
+        "faqId": "faq_06h66phqsr1ds5ne",
+        "archivedCode": "ARCHIVED",
+        "auditOperations": [
+          "mcp.create_document_draft",
+          "mcp.submit_document_for_review",
+          "mcp.submit_faq_for_review",
+          "mcp.update_document_draft",
+          "mcp.upsert_faq_draft"
+        ]
+      },
+      "adminUi": {
+        "mcpEnabledUI": true,
+        "conflict412Retained": true,
+        "publicConfigClipboard": true,
+        "restrictedConfigClipboard": true,
+        "tokenScopes": [
+          "read_only",
+          "read_write"
+        ],
+        "guideClipboard": true,
+        "matrix": [
+          {
+            "viewport": "1440x900",
+            "scheme": "light",
+            "distributionOverflow": 0,
+            "tokenPageOverflow": 0,
+            "axe": {
+              "distribution": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              },
+              "tokens": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              }
+            }
+          },
+          {
+            "viewport": "1440x900",
+            "scheme": "dark",
+            "distributionOverflow": 0,
+            "tokenPageOverflow": 0,
+            "axe": {
+              "distribution": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              },
+              "tokens": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              }
+            }
+          },
+          {
+            "viewport": "390x844",
+            "scheme": "light",
+            "distributionOverflow": 0,
+            "tokenPageOverflow": 0,
+            "axe": {
+              "distribution": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              },
+              "tokens": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              }
+            }
+          },
+          {
+            "viewport": "390x844",
+            "scheme": "dark",
+            "distributionOverflow": 0,
+            "tokenPageOverflow": 0,
+            "axe": {
+              "distribution": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              },
+              "tokens": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              }
+            }
+          }
+        ],
+        "uiTokenLength": 43,
+        "createdReadWriteToken": "tok_06h66pje6wym25np"
+      },
+      "adminMatrix": [
+        {
+          "viewport": "1440x900",
+          "scheme": "light",
+          "distributionOverflow": 0,
+          "tokenPageOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "tokens": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "1440x900",
+          "scheme": "dark",
+          "distributionOverflow": 0,
+          "tokenPageOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "tokens": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "390x844",
+          "scheme": "light",
+          "distributionOverflow": 0,
+          "tokenPageOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "tokens": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "390x844",
+          "scheme": "dark",
+          "distributionOverflow": 0,
+          "tokenPageOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "tokens": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "label": "S1 空库 0001..0004：142 表 / 42 个 z_core_change 触发器 / mcp_enabled 默认 true / access_scope 默认 read_write 且拒绝非法值 / 幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 存量 0003→0004：全部 142 张既有表零漂移（139 表完整 row_to_json + 2 张新增列表按 0003 列投影 + schema_migrations ≤3 前缀）、存量站点 mcp_enabled=true、存量令牌 access_scope=read_write、零伪造 outbox/审计、幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 PostgreSQL 双路径：空库 0001..0004（142 表/42 触发器/新列默认与约束/幂等）与存量 0003→0004 全部 142 张既有表零漂移、默认回填、零伪造事件",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS 就绪（S3 兼容 + 一次性 bucket docfabric-p3t055-84235）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "kdoc-renderer/kdoc-editor/admin-web 生产构建 + 真实 Go Core/Worker/identity-bootstrap 编译完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core 启动，最新 admin-web 已 go:embed 到 /admin/",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Worker 启动（poll 150ms）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 site-renderer 就绪（http://127.0.0.1:62376，multi-site）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "五个本地账号登录（admin/editor/viewer/member/outsider）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "组织 API 令牌签发：editor read_only/read_write、viewer read_write、member read_only、outsider read_only、跨组织 read_write",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 存量站点 0003 行升级后 mcp_enabled=true 且历史列值保持（llmsFullMaxBytes=1 MiB / markdown=false）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 API 创建并批准公开文档、未发布草稿、FAQ 与 OpenAPI API 定义，并为已发布文档添加外置批注",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开站点发布激活：Documents=1 / FAQs=1 / APIs=1（guide=/zh-CN/mcp-guide / faq=/zh-CN/faq/faq-6f4ae72b6f / api=/zh-CN/api/p3t055-api）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp 非 POST 方法一律 405 + Allow: POST + Cache-Control: no-store",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp 非 application/json 返回 415、超过 128 KiB 返回 413",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp 协议矩阵：initialize 版本协商 2025-03-26 / 2025-06-18、通知 202、批量 -32600、非法 JSON -32700、未知方法 -32601、未知工具 -32602",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp tools/list 仅 6 个只读工具且全部 readOnlyHint=true",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp 6 工具真实命中 Active Publication：站点信息/导航/页面 Markdown/FAQ/API 契约/搜索，草稿与外置批注零泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp resources/list 与 resources/read 命中 llms.txt 与当前页面 Markdown，零内部 ID",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 robots.txt 追加 Disallow: /_mcp；创建 /_mcp 重定向被 422 VALIDATION_FAILED 拒绝",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "关闭 mcpEnabled 后 /_mcp 秒级 404（renderer 进程不变），重新开启恢复 200；GET 仍先返回 405",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 公开读者侧 /_mcp：405/202/413/415 与版本协商、6 工具 + resources 命中 Active Publication、搜索、robots 禁收、/_mcp 重定向 422、开关即时 404、零草稿/批注/内部 ID 泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站未登录无论 mcpEnabled 均先返回 401 JSON + WWW-Authenticate（非 HTML、零站点/开关泄露）；有权 Token 在关闭时 404、开启后恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站无项目权限成员与跨组织 Bearer 一律 403 JSON 零泄露（不区分站点是否存在）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站有权成员 Bearer 200：6 工具与页面正文命中，响应带 no-store, private + Vary(Cookie, Authorization) + X-Robots-Tag noindex",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "撤销项目成员资格后同一受限站 Token 即时 403，零正文/路径泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 受限读者侧 /_mcp 零泄露：未登录 401 JSON + WWW-Authenticate、跨组织/无项目权限 403、有权 Token 200（no-store/private + Vary + X-Robots-Tag）、撤权即时 403、mcpEnabled 不可探测",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "仅带 docfabric_session Cookie（或无效 Bearer）访问 /mcp/v1 返回 401 + WWW-Authenticate: Bearer，免疫 CSRF",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "read_only Bearer：tools/list 仅 11 个只读工具、写工具返回 TOKEN_SCOPE_READ_ONLY、直调 /api/v1/* 写入口 403 FORBIDDEN、只读 GET 正常",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "read_write Bearer：tools/list 返回 17 个工具，注册表零批准/激活/回滚/删除/权限/令牌/密钥红线名称",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 RBAC：editor/viewer 的 list_spaces 均不可见受限无授权 Space，viewer get_space_tree 掩码 NOT_FOUND，无项目成员令牌 list_projects 为空",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "跨组织 Bearer 访问其他组织 Project/Space/Document 一律 NOT_FOUND 掩码，不泄露存在性",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "read_write Bearer 的 11 个只读工具在真实数据库与 RBAC 下全部可用（项目/空间树/管理搜索/文档/批注/FAQ/治理/API 契约）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 管理侧 /mcp/v1：Cookie-only 401、跨组织 NOT_FOUND、read_only 11 工具与 TOKEN_SCOPE_READ_ONLY、REST 写 403、read_write 17 工具与真实 RBAC（无权 Space 不可见）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "create→get→update（强 ETag，stale 412 并返回 currentEtag）→annotation（ETag 不变）→submit 返回 in_review，未自动批准且线上 Publication 未变化",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin KdocDiffView 可见 MCP 修订正文且页面停留不改变状态；复核仍为 in_review / approvedRevision=null",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "富块覆写保护：snippetRef/documentRef 草稿默认 LOSSY_OVERWRITE_REQUIRES_CONFIRMATION 且 ETag 不变，confirmLossyOverwrite=true 放行并返回 overwrittenRichBlocks",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "upsert_faq_draft 创建 FAQ 草稿并 submit_faq_for_review 进入 in_review，绝不自动批准",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "归档项目/空间内 create_document_draft 返回 ARCHIVED",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "core_change_audit 真实记录 actor_id=p3t055-editor 与 5 个文档/FAQ 写工具的 mcp.<tool> 操作（mcp.create_document_draft, mcp.submit_document_for_review, mcp.submit_faq_for_review, mcp.update_document_draft, mcp.upsert_faq_draft）；批注按 ADR-062 不写审计",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 管理侧受控写：create→get→update（412 重读）→annotation（不改 ETag）→submit→Admin KdocDiffView 新修订且不自动批准/激活、富块覆写保护、FAQ 提审、归档 ARCHIVED、core_change_audit mcp.<tool>",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "管理端 mcpEnabled 开关真实保存并秒级驱动公开 /_mcp 404↔200；端点与公开配置一键复制写入真实剪贴板且 aria-live 播报",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "强 If-Match 412：保存冲突保留本地 mcpEnabled 输入（unchecked）并可确认重载服务器最新设置（checked）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站点接入配置卡片输出带 Authorization: Bearer <YOUR_API_TOKEN> 的 mcpServers 模板并标注受限站令牌要求",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "API 令牌页：UI 签发 read_only 令牌并显示只读徽标、API 创建 read_write 显示读写徽标；管理侧 MCP 指引展开后端点/配置正确、真实剪贴板复制且绝不回填明文令牌",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "管理端「SEO 与 AI 分发 + 读者 MCP 配置」与「API 令牌 + 管理侧 MCP 指引」在 1440×900 / 390×844 × 明暗双主题：0 横向溢出、axe 0 critical/serious",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 管理端 UI：mcpEnabled 412 保留与重载、公开/受限真实剪贴板配置、API 令牌 read_only/read_write 徽标与接入指引、1440×900/390×844 × 明暗 0 溢出 / axe 0 / 0 pageerror",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "scenes": [
+        {
+          "id": 1,
+          "title": "PostgreSQL 双路径：空库 0001..0004（142 表/42 触发器/新列默认与约束/幂等）与存量 0003→0004 全部 142 张既有表零漂移、默认回填、零伪造事件",
+          "empty": {
+            "migrations": 4,
+            "tables": 142,
+            "triggers": 42,
+            "mcpEnabledDefault": "true",
+            "accessScopeDefault": "read_write",
+            "scopeConstraint": true,
+            "idempotentReplay": true
+          },
+          "upgrade": {
+            "from": 3,
+            "to": 4,
+            "tablesBefore": 142,
+            "tablesAfter": 142,
+            "fullRowTables": 139,
+            "alteredTablesProjectionCompared": [
+              "site_distribution_settings",
+              "identity_credentials"
+            ],
+            "schemaMigrationPrefixCompared": true,
+            "driftedTables": 0,
+            "backfilledMcpEnabled": true,
+            "backfilledAccessScope": "read_write",
+            "idempotentReplay": true,
+            "outboxEvents": 0,
+            "auditRows": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "公开读者侧 /_mcp：405/202/413/415 与版本协商、6 工具 + resources 命中 Active Publication、搜索、robots 禁收、/_mcp 重定向 422、开关即时 404、零草稿/批注/内部 ID 泄露",
+          "protocol": {
+            "get405": true,
+            "notifications202": true,
+            "bodyLimit413": true,
+            "mcpEnabledToggle": true
+          },
+          "tools": [
+            "get_site_info",
+            "list_navigation",
+            "search_docs",
+            "get_page",
+            "list_faqs",
+            "get_api_operation"
+          ],
+          "searchHits": 1,
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "受限读者侧 /_mcp 零泄露：未登录 401 JSON + WWW-Authenticate、跨组织/无项目权限 403、有权 Token 200（no-store/private + Vary + X-Robots-Tag）、撤权即时 403、mcpEnabled 不可探测",
+          "anonymous401": true,
+          "mcpDisabledUnauthorized401": true,
+          "outsider403": true,
+          "crossOrg403": true,
+          "authorized200": true,
+          "revoked403": true,
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "管理侧 /mcp/v1：Cookie-only 401、跨组织 NOT_FOUND、read_only 11 工具与 TOKEN_SCOPE_READ_ONLY、REST 写 403、read_write 17 工具与真实 RBAC（无权 Space 不可见）",
+          "cookie401": true,
+          "readOnlyTools": 11,
+          "readWriteTools": 17,
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "管理侧受控写：create→get→update（412 重读）→annotation（不改 ETag）→submit→Admin KdocDiffView 新修订且不自动批准/激活、富块覆写保护、FAQ 提审、归档 ARCHIVED、core_change_audit mcp.<tool>",
+          "documentId": "d_06h66phg7rbwbjy9",
+          "revision": 1,
+          "etagFlow": {
+            "created": "\"ca7776b77c02ed567217b1ab1cccbf9ac533b2f9ef57831d6a6608d3d62c2287\"",
+            "updated": "\"91c1cd0ca1a0dcdba93a8535981a7790de37fe7ff2f71d1f4b9f60c1ea3af4f8\"",
+            "stale412": true
+          },
+          "lossyBlocks": [
+            "snippetRef",
+            "documentRef"
+          ],
+          "faqId": "faq_06h66phqsr1ds5ne",
+          "auditOperations": [
+            "mcp.create_document_draft",
+            "mcp.submit_document_for_review",
+            "mcp.submit_faq_for_review",
+            "mcp.update_document_draft",
+            "mcp.upsert_faq_draft"
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "管理端 UI：mcpEnabled 412 保留与重载、公开/受限真实剪贴板配置、API 令牌 read_only/read_write 徽标与接入指引、1440×900/390×844 × 明暗 0 溢出 / axe 0 / 0 pageerror",
+          "mcpEnabled412Retained": true,
+          "publicClipboard": true,
+          "restrictedClipboard": true,
+          "tokenScopes": [
+            "read_only",
+            "read_write"
+          ],
+          "guideClipboard": true,
+          "matrix": [
+            {
+              "viewport": "1440x900",
+              "scheme": "light",
+              "distributionOverflow": 0,
+              "tokenPageOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "tokens": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "1440x900",
+              "scheme": "dark",
+              "distributionOverflow": 0,
+              "tokenPageOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "tokens": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "scheme": "light",
+              "distributionOverflow": 0,
+              "tokenPageOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "tokens": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "scheme": "dark",
+              "distributionOverflow": 0,
+              "tokenPageOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "tokens": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            }
+          ],
+          "status": "pass"
+        }
+      ],
+      "pageErrors": [],
+      "unverified": []
+    },
+    {
+      "startedAtMs": 1796963202865,
+      "label": "round-2",
+      "startedAt": "2026-12-11T04:26:42.865Z",
+      "finishedAt": "2026-12-11T04:28:09.718Z",
+      "result": "pass",
+      "baseline": "f872f6cac0d4f9638b5a6016ecce0cb1ee574b8e",
+      "environment": {
+        "images": {
+          "postgres": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "meilisearch": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c"
+        },
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 38060
+        },
+        "rustfs": {
+          "container": "docfabric-p3t055-91365-storage",
+          "bucket": "docfabric-p3t055-91365"
+        },
+        "meilisearch": {
+          "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+          "port": 38062
+        },
+        "builds": [
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "exitCode": 0,
+            "seconds": 2
+          },
+          {
+            "label": "admin-embed",
+            "exitCode": 0,
+            "seconds": 13
+          },
+          {
+            "label": "go-server",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-worker",
+            "exitCode": 0,
+            "seconds": 1
+          },
+          {
+            "label": "go-bootstrap",
+            "exitCode": 0,
+            "seconds": 0
+          },
+          {
+            "label": "site-renderer",
+            "exitCode": 0,
+            "seconds": 23
+          }
+        ],
+        "tokens": {
+          "readOnly": "read_only",
+          "readWrite": "read_write",
+          "org2Scope": "read_write"
+        }
+      },
+      "dbDrill": {
+        "empty": {
+          "migrations": 4,
+          "tables": 142,
+          "triggers": 42,
+          "mcpEnabledDefault": "true",
+          "accessScopeDefault": "read_write",
+          "scopeConstraint": true,
+          "idempotentReplay": true
+        },
+        "upgrade": {
+          "from": 3,
+          "to": 4,
+          "tablesBefore": 142,
+          "tablesAfter": 142,
+          "fullRowTables": 139,
+          "alteredTablesProjectionCompared": [
+            "site_distribution_settings",
+            "identity_credentials"
+          ],
+          "schemaMigrationPrefixCompared": true,
+          "driftedTables": 0,
+          "backfilledMcpEnabled": true,
+          "backfilledAccessScope": "read_write",
+          "idempotentReplay": true,
+          "outboxEvents": 0,
+          "auditRows": 0
+        },
+        "defaultReadback": {
+          "siteId": "site-p3t055-legacy",
+          "mcpEnabled": true,
+          "legacyRowPreserved": true
+        }
+      },
+      "readerPublic": {
+        "slug": "p3e12-gong-kai-mcp-zhan-dian",
+        "guideRoute": "/zh-CN/mcp-guide",
+        "faqRoute": "/zh-CN/faq/faq-c22a6f5a09",
+        "apiRoute": "/zh-CN/api/p3t055-api",
+        "tools": [
+          "get_site_info",
+          "list_navigation",
+          "search_docs",
+          "get_page",
+          "list_faqs",
+          "get_api_operation"
+        ],
+        "resources": [
+          "docfabric://site/llms.txt",
+          "docfabric://page/index",
+          "docfabric://page/zh-CN/mcp-guide",
+          "docfabric://page/zh-CN/api/p3t055-api",
+          "docfabric://page/zh-CN/api",
+          "docfabric://page/zh-CN/faq",
+          "docfabric://page/zh-CN/faq/faq-c22a6f5a09"
+        ],
+        "searchHits": 1,
+        "draftSearchHits": 0,
+        "robotsDisallowMcp": true,
+        "reservedMcpRedirect422": true,
+        "mcpEnabledInstant404": true
+      },
+      "readerRestricted": {
+        "slug": "p3e12-shou-xian-mcp-zhan-dian",
+        "anonymous401": true,
+        "disabledStill401": true,
+        "outsider403": true,
+        "crossOrg403": true,
+        "authorized200": true,
+        "revoked403": true,
+        "privateHeaders": true
+      },
+      "adminMcp": {
+        "cookieOnly401": true,
+        "readOnlyTools": 11,
+        "readWriteTools": 17,
+        "readOnlyWriteCode": "TOKEN_SCOPE_READ_ONLY",
+        "readOnlyRestWrite403": true,
+        "crossOrgMasked": true,
+        "viewerHiddenSpace": true
+      },
+      "controlledWrite": {
+        "documentId": "d_06h66pw817b1rvr0",
+        "revision": 1,
+        "editorialState": "in_review",
+        "approvedRevision": null,
+        "publicationUnchanged": true,
+        "lossyBlocks": [
+          "snippetRef",
+          "documentRef"
+        ],
+        "faqId": "faq_06h66pwf31tfzd1q",
+        "archivedCode": "ARCHIVED",
+        "auditOperations": [
+          "mcp.create_document_draft",
+          "mcp.submit_document_for_review",
+          "mcp.submit_faq_for_review",
+          "mcp.update_document_draft",
+          "mcp.upsert_faq_draft"
+        ]
+      },
+      "adminUi": {
+        "mcpEnabledUI": true,
+        "conflict412Retained": true,
+        "publicConfigClipboard": true,
+        "restrictedConfigClipboard": true,
+        "tokenScopes": [
+          "read_only",
+          "read_write"
+        ],
+        "guideClipboard": true,
+        "matrix": [
+          {
+            "viewport": "1440x900",
+            "scheme": "light",
+            "distributionOverflow": 0,
+            "tokenPageOverflow": 0,
+            "axe": {
+              "distribution": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              },
+              "tokens": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              }
+            }
+          },
+          {
+            "viewport": "1440x900",
+            "scheme": "dark",
+            "distributionOverflow": 0,
+            "tokenPageOverflow": 0,
+            "axe": {
+              "distribution": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              },
+              "tokens": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              }
+            }
+          },
+          {
+            "viewport": "390x844",
+            "scheme": "light",
+            "distributionOverflow": 0,
+            "tokenPageOverflow": 0,
+            "axe": {
+              "distribution": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              },
+              "tokens": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              }
+            }
+          },
+          {
+            "viewport": "390x844",
+            "scheme": "dark",
+            "distributionOverflow": 0,
+            "tokenPageOverflow": 0,
+            "axe": {
+              "distribution": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              },
+              "tokens": {
+                "critical": 0,
+                "serious": 0,
+                "minor": 0
+              }
+            }
+          }
+        ],
+        "uiTokenLength": 43,
+        "createdReadWriteToken": "tok_06h66px5fr4r4dqx"
+      },
+      "adminMatrix": [
+        {
+          "viewport": "1440x900",
+          "scheme": "light",
+          "distributionOverflow": 0,
+          "tokenPageOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "tokens": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "1440x900",
+          "scheme": "dark",
+          "distributionOverflow": 0,
+          "tokenPageOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "tokens": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "390x844",
+          "scheme": "light",
+          "distributionOverflow": 0,
+          "tokenPageOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "tokens": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        },
+        {
+          "viewport": "390x844",
+          "scheme": "dark",
+          "distributionOverflow": 0,
+          "tokenPageOverflow": 0,
+          "axe": {
+            "distribution": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            },
+            "tokens": {
+              "critical": 0,
+              "serious": 0,
+              "minor": 0
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "label": "S1 空库 0001..0004：142 表 / 42 个 z_core_change 触发器 / mcp_enabled 默认 true / access_scope 默认 read_write 且拒绝非法值 / 幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 存量 0003→0004：全部 142 张既有表零漂移（139 表完整 row_to_json + 2 张新增列表按 0003 列投影 + schema_migrations ≤3 前缀）、存量站点 mcp_enabled=true、存量令牌 access_scope=read_write、零伪造 outbox/审计、幂等重放通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 PostgreSQL 双路径：空库 0001..0004（142 表/42 触发器/新列默认与约束/幂等）与存量 0003→0004 全部 142 张既有表零漂移、默认回填、零伪造事件",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS 就绪（S3 兼容 + 一次性 bucket docfabric-p3t055-91365）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "kdoc-renderer/kdoc-editor/admin-web 生产构建 + 真实 Go Core/Worker/identity-bootstrap 编译完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core 启动，最新 admin-web 已 go:embed 到 /admin/",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Worker 启动（poll 150ms）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 site-renderer 就绪（http://127.0.0.1:62815，multi-site）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "五个本地账号登录（admin/editor/viewer/member/outsider）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "组织 API 令牌签发：editor read_only/read_write、viewer read_write、member read_only、outsider read_only、跨组织 read_write",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 存量站点 0003 行升级后 mcp_enabled=true 且历史列值保持（llmsFullMaxBytes=1 MiB / markdown=false）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 API 创建并批准公开文档、未发布草稿、FAQ 与 OpenAPI API 定义，并为已发布文档添加外置批注",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开站点发布激活：Documents=1 / FAQs=1 / APIs=1（guide=/zh-CN/mcp-guide / faq=/zh-CN/faq/faq-c22a6f5a09 / api=/zh-CN/api/p3t055-api）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp 非 POST 方法一律 405 + Allow: POST + Cache-Control: no-store",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp 非 application/json 返回 415、超过 128 KiB 返回 413",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp 协议矩阵：initialize 版本协商 2025-03-26 / 2025-06-18、通知 202、批量 -32600、非法 JSON -32700、未知方法 -32601、未知工具 -32602",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp tools/list 仅 6 个只读工具且全部 readOnlyHint=true",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp 6 工具真实命中 Active Publication：站点信息/导航/页面 Markdown/FAQ/API 契约/搜索，草稿与外置批注零泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 /_mcp resources/list 与 resources/read 命中 llms.txt 与当前页面 Markdown，零内部 ID",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "公开 robots.txt 追加 Disallow: /_mcp；创建 /_mcp 重定向被 422 VALIDATION_FAILED 拒绝",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "关闭 mcpEnabled 后 /_mcp 秒级 404（renderer 进程不变），重新开启恢复 200；GET 仍先返回 405",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 公开读者侧 /_mcp：405/202/413/415 与版本协商、6 工具 + resources 命中 Active Publication、搜索、robots 禁收、/_mcp 重定向 422、开关即时 404、零草稿/批注/内部 ID 泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站未登录无论 mcpEnabled 均先返回 401 JSON + WWW-Authenticate（非 HTML、零站点/开关泄露）；有权 Token 在关闭时 404、开启后恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站无项目权限成员与跨组织 Bearer 一律 403 JSON 零泄露（不区分站点是否存在）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站有权成员 Bearer 200：6 工具与页面正文命中，响应带 no-store, private + Vary(Cookie, Authorization) + X-Robots-Tag noindex",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "撤销项目成员资格后同一受限站 Token 即时 403，零正文/路径泄露",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 受限读者侧 /_mcp 零泄露：未登录 401 JSON + WWW-Authenticate、跨组织/无项目权限 403、有权 Token 200（no-store/private + Vary + X-Robots-Tag）、撤权即时 403、mcpEnabled 不可探测",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "仅带 docfabric_session Cookie（或无效 Bearer）访问 /mcp/v1 返回 401 + WWW-Authenticate: Bearer，免疫 CSRF",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "read_only Bearer：tools/list 仅 11 个只读工具、写工具返回 TOKEN_SCOPE_READ_ONLY、直调 /api/v1/* 写入口 403 FORBIDDEN、只读 GET 正常",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "read_write Bearer：tools/list 返回 17 个工具，注册表零批准/激活/回滚/删除/权限/令牌/密钥红线名称",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 RBAC：editor/viewer 的 list_spaces 均不可见受限无授权 Space，viewer get_space_tree 掩码 NOT_FOUND，无项目成员令牌 list_projects 为空",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "跨组织 Bearer 访问其他组织 Project/Space/Document 一律 NOT_FOUND 掩码，不泄露存在性",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "read_write Bearer 的 11 个只读工具在真实数据库与 RBAC 下全部可用（项目/空间树/管理搜索/文档/批注/FAQ/治理/API 契约）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 管理侧 /mcp/v1：Cookie-only 401、跨组织 NOT_FOUND、read_only 11 工具与 TOKEN_SCOPE_READ_ONLY、REST 写 403、read_write 17 工具与真实 RBAC（无权 Space 不可见）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "create→get→update（强 ETag，stale 412 并返回 currentEtag）→annotation（ETag 不变）→submit 返回 in_review，未自动批准且线上 Publication 未变化",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Admin KdocDiffView 可见 MCP 修订正文且页面停留不改变状态；复核仍为 in_review / approvedRevision=null",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "富块覆写保护：snippetRef/documentRef 草稿默认 LOSSY_OVERWRITE_REQUIRES_CONFIRMATION 且 ETag 不变，confirmLossyOverwrite=true 放行并返回 overwrittenRichBlocks",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "upsert_faq_draft 创建 FAQ 草稿并 submit_faq_for_review 进入 in_review，绝不自动批准",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "归档项目/空间内 create_document_draft 返回 ARCHIVED",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "core_change_audit 真实记录 actor_id=p3t055-editor 与 5 个文档/FAQ 写工具的 mcp.<tool> 操作（mcp.create_document_draft, mcp.submit_document_for_review, mcp.submit_faq_for_review, mcp.update_document_draft, mcp.upsert_faq_draft）；批注按 ADR-062 不写审计",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 管理侧受控写：create→get→update（412 重读）→annotation（不改 ETag）→submit→Admin KdocDiffView 新修订且不自动批准/激活、富块覆写保护、FAQ 提审、归档 ARCHIVED、core_change_audit mcp.<tool>",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "管理端 mcpEnabled 开关真实保存并秒级驱动公开 /_mcp 404↔200；端点与公开配置一键复制写入真实剪贴板且 aria-live 播报",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "强 If-Match 412：保存冲突保留本地 mcpEnabled 输入（unchecked）并可确认重载服务器最新设置（checked）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "受限站点接入配置卡片输出带 Authorization: Bearer <YOUR_API_TOKEN> 的 mcpServers 模板并标注受限站令牌要求",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "API 令牌页：UI 签发 read_only 令牌并显示只读徽标、API 创建 read_write 显示读写徽标；管理侧 MCP 指引展开后端点/配置正确、真实剪贴板复制且绝不回填明文令牌",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "管理端「SEO 与 AI 分发 + 读者 MCP 配置」与「API 令牌 + 管理侧 MCP 指引」在 1440×900 / 390×844 × 明暗双主题：0 横向溢出、axe 0 critical/serious",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 管理端 UI：mcpEnabled 412 保留与重载、公开/受限真实剪贴板配置、API 令牌 read_only/read_write 徽标与接入指引、1440×900/390×844 × 明暗 0 溢出 / axe 0 / 0 pageerror",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "scenes": [
+        {
+          "id": 1,
+          "title": "PostgreSQL 双路径：空库 0001..0004（142 表/42 触发器/新列默认与约束/幂等）与存量 0003→0004 全部 142 张既有表零漂移、默认回填、零伪造事件",
+          "empty": {
+            "migrations": 4,
+            "tables": 142,
+            "triggers": 42,
+            "mcpEnabledDefault": "true",
+            "accessScopeDefault": "read_write",
+            "scopeConstraint": true,
+            "idempotentReplay": true
+          },
+          "upgrade": {
+            "from": 3,
+            "to": 4,
+            "tablesBefore": 142,
+            "tablesAfter": 142,
+            "fullRowTables": 139,
+            "alteredTablesProjectionCompared": [
+              "site_distribution_settings",
+              "identity_credentials"
+            ],
+            "schemaMigrationPrefixCompared": true,
+            "driftedTables": 0,
+            "backfilledMcpEnabled": true,
+            "backfilledAccessScope": "read_write",
+            "idempotentReplay": true,
+            "outboxEvents": 0,
+            "auditRows": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "公开读者侧 /_mcp：405/202/413/415 与版本协商、6 工具 + resources 命中 Active Publication、搜索、robots 禁收、/_mcp 重定向 422、开关即时 404、零草稿/批注/内部 ID 泄露",
+          "protocol": {
+            "get405": true,
+            "notifications202": true,
+            "bodyLimit413": true,
+            "mcpEnabledToggle": true
+          },
+          "tools": [
+            "get_site_info",
+            "list_navigation",
+            "search_docs",
+            "get_page",
+            "list_faqs",
+            "get_api_operation"
+          ],
+          "searchHits": 1,
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "受限读者侧 /_mcp 零泄露：未登录 401 JSON + WWW-Authenticate、跨组织/无项目权限 403、有权 Token 200（no-store/private + Vary + X-Robots-Tag）、撤权即时 403、mcpEnabled 不可探测",
+          "anonymous401": true,
+          "mcpDisabledUnauthorized401": true,
+          "outsider403": true,
+          "crossOrg403": true,
+          "authorized200": true,
+          "revoked403": true,
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "管理侧 /mcp/v1：Cookie-only 401、跨组织 NOT_FOUND、read_only 11 工具与 TOKEN_SCOPE_READ_ONLY、REST 写 403、read_write 17 工具与真实 RBAC（无权 Space 不可见）",
+          "cookie401": true,
+          "readOnlyTools": 11,
+          "readWriteTools": 17,
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "管理侧受控写：create→get→update（412 重读）→annotation（不改 ETag）→submit→Admin KdocDiffView 新修订且不自动批准/激活、富块覆写保护、FAQ 提审、归档 ARCHIVED、core_change_audit mcp.<tool>",
+          "documentId": "d_06h66pw817b1rvr0",
+          "revision": 1,
+          "etagFlow": {
+            "created": "\"85c1b7abf0a038f209b57597bfef4cfe0053b9a1968619f506d1ef5f61fd6d94\"",
+            "updated": "\"e822f766ec3ef1948206e78ba49403da8b3c5a79617e51700370cf57d4b769b4\"",
+            "stale412": true
+          },
+          "lossyBlocks": [
+            "snippetRef",
+            "documentRef"
+          ],
+          "faqId": "faq_06h66pwf31tfzd1q",
+          "auditOperations": [
+            "mcp.create_document_draft",
+            "mcp.submit_document_for_review",
+            "mcp.submit_faq_for_review",
+            "mcp.update_document_draft",
+            "mcp.upsert_faq_draft"
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "管理端 UI：mcpEnabled 412 保留与重载、公开/受限真实剪贴板配置、API 令牌 read_only/read_write 徽标与接入指引、1440×900/390×844 × 明暗 0 溢出 / axe 0 / 0 pageerror",
+          "mcpEnabled412Retained": true,
+          "publicClipboard": true,
+          "restrictedClipboard": true,
+          "tokenScopes": [
+            "read_only",
+            "read_write"
+          ],
+          "guideClipboard": true,
+          "matrix": [
+            {
+              "viewport": "1440x900",
+              "scheme": "light",
+              "distributionOverflow": 0,
+              "tokenPageOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "tokens": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "1440x900",
+              "scheme": "dark",
+              "distributionOverflow": 0,
+              "tokenPageOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "tokens": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "scheme": "light",
+              "distributionOverflow": 0,
+              "tokenPageOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "tokens": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "scheme": "dark",
+              "distributionOverflow": 0,
+              "tokenPageOverflow": 0,
+              "axe": {
+                "distribution": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                },
+                "tokens": {
+                  "critical": 0,
+                  "serious": 0,
+                  "minor": 0
+                }
+              }
+            }
+          ],
+          "status": "pass"
+        }
+      ],
+      "pageErrors": [],
+      "unverified": []
+    }
+  ],
+  "totalChecks": 96,
+  "pageErrors": [],
+  "unverified": [],
+  "passed": true,
+  "rounds": 2
+}

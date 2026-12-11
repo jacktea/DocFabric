@@ -4,7 +4,7 @@
 - Epic: `P3-E12`（Phase 3 退出后扩展，不重开历史 `P3-EXIT`）
 - ADR: [ADR-069](../adr/ADR-069-dual-mcp-server.md)
 - Spec: [mcp-server-spec.md](../design/mcp-server-spec.md)
-- Status: **Planned**（2026-12-11 立项规划；`P3-T050` 为 `Ready` 待授权开工，`P3-T051`～`P3-T055` 为 `Planned`）
+- Status: **Implemented — Done**（2026-12-11；`P3-T050`～`P3-T055` 全部交付，两轮真实隔离全栈验收与批次收口通过，证据 [P3-T055](../issues/evidence/P3-T055.md)）
 
 ---
 
@@ -24,12 +24,12 @@ flowchart LR
     T050 --> T054 --> T055
 ```
 
-1. **[P3-T050](../issues/phase-3/P3-T050.md)**（`Ready` / 未认领）：OpenAPI `0.96.0 → 0.97.0`（272 操作不变，新增 `ApiTokenAccessScope`、`accessScope` 与 `mcpEnabled` 字段）、双端 codegen、共享 `api/fixtures/mcp-protocol.json`、前向迁移 `0004_mcp_and_token_scopes.sql`（142 表 / 42 `z_core_change` 触发器不变）、Core `mcpEnabled` 读写、`/_mcp` 重定向保留前缀，以及 `read_only` API Token 在 `/api/v1/*` 全部写入口的全局 `403` 阻断。
-2. **[P3-T051](../issues/phase-3/P3-T051.md)**（`Planned` / 依赖 `P3-T050`）：新建零外部依赖 `backend/internal/mcp/` 无状态 Streamable HTTP + JSON-RPC 2.0 内核并在 `docfabric-server` 挂载 `/mcp/v1`；强制 Bearer-only（拒收 `docfabric_session` Cookie 防 CSRF）；实现 11 个管理侧只读工具与实时组织/RBAC 隔离及 `mcp-protocol.json` 协议一致性测试。
-3. **[P3-T052](../issues/phase-3/P3-T052.md)**（`Planned` / 依赖 `P3-T051`）：在 `/mcp/v1` 实现 6 个受控写工具（`create_document_draft`、`update_document_draft`、`submit_document_for_review`、`add_document_annotation`、`upsert_faq_draft`、`submit_faq_for_review`）；实现 `read_only` 令牌工具隐藏与拒写、`transfer/markdown.Parse` 校验落 KDoc V1、强 `If-Match`、富块覆写拦截（`confirmLossyOverwrite: true`）及 `docfabric.operation = 'mcp.<tool>'` 事务级审计，并通过集成测试严守「无批准/激活/回滚/删除/权限管理」红线。
-4. **[P3-T053](../issues/phase-3/P3-T053.md)**（`Planned` / 依赖 `P3-T050`）：在 `apps/site-renderer` 新增无状态 `readerMcp.ts` 并于 `middleware.ts` 挂载 `/{mountPrefix}/_mcp`；`seo.ts` 公开 `robots.txt` 默认追加 `Disallow: /_mcp`；实现 6 个只读工具与 `resources/list` / `resources/read`；严格绑定 Active Publication 与受限站点鉴权优先防线（先鉴权 401/403 零泄露，再判 `mcpEnabled`）。
-5. **[P3-T054](../issues/phase-3/P3-T054.md)**（`Planned` / 依赖 `P3-T050`）：`apps/admin-web` 接入 `@docfabric/core-client` `0.97.0`；站点「设置 → SEO 与 AI 分发」新增 `mcpEnabled` 开关与读者 MCP 配置复制；组织「API 令牌」页新增 `read_only` / `read_write` 权限级别与「管理侧 MCP 接入指引」；同步 `?demo=fixture`、单测及 `P2-E30` UI 卫生守卫。
-6. **[P3-T055](../issues/phase-3/P3-T055.md)**（`Planned` / 依赖 `P3-T052`、`P3-T053`、`P3-T054`）：一次性隔离 PostgreSQL 17.2（空库 `0001..0004` + 存量 `0003 → 0004` 逐字节无损升级演练）+ RustFS + Meilisearch v1.55 + 真实 Go Core（内嵌 `/admin/`）+ Go Worker + 多站点 `site-renderer` + Playwright Chromium & `@axe-core/playwright` 连续两轮联合验收并收口 `P3-E12`。
+1. **[P3-T050](../issues/phase-3/P3-T050.md)**（`Done` / `self_review_passed`）：OpenAPI `0.96.0 → 0.97.0`（272 操作不变，新增 `ApiTokenAccessScope`、`accessScope` 与 `mcpEnabled` 字段）、双端 codegen、共享 `api/fixtures/mcp-protocol.json`、前向迁移 `0004_mcp_and_token_scopes.sql`（142 表 / 42 `z_core_change` 触发器不变）、Core `mcpEnabled` 读写、`/_mcp` 重定向保留前缀，以及 `read_only` API Token 在 `/api/v1/*` 全部写入口的全局 `403` 阻断。
+2. **[P3-T051](../issues/phase-3/P3-T051.md)**（`Done` / `self_review_passed`）：新建零外部依赖 `backend/internal/mcp/` 无状态 Streamable HTTP + JSON-RPC 2.0 内核并在 `docfabric-server` 挂载 `/mcp/v1`；强制 Bearer-only（拒收 `docfabric_session` Cookie 防 CSRF）；实现 11 个管理侧只读工具与实时组织/RBAC 隔离及 `mcp-protocol.json` 协议一致性测试。
+3. **[P3-T052](../issues/phase-3/P3-T052.md)**（`Done` / `self_review_passed`）：在 `/mcp/v1` 实现 6 个受控写工具（`create_document_draft`、`update_document_draft`、`submit_document_for_review`、`add_document_annotation`、`upsert_faq_draft`、`submit_faq_for_review`）；实现 `read_only` 令牌工具隐藏与拒写、`transfer/markdown.Parse` 校验落 KDoc V1、强 `If-Match`、富块覆写拦截（`confirmLossyOverwrite: true`）及 `docfabric.operation = 'mcp.<tool>'` 事务级审计，并通过集成测试严守「无批准/激活/回滚/删除/权限管理」红线。
+4. **[P3-T053](../issues/phase-3/P3-T053.md)**（`Done` / `self_review_passed`）：在 `apps/site-renderer` 新增无状态 `readerMcp.ts` 并于 `middleware.ts` 挂载 `/{mountPrefix}/_mcp`；`seo.ts` 公开 `robots.txt` 默认追加 `Disallow: /_mcp`；实现 6 个只读工具与 `resources/list` / `resources/read`；严格绑定 Active Publication 与受限站点鉴权优先防线（先鉴权 401/403 零泄露，再判 `mcpEnabled`）。
+5. **[P3-T054](../issues/phase-3/P3-T054.md)**（`Done` / `self_review_passed`）：`apps/admin-web` 接入 `@docfabric/core-client` `0.97.0`；站点「设置 → SEO 与 AI 分发」新增 `mcpEnabled` 开关与读者 MCP 配置复制；组织「API 令牌」页新增 `read_only` / `read_write` 权限级别与「管理侧 MCP 接入指引」；同步 `?demo=fixture`、单测及 `P2-E30` UI 卫生守卫。
+6. **[P3-T055](../issues/phase-3/P3-T055.md)**（`Done` / `self_review_passed`）：一次性隔离 PostgreSQL 17.2（空库 `0001..0004` + 存量 `0003 → 0004` 逐字节无损升级演练）+ RustFS + Meilisearch v1.55 + 真实 Go Core（内嵌 `/admin/`）+ Go Worker + 多站点 `site-renderer` + Playwright Chromium & `@axe-core/playwright` 连续两轮联合验收并收口 `P3-E12`。
 
 ---
 
@@ -57,3 +57,9 @@ flowchart LR
   - 「API 令牌」新建 `read_only` / `read_write` 令牌、徽标展示与折叠「管理侧 MCP 接入指引」；
   - `1440×900` / `390×844` × 明暗双主题 `0` 横向溢出、`@axe-core/playwright` `0` critical/serious、`0` pageerror。
 - **S7 全仓根级门禁**：`toolchain:check`、`validate-contracts`、`codegen:check`、`db:smoke`、`db:constraints`、`core:integration`（272/272 操作零豁免）、`worker:smoke`、`lint`、`test`、`build` 全部退出码 `0`。
+
+---
+
+## 3. 收口记录（2026-12-11）
+
+`P3-E12` 已于 2026-12-11 全部交付并收口。真实隔离全栈验收 `P3-T055` 连续两轮 `round-1` + `round-2` 全绿（每轮 `48` checks / `0` unverified / `0` pageerror；`@axe-core/playwright` `0` critical·serious），`0003 → 0004` 全部 `142` 张既有表零存量漂移，根级门禁（含 `core:integration` `272/272` 零豁免）全部退出码 `0`。证据：[P3-T055](../issues/evidence/P3-T055.md) · [报告](../issues/evidence/P3-T055-report.json) · 批次交接 [P3-E12-closeout-next-session.md](../issues/handoffs/P3-E12-closeout-next-session.md)。下一候选为 `v1.1` 批次 C（Go CLI 与 CI/CD 集成），待用户明确调度。
