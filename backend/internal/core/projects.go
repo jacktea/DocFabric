@@ -94,6 +94,13 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		operation == "site-runtime-list" || operation == "site-runtime-create" ||
 		operation == "site-runtime-get" || operation == "site-runtime-update" ||
 		operation == opOrgAiSettingsGet || operation == opOrgAiSettingsReplace || operation == opOrgAiUsage
+	// Organization-scoped notification operations share their audit operation
+	// name with the Project-scoped ones and are told apart by the request scope;
+	// they take the authorization row before the credential lock like the other
+	// Organization administrator operations.
+	if scope, ok := request.(notificationScope); ok && !scope.project() {
+		profileOperation = true
+	}
 	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, !profileOperation)
 	if reject != nil || err != nil {
 		return reject, err
@@ -155,6 +162,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	}
 	if operation == "organization-api-tokens" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
+	}
+	if operation == opNotificationSubscriptionList {
+		allowed = map[string]bool{"cursor": true, "limit": true}
+	}
+	if operation == opNotificationDeliveryList {
+		allowed = map[string]bool{"cursor": true, "limit": true, "state": true, "channel": true, "subscriptionId": true}
 	}
 	if operation == "publication-history" || operation == "publication-list" || operation == "publication-build-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
@@ -271,6 +284,11 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	}
 	var response *projectResponse
 	switch operation {
+	case opNotificationSubscriptionList, opNotificationSubscriptionCreate, opNotificationSubscriptionGet,
+		opNotificationSubscriptionUpdate, opNotificationSubscriptionDelete, opNotificationSubscriptionRotate,
+		opNotificationSubscriptionTest, opNotificationDeliveryList, opNotificationSmtpSettingsGet,
+		opNotificationSmtpSettingsUpdate:
+		response, err = s.notificationSession(operation, request.(notificationScope), query)
 	case "team-list":
 		response, err = s.listTeams(id, query)
 	case "team-create":

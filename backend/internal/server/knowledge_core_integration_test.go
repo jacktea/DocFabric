@@ -420,10 +420,13 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 	}
 	// Publication snapshot storage exists since P3-T005; editorial approvals
 	// must never write snapshots — generation is an explicit Site command.
-	if scalar(`SELECT count(*)::text FROM outbox_events WHERE project_id=$1 AND event_type<>'core.change.v1'`, pid) != "0" || scalar(`SELECT count(*)::text FROM publications WHERE project_id=$1`, pid) != "0" {
+	if scalar(`SELECT count(*)::text FROM outbox_events WHERE project_id=$1 AND event_type NOT IN ('core.change.v1','notification.event.v1')`, pid) != "0" || scalar(`SELECT count(*)::text FROM publications WHERE project_id=$1`, pid) != "0" {
 		t.Fatal("approval created publication work")
 	}
-	if scalar(`SELECT count(*)::text FROM outbox_events e FULL JOIN core_change_audit a ON a.event_id=e.id WHERE coalesce(e.project_id,a.project_id)=$1 AND (e.id IS NULL OR a.event_id IS NULL)`, pid) != "0" {
+	// core.change.v1 rows pair 1:1 with core_change_audit; notification.event.v1
+	// rows (ADR-071) are derived from an already audited decision and pair with
+	// nothing. An orphan audit row stays a failure.
+	if scalar(`SELECT count(*)::text FROM outbox_events e FULL JOIN core_change_audit a ON a.event_id=e.id WHERE coalesce(e.project_id,a.project_id)=$1 AND (e.id IS NULL OR (e.event_type='core.change.v1' AND a.event_id IS NULL))`, pid) != "0" {
 		t.Fatal("unpaired event/audit")
 	}
 

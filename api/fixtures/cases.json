@@ -24387,6 +24387,798 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "listOrganizationWebhookSubscriptions-request",
+      "operationId": "listOrganizationWebhookSubscriptions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationWebhookSubscriptions-response",
+      "operationId": "listOrganizationWebhookSubscriptions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "subscriptionId": "whs_org_1",
+              "organizationId": "org-1",
+              "projectId": null,
+              "name": "Release notifications",
+              "channel": "webhook",
+              "targetUrl": "https://hooks.example.test/docfabric",
+              "recipients": null,
+              "eventFilters": {
+                "business": ["revision.submitted", "revision.approved"],
+                "raw": false
+              },
+              "enabled": true,
+              "secretPrefix": "fixtur",
+              "hasSecret": true,
+              "metadataVersion": "whs-meta-1",
+              "createdByUserId": "user-admin",
+              "createdAt": "2026-12-11T09:00:00Z",
+              "updatedAt": "2026-12-11T09:00:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationWebhookSubscription-request",
+      "operationId": "createOrganizationWebhookSubscription",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-org-000001"
+        },
+        "body": {
+          "name": "Release notifications",
+          "channel": "webhook",
+          "targetUrl": "https://hooks.example.test/docfabric",
+          "eventFilters": {
+            "business": ["revision.submitted", "revision.approved"],
+            "raw": false
+          },
+          "secret": "fixture-webhook-signing-secret-0001",
+          "enabled": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationWebhookSubscription-response",
+      "operationId": "createOrganizationWebhookSubscription",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"whs-meta-1\""
+        },
+        "body": {
+          "subscription": {
+            "subscriptionId": "whs_org_1",
+            "organizationId": "org-1",
+            "projectId": null,
+            "name": "Release notifications",
+            "channel": "webhook",
+            "targetUrl": "https://hooks.example.test/docfabric",
+            "recipients": null,
+            "eventFilters": {
+              "business": ["revision.submitted", "revision.approved"],
+              "raw": false
+            },
+            "enabled": true,
+            "secretPrefix": "fixtur",
+            "hasSecret": true,
+            "metadataVersion": "whs-meta-1",
+            "createdByUserId": "user-admin",
+            "createdAt": "2026-12-11T09:00:00Z",
+            "updatedAt": "2026-12-11T09:00:00Z"
+          },
+          "secret": "fixture-webhook-signing-secret-0001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationWebhookSubscription-request",
+      "operationId": "getOrganizationWebhookSubscription",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationWebhookSubscription-response",
+      "operationId": "getOrganizationWebhookSubscription",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"whs-meta-1\""
+        },
+        "body": {
+          "subscriptionId": "whs_org_1",
+          "organizationId": "org-1",
+          "projectId": null,
+          "name": "Release notifications",
+          "channel": "webhook",
+          "targetUrl": "https://hooks.example.test/docfabric",
+          "recipients": null,
+          "eventFilters": {
+            "business": ["revision.submitted", "revision.approved"],
+            "raw": false
+          },
+          "enabled": true,
+          "secretPrefix": "fixtur",
+          "hasSecret": true,
+          "metadataVersion": "whs-meta-1",
+          "createdByUserId": "user-admin",
+          "createdAt": "2026-12-11T09:00:00Z",
+          "updatedAt": "2026-12-11T09:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationWebhookSubscription-request",
+      "operationId": "updateOrganizationWebhookSubscription",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        },
+        "headers": {
+          "if-match": "\"whs-meta-1\""
+        },
+        "body": {
+          "name": "Release notifications (updated)",
+          "enabled": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationWebhookSubscription-response",
+      "operationId": "updateOrganizationWebhookSubscription",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"whs-meta-2\""
+        },
+        "body": {
+          "subscriptionId": "whs_org_1",
+          "organizationId": "org-1",
+          "projectId": null,
+          "name": "Release notifications (updated)",
+          "channel": "webhook",
+          "targetUrl": "https://hooks.example.test/docfabric",
+          "recipients": null,
+          "eventFilters": {
+            "business": ["revision.submitted", "revision.approved"],
+            "raw": false
+          },
+          "enabled": false,
+          "secretPrefix": "fixtur",
+          "hasSecret": true,
+          "metadataVersion": "whs-meta-2",
+          "createdByUserId": "user-admin",
+          "createdAt": "2026-12-11T09:00:00Z",
+          "updatedAt": "2026-12-11T09:20:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationWebhookSubscription-request",
+      "operationId": "deleteOrganizationWebhookSubscription",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationWebhookSubscription-response",
+      "operationId": "deleteOrganizationWebhookSubscription",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateOrganizationWebhookSecret-request",
+      "operationId": "rotateOrganizationWebhookSecret",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateOrganizationWebhookSecret-response",
+      "operationId": "rotateOrganizationWebhookSecret",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"whs-meta-2\""
+        },
+        "body": {
+          "subscriptionId": "whs_org_1",
+          "secret": "fixture-webhook-signing-secret-0002",
+          "secretPrefix": "fixtur",
+          "metadataVersion": "whs-meta-2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationWebhookSubscription-request",
+      "operationId": "testOrganizationWebhookSubscription",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationWebhookSubscription-response",
+      "operationId": "testOrganizationWebhookSubscription",
+      "direction": "response",
+      "status": 202,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "deliveryId": "whd_org_test_1",
+          "state": "pending"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationWebhookDeliveries-request",
+      "operationId": "listOrganizationWebhookDeliveries",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationWebhookDeliveries-response",
+      "operationId": "listOrganizationWebhookDeliveries",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "deliveryId": "whd_org_1",
+              "subscriptionId": "whs_org_1",
+              "organizationId": "org-1",
+              "projectId": null,
+              "eventType": "notification.event.v1",
+              "eventKind": "revision.submitted",
+              "state": "succeeded",
+              "attempts": 1,
+              "maxAttempts": 8,
+              "availableAt": "2026-12-11T09:00:30Z",
+              "lastAttemptAt": "2026-12-11T09:00:31Z",
+              "completedAt": "2026-12-11T09:00:31Z",
+              "responseStatus": 200,
+              "errorCode": null,
+              "errorMessage": null,
+              "durationMs": 42,
+              "isTest": false,
+              "createdAt": "2026-12-11T09:00:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationNotificationSmtpSettings-request",
+      "operationId": "getOrganizationNotificationSmtpSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationNotificationSmtpSettings-response",
+      "operationId": "getOrganizationNotificationSmtpSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"smtp-meta-2\""
+        },
+        "body": {
+          "organizationId": "org-1",
+          "host": "smtp.example.test",
+          "port": 587,
+          "username": "docfabric-notify",
+          "hasPassword": true,
+          "fromAddress": "notifications@example.test",
+          "fromName": "DocFabric",
+          "security": "starttls",
+          "enabled": true,
+          "metadataVersion": "smtp-meta-2",
+          "updatedAt": "2026-12-11T09:40:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationNotificationSmtpSettings-request",
+      "operationId": "updateOrganizationNotificationSmtpSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "host": "smtp.example.test",
+          "port": 587,
+          "username": "docfabric-notify",
+          "password": "fixture-smtp-password-0001",
+          "fromAddress": "notifications@example.test",
+          "fromName": "DocFabric",
+          "security": "starttls",
+          "enabled": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationNotificationSmtpSettings-response",
+      "operationId": "updateOrganizationNotificationSmtpSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"smtp-meta-2\""
+        },
+        "body": {
+          "organizationId": "org-1",
+          "host": "smtp.example.test",
+          "port": 587,
+          "username": "docfabric-notify",
+          "hasPassword": true,
+          "fromAddress": "notifications@example.test",
+          "fromName": "DocFabric",
+          "security": "starttls",
+          "enabled": true,
+          "metadataVersion": "smtp-meta-2",
+          "updatedAt": "2026-12-11T09:40:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookSubscriptions-request",
+      "operationId": "listProjectWebhookSubscriptions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookSubscriptions-response",
+      "operationId": "listProjectWebhookSubscriptions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "subscriptionId": "whs_proj_1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "name": "Project delivery alerts",
+              "channel": "smtp",
+              "targetUrl": null,
+              "recipients": ["ops@example.test"],
+              "eventFilters": {
+                "business": ["site.build_failed", "document.expired"],
+                "raw": true
+              },
+              "enabled": true,
+              "secretPrefix": null,
+              "hasSecret": false,
+              "metadataVersion": "whs-proj-meta-1",
+              "createdByUserId": "user-admin",
+              "createdAt": "2026-12-11T09:00:00Z",
+              "updatedAt": "2026-12-11T09:30:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectWebhookSubscription-request",
+      "operationId": "createProjectWebhookSubscription",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-prj-000001"
+        },
+        "body": {
+          "name": "Project delivery alerts",
+          "channel": "smtp",
+          "recipients": ["ops@example.test"],
+          "eventFilters": {
+            "business": ["site.build_failed", "document.expired"],
+            "raw": true
+          },
+          "enabled": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectWebhookSubscription-response",
+      "operationId": "createProjectWebhookSubscription",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"whs-proj-meta-1\""
+        },
+        "body": {
+          "subscription": {
+            "subscriptionId": "whs_proj_1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "name": "Project delivery alerts",
+            "channel": "smtp",
+            "targetUrl": null,
+            "recipients": ["ops@example.test"],
+            "eventFilters": {
+              "business": ["site.build_failed", "document.expired"],
+              "raw": true
+            },
+            "enabled": true,
+            "secretPrefix": null,
+            "hasSecret": false,
+            "metadataVersion": "whs-proj-meta-1",
+            "createdByUserId": "user-admin",
+            "createdAt": "2026-12-11T09:00:00Z",
+            "updatedAt": "2026-12-11T09:30:00Z"
+          },
+          "secret": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectWebhookSubscription-request",
+      "operationId": "getProjectWebhookSubscription",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectWebhookSubscription-response",
+      "operationId": "getProjectWebhookSubscription",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"whs-proj-meta-1\""
+        },
+        "body": {
+          "subscriptionId": "whs_proj_1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "name": "Project delivery alerts",
+          "channel": "smtp",
+          "targetUrl": null,
+          "recipients": ["ops@example.test"],
+          "eventFilters": {
+            "business": ["site.build_failed", "document.expired"],
+            "raw": true
+          },
+          "enabled": true,
+          "secretPrefix": null,
+          "hasSecret": false,
+          "metadataVersion": "whs-proj-meta-1",
+          "createdByUserId": "user-admin",
+          "createdAt": "2026-12-11T09:00:00Z",
+          "updatedAt": "2026-12-11T09:30:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectWebhookSubscription-request",
+      "operationId": "updateProjectWebhookSubscription",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        },
+        "headers": {
+          "if-match": "\"whs-proj-meta-1\""
+        },
+        "body": {
+          "eventFilters": {
+            "business": ["revision.approved"],
+            "raw": true
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectWebhookSubscription-response",
+      "operationId": "updateProjectWebhookSubscription",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"whs-proj-meta-2\""
+        },
+        "body": {
+          "subscriptionId": "whs_proj_1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "name": "Project delivery alerts",
+          "channel": "smtp",
+          "targetUrl": null,
+          "recipients": ["ops@example.test"],
+          "eventFilters": {
+            "business": ["revision.approved"],
+            "raw": true
+          },
+          "enabled": true,
+          "secretPrefix": null,
+          "hasSecret": false,
+          "metadataVersion": "whs-proj-meta-2",
+          "createdByUserId": "user-admin",
+          "createdAt": "2026-12-11T09:00:00Z",
+          "updatedAt": "2026-12-11T09:35:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteProjectWebhookSubscription-request",
+      "operationId": "deleteProjectWebhookSubscription",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteProjectWebhookSubscription-response",
+      "operationId": "deleteProjectWebhookSubscription",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateProjectWebhookSecret-request",
+      "operationId": "rotateProjectWebhookSecret",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateProjectWebhookSecret-response",
+      "operationId": "rotateProjectWebhookSecret",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"whs-proj-meta-2\""
+        },
+        "body": {
+          "subscriptionId": "whs_org_1",
+          "secret": "fixture-project-signing-secret-0001",
+          "secretPrefix": "fixtur",
+          "metadataVersion": "whs-proj-meta-2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testProjectWebhookSubscription-request",
+      "operationId": "testProjectWebhookSubscription",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testProjectWebhookSubscription-response",
+      "operationId": "testProjectWebhookSubscription",
+      "direction": "response",
+      "status": 202,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "deliveryId": "whd_proj_test_1",
+          "state": "pending"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookDeliveries-request",
+      "operationId": "listProjectWebhookDeliveries",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50,
+          "state": "dead",
+          "channel": "webhook",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookDeliveries-response",
+      "operationId": "listProjectWebhookDeliveries",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "deliveryId": "whd_proj_1",
+              "subscriptionId": "whs_proj_1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "eventType": "core.change.v1",
+              "eventKind": null,
+              "state": "dead",
+              "attempts": 8,
+              "maxAttempts": 8,
+              "availableAt": "2026-12-12T09:00:00Z",
+              "lastAttemptAt": "2026-12-12T09:00:01Z",
+              "completedAt": "2026-12-12T09:00:01Z",
+              "responseStatus": null,
+              "errorCode": "CHANNEL_UNAVAILABLE",
+              "errorMessage": "Channel endpoint did not answer within the delivery timeout.",
+              "durationMs": 10000,
+              "isTest": false,
+              "createdAt": "2026-12-11T09:05:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

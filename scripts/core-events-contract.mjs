@@ -9,6 +9,7 @@ export const coreEventFiles = [
   "api/events/audit.schema.json",
   "api/events/organization-profile-change.schema.json",
   "api/events/organization-profile-audit.schema.json",
+  "api/events/notification-event.schema.json",
   "api/events/fixtures.json",
 ];
 const load = (/** @type {string} */ name) =>
@@ -26,8 +27,10 @@ export function compileCoreEvents() {
   });
   const eventSchema = load("change.schema.json");
   const organizationProfile = load("organization-profile-change.schema.json");
+  const notification = load("notification-event.schema.json");
   ajv.addSchema(eventSchema);
   ajv.addSchema(organizationProfile);
+  ajv.addSchema(notification);
   return {
     event: ajv.getSchema(eventSchema.$id),
     audit: ajv.compile(load("audit.schema.json")),
@@ -35,8 +38,12 @@ export function compileCoreEvents() {
     organizationProfileAudit: ajv.compile(
       load("organization-profile-audit.schema.json"),
     ),
+    // P3-T065 (ADR-071): the business notification envelope of
+    // event_type notification.event.v1.
+    notificationEvent: ajv.getSchema(notification.$id),
     kinds: eventSchema.properties.target.properties.kind.enum,
     operations: eventSchema.properties.operation.enum,
+    notificationKinds: notification.properties.kind.enum,
   };
 }
 
@@ -80,8 +87,37 @@ export function validateCoreEventFixtures() {
     validate.audit(fixture.spaceNodeAudit),
     JSON.stringify(validate.audit.errors),
   );
+  // P3-T064 (ADR-071): notification subscription and SMTP settings changes.
+  assert(
+    validate.event?.(fixture.webhookSubscriptionEvent),
+    JSON.stringify(validate.event?.errors),
+  );
+  assert(
+    validate.audit(fixture.webhookSubscriptionAudit),
+    JSON.stringify(validate.audit.errors),
+  );
+  assert(
+    validate.organizationProfileEvent?.(fixture.notificationSettingsEvent),
+    JSON.stringify(validate.organizationProfileEvent?.errors),
+  );
+  assert(
+    validate.organizationProfileAudit(fixture.notificationSettingsAudit),
+    JSON.stringify(validate.organizationProfileAudit.errors),
+  );
+  // P3-T065 (ADR-071): business notification envelopes. One written by the
+  // emission triggers, one by the Worker build-failure emitter, one by the
+  // Worker expiry scan (no display name, no locale or revision).
+  for (const name of [
+    "notificationEvent",
+    "notificationBuildFailedEvent",
+    "notificationExpiryEvent",
+  ])
+    assert(
+      validate.notificationEvent?.(fixture[name]),
+      `${name}: ${JSON.stringify(validate.notificationEvent?.errors)}`,
+    );
   console.log(
-    "Core Events V1 and Organization profile / SiteRuntime / SpaceNode: event/audit schemas and fixtures valid.",
+    "Core Events V1 and Organization profile / SiteRuntime / SpaceNode / notification settings / notification event: event/audit schemas and fixtures valid.",
   );
 }
 

@@ -71832,6 +71832,2968 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "listOrganizationWebhookSubscriptions-400",
+      "operationId": "listOrganizationWebhookSubscriptions",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationWebhookSubscriptions-401",
+      "operationId": "listOrganizationWebhookSubscriptions",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationWebhookSubscriptions-403",
+      "operationId": "listOrganizationWebhookSubscriptions",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationWebhookSubscriptions-404",
+      "operationId": "listOrganizationWebhookSubscriptions",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationWebhookSubscription-400",
+      "operationId": "createOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-org-000001"
+        },
+        "body": {
+          "name": "Release notifications",
+          "channel": "webhook",
+          "targetUrl": "https://hooks.example.test/docfabric",
+          "eventFilters": {
+            "business": ["revision.submitted", "revision.approved"],
+            "raw": false
+          },
+          "secret": "fixture-webhook-signing-secret-0001",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationWebhookSubscription-401",
+      "operationId": "createOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-org-000001"
+        },
+        "body": {
+          "name": "Release notifications",
+          "channel": "webhook",
+          "targetUrl": "https://hooks.example.test/docfabric",
+          "eventFilters": {
+            "business": ["revision.submitted", "revision.approved"],
+            "raw": false
+          },
+          "secret": "fixture-webhook-signing-secret-0001",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationWebhookSubscription-403",
+      "operationId": "createOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-org-000001"
+        },
+        "body": {
+          "name": "Release notifications",
+          "channel": "webhook",
+          "targetUrl": "https://hooks.example.test/docfabric",
+          "eventFilters": {
+            "business": ["revision.submitted", "revision.approved"],
+            "raw": false
+          },
+          "secret": "fixture-webhook-signing-secret-0001",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationWebhookSubscription-404",
+      "operationId": "createOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-org-000001"
+        },
+        "body": {
+          "name": "Release notifications",
+          "channel": "webhook",
+          "targetUrl": "https://hooks.example.test/docfabric",
+          "eventFilters": {
+            "business": ["revision.submitted", "revision.approved"],
+            "raw": false
+          },
+          "secret": "fixture-webhook-signing-secret-0001",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationWebhookSubscription-409",
+      "operationId": "createOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-org-000001"
+        },
+        "body": {
+          "name": "Release notifications",
+          "channel": "webhook",
+          "targetUrl": "https://hooks.example.test/docfabric",
+          "eventFilters": {
+            "business": ["revision.submitted", "revision.approved"],
+            "raw": false
+          },
+          "secret": "fixture-webhook-signing-secret-0001",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationWebhookSubscription-422",
+      "operationId": "createOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-org-000001"
+        },
+        "body": {
+          "name": "Release notifications",
+          "channel": "webhook",
+          "targetUrl": "https://hooks.example.test/docfabric",
+          "eventFilters": {
+            "business": ["revision.submitted", "revision.approved"],
+            "raw": false
+          },
+          "secret": "fixture-webhook-signing-secret-0001",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationWebhookSubscription-401",
+      "operationId": "getOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationWebhookSubscription-403",
+      "operationId": "getOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationWebhookSubscription-404",
+      "operationId": "getOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationWebhookSubscription-400",
+      "operationId": "updateOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        },
+        "headers": {
+          "if-match": "\"whs-meta-1\""
+        },
+        "body": {
+          "name": "Release notifications (updated)",
+          "enabled": false
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationWebhookSubscription-401",
+      "operationId": "updateOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        },
+        "headers": {
+          "if-match": "\"whs-meta-1\""
+        },
+        "body": {
+          "name": "Release notifications (updated)",
+          "enabled": false
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationWebhookSubscription-403",
+      "operationId": "updateOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        },
+        "headers": {
+          "if-match": "\"whs-meta-1\""
+        },
+        "body": {
+          "name": "Release notifications (updated)",
+          "enabled": false
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationWebhookSubscription-404",
+      "operationId": "updateOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        },
+        "headers": {
+          "if-match": "\"whs-meta-1\""
+        },
+        "body": {
+          "name": "Release notifications (updated)",
+          "enabled": false
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationWebhookSubscription-409",
+      "operationId": "updateOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        },
+        "headers": {
+          "if-match": "\"whs-meta-1\""
+        },
+        "body": {
+          "name": "Release notifications (updated)",
+          "enabled": false
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationWebhookSubscription-412",
+      "operationId": "updateOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        },
+        "headers": {
+          "if-match": "\"whs-meta-1\""
+        },
+        "body": {
+          "name": "Release notifications (updated)",
+          "enabled": false
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationWebhookSubscription-422",
+      "operationId": "updateOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        },
+        "headers": {
+          "if-match": "\"whs-meta-1\""
+        },
+        "body": {
+          "name": "Release notifications (updated)",
+          "enabled": false
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationWebhookSubscription-428",
+      "operationId": "updateOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        },
+        "body": {
+          "name": "Release notifications (updated)",
+          "enabled": false
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationWebhookSubscription-401",
+      "operationId": "deleteOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationWebhookSubscription-403",
+      "operationId": "deleteOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationWebhookSubscription-404",
+      "operationId": "deleteOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationWebhookSubscription-409",
+      "operationId": "deleteOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteOrganizationWebhookSubscription-422",
+      "operationId": "deleteOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateOrganizationWebhookSecret-400",
+      "operationId": "rotateOrganizationWebhookSecret",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateOrganizationWebhookSecret-401",
+      "operationId": "rotateOrganizationWebhookSecret",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateOrganizationWebhookSecret-403",
+      "operationId": "rotateOrganizationWebhookSecret",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateOrganizationWebhookSecret-404",
+      "operationId": "rotateOrganizationWebhookSecret",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateOrganizationWebhookSecret-409",
+      "operationId": "rotateOrganizationWebhookSecret",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateOrganizationWebhookSecret-422",
+      "operationId": "rotateOrganizationWebhookSecret",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationWebhookSubscription-400",
+      "operationId": "testOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationWebhookSubscription-401",
+      "operationId": "testOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationWebhookSubscription-403",
+      "operationId": "testOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationWebhookSubscription-404",
+      "operationId": "testOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationWebhookSubscription-409",
+      "operationId": "testOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationWebhookSubscription-422",
+      "operationId": "testOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationWebhookDeliveries-400",
+      "operationId": "listOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationWebhookDeliveries-401",
+      "operationId": "listOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationWebhookDeliveries-403",
+      "operationId": "listOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationWebhookDeliveries-404",
+      "operationId": "listOrganizationWebhookDeliveries",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationNotificationSmtpSettings-401",
+      "operationId": "getOrganizationNotificationSmtpSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationNotificationSmtpSettings-403",
+      "operationId": "getOrganizationNotificationSmtpSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationNotificationSmtpSettings-404",
+      "operationId": "getOrganizationNotificationSmtpSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationNotificationSmtpSettings-400",
+      "operationId": "updateOrganizationNotificationSmtpSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "host": "smtp.example.test",
+          "port": 587,
+          "username": "docfabric-notify",
+          "password": "fixture-smtp-password-0001",
+          "fromAddress": "notifications@example.test",
+          "fromName": "DocFabric",
+          "security": "starttls",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationNotificationSmtpSettings-401",
+      "operationId": "updateOrganizationNotificationSmtpSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "host": "smtp.example.test",
+          "port": 587,
+          "username": "docfabric-notify",
+          "password": "fixture-smtp-password-0001",
+          "fromAddress": "notifications@example.test",
+          "fromName": "DocFabric",
+          "security": "starttls",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationNotificationSmtpSettings-403",
+      "operationId": "updateOrganizationNotificationSmtpSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "host": "smtp.example.test",
+          "port": 587,
+          "username": "docfabric-notify",
+          "password": "fixture-smtp-password-0001",
+          "fromAddress": "notifications@example.test",
+          "fromName": "DocFabric",
+          "security": "starttls",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationNotificationSmtpSettings-404",
+      "operationId": "updateOrganizationNotificationSmtpSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "host": "smtp.example.test",
+          "port": 587,
+          "username": "docfabric-notify",
+          "password": "fixture-smtp-password-0001",
+          "fromAddress": "notifications@example.test",
+          "fromName": "DocFabric",
+          "security": "starttls",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationNotificationSmtpSettings-409",
+      "operationId": "updateOrganizationNotificationSmtpSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "host": "smtp.example.test",
+          "port": 587,
+          "username": "docfabric-notify",
+          "password": "fixture-smtp-password-0001",
+          "fromAddress": "notifications@example.test",
+          "fromName": "DocFabric",
+          "security": "starttls",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationNotificationSmtpSettings-422",
+      "operationId": "updateOrganizationNotificationSmtpSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "host": "smtp.example.test",
+          "port": 587,
+          "username": "docfabric-notify",
+          "password": "fixture-smtp-password-0001",
+          "fromAddress": "notifications@example.test",
+          "fromName": "DocFabric",
+          "security": "starttls",
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookSubscriptions-400",
+      "operationId": "listProjectWebhookSubscriptions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookSubscriptions-401",
+      "operationId": "listProjectWebhookSubscriptions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookSubscriptions-403",
+      "operationId": "listProjectWebhookSubscriptions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookSubscriptions-404",
+      "operationId": "listProjectWebhookSubscriptions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectWebhookSubscription-400",
+      "operationId": "createProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-prj-000001"
+        },
+        "body": {
+          "name": "Project delivery alerts",
+          "channel": "smtp",
+          "recipients": ["ops@example.test"],
+          "eventFilters": {
+            "business": ["site.build_failed", "document.expired"],
+            "raw": true
+          },
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectWebhookSubscription-401",
+      "operationId": "createProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-prj-000001"
+        },
+        "body": {
+          "name": "Project delivery alerts",
+          "channel": "smtp",
+          "recipients": ["ops@example.test"],
+          "eventFilters": {
+            "business": ["site.build_failed", "document.expired"],
+            "raw": true
+          },
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectWebhookSubscription-403",
+      "operationId": "createProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-prj-000001"
+        },
+        "body": {
+          "name": "Project delivery alerts",
+          "channel": "smtp",
+          "recipients": ["ops@example.test"],
+          "eventFilters": {
+            "business": ["site.build_failed", "document.expired"],
+            "raw": true
+          },
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectWebhookSubscription-404",
+      "operationId": "createProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-prj-000001"
+        },
+        "body": {
+          "name": "Project delivery alerts",
+          "channel": "smtp",
+          "recipients": ["ops@example.test"],
+          "eventFilters": {
+            "business": ["site.build_failed", "document.expired"],
+            "raw": true
+          },
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectWebhookSubscription-409",
+      "operationId": "createProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-prj-000001"
+        },
+        "body": {
+          "name": "Project delivery alerts",
+          "channel": "smtp",
+          "recipients": ["ops@example.test"],
+          "eventFilters": {
+            "business": ["site.build_failed", "document.expired"],
+            "raw": true
+          },
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createProjectWebhookSubscription-422",
+      "operationId": "createProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "webhook-create-prj-000001"
+        },
+        "body": {
+          "name": "Project delivery alerts",
+          "channel": "smtp",
+          "recipients": ["ops@example.test"],
+          "eventFilters": {
+            "business": ["site.build_failed", "document.expired"],
+            "raw": true
+          },
+          "enabled": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectWebhookSubscription-401",
+      "operationId": "getProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectWebhookSubscription-403",
+      "operationId": "getProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectWebhookSubscription-404",
+      "operationId": "getProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectWebhookSubscription-400",
+      "operationId": "updateProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        },
+        "headers": {
+          "if-match": "\"whs-proj-meta-1\""
+        },
+        "body": {
+          "eventFilters": {
+            "business": ["revision.approved"],
+            "raw": true
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectWebhookSubscription-401",
+      "operationId": "updateProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        },
+        "headers": {
+          "if-match": "\"whs-proj-meta-1\""
+        },
+        "body": {
+          "eventFilters": {
+            "business": ["revision.approved"],
+            "raw": true
+          }
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectWebhookSubscription-403",
+      "operationId": "updateProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        },
+        "headers": {
+          "if-match": "\"whs-proj-meta-1\""
+        },
+        "body": {
+          "eventFilters": {
+            "business": ["revision.approved"],
+            "raw": true
+          }
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectWebhookSubscription-404",
+      "operationId": "updateProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        },
+        "headers": {
+          "if-match": "\"whs-proj-meta-1\""
+        },
+        "body": {
+          "eventFilters": {
+            "business": ["revision.approved"],
+            "raw": true
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectWebhookSubscription-409",
+      "operationId": "updateProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        },
+        "headers": {
+          "if-match": "\"whs-proj-meta-1\""
+        },
+        "body": {
+          "eventFilters": {
+            "business": ["revision.approved"],
+            "raw": true
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectWebhookSubscription-412",
+      "operationId": "updateProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        },
+        "headers": {
+          "if-match": "\"whs-proj-meta-1\""
+        },
+        "body": {
+          "eventFilters": {
+            "business": ["revision.approved"],
+            "raw": true
+          }
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectWebhookSubscription-422",
+      "operationId": "updateProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        },
+        "headers": {
+          "if-match": "\"whs-proj-meta-1\""
+        },
+        "body": {
+          "eventFilters": {
+            "business": ["revision.approved"],
+            "raw": true
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateProjectWebhookSubscription-428",
+      "operationId": "updateProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        },
+        "body": {
+          "eventFilters": {
+            "business": ["revision.approved"],
+            "raw": true
+          }
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteProjectWebhookSubscription-401",
+      "operationId": "deleteProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteProjectWebhookSubscription-403",
+      "operationId": "deleteProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteProjectWebhookSubscription-404",
+      "operationId": "deleteProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteProjectWebhookSubscription-409",
+      "operationId": "deleteProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteProjectWebhookSubscription-422",
+      "operationId": "deleteProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateProjectWebhookSecret-400",
+      "operationId": "rotateProjectWebhookSecret",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateProjectWebhookSecret-401",
+      "operationId": "rotateProjectWebhookSecret",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateProjectWebhookSecret-403",
+      "operationId": "rotateProjectWebhookSecret",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateProjectWebhookSecret-404",
+      "operationId": "rotateProjectWebhookSecret",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateProjectWebhookSecret-409",
+      "operationId": "rotateProjectWebhookSecret",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "rotateProjectWebhookSecret-422",
+      "operationId": "rotateProjectWebhookSecret",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_org_1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testProjectWebhookSubscription-400",
+      "operationId": "testProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testProjectWebhookSubscription-401",
+      "operationId": "testProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testProjectWebhookSubscription-403",
+      "operationId": "testProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testProjectWebhookSubscription-404",
+      "operationId": "testProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testProjectWebhookSubscription-409",
+      "operationId": "testProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testProjectWebhookSubscription-422",
+      "operationId": "testProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookDeliveries-400",
+      "operationId": "listProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50,
+          "state": "dead",
+          "channel": "webhook",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookDeliveries-401",
+      "operationId": "listProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50,
+          "state": "dead",
+          "channel": "webhook",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookDeliveries-403",
+      "operationId": "listProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50,
+          "state": "dead",
+          "channel": "webhook",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectWebhookDeliveries-404",
+      "operationId": "listProjectWebhookDeliveries",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50,
+          "state": "dead",
+          "channel": "webhook",
+          "subscriptionId": "whs_proj_1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

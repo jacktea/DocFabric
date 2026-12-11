@@ -337,7 +337,9 @@ func TestExpiryScanIsIdempotentAndRequiresSubscription(t *testing.T) {
 VALUES ($1, $2, 'Space', 'smoke', $3)`, prefix+"-space", prefix, prefix+"-space"); err != nil {
 		t.Fatalf("seed space: %v", err)
 	}
-	now := time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC)
+	// Sub-microsecond digits on purpose: the envelope text must agree with the
+	// stored column instead of depending on how the driver rounds them away.
+	now := time.Date(2026, 12, 11, 9, 0, 0, 654321987, time.UTC)
 	insertDocument := func(id, title string, reviewDate, expirationDate any) {
 		t.Helper()
 		if _, err := pool.Exec(ctx, `INSERT INTO documents (id, project_id, space_id, metadata_version, review_date, expiration_date)
@@ -376,7 +378,8 @@ VALUES ($1, 'en', 'wc', $2, 'Customer', '{}'::jsonb)`, id, title); err != nil {
 		t.Fatalf("replayed scan emitted %d duplicate events", replayed)
 	}
 	rows, err := pool.Query(ctx, `
-SELECT id, payload FROM outbox_events
+SELECT id, payload, to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+FROM outbox_events
 WHERE project_id = $1 AND event_type = 'notification.event.v1'
 ORDER BY id`, prefix)
 	if err != nil {
@@ -385,14 +388,17 @@ ORDER BY id`, prefix)
 	defer rows.Close()
 	seen := map[string]notificationEventPayload{}
 	for rows.Next() {
-		var id string
+		var id, occurredAt string
 		var raw []byte
-		if err := rows.Scan(&id, &raw); err != nil {
+		if err := rows.Scan(&id, &raw, &occurredAt); err != nil {
 			t.Fatal(err)
 		}
 		var payload notificationEventPayload
 		if err := json.Unmarshal(raw, &payload); err != nil {
 			t.Fatalf("payload %s: %v", id, err)
+		}
+		if payload.OccurredAt != occurredAt || !notificationTimePattern.MatchString(payload.OccurredAt) {
+			t.Fatalf("payload %s occurredAt %q differs from the stored %q", id, payload.OccurredAt, occurredAt)
 		}
 		seen[id] = payload
 	}
@@ -479,21 +485,26 @@ VALUES ($1, $2, $3, $4, $5, 'smoke', 'queued', 1)`, buildID, publicationID, site
 		t.Fatalf("publication_build_inbox rows = %d, want 1", inbox)
 	}
 	var raw []byte
+	var occurredAt string
 	if err := pool.QueryRow(ctx, `
-SELECT payload FROM outbox_events
+SELECT payload, to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+FROM outbox_events
 WHERE project_id = $1 AND event_type = 'notification.event.v1' AND aggregate_id = $2`,
-		prefix, siteID).Scan(&raw); err != nil {
+		prefix, siteID).Scan(&raw, &occurredAt); err != nil {
 		t.Fatalf("build failure notification missing: %v", err)
 	}
 	var notification notificationEventPayload
 	if err := json.Unmarshal(raw, &notification); err != nil {
 		t.Fatal(err)
 	}
+	if notification.OccurredAt != occurredAt || !notificationTimePattern.MatchString(notification.OccurredAt) {
+		t.Fatalf("build failure occurredAt %q differs from the stored %q", notification.OccurredAt, occurredAt)
+	}
 	if notification.Kind != "site.build_failed" || notification.Target.Kind != "publication" ||
 		notification.Target.ID != publicationID || notification.Title != "Smoke Site" ||
 		notification.Summary != "站点构建失败" || notification.Actor.UserID != actorID ||
 		notification.Actor.DisplayName != "Smoke User" ||
-		notification.DeepLink != "/projects/"+prefix+"/sites/"+siteID+"/publishing" {
+		notification.DeepLink != "/projects/"+prefix+"/sites?siteId="+siteID+"&siteTab=publications" {
 		t.Fatalf("unexpected build failure payload: %+v", notification)
 	}
 }

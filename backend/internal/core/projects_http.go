@@ -204,6 +204,19 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			(r.Method == "GET" || r.Method == "PATCH")
 		siteRuntimeHealthCheck := len(segment) == 5 && segment[0] == "organizations" && segment[2] == "site-runtimes" &&
 			segment[4] == "health-check" && r.Method == "POST"
+		// P3-T064 (ADR-071) notification subscriptions, delivery records and SMTP
+		// settings share the authenticated Organization/Project transport.
+		orgWebhookSubscriptions := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "webhook-subscriptions" && (r.Method == "GET" || r.Method == "POST")
+		orgWebhookSubscription := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "webhook-subscriptions" && (r.Method == "GET" || r.Method == "PATCH" || r.Method == "DELETE")
+		orgWebhookAction := len(segment) == 5 && segment[0] == "organizations" && segment[2] == "webhook-subscriptions" && (segment[4] == "secret-rotations" || segment[4] == "tests") && r.Method == "POST"
+		orgWebhookDeliveries := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "webhook-deliveries" && r.Method == "GET"
+		orgNotificationSmtp := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "notification-smtp-settings" && (r.Method == "GET" || r.Method == "PUT")
+		projectWebhookSubscriptions := len(segment) == 3 && segment[0] == "projects" && segment[2] == "webhook-subscriptions" && (r.Method == "GET" || r.Method == "POST")
+		projectWebhookSubscription := len(segment) == 4 && segment[0] == "projects" && segment[2] == "webhook-subscriptions" && (r.Method == "GET" || r.Method == "PATCH" || r.Method == "DELETE")
+		projectWebhookAction := len(segment) == 5 && segment[0] == "projects" && segment[2] == "webhook-subscriptions" && (segment[4] == "secret-rotations" || segment[4] == "tests") && r.Method == "POST"
+		projectWebhookDeliveries := len(segment) == 3 && segment[0] == "projects" && segment[2] == "webhook-deliveries" && r.Method == "GET"
+		notificationRoute := orgWebhookSubscriptions || orgWebhookSubscription || orgWebhookAction || orgWebhookDeliveries || orgNotificationSmtp ||
+			projectWebhookSubscriptions || projectWebhookSubscription || projectWebhookAction || projectWebhookDeliveries
 		siteEntrypoints := len(segment) == 3 && segment[0] == "sites" && segment[2] == "entrypoints" &&
 			(r.Method == "GET" || r.Method == "POST")
 		siteEntrypointVerify := len(segment) == 5 && segment[0] == "sites" && segment[2] == "entrypoints" &&
@@ -354,7 +367,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		projectAnnotationInbox := len(segment) == 4 && segment[0] == "projects" && segment[2] == "annotations" && segment[3] == "inbox" && r.Method == "GET"
 		projectAnnotationInboxMarkRead := len(segment) == 5 && segment[0] == "projects" && segment[2] == "annotations" && segment[3] == "inbox" && segment[4] == "mark-read" && r.Method == "POST"
 		annotationRoute := docAnnotationThreads || docAnnotationThreadSingle || docAnnotationComments || docAnnotationCommentSingle || docAnnotationResolve || docAnnotationReopen || docAnnotationMentionCandidates || projectAnnotationInbox || projectAnnotationInboxMarkRead
-		if !(importRoute || transferRoute || aiRoute || annotationRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || siteDistributionSettings || siteRedirects || siteRedirectSingle || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
+		if !(importRoute || notificationRoute || transferRoute || aiRoute || annotationRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || siteDistributionSettings || siteRedirects || siteRedirectSingle || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceTrash || spaceTrashEmpty || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDeletePreflight || documentRestore || documentPurge || documentDuplicate || documentVariants || documentVariantSingle || documentVariantRestore || documentVariantPurge || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetImportUrl || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
@@ -411,7 +424,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		// uploads carry base64 content, so their transport cap sits above the
 		// contract's 8 MiB decoded maximum; every other body stays at 1 MiB.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
-			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive || siteRuntimeHealthCheck || siteEntrypointSetPrimary || aiJobCancel || transferJobCancel || documentVariantRestore || faqRestore || faqVariantRestore || apiDefinitionRestore || docAnnotationResolve || docAnnotationReopen {
+			if orgWebhookAction || projectWebhookAction || startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive || siteRuntimeHealthCheck || siteEntrypointSetPrimary || aiJobCancel || transferJobCancel || documentVariantRestore || faqRestore || faqVariantRestore || apiDefinitionRestore || docAnnotationResolve || docAnnotationReopen {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -732,6 +745,12 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			}
 			var response *projectResponse
 			response, err = a.projectOperation(ctx, op, segment[1], request)
+			if err == nil {
+				err = response.write(w)
+			}
+		case notificationRoute:
+			var response *projectResponse
+			response, err = a.notificationHTTP(ctx, r, segment)
 			if err == nil {
 				err = response.write(w)
 			}

@@ -8,10 +8,16 @@ const sseKDocValidator = createKDocValidator();
 
 /** List identity for ordering/duplicate checks: Revision and Asset version
  * numbers, then the entity identifiers. Assets carry assetId before projectId.
+ * A webhook subscription and a delivery record are identified by their own id
+ * (0.98.0): a Project-scoped subscription list shares one projectId and every
+ * delivery record of a page shares its scope, so neither may fall through to a
+ * scope field.
  * @param {any} item */
 function listIdentity(item) {
   if (item.source && item.pointer)
     return `${item.documentId}|${item.locale}|${item.source}|${String(item.revision ?? 0).padStart(16, "0")}|${item.pointer}`;
+  if (item.deliveryId || item.subscriptionId)
+    return item.deliveryId ?? item.subscriptionId;
   return (
     item.build?.buildId ??
     item.buildId ??
@@ -206,7 +212,10 @@ export function checkResponseSemantics(operation, status, input) {
       // transfer job lists use explicit or descending creation sorting rather
       // than strictly ascending identity: publication history is newest build
       // first (build_no DESC, b8fef2d7) and the transfer job drawer is newest
-      // first (createdAt DESC, ADR-061 D2).
+      // first (createdAt DESC, ADR-061 D2). Webhook delivery records are newest
+      // first too (createdAt DESC, deliveryId DESC, 0.98.0) and are checked
+      // against that exact order below.
+      const descendingDeliveries = operation.endsWith("WebhookDeliveries");
       if (
         operation !== "queryAssets" &&
         operation !== "listProjectGovernance" &&
@@ -214,7 +223,8 @@ export function checkResponseSemantics(operation, status, input) {
         operation !== "listSitePublicationHistory" &&
         operation !== "listProjectTransferJobs" &&
         operation !== "listProjectAnnotationInbox" &&
-        operation !== "listSiteRedirects"
+        operation !== "listSiteRedirects" &&
+        !descendingDeliveries
       )
         fail(
           identities.every(
@@ -223,6 +233,24 @@ export function checkResponseSemantics(operation, status, input) {
           ),
           "list order is not strictly ascending",
         );
+      if (descendingDeliveries) {
+        // Date.parse keeps milliseconds only; the stored instants carry
+        // microseconds, so the remaining digits decide before the delivery id.
+        const micros = (/** @type {string} */ text) =>
+          Date.parse(text) * 1000 + (Number(/\.(\d+)/.exec(text)?.[1]) % 1000);
+        fail(
+          body.items.every(
+            (/** @type {any} */ item, /** @type {number} */ index) =>
+              index === 0 ||
+              micros(item.createdAt) <
+                micros(body.items[index - 1].createdAt) ||
+              (micros(item.createdAt) ===
+                micros(body.items[index - 1].createdAt) &&
+                item.deliveryId < body.items[index - 1].deliveryId),
+          ),
+          "webhook delivery records are not newest first",
+        );
+      }
     }
     // Source and derived bytes each carry their own size and digest.
     const assetBytes =
@@ -573,6 +601,10 @@ export function checkResponseSemantics(operation, status, input) {
         "replaceSiteDistributionSettings",
         "updateSiteRedirect",
         "deleteSiteRedirect",
+        // 0.98.0 (P3-T064) webhook subscription writes defend a concurrent edit
+        // with the same strong If-Match metadata basis.
+        "updateOrganizationWebhookSubscription",
+        "updateProjectWebhookSubscription",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );

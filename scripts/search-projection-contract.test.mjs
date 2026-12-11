@@ -370,14 +370,16 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // P8-T001 adds the document-governance-update operation.
   // P2-T074 retires collection/collection_membership and replaces them with space_node.
   // P2-T080 retires project_version and version-create/version-update.
-  assert.equal(report.coreKinds, 40);
+  // P3-T064 adds the webhook_subscription source (notification audit only).
+  assert.equal(report.coreKinds, 41);
   // Derived from the frozen event schema; P2-T080 retires version-create and
   // version-update. P2-T106 records the `asset-import-url` operation the
   // pre-existing importAssetFromUrl handler already emitted (it was missing from
   // the enum, which only surfaced once the operation gained a live capture).
   // P9-T013 adds the two cross-entity commit operations (drafts stay unindexed).
   // P3-T052 adds the five Core-audited MCP write operations (draft/submit).
-  assert.equal(report.coreOperations, 93);
+  // P3-T064 adds the five notification subscription audit operations.
+  assert.equal(report.coreOperations, 98);
 });
 
 test("all three admin search projection schemas reject retired applicableProductVersionIds", () => {
@@ -463,13 +465,14 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   const first = checkSearchProjectionContract();
   const second = checkSearchProjectionContract();
   assert.deepEqual(first, second);
-  assert.equal(first.coreKinds, 40);
+  assert.equal(first.coreKinds, 41);
   // P9-T013 adds the two cross-entity commit operations to the Core event
   // vocabulary; both stay outside the projection trigger allowlists because
   // generated drafts are not indexed by design.
   // P3-T052 adds the five Core-audited MCP write operations to both Core events
   // and the admin search projection allowlists.
-  assert.equal(first.coreOperations, 93);
+  // P3-T064 adds the five notification subscription audit operations.
+  assert.equal(first.coreOperations, 98);
   assert.deepEqual(first.matrix, {
     entries: 59,
     admin: 23,
@@ -504,7 +507,7 @@ test("chunk schemas reject unknown embedders and cross-projection writes", () =>
     },
   ]);
   // The Core event vocabulary is read from the frozen event contract.
-  assert.equal(coreEventVocabulary().kinds.length, 40);
+  assert.equal(coreEventVocabulary().kinds.length, 41);
   // Every declared rebuild table exists in the frozen migrations.
   const tables = coreTables();
   assert(tables.has("document_working_copies"));

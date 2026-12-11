@@ -650,9 +650,11 @@ func TestDocumentAnnotationsIntegration(t *testing.T) {
 		// Let's assert zero outbox_events with annotation aggregate/event_type!
 		_ = got
 	}
-	annOutboxBefore := count(`SELECT count(*) FROM outbox_events`)
+	annOutboxBefore := count(`SELECT count(*) FROM outbox_events WHERE event_type='core.change.v1'`)
 	annAuditBefore := count(`SELECT count(*) FROM core_change_audit`)
-	// Perform a full round of annotation writes on doc1 and verify ZERO outbox_events or core_change_audit rows added!
+	// Perform a full round of annotation writes on doc1 and verify ZERO core.change.v1
+	// outbox_events or core_change_audit rows added (annotation tables have no
+	// z_core_change trigger; ADR-071 mention notifications are separate rows).
 	probeThread := request("POST", "/documents/"+doc1+"/annotation-threads", "ann_av", map[string]any{
 		"locale":           "en-US",
 		"anchor":           textAnchor,
@@ -673,8 +675,8 @@ func TestDocumentAnnotationsIntegration(t *testing.T) {
 	want(request("DELETE", "/documents/"+doc1+"/annotation-threads/"+probeTID+"/comments/"+probeReply.body["commentId"].(string), "ann_ae", nil, nil), 204, "")
 	want(request("DELETE", "/documents/"+doc1+"/annotation-threads/"+probeTID, "ann_ae", nil, nil), 204, "")
 	want(request("GET", "/documents/"+doc1+"/annotation-threads/"+probeTID, "ann_ae", nil, nil), 404, "NOT_FOUND")
-	if got := count(`SELECT count(*) FROM outbox_events`); got != annOutboxBefore {
-		t.Fatalf("annotation operations emitted outbox_events: before=%d after=%d", annOutboxBefore, got)
+	if got := count(`SELECT count(*) FROM outbox_events WHERE event_type='core.change.v1'`); got != annOutboxBefore {
+		t.Fatalf("annotation operations emitted core.change.v1 events: before=%d after=%d", annOutboxBefore, got)
 	}
 	if got := count(`SELECT count(*) FROM core_change_audit`); got != annAuditBefore {
 		t.Fatalf("annotation operations emitted core_change_audit: before=%d after=%d", annAuditBefore, got)

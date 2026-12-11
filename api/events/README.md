@@ -1,5 +1,7 @@
 2026-11-23：P2-T080 随 [ADR-057](../../docs/adr/ADR-057-retire-product-versions-and-publication-v3.md) 退役 `project_version` 目标种类与 `version-create`/`version-update` 操作（收敛为 **40 种 target kind / 69 个 write operation**）；既有 `outbox_events` 与 `core_change_audit` 中的历史 `project_version` 记录保持不可变只读。
 
+2026-12-11：P3-E14 随 [ADR-071](../../docs/adr/ADR-071-outbound-webhooks-and-notifications.md) 新增 target kind `webhook_subscription` 与 5 个通知订阅操作（**41 种 target kind / 98 个 write operation**）、组织范围事件类型 `core.notification-settings.change.v1`，以及独立事件类型 `notification.event.v1`（见下文「P3-E14 Notification events」）。
+
 2026-10-29：P3-T012 新增站点显式停用（OpenAPI 0.23.0 / 88 操作 / 57 路径；26 迁移 / 71 表；31 事件来源 / 40 写操作），见 [ADR-029](../../docs/adr/ADR-029-site-deactivation-archive-reader.md)。未推送、合并或部署，P3-EXIT 未放行。
 
 2026-10-29：P3-T009 新增精确发布历史与复用制品回滚（OpenAPI 0.21.0 / 85 操作 / 54 路径；25 迁移 / 69 表；30 事件来源 / 39 写操作），**Done / self_review_passed（自审，非独立审查）**。见 [ADR-027](../../docs/adr/ADR-027-publication-history-rollback.md)。未推送、合并或部署，P3-EXIT 未放行。
@@ -55,6 +57,7 @@ No new public audit listing endpoint or audit retention policy is introduced.
 | publication_builds           | publication_build     | Build candidate                        | metadataVersion                                    |
 | site_deactivations           | site_deactivation     | Site                                   | metadataVersion                                    |
 | publications                 | publication_snapshot  | Site snapshot                          | metadataVersion                                    |
+| webhook_subscriptions        | webhook_subscription  | Subscription / relatedId=test delivery | metadataVersion                                    |
 
 `versions` contains only applicable fields. Nullable approved/review/revision
 values stay explicit null; absent means inapplicable. Versions are storage values,
@@ -129,3 +132,78 @@ Publication handler use a separate Project identity contract. The Organization
 stream has no delivery consumer. The envelope excludes the name, description,
 permissions and credentials. Reads, normalized no-ops, membership changes,
 bootstrap SQL and migration backfill emit no profile events.
+
+## P3-E14 Notification configuration audit (ADR-071)
+
+Notification subscription and SMTP settings changes are audited in the same
+transaction as the change, through the request context like every
+`z_core_change` source:
+
+- **Project-scoped subscription** changes emit one standard `core.change.v1`
+  envelope with target kind `webhook_subscription`: `target.id` is the
+  subscription, operations are `notification-subscription-create`, `-update`,
+  `-rotate`, `-delete` and `-test` (`change` created/updated/deleted), and
+  `versions.metadataVersion` is the subscription's version after the change. A
+  test delivery additionally carries `target.relatedId`, the delivery ID. The
+  row is inserted **already processed**: it is a ledger entry for an audited
+  configuration change, not work for a Worker consumer, and the webhook fan-out
+  trigger skips it, so a raw subscription never observes the configuration
+  changes themselves. It pairs 1:1 with `core_change_audit` like any other
+  `core.change.v1` row.
+- **Organization-scoped subscription and SMTP settings** changes emit a
+  `core.notification-settings.change.v1` event into `organization_change_outbox`
+  paired with `organization_change_audit`. The
+  [Organization profile event](organization-profile-change.schema.json) schema
+  carries this event type alongside `core.organization-profile.change.v1`; the
+  notification operations are `notification-subscription-create`, `-update`,
+  `-rotate`, `-delete`, `-test` and `notification-smtp-settings-update`, and the
+  optional `subscriptionId` names the subscription when the change is about one.
+- No audit envelope carries a target URL, a recipient, a secret or its
+  ciphertext: only identities, the actor, the operation, the change kind and the
+  metadata version.
+- A write without request context (operator SQL, migration replay) and a change
+  that cascades from another entity's operation write no audit row, matching the
+  `z_core_change` convention. A notification operation that changes a row it
+  may not change aborts the transaction instead of being attributed to it.
+
+## P3-E14 Notification events (ADR-071)
+
+`notification.event.v1` is a second event type in `outbox_events`, like
+`transfer.job.v1` or `site.distribution.v1`; it is **not** a Core change.
+
+- [notification-event.schema.json](notification-event.schema.json) defines its
+  payload as a closed object: the business `kind` (closed set of eight), the
+  owning Organization and a required Project, the event `target`, the `actor`,
+  a `title`, a `summary`, the UTC `occurredAt` and a console-relative
+  `deepLink`. `occurredAt` always carries exactly six fractional digits and is
+  the text of the row's `occurred_at` column, whichever emitter wrote the row.
+  It never carries a body, an annotation body, an asset URL or a credential;
+  `actor.displayName` is the only personal field.
+- Every `deepLink` is a hash route the console parses: a Document review page
+  (`/projects/{id}/spaces/{space}/docs/{document}/review?locale=`), a FAQ editor
+  (`/projects/{id}/faq?faqId=`), a Document deep link (`/projects/{id}/documents/{id}`)
+  or a Site's publishing tab (`/projects/{id}/sites?siteId=`).
+- Emission happens in the business transaction (database triggers for editorial
+  decisions, annotation mentions and publication activations) or in a Worker
+  transaction (build failure, expiry scan). The webhook fan-out trigger expands
+  each row into `webhook_deliveries` in that same transaction, and each delivery
+  row keeps an exact copy of the envelope as its `payload` snapshot.
+- The Core change consumers ignore these rows and they pair with no
+  `core_change_audit` row: their source row change is already audited by its
+  own `z_core_change` trigger. The Worker registers an acknowledgment-only
+  handler for the type, so the rows are confirmed, never retried or
+  dead-lettered.
+- The synthetic event of a test delivery (`kind: subscription.test`) exists
+  only in that delivery's payload; it is never written to `outbox_events` and
+  is not a filterable business kind.
+
+Validate with `node scripts/core-events-contract.mjs` or
+`pnpm validate-contracts`; `pnpm core:integration` checks every live row of
+both event types against the formal schemas, and additionally requires that
+each `notification.event.v1` row repeats its `project_id`, its Project's
+Organization and its `occurred_at` column, that the Core-emitted kinds
+(`revision.*`, `annotation.mentioned`, `site.activated`) all occur, and that no
+delivery row is a processed or altered copy of its event. The three
+Worker-emitted kinds (`site.build_failed`, `document.expiring`,
+`document.expired`) are exercised by the Worker database suites behind
+`pnpm worker:smoke`.

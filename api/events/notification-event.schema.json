@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.local/contracts/notification-event-v1.schema.json",
+  "title": "Private notification event V1 envelope",
+  "description": "outbox_events.payload for event_type notification.event.v1 (ADR-071), copied unchanged into the webhook_deliveries.payload snapshot. Every emitter (database triggers and the Worker build/expiry emitters) writes a Project-scoped envelope. Event metadata, a summary and a console deep link only: never a body, an annotation body, an asset URL or a credential. The synthetic test delivery (kind subscription.test) never enters the outbox and is not described by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "organizationId",
+    "projectId",
+    "target",
+    "actor",
+    "title",
+    "summary",
+    "occurredAt",
+    "deepLink"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "revision.submitted",
+        "revision.returned",
+        "revision.approved",
+        "annotation.mentioned",
+        "site.activated",
+        "site.build_failed",
+        "document.expiring",
+        "document.expired"
+      ]
+    },
+    "organizationId": {
+      "$ref": "#/$defs/id"
+    },
+    "projectId": {
+      "$ref": "#/$defs/id"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": {
+          "enum": ["document", "faq", "site", "publication"]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "locale": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "userId": {
+          "$ref": "#/$defs/id"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        }
+      }
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "occurredAt": {
+      "$ref": "#/$defs/time"
+    },
+    "deepLink": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^/[^/\\\\]"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+    }
+  }
+}

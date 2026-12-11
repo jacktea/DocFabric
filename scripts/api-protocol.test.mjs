@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { loadOpenAPI, compileAPI, repoRoot } from "./openapi-contract.mjs";
 import {
   checkProtocolCases,
+  checkResponseSemantics,
   validateExchange,
   validateSequence,
 } from "./api-protocol.mjs";
@@ -96,7 +97,10 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // 0.95.0 (P2-T122) adds 37 Drawings exchanges and 1 idempotency sequence.
   // 0.96.0 (P3-T044) adds 49 Site distribution/redirect exchanges, 1 idempotency sequence, and 1 cursor sequence.
   // 0.97.0 (P3-T050) adds 5 ApiTokenAccessScope / mcpEnabled exchanges.
-  assert.equal(report.cases, 2015);
+  // 0.98.0 (P3-T064) adds 96 webhook subscription/delivery/SMTP exchanges
+  // (18 operations x every declared >=400 status, including the 400 of the
+  // four body-less rotation/test POSTs).
+  assert.equal(report.cases, 2108);
   assert.equal(report.sequences, 54);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
@@ -305,4 +309,102 @@ test("rollback protocol rejects a rebound target, hidden policy delta and unavai
   );
   history.response.input.body.items[0].artifactStatus = "unavailable";
   assert.equal(validateExchange(api, history, validator).valid, false);
+});
+
+test("webhook lists are identified by subscription and delivery ids and delivery records are newest first", () => {
+  const entries = JSON.parse(
+    readFileSync(resolve(repoRoot, "api/fixtures/cases.json"), "utf8"),
+  ).entries;
+  const template = (/** @type {string} */ id) =>
+    structuredClone(entries.find((/** @type {any} */ entry) => entry.id === id))
+      .input.body;
+  const headers = {
+    "content-type": "application/json",
+    "cache-control": "no-store",
+  };
+
+  // Two Project-scoped subscriptions share one projectId and are still two
+  // identities, ordered by subscription id.
+  const subscriptions = template("listProjectWebhookSubscriptions-response");
+  const another = structuredClone(subscriptions.items[0]);
+  another.subscriptionId = "whs_proj_2";
+  subscriptions.items.push(another);
+  assert.deepEqual(
+    checkResponseSemantics("listProjectWebhookSubscriptions", 200, {
+      headers,
+      body: subscriptions,
+    }),
+    [],
+  );
+  const descending = structuredClone(subscriptions);
+  descending.items.reverse();
+  assert.deepEqual(
+    checkResponseSemantics("listProjectWebhookSubscriptions", 200, {
+      headers,
+      body: descending,
+    }),
+    ["list order is not strictly ascending"],
+  );
+  const cloned = structuredClone(subscriptions);
+  cloned.items[1].subscriptionId = cloned.items[0].subscriptionId;
+  assert.deepEqual(
+    checkResponseSemantics("listProjectWebhookSubscriptions", 200, {
+      headers,
+      body: cloned,
+    }),
+    ["duplicate list identity", "list order is not strictly ascending"],
+  );
+
+  // Delivery records are newest first by (createdAt, deliveryId); the stored
+  // microseconds decide before the id, whatever the textual offset.
+  const record = (
+    /** @type {string} */ deliveryId,
+    /** @type {string} */ createdAt,
+  ) => ({
+    ...structuredClone(
+      template("listOrganizationWebhookDeliveries-response").items[0],
+    ),
+    deliveryId,
+    createdAt,
+  });
+  const newestFirst = {
+    items: [
+      record("whd_3", "2026-12-11T22:57:40.977523+08:00"),
+      record("whd_2", "2026-12-11T22:57:40.977023+08:00"),
+      record("whd_1", "2026-12-11T14:57:40.977023Z"),
+    ],
+    nextCursor: null,
+  };
+  assert.deepEqual(
+    checkResponseSemantics("listOrganizationWebhookDeliveries", 200, {
+      headers,
+      body: newestFirst,
+    }),
+    [],
+  );
+  const oldestFirst = {
+    items: [...newestFirst.items].reverse(),
+    nextCursor: null,
+  };
+  assert.deepEqual(
+    checkResponseSemantics("listOrganizationWebhookDeliveries", 200, {
+      headers,
+      body: oldestFirst,
+    }),
+    ["webhook delivery records are not newest first"],
+  );
+  const sameInstantIdsAscending = {
+    items: [
+      record("whd_1", "2026-12-11T22:57:40.977023+08:00"),
+      record("whd_2", "2026-12-11T22:57:40.977023+08:00"),
+    ],
+    nextCursor: null,
+  };
+  assert.deepEqual(
+    checkResponseSemantics("listOrganizationWebhookDeliveries", 200, {
+      headers,
+      body: sameInstantIdsAscending,
+    }),
+    ["webhook delivery records are not newest first"],
+  );
 });

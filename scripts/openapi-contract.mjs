@@ -557,6 +557,79 @@ export const routes = {
   createSiteRedirect: ["/sites/{siteId}/redirects", "post"],
   updateSiteRedirect: ["/sites/{siteId}/redirects/{redirectId}", "patch"],
   deleteSiteRedirect: ["/sites/{siteId}/redirects/{redirectId}", "delete"],
+  // 0.98.0 (P3-T064 / ADR-071) outbound webhooks, delivery records and SMTP.
+  listOrganizationWebhookSubscriptions: [
+    "/organizations/{organizationId}/webhook-subscriptions",
+    "get",
+  ],
+  createOrganizationWebhookSubscription: [
+    "/organizations/{organizationId}/webhook-subscriptions",
+    "post",
+  ],
+  getOrganizationWebhookSubscription: [
+    "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}",
+    "get",
+  ],
+  updateOrganizationWebhookSubscription: [
+    "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}",
+    "patch",
+  ],
+  deleteOrganizationWebhookSubscription: [
+    "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}",
+    "delete",
+  ],
+  rotateOrganizationWebhookSecret: [
+    "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/secret-rotations",
+    "post",
+  ],
+  testOrganizationWebhookSubscription: [
+    "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/tests",
+    "post",
+  ],
+  listOrganizationWebhookDeliveries: [
+    "/organizations/{organizationId}/webhook-deliveries",
+    "get",
+  ],
+  getOrganizationNotificationSmtpSettings: [
+    "/organizations/{organizationId}/notification-smtp-settings",
+    "get",
+  ],
+  updateOrganizationNotificationSmtpSettings: [
+    "/organizations/{organizationId}/notification-smtp-settings",
+    "put",
+  ],
+  listProjectWebhookSubscriptions: [
+    "/projects/{projectId}/webhook-subscriptions",
+    "get",
+  ],
+  createProjectWebhookSubscription: [
+    "/projects/{projectId}/webhook-subscriptions",
+    "post",
+  ],
+  getProjectWebhookSubscription: [
+    "/projects/{projectId}/webhook-subscriptions/{subscriptionId}",
+    "get",
+  ],
+  updateProjectWebhookSubscription: [
+    "/projects/{projectId}/webhook-subscriptions/{subscriptionId}",
+    "patch",
+  ],
+  deleteProjectWebhookSubscription: [
+    "/projects/{projectId}/webhook-subscriptions/{subscriptionId}",
+    "delete",
+  ],
+  rotateProjectWebhookSecret: [
+    "/projects/{projectId}/webhook-subscriptions/{subscriptionId}/secret-rotations",
+    "post",
+  ],
+  testProjectWebhookSubscription: [
+    "/projects/{projectId}/webhook-subscriptions/{subscriptionId}/tests",
+    "post",
+  ],
+  listProjectWebhookDeliveries: [
+    "/projects/{projectId}/webhook-deliveries",
+    "get",
+  ],
 };
 
 // Anonymous login/session operations and the management operations that may

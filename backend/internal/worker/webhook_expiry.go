@@ -147,7 +147,10 @@ ORDER BY due.id`, today, windowDays)
 		return 0, err
 	}
 
-	occurredAt := now.UTC().Format(time.RFC3339)
+	// PostgreSQL keeps microseconds; truncate first so the envelope text and
+	// the stored occurred_at column carry the same instant.
+	now = now.UTC().Truncate(time.Microsecond)
+	occurredAt := now.Format(notificationTimeFormat)
 	emitted := 0
 	for _, candidate := range candidates {
 		payload, err := json.Marshal(notificationEventPayload{

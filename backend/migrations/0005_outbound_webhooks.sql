@@ -1,7 +1,7 @@
 -- Forward migration 0005: Outbound webhooks and external notification delivery
 -- (ADR-071 / P3-T064).
 -- Preserves 0001_core.sql, 0002_drawings.sql, 0003_site_seo_and_redirects.sql and
--- 0004_mcp_and_token_scopes.sql byte-for-byte. Adds 3 tables (142 -> 145), one
+-- 0004_mcp_and_token_scopes.sql byte-for-byte. Adds 4 tables (142 -> 146), one
 -- fan-out trigger on outbox_events, and extends the organization audit operation
 -- whitelist for notification subscription / SMTP settings changes. Keeps the 42
 -- z_core_change triggers unchanged.
@@ -128,6 +128,23 @@ CREATE INDEX webhook_deliveries_project_created_idx
     ON public.webhook_deliveries USING btree (project_id, created_at DESC, id)
     WHERE project_id IS NOT NULL;
 
+-- Idempotent subscription creation (24 hours). A replay re-reads the
+-- subscription and returns its current signing secret decrypted in process, so
+-- no plaintext is ever persisted here. The row disappears with the subscription
+-- it created, which turns a replay after a delete into a fresh request.
+CREATE TABLE public.webhook_subscription_create_requests (
+    principal_id public.core_id NOT NULL,
+    organization_id public.core_id NOT NULL,
+    request_key text NOT NULL,
+    fingerprint text NOT NULL,
+    subscription_id public.core_id NOT NULL,
+    completed_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT webhook_subscription_create_requests_pkey PRIMARY KEY (principal_id, organization_id, request_key),
+    CONSTRAINT webhook_subscription_create_requests_principal_id_fkey FOREIGN KEY (principal_id) REFERENCES public.users(id) ON DELETE CASCADE,
+    CONSTRAINT webhook_subscription_create_requests_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE,
+    CONSTRAINT webhook_subscription_create_requests_subscription_id_fkey FOREIGN KEY (subscription_id) REFERENCES public.webhook_subscriptions(id) ON DELETE CASCADE
+);
+
 -- Same-transaction fan-out: every outbox envelope is matched against enabled
 -- subscriptions (organization-level for the event organization plus project-level
 -- for the event project) and expanded into idempotent delivery rows. The unique
@@ -139,6 +156,11 @@ DECLARE
   event_org core_id;
   business_kind text;
 /* webhook fan-out body */ BEGIN
+  -- A row inserted as already processed is an audit-only ledger entry (a
+  -- notification configuration change), not part of the observable stream.
+  IF NEW.processed_at IS NOT NULL THEN
+    RETURN NULL;
+  END IF;
   IF NEW.event_type = 'notification.event.v1' THEN
     business_kind := NEW.payload->>'kind';
     IF business_kind IS NULL THEN
@@ -257,9 +279,16 @@ DECLARE
     kind, org_key, project_key, target_kind, target_id, NEW.locale, NEW.revision_no, NEW.actor_id,
     title_key,
     coalesce(actor_name, NEW.actor_id) || ' ' || verb || '：' || coalesce(title_key, target_id),
-    CASE WHEN target_kind = 'document' AND space_key IS NOT NULL
-      THEN '/projects/' || project_key || '/spaces/' || space_key || '/docs/' || target_id || '/review?locale=' || NEW.locale
-      ELSE '/projects/' || project_key || '/documents/' || target_id || '?locale=' || NEW.locale || '&mode=review' END);
+    -- Console deep links follow the hash routes the console actually parses:
+    -- a Document review page, a FAQ editor (not the Document deep link), and
+    -- the Document deep link as the fallback for a Document without a Space.
+    CASE
+      WHEN target_kind = 'faq'
+        THEN '/projects/' || project_key || '/faq?faqId=' || target_id || '&locale=' || NEW.locale
+      WHEN space_key IS NOT NULL
+        THEN '/projects/' || project_key || '/spaces/' || space_key || '/docs/' || target_id || '/review?locale=' || NEW.locale
+      ELSE '/projects/' || project_key || '/documents/' || target_id || '?locale=' || NEW.locale || '&mode=review'
+    END);
   RETURN NULL;
 END $$;
 
@@ -320,7 +349,8 @@ DECLARE
     'site.activated', org_key, NEW.project_id, 'publication', NEW.publication_id,
     NULL, NULL, NEW.activated_by, site_name,
     coalesce(actor_name, NEW.activated_by) || CASE WHEN NEW.mode = 'automatic' THEN ' 自动激活了站点发布：' ELSE ' 激活了站点发布：' END || coalesce(site_name, NEW.site_id),
-    '/projects/' || NEW.project_id || '/sites?siteId=' || NEW.site_id);
+    -- The console locates a Site through ?siteId= and opens its publishing tab.
+    '/projects/' || NEW.project_id || '/sites?siteId=' || NEW.site_id || '&siteTab=publications');
   RETURN NULL;
 END $$;
 
@@ -329,10 +359,16 @@ CREATE TRIGGER z_notify_publication_activations
     FOR EACH ROW EXECUTE FUNCTION public.core_capture_activation_notification();
 
 -- Paired transactional audit for notification configuration and test deliveries.
--- Project-scoped rows land in the immutable outbox ledger (pre-marked processed
--- so the Worker never claims them) plus core_change_audit; organization-scoped
--- rows land in the paired organization ledger. The operation name comes from the
--- authenticated request context set by the Core transaction.
+-- Project-scoped rows land in the immutable Core ledger as a standard
+-- core.change.v1 envelope (api/events/change.schema.json, target kind
+-- webhook_subscription), pre-marked processed so the Worker outbox loop never
+-- claims them, plus core_change_audit. Organization-scoped rows land in the
+-- paired organization ledger as a core.notification-settings.change.v1 event
+-- (api/events/organization-profile-change.schema.json). No envelope carries a
+-- target URL, a recipient or a secret. The operation name comes from the
+-- authenticated request context set by the Core transaction. A write without
+-- that context (operator SQL, migration replay) and a change that cascades
+-- from another entity's operation write no audit row, like z_core_change.
 CREATE FUNCTION public.core_capture_webhook_change() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -340,46 +376,83 @@ DECLARE
   actor text := nullif(current_setting('docfabric.actor_id', true), '');
   operation_name text := nullif(current_setting('docfabric.operation', true), '');
   mutation text := nullif(current_setting('docfabric.mutation_id', true), '');
-  allowed text[] := ARRAY['notification-subscription-create'::text, 'notification-subscription-update'::text, 'notification-subscription-delete'::text, 'notification-subscription-rotate'::text, 'notification-subscription-test'::text, 'notification-smtp-settings-update'::text];
   event_key uuid := gen_random_uuid();
   happened timestamptz := clock_timestamp();
+  occurred text := to_char(happened AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
+  source jsonb;
   project_key text;
   org_key text;
-  target_key text;
+  subscription_key text;
+  version_key text;
+  delivery_key text;
   change_name text := CASE TG_OP WHEN 'INSERT' THEN 'created' WHEN 'UPDATE' THEN 'updated' ELSE 'deleted' END;
+  target jsonb;
   payload jsonb;
 /* webhook audit body */ BEGIN
-  IF operation_name IS NULL OR NOT (operation_name = ANY (allowed)) THEN
+  IF operation_name IS NULL OR operation_name NOT IN (
+       'notification-subscription-create', 'notification-subscription-update', 'notification-subscription-delete',
+       'notification-subscription-rotate', 'notification-subscription-test', 'notification-smtp-settings-update') THEN
     RETURN NULL;
   END IF;
+  -- The operation is a notification operation from here on, so each one audits
+  -- exactly the row change it is allowed to make. Anything else is an
+  -- implementation defect and aborts instead of attributing an unrelated row
+  -- change to the operation.
   IF TG_TABLE_NAME = 'webhook_subscriptions' THEN
-    IF TG_OP = 'DELETE' THEN
-      project_key := OLD.project_id; org_key := OLD.organization_id; target_key := OLD.id;
-    ELSE
-      project_key := NEW.project_id; org_key := NEW.organization_id; target_key := NEW.id;
+    IF NOT ((operation_name = 'notification-subscription-create' AND TG_OP = 'INSERT')
+         OR (operation_name IN ('notification-subscription-update', 'notification-subscription-rotate') AND TG_OP = 'UPDATE')
+         OR (operation_name = 'notification-subscription-delete' AND TG_OP = 'DELETE')) THEN
+      RAISE EXCEPTION 'notification operation % may not % webhook_subscriptions', operation_name, lower(TG_OP);
     END IF;
-  ELSIF TG_TABLE_NAME = 'webhook_deliveries' THEN
-    IF NOT NEW.is_test THEN
+    IF TG_OP = 'UPDATE' AND NEW IS NOT DISTINCT FROM OLD THEN
       RETURN NULL;
     END IF;
-    project_key := NEW.project_id; org_key := NEW.organization_id; target_key := NEW.subscription_id;
+    source := CASE WHEN TG_OP = 'DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
+    project_key := source->>'project_id';
+    org_key := source->>'organization_id';
+    subscription_key := source->>'id';
+    version_key := source->>'metadata_version';
+  ELSIF TG_TABLE_NAME = 'webhook_deliveries' THEN
+    IF operation_name IS DISTINCT FROM 'notification-subscription-test' OR TG_OP <> 'INSERT' OR NOT NEW.is_test THEN
+      RAISE EXCEPTION 'notification operation % may not insert a delivery', operation_name;
+    END IF;
+    project_key := NEW.project_id;
+    org_key := NEW.organization_id;
+    subscription_key := NEW.subscription_id;
+    SELECT metadata_version INTO version_key FROM public.webhook_subscriptions WHERE id = subscription_key;
+    delivery_key := NEW.id;
+  ELSIF TG_TABLE_NAME = 'notification_smtp_settings' THEN
+    IF operation_name IS DISTINCT FROM 'notification-smtp-settings-update' THEN
+      RAISE EXCEPTION 'notification operation % may not write SMTP settings', operation_name;
+    END IF;
+    org_key := NEW.organization_id;
+    version_key := NEW.metadata_version;
   ELSE
-    org_key := CASE WHEN TG_OP = 'DELETE' THEN OLD.organization_id ELSE NEW.organization_id END;
-    target_key := org_key;
+    RETURN NULL;
   END IF;
-  IF actor IS NULL OR mutation IS NULL THEN
+  IF actor IS NULL OR mutation IS NULL OR org_key IS NULL OR version_key IS NULL THEN
     RAISE EXCEPTION 'invalid notification change context';
   END IF;
-  payload := jsonb_build_object('id', event_key, 'eventType', 'core.notification.change.v1', 'schemaVersion', 1,
-    'organizationId', org_key, 'projectId', project_key, 'targetId', target_key, 'actorId', actor,
-    'mutationId', mutation, 'operation', operation_name, 'change', change_name,
-    'occurredAt', to_char(happened AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
   IF project_key IS NOT NULL THEN
+    target := jsonb_build_object('kind', 'webhook_subscription', 'id', subscription_key);
+    IF delivery_key IS NOT NULL THEN
+      target := target || jsonb_build_object('relatedId', delivery_key);
+    END IF;
+    payload := jsonb_build_object('id', event_key::text, 'eventType', 'core.change.v1', 'schemaVersion', 1,
+      'projectId', project_key, 'actorId', actor, 'mutationId', mutation, 'operation', operation_name,
+      'occurredAt', occurred, 'change', change_name, 'target', target,
+      'versions', jsonb_build_object('metadataVersion', version_key));
     INSERT INTO outbox_events (id, project_id, event_type, aggregate_id, payload, occurred_at, processed_at)
-      VALUES (event_key::text, project_key, 'webhook.subscription.v1', target_key, payload, happened, happened);
+      VALUES (event_key::text, project_key, 'core.change.v1', subscription_key, payload, happened, happened);
     INSERT INTO core_change_audit (event_id, project_id, actor_id, operation, mutation_id, occurred_at)
       VALUES (event_key::text, project_key, actor, operation_name, mutation, happened);
   ELSE
+    payload := jsonb_build_object('id', event_key, 'eventType', 'core.notification-settings.change.v1', 'schemaVersion', 1,
+      'organizationId', org_key, 'actorId', actor, 'mutationId', mutation, 'operation', operation_name,
+      'occurredAt', occurred, 'change', change_name, 'metadataVersion', version_key);
+    IF subscription_key IS NOT NULL THEN
+      payload := payload || jsonb_build_object('subscriptionId', subscription_key);
+    END IF;
     INSERT INTO organization_change_outbox (id, organization_id, payload, occurred_at)
       VALUES (event_key, org_key, payload, happened);
     INSERT INTO organization_change_audit (event_id, organization_id, actor_id, operation, mutation_id, occurred_at)

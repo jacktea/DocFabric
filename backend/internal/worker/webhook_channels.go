@@ -71,7 +71,16 @@ const (
 	wecomTextLimit    = 4096
 	dingtalkTextLimit = 20000
 	slackTextLimit    = 40000
+	// notificationTimeFormat is the wire form of occurredAt in the event
+	// envelope: UTC with exactly six fractional digits, the same text the
+	// emission triggers build and api/events/notification-event.schema.json
+	// requires.
+	notificationTimeFormat = "2006-01-02T15:04:05.000000Z07:00"
 )
+
+// notificationTimePattern is the occurredAt shape the formal envelope requires
+// (api/events/notification-event.schema.json $defs/time).
+var notificationTimePattern = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$`)
 
 // notificationEventPayload is the durable business event envelope (§2.1). It
 // is written by the database triggers and by the worker's build/expiry

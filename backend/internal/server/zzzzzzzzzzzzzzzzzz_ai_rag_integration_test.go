@@ -362,7 +362,7 @@ func TestAiRagAndHybridSearchIntegration(t *testing.T) {
 		t.Helper()
 		for round := 0; round < 100; round++ {
 			rows, e := pool.Query(ctx, `SELECT id, project_id, event_type, aggregate_id, payload, occurred_at, available_at, attempts
-				FROM outbox_events WHERE project_id='rag-proj' AND processed_at IS NULL ORDER BY id`)
+				FROM outbox_events WHERE project_id='rag-proj' AND event_type='core.change.v1' AND processed_at IS NULL ORDER BY id`)
 			if e != nil {
 				t.Fatal(e)
 			}

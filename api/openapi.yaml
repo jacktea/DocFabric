@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.97.0
+  version: 0.98.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -169,6 +169,19 @@ info:
     REST write enforcement for `read_only` tokens), and adding `mcpEnabled` to
     `SiteDistributionSettings`, `ReplaceSiteDistributionSettings`, and
     `RuntimeSiteDistribution`.
+    P3-T064 (ADR-071, 290 operations) additively introduces the outbound
+    notification contract: Organization- and Project-scoped webhook
+    subscriptions (`WebhookSubscription`, one-time `secret` on create/rotate,
+    `secretPrefix`/`hasSecret` masking on every read), the five IM/webhook
+    channels plus SMTP e-mail, the closed business event catalogue
+    (`WebhookBusinessEventKind`) with optional raw `core.change.v1`
+    subscription, delivery records (`WebhookDelivery`, state
+    `pending`/`succeeded`/`dead`, redacted error summaries), one-shot
+    `tests` enqueue (`202`), and the Organization notification SMTP settings
+    with write-only password. Webhook subscription updates reuse the strong
+    `If-Match` precondition (`428`/`412`) and a stale metadata basis answers
+    `412 RESOURCE_CONFLICT`; notification payloads never carry
+    content, comments, tokens or asset URLs.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -11135,6 +11148,581 @@ paths:
         "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
         "422": { $ref: "#/components/responses/Invalid" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /organizations/{organizationId}/webhook-subscriptions:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      tags: [Organizations]
+      operationId: listOrganizationWebhookSubscriptions
+      summary: List Organization-scoped webhook subscriptions
+      description: >-
+        Requires Organization administrator; every other member receives `403`
+        without learning whether a subscription exists. Lists the subscriptions
+        whose `projectId` is null, i.e. the ones that observe all Projects of
+        this Organization. Returns metadata only: the signing secret is never
+        returned after creation or rotation and every read exposes
+        `secretPrefix` together with `hasSecret`. Cursor pagination by
+        subscription id.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Organization-scoped webhook subscriptions
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookSubscriptionList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Organizations]
+      operationId: createOrganizationWebhookSubscription
+      summary: Create an Organization-scoped webhook subscription
+      description: >-
+        Requires Organization administrator and an `Idempotency-Key` (24h).
+        `name` and `channel` are required; every non-`smtp` channel requires
+        `targetUrl` and `smtp` requires `recipients` instead. `targetUrl` passes
+        write-time SSRF validation, so a blocked host is `422`. A supplied
+        `secret` is stored as ciphertext for channel signing only (required for
+        `webhook`, optional for the IM channels, rejected for `slack`/`smtp`)
+        and is returned exactly once in this response. Organizations have no
+        archived state. A reused `Idempotency-Key` is `409
+        IDEMPOTENCY_KEY_REUSED` and a still-running replay is `409
+        IDEMPOTENCY_IN_PROGRESS`; an identical replay answers `201` with the
+        same subscription and its signing secret.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/WebhookSubscriptionCreateRequest" }
+      responses:
+        "201":
+          description: Subscription created or replayed; plaintext secret returned once
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/WebhookSubscriptionCreated" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+      - { $ref: "#/components/parameters/SubscriptionId" }
+    get:
+      tags: [Organizations]
+      operationId: getOrganizationWebhookSubscription
+      summary: Read one Organization-scoped webhook subscription
+      description: >-
+        Requires Organization administrator; a subscription of another
+        Organization is indistinguishable from an absent one (`404`). The
+        response carries the current `metadataVersion` as a strong `ETag` and
+        masks the secret as `secretPrefix` plus `hasSecret`.
+      responses:
+        "200":
+          description: Webhook subscription representation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookSubscription" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Organizations]
+      operationId: updateOrganizationWebhookSubscription
+      summary: Update an Organization-scoped webhook subscription
+      description: >-
+        Requires Organization administrator and the exact strong `If-Match`
+        `metadataVersion` read before the edit; a missing precondition is `428`
+        and a stale one is `412 RESOURCE_CONFLICT`, so a concurrent edit is
+        never silently overwritten. The channel and the signing secret are
+        immutable after creation; changing a channel requires a new
+        subscription, and `targetUrl` / `recipients` are replaced under their
+        creation rules. Organizations have no archived state.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/WebhookSubscriptionUpdateRequest" }
+      responses:
+        "200":
+          description: Subscription updated; new metadataVersion returned as ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookSubscription" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+    delete:
+      tags: [Organizations]
+      operationId: deleteOrganizationWebhookSubscription
+      summary: Delete an Organization-scoped webhook subscription
+      description: >-
+        Requires Organization administrator. Hard-deletes the subscription and
+        its delivery records; queued deliveries of this subscription are dropped
+        and nothing is delivered afterwards. A subscription of another
+        Organization is `404`.
+      responses:
+        "204":
+          description: Subscription deleted; no content
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/secret-rotations:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+      - { $ref: "#/components/parameters/SubscriptionId" }
+    post:
+      tags: [Organizations]
+      operationId: rotateOrganizationWebhookSecret
+      summary: Rotate the signing secret of an Organization subscription
+      description: >-
+        Requires Organization administrator. Replaces the stored signing secret
+        with a freshly generated one and returns the plaintext exactly once in
+        this response; afterwards only `secretPrefix` and `hasSecret` are
+        readable. Channels without a signing secret (`slack`, `smtp`) are
+        `422`.
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: New secret returned once; old secret stopped signing
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookSubscriptionSecret" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/tests:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+      - { $ref: "#/components/parameters/SubscriptionId" }
+    post:
+      tags: [Organizations]
+      operationId: testOrganizationWebhookSubscription
+      summary: Enqueue one synthetic test delivery for an Organization subscription
+      description: >-
+        Requires Organization administrator. Validates the stored channel
+        configuration, SSRF policy and (for `smtp`) the enabled Organization SMTP
+        settings, then enqueues exactly one synthetic delivery
+        (`isTest: true`, event kind `subscription.test`, single attempt, never
+        retried, never counted as a production notification) and answers `202`
+        with its identity. The outcome is read through the delivery list, never
+        through this response. A channel that cannot deliver (for example
+        `smtp` without enabled SMTP settings) is `422`.
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "202":
+          description: Test delivery enqueued and not yet attempted
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookTestDelivery" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/webhook-deliveries:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      tags: [Organizations]
+      operationId: listOrganizationWebhookDeliveries
+      summary: List Organization webhook delivery records
+      description: >-
+        Requires Organization administrator. Returns the delivery records of
+        this Organization's subscriptions newest first, including synthetic test
+        deliveries; members without the administration role receive `403`.
+        Records never contain the payload, the signing secret or a digest of a
+        body, only state, attempt counters, response status, duration and a
+        redacted error summary. Cursor pagination by `createdAt DESC, deliveryId`.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+        - name: state
+          in: query
+          description: Only records in this state.
+          schema: { $ref: "#/components/schemas/WebhookDeliveryState" }
+        - name: channel
+          in: query
+          description: Only records of subscriptions on this channel.
+          schema: { $ref: "#/components/schemas/WebhookSubscriptionChannel" }
+        - name: subscriptionId
+          in: query
+          description: >-
+            Only records of this subscription; an unknown or foreign id is an
+            empty page, never another scope.
+          schema: { $ref: "#/components/schemas/Id" }
+      responses:
+        "200":
+          description: Cursor page of delivery records, newest first
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookDeliveryList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{organizationId}/notification-smtp-settings:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      tags: [Organizations]
+      operationId: getOrganizationNotificationSmtpSettings
+      summary: Read the Organization notification SMTP settings
+      description: >-
+        Requires Organization administrator; the settings are never readable by
+        another member and never contain the stored password, only `hasPassword`.
+        When no row was written yet the endpoint answers the authoritative
+        defaults (`host` and `fromAddress` empty, `port` 587, `security`
+        `starttls`, `enabled` false, no credentials) so a console can render the
+        form before the first save.
+      responses:
+        "200":
+          description: SMTP settings or their authoritative defaults
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationSmtpSettings" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Organizations]
+      operationId: updateOrganizationNotificationSmtpSettings
+      summary: Replace the Organization notification SMTP settings
+      description: >-
+        Requires Organization administrator and writes the single settings row,
+        creating it on first save. `host`, `port`, `fromAddress`, `security` and
+        `enabled` state the complete desired configuration; `username` and
+        `password` are an all-or-nothing credential pair (`password` is
+        write-only: omitted keeps the stored one, null clears it) and the
+        response masks it as `hasPassword`. Disabling the row makes `smtp`
+        subscriptions undeliverable until it is enabled again; existing
+        subscriptions are never deleted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                $ref: "#/components/schemas/NotificationSmtpSettingsUpdateRequest",
+              }
+      responses:
+        "200":
+          description: Settings stored; new metadataVersion returned as ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationSmtpSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/webhook-subscriptions:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Projects]
+      operationId: listProjectWebhookSubscriptions
+      summary: List Project-scoped webhook subscriptions
+      description: >-
+        Requires Project administrator or Organization administrator; every
+        other member, including a Project `Viewer` or `Editor`, receives `403`
+        without learning whether a subscription exists. Lists the subscriptions
+        bound to this Project, and therefore only this Project's events.
+        Metadata only: the signing secret is never returned after creation or
+        rotation and every read exposes `secretPrefix` with `hasSecret`. Cursor
+        pagination by subscription id.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Project-scoped webhook subscriptions
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookSubscriptionList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Projects]
+      operationId: createProjectWebhookSubscription
+      summary: Create a Project-scoped webhook subscription
+      description: >-
+        Requires Project administrator or Organization administrator and an
+        `Idempotency-Key` (24h). `name` and `channel` are required; every
+        non-`smtp` channel requires `targetUrl` and `smtp` uses this
+        Organization's SMTP settings plus `recipients`. `targetUrl` passes
+        write-time SSRF validation, so a blocked host is `422`. A supplied
+        `secret` is stored as ciphertext for channel signing only (required for
+        `webhook`, optional for the IM channels, rejected for `slack`/`smtp`)
+        and is returned exactly once in this response. An archived Project is
+        `409 ARCHIVED`; a reused `Idempotency-Key` is `409
+        IDEMPOTENCY_KEY_REUSED` and a still-running replay is `409
+        IDEMPOTENCY_IN_PROGRESS`; an identical replay answers `201` with the
+        same subscription and its signing secret.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/WebhookSubscriptionCreateRequest" }
+      responses:
+        "201":
+          description: Subscription created or replayed; plaintext secret returned once
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/WebhookSubscriptionCreated" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/webhook-subscriptions/{subscriptionId}:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - { $ref: "#/components/parameters/SubscriptionId" }
+    get:
+      tags: [Projects]
+      operationId: getProjectWebhookSubscription
+      summary: Read one Project-scoped webhook subscription
+      description: >-
+        Requires Project administrator or Organization administrator; a
+        subscription of another Project is indistinguishable from an absent one
+        (`404`). The response carries the current `metadataVersion` as a strong
+        `ETag` and masks the secret as `secretPrefix` plus `hasSecret`.
+      responses:
+        "200":
+          description: Webhook subscription representation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookSubscription" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Projects]
+      operationId: updateProjectWebhookSubscription
+      summary: Update a Project-scoped webhook subscription
+      description: >-
+        Requires Project administrator or Organization administrator and the
+        exact strong `If-Match` `metadataVersion` read before the edit; a
+        missing precondition is `428` and a stale one is `412
+        RESOURCE_CONFLICT`, so a concurrent edit is never silently overwritten.
+        The channel and the signing secret are immutable after creation;
+        changing a channel requires a new subscription, and `targetUrl` /
+        `recipients` are replaced under their creation rules. An archived
+        Project is `409 ARCHIVED`.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/WebhookSubscriptionUpdateRequest" }
+      responses:
+        "200":
+          description: Subscription updated; new metadataVersion returned as ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookSubscription" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+    delete:
+      tags: [Projects]
+      operationId: deleteProjectWebhookSubscription
+      summary: Delete a Project-scoped webhook subscription
+      description: >-
+        Requires Project administrator or Organization administrator.
+        Hard-deletes the subscription and its delivery records; queued
+        deliveries of this subscription are dropped and nothing is delivered
+        afterwards. An archived Project freezes the deletion (`409 ARCHIVED`).
+        A subscription of another Project is `404`.
+      responses:
+        "204":
+          description: Subscription deleted; no content
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/webhook-subscriptions/{subscriptionId}/secret-rotations:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - { $ref: "#/components/parameters/SubscriptionId" }
+    post:
+      tags: [Projects]
+      operationId: rotateProjectWebhookSecret
+      summary: Rotate the signing secret of a Project subscription
+      description: >-
+        Requires Project administrator or Organization administrator. Replaces
+        the stored signing secret with a freshly generated one and returns the
+        plaintext exactly once in this response; afterwards only `secretPrefix`
+        and `hasSecret` are readable. Channels without a signing secret
+        (`slack`, `smtp`) are `422`. An archived Project is `409 ARCHIVED`.
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: New secret returned once; old secret stopped signing
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookSubscriptionSecret" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/webhook-subscriptions/{subscriptionId}/tests:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - { $ref: "#/components/parameters/SubscriptionId" }
+    post:
+      tags: [Projects]
+      operationId: testProjectWebhookSubscription
+      summary: Enqueue one synthetic test delivery for a Project subscription
+      description: >-
+        Requires Project administrator or Organization administrator. Validates
+        the stored channel configuration, SSRF policy and (for `smtp`) the
+        enabled Organization SMTP settings, then enqueues exactly one synthetic
+        delivery (`isTest: true`, event kind `subscription.test`, single
+        attempt, never retried, never counted as a production notification) and
+        answers `202` with its identity. The outcome is read through the
+        delivery list, never through this response. An archived Project is
+        `409 ARCHIVED`; a channel that cannot deliver (for example `smtp`
+        without enabled SMTP settings) is `422`.
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "202":
+          description: Test delivery enqueued and not yet attempted
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookTestDelivery" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/webhook-deliveries:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Projects]
+      operationId: listProjectWebhookDeliveries
+      summary: List Project webhook delivery records
+      description: >-
+        Requires Project administrator or Organization administrator. Returns
+        the delivery records of this Project's subscriptions newest first,
+        including synthetic test deliveries; Organization-scoped subscriptions
+        are never mixed in, and members without the administration role receive
+        `403`. Records never contain the payload, the signing secret or a digest
+        of a body, only state, attempt counters, response status, duration and a
+        redacted error summary. Cursor pagination by `createdAt DESC, deliveryId`.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+        - name: state
+          in: query
+          description: Only records in this state.
+          schema: { $ref: "#/components/schemas/WebhookDeliveryState" }
+        - name: channel
+          in: query
+          description: Only records of subscriptions on this channel.
+          schema: { $ref: "#/components/schemas/WebhookSubscriptionChannel" }
+        - name: subscriptionId
+          in: query
+          description: >-
+            Only records of this subscription; an unknown or foreign id is an
+            empty page, never another scope.
+          schema: { $ref: "#/components/schemas/Id" }
+      responses:
+        "200":
+          description: Cursor page of delivery records, newest first
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookDeliveryList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   securitySchemes:
     bearerAuth:
@@ -11221,6 +11809,11 @@ components:
         }
     ProjectId:
       name: projectId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    SubscriptionId:
+      name: subscriptionId
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
@@ -24128,3 +24721,421 @@ components:
       oneOf:
         - { $ref: "#/components/schemas/InvalidProblem" }
         - { $ref: "#/components/schemas/SiteRedirectCycleProblem" }
+    WebhookSubscriptionChannel:
+      type: string
+      enum: [webhook, feishu, wecom, dingtalk, slack, smtp]
+      x-enum-varnames: [Webhook, Feishu, Wecom, Dingtalk, Slack, Smtp]
+    WebhookDeliveryState:
+      type: string
+      enum: [pending, succeeded, dead]
+      x-enum-varnames:
+        - WebhookDeliveryStatePending
+        - WebhookDeliveryStateSucceeded
+        - WebhookDeliveryStateDead
+    NotificationSmtpSecurity:
+      type: string
+      enum: [starttls, tls, none]
+      x-enum-varnames:
+        - NotificationSmtpSecurityStarttls
+        - NotificationSmtpSecurityTls
+        - NotificationSmtpSecurityNone
+    WebhookBusinessEventKind:
+      type: string
+      enum:
+        [
+          revision.submitted,
+          revision.returned,
+          revision.approved,
+          annotation.mentioned,
+          site.activated,
+          site.build_failed,
+          document.expiring,
+          document.expired,
+        ]
+    WebhookDeliveryEventKind:
+      description: >-
+        Business kind of a delivery, or `subscription.test` for the synthetic
+        event that `POST .../tests` enqueues. The test kind is never produced by
+        a business event source and cannot be selected in
+        `eventFilters.business`.
+      type: string
+      enum:
+        [
+          revision.submitted,
+          revision.returned,
+          revision.approved,
+          annotation.mentioned,
+          site.activated,
+          site.build_failed,
+          document.expiring,
+          document.expired,
+          subscription.test,
+        ]
+    WebhookEventFilters:
+      type: object
+      additionalProperties: false
+      required: [business, raw]
+      properties:
+        business:
+          type: array
+          minItems: 0
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/WebhookBusinessEventKind" }
+          description: >-
+            Closed subset of business event kinds this subscription accepts;
+            an empty array accepts no business event.
+        raw:
+          type: boolean
+          description: >-
+            Also subscribe to every raw `core.change.v1` outbox event, which
+            carries metadata and version numbers but no content snapshot.
+    WebhookSubscription:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          subscriptionId,
+          organizationId,
+          name,
+          channel,
+          eventFilters,
+          enabled,
+          hasSecret,
+          metadataVersion,
+          createdByUserId,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        subscriptionId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        projectId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+          description: >-
+            Owning Project of a Project-scoped subscription; null for an
+            Organization-scoped subscription, which observes every Project.
+        name: { type: string, minLength: 1, maxLength: 120 }
+        channel: { $ref: "#/components/schemas/WebhookSubscriptionChannel" }
+        targetUrl:
+          anyOf:
+            - { type: string, minLength: 8, maxLength: 2048 }
+            - { type: "null" }
+          description: >-
+            Delivery endpoint of every non-`smtp` channel; null for `smtp`,
+            which renders to `recipients`. Never carries userinfo and is shown
+            only to an administrator of this scope.
+        recipients:
+          anyOf:
+            - type: array
+              minItems: 1
+              maxItems: 20
+              items: { type: string, minLength: 3, maxLength: 320 }
+            - { type: "null" }
+          description: SMTP recipients of a `smtp` subscription; null otherwise.
+        eventFilters: { $ref: "#/components/schemas/WebhookEventFilters" }
+        enabled: { type: boolean }
+        secretPrefix:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 16 }
+            - { type: "null" }
+          description: >-
+            Masked leading characters of the stored signing secret, or null when
+            the channel has no secret. The secret itself and its ciphertext are
+            never returned by any read.
+        hasSecret: { type: boolean }
+        metadataVersion:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: >-
+            Opaque subscription metadata basis, returned as the strong ETag.
+            Resend the exact value in `If-Match` to update; a concurrent change
+            rotates it and turns the write into `412 RESOURCE_CONFLICT`.
+        createdByUserId: { $ref: "#/components/schemas/Id" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    WebhookSubscriptionCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [name, channel]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        channel: { $ref: "#/components/schemas/WebhookSubscriptionChannel" }
+        targetUrl:
+          type: string
+          minLength: 8
+          maxLength: 2048
+          description: >-
+            Required for every non-`smtp` channel and rejected for `smtp`.
+            Absolute `http(s)` only, without userinfo or fragment; a query
+            string is allowed because IM bot URLs carry their credential there
+            and is never repeated in an error summary. Rejected at write time
+            when the host is a loopback or metadata name or a literal loopback,
+            private, link-local or metadata address, and again at delivery time
+            when it resolves to such an address.
+        recipients:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: string, minLength: 3, maxLength: 320 }
+          description: Required for `smtp` and rejected for every other channel.
+        eventFilters: { $ref: "#/components/schemas/WebhookEventFilters" }
+        secret:
+          description: >-
+            Write-only signing secret supplied once at creation and used only to
+            sign channel requests (required for `webhook`, optional for
+            `feishu`/`wecom`/`dingtalk`, rejected for `slack`/`smtp`). It is
+            stored as ciphertext, returned once by this response and never
+            returned by any later read.
+          type: string
+          minLength: 1
+          maxLength: 512
+        enabled:
+          type: boolean
+          default: true
+          description: New subscriptions start enabled unless this is false.
+    WebhookSubscriptionUpdateRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        enabled: { type: boolean }
+        targetUrl:
+          type: string
+          minLength: 8
+          maxLength: 2048
+          description: >-
+            Replaces the stored endpoint under the same SSRF rules; only valid
+            for the current channel and rejected for `smtp`.
+        recipients:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: string, minLength: 3, maxLength: 320 }
+          description: Replaces the SMTP recipient list; only valid for `smtp`.
+        eventFilters: { $ref: "#/components/schemas/WebhookEventFilters" }
+    WebhookSubscriptionCreated:
+      type: object
+      additionalProperties: false
+      required: [subscription]
+      properties:
+        subscription: { $ref: "#/components/schemas/WebhookSubscription" }
+        secret:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 512 }
+            - { type: "null" }
+          description: >-
+            Plaintext signing secret returned only in this creation response;
+            null when the channel stores no secret. No later read can retrieve
+            it and only its ciphertext is persisted.
+    WebhookSubscriptionSecret:
+      type: object
+      additionalProperties: false
+      required: [subscriptionId, secret, secretPrefix, metadataVersion]
+      properties:
+        subscriptionId: { $ref: "#/components/schemas/Id" }
+        secret:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: >-
+            Plaintext replacement secret returned only in this rotation
+            response; the previous secret stops signing immediately.
+        secretPrefix:
+          type: string
+          minLength: 1
+          maxLength: 16
+          description: Masked leading characters shown by every later read.
+        metadataVersion:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: New subscription metadata basis returned as the strong ETag.
+    WebhookTestDelivery:
+      type: object
+      additionalProperties: false
+      required: [deliveryId, state]
+      properties:
+        deliveryId: { $ref: "#/components/schemas/Id" }
+        state: { $ref: "#/components/schemas/WebhookDeliveryState" }
+    WebhookDelivery:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          deliveryId,
+          subscriptionId,
+          organizationId,
+          eventType,
+          state,
+          attempts,
+          maxAttempts,
+          availableAt,
+          isTest,
+          createdAt,
+        ]
+      properties:
+        deliveryId: { $ref: "#/components/schemas/Id" }
+        subscriptionId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        projectId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+          description: Owning Project of the event; null for an Organization event.
+        eventType:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: >-
+            `notification.event.v1` for a business event, `core.change.v1` for
+            a raw subscription.
+        eventKind:
+          anyOf:
+            - { $ref: "#/components/schemas/WebhookDeliveryEventKind" }
+            - { type: "null" }
+          description: >-
+            Business kind, `subscription.test` for a synthetic test delivery,
+            or null for a raw `core.change.v1` event.
+        state: { $ref: "#/components/schemas/WebhookDeliveryState" }
+        attempts: { type: integer, minimum: 0 }
+        maxAttempts: { type: integer, minimum: 1 }
+        availableAt: { type: string, format: date-time }
+        lastAttemptAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        completedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        responseStatus:
+          anyOf:
+            - { type: integer, minimum: 100, maximum: 599 }
+            - { type: "null" }
+          description: Channel HTTP status of the last attempt, when there was one.
+        errorCode:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 64 }
+            - { type: "null" }
+          description: >-
+            Closed adapter code (`CHANNEL_CONFIG_INVALID`,
+            `CHANNEL_AUTH_FAILED`, `CHANNEL_RATE_LIMITED`,
+            `CHANNEL_UNAVAILABLE`, `CHANNEL_RESPONSE_INVALID`, `SSRF_BLOCKED`,
+            `PAYLOAD_TOO_LARGE`, `INTERNAL_ERROR`), never the channel response.
+        errorMessage:
+          anyOf:
+            - { type: string, maxLength: 1000 }
+            - { type: "null" }
+          description: Redacted failure summary; never a body, secret or token.
+        durationMs:
+          anyOf:
+            - { type: integer, minimum: 0 }
+            - { type: "null" }
+        isTest:
+          type: boolean
+          description: True for a synthetic test delivery; it is never retried.
+        createdAt: { type: string, format: date-time }
+    WebhookSubscriptionList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/WebhookSubscription" }
+    WebhookDeliveryList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/WebhookDelivery" }
+    NotificationSmtpSettings:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          organizationId,
+          host,
+          port,
+          fromAddress,
+          security,
+          enabled,
+          hasPassword,
+          metadataVersion,
+          updatedAt,
+        ]
+      properties:
+        organizationId: { $ref: "#/components/schemas/Id" }
+        host:
+          type: string
+          maxLength: 255
+          description: SMTP host; empty until the first successful write.
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        username:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 255 }
+            - { type: "null" }
+        hasPassword: { type: boolean }
+        fromAddress:
+          type: string
+          maxLength: 320
+          description: Envelope sender; empty until the first successful write.
+        fromName:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 120 }
+            - { type: "null" }
+        security: { $ref: "#/components/schemas/NotificationSmtpSecurity" }
+        enabled: { type: boolean }
+        metadataVersion:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: >-
+            Opaque settings basis returned as the strong ETag; a concurrent
+            administrator write rotates it.
+        updatedAt: { type: string, format: date-time }
+    NotificationSmtpSettingsUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [host, port, fromAddress, security, enabled]
+      properties:
+        host: { type: string, minLength: 1, maxLength: 255 }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        username:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 255 }
+            - { type: "null" }
+          description: >-
+            Authentication user; null clears the stored credential pair and must
+            be accompanied by a null or omitted `password`.
+        password:
+          description: >-
+            Write-only SMTP password; omitted keeps the stored one, null clears
+            it, and responses only ever return `hasPassword`.
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 512 }
+            - { type: "null" }
+        fromAddress: { type: string, minLength: 3, maxLength: 320 }
+        fromName:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 120 }
+            - { type: "null" }
+        security: { $ref: "#/components/schemas/NotificationSmtpSecurity" }
+        enabled: { type: boolean }

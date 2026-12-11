@@ -1655,7 +1655,7 @@ try {
     query(FRESH, "SELECT count(*) FROM schema_migrations;"),
     String(migrations.length),
   );
-  // Upgrade path: apply the 0001..0003 prefix first (142 tables), upgrade to 0004 (142 tables) and 0005 (145 tables), then replay idempotently.
+  // Upgrade path: apply the 0001..0003 prefix first (142 tables), upgrade to 0004 (142 tables) and 0005 (146 tables), then replay idempotently.
   console.log(
     `Upgrade 0001..0003 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 3)))}`,
   );
@@ -1724,7 +1724,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b145\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 3 to 145.
+      /\b146\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 4 to 146.
     );
     assert.equal(
       query(
@@ -3715,6 +3715,9 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
 
     // Paired audit: the trigger derives the operation from the transaction context and
     // writes the organization ledger for org-scoped rows and the project ledger otherwise.
+    // The Project row is a standard core.change.v1 envelope (target kind
+    // webhook_subscription) that is inserted as already processed, so the fan-out
+    // trigger never turns an audit row into a delivery.
     query(
       db,
       `BEGIN;
@@ -3732,9 +3735,53 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
         `SELECT (SELECT count(*) FROM organization_change_outbox WHERE organization_id='org' AND payload->>'operation'='notification-subscription-create')
            || '|' || (SELECT count(*) FROM organization_change_audit WHERE organization_id='org' AND operation='notification-subscription-create' AND mutation_id='mut_wh_audit')
            || '|' || (SELECT count(*) FROM core_change_audit WHERE operation='notification-subscription-create' AND mutation_id='mut_wh_audit')
-           || '|' || (SELECT count(*) FROM outbox_events WHERE event_type='webhook.subscription.v1' AND processed_at IS NOT NULL AND payload->>'operation'='notification-subscription-create');`,
+           || '|' || (SELECT count(*) FROM outbox_events WHERE event_type='core.change.v1' AND processed_at IS NOT NULL
+                        AND payload->>'operation'='notification-subscription-create' AND payload->'target'->>'kind'='webhook_subscription'
+                        AND payload->>'id' = id::text AND payload->'versions'->>'metadataVersion'='whs_m5'
+                        AND aggregate_id::text='whs_audit_project' AND payload::text !~ 'hooks\\.example\\.com');`,
       ),
       "1|1|1|1",
+    );
+    // Every earlier row was written without a request context and therefore
+    // wrote no audit row; the enabled raw mirror above received none of the
+    // audit envelopes although an ordinary core.change.v1 did reach it.
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT count(*) FROM organization_change_audit WHERE operation LIKE 'notification-%' AND mutation_id IS DISTINCT FROM 'mut_wh_audit')
+           || '|' || (SELECT count(*) FROM core_change_audit WHERE operation LIKE 'notification-%' AND mutation_id IS DISTINCT FROM 'mut_wh_audit')
+           || '|' || (SELECT count(*) FROM webhook_deliveries d JOIN outbox_events e ON e.id=d.event_id WHERE e.processed_at IS NOT NULL);`,
+      ),
+      "0|0|0",
+    );
+    // A notification operation may only change the row it names: an unrelated
+    // change aborts instead of being attributed to the operation.
+    assert.match(
+      query(
+        db,
+        `BEGIN;
+         SELECT set_config('docfabric.actor_id','user',true),
+                set_config('docfabric.operation','notification-subscription-create',true),
+                set_config('docfabric.mutation_id','mut_wh_mismatch',true);
+         UPDATE webhook_subscriptions SET name='Misattributed' WHERE id='whs_audit_org';
+         COMMIT;`,
+        false,
+      ),
+      /notification operation notification-subscription-create may not update webhook_subscriptions/,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT name FROM webhook_subscriptions WHERE id='whs_audit_org'`,
+      ),
+      "Audited Org Hook",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM organization_change_audit WHERE mutation_id='mut_wh_mismatch'`,
+      ),
+      "0",
     );
     assert.match(
       query(
@@ -3770,7 +3817,7 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
       "0|0|0",
     );
     console.log(
-      "PASS: 0005_outbound_webhooks enforces subscription channel/target/recipient/secret checks, delivery state/attempt/error/kind checks, SMTP security/credential pairing, same-transaction fan-out for business kinds and optional raw core.change.v1 with unique-index idempotency, CASCADE cleanup, and the extended organization audit whitelist.",
+      "PASS: 0005_outbound_webhooks enforces subscription channel/target/recipient/secret checks, delivery state/attempt/error/kind checks, SMTP security/credential pairing, same-transaction fan-out for business kinds and optional raw core.change.v1 with unique-index idempotency, CASCADE cleanup, the extended organization audit whitelist, paired context-derived audit that never fans out, and rejection of a change a notification operation may not make.",
     );
 
     console.log(

@@ -113,5 +113,105 @@
     "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
     "operation": "space-folder-create",
     "occurredAt": "2026-11-22T12:00:00.123456Z"
+  },
+  "webhookSubscriptionEvent": {
+    "id": "12345678-abcd-4abc-8abc-123456789ac0",
+    "eventType": "core.change.v1",
+    "schemaVersion": 1,
+    "projectId": "project",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "notification-subscription-test",
+    "occurredAt": "2026-12-11T12:00:00.123456Z",
+    "change": "created",
+    "target": {
+      "kind": "webhook_subscription",
+      "id": "whs_0123456789abcdef",
+      "relatedId": "whd_0123456789abcdef"
+    },
+    "versions": {
+      "metadataVersion": "subscription_ver_1"
+    }
+  },
+  "webhookSubscriptionAudit": {
+    "eventId": "12345678-abcd-4abc-8abc-123456789ac0",
+    "projectId": "project",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "notification-subscription-test",
+    "occurredAt": "2026-12-11T12:00:00.123456Z"
+  },
+  "notificationSettingsEvent": {
+    "id": "12345678-abcd-4abc-8abc-123456789ac1",
+    "eventType": "core.notification-settings.change.v1",
+    "schemaVersion": 1,
+    "organizationId": "org-1",
+    "subscriptionId": "whs_0123456789abcdef",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "notification-subscription-rotate",
+    "occurredAt": "2026-12-11T12:00:00.123456Z",
+    "change": "updated",
+    "metadataVersion": "subscription_ver_2"
+  },
+  "notificationSettingsAudit": {
+    "eventId": "12345678-abcd-4abc-8abc-123456789ac1",
+    "organizationId": "org-1",
+    "actorId": "admin-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "notification-subscription-rotate",
+    "occurredAt": "2026-12-11T12:00:00.123456Z"
+  },
+  "notificationEvent": {
+    "kind": "revision.submitted",
+    "organizationId": "org-1",
+    "projectId": "project",
+    "target": {
+      "kind": "document",
+      "id": "doc-1",
+      "locale": "zh-CN",
+      "revision": 3
+    },
+    "actor": {
+      "userId": "editor",
+      "displayName": "Editor"
+    },
+    "title": "入门指南",
+    "summary": "Editor 提交审阅：入门指南",
+    "occurredAt": "2026-12-11T12:00:00.123456Z",
+    "deepLink": "/projects/project/spaces/space-1/docs/doc-1/review?locale=zh-CN"
+  },
+  "notificationBuildFailedEvent": {
+    "kind": "site.build_failed",
+    "organizationId": "org-1",
+    "projectId": "project",
+    "target": {
+      "kind": "publication",
+      "id": "pub-1"
+    },
+    "actor": {
+      "userId": "publisher",
+      "displayName": "Publisher"
+    },
+    "title": "Docs",
+    "summary": "站点构建失败",
+    "occurredAt": "2026-12-11T12:00:00.123456Z",
+    "deepLink": "/projects/project/sites/site-1/publishing"
+  },
+  "notificationExpiryEvent": {
+    "kind": "document.expiring",
+    "organizationId": "org-1",
+    "projectId": "project",
+    "target": {
+      "kind": "document",
+      "id": "doc-1"
+    },
+    "actor": {
+      "userId": "owner"
+    },
+    "title": "入门指南",
+    "summary": "文档即将过期（review_date 2026-12-15）",
+    "occurredAt": "2026-12-11T12:00:00.123456Z",
+    "deepLink": "/projects/project/documents/doc-1"
   }
 }

@@ -4529,6 +4529,282 @@ export interface paths {
     patch: operations["updateSiteRedirect"];
     trace?: never;
   };
+  "/organizations/{organizationId}/webhook-subscriptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Organization-scoped webhook subscriptions
+     * @description Requires Organization administrator; every other member receives `403` without learning whether a subscription exists. Lists the subscriptions whose `projectId` is null, i.e. the ones that observe all Projects of this Organization. Returns metadata only: the signing secret is never returned after creation or rotation and every read exposes `secretPrefix` together with `hasSecret`. Cursor pagination by subscription id.
+     */
+    get: operations["listOrganizationWebhookSubscriptions"];
+    put?: never;
+    /**
+     * Create an Organization-scoped webhook subscription
+     * @description Requires Organization administrator and an `Idempotency-Key` (24h). `name` and `channel` are required; every non-`smtp` channel requires `targetUrl` and `smtp` requires `recipients` instead. `targetUrl` passes write-time SSRF validation, so a blocked host is `422`. A supplied `secret` is stored as ciphertext for channel signing only (required for `webhook`, optional for the IM channels, rejected for `slack`/`smtp`) and is returned exactly once in this response. Organizations have no archived state. A reused `Idempotency-Key` is `409 IDEMPOTENCY_KEY_REUSED` and a still-running replay is `409 IDEMPOTENCY_IN_PROGRESS`; an identical replay answers `201` with the same subscription and its signing secret.
+     */
+    post: operations["createOrganizationWebhookSubscription"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one Organization-scoped webhook subscription
+     * @description Requires Organization administrator; a subscription of another Organization is indistinguishable from an absent one (`404`). The response carries the current `metadataVersion` as a strong `ETag` and masks the secret as `secretPrefix` plus `hasSecret`.
+     */
+    get: operations["getOrganizationWebhookSubscription"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete an Organization-scoped webhook subscription
+     * @description Requires Organization administrator. Hard-deletes the subscription and its delivery records; queued deliveries of this subscription are dropped and nothing is delivered afterwards. A subscription of another Organization is `404`.
+     */
+    delete: operations["deleteOrganizationWebhookSubscription"];
+    options?: never;
+    head?: never;
+    /**
+     * Update an Organization-scoped webhook subscription
+     * @description Requires Organization administrator and the exact strong `If-Match` `metadataVersion` read before the edit; a missing precondition is `428` and a stale one is `412 RESOURCE_CONFLICT`, so a concurrent edit is never silently overwritten. The channel and the signing secret are immutable after creation; changing a channel requires a new subscription, and `targetUrl` / `recipients` are replaced under their creation rules. Organizations have no archived state.
+     */
+    patch: operations["updateOrganizationWebhookSubscription"];
+    trace?: never;
+  };
+  "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/secret-rotations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rotate the signing secret of an Organization subscription
+     * @description Requires Organization administrator. Replaces the stored signing secret with a freshly generated one and returns the plaintext exactly once in this response; afterwards only `secretPrefix` and `hasSecret` are readable. Channels without a signing secret (`slack`, `smtp`) are `422`.
+     */
+    post: operations["rotateOrganizationWebhookSecret"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/tests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enqueue one synthetic test delivery for an Organization subscription
+     * @description Requires Organization administrator. Validates the stored channel configuration, SSRF policy and (for `smtp`) the enabled Organization SMTP settings, then enqueues exactly one synthetic delivery (`isTest: true`, event kind `subscription.test`, single attempt, never retried, never counted as a production notification) and answers `202` with its identity. The outcome is read through the delivery list, never through this response. A channel that cannot deliver (for example `smtp` without enabled SMTP settings) is `422`.
+     */
+    post: operations["testOrganizationWebhookSubscription"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/webhook-deliveries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Organization webhook delivery records
+     * @description Requires Organization administrator. Returns the delivery records of this Organization's subscriptions newest first, including synthetic test deliveries; members without the administration role receive `403`. Records never contain the payload, the signing secret or a digest of a body, only state, attempt counters, response status, duration and a redacted error summary. Cursor pagination by `createdAt DESC, deliveryId`.
+     */
+    get: operations["listOrganizationWebhookDeliveries"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/notification-smtp-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read the Organization notification SMTP settings
+     * @description Requires Organization administrator; the settings are never readable by another member and never contain the stored password, only `hasPassword`. When no row was written yet the endpoint answers the authoritative defaults (`host` and `fromAddress` empty, `port` 587, `security` `starttls`, `enabled` false, no credentials) so a console can render the form before the first save.
+     */
+    get: operations["getOrganizationNotificationSmtpSettings"];
+    /**
+     * Replace the Organization notification SMTP settings
+     * @description Requires Organization administrator and writes the single settings row, creating it on first save. `host`, `port`, `fromAddress`, `security` and `enabled` state the complete desired configuration; `username` and `password` are an all-or-nothing credential pair (`password` is write-only: omitted keeps the stored one, null clears it) and the response masks it as `hasPassword`. Disabling the row makes `smtp` subscriptions undeliverable until it is enabled again; existing subscriptions are never deleted.
+     */
+    put: operations["updateOrganizationNotificationSmtpSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/webhook-subscriptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Project-scoped webhook subscriptions
+     * @description Requires Project administrator or Organization administrator; every other member, including a Project `Viewer` or `Editor`, receives `403` without learning whether a subscription exists. Lists the subscriptions bound to this Project, and therefore only this Project's events. Metadata only: the signing secret is never returned after creation or rotation and every read exposes `secretPrefix` with `hasSecret`. Cursor pagination by subscription id.
+     */
+    get: operations["listProjectWebhookSubscriptions"];
+    put?: never;
+    /**
+     * Create a Project-scoped webhook subscription
+     * @description Requires Project administrator or Organization administrator and an `Idempotency-Key` (24h). `name` and `channel` are required; every non-`smtp` channel requires `targetUrl` and `smtp` uses this Organization's SMTP settings plus `recipients`. `targetUrl` passes write-time SSRF validation, so a blocked host is `422`. A supplied `secret` is stored as ciphertext for channel signing only (required for `webhook`, optional for the IM channels, rejected for `slack`/`smtp`) and is returned exactly once in this response. An archived Project is `409 ARCHIVED`; a reused `Idempotency-Key` is `409 IDEMPOTENCY_KEY_REUSED` and a still-running replay is `409 IDEMPOTENCY_IN_PROGRESS`; an identical replay answers `201` with the same subscription and its signing secret.
+     */
+    post: operations["createProjectWebhookSubscription"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/webhook-subscriptions/{subscriptionId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one Project-scoped webhook subscription
+     * @description Requires Project administrator or Organization administrator; a subscription of another Project is indistinguishable from an absent one (`404`). The response carries the current `metadataVersion` as a strong `ETag` and masks the secret as `secretPrefix` plus `hasSecret`.
+     */
+    get: operations["getProjectWebhookSubscription"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete a Project-scoped webhook subscription
+     * @description Requires Project administrator or Organization administrator. Hard-deletes the subscription and its delivery records; queued deliveries of this subscription are dropped and nothing is delivered afterwards. An archived Project freezes the deletion (`409 ARCHIVED`). A subscription of another Project is `404`.
+     */
+    delete: operations["deleteProjectWebhookSubscription"];
+    options?: never;
+    head?: never;
+    /**
+     * Update a Project-scoped webhook subscription
+     * @description Requires Project administrator or Organization administrator and the exact strong `If-Match` `metadataVersion` read before the edit; a missing precondition is `428` and a stale one is `412 RESOURCE_CONFLICT`, so a concurrent edit is never silently overwritten. The channel and the signing secret are immutable after creation; changing a channel requires a new subscription, and `targetUrl` / `recipients` are replaced under their creation rules. An archived Project is `409 ARCHIVED`.
+     */
+    patch: operations["updateProjectWebhookSubscription"];
+    trace?: never;
+  };
+  "/projects/{projectId}/webhook-subscriptions/{subscriptionId}/secret-rotations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rotate the signing secret of a Project subscription
+     * @description Requires Project administrator or Organization administrator. Replaces the stored signing secret with a freshly generated one and returns the plaintext exactly once in this response; afterwards only `secretPrefix` and `hasSecret` are readable. Channels without a signing secret (`slack`, `smtp`) are `422`. An archived Project is `409 ARCHIVED`.
+     */
+    post: operations["rotateProjectWebhookSecret"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/webhook-subscriptions/{subscriptionId}/tests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enqueue one synthetic test delivery for a Project subscription
+     * @description Requires Project administrator or Organization administrator. Validates the stored channel configuration, SSRF policy and (for `smtp`) the enabled Organization SMTP settings, then enqueues exactly one synthetic delivery (`isTest: true`, event kind `subscription.test`, single attempt, never retried, never counted as a production notification) and answers `202` with its identity. The outcome is read through the delivery list, never through this response. An archived Project is `409 ARCHIVED`; a channel that cannot deliver (for example `smtp` without enabled SMTP settings) is `422`.
+     */
+    post: operations["testProjectWebhookSubscription"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/webhook-deliveries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Project webhook delivery records
+     * @description Requires Project administrator or Organization administrator. Returns the delivery records of this Project's subscriptions newest first, including synthetic test deliveries; Organization-scoped subscriptions are never mixed in, and members without the administration role receive `403`. Records never contain the payload, the signing secret or a digest of a body, only state, attempt counters, response status, duration and a redacted error summary. Cursor pagination by `createdAt DESC, deliveryId`.
+     */
+    get: operations["listProjectWebhookDeliveries"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9814,6 +10090,176 @@ export interface components {
     SiteRedirectUpdateRejectedProblem:
       | components["schemas"]["InvalidProblem"]
       | components["schemas"]["SiteRedirectCycleProblem"];
+    /** @enum {string} */
+    WebhookSubscriptionChannel:
+      "webhook" | "feishu" | "wecom" | "dingtalk" | "slack" | "smtp";
+    /** @enum {string} */
+    WebhookDeliveryState: "pending" | "succeeded" | "dead";
+    /** @enum {string} */
+    NotificationSmtpSecurity: "starttls" | "tls" | "none";
+    /** @enum {string} */
+    WebhookBusinessEventKind:
+      | "revision.submitted"
+      | "revision.returned"
+      | "revision.approved"
+      | "annotation.mentioned"
+      | "site.activated"
+      | "site.build_failed"
+      | "document.expiring"
+      | "document.expired";
+    /**
+     * @description Business kind of a delivery, or `subscription.test` for the synthetic event that `POST .../tests` enqueues. The test kind is never produced by a business event source and cannot be selected in `eventFilters.business`.
+     * @enum {string}
+     */
+    WebhookDeliveryEventKind:
+      | "revision.submitted"
+      | "revision.returned"
+      | "revision.approved"
+      | "annotation.mentioned"
+      | "site.activated"
+      | "site.build_failed"
+      | "document.expiring"
+      | "document.expired"
+      | "subscription.test";
+    WebhookEventFilters: {
+      /** @description Closed subset of business event kinds this subscription accepts; an empty array accepts no business event. */
+      business: components["schemas"]["WebhookBusinessEventKind"][];
+      /** @description Also subscribe to every raw `core.change.v1` outbox event, which carries metadata and version numbers but no content snapshot. */
+      raw: boolean;
+    };
+    WebhookSubscription: {
+      subscriptionId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      /** @description Owning Project of a Project-scoped subscription; null for an Organization-scoped subscription, which observes every Project. */
+      projectId?: components["schemas"]["Id"] | null;
+      name: string;
+      channel: components["schemas"]["WebhookSubscriptionChannel"];
+      /** @description Delivery endpoint of every non-`smtp` channel; null for `smtp`, which renders to `recipients`. Never carries userinfo and is shown only to an administrator of this scope. */
+      targetUrl?: string | null;
+      /** @description SMTP recipients of a `smtp` subscription; null otherwise. */
+      recipients?: string[] | null;
+      eventFilters: components["schemas"]["WebhookEventFilters"];
+      enabled: boolean;
+      /** @description Masked leading characters of the stored signing secret, or null when the channel has no secret. The secret itself and its ciphertext are never returned by any read. */
+      secretPrefix?: string | null;
+      hasSecret: boolean;
+      /** @description Opaque subscription metadata basis, returned as the strong ETag. Resend the exact value in `If-Match` to update; a concurrent change rotates it and turns the write into `412 RESOURCE_CONFLICT`. */
+      metadataVersion: string;
+      createdByUserId: components["schemas"]["Id"];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    WebhookSubscriptionCreateRequest: {
+      name: string;
+      channel: components["schemas"]["WebhookSubscriptionChannel"];
+      /** @description Required for every non-`smtp` channel and rejected for `smtp`. Absolute `http(s)` only, without userinfo or fragment; a query string is allowed because IM bot URLs carry their credential there and is never repeated in an error summary. Rejected at write time when the host is a loopback or metadata name or a literal loopback, private, link-local or metadata address, and again at delivery time when it resolves to such an address. */
+      targetUrl?: string;
+      /** @description Required for `smtp` and rejected for every other channel. */
+      recipients?: string[];
+      eventFilters?: components["schemas"]["WebhookEventFilters"];
+      /** @description Write-only signing secret supplied once at creation and used only to sign channel requests (required for `webhook`, optional for `feishu`/`wecom`/`dingtalk`, rejected for `slack`/`smtp`). It is stored as ciphertext, returned once by this response and never returned by any later read. */
+      secret?: string;
+      /**
+       * @description New subscriptions start enabled unless this is false.
+       * @default true
+       */
+      enabled: boolean;
+    };
+    WebhookSubscriptionUpdateRequest: {
+      name?: string;
+      enabled?: boolean;
+      /** @description Replaces the stored endpoint under the same SSRF rules; only valid for the current channel and rejected for `smtp`. */
+      targetUrl?: string;
+      /** @description Replaces the SMTP recipient list; only valid for `smtp`. */
+      recipients?: string[];
+      eventFilters?: components["schemas"]["WebhookEventFilters"];
+    };
+    WebhookSubscriptionCreated: {
+      subscription: components["schemas"]["WebhookSubscription"];
+      /** @description Plaintext signing secret returned only in this creation response; null when the channel stores no secret. No later read can retrieve it and only its ciphertext is persisted. */
+      secret?: string | null;
+    };
+    WebhookSubscriptionSecret: {
+      subscriptionId: components["schemas"]["Id"];
+      /** @description Plaintext replacement secret returned only in this rotation response; the previous secret stops signing immediately. */
+      secret: string;
+      /** @description Masked leading characters shown by every later read. */
+      secretPrefix: string;
+      /** @description New subscription metadata basis returned as the strong ETag. */
+      metadataVersion: string;
+    };
+    WebhookTestDelivery: {
+      deliveryId: components["schemas"]["Id"];
+      state: components["schemas"]["WebhookDeliveryState"];
+    };
+    WebhookDelivery: {
+      deliveryId: components["schemas"]["Id"];
+      subscriptionId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      /** @description Owning Project of the event; null for an Organization event. */
+      projectId?: components["schemas"]["Id"] | null;
+      /** @description `notification.event.v1` for a business event, `core.change.v1` for a raw subscription. */
+      eventType: string;
+      /** @description Business kind, `subscription.test` for a synthetic test delivery, or null for a raw `core.change.v1` event. */
+      eventKind?: components["schemas"]["WebhookDeliveryEventKind"] | null;
+      state: components["schemas"]["WebhookDeliveryState"];
+      attempts: number;
+      maxAttempts: number;
+      /** Format: date-time */
+      availableAt: string;
+      lastAttemptAt?: string | null;
+      completedAt?: string | null;
+      /** @description Channel HTTP status of the last attempt, when there was one. */
+      responseStatus?: number | null;
+      /** @description Closed adapter code (`CHANNEL_CONFIG_INVALID`, `CHANNEL_AUTH_FAILED`, `CHANNEL_RATE_LIMITED`, `CHANNEL_UNAVAILABLE`, `CHANNEL_RESPONSE_INVALID`, `SSRF_BLOCKED`, `PAYLOAD_TOO_LARGE`, `INTERNAL_ERROR`), never the channel response. */
+      errorCode?: string | null;
+      /** @description Redacted failure summary; never a body, secret or token. */
+      errorMessage?: string | null;
+      durationMs?: number | null;
+      /** @description True for a synthetic test delivery; it is never retried. */
+      isTest: boolean;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    WebhookSubscriptionList: {
+      nextCursor?: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["WebhookSubscription"][];
+    };
+    WebhookDeliveryList: {
+      nextCursor?: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["WebhookDelivery"][];
+    };
+    NotificationSmtpSettings: {
+      organizationId: components["schemas"]["Id"];
+      /** @description SMTP host; empty until the first successful write. */
+      host: string;
+      port: number;
+      username?: string | null;
+      hasPassword: boolean;
+      /** @description Envelope sender; empty until the first successful write. */
+      fromAddress: string;
+      fromName?: string | null;
+      security: components["schemas"]["NotificationSmtpSecurity"];
+      enabled: boolean;
+      /** @description Opaque settings basis returned as the strong ETag; a concurrent administrator write rotates it. */
+      metadataVersion: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    NotificationSmtpSettingsUpdateRequest: {
+      host: string;
+      port: number;
+      /** @description Authentication user; null clears the stored credential pair and must be accompanied by a null or omitted `password`. */
+      username?: string | null;
+      /** @description Write-only SMTP password; omitted keeps the stored one, null clears it, and responses only ever return `hasPassword`. */
+      password?: string | null;
+      fromAddress: string;
+      fromName?: string | null;
+      security: components["schemas"]["NotificationSmtpSecurity"];
+      enabled: boolean;
+    };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -10925,6 +11371,7 @@ export interface components {
     /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
     IdempotencyKey: string;
     ProjectId: components["schemas"]["Id"];
+    SubscriptionId: components["schemas"]["Id"];
     OrganizationId: components["schemas"]["Id"];
     JobId: components["schemas"]["Id"];
     RuntimeId: components["schemas"]["Id"];
@@ -20901,6 +21348,589 @@ export interface operations {
       412: components["responses"]["MetadataPreconditionFailed"];
       422: components["responses"]["SiteRedirectUpdateRejected"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listOrganizationWebhookSubscriptions: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Organization-scoped webhook subscriptions */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookSubscriptionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createOrganizationWebhookSubscription: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WebhookSubscriptionCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Subscription created or replayed; plaintext secret returned once */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookSubscriptionCreated"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getOrganizationWebhookSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Webhook subscription representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookSubscription"];
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  deleteOrganizationWebhookSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Subscription deleted; no content */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateOrganizationWebhookSubscription: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WebhookSubscriptionUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Subscription updated; new metadataVersion returned as ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookSubscription"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  rotateOrganizationWebhookSecret: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description New secret returned once; old secret stopped signing */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookSubscriptionSecret"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  testOrganizationWebhookSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Test delivery enqueued and not yet attempted */
+      202: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookTestDelivery"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listOrganizationWebhookDeliveries: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        /** @description Only records in this state. */
+        state?: components["schemas"]["WebhookDeliveryState"];
+        /** @description Only records of subscriptions on this channel. */
+        channel?: components["schemas"]["WebhookSubscriptionChannel"];
+        /** @description Only records of this subscription; an unknown or foreign id is an empty page, never another scope. */
+        subscriptionId?: components["schemas"]["Id"];
+      };
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cursor page of delivery records, newest first */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookDeliveryList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getOrganizationNotificationSmtpSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SMTP settings or their authoritative defaults */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationSmtpSettings"];
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateOrganizationNotificationSmtpSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NotificationSmtpSettingsUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Settings stored; new metadataVersion returned as ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationSmtpSettings"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listProjectWebhookSubscriptions: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Project-scoped webhook subscriptions */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookSubscriptionList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createProjectWebhookSubscription: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WebhookSubscriptionCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Subscription created or replayed; plaintext secret returned once */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookSubscriptionCreated"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getProjectWebhookSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Webhook subscription representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookSubscription"];
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  deleteProjectWebhookSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Subscription deleted; no content */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateProjectWebhookSubscription: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WebhookSubscriptionUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Subscription updated; new metadataVersion returned as ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookSubscription"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  rotateProjectWebhookSecret: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description New secret returned once; old secret stopped signing */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookSubscriptionSecret"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  testProjectWebhookSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        subscriptionId: components["parameters"]["SubscriptionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Test delivery enqueued and not yet attempted */
+      202: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookTestDelivery"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listProjectWebhookDeliveries: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        /** @description Only records in this state. */
+        state?: components["schemas"]["WebhookDeliveryState"];
+        /** @description Only records of subscriptions on this channel. */
+        channel?: components["schemas"]["WebhookSubscriptionChannel"];
+        /** @description Only records of this subscription; an unknown or foreign id is an empty page, never another scope. */
+        subscriptionId?: components["schemas"]["Id"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cursor page of delivery records, newest first */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebhookDeliveryList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
 }

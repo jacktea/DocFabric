@@ -289,7 +289,7 @@ func TestFaqIntegration(t *testing.T) {
 			t.Fatal(meiliErr)
 		}
 		route := worker.RouteCoreChange(func(context.Context, worker.Event) error { t.Error("FAQ invoked publication builder"); return nil }, worker.AdminSearchProjectionHandler(pool, meili, slog.Default()), worker.ReaderSearchProjectionHandler(pool, meili, slog.Default()))
-		rows, e2 := pool.Query(ctx, "SELECT id,project_id,event_type,aggregate_id,payload FROM outbox_events WHERE project_id='zfaqp' AND payload->'target'->>'kind' LIKE 'faq%'")
+		rows, e2 := pool.Query(ctx, "SELECT id,project_id,event_type,aggregate_id,payload FROM outbox_events WHERE project_id='zfaqp' AND event_type='core.change.v1' AND payload->'target'->>'kind' LIKE 'faq%'")
 		if e2 != nil {
 			t.Fatal(e2)
 		}

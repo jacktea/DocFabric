@@ -150,6 +150,52 @@ func ValidateEndpointURLSSRF(rawURL string, allowLoopback, allowPrivate bool) (*
 	return parsed, nil
 }
 
+// ValidateWebhookTargetURL validates an outbound webhook or IM bot endpoint at
+// write time and again before dialing. Unlike NormalizeEndpointURL it keeps the
+// query string, because IM bot URLs carry their credential there. DNS names are
+// resolved and re-validated at dial time by NewSSRFSafeHTTPClient, so no lookup
+// happens in a request transaction.
+func ValidateWebhookTargetURL(rawURL string, allowLoopback bool) (*url.URL, error) {
+	if rawURL == "" || len(rawURL) > 2048 {
+		return nil, errors.New("target URL length out of range")
+	}
+	for _, r := range rawURL {
+		if r <= 0x20 || r == 0x7f {
+			return nil, errors.New("target URL contains whitespace or control character")
+		}
+	}
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return nil, err
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return nil, errors.New("target URL scheme must be http or https")
+	}
+	if parsed.Host == "" {
+		return nil, errors.New("target URL host is required")
+	}
+	if parsed.User != nil {
+		return nil, errors.New("target URL cannot include userinfo")
+	}
+	if parsed.Fragment != "" {
+		return nil, errors.New("target URL cannot include a fragment")
+	}
+	host := parsed.Hostname()
+	if IsForbiddenMetadataHost(host) {
+		return nil, ErrSSRFBlocked
+	}
+	if IsLoopbackHostname(host) && !allowLoopback {
+		return nil, ErrSSRFBlocked
+	}
+	if ip, ipErr := netip.ParseAddr(host); ipErr == nil {
+		if err := ValidateResolvedIP(ip, allowLoopback, false); err != nil {
+			return nil, err
+		}
+	}
+	return parsed, nil
+}
+
 // NewSSRFSafeHTTPClient builds an HTTP client that resolves DNS right before
 // dialing, validates every resolved IP against the SSRF policy, dials the
 // pinned IP directly (mitigating DNS rebinding), and refuses all HTTP redirects.

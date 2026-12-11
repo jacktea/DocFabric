@@ -976,8 +976,8 @@ func TestDocumentAuthoringIntegration(t *testing.T) {
 				t.Fatalf("missing document-variant-create outbox event for target kind %s", kind)
 			}
 		}
-		if mismatch := count(`SELECT count(*) FROM outbox_events o LEFT JOIN core_change_audit a ON a.event_id=o.id WHERE o.project_id='dap' AND a.event_id IS NULL`); mismatch != 0 {
-			t.Fatalf("found %d outbox events without paired audit rows", mismatch)
+		if mismatch := count(`SELECT count(*) FROM outbox_events o LEFT JOIN core_change_audit a ON a.event_id=o.id WHERE o.project_id='dap' AND o.event_type='core.change.v1' AND a.event_id IS NULL`); mismatch != 0 {
+			t.Fatalf("found %d core.change.v1 outbox events without paired audit rows", mismatch)
 		}
 	})
 }

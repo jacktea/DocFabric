@@ -8162,3 +8162,498 @@ func (s *Server) DeleteSiteRedirect(ctx context.Context, request coreapi.DeleteS
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
 }
+func (s *Server) ListOrganizationWebhookSubscriptions(ctx context.Context, request coreapi.ListOrganizationWebhookSubscriptionsRequestObject) (coreapi.ListOrganizationWebhookSubscriptionsResponseObject, error) {
+	e, err := prepare(ctx, "listOrganizationWebhookSubscriptions", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListOrganizationWebhookSubscriptions200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListOrganizationWebhookSubscriptions400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListOrganizationWebhookSubscriptions401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListOrganizationWebhookSubscriptions403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListOrganizationWebhookSubscriptions404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateOrganizationWebhookSubscription(ctx context.Context, request coreapi.CreateOrganizationWebhookSubscriptionRequestObject) (coreapi.CreateOrganizationWebhookSubscriptionResponseObject, error) {
+	e, err := prepare(ctx, "createOrganizationWebhookSubscription", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateOrganizationWebhookSubscription201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateOrganizationWebhookSubscription400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetOrganizationWebhookSubscription(ctx context.Context, request coreapi.GetOrganizationWebhookSubscriptionRequestObject) (coreapi.GetOrganizationWebhookSubscriptionResponseObject, error) {
+	e, err := prepare(ctx, "getOrganizationWebhookSubscription", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetOrganizationWebhookSubscription200JSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) UpdateOrganizationWebhookSubscription(ctx context.Context, request coreapi.UpdateOrganizationWebhookSubscriptionRequestObject) (coreapi.UpdateOrganizationWebhookSubscriptionResponseObject, error) {
+	e, err := prepare(ctx, "updateOrganizationWebhookSubscription", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateOrganizationWebhookSubscription200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateOrganizationWebhookSubscription400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateOrganizationWebhookSubscription412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateOrganizationWebhookSubscription428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) DeleteOrganizationWebhookSubscription(ctx context.Context, request coreapi.DeleteOrganizationWebhookSubscriptionRequestObject) (coreapi.DeleteOrganizationWebhookSubscriptionResponseObject, error) {
+	e, err := prepare(ctx, "deleteOrganizationWebhookSubscription", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeleteOrganizationWebhookSubscription204Response
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) RotateOrganizationWebhookSecret(ctx context.Context, request coreapi.RotateOrganizationWebhookSecretRequestObject) (coreapi.RotateOrganizationWebhookSecretResponseObject, error) {
+	e, err := prepare(ctx, "rotateOrganizationWebhookSecret", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.RotateOrganizationWebhookSecret200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RotateOrganizationWebhookSecret400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RotateOrganizationWebhookSecret401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RotateOrganizationWebhookSecret403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RotateOrganizationWebhookSecret404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RotateOrganizationWebhookSecret409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RotateOrganizationWebhookSecret422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) TestOrganizationWebhookSubscription(ctx context.Context, request coreapi.TestOrganizationWebhookSubscriptionRequestObject) (coreapi.TestOrganizationWebhookSubscriptionResponseObject, error) {
+	e, err := prepare(ctx, "testOrganizationWebhookSubscription", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 202:
+		var response coreapi.TestOrganizationWebhookSubscription202JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.TestOrganizationWebhookSubscription400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.TestOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.TestOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.TestOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.TestOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.TestOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ListOrganizationWebhookDeliveries(ctx context.Context, request coreapi.ListOrganizationWebhookDeliveriesRequestObject) (coreapi.ListOrganizationWebhookDeliveriesResponseObject, error) {
+	e, err := prepare(ctx, "listOrganizationWebhookDeliveries", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListOrganizationWebhookDeliveries200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListOrganizationWebhookDeliveries400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListOrganizationWebhookDeliveries401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListOrganizationWebhookDeliveries403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListOrganizationWebhookDeliveries404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetOrganizationNotificationSmtpSettings(ctx context.Context, request coreapi.GetOrganizationNotificationSmtpSettingsRequestObject) (coreapi.GetOrganizationNotificationSmtpSettingsResponseObject, error) {
+	e, err := prepare(ctx, "getOrganizationNotificationSmtpSettings", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetOrganizationNotificationSmtpSettings200JSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetOrganizationNotificationSmtpSettings401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetOrganizationNotificationSmtpSettings403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetOrganizationNotificationSmtpSettings404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) UpdateOrganizationNotificationSmtpSettings(ctx context.Context, request coreapi.UpdateOrganizationNotificationSmtpSettingsRequestObject) (coreapi.UpdateOrganizationNotificationSmtpSettingsResponseObject, error) {
+	e, err := prepare(ctx, "updateOrganizationNotificationSmtpSettings", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateOrganizationNotificationSmtpSettings200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateOrganizationNotificationSmtpSettings400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateOrganizationNotificationSmtpSettings401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateOrganizationNotificationSmtpSettings403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateOrganizationNotificationSmtpSettings404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateOrganizationNotificationSmtpSettings409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateOrganizationNotificationSmtpSettings422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) ListProjectWebhookSubscriptions(ctx context.Context, request coreapi.ListProjectWebhookSubscriptionsRequestObject) (coreapi.ListProjectWebhookSubscriptionsResponseObject, error) {
+	e, err := prepare(ctx, "listProjectWebhookSubscriptions", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListProjectWebhookSubscriptions200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListProjectWebhookSubscriptions400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListProjectWebhookSubscriptions401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListProjectWebhookSubscriptions403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListProjectWebhookSubscriptions404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateProjectWebhookSubscription(ctx context.Context, request coreapi.CreateProjectWebhookSubscriptionRequestObject) (coreapi.CreateProjectWebhookSubscriptionResponseObject, error) {
+	e, err := prepare(ctx, "createProjectWebhookSubscription", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateProjectWebhookSubscription201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateProjectWebhookSubscription400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateProjectWebhookSubscription401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateProjectWebhookSubscription403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateProjectWebhookSubscription404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateProjectWebhookSubscription409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateProjectWebhookSubscription422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetProjectWebhookSubscription(ctx context.Context, request coreapi.GetProjectWebhookSubscriptionRequestObject) (coreapi.GetProjectWebhookSubscriptionResponseObject, error) {
+	e, err := prepare(ctx, "getProjectWebhookSubscription", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetProjectWebhookSubscription200JSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetProjectWebhookSubscription401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetProjectWebhookSubscription403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetProjectWebhookSubscription404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) UpdateProjectWebhookSubscription(ctx context.Context, request coreapi.UpdateProjectWebhookSubscriptionRequestObject) (coreapi.UpdateProjectWebhookSubscriptionResponseObject, error) {
+	e, err := prepare(ctx, "updateProjectWebhookSubscription", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateProjectWebhookSubscription200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateProjectWebhookSubscription400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateProjectWebhookSubscription401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateProjectWebhookSubscription403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateProjectWebhookSubscription404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateProjectWebhookSubscription409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateProjectWebhookSubscription412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateProjectWebhookSubscription422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateProjectWebhookSubscription428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) DeleteProjectWebhookSubscription(ctx context.Context, request coreapi.DeleteProjectWebhookSubscriptionRequestObject) (coreapi.DeleteProjectWebhookSubscriptionResponseObject, error) {
+	e, err := prepare(ctx, "deleteProjectWebhookSubscription", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeleteProjectWebhookSubscription204Response
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteProjectWebhookSubscription401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteProjectWebhookSubscription403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteProjectWebhookSubscription404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteProjectWebhookSubscription409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteProjectWebhookSubscription422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) RotateProjectWebhookSecret(ctx context.Context, request coreapi.RotateProjectWebhookSecretRequestObject) (coreapi.RotateProjectWebhookSecretResponseObject, error) {
+	e, err := prepare(ctx, "rotateProjectWebhookSecret", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.RotateProjectWebhookSecret200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RotateProjectWebhookSecret400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RotateProjectWebhookSecret401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RotateProjectWebhookSecret403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RotateProjectWebhookSecret404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RotateProjectWebhookSecret409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RotateProjectWebhookSecret422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) TestProjectWebhookSubscription(ctx context.Context, request coreapi.TestProjectWebhookSubscriptionRequestObject) (coreapi.TestProjectWebhookSubscriptionResponseObject, error) {
+	e, err := prepare(ctx, "testProjectWebhookSubscription", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 202:
+		var response coreapi.TestProjectWebhookSubscription202JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.TestProjectWebhookSubscription400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.TestProjectWebhookSubscription401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.TestProjectWebhookSubscription403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.TestProjectWebhookSubscription404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.TestProjectWebhookSubscription409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.TestProjectWebhookSubscription422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ListProjectWebhookDeliveries(ctx context.Context, request coreapi.ListProjectWebhookDeliveriesRequestObject) (coreapi.ListProjectWebhookDeliveriesResponseObject, error) {
+	e, err := prepare(ctx, "listProjectWebhookDeliveries", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListProjectWebhookDeliveries200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListProjectWebhookDeliveries400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListProjectWebhookDeliveries401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListProjectWebhookDeliveries403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListProjectWebhookDeliveries404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

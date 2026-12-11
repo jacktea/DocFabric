@@ -62,7 +62,11 @@ func TestPublicationActivationIntegration(t *testing.T) {
  INSERT INTO document_variants(document_id,locale) VALUES('axdoc','en');
  INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES('axdoc','en',1,'axw','Build guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"aximage","attrs":{"assetId":"axasset","altText":"fixed alt"}}]}');
  UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id='axdoc';
- INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('axasset','axp','Logo','default alt');`)
+ INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('axasset','axp','Logo','default alt');
+ INSERT INTO webhook_subscriptions
+ (id, organization_id, project_id, name, channel, target_url, recipients, event_filters, secret_encrypted, created_by_user_id, metadata_version)
+ VALUES ('axsub_publishing', 'axo', 'axp', 'Publishing', 'slack', 'https://hooks.slack.com/services/T0000000/B0000000/XXXXXXXXXXXXXXXXXXXXXXXX', NULL,
+  '{"business":["site.activated","site.build_failed"],"raw":false}'::jsonb, NULL, 'axadmin', 'ax0');`)
 	original := []byte("fixed resource bytes v1")
 	hash := sha256.Sum256(original)
 	key := store.Key("activation-tests/source-v1")
@@ -507,5 +511,47 @@ func TestPublicationActivationIntegration(t *testing.T) {
 	}
 	if scalar(`SELECT count(*)::text FROM core_change_audit a JOIN outbox_events e ON e.id=a.event_id WHERE a.project_id='axp' AND a.operation IN ('publication-activate','publication-auto-activate') AND e.payload->'target'->>'kind'='publication_activation'`) != "9" {
 		t.Fatal("activation audit pairing count")
+	}
+
+	// P3-T065 (ADR-071 D3): each activation and each failed build above is
+	// exactly one business notification, linked to the Site the console opens,
+	// and the subscription seeded up front received one delivery per event.
+	// An automatic activation differs from an explicit one only in its wording.
+	const activationEvent = `FROM outbox_events e WHERE e.project_id='axp' AND e.event_type='notification.event.v1' AND e.payload->>'kind'='site.activated'`
+	activations := scalar(`SELECT count(*)::text FROM publication_activations WHERE project_id='axp'`)
+	if got := scalar(`SELECT count(*)::text ` + activationEvent); got != activations || got == "0" {
+		t.Fatalf("site.activated events %s for %s activations", got, activations)
+	}
+	if scalar(`SELECT count(*)::text FROM publication_activations a WHERE NOT EXISTS (
+		SELECT 1 `+activationEvent+` AND e.aggregate_id=a.publication_id AND e.payload->'target'->>'kind'='publication'
+			AND e.payload->'actor'->>'userId'=a.activated_by
+			AND e.payload->>'summary' LIKE '%' || CASE WHEN a.mode='automatic' THEN '自动激活了站点发布：' ELSE ' 激活了站点发布：' END || '%'
+			AND e.payload->>'deepLink'='/projects/axp/sites?siteId='||a.site_id||'&siteTab=publications')`) != "0" {
+		t.Fatal("an activation has no matching site.activated envelope")
+	}
+	if scalar(`SELECT count(*)::text `+activationEvent+` AND (e.payload->>'title'='' OR NOT EXISTS (
+		SELECT 1 FROM publication_activations a WHERE a.publication_id=e.aggregate_id AND a.activated_by=e.payload->'actor'->>'userId'))`) != "0" {
+		t.Fatal("a site.activated envelope matches no activation")
+	}
+	const buildFailedEvent = `FROM outbox_events e WHERE e.project_id='axp' AND e.event_type='notification.event.v1' AND e.payload->>'kind'='site.build_failed'`
+	failed := scalar(`SELECT count(*)::text FROM publication_builds WHERE project_id='axp' AND state='failed'`)
+	if got := scalar(`SELECT count(*)::text ` + buildFailedEvent); got != failed || got == "0" {
+		t.Fatalf("site.build_failed events %s for %s failed builds", got, failed)
+	}
+	if scalar(`SELECT count(*)::text `+buildFailedEvent+` AND (e.payload->>'summary'<>'站点构建失败' OR e.payload->'target'->>'kind'<>'publication'
+		OR e.payload->>'deepLink'<>'/projects/axp/sites?siteId='||e.aggregate_id||'&siteTab=publications' OR NOT EXISTS (
+			SELECT 1 FROM publication_builds b WHERE b.project_id='axp' AND b.state='failed' AND b.site_id=e.aggregate_id
+				AND b.publication_id=e.payload->'target'->>'id' AND b.created_by=e.payload->'actor'->>'userId'))`) != "0" {
+		t.Fatal("a site.build_failed envelope matches no failed build")
+	}
+	for kind, want := range map[string]string{"site.activated": activations, "site.build_failed": failed} {
+		if got := scalar(`SELECT count(*)::text FROM webhook_deliveries d JOIN outbox_events e ON e.id=d.event_id
+			WHERE d.subscription_id='axsub_publishing' AND d.event_kind=$1 AND d.event_type='notification.event.v1' AND d.payload=e.payload`, kind); got != want {
+			t.Fatalf("subscription received %s %s deliveries for %s events", got, kind, want)
+		}
+	}
+	if scalar(`SELECT count(*)::text FROM webhook_deliveries d JOIN outbox_events e ON e.id=d.event_id
+		WHERE d.subscription_id='axsub_publishing' AND (e.event_type<>'notification.event.v1' OR e.payload->>'kind' NOT IN ('site.activated','site.build_failed'))`) != "0" {
+		t.Fatal("the publishing subscription received an event it did not select")
 	}
 }

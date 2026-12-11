@@ -70,8 +70,9 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // 0.95.0 (P2-T122) adds five Drawings operations and closed schema/svg/size problem codes.
   // 0.96.0 (P3-T044) adds six Site distribution/redirect operations and RuntimeEntrypointResolution extensions.
   // 0.97.0 (P3-T050) maintains 272 operations and additively adds ApiTokenAccessScope / accessScope / mcpEnabled.
-  assert.equal(report.operations, 272);
-  assert.equal(report.cases, 901);
+  // 0.98.0 (P3-T064) adds the 18 outbound-webhook, delivery and SMTP operations.
+  assert.equal(report.operations, 290);
+  assert.equal(report.cases, 937);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
@@ -81,7 +82,7 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
 
 test("0.97.0 keeps 272 operations and backward-compatibly extends ApiTokenAccessScope, accessScope, and mcpEnabled", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   assert.deepEqual(api.components.schemas.ApiTokenAccessScope?.enum, [
     "read_only",
     "read_write",
@@ -112,9 +113,228 @@ test("0.97.0 keeps 272 operations and backward-compatibly extends ApiTokenAccess
   }
 });
 
+test("0.98.0 additively defines the 18 outbound-webhook, delivery and SMTP operations", async () => {
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.98.0");
+  // Every new operation keeps its exact path, method and declared status set:
+  // a status may not appear or disappear silently, because each declared >=400
+  // answer owns one protocol fixture.
+  const webhookOperations =
+    /** @type {[string, string, string, string[]][]} */ ([
+      [
+        "listOrganizationWebhookSubscriptions",
+        "/organizations/{organizationId}/webhook-subscriptions",
+        "get",
+        ["200", "400", "401", "403", "404"],
+      ],
+      [
+        "createOrganizationWebhookSubscription",
+        "/organizations/{organizationId}/webhook-subscriptions",
+        "post",
+        ["201", "400", "401", "403", "404", "409", "422"],
+      ],
+      [
+        "getOrganizationWebhookSubscription",
+        "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}",
+        "get",
+        ["200", "401", "403", "404"],
+      ],
+      [
+        "updateOrganizationWebhookSubscription",
+        "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}",
+        "patch",
+        ["200", "400", "401", "403", "404", "409", "412", "422", "428"],
+      ],
+      [
+        "deleteOrganizationWebhookSubscription",
+        "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}",
+        "delete",
+        ["204", "401", "403", "404", "409", "422"],
+      ],
+      [
+        "rotateOrganizationWebhookSecret",
+        "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/secret-rotations",
+        "post",
+        ["200", "400", "401", "403", "404", "409", "422"],
+      ],
+      [
+        "testOrganizationWebhookSubscription",
+        "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/tests",
+        "post",
+        ["202", "400", "401", "403", "404", "409", "422"],
+      ],
+      [
+        "listOrganizationWebhookDeliveries",
+        "/organizations/{organizationId}/webhook-deliveries",
+        "get",
+        ["200", "400", "401", "403", "404"],
+      ],
+      [
+        "getOrganizationNotificationSmtpSettings",
+        "/organizations/{organizationId}/notification-smtp-settings",
+        "get",
+        ["200", "401", "403", "404"],
+      ],
+      [
+        "updateOrganizationNotificationSmtpSettings",
+        "/organizations/{organizationId}/notification-smtp-settings",
+        "put",
+        ["200", "400", "401", "403", "404", "409", "422"],
+      ],
+      [
+        "listProjectWebhookSubscriptions",
+        "/projects/{projectId}/webhook-subscriptions",
+        "get",
+        ["200", "400", "401", "403", "404"],
+      ],
+      [
+        "createProjectWebhookSubscription",
+        "/projects/{projectId}/webhook-subscriptions",
+        "post",
+        ["201", "400", "401", "403", "404", "409", "422"],
+      ],
+      [
+        "getProjectWebhookSubscription",
+        "/projects/{projectId}/webhook-subscriptions/{subscriptionId}",
+        "get",
+        ["200", "401", "403", "404"],
+      ],
+      [
+        "updateProjectWebhookSubscription",
+        "/projects/{projectId}/webhook-subscriptions/{subscriptionId}",
+        "patch",
+        ["200", "400", "401", "403", "404", "409", "412", "422", "428"],
+      ],
+      [
+        "deleteProjectWebhookSubscription",
+        "/projects/{projectId}/webhook-subscriptions/{subscriptionId}",
+        "delete",
+        ["204", "401", "403", "404", "409", "422"],
+      ],
+      [
+        "rotateProjectWebhookSecret",
+        "/projects/{projectId}/webhook-subscriptions/{subscriptionId}/secret-rotations",
+        "post",
+        ["200", "400", "401", "403", "404", "409", "422"],
+      ],
+      [
+        "testProjectWebhookSubscription",
+        "/projects/{projectId}/webhook-subscriptions/{subscriptionId}/tests",
+        "post",
+        ["202", "400", "401", "403", "404", "409", "422"],
+      ],
+      [
+        "listProjectWebhookDeliveries",
+        "/projects/{projectId}/webhook-deliveries",
+        "get",
+        ["200", "400", "401", "403", "404"],
+      ],
+    ]);
+  for (const [operationId, path, method, statuses] of webhookOperations) {
+    const operation = api.paths[path]?.[method];
+    assert.ok(operation, `missing ${method} ${path}`);
+    assert.equal(operation.operationId, operationId);
+    assert.deepEqual(
+      Object.keys(operation.responses).sort(),
+      statuses.slice().sort(),
+    );
+  }
+  assert.deepEqual(api.components.schemas.WebhookSubscriptionChannel.enum, [
+    "webhook",
+    "feishu",
+    "wecom",
+    "dingtalk",
+    "slack",
+    "smtp",
+  ]);
+  assert.deepEqual(api.components.schemas.WebhookBusinessEventKind.enum, [
+    "revision.submitted",
+    "revision.returned",
+    "revision.approved",
+    "annotation.mentioned",
+    "site.activated",
+    "site.build_failed",
+    "document.expiring",
+    "document.expired",
+  ]);
+  assert.deepEqual(api.components.schemas.WebhookDeliveryState.enum, [
+    "pending",
+    "succeeded",
+    "dead",
+  ]);
+  // A delivery record also carries the synthetic kind of POST .../tests, which
+  // stays outside the filterable business kinds above.
+  assert.deepEqual(api.components.schemas.WebhookDeliveryEventKind.enum, [
+    ...api.components.schemas.WebhookBusinessEventKind.enum,
+    "subscription.test",
+  ]);
+  assert.deepEqual(api.components.schemas.NotificationSmtpSecurity.enum, [
+    "starttls",
+    "tls",
+    "none",
+  ]);
+  assert.deepEqual(api.components.schemas.WebhookEventFilters.required, [
+    "business",
+    "raw",
+  ]);
+  assert.equal(
+    api.components.schemas.WebhookEventFilters.properties.business.minItems,
+    0,
+  );
+  assert.equal(
+    api.components.schemas.WebhookEventFilters.properties.business.uniqueItems,
+    true,
+  );
+  // A stored secret is never readable: the subscription exposes the mask only,
+  // and the plaintext exists solely in the create/rotate responses.
+  const subscription = api.components.schemas.WebhookSubscription;
+  assert.equal(subscription.properties.secret, undefined);
+  assert.ok(Array.isArray(subscription.properties.secretPrefix.anyOf));
+  assert.equal(subscription.properties.hasSecret.type, "boolean");
+  for (const field of [
+    "subscriptionId",
+    "organizationId",
+    "name",
+    "channel",
+    "eventFilters",
+    "enabled",
+    "hasSecret",
+    "metadataVersion",
+    "createdByUserId",
+    "createdAt",
+    "updatedAt",
+  ])
+    assert.ok(
+      subscription.required.includes(field),
+      `missing required ${field}`,
+    );
+  assert.deepEqual(api.components.schemas.WebhookSubscriptionCreated.required, [
+    "subscription",
+  ]);
+  assert.ok(
+    api.components.schemas.WebhookSubscriptionSecret.required.includes(
+      "secret",
+    ),
+  );
+  const smtp = api.components.schemas.NotificationSmtpSettings;
+  const smtpUpdate =
+    api.components.schemas.NotificationSmtpSettingsUpdateRequest;
+  assert.equal(smtp.properties.password, undefined);
+  assert.equal(smtp.properties.hasPassword.type, "boolean");
+  assert.ok(!smtpUpdate.required.includes("password"));
+  assert.ok(smtpUpdate.properties.password);
+  assert.deepEqual(api.components.schemas.WebhookTestDelivery.required, [
+    "deliveryId",
+    "state",
+  ]);
+  const delivery = api.components.schemas.WebhookDelivery;
+  assert.equal(delivery.properties.isTest.type, "boolean");
+  assert.equal(delivery.properties.payload, undefined);
+});
+
 test("0.96.0 additively defines Site distribution settings, redirects, and RuntimeEntrypointResolution extensions", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   for (const name of [
     "SiteDistributionSettings",
     "ReplaceSiteDistributionSettings",
@@ -174,7 +394,7 @@ test("0.96.0 additively defines Site distribution settings, redirects, and Runti
 
 test("0.95.0 additively defines Drawing Board contracts and safety problems", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   for (const name of [
     "CreateProjectDrawingRequest",
     "CreateDrawingRevisionRequest",
@@ -225,7 +445,7 @@ test("0.95.0 additively defines Drawing Board contracts and safety problems", as
 
 test("0.92.0 additively defines Document annotation and inbox contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   for (const name of [
     "DocumentAnnotationThreadStatus",
     "DocumentAnnotationThreadStatusFilter",
@@ -304,7 +524,7 @@ test("0.92.0 additively defines Document annotation and inbox contracts", async 
 
 test("0.93.0 additively defines Phase 9 stage 2 cross-entity generation contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   for (const name of [
     "GenerateFaqDraftsRequest",
     "CommitAiFaqDraftItem",
@@ -355,7 +575,7 @@ test("0.93.0 additively defines Phase 9 stage 2 cross-entity generation contract
 
 test("0.88.0 additively defines document export and transfer job contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   for (const name of [
     "DocumentExportRequest",
     "DocumentExportFormat",
@@ -488,7 +708,7 @@ test("0.88.0 additively defines document export and transfer job contracts", asy
 
 test("0.89.0 freezes the four stage-2 import operations and their closed vocabularies", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   for (const [operationId, path, method] of [
     ["previewSpaceImport", "/spaces/{spaceId}/import/preview", "post"],
     ["commitSpaceImport", "/spaces/{spaceId}/import/commit", "post"],
@@ -598,7 +818,7 @@ test("0.89.0 freezes the four stage-2 import operations and their closed vocabul
 
 test("0.90.0 freezes deleteTransferJob and the not-deletable conflict problem", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   const operation = api.paths["/transfer-jobs/{jobId}"]?.delete;
   assert.ok(operation, "missing DELETE /transfer-jobs/{jobId}");
   assert.equal(operation.operationId, "deleteTransferJob");
@@ -656,7 +876,7 @@ test("0.90.0 freezes deleteTransferJob and the not-deletable conflict problem", 
 
 test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   assert.ok(api.components.schemas.ImportAssetFromUrl);
   assert.ok(api.paths["/projects/{projectId}/assets/import-url"]?.post);
   assert.equal(
@@ -667,7 +887,7 @@ test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema
 
 test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   for (const name of [
     "SearchMode",
     "AiAskHistoryRole",
@@ -713,7 +933,7 @@ test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", asy
 
 test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ variant contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   for (const name of [
     "LastActiveVariantProblem",
     "NotInTrashProblem",
@@ -768,7 +988,7 @@ test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ varia
 
 test("0.83.0 additively defines AI authoring SSE stream and variant translation/apply schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   for (const name of [
     "AiAuthoringTargetType",
     "AiAuthoringAction",
@@ -811,7 +1031,7 @@ test("0.83.0 additively defines AI authoring SSE stream and variant translation/
 
 test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-only apiKey", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   for (const name of [
     "AiProviderType",
     "AiChatConfig",
@@ -871,7 +1091,7 @@ test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-
 
 test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   for (const name of [
     "SiteColorMode",
     "SiteHomeMode",
@@ -952,7 +1172,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -976,7 +1196,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.97.0");
+  assert.equal(api.info.version, "0.98.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);

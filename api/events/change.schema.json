@@ -132,7 +132,12 @@
         "mcp.update_document_draft",
         "mcp.submit_document_for_review",
         "mcp.upsert_faq_draft",
-        "mcp.submit_faq_for_review"
+        "mcp.submit_faq_for_review",
+        "notification-subscription-create",
+        "notification-subscription-update",
+        "notification-subscription-delete",
+        "notification-subscription-rotate",
+        "notification-subscription-test"
       ]
     },
     "occurredAt": {
@@ -187,7 +192,8 @@
             "faq_category",
             "faq_category_assignment",
             "api_definition",
-            "api_definition_revision"
+            "api_definition_revision",
+            "webhook_subscription"
           ]
         },
         "id": {

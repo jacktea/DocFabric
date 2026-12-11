@@ -295,7 +295,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|SiteDistributionAndRedirects|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|ApiTokenAccessScopeAndGlobalReadOnlyGuard|AdminMCPReadOnlyEndpoint|AdminMCPWriteEndpoint|AiFoundation|AiAuthoring|AiVariantTranslation|AiCrossEntity|AiRagAndHybridSearch|DocumentExport|SpaceImport|DocumentImport|DocumentAnnotations|Drawings)Integration",
+      "Test(Projects|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|SiteDistributionAndRedirects|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|ApiTokenAccessScopeAndGlobalReadOnlyGuard|AdminMCPReadOnlyEndpoint|AdminMCPWriteEndpoint|AiFoundation|AiAuthoring|AiVariantTranslation|AiCrossEntity|AiRagAndHybridSearch|DocumentExport|SpaceImport|DocumentImport|DocumentAnnotations|Drawings|WebhooksEmission|Webhooks)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -662,6 +662,84 @@ try {
   }
   console.log(
     `PASS: ${payloads.length} live Core events and paired audits validate against formal V1 schemas; all ${kinds.size} source kinds and ${operations.size} mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.`,
+  );
+  // P3-T065 (ADR-071): every business notification envelope validates against
+  // its formal schema and repeats its envelope columns. No Worker runs in this
+  // runner, so each one is still unprocessed and every production delivery is
+  // an untouched snapshot of its source event. The kinds the Worker's own
+  // emitters write are exercised by the Worker suites, not here.
+  const workerNotificationKinds = [
+    "site.build_failed",
+    "document.expiring",
+    "document.expired",
+  ];
+  const notificationEvents = query(
+    `SELECT json_build_object('projectId',e.project_id,'organizationId',p.organization_id,
+       'occurredAt',to_char(e.occurred_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),'payload',e.payload)
+     FROM outbox_events e LEFT JOIN projects p ON p.id = e.project_id
+     WHERE e.event_type='notification.event.v1' ORDER BY e.id`,
+  )
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  assert(notificationEvents.length > 0, "no live notification events");
+  const notificationKinds = new Set();
+  for (const {
+    projectId,
+    organizationId,
+    occurredAt,
+    payload,
+  } of notificationEvents) {
+    assert(
+      events.notificationEvent?.(payload),
+      JSON.stringify({ payload, errors: events.notificationEvent?.errors }),
+    );
+    assert.equal(payload.projectId, projectId);
+    assert.equal(payload.organizationId, organizationId);
+    assert.equal(payload.occurredAt, occurredAt);
+    notificationKinds.add(payload.kind);
+  }
+  /** @type {string[]} */
+  const schemaNotificationKinds = events.notificationKinds ?? [];
+  const coreNotificationKinds = schemaNotificationKinds.filter(
+    (kind) => !workerNotificationKinds.includes(kind),
+  );
+  assert.deepEqual(
+    [...notificationKinds]
+      .filter((kind) => !workerNotificationKinds.includes(kind))
+      .sort(),
+    coreNotificationKinds.sort(),
+    "missing notification source coverage",
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM outbox_events WHERE event_type='notification.event.v1' AND processed_at IS NOT NULL`,
+    ),
+    "0",
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM webhook_deliveries d JOIN outbox_events e ON e.id = d.event_id
+       WHERE d.is_test OR d.payload <> e.payload OR d.event_type <> e.event_type
+          OR d.project_id IS DISTINCT FROM e.project_id
+          OR NOT EXISTS (
+            SELECT 1 FROM webhook_subscriptions s
+             WHERE s.id = d.subscription_id AND s.organization_id = (
+               SELECT p.organization_id FROM projects p WHERE p.id = e.project_id)
+               AND (s.project_id = e.project_id OR s.project_id IS NULL))`,
+    ),
+    "0",
+  );
+  assert.equal(
+    query(
+      `SELECT count(*) FROM webhook_deliveries d JOIN outbox_events e ON e.id = d.event_id
+       WHERE e.event_type='core.change.v1' AND e.processed_at IS NOT NULL`,
+    ),
+    "0",
+    "an audit-only ledger row was delivered",
+  );
+  console.log(
+    `PASS: ${notificationEvents.length} live notification events validate against the formal notification schema; all ${notificationKinds.size} Core-emitted kinds covered (${workerNotificationKinds.length} Worker-emitted kinds exercised by the Worker suites); envelope columns match, none is processed and every delivery row is an exact snapshot.`,
   );
 } finally {
   if (ownsContainer) {

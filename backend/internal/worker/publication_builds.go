@@ -530,8 +530,10 @@ WHERE b.id = $1 AND b.project_id = $2 AND b.site_id = $3 AND b.publication_id = 
 		},
 		Title:      truncateRunes(title, 300),
 		Summary:    "站点构建失败",
-		OccurredAt: occurredAt.UTC().Format(time.RFC3339),
-		DeepLink:   fmt.Sprintf("/projects/%s/sites/%s/publishing", projectID, siteID),
+		OccurredAt: occurredAt.UTC().Format(notificationTimeFormat),
+		// The console locates a Site through ?siteId= and opens its publishing
+		// tab; a path such as /sites/{id}/publishing is not a console route.
+		DeepLink: fmt.Sprintf("/projects/%s/sites?siteId=%s&siteTab=publications", projectID, siteID),
 	})
 	if err != nil {
 		return fmt.Errorf("encode build failure notification: %w", err)

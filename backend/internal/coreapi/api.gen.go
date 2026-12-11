@@ -5589,6 +5589,27 @@ func (e NotInTrashProblemType) Valid() bool {
 	}
 }
 
+// Defines values for NotificationSmtpSecurity.
+const (
+	NotificationSmtpSecurityNone     NotificationSmtpSecurity = "none"
+	NotificationSmtpSecurityStarttls NotificationSmtpSecurity = "starttls"
+	NotificationSmtpSecurityTls      NotificationSmtpSecurity = "tls"
+)
+
+// Valid indicates whether the value is a known member of the NotificationSmtpSecurity enum.
+func (e NotificationSmtpSecurity) Valid() bool {
+	switch e {
+	case NotificationSmtpSecurityNone:
+		return true
+	case NotificationSmtpSecurityStarttls:
+		return true
+	case NotificationSmtpSecurityTls:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OidcStateProblemCode.
 const (
 	OIDCSTATEINVALID OidcStateProblemCode = "OIDC_STATE_INVALID"
@@ -8778,6 +8799,132 @@ func (e VerifySiteEntrypointMode) Valid() bool {
 	case HttpChallenge:
 		return true
 	case ManualAttest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookBusinessEventKind.
+const (
+	WebhookBusinessEventKindAnnotationMentioned WebhookBusinessEventKind = "annotation.mentioned"
+	WebhookBusinessEventKindDocumentExpired     WebhookBusinessEventKind = "document.expired"
+	WebhookBusinessEventKindDocumentExpiring    WebhookBusinessEventKind = "document.expiring"
+	WebhookBusinessEventKindRevisionApproved    WebhookBusinessEventKind = "revision.approved"
+	WebhookBusinessEventKindRevisionReturned    WebhookBusinessEventKind = "revision.returned"
+	WebhookBusinessEventKindRevisionSubmitted   WebhookBusinessEventKind = "revision.submitted"
+	WebhookBusinessEventKindSiteActivated       WebhookBusinessEventKind = "site.activated"
+	WebhookBusinessEventKindSiteBuildFailed     WebhookBusinessEventKind = "site.build_failed"
+)
+
+// Valid indicates whether the value is a known member of the WebhookBusinessEventKind enum.
+func (e WebhookBusinessEventKind) Valid() bool {
+	switch e {
+	case WebhookBusinessEventKindAnnotationMentioned:
+		return true
+	case WebhookBusinessEventKindDocumentExpired:
+		return true
+	case WebhookBusinessEventKindDocumentExpiring:
+		return true
+	case WebhookBusinessEventKindRevisionApproved:
+		return true
+	case WebhookBusinessEventKindRevisionReturned:
+		return true
+	case WebhookBusinessEventKindRevisionSubmitted:
+		return true
+	case WebhookBusinessEventKindSiteActivated:
+		return true
+	case WebhookBusinessEventKindSiteBuildFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookDeliveryEventKind.
+const (
+	WebhookDeliveryEventKindAnnotationMentioned WebhookDeliveryEventKind = "annotation.mentioned"
+	WebhookDeliveryEventKindDocumentExpired     WebhookDeliveryEventKind = "document.expired"
+	WebhookDeliveryEventKindDocumentExpiring    WebhookDeliveryEventKind = "document.expiring"
+	WebhookDeliveryEventKindRevisionApproved    WebhookDeliveryEventKind = "revision.approved"
+	WebhookDeliveryEventKindRevisionReturned    WebhookDeliveryEventKind = "revision.returned"
+	WebhookDeliveryEventKindRevisionSubmitted   WebhookDeliveryEventKind = "revision.submitted"
+	WebhookDeliveryEventKindSiteActivated       WebhookDeliveryEventKind = "site.activated"
+	WebhookDeliveryEventKindSiteBuildFailed     WebhookDeliveryEventKind = "site.build_failed"
+	WebhookDeliveryEventKindSubscriptionTest    WebhookDeliveryEventKind = "subscription.test"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDeliveryEventKind enum.
+func (e WebhookDeliveryEventKind) Valid() bool {
+	switch e {
+	case WebhookDeliveryEventKindAnnotationMentioned:
+		return true
+	case WebhookDeliveryEventKindDocumentExpired:
+		return true
+	case WebhookDeliveryEventKindDocumentExpiring:
+		return true
+	case WebhookDeliveryEventKindRevisionApproved:
+		return true
+	case WebhookDeliveryEventKindRevisionReturned:
+		return true
+	case WebhookDeliveryEventKindRevisionSubmitted:
+		return true
+	case WebhookDeliveryEventKindSiteActivated:
+		return true
+	case WebhookDeliveryEventKindSiteBuildFailed:
+		return true
+	case WebhookDeliveryEventKindSubscriptionTest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookDeliveryState.
+const (
+	WebhookDeliveryStateDead      WebhookDeliveryState = "dead"
+	WebhookDeliveryStatePending   WebhookDeliveryState = "pending"
+	WebhookDeliveryStateSucceeded WebhookDeliveryState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDeliveryState enum.
+func (e WebhookDeliveryState) Valid() bool {
+	switch e {
+	case WebhookDeliveryStateDead:
+		return true
+	case WebhookDeliveryStatePending:
+		return true
+	case WebhookDeliveryStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookSubscriptionChannel.
+const (
+	Dingtalk WebhookSubscriptionChannel = "dingtalk"
+	Feishu   WebhookSubscriptionChannel = "feishu"
+	Slack    WebhookSubscriptionChannel = "slack"
+	Smtp     WebhookSubscriptionChannel = "smtp"
+	Webhook  WebhookSubscriptionChannel = "webhook"
+	Wecom    WebhookSubscriptionChannel = "wecom"
+)
+
+// Valid indicates whether the value is a known member of the WebhookSubscriptionChannel enum.
+func (e WebhookSubscriptionChannel) Valid() bool {
+	switch e {
+	case Dingtalk:
+		return true
+	case Feishu:
+		return true
+	case Slack:
+		return true
+	case Smtp:
+		return true
+	case Webhook:
+		return true
+	case Wecom:
 		return true
 	default:
 		return false
@@ -13698,6 +13845,46 @@ type NotInTrashProblemTitle string
 // NotInTrashProblemType defines model for NotInTrashProblem.Type.
 type NotInTrashProblemType string
 
+// NotificationSmtpSecurity defines model for NotificationSmtpSecurity.
+type NotificationSmtpSecurity string
+
+// NotificationSmtpSettings defines model for NotificationSmtpSettings.
+type NotificationSmtpSettings struct {
+	Enabled bool `json:"enabled"`
+
+	// FromAddress Envelope sender; empty until the first successful write.
+	FromAddress string                    `json:"fromAddress"`
+	FromName    nullable.Nullable[string] `json:"fromName,omitempty"`
+	HasPassword bool                      `json:"hasPassword"`
+
+	// Host SMTP host; empty until the first successful write.
+	Host string `json:"host"`
+
+	// MetadataVersion Opaque settings basis returned as the strong ETag; a concurrent administrator write rotates it.
+	MetadataVersion string                    `json:"metadataVersion"`
+	OrganizationId  Id                        `json:"organizationId"`
+	Port            int                       `json:"port"`
+	Security        NotificationSmtpSecurity  `json:"security"`
+	UpdatedAt       time.Time                 `json:"updatedAt"`
+	Username        nullable.Nullable[string] `json:"username,omitempty"`
+}
+
+// NotificationSmtpSettingsUpdateRequest defines model for NotificationSmtpSettingsUpdateRequest.
+type NotificationSmtpSettingsUpdateRequest struct {
+	Enabled     bool                      `json:"enabled"`
+	FromAddress string                    `json:"fromAddress"`
+	FromName    nullable.Nullable[string] `json:"fromName,omitempty"`
+	Host        string                    `json:"host"`
+
+	// Password Write-only SMTP password; omitted keeps the stored one, null clears it, and responses only ever return `hasPassword`.
+	Password nullable.Nullable[string] `json:"password,omitempty"`
+	Port     int                       `json:"port"`
+	Security NotificationSmtpSecurity  `json:"security"`
+
+	// Username Authentication user; null clears the stored credential pair and must be accompanied by a null or omitted `password`.
+	Username nullable.Nullable[string] `json:"username,omitempty"`
+}
+
 // NullableBusinessDate defines model for NullableBusinessDate.
 type NullableBusinessDate = BusinessDate
 
@@ -16782,6 +16969,162 @@ type VerifySiteEntrypointMode string
 // VersionToken defines model for VersionToken.
 type VersionToken = string
 
+// WebhookBusinessEventKind defines model for WebhookBusinessEventKind.
+type WebhookBusinessEventKind string
+
+// WebhookDelivery defines model for WebhookDelivery.
+type WebhookDelivery struct {
+	Attempts    int                          `json:"attempts"`
+	AvailableAt time.Time                    `json:"availableAt"`
+	CompletedAt nullable.Nullable[time.Time] `json:"completedAt,omitempty"`
+	CreatedAt   time.Time                    `json:"createdAt"`
+	DeliveryId  Id                           `json:"deliveryId"`
+	DurationMs  nullable.Nullable[int]       `json:"durationMs,omitempty"`
+
+	// ErrorCode Closed adapter code (`CHANNEL_CONFIG_INVALID`, `CHANNEL_AUTH_FAILED`, `CHANNEL_RATE_LIMITED`, `CHANNEL_UNAVAILABLE`, `CHANNEL_RESPONSE_INVALID`, `SSRF_BLOCKED`, `PAYLOAD_TOO_LARGE`, `INTERNAL_ERROR`), never the channel response.
+	ErrorCode nullable.Nullable[string] `json:"errorCode,omitempty"`
+
+	// ErrorMessage Redacted failure summary; never a body, secret or token.
+	ErrorMessage nullable.Nullable[string] `json:"errorMessage,omitempty"`
+
+	// EventKind Business kind, `subscription.test` for a synthetic test delivery, or null for a raw `core.change.v1` event.
+	EventKind nullable.Nullable[WebhookDeliveryEventKind] `json:"eventKind,omitempty"`
+
+	// EventType `notification.event.v1` for a business event, `core.change.v1` for a raw subscription.
+	EventType string `json:"eventType"`
+
+	// IsTest True for a synthetic test delivery; it is never retried.
+	IsTest         bool                         `json:"isTest"`
+	LastAttemptAt  nullable.Nullable[time.Time] `json:"lastAttemptAt,omitempty"`
+	MaxAttempts    int                          `json:"maxAttempts"`
+	OrganizationId Id                           `json:"organizationId"`
+
+	// ProjectId Owning Project of the event; null for an Organization event.
+	ProjectId nullable.Nullable[Id] `json:"projectId,omitempty"`
+
+	// ResponseStatus Channel HTTP status of the last attempt, when there was one.
+	ResponseStatus nullable.Nullable[int] `json:"responseStatus,omitempty"`
+	State          WebhookDeliveryState   `json:"state"`
+	SubscriptionId Id                     `json:"subscriptionId"`
+}
+
+// WebhookDeliveryEventKind Business kind of a delivery, or `subscription.test` for the synthetic event that `POST .../tests` enqueues. The test kind is never produced by a business event source and cannot be selected in `eventFilters.business`.
+type WebhookDeliveryEventKind string
+
+// WebhookDeliveryList defines model for WebhookDeliveryList.
+type WebhookDeliveryList struct {
+	Items      []WebhookDelivery              `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor,omitempty"`
+}
+
+// WebhookDeliveryState defines model for WebhookDeliveryState.
+type WebhookDeliveryState string
+
+// WebhookEventFilters defines model for WebhookEventFilters.
+type WebhookEventFilters struct {
+	// Business Closed subset of business event kinds this subscription accepts; an empty array accepts no business event.
+	Business []WebhookBusinessEventKind `json:"business"`
+
+	// Raw Also subscribe to every raw `core.change.v1` outbox event, which carries metadata and version numbers but no content snapshot.
+	Raw bool `json:"raw"`
+}
+
+// WebhookSubscription defines model for WebhookSubscription.
+type WebhookSubscription struct {
+	Channel         WebhookSubscriptionChannel `json:"channel"`
+	CreatedAt       time.Time                  `json:"createdAt"`
+	CreatedByUserId Id                         `json:"createdByUserId"`
+	Enabled         bool                       `json:"enabled"`
+	EventFilters    WebhookEventFilters        `json:"eventFilters"`
+	HasSecret       bool                       `json:"hasSecret"`
+
+	// MetadataVersion Opaque subscription metadata basis, returned as the strong ETag. Resend the exact value in `If-Match` to update; a concurrent change rotates it and turns the write into `412 RESOURCE_CONFLICT`.
+	MetadataVersion string `json:"metadataVersion"`
+	Name            string `json:"name"`
+	OrganizationId  Id     `json:"organizationId"`
+
+	// ProjectId Owning Project of a Project-scoped subscription; null for an Organization-scoped subscription, which observes every Project.
+	ProjectId nullable.Nullable[Id] `json:"projectId,omitempty"`
+
+	// Recipients SMTP recipients of a `smtp` subscription; null otherwise.
+	Recipients nullable.Nullable[[]string] `json:"recipients,omitempty"`
+
+	// SecretPrefix Masked leading characters of the stored signing secret, or null when the channel has no secret. The secret itself and its ciphertext are never returned by any read.
+	SecretPrefix   nullable.Nullable[string] `json:"secretPrefix,omitempty"`
+	SubscriptionId Id                        `json:"subscriptionId"`
+
+	// TargetUrl Delivery endpoint of every non-`smtp` channel; null for `smtp`, which renders to `recipients`. Never carries userinfo and is shown only to an administrator of this scope.
+	TargetUrl nullable.Nullable[string] `json:"targetUrl,omitempty"`
+	UpdatedAt time.Time                 `json:"updatedAt"`
+}
+
+// WebhookSubscriptionChannel defines model for WebhookSubscriptionChannel.
+type WebhookSubscriptionChannel string
+
+// WebhookSubscriptionCreateRequest defines model for WebhookSubscriptionCreateRequest.
+type WebhookSubscriptionCreateRequest struct {
+	Channel WebhookSubscriptionChannel `json:"channel"`
+
+	// Enabled New subscriptions start enabled unless this is false.
+	Enabled      *bool                `json:"enabled,omitempty"`
+	EventFilters *WebhookEventFilters `json:"eventFilters,omitempty"`
+	Name         string               `json:"name"`
+
+	// Recipients Required for `smtp` and rejected for every other channel.
+	Recipients *[]string `json:"recipients,omitempty"`
+
+	// Secret Write-only signing secret supplied once at creation and used only to sign channel requests (required for `webhook`, optional for `feishu`/`wecom`/`dingtalk`, rejected for `slack`/`smtp`). It is stored as ciphertext, returned once by this response and never returned by any later read.
+	Secret *string `json:"secret,omitempty"`
+
+	// TargetUrl Required for every non-`smtp` channel and rejected for `smtp`. Absolute `http(s)` only, without userinfo or fragment; a query string is allowed because IM bot URLs carry their credential there and is never repeated in an error summary. Rejected at write time when the host is a loopback or metadata name or a literal loopback, private, link-local or metadata address, and again at delivery time when it resolves to such an address.
+	TargetUrl *string `json:"targetUrl,omitempty"`
+}
+
+// WebhookSubscriptionCreated defines model for WebhookSubscriptionCreated.
+type WebhookSubscriptionCreated struct {
+	// Secret Plaintext signing secret returned only in this creation response; null when the channel stores no secret. No later read can retrieve it and only its ciphertext is persisted.
+	Secret       nullable.Nullable[string] `json:"secret,omitempty"`
+	Subscription WebhookSubscription       `json:"subscription"`
+}
+
+// WebhookSubscriptionList defines model for WebhookSubscriptionList.
+type WebhookSubscriptionList struct {
+	Items      []WebhookSubscription          `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor,omitempty"`
+}
+
+// WebhookSubscriptionSecret defines model for WebhookSubscriptionSecret.
+type WebhookSubscriptionSecret struct {
+	// MetadataVersion New subscription metadata basis returned as the strong ETag.
+	MetadataVersion string `json:"metadataVersion"`
+
+	// Secret Plaintext replacement secret returned only in this rotation response; the previous secret stops signing immediately.
+	Secret string `json:"secret"`
+
+	// SecretPrefix Masked leading characters shown by every later read.
+	SecretPrefix   string `json:"secretPrefix"`
+	SubscriptionId Id     `json:"subscriptionId"`
+}
+
+// WebhookSubscriptionUpdateRequest defines model for WebhookSubscriptionUpdateRequest.
+type WebhookSubscriptionUpdateRequest struct {
+	Enabled      *bool                `json:"enabled,omitempty"`
+	EventFilters *WebhookEventFilters `json:"eventFilters,omitempty"`
+	Name         *string              `json:"name,omitempty"`
+
+	// Recipients Replaces the SMTP recipient list; only valid for `smtp`.
+	Recipients *[]string `json:"recipients,omitempty"`
+
+	// TargetUrl Replaces the stored endpoint under the same SSRF rules; only valid for the current channel and rejected for `smtp`.
+	TargetUrl *string `json:"targetUrl,omitempty"`
+}
+
+// WebhookTestDelivery defines model for WebhookTestDelivery.
+type WebhookTestDelivery struct {
+	DeliveryId Id                   `json:"deliveryId"`
+	State      WebhookDeliveryState `json:"state"`
+}
+
 // WorkingCopy Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this Document/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.
 type WorkingCopy struct {
 	// ApprovedRevision Exact revision for this Document/Locale, or null when none
@@ -16883,6 +17226,9 @@ type SnippetRevisionPath = RevisionNumber
 
 // SpaceId defines model for SpaceId.
 type SpaceId = Id
+
+// SubscriptionId defines model for SubscriptionId.
+type SubscriptionId = Id
 
 // TeamId defines model for TeamId.
 type TeamId = Id
@@ -17760,6 +18106,41 @@ type CreateTeamParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ListOrganizationWebhookDeliveriesParams defines parameters for ListOrganizationWebhookDeliveries.
+type ListOrganizationWebhookDeliveriesParams struct {
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// State Only records in this state.
+	State *WebhookDeliveryState `form:"state,omitempty" json:"state,omitempty"`
+
+	// Channel Only records of subscriptions on this channel.
+	Channel *WebhookSubscriptionChannel `form:"channel,omitempty" json:"channel,omitempty"`
+
+	// SubscriptionId Only records of this subscription; an unknown or foreign id is an empty page, never another scope.
+	SubscriptionId *Id `form:"subscriptionId,omitempty" json:"subscriptionId,omitempty"`
+}
+
+// ListOrganizationWebhookSubscriptionsParams defines parameters for ListOrganizationWebhookSubscriptions.
+type ListOrganizationWebhookSubscriptionsParams struct {
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateOrganizationWebhookSubscriptionParams defines parameters for CreateOrganizationWebhookSubscription.
+type CreateOrganizationWebhookSubscriptionParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateOrganizationWebhookSubscriptionParams defines parameters for UpdateOrganizationWebhookSubscription.
+type UpdateOrganizationWebhookSubscriptionParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // ListProjectsParams defines parameters for ListProjects.
 type ListProjectsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
@@ -18158,6 +18539,41 @@ type ListProjectTransferJobsParams struct {
 	Direction *TransferJobDirection `form:"direction,omitempty" json:"direction,omitempty"`
 	Status    *TransferJobStatus    `form:"status,omitempty" json:"status,omitempty"`
 	JobType   *TransferJobType      `form:"jobType,omitempty" json:"jobType,omitempty"`
+}
+
+// ListProjectWebhookDeliveriesParams defines parameters for ListProjectWebhookDeliveries.
+type ListProjectWebhookDeliveriesParams struct {
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// State Only records in this state.
+	State *WebhookDeliveryState `form:"state,omitempty" json:"state,omitempty"`
+
+	// Channel Only records of subscriptions on this channel.
+	Channel *WebhookSubscriptionChannel `form:"channel,omitempty" json:"channel,omitempty"`
+
+	// SubscriptionId Only records of this subscription; an unknown or foreign id is an empty page, never another scope.
+	SubscriptionId *Id `form:"subscriptionId,omitempty" json:"subscriptionId,omitempty"`
+}
+
+// ListProjectWebhookSubscriptionsParams defines parameters for ListProjectWebhookSubscriptions.
+type ListProjectWebhookSubscriptionsParams struct {
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateProjectWebhookSubscriptionParams defines parameters for CreateProjectWebhookSubscription.
+type CreateProjectWebhookSubscriptionParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateProjectWebhookSubscriptionParams defines parameters for UpdateProjectWebhookSubscription.
+type UpdateProjectWebhookSubscriptionParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
 }
 
 // GetSiteFeedbackParams defines parameters for GetSiteFeedback.
@@ -18702,6 +19118,9 @@ type UpdateOrganizationMemberJSONRequestBody = UpdateOrganizationMember
 // ResetOrganizationMemberPasswordJSONRequestBody defines body for ResetOrganizationMemberPassword for application/json ContentType.
 type ResetOrganizationMemberPasswordJSONRequestBody = ResetOrganizationMemberPasswordRequest
 
+// UpdateOrganizationNotificationSmtpSettingsJSONRequestBody defines body for UpdateOrganizationNotificationSmtpSettings for application/json ContentType.
+type UpdateOrganizationNotificationSmtpSettingsJSONRequestBody = NotificationSmtpSettingsUpdateRequest
+
 // CreateOrganizationSiteRuntimeJSONRequestBody defines body for CreateOrganizationSiteRuntime for application/json ContentType.
 type CreateOrganizationSiteRuntimeJSONRequestBody = CreateSiteRuntime
 
@@ -18710,6 +19129,12 @@ type UpdateOrganizationSiteRuntimeJSONRequestBody = UpdateSiteRuntime
 
 // CreateTeamJSONRequestBody defines body for CreateTeam for application/json ContentType.
 type CreateTeamJSONRequestBody = CreateTeam
+
+// CreateOrganizationWebhookSubscriptionJSONRequestBody defines body for CreateOrganizationWebhookSubscription for application/json ContentType.
+type CreateOrganizationWebhookSubscriptionJSONRequestBody = WebhookSubscriptionCreateRequest
+
+// UpdateOrganizationWebhookSubscriptionJSONRequestBody defines body for UpdateOrganizationWebhookSubscription for application/json ContentType.
+type UpdateOrganizationWebhookSubscriptionJSONRequestBody = WebhookSubscriptionUpdateRequest
 
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody = CreateProject
@@ -18788,6 +19213,12 @@ type CreateSnippetJSONRequestBody = CreateSnippet
 
 // CreateSpaceJSONRequestBody defines body for CreateSpace for application/json ContentType.
 type CreateSpaceJSONRequestBody = CreateSpace
+
+// CreateProjectWebhookSubscriptionJSONRequestBody defines body for CreateProjectWebhookSubscription for application/json ContentType.
+type CreateProjectWebhookSubscriptionJSONRequestBody = WebhookSubscriptionCreateRequest
+
+// UpdateProjectWebhookSubscriptionJSONRequestBody defines body for UpdateProjectWebhookSubscription for application/json ContentType.
+type UpdateProjectWebhookSubscriptionJSONRequestBody = WebhookSubscriptionUpdateRequest
 
 // AskPublicSiteAiJSONRequestBody defines body for AskPublicSiteAi for application/json ContentType.
 type AskPublicSiteAiJSONRequestBody = AiAskRequest
@@ -27911,6 +28342,12 @@ type ServerInterface interface {
 	// ResetOrganizationMemberPassword Reset one member's local password
 	// (POST /organizations/{organizationId}/members/{userId}/password-reset)
 	ResetOrganizationMemberPassword(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId)
+	// GetOrganizationNotificationSmtpSettings Read the Organization notification SMTP settings
+	// (GET /organizations/{organizationId}/notification-smtp-settings)
+	GetOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
+	// UpdateOrganizationNotificationSmtpSettings Replace the Organization notification SMTP settings
+	// (PUT /organizations/{organizationId}/notification-smtp-settings)
+	UpdateOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
 	// ListOrganizationSiteRuntimes List SiteRuntimes configured for an Organization
 	// (GET /organizations/{organizationId}/site-runtimes)
 	ListOrganizationSiteRuntimes(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
@@ -27932,6 +28369,30 @@ type ServerInterface interface {
 	// CreateTeam Create an Organization Team
 	// (POST /organizations/{organizationId}/teams)
 	CreateTeam(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params CreateTeamParams)
+	// ListOrganizationWebhookDeliveries List Organization webhook delivery records
+	// (GET /organizations/{organizationId}/webhook-deliveries)
+	ListOrganizationWebhookDeliveries(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationWebhookDeliveriesParams)
+	// ListOrganizationWebhookSubscriptions List Organization-scoped webhook subscriptions
+	// (GET /organizations/{organizationId}/webhook-subscriptions)
+	ListOrganizationWebhookSubscriptions(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationWebhookSubscriptionsParams)
+	// CreateOrganizationWebhookSubscription Create an Organization-scoped webhook subscription
+	// (POST /organizations/{organizationId}/webhook-subscriptions)
+	CreateOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params CreateOrganizationWebhookSubscriptionParams)
+	// DeleteOrganizationWebhookSubscription Delete an Organization-scoped webhook subscription
+	// (DELETE /organizations/{organizationId}/webhook-subscriptions/{subscriptionId})
+	DeleteOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId)
+	// GetOrganizationWebhookSubscription Read one Organization-scoped webhook subscription
+	// (GET /organizations/{organizationId}/webhook-subscriptions/{subscriptionId})
+	GetOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId)
+	// UpdateOrganizationWebhookSubscription Update an Organization-scoped webhook subscription
+	// (PATCH /organizations/{organizationId}/webhook-subscriptions/{subscriptionId})
+	UpdateOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId, params UpdateOrganizationWebhookSubscriptionParams)
+	// RotateOrganizationWebhookSecret Rotate the signing secret of an Organization subscription
+	// (POST /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/secret-rotations)
+	RotateOrganizationWebhookSecret(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId)
+	// TestOrganizationWebhookSubscription Enqueue one synthetic test delivery for an Organization subscription
+	// (POST /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/tests)
+	TestOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId)
 	// ListProjects List visible Projects in an Organization
 	// (GET /projects)
 	ListProjects(w http.ResponseWriter, r *http.Request, params ListProjectsParams)
@@ -28112,6 +28573,30 @@ type ServerInterface interface {
 	// ListProjectTransferJobs List Project export and import transfer jobs
 	// (GET /projects/{projectId}/transfer-jobs)
 	ListProjectTransferJobs(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectTransferJobsParams)
+	// ListProjectWebhookDeliveries List Project webhook delivery records
+	// (GET /projects/{projectId}/webhook-deliveries)
+	ListProjectWebhookDeliveries(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectWebhookDeliveriesParams)
+	// ListProjectWebhookSubscriptions List Project-scoped webhook subscriptions
+	// (GET /projects/{projectId}/webhook-subscriptions)
+	ListProjectWebhookSubscriptions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectWebhookSubscriptionsParams)
+	// CreateProjectWebhookSubscription Create a Project-scoped webhook subscription
+	// (POST /projects/{projectId}/webhook-subscriptions)
+	CreateProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateProjectWebhookSubscriptionParams)
+	// DeleteProjectWebhookSubscription Delete a Project-scoped webhook subscription
+	// (DELETE /projects/{projectId}/webhook-subscriptions/{subscriptionId})
+	DeleteProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId)
+	// GetProjectWebhookSubscription Read one Project-scoped webhook subscription
+	// (GET /projects/{projectId}/webhook-subscriptions/{subscriptionId})
+	GetProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId)
+	// UpdateProjectWebhookSubscription Update a Project-scoped webhook subscription
+	// (PATCH /projects/{projectId}/webhook-subscriptions/{subscriptionId})
+	UpdateProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId, params UpdateProjectWebhookSubscriptionParams)
+	// RotateProjectWebhookSecret Rotate the signing secret of a Project subscription
+	// (POST /projects/{projectId}/webhook-subscriptions/{subscriptionId}/secret-rotations)
+	RotateProjectWebhookSecret(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId)
+	// TestProjectWebhookSubscription Enqueue one synthetic test delivery for a Project subscription
+	// (POST /projects/{projectId}/webhook-subscriptions/{subscriptionId}/tests)
+	TestProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId)
 	// AskPublicSiteAi Stream grounded Site reader Q&A answer as SSE (P9-T008)
 	// (POST /public/sites/{siteId}/ai/ask)
 	AskPublicSiteAi(w http.ResponseWriter, r *http.Request, siteId Id)
@@ -33842,6 +34327,58 @@ func (siw *ServerInterfaceWrapper) ResetOrganizationMemberPassword(w http.Respon
 	handler.ServeHTTP(w, r)
 }
 
+// GetOrganizationNotificationSmtpSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOrganizationNotificationSmtpSettings(w, r, organizationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateOrganizationNotificationSmtpSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateOrganizationNotificationSmtpSettings(w, r, organizationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListOrganizationSiteRuntimes operation middleware
 func (siw *ServerInterfaceWrapper) ListOrganizationSiteRuntimes(w http.ResponseWriter, r *http.Request) {
 
@@ -34155,6 +34692,412 @@ func (siw *ServerInterfaceWrapper) CreateTeam(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateTeam(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListOrganizationWebhookDeliveries operation middleware
+func (siw *ServerInterfaceWrapper) ListOrganizationWebhookDeliveries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListOrganizationWebhookDeliveriesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "channel" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "channel", r.URL.Query(), &params.Channel, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "channel"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channel", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "subscriptionId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "subscriptionId", r.URL.Query(), &params.SubscriptionId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "subscriptionId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOrganizationWebhookDeliveries(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListOrganizationWebhookSubscriptions operation middleware
+func (siw *ServerInterfaceWrapper) ListOrganizationWebhookSubscriptions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListOrganizationWebhookSubscriptionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOrganizationWebhookSubscriptions(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateOrganizationWebhookSubscription operation middleware
+func (siw *ServerInterfaceWrapper) CreateOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateOrganizationWebhookSubscriptionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateOrganizationWebhookSubscription(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteOrganizationWebhookSubscription operation middleware
+func (siw *ServerInterfaceWrapper) DeleteOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteOrganizationWebhookSubscription(w, r, organizationId, subscriptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOrganizationWebhookSubscription operation middleware
+func (siw *ServerInterfaceWrapper) GetOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOrganizationWebhookSubscription(w, r, organizationId, subscriptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateOrganizationWebhookSubscription operation middleware
+func (siw *ServerInterfaceWrapper) UpdateOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateOrganizationWebhookSubscriptionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateOrganizationWebhookSubscription(w, r, organizationId, subscriptionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RotateOrganizationWebhookSecret operation middleware
+func (siw *ServerInterfaceWrapper) RotateOrganizationWebhookSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RotateOrganizationWebhookSecret(w, r, organizationId, subscriptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestOrganizationWebhookSubscription operation middleware
+func (siw *ServerInterfaceWrapper) TestOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestOrganizationWebhookSubscription(w, r, organizationId, subscriptionId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -37509,6 +38452,412 @@ func (siw *ServerInterfaceWrapper) ListProjectTransferJobs(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListProjectTransferJobs(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectWebhookDeliveries operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectWebhookDeliveries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectWebhookDeliveriesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "channel" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "channel", r.URL.Query(), &params.Channel, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "channel"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channel", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "subscriptionId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "subscriptionId", r.URL.Query(), &params.SubscriptionId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "subscriptionId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectWebhookDeliveries(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectWebhookSubscriptions operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectWebhookSubscriptions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectWebhookSubscriptionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectWebhookSubscriptions(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProjectWebhookSubscription operation middleware
+func (siw *ServerInterfaceWrapper) CreateProjectWebhookSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateProjectWebhookSubscriptionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProjectWebhookSubscription(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteProjectWebhookSubscription operation middleware
+func (siw *ServerInterfaceWrapper) DeleteProjectWebhookSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteProjectWebhookSubscription(w, r, projectId, subscriptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProjectWebhookSubscription operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectWebhookSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProjectWebhookSubscription(w, r, projectId, subscriptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProjectWebhookSubscription operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProjectWebhookSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateProjectWebhookSubscriptionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProjectWebhookSubscription(w, r, projectId, subscriptionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RotateProjectWebhookSecret operation middleware
+func (siw *ServerInterfaceWrapper) RotateProjectWebhookSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RotateProjectWebhookSecret(w, r, projectId, subscriptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestProjectWebhookSubscription operation middleware
+func (siw *ServerInterfaceWrapper) TestProjectWebhookSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "subscriptionId" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscriptionId", r.PathValue("subscriptionId"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscriptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestProjectWebhookSubscription(w, r, projectId, subscriptionId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -41891,6 +43240,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}", wrapper.RemoveOrganizationMember)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}", wrapper.UpdateOrganizationMember)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}/password-reset", wrapper.ResetOrganizationMemberPassword)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/notification-smtp-settings", wrapper.GetOrganizationNotificationSmtpSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/organizations/{organizationId}/notification-smtp-settings", wrapper.UpdateOrganizationNotificationSmtpSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes", wrapper.ListOrganizationSiteRuntimes)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes", wrapper.CreateOrganizationSiteRuntime)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes/{runtimeId}", wrapper.GetOrganizationSiteRuntime)
@@ -41898,6 +43249,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes/{runtimeId}/health-check", wrapper.CheckOrganizationSiteRuntimeHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.ListTeams)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.CreateTeam)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/webhook-deliveries", wrapper.ListOrganizationWebhookDeliveries)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/webhook-subscriptions", wrapper.ListOrganizationWebhookSubscriptions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/webhook-subscriptions", wrapper.CreateOrganizationWebhookSubscription)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}", wrapper.DeleteOrganizationWebhookSubscription)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}", wrapper.GetOrganizationWebhookSubscription)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}", wrapper.UpdateOrganizationWebhookSubscription)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/secret-rotations", wrapper.RotateOrganizationWebhookSecret)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/tests", wrapper.TestOrganizationWebhookSubscription)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects", wrapper.ListProjects)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects", wrapper.CreateProject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}", wrapper.GetProject)
@@ -41958,6 +43317,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.ListSpaces)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.CreateSpace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/transfer-jobs", wrapper.ListProjectTransferJobs)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/webhook-deliveries", wrapper.ListProjectWebhookDeliveries)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/webhook-subscriptions", wrapper.ListProjectWebhookSubscriptions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/webhook-subscriptions", wrapper.CreateProjectWebhookSubscription)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/projects/{projectId}/webhook-subscriptions/{subscriptionId}", wrapper.DeleteProjectWebhookSubscription)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/webhook-subscriptions/{subscriptionId}", wrapper.GetProjectWebhookSubscription)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{projectId}/webhook-subscriptions/{subscriptionId}", wrapper.UpdateProjectWebhookSubscription)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/webhook-subscriptions/{subscriptionId}/secret-rotations", wrapper.RotateProjectWebhookSecret)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/webhook-subscriptions/{subscriptionId}/tests", wrapper.TestProjectWebhookSubscription)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/public/sites/{siteId}/ai/ask", wrapper.AskPublicSiteAi)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/public/sites/{siteId}/analytics/feedback", wrapper.GetSiteFeedback)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/public/sites/{siteId}/analytics/feedback", wrapper.SubmitSiteFeedback)
@@ -58232,6 +59599,226 @@ func (response ResetOrganizationMemberPassword422ApplicationProblemPlusJSONRespo
 	return err
 }
 
+type GetOrganizationNotificationSmtpSettingsRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+}
+
+type GetOrganizationNotificationSmtpSettingsResponseObject interface {
+	VisitGetOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetOrganizationNotificationSmtpSettings200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetOrganizationNotificationSmtpSettings200JSONResponse struct {
+	Body    NotificationSmtpSettings
+	Headers GetOrganizationNotificationSmtpSettings200ResponseHeaders
+}
+
+func (response GetOrganizationNotificationSmtpSettings200JSONResponse) VisitGetOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationNotificationSmtpSettings401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationNotificationSmtpSettings401ApplicationProblemPlusJSONResponse) VisitGetOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationNotificationSmtpSettings403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationNotificationSmtpSettings403ApplicationProblemPlusJSONResponse) VisitGetOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationNotificationSmtpSettings404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationNotificationSmtpSettings404ApplicationProblemPlusJSONResponse) VisitGetOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationNotificationSmtpSettingsRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Body           *UpdateOrganizationNotificationSmtpSettingsJSONRequestBody
+}
+
+type UpdateOrganizationNotificationSmtpSettingsResponseObject interface {
+	VisitUpdateOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateOrganizationNotificationSmtpSettings200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateOrganizationNotificationSmtpSettings200JSONResponse struct {
+	Body    NotificationSmtpSettings
+	Headers UpdateOrganizationNotificationSmtpSettings200ResponseHeaders
+}
+
+func (response UpdateOrganizationNotificationSmtpSettings200JSONResponse) VisitUpdateOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationNotificationSmtpSettings400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationNotificationSmtpSettings400ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationNotificationSmtpSettings401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationNotificationSmtpSettings401ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationNotificationSmtpSettings403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationNotificationSmtpSettings403ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationNotificationSmtpSettings404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationNotificationSmtpSettings404ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationNotificationSmtpSettings409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationNotificationSmtpSettings409ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationNotificationSmtpSettings422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationNotificationSmtpSettings422ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListOrganizationSiteRuntimesRequestObject struct {
 	OrganizationId OrganizationId `json:"organizationId"`
 }
@@ -59118,6 +60705,979 @@ type CreateTeam422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateTeam422ApplicationProblemPlusJSONResponse) VisitCreateTeamResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationWebhookDeliveriesRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         ListOrganizationWebhookDeliveriesParams
+}
+
+type ListOrganizationWebhookDeliveriesResponseObject interface {
+	VisitListOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error
+}
+
+type ListOrganizationWebhookDeliveries200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListOrganizationWebhookDeliveries200JSONResponse struct {
+	Body    WebhookDeliveryList
+	Headers ListOrganizationWebhookDeliveries200ResponseHeaders
+}
+
+func (response ListOrganizationWebhookDeliveries200JSONResponse) VisitListOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationWebhookDeliveries400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationWebhookDeliveries400ApplicationProblemPlusJSONResponse) VisitListOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationWebhookDeliveries401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationWebhookDeliveries401ApplicationProblemPlusJSONResponse) VisitListOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationWebhookDeliveries403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationWebhookDeliveries403ApplicationProblemPlusJSONResponse) VisitListOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationWebhookDeliveries404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationWebhookDeliveries404ApplicationProblemPlusJSONResponse) VisitListOrganizationWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationWebhookSubscriptionsRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         ListOrganizationWebhookSubscriptionsParams
+}
+
+type ListOrganizationWebhookSubscriptionsResponseObject interface {
+	VisitListOrganizationWebhookSubscriptionsResponse(w http.ResponseWriter) error
+}
+
+type ListOrganizationWebhookSubscriptions200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListOrganizationWebhookSubscriptions200JSONResponse struct {
+	Body    WebhookSubscriptionList
+	Headers ListOrganizationWebhookSubscriptions200ResponseHeaders
+}
+
+func (response ListOrganizationWebhookSubscriptions200JSONResponse) VisitListOrganizationWebhookSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationWebhookSubscriptions400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationWebhookSubscriptions400ApplicationProblemPlusJSONResponse) VisitListOrganizationWebhookSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationWebhookSubscriptions401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationWebhookSubscriptions401ApplicationProblemPlusJSONResponse) VisitListOrganizationWebhookSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationWebhookSubscriptions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationWebhookSubscriptions403ApplicationProblemPlusJSONResponse) VisitListOrganizationWebhookSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationWebhookSubscriptions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationWebhookSubscriptions404ApplicationProblemPlusJSONResponse) VisitListOrganizationWebhookSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationWebhookSubscriptionRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         CreateOrganizationWebhookSubscriptionParams
+	Body           *CreateOrganizationWebhookSubscriptionJSONRequestBody
+}
+
+type CreateOrganizationWebhookSubscriptionResponseObject interface {
+	VisitCreateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type CreateOrganizationWebhookSubscription201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateOrganizationWebhookSubscription201JSONResponse struct {
+	Body    WebhookSubscriptionCreated
+	Headers CreateOrganizationWebhookSubscription201ResponseHeaders
+}
+
+func (response CreateOrganizationWebhookSubscription201JSONResponse) VisitCreateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationWebhookSubscription400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationWebhookSubscription400ApplicationProblemPlusJSONResponse) VisitCreateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse) VisitCreateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse) VisitCreateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse) VisitCreateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse) VisitCreateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse) VisitCreateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationWebhookSubscriptionRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type DeleteOrganizationWebhookSubscriptionResponseObject interface {
+	VisitDeleteOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type DeleteOrganizationWebhookSubscription204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteOrganizationWebhookSubscription204Response struct {
+	Headers DeleteOrganizationWebhookSubscription204ResponseHeaders
+}
+
+func (response DeleteOrganizationWebhookSubscription204Response) VisitDeleteOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse) VisitDeleteOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationWebhookSubscriptionRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type GetOrganizationWebhookSubscriptionResponseObject interface {
+	VisitGetOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type GetOrganizationWebhookSubscription200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetOrganizationWebhookSubscription200JSONResponse struct {
+	Body    WebhookSubscription
+	Headers GetOrganizationWebhookSubscription200ResponseHeaders
+}
+
+func (response GetOrganizationWebhookSubscription200JSONResponse) VisitGetOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse) VisitGetOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse) VisitGetOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse) VisitGetOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationWebhookSubscriptionRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+	Params         UpdateOrganizationWebhookSubscriptionParams
+	Body           *UpdateOrganizationWebhookSubscriptionJSONRequestBody
+}
+
+type UpdateOrganizationWebhookSubscriptionResponseObject interface {
+	VisitUpdateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type UpdateOrganizationWebhookSubscription200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateOrganizationWebhookSubscription200JSONResponse struct {
+	Body    WebhookSubscription
+	Headers UpdateOrganizationWebhookSubscription200ResponseHeaders
+}
+
+func (response UpdateOrganizationWebhookSubscription200JSONResponse) VisitUpdateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationWebhookSubscription400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationWebhookSubscription400ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationWebhookSubscription412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationWebhookSubscription412ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationWebhookSubscription428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationWebhookSubscription428ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateOrganizationWebhookSecretRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type RotateOrganizationWebhookSecretResponseObject interface {
+	VisitRotateOrganizationWebhookSecretResponse(w http.ResponseWriter) error
+}
+
+type RotateOrganizationWebhookSecret200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RotateOrganizationWebhookSecret200JSONResponse struct {
+	Body    WebhookSubscriptionSecret
+	Headers RotateOrganizationWebhookSecret200ResponseHeaders
+}
+
+func (response RotateOrganizationWebhookSecret200JSONResponse) VisitRotateOrganizationWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateOrganizationWebhookSecret400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RotateOrganizationWebhookSecret400ApplicationProblemPlusJSONResponse) VisitRotateOrganizationWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateOrganizationWebhookSecret401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RotateOrganizationWebhookSecret401ApplicationProblemPlusJSONResponse) VisitRotateOrganizationWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateOrganizationWebhookSecret403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RotateOrganizationWebhookSecret403ApplicationProblemPlusJSONResponse) VisitRotateOrganizationWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateOrganizationWebhookSecret404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RotateOrganizationWebhookSecret404ApplicationProblemPlusJSONResponse) VisitRotateOrganizationWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateOrganizationWebhookSecret409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response RotateOrganizationWebhookSecret409ApplicationProblemPlusJSONResponse) VisitRotateOrganizationWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateOrganizationWebhookSecret422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RotateOrganizationWebhookSecret422ApplicationProblemPlusJSONResponse) VisitRotateOrganizationWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestOrganizationWebhookSubscriptionRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type TestOrganizationWebhookSubscriptionResponseObject interface {
+	VisitTestOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type TestOrganizationWebhookSubscription202ResponseHeaders struct {
+	CacheControl string
+}
+
+type TestOrganizationWebhookSubscription202JSONResponse struct {
+	Body    WebhookTestDelivery
+	Headers TestOrganizationWebhookSubscription202ResponseHeaders
+}
+
+func (response TestOrganizationWebhookSubscription202JSONResponse) VisitTestOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestOrganizationWebhookSubscription400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response TestOrganizationWebhookSubscription400ApplicationProblemPlusJSONResponse) VisitTestOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response TestOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse) VisitTestOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response TestOrganizationWebhookSubscription403ApplicationProblemPlusJSONResponse) VisitTestOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response TestOrganizationWebhookSubscription404ApplicationProblemPlusJSONResponse) VisitTestOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response TestOrganizationWebhookSubscription409ApplicationProblemPlusJSONResponse) VisitTestOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response TestOrganizationWebhookSubscription422ApplicationProblemPlusJSONResponse) VisitTestOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -66987,6 +69547,979 @@ type ListProjectTransferJobs422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ListProjectTransferJobs422ApplicationProblemPlusJSONResponse) VisitListProjectTransferJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectWebhookDeliveriesRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ListProjectWebhookDeliveriesParams
+}
+
+type ListProjectWebhookDeliveriesResponseObject interface {
+	VisitListProjectWebhookDeliveriesResponse(w http.ResponseWriter) error
+}
+
+type ListProjectWebhookDeliveries200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListProjectWebhookDeliveries200JSONResponse struct {
+	Body    WebhookDeliveryList
+	Headers ListProjectWebhookDeliveries200ResponseHeaders
+}
+
+func (response ListProjectWebhookDeliveries200JSONResponse) VisitListProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectWebhookDeliveries400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectWebhookDeliveries400ApplicationProblemPlusJSONResponse) VisitListProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectWebhookDeliveries401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectWebhookDeliveries401ApplicationProblemPlusJSONResponse) VisitListProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectWebhookDeliveries403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectWebhookDeliveries403ApplicationProblemPlusJSONResponse) VisitListProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectWebhookDeliveries404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectWebhookDeliveries404ApplicationProblemPlusJSONResponse) VisitListProjectWebhookDeliveriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectWebhookSubscriptionsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ListProjectWebhookSubscriptionsParams
+}
+
+type ListProjectWebhookSubscriptionsResponseObject interface {
+	VisitListProjectWebhookSubscriptionsResponse(w http.ResponseWriter) error
+}
+
+type ListProjectWebhookSubscriptions200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListProjectWebhookSubscriptions200JSONResponse struct {
+	Body    WebhookSubscriptionList
+	Headers ListProjectWebhookSubscriptions200ResponseHeaders
+}
+
+func (response ListProjectWebhookSubscriptions200JSONResponse) VisitListProjectWebhookSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectWebhookSubscriptions400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectWebhookSubscriptions400ApplicationProblemPlusJSONResponse) VisitListProjectWebhookSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectWebhookSubscriptions401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectWebhookSubscriptions401ApplicationProblemPlusJSONResponse) VisitListProjectWebhookSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectWebhookSubscriptions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectWebhookSubscriptions403ApplicationProblemPlusJSONResponse) VisitListProjectWebhookSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectWebhookSubscriptions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectWebhookSubscriptions404ApplicationProblemPlusJSONResponse) VisitListProjectWebhookSubscriptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectWebhookSubscriptionRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    CreateProjectWebhookSubscriptionParams
+	Body      *CreateProjectWebhookSubscriptionJSONRequestBody
+}
+
+type CreateProjectWebhookSubscriptionResponseObject interface {
+	VisitCreateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type CreateProjectWebhookSubscription201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateProjectWebhookSubscription201JSONResponse struct {
+	Body    WebhookSubscriptionCreated
+	Headers CreateProjectWebhookSubscription201ResponseHeaders
+}
+
+func (response CreateProjectWebhookSubscription201JSONResponse) VisitCreateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectWebhookSubscription400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectWebhookSubscription400ApplicationProblemPlusJSONResponse) VisitCreateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectWebhookSubscription401ApplicationProblemPlusJSONResponse) VisitCreateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectWebhookSubscription403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectWebhookSubscription403ApplicationProblemPlusJSONResponse) VisitCreateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectWebhookSubscription404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectWebhookSubscription404ApplicationProblemPlusJSONResponse) VisitCreateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectWebhookSubscription409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectWebhookSubscription409ApplicationProblemPlusJSONResponse) VisitCreateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectWebhookSubscription422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateProjectWebhookSubscription422ApplicationProblemPlusJSONResponse) VisitCreateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProjectWebhookSubscriptionRequestObject struct {
+	ProjectId      ProjectId      `json:"projectId"`
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type DeleteProjectWebhookSubscriptionResponseObject interface {
+	VisitDeleteProjectWebhookSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type DeleteProjectWebhookSubscription204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteProjectWebhookSubscription204Response struct {
+	Headers DeleteProjectWebhookSubscription204ResponseHeaders
+}
+
+func (response DeleteProjectWebhookSubscription204Response) VisitDeleteProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteProjectWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteProjectWebhookSubscription401ApplicationProblemPlusJSONResponse) VisitDeleteProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProjectWebhookSubscription403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteProjectWebhookSubscription403ApplicationProblemPlusJSONResponse) VisitDeleteProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProjectWebhookSubscription404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteProjectWebhookSubscription404ApplicationProblemPlusJSONResponse) VisitDeleteProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProjectWebhookSubscription409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteProjectWebhookSubscription409ApplicationProblemPlusJSONResponse) VisitDeleteProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProjectWebhookSubscription422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteProjectWebhookSubscription422ApplicationProblemPlusJSONResponse) VisitDeleteProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectWebhookSubscriptionRequestObject struct {
+	ProjectId      ProjectId      `json:"projectId"`
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type GetProjectWebhookSubscriptionResponseObject interface {
+	VisitGetProjectWebhookSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type GetProjectWebhookSubscription200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetProjectWebhookSubscription200JSONResponse struct {
+	Body    WebhookSubscription
+	Headers GetProjectWebhookSubscription200ResponseHeaders
+}
+
+func (response GetProjectWebhookSubscription200JSONResponse) VisitGetProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectWebhookSubscription401ApplicationProblemPlusJSONResponse) VisitGetProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectWebhookSubscription403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectWebhookSubscription403ApplicationProblemPlusJSONResponse) VisitGetProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectWebhookSubscription404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectWebhookSubscription404ApplicationProblemPlusJSONResponse) VisitGetProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectWebhookSubscriptionRequestObject struct {
+	ProjectId      ProjectId      `json:"projectId"`
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+	Params         UpdateProjectWebhookSubscriptionParams
+	Body           *UpdateProjectWebhookSubscriptionJSONRequestBody
+}
+
+type UpdateProjectWebhookSubscriptionResponseObject interface {
+	VisitUpdateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type UpdateProjectWebhookSubscription200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateProjectWebhookSubscription200JSONResponse struct {
+	Body    WebhookSubscription
+	Headers UpdateProjectWebhookSubscription200ResponseHeaders
+}
+
+func (response UpdateProjectWebhookSubscription200JSONResponse) VisitUpdateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectWebhookSubscription400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectWebhookSubscription400ApplicationProblemPlusJSONResponse) VisitUpdateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectWebhookSubscription401ApplicationProblemPlusJSONResponse) VisitUpdateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectWebhookSubscription403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectWebhookSubscription403ApplicationProblemPlusJSONResponse) VisitUpdateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectWebhookSubscription404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectWebhookSubscription404ApplicationProblemPlusJSONResponse) VisitUpdateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectWebhookSubscription409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectWebhookSubscription409ApplicationProblemPlusJSONResponse) VisitUpdateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectWebhookSubscription412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectWebhookSubscription412ApplicationProblemPlusJSONResponse) VisitUpdateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectWebhookSubscription422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectWebhookSubscription422ApplicationProblemPlusJSONResponse) VisitUpdateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectWebhookSubscription428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateProjectWebhookSubscription428ApplicationProblemPlusJSONResponse) VisitUpdateProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateProjectWebhookSecretRequestObject struct {
+	ProjectId      ProjectId      `json:"projectId"`
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type RotateProjectWebhookSecretResponseObject interface {
+	VisitRotateProjectWebhookSecretResponse(w http.ResponseWriter) error
+}
+
+type RotateProjectWebhookSecret200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RotateProjectWebhookSecret200JSONResponse struct {
+	Body    WebhookSubscriptionSecret
+	Headers RotateProjectWebhookSecret200ResponseHeaders
+}
+
+func (response RotateProjectWebhookSecret200JSONResponse) VisitRotateProjectWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateProjectWebhookSecret400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RotateProjectWebhookSecret400ApplicationProblemPlusJSONResponse) VisitRotateProjectWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateProjectWebhookSecret401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RotateProjectWebhookSecret401ApplicationProblemPlusJSONResponse) VisitRotateProjectWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateProjectWebhookSecret403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RotateProjectWebhookSecret403ApplicationProblemPlusJSONResponse) VisitRotateProjectWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateProjectWebhookSecret404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RotateProjectWebhookSecret404ApplicationProblemPlusJSONResponse) VisitRotateProjectWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateProjectWebhookSecret409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response RotateProjectWebhookSecret409ApplicationProblemPlusJSONResponse) VisitRotateProjectWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateProjectWebhookSecret422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RotateProjectWebhookSecret422ApplicationProblemPlusJSONResponse) VisitRotateProjectWebhookSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestProjectWebhookSubscriptionRequestObject struct {
+	ProjectId      ProjectId      `json:"projectId"`
+	SubscriptionId SubscriptionId `json:"subscriptionId"`
+}
+
+type TestProjectWebhookSubscriptionResponseObject interface {
+	VisitTestProjectWebhookSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type TestProjectWebhookSubscription202ResponseHeaders struct {
+	CacheControl string
+}
+
+type TestProjectWebhookSubscription202JSONResponse struct {
+	Body    WebhookTestDelivery
+	Headers TestProjectWebhookSubscription202ResponseHeaders
+}
+
+func (response TestProjectWebhookSubscription202JSONResponse) VisitTestProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestProjectWebhookSubscription400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response TestProjectWebhookSubscription400ApplicationProblemPlusJSONResponse) VisitTestProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestProjectWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response TestProjectWebhookSubscription401ApplicationProblemPlusJSONResponse) VisitTestProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestProjectWebhookSubscription403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response TestProjectWebhookSubscription403ApplicationProblemPlusJSONResponse) VisitTestProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestProjectWebhookSubscription404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response TestProjectWebhookSubscription404ApplicationProblemPlusJSONResponse) VisitTestProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestProjectWebhookSubscription409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response TestProjectWebhookSubscription409ApplicationProblemPlusJSONResponse) VisitTestProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestProjectWebhookSubscription422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response TestProjectWebhookSubscription422ApplicationProblemPlusJSONResponse) VisitTestProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -79944,6 +83477,12 @@ type StrictServerInterface interface {
 	// ResetOrganizationMemberPassword Reset one member's local password
 	// (POST /organizations/{organizationId}/members/{userId}/password-reset)
 	ResetOrganizationMemberPassword(ctx context.Context, request ResetOrganizationMemberPasswordRequestObject) (ResetOrganizationMemberPasswordResponseObject, error)
+	// GetOrganizationNotificationSmtpSettings Read the Organization notification SMTP settings
+	// (GET /organizations/{organizationId}/notification-smtp-settings)
+	GetOrganizationNotificationSmtpSettings(ctx context.Context, request GetOrganizationNotificationSmtpSettingsRequestObject) (GetOrganizationNotificationSmtpSettingsResponseObject, error)
+	// UpdateOrganizationNotificationSmtpSettings Replace the Organization notification SMTP settings
+	// (PUT /organizations/{organizationId}/notification-smtp-settings)
+	UpdateOrganizationNotificationSmtpSettings(ctx context.Context, request UpdateOrganizationNotificationSmtpSettingsRequestObject) (UpdateOrganizationNotificationSmtpSettingsResponseObject, error)
 	// ListOrganizationSiteRuntimes List SiteRuntimes configured for an Organization
 	// (GET /organizations/{organizationId}/site-runtimes)
 	ListOrganizationSiteRuntimes(ctx context.Context, request ListOrganizationSiteRuntimesRequestObject) (ListOrganizationSiteRuntimesResponseObject, error)
@@ -79965,6 +83504,30 @@ type StrictServerInterface interface {
 	// CreateTeam Create an Organization Team
 	// (POST /organizations/{organizationId}/teams)
 	CreateTeam(ctx context.Context, request CreateTeamRequestObject) (CreateTeamResponseObject, error)
+	// ListOrganizationWebhookDeliveries List Organization webhook delivery records
+	// (GET /organizations/{organizationId}/webhook-deliveries)
+	ListOrganizationWebhookDeliveries(ctx context.Context, request ListOrganizationWebhookDeliveriesRequestObject) (ListOrganizationWebhookDeliveriesResponseObject, error)
+	// ListOrganizationWebhookSubscriptions List Organization-scoped webhook subscriptions
+	// (GET /organizations/{organizationId}/webhook-subscriptions)
+	ListOrganizationWebhookSubscriptions(ctx context.Context, request ListOrganizationWebhookSubscriptionsRequestObject) (ListOrganizationWebhookSubscriptionsResponseObject, error)
+	// CreateOrganizationWebhookSubscription Create an Organization-scoped webhook subscription
+	// (POST /organizations/{organizationId}/webhook-subscriptions)
+	CreateOrganizationWebhookSubscription(ctx context.Context, request CreateOrganizationWebhookSubscriptionRequestObject) (CreateOrganizationWebhookSubscriptionResponseObject, error)
+	// DeleteOrganizationWebhookSubscription Delete an Organization-scoped webhook subscription
+	// (DELETE /organizations/{organizationId}/webhook-subscriptions/{subscriptionId})
+	DeleteOrganizationWebhookSubscription(ctx context.Context, request DeleteOrganizationWebhookSubscriptionRequestObject) (DeleteOrganizationWebhookSubscriptionResponseObject, error)
+	// GetOrganizationWebhookSubscription Read one Organization-scoped webhook subscription
+	// (GET /organizations/{organizationId}/webhook-subscriptions/{subscriptionId})
+	GetOrganizationWebhookSubscription(ctx context.Context, request GetOrganizationWebhookSubscriptionRequestObject) (GetOrganizationWebhookSubscriptionResponseObject, error)
+	// UpdateOrganizationWebhookSubscription Update an Organization-scoped webhook subscription
+	// (PATCH /organizations/{organizationId}/webhook-subscriptions/{subscriptionId})
+	UpdateOrganizationWebhookSubscription(ctx context.Context, request UpdateOrganizationWebhookSubscriptionRequestObject) (UpdateOrganizationWebhookSubscriptionResponseObject, error)
+	// RotateOrganizationWebhookSecret Rotate the signing secret of an Organization subscription
+	// (POST /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/secret-rotations)
+	RotateOrganizationWebhookSecret(ctx context.Context, request RotateOrganizationWebhookSecretRequestObject) (RotateOrganizationWebhookSecretResponseObject, error)
+	// TestOrganizationWebhookSubscription Enqueue one synthetic test delivery for an Organization subscription
+	// (POST /organizations/{organizationId}/webhook-subscriptions/{subscriptionId}/tests)
+	TestOrganizationWebhookSubscription(ctx context.Context, request TestOrganizationWebhookSubscriptionRequestObject) (TestOrganizationWebhookSubscriptionResponseObject, error)
 	// ListProjects List visible Projects in an Organization
 	// (GET /projects)
 	ListProjects(ctx context.Context, request ListProjectsRequestObject) (ListProjectsResponseObject, error)
@@ -80145,6 +83708,30 @@ type StrictServerInterface interface {
 	// ListProjectTransferJobs List Project export and import transfer jobs
 	// (GET /projects/{projectId}/transfer-jobs)
 	ListProjectTransferJobs(ctx context.Context, request ListProjectTransferJobsRequestObject) (ListProjectTransferJobsResponseObject, error)
+	// ListProjectWebhookDeliveries List Project webhook delivery records
+	// (GET /projects/{projectId}/webhook-deliveries)
+	ListProjectWebhookDeliveries(ctx context.Context, request ListProjectWebhookDeliveriesRequestObject) (ListProjectWebhookDeliveriesResponseObject, error)
+	// ListProjectWebhookSubscriptions List Project-scoped webhook subscriptions
+	// (GET /projects/{projectId}/webhook-subscriptions)
+	ListProjectWebhookSubscriptions(ctx context.Context, request ListProjectWebhookSubscriptionsRequestObject) (ListProjectWebhookSubscriptionsResponseObject, error)
+	// CreateProjectWebhookSubscription Create a Project-scoped webhook subscription
+	// (POST /projects/{projectId}/webhook-subscriptions)
+	CreateProjectWebhookSubscription(ctx context.Context, request CreateProjectWebhookSubscriptionRequestObject) (CreateProjectWebhookSubscriptionResponseObject, error)
+	// DeleteProjectWebhookSubscription Delete a Project-scoped webhook subscription
+	// (DELETE /projects/{projectId}/webhook-subscriptions/{subscriptionId})
+	DeleteProjectWebhookSubscription(ctx context.Context, request DeleteProjectWebhookSubscriptionRequestObject) (DeleteProjectWebhookSubscriptionResponseObject, error)
+	// GetProjectWebhookSubscription Read one Project-scoped webhook subscription
+	// (GET /projects/{projectId}/webhook-subscriptions/{subscriptionId})
+	GetProjectWebhookSubscription(ctx context.Context, request GetProjectWebhookSubscriptionRequestObject) (GetProjectWebhookSubscriptionResponseObject, error)
+	// UpdateProjectWebhookSubscription Update a Project-scoped webhook subscription
+	// (PATCH /projects/{projectId}/webhook-subscriptions/{subscriptionId})
+	UpdateProjectWebhookSubscription(ctx context.Context, request UpdateProjectWebhookSubscriptionRequestObject) (UpdateProjectWebhookSubscriptionResponseObject, error)
+	// RotateProjectWebhookSecret Rotate the signing secret of a Project subscription
+	// (POST /projects/{projectId}/webhook-subscriptions/{subscriptionId}/secret-rotations)
+	RotateProjectWebhookSecret(ctx context.Context, request RotateProjectWebhookSecretRequestObject) (RotateProjectWebhookSecretResponseObject, error)
+	// TestProjectWebhookSubscription Enqueue one synthetic test delivery for a Project subscription
+	// (POST /projects/{projectId}/webhook-subscriptions/{subscriptionId}/tests)
+	TestProjectWebhookSubscription(ctx context.Context, request TestProjectWebhookSubscriptionRequestObject) (TestProjectWebhookSubscriptionResponseObject, error)
 	// AskPublicSiteAi Stream grounded Site reader Q&A answer as SSE (P9-T008)
 	// (POST /public/sites/{siteId}/ai/ask)
 	AskPublicSiteAi(ctx context.Context, request AskPublicSiteAiRequestObject) (AskPublicSiteAiResponseObject, error)
@@ -83892,6 +87479,65 @@ func (sh *strictHandler) ResetOrganizationMemberPassword(w http.ResponseWriter, 
 	}
 }
 
+// GetOrganizationNotificationSmtpSettings operation middleware
+func (sh *strictHandler) GetOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId) {
+	var request GetOrganizationNotificationSmtpSettingsRequestObject
+
+	request.OrganizationId = organizationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOrganizationNotificationSmtpSettings(ctx, request.(GetOrganizationNotificationSmtpSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOrganizationNotificationSmtpSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOrganizationNotificationSmtpSettingsResponseObject); ok {
+		if err := validResponse.VisitGetOrganizationNotificationSmtpSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateOrganizationNotificationSmtpSettings operation middleware
+func (sh *strictHandler) UpdateOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId) {
+	var request UpdateOrganizationNotificationSmtpSettingsRequestObject
+
+	request.OrganizationId = organizationId
+
+	var body UpdateOrganizationNotificationSmtpSettingsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateOrganizationNotificationSmtpSettings(ctx, request.(UpdateOrganizationNotificationSmtpSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateOrganizationNotificationSmtpSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateOrganizationNotificationSmtpSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateOrganizationNotificationSmtpSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListOrganizationSiteRuntimes operation middleware
 func (sh *strictHandler) ListOrganizationSiteRuntimes(w http.ResponseWriter, r *http.Request, organizationId OrganizationId) {
 	var request ListOrganizationSiteRuntimesRequestObject
@@ -84095,6 +87741,237 @@ func (sh *strictHandler) CreateTeam(w http.ResponseWriter, r *http.Request, orga
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateTeamResponseObject); ok {
 		if err := validResponse.VisitCreateTeamResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOrganizationWebhookDeliveries operation middleware
+func (sh *strictHandler) ListOrganizationWebhookDeliveries(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationWebhookDeliveriesParams) {
+	var request ListOrganizationWebhookDeliveriesRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListOrganizationWebhookDeliveries(ctx, request.(ListOrganizationWebhookDeliveriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOrganizationWebhookDeliveries")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOrganizationWebhookDeliveriesResponseObject); ok {
+		if err := validResponse.VisitListOrganizationWebhookDeliveriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOrganizationWebhookSubscriptions operation middleware
+func (sh *strictHandler) ListOrganizationWebhookSubscriptions(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationWebhookSubscriptionsParams) {
+	var request ListOrganizationWebhookSubscriptionsRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListOrganizationWebhookSubscriptions(ctx, request.(ListOrganizationWebhookSubscriptionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOrganizationWebhookSubscriptions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOrganizationWebhookSubscriptionsResponseObject); ok {
+		if err := validResponse.VisitListOrganizationWebhookSubscriptionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateOrganizationWebhookSubscription operation middleware
+func (sh *strictHandler) CreateOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params CreateOrganizationWebhookSubscriptionParams) {
+	var request CreateOrganizationWebhookSubscriptionRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	var body CreateOrganizationWebhookSubscriptionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateOrganizationWebhookSubscription(ctx, request.(CreateOrganizationWebhookSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateOrganizationWebhookSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateOrganizationWebhookSubscriptionResponseObject); ok {
+		if err := validResponse.VisitCreateOrganizationWebhookSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteOrganizationWebhookSubscription operation middleware
+func (sh *strictHandler) DeleteOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId) {
+	var request DeleteOrganizationWebhookSubscriptionRequestObject
+
+	request.OrganizationId = organizationId
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteOrganizationWebhookSubscription(ctx, request.(DeleteOrganizationWebhookSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteOrganizationWebhookSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteOrganizationWebhookSubscriptionResponseObject); ok {
+		if err := validResponse.VisitDeleteOrganizationWebhookSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOrganizationWebhookSubscription operation middleware
+func (sh *strictHandler) GetOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId) {
+	var request GetOrganizationWebhookSubscriptionRequestObject
+
+	request.OrganizationId = organizationId
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOrganizationWebhookSubscription(ctx, request.(GetOrganizationWebhookSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOrganizationWebhookSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOrganizationWebhookSubscriptionResponseObject); ok {
+		if err := validResponse.VisitGetOrganizationWebhookSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateOrganizationWebhookSubscription operation middleware
+func (sh *strictHandler) UpdateOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId, params UpdateOrganizationWebhookSubscriptionParams) {
+	var request UpdateOrganizationWebhookSubscriptionRequestObject
+
+	request.OrganizationId = organizationId
+	request.SubscriptionId = subscriptionId
+	request.Params = params
+
+	var body UpdateOrganizationWebhookSubscriptionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateOrganizationWebhookSubscription(ctx, request.(UpdateOrganizationWebhookSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateOrganizationWebhookSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateOrganizationWebhookSubscriptionResponseObject); ok {
+		if err := validResponse.VisitUpdateOrganizationWebhookSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RotateOrganizationWebhookSecret operation middleware
+func (sh *strictHandler) RotateOrganizationWebhookSecret(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId) {
+	var request RotateOrganizationWebhookSecretRequestObject
+
+	request.OrganizationId = organizationId
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RotateOrganizationWebhookSecret(ctx, request.(RotateOrganizationWebhookSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RotateOrganizationWebhookSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RotateOrganizationWebhookSecretResponseObject); ok {
+		if err := validResponse.VisitRotateOrganizationWebhookSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestOrganizationWebhookSubscription operation middleware
+func (sh *strictHandler) TestOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId) {
+	var request TestOrganizationWebhookSubscriptionRequestObject
+
+	request.OrganizationId = organizationId
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.TestOrganizationWebhookSubscription(ctx, request.(TestOrganizationWebhookSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestOrganizationWebhookSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestOrganizationWebhookSubscriptionResponseObject); ok {
+		if err := validResponse.VisitTestOrganizationWebhookSubscriptionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -85886,6 +89763,237 @@ func (sh *strictHandler) ListProjectTransferJobs(w http.ResponseWriter, r *http.
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListProjectTransferJobsResponseObject); ok {
 		if err := validResponse.VisitListProjectTransferJobsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjectWebhookDeliveries operation middleware
+func (sh *strictHandler) ListProjectWebhookDeliveries(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectWebhookDeliveriesParams) {
+	var request ListProjectWebhookDeliveriesRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectWebhookDeliveries(ctx, request.(ListProjectWebhookDeliveriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectWebhookDeliveries")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectWebhookDeliveriesResponseObject); ok {
+		if err := validResponse.VisitListProjectWebhookDeliveriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjectWebhookSubscriptions operation middleware
+func (sh *strictHandler) ListProjectWebhookSubscriptions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectWebhookSubscriptionsParams) {
+	var request ListProjectWebhookSubscriptionsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectWebhookSubscriptions(ctx, request.(ListProjectWebhookSubscriptionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectWebhookSubscriptions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectWebhookSubscriptionsResponseObject); ok {
+		if err := validResponse.VisitListProjectWebhookSubscriptionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateProjectWebhookSubscription operation middleware
+func (sh *strictHandler) CreateProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateProjectWebhookSubscriptionParams) {
+	var request CreateProjectWebhookSubscriptionRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body CreateProjectWebhookSubscriptionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateProjectWebhookSubscription(ctx, request.(CreateProjectWebhookSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateProjectWebhookSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateProjectWebhookSubscriptionResponseObject); ok {
+		if err := validResponse.VisitCreateProjectWebhookSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteProjectWebhookSubscription operation middleware
+func (sh *strictHandler) DeleteProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId) {
+	var request DeleteProjectWebhookSubscriptionRequestObject
+
+	request.ProjectId = projectId
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteProjectWebhookSubscription(ctx, request.(DeleteProjectWebhookSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteProjectWebhookSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteProjectWebhookSubscriptionResponseObject); ok {
+		if err := validResponse.VisitDeleteProjectWebhookSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProjectWebhookSubscription operation middleware
+func (sh *strictHandler) GetProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId) {
+	var request GetProjectWebhookSubscriptionRequestObject
+
+	request.ProjectId = projectId
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProjectWebhookSubscription(ctx, request.(GetProjectWebhookSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProjectWebhookSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProjectWebhookSubscriptionResponseObject); ok {
+		if err := validResponse.VisitGetProjectWebhookSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateProjectWebhookSubscription operation middleware
+func (sh *strictHandler) UpdateProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId, params UpdateProjectWebhookSubscriptionParams) {
+	var request UpdateProjectWebhookSubscriptionRequestObject
+
+	request.ProjectId = projectId
+	request.SubscriptionId = subscriptionId
+	request.Params = params
+
+	var body UpdateProjectWebhookSubscriptionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateProjectWebhookSubscription(ctx, request.(UpdateProjectWebhookSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateProjectWebhookSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateProjectWebhookSubscriptionResponseObject); ok {
+		if err := validResponse.VisitUpdateProjectWebhookSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RotateProjectWebhookSecret operation middleware
+func (sh *strictHandler) RotateProjectWebhookSecret(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId) {
+	var request RotateProjectWebhookSecretRequestObject
+
+	request.ProjectId = projectId
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RotateProjectWebhookSecret(ctx, request.(RotateProjectWebhookSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RotateProjectWebhookSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RotateProjectWebhookSecretResponseObject); ok {
+		if err := validResponse.VisitRotateProjectWebhookSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestProjectWebhookSubscription operation middleware
+func (sh *strictHandler) TestProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId) {
+	var request TestProjectWebhookSubscriptionRequestObject
+
+	request.ProjectId = projectId
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.TestProjectWebhookSubscription(ctx, request.(TestProjectWebhookSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestProjectWebhookSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestProjectWebhookSubscriptionResponseObject); ok {
+		if err := validResponse.VisitTestProjectWebhookSubscriptionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

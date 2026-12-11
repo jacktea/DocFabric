@@ -258,6 +258,11 @@
           "reason": "站点访问入口是路由绑定元数据，不改变管理端可检索内容。"
         },
         {
+          "kind": "webhook_subscription",
+          "role": "irrelevant",
+          "reason": "Webhook 订阅是出站通知配置，不改变管理端可检索内容。"
+        },
+        {
           "kind": "site_pins",
           "role": "irrelevant",
           "reason": "项目总览置顶是 UI 偏好，不是检索内容。"
@@ -655,6 +660,11 @@
           "kind": "site_entrypoint",
           "role": "irrelevant",
           "reason": "站点访问入口是路由绑定元数据，不改变已激活发布内容与读者索引。"
+        },
+        {
+          "kind": "webhook_subscription",
+          "role": "irrelevant",
+          "reason": "Webhook 订阅是出站通知配置，不改变已激活发布内容与读者索引。"
         },
         {
           "kind": "site_pins",
