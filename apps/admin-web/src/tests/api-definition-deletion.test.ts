@@ -1,6 +1,7 @@
+import { FixtureApiDefinitionService } from "../fixtures/services/apiDefinitionServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FixtureApiDefinitionService } from "../services/apiDefinitionService.ts";
+
 import {
   API_DEFINITION_DELETE_CONFIRMATION,
   apiDefinitionDeleteBlockedReason,

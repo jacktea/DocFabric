@@ -24,13 +24,11 @@ import {
   maxContentSlugLength,
 } from "../../services/contentSlug.ts";
 import {
-  FixtureAssetService,
   HttpAssetService,
   type AssetService,
   type CoreAssetFolderSummary,
 } from "../../services/assetService.ts";
 import {
-  DefaultSpaceService,
   HttpSpaceService,
   type SpaceService,
 } from "../../services/spaceService.ts";
@@ -72,6 +70,7 @@ import {
   isImportSlugValid,
   normalizeImportAudience,
 } from "./importWizardModel.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 const ROOT_PARENT_VALUE = "__space_root__";
 const ROOT_ASSET_FOLDER_VALUE = "__asset_root__";
@@ -123,7 +122,7 @@ export const ImportSpaceWizardModal: React.FC<ImportSpaceWizardModalProps> = ({
     () =>
       injectedSpaceService ??
       (demo
-        ? new DefaultSpaceService()
+        ? demoServices().space()
         : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedSpaceService, demo],
   );
@@ -131,7 +130,7 @@ export const ImportSpaceWizardModal: React.FC<ImportSpaceWizardModalProps> = ({
     () =>
       injectedAssetService ??
       (demo
-        ? new FixtureAssetService()
+        ? demoServices().asset()
         : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedAssetService, demo],
   );

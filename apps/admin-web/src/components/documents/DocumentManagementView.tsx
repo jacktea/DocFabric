@@ -10,7 +10,6 @@ import type {
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import {
-  defaultDocumentService,
   HttpDocumentService,
   type DocumentService,
 } from "../../services/documentService.ts";
@@ -31,13 +30,11 @@ import {
 } from "../../services/transferService.ts";
 import { HttpEditorService } from "../../services/editorService.ts";
 import {
-  FixtureTrashService,
   HttpTrashService,
   type TrashService,
 } from "../../services/trashService.ts";
 import {
   aiService as defaultAiService,
-  FixtureAiService,
   type AiService,
   type ProjectAiSettings,
 } from "../../services/aiService.ts";
@@ -45,11 +42,7 @@ import {
   createAiCrossEntityService,
   type AiCrossEntityService,
 } from "../../services/aiCrossEntityService.ts";
-import {
-  FixtureFaqService,
-  HttpFaqService,
-  type FaqService,
-} from "../../services/faqService.ts";
+import { HttpFaqService, type FaqService } from "../../services/faqService.ts";
 import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
 import { canUseFaqDraftGeneration } from "../ai/faqDraftGenerationModel.ts";
 import {
@@ -69,6 +62,7 @@ import {
 import { ListPage, PaginationBar, Section } from "../patterns/index.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { demoServices } from "../../services/demoServices.ts";
 
 interface DocumentManagementViewProps {
   currentProject: Project;
@@ -97,15 +91,14 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     () =>
       service ??
       (demoMode
-        ? defaultDocumentService
+        ? demoServices().document()
         : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [service, demoMode],
   );
   const docService = baseService;
   const effectiveAiService = useMemo<AiService>(
     () =>
-      injectedAiService ??
-      (demoMode ? new FixtureAiService() : defaultAiService),
+      injectedAiService ?? (demoMode ? demoServices().ai() : defaultAiService),
     [injectedAiService, demoMode],
   );
   const effectiveAiCrossEntityService = useMemo<AiCrossEntityService>(
@@ -116,7 +109,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     () =>
       injectedFaqService ??
       (demoMode
-        ? new FixtureFaqService()
+        ? demoServices().faq()
         : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedFaqService, demoMode],
   );
@@ -157,7 +150,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   const trashService = useMemo<TrashService>(
     () =>
       docService.demo
-        ? new FixtureTrashService()
+        ? demoServices().trash()
         : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [docService.demo],
   );

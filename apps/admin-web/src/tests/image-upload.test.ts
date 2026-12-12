@@ -1,3 +1,4 @@
+import { FixtureAssetService } from "../fixtures/services/assetServiceFixture.ts";
 // P2-T025 编辑器内图片直传的纯逻辑单测：先校验后上传（大小/空文件/非图片
 // 守卫）、File → CreateAsset 请求体（标准 base64）、失败文案映射；并验证
 // toKdocInput 保存边界对 display-only 单元格属性的剥离不误伤图片节点。
@@ -12,7 +13,7 @@ import {
   validateUploadFile,
 } from "@docfabric/kdoc-editor/core";
 import { toKdocInput } from "@docfabric/kdoc-editor/core";
-import { FixtureAssetService } from "../services/assetService.ts";
+
 import {
   importEditorExternalImage,
   uploadFailureMessage,

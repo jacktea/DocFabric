@@ -365,8 +365,9 @@ test("Icon Rail & Shell integration: ProjectSidebar, OrgSidebar, ProjectAppShell
     /<NavigationDrawer[\s\S]*?<ProjectSidebar[\s\S]*?collapsed=\{false\}/,
   );
 
-  const appSrc = readSrc("App.tsx");
-  assert.match(appSrc, /<LayoutPreferenceProvider>/);
+  const appSrc = readSrc("AppRoot.tsx");
+  const consoleSrc = readSrc("ConsoleRoot.tsx");
+  assert.match(consoleSrc, /<LayoutPreferenceProvider>/);
   assert.match(appSrc, /collapsed=\{effectiveSidebarCollapsed\}/);
   assert.match(appSrc, /onToggleCollapse=\{toggleSidebar\}/);
   assert.match(

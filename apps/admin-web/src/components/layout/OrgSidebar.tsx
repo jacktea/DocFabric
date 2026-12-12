@@ -12,7 +12,7 @@ import {
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
 import type { Organization, OperatorUser } from "../../types.ts";
-import { ORG_NAV_ITEMS } from "../../fixtures/mockData.ts";
+import { ORG_NAV_ITEMS } from "../../constants/navigation.ts";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { OrgSwitcherPopover } from "./OrgSwitcherPopover.tsx";
 

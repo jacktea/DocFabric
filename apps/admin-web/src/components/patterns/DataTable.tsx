@@ -63,6 +63,50 @@ export interface DataTableProps<T> {
  * Lightweight server-paginated table built directly on `@docfabric/ui` `Table`.
  * Keeps `@tanstack/react-table` out of simple registries and strictly avoids client-side sorting/slicing.
  */
+interface DataTableRowProps<T> {
+  row: T;
+  columns: readonly DataTableColumn<T>[];
+  getRowKey: (row: T) => string;
+  getRowProps?: DataTableProps<T>["getRowProps"];
+}
+
+/**
+ * P8-T021: rows are memoized individually. Even when a parent re-creates the
+ * pagination/empty-action objects on unrelated state changes (toast, filter
+ * input, local dialog state), an unchanged row + stable columns skips the
+ * whole row subtree instead of re-rendering every cell.
+ */
+function DataTableRowViewInner<T>({
+  row,
+  columns,
+  getRowKey,
+  getRowProps,
+}: DataTableRowProps<T>) {
+  return (
+    <TableRow key={getRowKey(row)} {...getRowProps?.(row)}>
+      {columns.map((column) => (
+        <TableCell
+          key={column.id}
+          className={cn(
+            column.align === "right" && "text-right",
+            column.cellClassName,
+          )}
+        >
+          {column.cell(row)}
+        </TableCell>
+      ))}
+    </TableRow>
+  );
+}
+
+const DataTableRowView = React.memo(
+  DataTableRowViewInner,
+  (prev, next) =>
+    prev.row === next.row &&
+    prev.columns === next.columns &&
+    prev.getRowProps === next.getRowProps,
+) as typeof DataTableRowViewInner;
+
 function DataTableInner<T>({
   columns,
   rows,
@@ -211,19 +255,13 @@ function DataTableInner<T>({
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
-              <TableRow key={getRowKey(row)} {...getRowProps?.(row)}>
-                {columns.map((column) => (
-                  <TableCell
-                    key={column.id}
-                    className={cn(
-                      column.align === "right" && "text-right",
-                      column.cellClassName,
-                    )}
-                  >
-                    {column.cell(row)}
-                  </TableCell>
-                ))}
-              </TableRow>
+              <DataTableRowView
+                key={getRowKey(row)}
+                row={row}
+                columns={columns}
+                getRowKey={getRowKey}
+                getRowProps={getRowProps}
+              />
             ))}
           </TableBody>
         </Table>

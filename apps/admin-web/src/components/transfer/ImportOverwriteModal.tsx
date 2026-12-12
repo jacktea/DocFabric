@@ -22,7 +22,6 @@ import { SelectControl } from "../patterns/SelectControl.tsx";
 import { ContentConflictDialog } from "../editor/ContentConflictDialog.tsx";
 import type { SaveDraft } from "../../services/editorService.ts";
 import {
-  FixtureAssetService,
   HttpAssetService,
   type AssetService,
   type CoreAssetFolderSummary,
@@ -41,6 +40,7 @@ import { ImportFileDropzone } from "./ImportFileDropzone.tsx";
 import { ImportWarningsPanel } from "./ImportWarningsPanel.tsx";
 import { formatTransferByteSize } from "./transferLabels.ts";
 import { isDocumentConflictError } from "./importWizardModel.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 const ROOT_ASSET_FOLDER_VALUE = "__asset_root__";
 
@@ -91,7 +91,7 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
     () =>
       injectedAssetService ??
       (demo
-        ? new FixtureAssetService()
+        ? demoServices().asset()
         : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedAssetService, demo],
   );

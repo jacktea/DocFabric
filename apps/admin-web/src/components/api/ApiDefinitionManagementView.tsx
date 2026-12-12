@@ -11,12 +11,10 @@ import type {
   CoreApiDefinition,
 } from "../../services/apiDefinitionService.ts";
 import {
-  FixtureApiDefinitionService,
   HttpApiDefinitionService,
   type FixtureApiDefinitionScenario,
 } from "../../services/apiDefinitionService.ts";
 import {
-  FixtureProjectAdminService,
   HttpProjectAdminService,
   type ProjectAdminService,
 } from "../../services/projectAdminService.ts";
@@ -37,7 +35,6 @@ import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
-  FixtureTrashService,
   HttpTrashService,
   type TrashService,
   type TrashedApiDefinitionItem,
@@ -80,6 +77,7 @@ import {
   type ContextBannerProps,
   type DataTableColumn,
 } from "../patterns/index.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -114,7 +112,7 @@ export const ApiDefinitionManagementView: React.FC<
     () =>
       injectedTrashService ??
       (demoMode
-        ? new FixtureTrashService()
+        ? demoServices().trash()
         : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedTrashService, demoMode],
   );
@@ -122,7 +120,7 @@ export const ApiDefinitionManagementView: React.FC<
     () =>
       apiDefinitionService ??
       (demoMode
-        ? new FixtureApiDefinitionService({
+        ? demoServices().apiDefinition({
             role: demoRole,
             scenario: demoScenario,
           })
@@ -132,7 +130,7 @@ export const ApiDefinitionManagementView: React.FC<
   const projectAdminService = useMemo<ProjectAdminService>(() => {
     if (!demoMode)
       return new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS);
-    const fixture = new FixtureProjectAdminService();
+    const fixture = demoServices().projectAdmin();
     if (demoRole) fixture.setActorRole(demoRole);
     return fixture;
   }, [demoMode, demoRole]);
@@ -252,137 +250,285 @@ export const ApiDefinitionManagementView: React.FC<
         ? "当前角色为 viewer，只能查看 API 定义与修订。"
         : null;
 
-  const columns: readonly DataTableColumn<CoreApiDefinition>[] = [
-    {
-      id: "name",
-      header: "名称与摘要",
-      cell: (item) => (
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="max-w-[220px] truncate font-semibold text-foreground">
-              {item.name}
-            </span>
-            <LifecycleChip lifecycle={item.lifecycle} />
-          </div>
-          <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-            {item.slug}
-          </div>
-          <div className="mt-1 line-clamp-2 max-w-[280px] text-muted-foreground">
-            {item.description || "暂无描述"}
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "contract",
-      header: "契约与修订",
-      cell: (item) => {
-        const latest = item.latestRevision;
-        return latest ? (
+  const trashedApiColumns = useMemo<
+    DataTableColumn<TrashedApiDefinitionItem>[]
+  >(
+    () => [
+      {
+        id: "name",
+        header: "名称",
+        cell: (row) => (
           <div className="space-y-0.5">
-            <div className="font-mono text-secondary-foreground">
-              v{latest.apiVersion}
-            </div>
-            <div className="text-muted-foreground">
-              #{latest.revision} · OpenAPI {latest.openapiVersion}
-            </div>
-            <div className="text-[10px] uppercase text-muted-foreground">
-              {latest.sourceFormat}
+            <div className="font-medium text-foreground">{row.name}</div>
+            <div className="font-mono text-[11px] text-muted-foreground">
+              {row.apiDefinitionId}
             </div>
           </div>
-        ) : (
-          <span className="text-muted-foreground">尚无修订</span>
-        );
-      },
-    },
-    {
-      id: "scale",
-      header: "规模",
-      cell: (item) => (
-        <div className="text-muted-foreground">
-          {item.latestRevision
-            ? `${item.latestRevision.revision} 个修订`
-            : "0 个修订"}
-          <div className="mt-0.5 text-[10px] text-muted-foreground">
-            接口/标签/模型见详情
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "validation",
-      header: "验证",
-      cell: (item) =>
-        item.latestRevision ? (
-          <div>
-            <ValidationChip state={item.latestRevision.validationState} />
-            <div className="mt-1 text-[10px] text-muted-foreground">
-              摘要不含诊断计数
-            </div>
-          </div>
-        ) : (
-          <span className="text-muted-foreground">未解析</span>
         ),
-    },
-    {
-      id: "sites",
-      header: "站点引用",
-      cell: () => <span className="text-muted-foreground">按站点快照固定</span>,
-    },
-    {
-      id: "updated",
-      header: "最近更新",
-      cell: (item) => (
-        <span className="whitespace-nowrap text-muted-foreground">
-          {formatDateTime(item.updatedAt)}
-        </span>
-      ),
-    },
-    {
-      id: "actions",
-      header: "操作",
-      align: "right",
-      cell: (item) => {
-        const deleteBlocked = apiDefinitionDeleteBlockedReason(
-          role,
-          projectLifecycle,
-          item,
-        );
-        return (
-          <TableRowActions
-            inlineActions={[
-              {
-                id: "open-detail",
-                label: "打开详情",
-                onClick: () => onOpenDefinition(item.apiDefinitionId),
-              },
-            ]}
-            overflowAriaLabel={`更多操作：${item.name}`}
-            overflowActions={[
-              {
-                id: "menu-open-detail",
-                label: "打开详情",
-                icon: "open_in_new",
-                onSelect: () => onOpenDefinition(item.apiDefinitionId),
-              },
-              {
-                id: "delete-definition",
-                label: "删除 API 文档",
-                icon: "delete",
-                variant: "destructive",
-                disabled: Boolean(deleteBlocked),
-                disabledReason: deleteBlocked ?? undefined,
-                dataTestId: `delete-api-${item.apiDefinitionId}`,
-                onSelect: () => {
-                  setDeleteTarget(item);
-                },
-              },
-            ]}
-          />
-        );
       },
-    },
-  ];
+      {
+        id: "slug",
+        header: "原 Slug",
+        cell: (row) => (
+          <span className="font-mono text-xs text-muted-foreground">
+            {row.slug ?? "—"}
+          </span>
+        ),
+      },
+      {
+        id: "lifecycle",
+        header: "生命周期",
+        cell: (row) => <LifecycleChip lifecycle={row.lifecycle} />,
+      },
+      {
+        id: "revisions",
+        header: "修订数",
+        cell: (row) => (
+          <span className="tabular-nums text-xs">{row.revisionCount}</span>
+        ),
+      },
+      {
+        id: "deletedBy",
+        header: "删除人",
+        cell: (row) => (
+          <span className="text-xs text-muted-foreground">
+            {row.deletedByName || row.deletedBy}
+          </span>
+        ),
+      },
+      {
+        id: "deletedAt",
+        header: "删除时间",
+        cell: (row) => (
+          <span className="tabular-nums text-xs text-muted-foreground">
+            {formatTrashDateTime(row.deletedAt)}
+          </span>
+        ),
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cell: (row) => {
+          const restoring = restoringId === row.apiDefinitionId;
+          return (
+            <TableRowActions
+              inlineActions={
+                canWrite
+                  ? [
+                      {
+                        id: "restore-api",
+                        label: restoring ? "还原中…" : "还原",
+                        disabled: Boolean(restoringId) || purgeBusy,
+                        dataTestId: `restore-api-${row.apiDefinitionId}`,
+                        onClick: () => {
+                          setRestoringId(row.apiDefinitionId);
+                          setTrashError(null);
+                          void (async () => {
+                            try {
+                              const restored =
+                                await effectiveTrashService.restoreApiDefinition(
+                                  row.apiDefinitionId,
+                                  row.etag,
+                                );
+                              notifyNavCountsChanged("api");
+                              const msg = restoreApiFeedbackMessage(
+                                restored.value,
+                              );
+                              toast.success(msg);
+                              if (restored.value.slugReallocated) {
+                                setTrashBanner(msg);
+                              }
+                              await Promise.all([load(), loadTrash()]);
+                            } catch (err) {
+                              const msg =
+                                err instanceof Error
+                                  ? err.message
+                                  : "还原 API 文档失败";
+                              setTrashError(msg);
+                              toast.error(msg);
+                            } finally {
+                              setRestoringId(null);
+                            }
+                          })();
+                        },
+                      },
+                      {
+                        id: "purge-api",
+                        label: "彻底删除",
+                        tone: "destructive",
+                        disabled: Boolean(restoringId) || purgeBusy,
+                        dataTestId: `purge-api-${row.apiDefinitionId}`,
+                        onClick: () => {
+                          setPurgeError(null);
+                          setPurgeTarget(row);
+                        },
+                      },
+                    ]
+                  : []
+              }
+              overflowAriaLabel={`更多操作：${row.name}`}
+              overflowActions={[]}
+            />
+          );
+        },
+      },
+    ],
+    [
+      restoringId,
+      canWrite,
+      purgeBusy,
+      setRestoringId,
+      setTrashError,
+      effectiveTrashService,
+      load,
+      loadTrash,
+      toast,
+      setPurgeError,
+      setPurgeTarget,
+      setTrashBanner,
+      notifyNavCountsChanged,
+    ],
+  );
+
+  const columns: readonly DataTableColumn<CoreApiDefinition>[] = useMemo<
+    readonly DataTableColumn<CoreApiDefinition>[]
+  >(
+    () => [
+      {
+        id: "name",
+        header: "名称与摘要",
+        cell: (item) => (
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="max-w-[220px] truncate font-semibold text-foreground">
+                {item.name}
+              </span>
+              <LifecycleChip lifecycle={item.lifecycle} />
+            </div>
+            <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+              {item.slug}
+            </div>
+            <div className="mt-1 line-clamp-2 max-w-[280px] text-muted-foreground">
+              {item.description || "暂无描述"}
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: "contract",
+        header: "契约与修订",
+        cell: (item) => {
+          const latest = item.latestRevision;
+          return latest ? (
+            <div className="space-y-0.5">
+              <div className="font-mono text-secondary-foreground">
+                v{latest.apiVersion}
+              </div>
+              <div className="text-muted-foreground">
+                #{latest.revision} · OpenAPI {latest.openapiVersion}
+              </div>
+              <div className="text-[10px] uppercase text-muted-foreground">
+                {latest.sourceFormat}
+              </div>
+            </div>
+          ) : (
+            <span className="text-muted-foreground">尚无修订</span>
+          );
+        },
+      },
+      {
+        id: "scale",
+        header: "规模",
+        cell: (item) => (
+          <div className="text-muted-foreground">
+            {item.latestRevision
+              ? `${item.latestRevision.revision} 个修订`
+              : "0 个修订"}
+            <div className="mt-0.5 text-[10px] text-muted-foreground">
+              接口/标签/模型见详情
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: "validation",
+        header: "验证",
+        cell: (item) =>
+          item.latestRevision ? (
+            <div>
+              <ValidationChip state={item.latestRevision.validationState} />
+              <div className="mt-1 text-[10px] text-muted-foreground">
+                摘要不含诊断计数
+              </div>
+            </div>
+          ) : (
+            <span className="text-muted-foreground">未解析</span>
+          ),
+      },
+      {
+        id: "sites",
+        header: "站点引用",
+        cell: () => (
+          <span className="text-muted-foreground">按站点快照固定</span>
+        ),
+      },
+      {
+        id: "updated",
+        header: "最近更新",
+        cell: (item) => (
+          <span className="whitespace-nowrap text-muted-foreground">
+            {formatDateTime(item.updatedAt)}
+          </span>
+        ),
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cell: (item) => {
+          const deleteBlocked = apiDefinitionDeleteBlockedReason(
+            role,
+            projectLifecycle,
+            item,
+          );
+          return (
+            <TableRowActions
+              inlineActions={[
+                {
+                  id: "open-detail",
+                  label: "打开详情",
+                  onClick: () => onOpenDefinition(item.apiDefinitionId),
+                },
+              ]}
+              overflowAriaLabel={`更多操作：${item.name}`}
+              overflowActions={[
+                {
+                  id: "menu-open-detail",
+                  label: "打开详情",
+                  icon: "open_in_new",
+                  onSelect: () => onOpenDefinition(item.apiDefinitionId),
+                },
+                {
+                  id: "delete-definition",
+                  label: "删除 API 文档",
+                  icon: "delete",
+                  variant: "destructive",
+                  disabled: Boolean(deleteBlocked),
+                  disabledReason: deleteBlocked ?? undefined,
+                  dataTestId: `delete-api-${item.apiDefinitionId}`,
+                  onSelect: () => {
+                    setDeleteTarget(item);
+                  },
+                },
+              ]}
+            />
+          );
+        },
+      },
+    ],
+    [onOpenDefinition],
+  );
 
   if (loading) {
     return (
@@ -714,134 +860,7 @@ export const ApiDefinitionManagementView: React.FC<
               minWidthClassName="min-w-[880px]"
               getRowKey={(row) => row.apiDefinitionId}
               rows={trashItems}
-              columns={[
-                {
-                  id: "name",
-                  header: "名称",
-                  cell: (row) => (
-                    <div className="space-y-0.5">
-                      <div className="font-medium text-foreground">
-                        {row.name}
-                      </div>
-                      <div className="font-mono text-[11px] text-muted-foreground">
-                        {row.apiDefinitionId}
-                      </div>
-                    </div>
-                  ),
-                },
-                {
-                  id: "slug",
-                  header: "原 Slug",
-                  cell: (row) => (
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {row.slug ?? "—"}
-                    </span>
-                  ),
-                },
-                {
-                  id: "lifecycle",
-                  header: "生命周期",
-                  cell: (row) => <LifecycleChip lifecycle={row.lifecycle} />,
-                },
-                {
-                  id: "revisions",
-                  header: "修订数",
-                  cell: (row) => (
-                    <span className="tabular-nums text-xs">
-                      {row.revisionCount}
-                    </span>
-                  ),
-                },
-                {
-                  id: "deletedBy",
-                  header: "删除人",
-                  cell: (row) => (
-                    <span className="text-xs text-muted-foreground">
-                      {row.deletedByName || row.deletedBy}
-                    </span>
-                  ),
-                },
-                {
-                  id: "deletedAt",
-                  header: "删除时间",
-                  cell: (row) => (
-                    <span className="tabular-nums text-xs text-muted-foreground">
-                      {formatTrashDateTime(row.deletedAt)}
-                    </span>
-                  ),
-                },
-                {
-                  id: "actions",
-                  header: "操作",
-                  align: "right",
-                  cell: (row) => {
-                    const restoring = restoringId === row.apiDefinitionId;
-                    return (
-                      <TableRowActions
-                        inlineActions={
-                          canWrite
-                            ? [
-                                {
-                                  id: "restore-api",
-                                  label: restoring ? "还原中…" : "还原",
-                                  disabled: Boolean(restoringId) || purgeBusy,
-                                  dataTestId: `restore-api-${row.apiDefinitionId}`,
-                                  onClick: () => {
-                                    setRestoringId(row.apiDefinitionId);
-                                    setTrashError(null);
-                                    void (async () => {
-                                      try {
-                                        const restored =
-                                          await effectiveTrashService.restoreApiDefinition(
-                                            row.apiDefinitionId,
-                                            row.etag,
-                                          );
-                                        notifyNavCountsChanged("api");
-                                        const msg = restoreApiFeedbackMessage(
-                                          restored.value,
-                                        );
-                                        toast.success(msg);
-                                        if (restored.value.slugReallocated) {
-                                          setTrashBanner(msg);
-                                        }
-                                        await Promise.all([
-                                          load(),
-                                          loadTrash(),
-                                        ]);
-                                      } catch (err) {
-                                        const msg =
-                                          err instanceof Error
-                                            ? err.message
-                                            : "还原 API 文档失败";
-                                        setTrashError(msg);
-                                        toast.error(msg);
-                                      } finally {
-                                        setRestoringId(null);
-                                      }
-                                    })();
-                                  },
-                                },
-                                {
-                                  id: "purge-api",
-                                  label: "彻底删除",
-                                  tone: "destructive",
-                                  disabled: Boolean(restoringId) || purgeBusy,
-                                  dataTestId: `purge-api-${row.apiDefinitionId}`,
-                                  onClick: () => {
-                                    setPurgeError(null);
-                                    setPurgeTarget(row);
-                                  },
-                                },
-                              ]
-                            : []
-                        }
-                        overflowAriaLabel={`更多操作：${row.name}`}
-                        overflowActions={[]}
-                      />
-                    );
-                  },
-                },
-              ]}
+              columns={trashedApiColumns}
             />
           )}
         </Section>

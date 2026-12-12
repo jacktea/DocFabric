@@ -28,7 +28,6 @@ import {
   CHANNEL_LABELS,
   DELIVERY_STATE_LABELS,
   EVENT_KIND_LABELS,
-  FixtureWebhookService,
   HttpWebhookService,
   WebhookError,
   channelCapabilities,
@@ -82,6 +81,7 @@ import {
   type StatusTone,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
+import { demoServices } from "../../services/demoServices.ts";
 
 const CHANNEL_OPTIONS = CHANNELS.map((channel) => ({
   value: channel,
@@ -1214,7 +1214,7 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
   const manage = canManage;
   const archivedReadOnly = manage && archived;
   const activeService = useMemo<WebhookService>(
-    () => service ?? new FixtureWebhookService({ scope, archived }),
+    () => service ?? demoServices().webhook({ scope, archived }),
     [service, scope, archived],
   );
   const heading = useRef<HTMLHeadingElement>(null);
@@ -1231,6 +1231,8 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
   }>({ state: "", channel: "", subscriptionId: "" });
 
   const [subscriptions, setSubscriptions] = useState<WebhookSubscription[]>([]);
+  // P8-T021: long subscription lists paginate instead of mounting every row.
+  const [subscriptionPageIndex, setSubscriptionPageIndex] = useState(0);
   const [subscriptionsLoading, setSubscriptionsLoading] = useState(true);
   const [subscriptionsError, setSubscriptionsError] =
     useState<ViewError | null>(null);
@@ -1682,245 +1684,273 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
     deliveryFilter.subscriptionId,
   );
 
-  const subscriptionColumns: DataTableColumn<WebhookSubscription>[] = [
-    {
-      id: "name",
-      header: "名称",
-      cell: (subscription) => (
-        <div className="min-w-0 space-y-0.5">
-          <p className="truncate text-[13px] font-medium text-foreground">
-            {subscription.name}
-          </p>
-          <CopyableId
-            value={subscription.subscriptionId}
-            label="订阅 ID"
-            truncate={{ head: 10, tail: 4 }}
-          />
-        </div>
-      ),
-    },
-    {
-      id: "channel",
-      header: "渠道",
-      cell: (subscription) => (
-        <StatusBadge tone="info">
-          {CHANNEL_LABELS[subscription.channel]}
-        </StatusBadge>
-      ),
-    },
-    {
-      id: "scope",
-      header: "作用域",
-      cell: (subscription) => scopedSubscriptionLabel(subscription),
-    },
-    {
-      id: "events",
-      header: "事件过滤",
-      cell: (subscription) => (
-        <span className="block max-w-[260px] text-xs text-muted-foreground">
-          {describeEventFilters(subscription.eventFilters)}
-        </span>
-      ),
-    },
-    {
-      id: "secret",
-      header: "签名密钥",
-      cell: (subscription) =>
-        subscription.hasSecret ? (
-          <span className="font-mono text-xs text-muted-foreground">
-            {subscription.secretPrefix ?? "已设置"}…
-          </span>
-        ) : (
-          <span className="text-xs text-muted-foreground">—</span>
+  const subscriptionColumns: DataTableColumn<WebhookSubscription>[] = useMemo<
+    DataTableColumn<WebhookSubscription>[]
+  >(
+    () => [
+      {
+        id: "name",
+        header: "名称",
+        cell: (subscription) => (
+          <div className="min-w-0 space-y-0.5">
+            <p className="truncate text-[13px] font-medium text-foreground">
+              {subscription.name}
+            </p>
+            <CopyableId
+              value={subscription.subscriptionId}
+              label="订阅 ID"
+              truncate={{ head: 10, tail: 4 }}
+            />
+          </div>
         ),
-    },
-    {
-      id: "enabled",
-      header: "启用",
-      cell: (subscription) => (
-        <Switch
-          checked={subscription.enabled}
-          disabled={
-            archivedReadOnly ||
-            busySubscriptionId === subscription.subscriptionId
-          }
-          onCheckedChange={() => void toggleEnabled(subscription)}
-          aria-label={`${subscription.enabled ? "停用" : "启用"}订阅 ${subscription.name}`}
-        />
+      },
+      {
+        id: "channel",
+        header: "渠道",
+        cell: (subscription) => (
+          <StatusBadge tone="info">
+            {CHANNEL_LABELS[subscription.channel]}
+          </StatusBadge>
+        ),
+      },
+      {
+        id: "scope",
+        header: "作用域",
+        cell: (subscription) => scopedSubscriptionLabel(subscription),
+      },
+      {
+        id: "events",
+        header: "事件过滤",
+        cell: (subscription) => (
+          <span className="block max-w-[260px] text-xs text-muted-foreground">
+            {describeEventFilters(subscription.eventFilters)}
+          </span>
+        ),
+      },
+      {
+        id: "secret",
+        header: "签名密钥",
+        cell: (subscription) =>
+          subscription.hasSecret ? (
+            <span className="font-mono text-xs text-muted-foreground">
+              {subscription.secretPrefix ?? "已设置"}…
+            </span>
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          ),
+      },
+      {
+        id: "enabled",
+        header: "启用",
+        cell: (subscription) => (
+          <Switch
+            checked={subscription.enabled}
+            disabled={
+              archivedReadOnly ||
+              busySubscriptionId === subscription.subscriptionId
+            }
+            onCheckedChange={() => void toggleEnabled(subscription)}
+            aria-label={`${subscription.enabled ? "停用" : "启用"}订阅 ${subscription.name}`}
+          />
+        ),
+      },
+      {
+        id: "lastDelivery",
+        header: "最近投递",
+        cell: (subscription) => {
+          const delivery = deliveries.find(
+            (item) => item.subscriptionId === subscription.subscriptionId,
+          );
+          return delivery ? (
+            <StatusBadge tone={STATE_TONE[delivery.state]} dot>
+              {DELIVERY_STATE_LABELS[delivery.state]}
+            </StatusBadge>
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          );
+        },
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cell: (subscription) =>
+          archivedReadOnly ? (
+            <span className="text-xs text-muted-foreground">只读</span>
+          ) : (
+            <TableRowActions
+              overflowAriaLabel={`更多操作：${subscription.name}`}
+              inlineActions={[
+                {
+                  id: "edit",
+                  label: "编辑",
+                  onClick: () => setEditor({ mode: "edit", subscription }),
+                  disabled: busySubscriptionId === subscription.subscriptionId,
+                },
+                {
+                  id: "test",
+                  label: "测试",
+                  onClick: () => void runTest(subscription),
+                  loading: busySubscriptionId === subscription.subscriptionId,
+                  loadingText: "测试中…",
+                  disabled: busySubscriptionId !== null,
+                },
+              ]}
+              overflowActions={[
+                ...(channelCapabilities(subscription.channel).canRotateSecret
+                  ? [
+                      {
+                        id: "rotate",
+                        label: "轮换密钥",
+                        onSelect: () => setConfirmRotate(subscription),
+                      },
+                    ]
+                  : []),
+                {
+                  id: "delete",
+                  label: "删除订阅",
+                  variant: "destructive" as const,
+                  onSelect: () => setConfirmDelete(subscription),
+                },
+              ]}
+            />
+          ),
+      },
+    ],
+    [archivedReadOnly],
+  );
+
+  const SUBSCRIPTIONS_PAGE_SIZE = 20;
+  const subscriptionPageCount = Math.max(
+    1,
+    Math.ceil(subscriptions.length / SUBSCRIPTIONS_PAGE_SIZE),
+  );
+  const safeSubscriptionPage = Math.min(
+    subscriptionPageIndex,
+    subscriptionPageCount - 1,
+  );
+  const subscriptionPageRows = useMemo(
+    () =>
+      subscriptions.slice(
+        safeSubscriptionPage * SUBSCRIPTIONS_PAGE_SIZE,
+        (safeSubscriptionPage + 1) * SUBSCRIPTIONS_PAGE_SIZE,
       ),
-    },
-    {
-      id: "lastDelivery",
-      header: "最近投递",
-      cell: (subscription) => {
-        const delivery = deliveries.find(
-          (item) => item.subscriptionId === subscription.subscriptionId,
-        );
-        return delivery ? (
+    [subscriptions, safeSubscriptionPage],
+  );
+
+  const deliveryColumns: DataTableColumn<WebhookDelivery>[] = useMemo<
+    DataTableColumn<WebhookDelivery>[]
+  >(
+    () => [
+      {
+        id: "createdAt",
+        header: "时间",
+        cell: (delivery) => (
+          <span className="whitespace-nowrap text-xs text-muted-foreground">
+            {formatTime(delivery.createdAt)}
+          </span>
+        ),
+      },
+      {
+        id: "event",
+        header: "事件",
+        cell: (delivery) => (
+          <div className="min-w-0 space-y-1">
+            <p className="text-[13px] text-foreground">
+              {describeDeliveryEvent(delivery)}
+            </p>
+            {delivery.isTest && <StatusBadge tone="warning">测试</StatusBadge>}
+          </div>
+        ),
+      },
+      {
+        id: "channel",
+        header: "渠道",
+        cell: (delivery) => {
+          const channel = deliveryChannel(delivery, subscriptions);
+          return channel ? (
+            CHANNEL_LABELS[channel]
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          );
+        },
+      },
+      {
+        id: "subscription",
+        header: "订阅",
+        cell: (delivery) => (
+          <div className="min-w-0 space-y-0.5">
+            <p className="max-w-[200px] truncate text-xs text-foreground">
+              {subscriptionName(subscriptions, delivery.subscriptionId)}
+            </p>
+            <CopyableId
+              value={delivery.subscriptionId}
+              label="订阅 ID"
+              iconOnly
+            />
+          </div>
+        ),
+      },
+      {
+        id: "state",
+        header: "状态",
+        cell: (delivery) => (
           <StatusBadge tone={STATE_TONE[delivery.state]} dot>
             {DELIVERY_STATE_LABELS[delivery.state]}
           </StatusBadge>
-        ) : (
-          <span className="text-xs text-muted-foreground">—</span>
-        );
-      },
-    },
-    {
-      id: "actions",
-      header: "操作",
-      align: "right",
-      cell: (subscription) =>
-        archivedReadOnly ? (
-          <span className="text-xs text-muted-foreground">只读</span>
-        ) : (
-          <TableRowActions
-            overflowAriaLabel={`更多操作：${subscription.name}`}
-            inlineActions={[
-              {
-                id: "edit",
-                label: "编辑",
-                onClick: () => setEditor({ mode: "edit", subscription }),
-                disabled: busySubscriptionId === subscription.subscriptionId,
-              },
-              {
-                id: "test",
-                label: "测试",
-                onClick: () => void runTest(subscription),
-                loading: busySubscriptionId === subscription.subscriptionId,
-                loadingText: "测试中…",
-                disabled: busySubscriptionId !== null,
-              },
-            ]}
-            overflowActions={[
-              ...(channelCapabilities(subscription.channel).canRotateSecret
-                ? [
-                    {
-                      id: "rotate",
-                      label: "轮换密钥",
-                      onSelect: () => setConfirmRotate(subscription),
-                    },
-                  ]
-                : []),
-              {
-                id: "delete",
-                label: "删除订阅",
-                variant: "destructive" as const,
-                onSelect: () => setConfirmDelete(subscription),
-              },
-            ]}
-          />
         ),
-    },
-  ];
-
-  const deliveryColumns: DataTableColumn<WebhookDelivery>[] = [
-    {
-      id: "createdAt",
-      header: "时间",
-      cell: (delivery) => (
-        <span className="whitespace-nowrap text-xs text-muted-foreground">
-          {formatTime(delivery.createdAt)}
-        </span>
-      ),
-    },
-    {
-      id: "event",
-      header: "事件",
-      cell: (delivery) => (
-        <div className="min-w-0 space-y-1">
-          <p className="text-[13px] text-foreground">
-            {describeDeliveryEvent(delivery)}
-          </p>
-          {delivery.isTest && <StatusBadge tone="warning">测试</StatusBadge>}
-        </div>
-      ),
-    },
-    {
-      id: "channel",
-      header: "渠道",
-      cell: (delivery) => {
-        const channel = deliveryChannel(delivery, subscriptions);
-        return channel ? (
-          CHANNEL_LABELS[channel]
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        );
       },
-    },
-    {
-      id: "subscription",
-      header: "订阅",
-      cell: (delivery) => (
-        <div className="min-w-0 space-y-0.5">
-          <p className="max-w-[200px] truncate text-xs text-foreground">
-            {subscriptionName(subscriptions, delivery.subscriptionId)}
-          </p>
-          <CopyableId
-            value={delivery.subscriptionId}
-            label="订阅 ID"
-            iconOnly
-          />
-        </div>
-      ),
-    },
-    {
-      id: "state",
-      header: "状态",
-      cell: (delivery) => (
-        <StatusBadge tone={STATE_TONE[delivery.state]} dot>
-          {DELIVERY_STATE_LABELS[delivery.state]}
-        </StatusBadge>
-      ),
-    },
-    {
-      id: "attempts",
-      header: "尝试",
-      cell: (delivery) => (
-        <span className="whitespace-nowrap text-xs tabular-nums">
-          {delivery.attempts}/{delivery.maxAttempts}
-        </span>
-      ),
-    },
-    {
-      id: "responseStatus",
-      header: "HTTP 状态",
-      cell: (delivery) =>
-        delivery.responseStatus === null ? (
-          <span className="text-muted-foreground">—</span>
-        ) : (
-          <span className="text-xs tabular-nums">
-            {delivery.responseStatus}
-          </span>
-        ),
-    },
-    {
-      id: "duration",
-      header: "耗时",
-      cell: (delivery) =>
-        delivery.durationMs === null ? (
-          <span className="text-muted-foreground">—</span>
-        ) : (
+      {
+        id: "attempts",
+        header: "尝试",
+        cell: (delivery) => (
           <span className="whitespace-nowrap text-xs tabular-nums">
-            {delivery.durationMs} ms
+            {delivery.attempts}/{delivery.maxAttempts}
           </span>
         ),
-    },
-    {
-      id: "error",
-      header: "错误码",
-      cell: (delivery) =>
-        delivery.errorCode ? (
-          <span
-            className="font-mono text-xs text-destructive-surface-foreground"
-            title={delivery.errorMessage ?? undefined}
-          >
-            {delivery.errorCode}
-          </span>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        ),
-    },
-  ];
+      },
+      {
+        id: "responseStatus",
+        header: "HTTP 状态",
+        cell: (delivery) =>
+          delivery.responseStatus === null ? (
+            <span className="text-muted-foreground">—</span>
+          ) : (
+            <span className="text-xs tabular-nums">
+              {delivery.responseStatus}
+            </span>
+          ),
+      },
+      {
+        id: "duration",
+        header: "耗时",
+        cell: (delivery) =>
+          delivery.durationMs === null ? (
+            <span className="text-muted-foreground">—</span>
+          ) : (
+            <span className="whitespace-nowrap text-xs tabular-nums">
+              {delivery.durationMs} ms
+            </span>
+          ),
+      },
+      {
+        id: "error",
+        header: "错误码",
+        cell: (delivery) =>
+          delivery.errorCode ? (
+            <span
+              className="font-mono text-xs text-destructive-surface-foreground"
+              title={delivery.errorMessage ?? undefined}
+            >
+              {delivery.errorCode}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          ),
+      },
+    ],
+    [title],
+  );
 
   return (
     <>
@@ -2139,7 +2169,31 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
             <DataTable
               ariaLabel="通知订阅列表"
               columns={subscriptionColumns}
-              rows={subscriptions}
+              rows={subscriptionPageRows}
+              pagination={
+                subscriptions.length > SUBSCRIPTIONS_PAGE_SIZE
+                  ? {
+                      itemCount: subscriptionPageRows.length,
+                      total: subscriptions.length,
+                      pageNumber: safeSubscriptionPage + 1,
+                      pageSize: SUBSCRIPTIONS_PAGE_SIZE,
+                      summary: `第 ${safeSubscriptionPage + 1} / ${subscriptionPageCount} 页`,
+                      onPrev:
+                        safeSubscriptionPage > 0
+                          ? () =>
+                              setSubscriptionPageIndex(safeSubscriptionPage - 1)
+                          : undefined,
+                      onNext:
+                        safeSubscriptionPage < subscriptionPageCount - 1
+                          ? () =>
+                              setSubscriptionPageIndex(safeSubscriptionPage + 1)
+                          : undefined,
+                      prevDisabled: safeSubscriptionPage === 0,
+                      nextDisabled:
+                        safeSubscriptionPage >= subscriptionPageCount - 1,
+                    }
+                  : null
+              }
               getRowKey={(subscription) => subscription.subscriptionId}
               minWidthClassName="min-w-[1100px]"
               emptyTitle="还没有通知订阅"

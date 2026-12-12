@@ -18,7 +18,6 @@ import {
 } from "@docfabric/ui";
 import type { Organization } from "../../types.ts";
 import {
-  FixtureSiteRuntimeService,
   HttpSiteRuntimeService,
   MANAGED_RENDERER_ENV,
   SiteRuntimeError,
@@ -57,6 +56,7 @@ import {
   type StatusTone,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
+import { demoServices } from "../../services/demoServices.ts";
 
 const HEALTH_TONE: Record<RuntimeHealthTone, StatusTone> = {
   healthy: "success",
@@ -910,7 +910,7 @@ export const OrganizationSiteRuntimesView: React.FC<
     () =>
       service ??
       (demoMode
-        ? new FixtureSiteRuntimeService({
+        ? demoServices().siteRuntime({
             organizationId: "org-1",
             readOnly: !manage,
           })

@@ -1,3 +1,4 @@
+import { FixtureSiteEntrypointService } from "../fixtures/services/siteServiceFixture.ts";
 // P3-T031 — Admin 「slug 即地址」 interaction and derived-address acceptance.
 //
 // Since 0.75.0 the platform address is `f(routing_mode, publicBaseUrl, slug)`:
@@ -14,7 +15,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  FixtureSiteEntrypointService,
   HttpSiteEntrypointService,
   SiteEntrypointError,
   derivePlatformAddress,
@@ -23,10 +23,8 @@ import {
   siteEntryAddress,
   type Site,
 } from "../services/siteService.ts";
-import {
-  FIXTURE_SITE_RUNTIMES,
-  type SiteRuntime,
-} from "../services/siteRuntimeService.ts";
+import { FIXTURE_SITE_RUNTIMES } from "../fixtures/services/siteRuntimeServiceFixture.ts";
+import type { SiteRuntime } from "../services/siteRuntimeService.ts";
 
 const adminSrcRoot = path.resolve(import.meta.dirname, "..");
 

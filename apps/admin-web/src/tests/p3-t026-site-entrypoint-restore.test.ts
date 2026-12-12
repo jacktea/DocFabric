@@ -1,3 +1,4 @@
+import { FixtureSiteEntrypointService } from "../fixtures/services/siteServiceFixture.ts";
 // P3-T026 — Same-Site SiteEntrypoint restore (撤销后自助恢复). The console uses
 // the formal OpenAPI 0.73.0 `restoreSiteEntrypoint` operation with an empty
 // `{}` body and a strong ETag. `custom_domain` / `external` return unverified
@@ -10,7 +11,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  FixtureSiteEntrypointService,
   HttpSiteEntrypointService,
   SiteEntrypointError,
   describeSiteEntrypointProblem,

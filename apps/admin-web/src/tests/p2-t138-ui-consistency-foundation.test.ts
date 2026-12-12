@@ -31,6 +31,9 @@ before(async () => {
     appType: "custom",
     logLevel: "silent",
   });
+  await (
+    await viteServer.ssrLoadModule("/src/services/demoServices.ts")
+  ).loadDemoServices();
   patterns = (await viteServer.ssrLoadModule(
     "/src/components/patterns/index.ts",
   )) as typeof PatternsNamespace;

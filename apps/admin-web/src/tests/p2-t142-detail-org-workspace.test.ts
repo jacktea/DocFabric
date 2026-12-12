@@ -1,4 +1,5 @@
 import test, { after, before } from "node:test";
+import { loadDemoServices } from "../services/demoServices.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -21,6 +22,8 @@ import {
 } from "../../scripts/ui-hygiene-guard.mjs";
 import type { Organization, Project } from "../types.ts";
 import type { Site } from "../services/siteService.ts";
+
+await loadDemoServices();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const adminRoot = path.resolve(__dirname, "../..");
@@ -76,6 +79,9 @@ before(async () => {
     appType: "custom",
     logLevel: "silent",
   });
+  await (
+    await viteServer.ssrLoadModule("/src/services/demoServices.ts")
+  ).loadDemoServices();
   pageHeaderMod = (await viteServer.ssrLoadModule(
     "/src/components/patterns/PageHeader.tsx",
   )) as typeof PageHeaderModule;

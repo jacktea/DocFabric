@@ -43,13 +43,11 @@ import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
-  DefaultSpaceService,
   HttpSpaceService,
   computeSpaceStatsFromTree,
   type SpaceService,
 } from "../../services/spaceService.ts";
 import {
-  DefaultDocumentService,
   HttpDocumentService,
   type DocumentService,
 } from "../../services/documentService.ts";
@@ -64,17 +62,13 @@ import {
   type ReferenceDocument,
 } from "../../services/editorService.ts";
 import {
-  FixtureTrashService,
   HttpTrashService,
   type ChildrenDeletionStrategy,
   type TrashService,
 } from "../../services/trashService.ts";
-import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
+
 import type { SpaceWorkspaceTab } from "../../utils/projectRoutes.ts";
-import {
-  DocumentEditor,
-  type EditorDirtyBridge,
-} from "../editor/DocumentEditor.tsx";
+import type { EditorDirtyBridge } from "../editor/DocumentEditor.tsx";
 import { DuplicateDocumentModal } from "../editor/DuplicateDocumentModal.tsx";
 import { CreateDocumentModal } from "../documents/CreateDocumentModal.tsx";
 import { SpaceOverviewTab } from "./SpaceOverviewTab.tsx";
@@ -83,6 +77,12 @@ import { SpaceSettingsTab } from "./SpaceSettingsTab.tsx";
 import { SpaceTrashTab } from "./SpaceTrashTab.tsx";
 import { SpaceTreePanel, type TreeConflictBanner } from "./SpaceTreePanel.tsx";
 import { SpaceFolderView } from "./SpaceFolderView.tsx";
+
+const DocumentEditor = React.lazy(() =>
+  import("../editor/DocumentEditor.tsx").then((module) => ({
+    default: module.DocumentEditor,
+  })),
+);
 import { ExportSpaceModal } from "../transfer/ExportSpaceModal.tsx";
 import { ImportSpaceWizardModal } from "../transfer/ImportSpaceWizardModal.tsx";
 import {
@@ -105,6 +105,7 @@ import {
   computeNextDocumentAfterDelete,
   spaceTrashCount,
 } from "../trash/trashFormatters.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 export interface SpaceWorkspaceViewProps {
   currentProject: Project;
@@ -219,7 +220,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     () =>
       injectedSpaceService ??
       (demo
-        ? new DefaultSpaceService()
+        ? demoServices().space()
         : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedSpaceService, demo],
   );
@@ -230,7 +231,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       injectedDocumentService ??
       (contractMode
         ? new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS)
-        : new DefaultDocumentService()),
+        : demoServices().document()),
     [injectedDocumentService, contractMode],
   );
 
@@ -246,7 +247,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
   const editorService = useMemo<EditorService>(
     () =>
       demo
-        ? new FixtureEditorService(scenario)
+        ? demoServices().editor(scenario)
         : new HttpEditorService(DEFAULT_API_BASE_URL, ""),
     [demo, scenario],
   );
@@ -255,7 +256,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       injectedTrashService ??
       (contractMode
         ? new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)
-        : new FixtureTrashService()),
+        : demoServices().trash()),
     [injectedTrashService, contractMode],
   );
 
@@ -866,43 +867,53 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           </div>
         )}
         <div className="min-h-0 flex-1 flex flex-col overflow-hidden">
-          <DocumentEditor
-            documentId={selectedDocumentId}
-            locale={selectedLocale || currentProject.defaultLocale || "zh-CN"}
-            projectId={currentProject.id}
-            demo={demo}
-            scenario={routeQuery?.get("scenario") ?? ""}
-            reviewIntent={reviewIntent}
-            embeddedInWorkspace
-            initialReviewMode={reviewMode}
-            suspendAutoSave={pendingTransition !== null}
-            spaceService={spaceService}
-            writableSpaces={writableSpaces}
-            dirtyBridgeRef={dirtyBridgeRef}
-            onSelectLocale={(nextLoc, locate) =>
-              requestWithDirtyGuard(`切换到语言 ${nextLoc}`, () =>
-                onSelectDocument(selectedDocumentId, {
-                  locale: nextLoc,
-                  reviewMode: locate?.reviewMode ?? reviewMode,
-                  blockId: locate?.blockId,
-                  referenceType: locate?.referenceType,
-                  targetId: locate?.targetId,
-                  anchor: locate?.anchor,
-                  revision: locate?.revision,
-                  view: locate?.view,
-                }),
-              )
+          <React.Suspense
+            fallback={
+              <AsyncState
+                state="loading"
+                variant="page"
+                loadingLabel="正在加载文档编辑器…"
+              />
             }
-            onDuplicated={(created: ReferenceDocument) => {
-              if (onNavigateSpaceDoc) {
-                onNavigateSpaceDoc(
-                  created.spaceId,
-                  created.documentId,
-                  created.variants[0]?.locale,
-                );
+          >
+            <DocumentEditor
+              documentId={selectedDocumentId}
+              locale={selectedLocale || currentProject.defaultLocale || "zh-CN"}
+              projectId={currentProject.id}
+              demo={demo}
+              scenario={routeQuery?.get("scenario") ?? ""}
+              reviewIntent={reviewIntent}
+              embeddedInWorkspace
+              initialReviewMode={reviewMode}
+              suspendAutoSave={pendingTransition !== null}
+              spaceService={spaceService}
+              writableSpaces={writableSpaces}
+              dirtyBridgeRef={dirtyBridgeRef}
+              onSelectLocale={(nextLoc, locate) =>
+                requestWithDirtyGuard(`切换到语言 ${nextLoc}`, () =>
+                  onSelectDocument(selectedDocumentId, {
+                    locale: nextLoc,
+                    reviewMode: locate?.reviewMode ?? reviewMode,
+                    blockId: locate?.blockId,
+                    referenceType: locate?.referenceType,
+                    targetId: locate?.targetId,
+                    anchor: locate?.anchor,
+                    revision: locate?.revision,
+                    view: locate?.view,
+                  }),
+                )
               }
-            }}
-          />
+              onDuplicated={(created: ReferenceDocument) => {
+                if (onNavigateSpaceDoc) {
+                  onNavigateSpaceDoc(
+                    created.spaceId,
+                    created.documentId,
+                    created.variants[0]?.locale,
+                  );
+                }
+              }}
+            />
+          </React.Suspense>
         </div>
       </div>
     );
@@ -1455,64 +1466,74 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           {/* 右侧主画布 */}
           <main className="min-w-0 min-h-0 flex-1 flex flex-col overflow-hidden bg-background">
             {selectedDocumentId ? (
-              <DocumentEditor
-                key={`${selectedDocumentId}:${effectiveEditorLocale}:${reviewMode ? "review" : "edit"}:${docMetaVersion}`}
-                documentId={selectedDocumentId}
-                locale={effectiveEditorLocale}
-                projectId={currentProject.id}
-                demo={demo}
-                scenario={routeQuery?.get("scenario") ?? ""}
-                reviewIntent={reviewIntent}
-                embeddedInWorkspace
-                initialReviewMode={reviewMode}
-                suspendAutoSave={pendingTransition !== null}
-                spaceService={spaceService}
-                trashService={trashService}
-                writableSpaces={writableSpaces}
-                dirtyBridgeRef={dirtyBridgeRef}
-                leftToolbarSlot={treeToggleControl}
-                onSelectLocale={(nextLocale, locate) =>
-                  requestWithDirtyGuard(`切换到语言 ${nextLocale}`, () =>
-                    onSelectDocument(selectedDocumentId, {
-                      locale: nextLocale,
-                      reviewMode: locate?.reviewMode ?? reviewMode,
-                      blockId: locate?.blockId,
-                      referenceType: locate?.referenceType,
-                      targetId: locate?.targetId,
-                      anchor: locate?.anchor,
-                      revision: locate?.revision,
-                      view: locate?.view,
-                    }),
-                  )
+              <React.Suspense
+                fallback={
+                  <AsyncState
+                    state="loading"
+                    variant="page"
+                    loadingLabel="正在加载文档编辑器…"
+                  />
                 }
-                onOpenMoveModal={
-                  canAuthor && selectedTreeNode
-                    ? () => setMoveNodeTarget(selectedTreeNode)
-                    : undefined
-                }
-                onDocumentMutated={() => void refreshTreeOnly()}
-                onDocumentDeleted={(deletedId, _result, strategy) =>
-                  handleAfterDocumentDeleted(deletedId, strategy)
-                }
-                onDuplicated={(created) => {
-                  void refreshTreeOnly();
-                  const nextLoc =
-                    created.variants.find(
-                      (v) => v.locale === effectiveEditorLocale,
-                    )?.locale ??
-                    created.variants[0]?.locale ??
-                    effectiveEditorLocale;
-                  if (created.spaceId === space.id) {
-                    onSelectDocument(created.documentId, { locale: nextLoc });
-                  } else if (onNavigateSpaceDoc) {
-                    onNavigateSpaceDoc(
-                      created.spaceId,
-                      created.documentId,
-                      nextLoc,
-                    );
+              >
+                <DocumentEditor
+                  key={`${selectedDocumentId}:${effectiveEditorLocale}:${reviewMode ? "review" : "edit"}:${docMetaVersion}`}
+                  documentId={selectedDocumentId}
+                  locale={effectiveEditorLocale}
+                  projectId={currentProject.id}
+                  demo={demo}
+                  scenario={routeQuery?.get("scenario") ?? ""}
+                  reviewIntent={reviewIntent}
+                  embeddedInWorkspace
+                  initialReviewMode={reviewMode}
+                  suspendAutoSave={pendingTransition !== null}
+                  spaceService={spaceService}
+                  trashService={trashService}
+                  writableSpaces={writableSpaces}
+                  dirtyBridgeRef={dirtyBridgeRef}
+                  leftToolbarSlot={treeToggleControl}
+                  onSelectLocale={(nextLocale, locate) =>
+                    requestWithDirtyGuard(`切换到语言 ${nextLocale}`, () =>
+                      onSelectDocument(selectedDocumentId, {
+                        locale: nextLocale,
+                        reviewMode: locate?.reviewMode ?? reviewMode,
+                        blockId: locate?.blockId,
+                        referenceType: locate?.referenceType,
+                        targetId: locate?.targetId,
+                        anchor: locate?.anchor,
+                        revision: locate?.revision,
+                        view: locate?.view,
+                      }),
+                    )
                   }
-                }}
-              />
+                  onOpenMoveModal={
+                    canAuthor && selectedTreeNode
+                      ? () => setMoveNodeTarget(selectedTreeNode)
+                      : undefined
+                  }
+                  onDocumentMutated={() => void refreshTreeOnly()}
+                  onDocumentDeleted={(deletedId, _result, strategy) =>
+                    handleAfterDocumentDeleted(deletedId, strategy)
+                  }
+                  onDuplicated={(created) => {
+                    void refreshTreeOnly();
+                    const nextLoc =
+                      created.variants.find(
+                        (v) => v.locale === effectiveEditorLocale,
+                      )?.locale ??
+                      created.variants[0]?.locale ??
+                      effectiveEditorLocale;
+                    if (created.spaceId === space.id) {
+                      onSelectDocument(created.documentId, { locale: nextLoc });
+                    } else if (onNavigateSpaceDoc) {
+                      onNavigateSpaceDoc(
+                        created.spaceId,
+                        created.documentId,
+                        nextLoc,
+                      );
+                    }
+                  }}
+                />
+              </React.Suspense>
             ) : selectedTreeNode?.kind === "folder" ? (
               <SpaceFolderView
                 space={space}

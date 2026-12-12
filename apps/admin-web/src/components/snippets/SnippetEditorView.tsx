@@ -66,14 +66,13 @@ import {
   createPreviewHost,
   openSnippetInNewTab,
 } from "../../editor/previewHost.ts";
-import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
+
 import {
   HttpEditorService,
   type EditorService,
   type Tagged,
 } from "../../services/editorService.ts";
 import {
-  FixtureAssetService,
   HttpAssetService,
   type AssetService,
 } from "../../services/assetService.ts";
@@ -105,7 +104,6 @@ import type {
   SnippetService,
 } from "../../services/snippetService.ts";
 import {
-  FixtureSnippetService,
   HttpSnippetService,
   snippetDisplayStateFrom,
   snippetUpgradeState,
@@ -117,6 +115,7 @@ import {
 import { FIXTURE_DOCUMENTS } from "../../fixtures/mockData.ts";
 import { snippetSubmissionState } from "../../utils/editorialSync.ts";
 import "@docfabric/kdoc-editor/styles.css";
+import { demoServices } from "../../services/demoServices.ts";
 
 const resolveDocumentTitle = (documentId: string): string | null =>
   FIXTURE_DOCUMENTS.find((d) => d.id === documentId)?.title ?? null;
@@ -167,7 +166,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     () =>
       snippetService ??
       (demoMode
-        ? new FixtureSnippetService()
+        ? demoServices().snippet()
         : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [snippetService, demoMode],
   );
@@ -178,7 +177,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     () =>
       contractMode
         ? new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)
-        : new FixtureAssetService(),
+        : demoServices().asset(),
     [contractMode],
   );
   // 显示期上下文由编辑画布与只读预览共用：预览/历史里的图片与附件同样按
@@ -297,7 +296,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     () =>
       contractMode
         ? new HttpEditorService(DEFAULT_API_BASE_URL, "")
-        : new FixtureEditorService(),
+        : demoServices().editor(),
     [contractMode],
   );
   const drawingHost = useDrawingEditorHost({

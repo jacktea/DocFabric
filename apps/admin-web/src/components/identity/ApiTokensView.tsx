@@ -29,12 +29,10 @@ import {
 import { cn } from "@docfabric/ui/lib/utils";
 import type { Organization } from "../../types.ts";
 import {
-  FixtureOrganizationMemberService,
   HttpOrganizationMemberService,
   type CoreOrganizationMember,
 } from "../../services/organizationMemberService.ts";
 import {
-  FixtureApiTokenService,
   HttpApiTokenService,
   buildAdminMcpClientConfigJson,
   resolveAdminMcpEndpoint,
@@ -60,6 +58,7 @@ import {
   TableRowActions,
   type DataTableColumn,
 } from "../patterns/index.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 export function ApiTokenScopeBadge({
   accessScope,
@@ -226,13 +225,13 @@ export const ApiTokensView: React.FC<{
 }> = ({ currentOrg, demo = false, mcpOrigin }) => {
   const organizationId = demo ? "org-1" : currentOrg.id;
   const tokenService = useMemo<ApiTokenService>(
-    () => (demo ? new FixtureApiTokenService() : new HttpApiTokenService()),
+    () => (demo ? demoServices().apiToken() : new HttpApiTokenService()),
     [demo],
   );
   const memberService = useMemo(
     () =>
       demo
-        ? new FixtureOrganizationMemberService({ organizationId: "org-1" })
+        ? demoServices().organizationMember({ organizationId: "org-1" })
         : new HttpOrganizationMemberService(),
     [demo],
   );

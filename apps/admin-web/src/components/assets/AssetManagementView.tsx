@@ -32,10 +32,7 @@ import type {
   CoreAssetImageInfo,
   CoreAssetVersionDetails,
 } from "../../services/assetService.ts";
-import {
-  FixtureAssetService,
-  HttpAssetService,
-} from "../../services/assetService.ts";
+import { HttpAssetService } from "../../services/assetService.ts";
 import {
   ADMIN_IMAGE_TYPES,
   ADMIN_MEDIA_TYPES,
@@ -78,6 +75,7 @@ import {
   viewErrorFrom,
   type ViewError,
 } from "../common/listStates.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 /** 每页素材数：一次 queryAssets 只取这一页，游标翻页不累积整库。 */
 const PAGE_SIZE = 24;
@@ -224,7 +222,7 @@ const ProjectAssetLibrary: React.FC<
     () =>
       assetService ??
       (demoMode
-        ? new FixtureAssetService()
+        ? demoServices().asset()
         : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [assetService, demoMode],
   );

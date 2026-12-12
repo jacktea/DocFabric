@@ -1,3 +1,5 @@
+import { FixtureSiteRuntimeService } from "../fixtures/services/siteRuntimeServiceFixture.ts";
+import { loadDemoServices } from "../services/demoServices.ts";
 // P3-T023 — Organization SiteRuntimes console service and view invariants.
 //
 // The console service consumes only the formal OpenAPI 0.72.0 organization
@@ -11,7 +13,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  FixtureSiteRuntimeService,
   HttpSiteRuntimeService,
   SiteRuntimeError,
   createBodyFromDraft,
@@ -29,6 +30,8 @@ import {
   type SiteRuntimeDraft,
 } from "../services/siteRuntimeService.ts";
 import { ORG_NAV_ITEMS } from "../fixtures/mockData.ts";
+
+await loadDemoServices();
 
 const adminSrcRoot = path.resolve(import.meta.dirname, "..");
 
@@ -609,7 +612,7 @@ test("P3-T023 navigation: Organization settings group exposes the runtimes route
     "Organization navigation ids stay unique",
   );
 
-  const app = readAdminSrc("App.tsx");
+  const app = readAdminSrc("AppRoot.tsx");
   assert.match(app, /OrganizationSiteRuntimesView/);
   assert.match(app, /activeOrgNav === "runtimes"/);
   assert.match(app, /auth\.session\?\.role === "administrator"/);

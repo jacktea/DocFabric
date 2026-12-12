@@ -27,6 +27,71 @@ export default defineConfig({
       "@drawing-board/designer > @antv/x6",
     ],
   },
+  build: {
+    // P8-T021: chunk strategy. React/UI stay in the first-screen vendor
+    // chunks; Tiptap/Mermaid/KaTeX/drawing live in named editor chunks that are
+    // only requested when a lazy editor route opens. Editor groups are never
+    // preloaded by index.html (the login entry never imports them).
+    rolldownOptions: {
+      output: {
+        advancedChunks: {
+          groups: [
+            {
+              // Vite's dynamic-import preload helper is shared by every lazy
+              // route. Pinning it into a tiny dedicated chunk stops rolldown
+              // from placing it inside (and thereby statically preloading) a
+              // heavy editor vendor chunk.
+              name: "vite-preload",
+              test: /(vite[\\/]preload|preload-helper)/,
+              priority: 1000,
+            },
+            {
+              name: "vendor-tslib",
+              test: /node_modules[\\/]tslib[\\/]/,
+              priority: 900,
+            },
+            {
+              name: "vendor-react",
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 100,
+            },
+            {
+              name: "editor-mermaid",
+              test: /node_modules[\\/](mermaid|cytoscape|elkjs|dagre|khroma|roughjs|ts-dedent)[\\/]/,
+              priority: 40,
+            },
+            {
+              name: "editor-katex",
+              test: /node_modules[\\/]katex[\\/]/,
+              priority: 40,
+            },
+            {
+              name: "editor-drawing",
+              test: /node_modules[\\/](@drawing-board|@antv|diagram-js|mousetrap|@bpmn-io)[\\/]/,
+              priority: 40,
+            },
+            {
+              name: "editor-core",
+              test: /(packages[\\/]kdoc-(editor|tiptap|renderer|diff)[\\/]|node_modules[\\/](@tiptap|prosemirror-)[\\/])/,
+              priority: 40,
+            },
+            {
+              name: "vendor-ui",
+              test: /(packages[\\/]ui[\\/]|node_modules[\\/](radix-ui|@radix-ui|lucide-react|sonner|class-variance-authority|clsx|tailwind-merge)[\\/])/,
+              priority: 60,
+              entriesAware: true,
+            },
+            {
+              name: "vendor-shared",
+              test: /node_modules[\\/]/,
+              priority: 1,
+              entriesAware: true,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     // Bind all interfaces so the dev console is reachable from LAN addresses.

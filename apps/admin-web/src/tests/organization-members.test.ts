@@ -1,12 +1,12 @@
+import { FixtureOrganizationMemberService } from "../fixtures/services/organizationMemberServiceFixture.ts";
+import { FixturePermissionService } from "../fixtures/services/permissionServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  FixtureOrganizationMemberService,
   describeOrganizationMemberProblem,
   LAST_ORGANIZATION_ADMINISTRATOR,
   NO_INVITATION_NOTE,
 } from "../services/organizationMemberService.ts";
-import { FixturePermissionService } from "../services/permissionService.ts";
 
 const statusError = async (run: () => Promise<unknown>) => {
   try {

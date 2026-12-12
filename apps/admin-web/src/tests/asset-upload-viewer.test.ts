@@ -1,10 +1,7 @@
+import { FixtureAssetService } from "../fixtures/services/assetServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  FixtureAssetService,
-  HttpAssetService,
-  assetHttpError,
-} from "../services/assetService.ts";
+import { HttpAssetService, assetHttpError } from "../services/assetService.ts";
 
 const PNG_1X1 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";

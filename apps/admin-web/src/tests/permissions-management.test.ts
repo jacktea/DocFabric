@@ -1,10 +1,10 @@
+import { FixturePermissionService } from "../fixtures/services/permissionServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ADMIN_ONLY_ACTIONS,
   actionsForRole,
   describePermissionProblem,
-  FixturePermissionService,
   HttpPermissionService,
   ID_PATTERN,
   MATRIX_ACTIONS,

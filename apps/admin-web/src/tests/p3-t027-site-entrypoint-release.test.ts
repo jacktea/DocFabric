@@ -1,3 +1,4 @@
+import { FixtureSiteEntrypointService } from "../fixtures/services/siteServiceFixture.ts";
 // P3-T027 — Terminal SiteEntrypoint release (彻底删除并释放地址). The console uses
 // the formal OpenAPI 0.74.0 `releaseSiteEntrypoint` operation with the typed
 // `confirmTarget` (host + basePath) and a strong ETag. Only revoked rows can be
@@ -10,7 +11,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  FixtureSiteEntrypointService,
   HttpSiteEntrypointService,
   SiteEntrypointError,
   describeSiteEntrypointProblem,

@@ -41,13 +41,13 @@ import type {
   ProjectAdminService,
 } from "../../services/projectAdminService.ts";
 import {
-  FixtureProjectAdminService,
   HttpProjectAdminService,
   isProjectSettingsDirty,
   projectSettingsDiff,
   projectSettingsForm,
   type ProjectSettingsForm,
 } from "../../services/projectAdminService.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 const LOCALES = [
   { value: "zh-CN", label: "简体中文 (zh-CN)" },
@@ -77,7 +77,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
     () =>
       service ??
       (demoMode
-        ? new FixtureProjectAdminService()
+        ? demoServices().projectAdmin()
         : new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [service, demoMode],
   );

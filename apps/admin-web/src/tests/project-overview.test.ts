@@ -1,10 +1,12 @@
+import { FixtureOverviewService } from "../fixtures/services/overviewServiceFixture.ts";
+import { FixtureFaqService } from "../fixtures/services/faqServiceFixture.ts";
+import { FixtureApiDefinitionService } from "../fixtures/services/apiDefinitionServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
   collectPendingReviews,
-  FixtureOverviewService,
   HttpOverviewService,
   overviewCounts,
   overviewHttpError,
@@ -18,8 +20,6 @@ import type {
   CoreSpace,
 } from "../services/overviewService.ts";
 import { clearHttpCache } from "../services/http.ts";
-import { FixtureFaqService } from "../services/faqService.ts";
-import { FixtureApiDefinitionService } from "../services/apiDefinitionService.ts";
 
 const authorization: CoreProject["authorization"] = {
   principalId: "user-1",

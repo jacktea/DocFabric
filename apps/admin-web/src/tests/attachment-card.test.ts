@@ -1,9 +1,10 @@
+import { FixtureAssetService } from "../fixtures/services/assetServiceFixture.ts";
 // P2-T026 附件块卡片与元数据解析的单测：resolveAttachmentMeta（会话缓存、
 // 最新版本口径、404/403/失败三态）、格式化与图标映射、下载文件名扩展名
 // 兜底。无 DOM 环境：走 FixtureAssetService 真实 service 路径。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FixtureAssetService } from "../services/assetService.ts";
+
 import {
   attachmentIconOf,
   createAttachmentDisplayRef,

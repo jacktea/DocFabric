@@ -13,10 +13,6 @@ import {
   type GovernanceQuery,
   type GovernanceService,
 } from "./governanceModel.ts";
-import {
-  fixtureGovernance,
-  fixtureGovernanceHealth,
-} from "../fixtures/governanceFixture.ts";
 
 export interface GovernanceServiceError extends Error {
   status?: number;
@@ -99,34 +95,6 @@ export class HttpGovernanceService implements GovernanceService {
   }
 }
 
-export class FixtureGovernanceService implements GovernanceService {
-  readonly demo = true;
-  private readonly scenario: string;
-  constructor(scenario = "") {
-    this.scenario = scenario;
-  }
-
-  async list(
-    projectId: string,
-    query: GovernanceQuery = {},
-    _signal?: AbortSignal,
-  ): Promise<CoreProjectGovernance> {
-    if (this.scenario === "loading") return new Promise(() => {});
-    if (this.scenario === "error") {
-      throw governanceHttpError(
-        503,
-        { code: "SERVICE_UNAVAILABLE" },
-        "fixture",
-      );
-    }
-    return fixtureGovernance(projectId, query, this.scenario);
-  }
-
-  async getHealth(
-    documentId: string,
-    _signal?: AbortSignal,
-  ): Promise<DocumentHealth> {
-    if (this.scenario === "health-loading") return new Promise(() => {});
-    return fixtureGovernanceHealth(documentId, this.scenario);
-  }
-}
+// P8-T021: type-only compatibility re-exports for callers that still import
+// these types from the service module. Erased at compile time, no runtime bytes.
+export type { FixtureGovernanceService } from "../fixtures/services/governanceServiceFixture.ts";

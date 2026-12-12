@@ -47,13 +47,11 @@ import type {
   ProjectAiSettings,
 } from "../../services/aiService.ts";
 import { isOrgEmbeddingReady } from "./createKdocAiAssistant.ts";
-import {
-  FixtureAssetService,
-  type AssetService,
-} from "../../services/assetService.ts";
-import { FixtureSnippetService } from "../../services/snippetService.ts";
+import { type AssetService } from "../../services/assetService.ts";
+
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import { HelpTip, ModalDialog, StatusBadge } from "../patterns/index.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 export const DOCUMENT_AI_ACTIONS: readonly {
   action: KdocAiAction;
@@ -210,7 +208,7 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
   const abortRef = useRef<AbortController | null>(null);
   const instructionRef = useRef<HTMLTextAreaElement>(null);
 
-  const fallbackAssetService = useMemo(() => new FixtureAssetService(), []);
+  const fallbackAssetService = useMemo(() => demoServices().asset(), []);
   const effectiveAssetService = assetService ?? fallbackAssetService;
   const fallbackImageDisplay = useMemo(
     () => createImageDisplayRef(effectiveAssetService),
@@ -220,7 +218,7 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
     () => createAttachmentDisplayRef(effectiveAssetService),
     [effectiveAssetService],
   );
-  const fallbackSnippetService = useMemo(() => new FixtureSnippetService(), []);
+  const fallbackSnippetService = useMemo(() => demoServices().snippet(), []);
   const fallbackPreviewHost = useMemo<KdocPreviewHostRef>(
     () =>
       previewHost ?? {

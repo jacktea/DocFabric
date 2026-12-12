@@ -1,9 +1,7 @@
+import { FixtureAssetService } from "../fixtures/services/assetServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  FixtureAssetService,
-  HttpAssetService,
-} from "../services/assetService.ts";
+import { HttpAssetService } from "../services/assetService.ts";
 
 // P2-T039: flat Asset folders, the folder/ungrouped query scope, and the
 // all-or-nothing batch move. The fixture service mirrors the formal contract,

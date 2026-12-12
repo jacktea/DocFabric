@@ -3,8 +3,6 @@ import type { components } from "@docfabric/core-client";
 import { DEFAULT_API_BASE_URL, requestJson } from "./http.ts";
 
 export type ApiTokenAccessScope = components["schemas"]["ApiTokenAccessScope"];
-export type OrganizationApiToken =
-  components["schemas"]["OrganizationApiToken"];
 export type OrganizationApiTokenList =
   components["schemas"]["OrganizationApiTokenList"];
 export type CreateOrganizationApiToken =
@@ -125,60 +123,6 @@ export class HttpApiTokenService implements ApiTokenService {
   }
 }
 
-export class FixtureApiTokenService implements ApiTokenService {
-  readonly demo = true;
-  private tokens: OrganizationApiToken[] = [];
-
-  async list(
-    _organizationId: string,
-    _cursor?: string,
-    _limit = 100,
-    _signal?: AbortSignal,
-  ): Promise<OrganizationApiTokenList> {
-    return {
-      items: this.tokens.map((token) => ({ ...token })),
-      nextCursor: null,
-    };
-  }
-
-  async create(
-    organizationId: string,
-    input: CreateOrganizationApiToken,
-    _signal?: AbortSignal,
-  ): Promise<OrganizationApiTokenSecret> {
-    const tokenId = `tok-${Date.now()}`;
-    const now = new Date();
-    const apiToken: OrganizationApiToken = {
-      tokenId,
-      organizationId,
-      userId: input.userId,
-      userDisplayName: input.userId,
-      name: input.name,
-      prefix: "Fixture12",
-      accessScope: input.accessScope ?? "read_write",
-      createdAt: now.toISOString(),
-      expiresAt: new Date(
-        now.getTime() + input.expiresInDays * 24 * 60 * 60 * 1000,
-      ).toISOString(),
-      revokedAt: null,
-    };
-    this.tokens = [apiToken, ...this.tokens];
-    return { token: `fixture-token-${tokenId}`, apiToken };
-  }
-
-  async revoke(
-    _organizationId: string,
-    tokenId: string,
-    _signal?: AbortSignal,
-  ): Promise<void> {
-    this.tokens = this.tokens.map((token) =>
-      token.tokenId === tokenId
-        ? { ...token, revokedAt: new Date().toISOString() }
-        : token,
-    );
-  }
-}
-
 function idempotencyKey(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return randomId();
@@ -223,3 +167,10 @@ export function buildAdminMcpClientConfigJson(endpointUrl: string): string {
     2,
   );
 }
+
+// P8-T021: type-only compatibility re-exports for callers that still import
+// these types from the service module. Erased at compile time, no runtime bytes.
+export type {
+  FixtureApiTokenService,
+  OrganizationApiToken,
+} from "../fixtures/services/apiTokenServiceFixture.ts";

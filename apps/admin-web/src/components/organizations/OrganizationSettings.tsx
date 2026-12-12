@@ -23,7 +23,7 @@ import {
   type TaggedOrganizationProfile,
   type UpdateOrganizationProfile,
 } from "../../services/organizationProfileService.ts";
-import { ORG_NAV_ITEMS } from "../../fixtures/mockData.ts";
+import { ORG_NAV_ITEMS } from "../../constants/navigation.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import {
   AsyncState,

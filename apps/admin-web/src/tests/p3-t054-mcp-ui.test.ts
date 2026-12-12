@@ -1,3 +1,5 @@
+import { FixtureSiteDistributionService } from "../fixtures/services/siteDistributionServiceFixture.ts";
+import { FixtureApiTokenService } from "../fixtures/services/apiTokenServiceFixture.ts";
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -8,7 +10,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createServer, type ViteDevServer } from "vite";
 import {
   DEFAULT_LLMS_FULL_MAX_BYTES,
-  FixtureSiteDistributionService,
   HttpSiteDistributionService,
   SiteDistributionError,
   buildReaderMcpClientConfigJson,
@@ -18,7 +19,6 @@ import {
   type SiteDistributionSettings,
 } from "../services/siteDistributionService.ts";
 import {
-  FixtureApiTokenService,
   HttpApiTokenService,
   buildAdminMcpClientConfigJson,
   resolveAdminMcpEndpoint,
@@ -192,6 +192,9 @@ before(async () => {
     appType: "custom",
     logLevel: "silent",
   });
+  await (
+    await viteServer.ssrLoadModule("/src/services/demoServices.ts")
+  ).loadDemoServices();
   distSectionMod = (await viteServer.ssrLoadModule(
     "/src/components/sites/SiteSettingsDistributionSection.tsx",
   )) as typeof SiteDistributionSectionModule;

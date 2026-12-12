@@ -42,11 +42,8 @@ import {
   type AiVariantTranslationPreview,
   type AiWorkingCopy,
 } from "../../services/aiService.ts";
-import {
-  FixtureAssetService,
-  type AssetService,
-} from "../../services/assetService.ts";
-import { FixtureSnippetService } from "../../services/snippetService.ts";
+import { type AssetService } from "../../services/assetService.ts";
+
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import type {
   ReferenceDocument,
@@ -59,6 +56,7 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { TranslationProgressCard } from "./TranslationProgressCard.tsx";
+import { demoServices } from "../../services/demoServices.ts";
 
 export interface VariantTranslationModalProps {
   document: ReferenceDocument;
@@ -128,7 +126,7 @@ export const VariantTranslationModal: React.FC<
   const [basisFrozen, setBasisFrozen] = useState<boolean>(frozen);
   const [previewTab, setPreviewTab] = useState<"diff" | "read">("diff");
 
-  const fallbackAssetService = useMemo(() => new FixtureAssetService(), []);
+  const fallbackAssetService = useMemo(() => demoServices().asset(), []);
   const effectiveAssetService = assetService ?? fallbackAssetService;
   const fallbackImageDisplay = useMemo(
     () => createImageDisplayRef(effectiveAssetService),
@@ -138,7 +136,7 @@ export const VariantTranslationModal: React.FC<
     () => createAttachmentDisplayRef(effectiveAssetService),
     [effectiveAssetService],
   );
-  const fallbackSnippetService = useMemo(() => new FixtureSnippetService(), []);
+  const fallbackSnippetService = useMemo(() => demoServices().snippet(), []);
   const fallbackPreviewHost = useMemo<KdocPreviewHostRef>(
     () =>
       previewHost ?? {

@@ -433,7 +433,7 @@ test("120 条 Snippet 修订 / 150 个 Token：服务端游标与调用点完整
 
 test("TeamsHub：组织成员接口、无伪 project ID、父级重渲染不重置依赖", () => {
   const teams = readSrc("components/teams/TeamsHub.tsx");
-  const app = readSrc("App.tsx");
+  const app = readSrc("AppRoot.tsx");
   assert.match(
     teams,
     /HttpOrganizationMemberService|FixtureOrganizationMemberService/,

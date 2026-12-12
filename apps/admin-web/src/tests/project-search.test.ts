@@ -1,3 +1,4 @@
+import { FixtureSearchService } from "../fixtures/services/searchServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -5,7 +6,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   HttpSearchService,
-  FixtureSearchService,
   type ProjectSearchResult,
 } from "../services/searchService.ts";
 import { parseHighlightTokens } from "../components/search/highlightTokens.ts";

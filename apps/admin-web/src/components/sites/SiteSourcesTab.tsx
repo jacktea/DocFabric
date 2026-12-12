@@ -348,253 +348,262 @@ export function SiteSourcesTab({
             apiDefinitionId: apiDefinitions[0]?.apiDefinitionId ?? null,
           },
     ]);
-  const columns: readonly DataTableColumn<Row>[] = [
-    {
-      id: "label",
-      header: "来源名称",
-      cell: (row) => {
-        const index = rows.indexOf(row);
-        return (
-          <>
-            <label className="sr-only" htmlFor={`source-label-${index}`}>
-              来源名称
-            </label>
-            <Input
-              id={`source-label-${index}`}
-              aria-label="来源名称"
-              className="w-40"
-              size="sm"
-              value={row.label}
-              disabled={busy}
-              onChange={(e) => patch(index, { label: e.target.value })}
-            />
-          </>
-        );
+  const columns: readonly DataTableColumn<Row>[] = useMemo<
+    readonly DataTableColumn<Row>[]
+  >(
+    () => [
+      {
+        id: "label",
+        header: "来源名称",
+        cell: (row) => {
+          const index = rows.indexOf(row);
+          return (
+            <>
+              <label className="sr-only" htmlFor={`source-label-${index}`}>
+                来源名称
+              </label>
+              <Input
+                id={`source-label-${index}`}
+                aria-label="来源名称"
+                className="w-40"
+                size="sm"
+                value={row.label}
+                disabled={busy}
+                onChange={(e) => patch(index, { label: e.target.value })}
+              />
+            </>
+          );
+        },
       },
-    },
-    {
-      id: "kind",
-      header: "类型",
-      cell: (row) => {
-        const index = rows.indexOf(row);
-        const kind = row.kind;
-        return (
-          <>
-            <label className="sr-only" htmlFor={`source-kind-${index}`}>
-              类型
-            </label>
-            <SelectControl
-              id={`source-kind-${index}`}
-              aria-label="类型"
-              className="w-36"
-              size="sm"
-              value={kind}
-              disabled={busy}
-              onChange={(nextKind) => {
-                const next = nextKind as SiteSource["kind"];
-                if (next === "subtree") ensureSpaceTree(row.spaceId);
-                if (next === "api_definition") {
-                  const chosen =
-                    apiDefinitions.find(
-                      (d) => d.apiDefinitionId === row.apiDefinitionId,
-                    ) ?? apiDefinitions[0];
+      {
+        id: "kind",
+        header: "类型",
+        cell: (row) => {
+          const index = rows.indexOf(row);
+          const kind = row.kind;
+          return (
+            <>
+              <label className="sr-only" htmlFor={`source-kind-${index}`}>
+                类型
+              </label>
+              <SelectControl
+                id={`source-kind-${index}`}
+                aria-label="类型"
+                className="w-36"
+                size="sm"
+                value={kind}
+                disabled={busy}
+                onChange={(nextKind) => {
+                  const next = nextKind as SiteSource["kind"];
+                  if (next === "subtree") ensureSpaceTree(row.spaceId);
+                  if (next === "api_definition") {
+                    const chosen =
+                      apiDefinitions.find(
+                        (d) => d.apiDefinitionId === row.apiDefinitionId,
+                      ) ?? apiDefinitions[0];
+                    patch(index, {
+                      kind: next,
+                      label: chosen?.name ?? row.label,
+                      spaceId: "",
+                      rootNodeId: null,
+                      categoryId: null,
+                      apiDefinitionId: chosen?.apiDefinitionId ?? null,
+                    });
+                    return;
+                  }
+                  if (next === "faq_category") {
+                    patch(index, {
+                      kind: next,
+                      label:
+                        faqCategories.find(
+                          (c) => c.categoryId === row.categoryId,
+                        )?.name ?? row.label,
+                      spaceId: "",
+                      rootNodeId: null,
+                      categoryId:
+                        row.categoryId ?? faqCategories[0]?.categoryId ?? null,
+                    });
+                    return;
+                  }
+                  const targetSpaceId = row.spaceId || spaces[0]?.id || "";
+                  if (next === "subtree") ensureSpaceTree(targetSpaceId);
                   patch(index, {
                     kind: next,
-                    label: chosen?.name ?? row.label,
-                    spaceId: "",
-                    rootNodeId: null,
+                    spaceId: targetSpaceId,
+                    rootNodeId: next === "space" ? null : row.rootNodeId,
                     categoryId: null,
-                    apiDefinitionId: chosen?.apiDefinitionId ?? null,
+                    apiDefinitionId: null,
                   });
-                  return;
-                }
-                if (next === "faq_category") {
-                  patch(index, {
-                    kind: next,
-                    label:
-                      faqCategories.find((c) => c.categoryId === row.categoryId)
-                        ?.name ?? row.label,
-                    spaceId: "",
-                    rootNodeId: null,
-                    categoryId:
-                      row.categoryId ?? faqCategories[0]?.categoryId ?? null,
-                  });
-                  return;
-                }
-                const targetSpaceId = row.spaceId || spaces[0]?.id || "";
-                if (next === "subtree") ensureSpaceTree(targetSpaceId);
-                patch(index, {
-                  kind: next,
-                  spaceId: targetSpaceId,
-                  rootNodeId: next === "space" ? null : row.rootNodeId,
-                  categoryId: null,
-                  apiDefinitionId: null,
-                });
-              }}
-              options={SOURCE_KINDS.map((k) => ({
-                value: k.kind,
-                label: k.label,
-              }))}
-            />
-          </>
-        );
+                }}
+                options={SOURCE_KINDS.map((k) => ({
+                  value: k.kind,
+                  label: k.label,
+                }))}
+              />
+            </>
+          );
+        },
       },
-    },
-    {
-      id: "scope",
-      header: "范围",
-      cell: (row) => {
-        const index = rows.indexOf(row);
-        if (row.kind === "api_definition")
-          return (
-            <div className="min-w-44 space-y-1">
-              <label className="sr-only" htmlFor={`source-api-${index}`}>
-                API 定义
-              </label>
-              <SelectControl
-                id={`source-api-${index}`}
-                aria-label="API 定义"
-                size="sm"
-                value={row.apiDefinitionId ?? ""}
-                disabled={busy}
-                onChange={(val) => {
-                  const selected = apiDefinitions.find(
-                    (d) => d.apiDefinitionId === val,
-                  );
-                  patch(index, {
-                    apiDefinitionId: val || null,
-                    label: selected?.name ?? row.label,
-                  });
-                }}
-                options={[
-                  { value: "", label: "选择 API 定义…" },
-                  ...apiDefinitions.map((d) => ({
-                    value: d.apiDefinitionId,
-                    label: `${d.name}${d.lifecycle === "archived" ? "（已归档）" : ""}`,
-                  })),
-                ]}
-              />
-              <p className="text-xs text-muted-foreground">
-                项目级独立来源；固定最新可发布修订。
-              </p>
-            </div>
-          );
-        if (row.kind === "faq_category")
-          return (
-            <div className="min-w-44 space-y-1">
-              <label className="sr-only" htmlFor={`source-category-${index}`}>
-                FAQ 分类
-              </label>
-              <SelectControl
-                id={`source-category-${index}`}
-                aria-label="FAQ 分类"
-                size="sm"
-                value={row.categoryId ?? ""}
-                disabled={busy}
-                onChange={(val) => {
-                  const selected = faqCategories.find(
-                    (c) => c.categoryId === val,
-                  );
-                  patch(index, {
-                    categoryId: val || null,
-                    label: selected?.name ?? row.label,
-                  });
-                }}
-                options={[
-                  { value: "", label: "选择 FAQ 分类…" },
-                  ...faqCategories.map((c) => ({
-                    value: c.categoryId,
-                    label: `${c.name}${c.lifecycle === "archived" ? "（已归档）" : ""}`,
-                  })),
-                ]}
-              />
-              <p className="text-xs text-muted-foreground">
-                独立 FAQ 分类来源；不写入 Space 来源。
-              </p>
-            </div>
-          );
-        return (
-          <div className="min-w-44 space-y-1">
-            <label className="sr-only" htmlFor={`source-space-${index}`}>
-              空间
-            </label>
-            <SelectControl
-              id={`source-space-${index}`}
-              aria-label="空间"
-              size="sm"
-              value={row.spaceId}
-              disabled={busy}
-              placeholder="暂无空间"
-              onChange={(val) => onSpaceChange(index, val)}
-              options={spaces.map((s) => ({
-                value: s.id,
-                label: `${s.name}${s.lifecycle === "archived" ? "（已归档）" : ""}`,
-              }))}
-            />
-            {row.kind === "subtree" && (
-              <>
-                <label className="sr-only" htmlFor={`source-subtree-${index}`}>
-                  子树根节点
+      {
+        id: "scope",
+        header: "范围",
+        cell: (row) => {
+          const index = rows.indexOf(row);
+          if (row.kind === "api_definition")
+            return (
+              <div className="min-w-44 space-y-1">
+                <label className="sr-only" htmlFor={`source-api-${index}`}>
+                  API 定义
                 </label>
                 <SelectControl
-                  id={`source-subtree-${index}`}
-                  aria-label="子树根节点"
+                  id={`source-api-${index}`}
+                  aria-label="API 定义"
                   size="sm"
-                  value={row.rootNodeId ?? ""}
+                  value={row.apiDefinitionId ?? ""}
                   disabled={busy}
-                  onChange={(val) =>
+                  onChange={(val) => {
+                    const selected = apiDefinitions.find(
+                      (d) => d.apiDefinitionId === val,
+                    );
                     patch(index, {
-                      rootNodeId: val || null,
-                    })
-                  }
+                      apiDefinitionId: val || null,
+                      label: selected?.name ?? row.label,
+                    });
+                  }}
                   options={[
-                    { value: "", label: "选择子树根节点…" },
-                    ...(treeOptions[row.spaceId] ?? []).map((opt) => ({
-                      value: opt.id,
-                      label: opt.displayLabel,
+                    { value: "", label: "选择 API 定义…" },
+                    ...apiDefinitions.map((d) => ({
+                      value: d.apiDefinitionId,
+                      label: `${d.name}${d.lifecycle === "archived" ? "（已归档）" : ""}`,
                     })),
                   ]}
                 />
-              </>
-            )}
-          </div>
-        );
+                <p className="text-xs text-muted-foreground">
+                  项目级独立来源；固定最新可发布修订。
+                </p>
+              </div>
+            );
+          if (row.kind === "faq_category")
+            return (
+              <div className="min-w-44 space-y-1">
+                <label className="sr-only" htmlFor={`source-category-${index}`}>
+                  FAQ 分类
+                </label>
+                <SelectControl
+                  id={`source-category-${index}`}
+                  aria-label="FAQ 分类"
+                  size="sm"
+                  value={row.categoryId ?? ""}
+                  disabled={busy}
+                  onChange={(val) => {
+                    const selected = faqCategories.find(
+                      (c) => c.categoryId === val,
+                    );
+                    patch(index, {
+                      categoryId: val || null,
+                      label: selected?.name ?? row.label,
+                    });
+                  }}
+                  options={[
+                    { value: "", label: "选择 FAQ 分类…" },
+                    ...faqCategories.map((c) => ({
+                      value: c.categoryId,
+                      label: `${c.name}${c.lifecycle === "archived" ? "（已归档）" : ""}`,
+                    })),
+                  ]}
+                />
+                <p className="text-xs text-muted-foreground">
+                  独立 FAQ 分类来源；不写入 Space 来源。
+                </p>
+              </div>
+            );
+          return (
+            <div className="min-w-44 space-y-1">
+              <label className="sr-only" htmlFor={`source-space-${index}`}>
+                空间
+              </label>
+              <SelectControl
+                id={`source-space-${index}`}
+                aria-label="空间"
+                size="sm"
+                value={row.spaceId}
+                disabled={busy}
+                placeholder="暂无空间"
+                onChange={(val) => onSpaceChange(index, val)}
+                options={spaces.map((s) => ({
+                  value: s.id,
+                  label: `${s.name}${s.lifecycle === "archived" ? "（已归档）" : ""}`,
+                }))}
+              />
+              {row.kind === "subtree" && (
+                <>
+                  <label
+                    className="sr-only"
+                    htmlFor={`source-subtree-${index}`}
+                  >
+                    子树根节点
+                  </label>
+                  <SelectControl
+                    id={`source-subtree-${index}`}
+                    aria-label="子树根节点"
+                    size="sm"
+                    value={row.rootNodeId ?? ""}
+                    disabled={busy}
+                    onChange={(val) =>
+                      patch(index, {
+                        rootNodeId: val || null,
+                      })
+                    }
+                    options={[
+                      { value: "", label: "选择子树根节点…" },
+                      ...(treeOptions[row.spaceId] ?? []).map((opt) => ({
+                        value: opt.id,
+                        label: opt.displayLabel,
+                      })),
+                    ]}
+                  />
+                </>
+              )}
+            </div>
+          );
+        },
       },
-    },
-    {
-      id: "resolution",
-      header: "本次草稿解析结果",
-      cell: (row) => (
-        <span className="text-secondary-foreground">
-          {resolution.sources[rows.indexOf(row)]
-            ? sourceRowSummary(resolution.sources[rows.indexOf(row)])
-            : "保存后更新"}
-        </span>
-      ),
-    },
-    {
-      id: "actions",
-      header: "操作",
-      align: "right",
-      cell: (row) => {
-        const index = rows.indexOf(row);
-        return (
-          <TableRowActions
-            inlineActions={[
-              {
-                id: "remove",
-                label: "移除",
-                tone: "destructive",
-                disabled: busy,
-                onClick: () =>
-                  setRows((list) => list.filter((_, j) => j !== index)),
-              },
-            ]}
-          />
-        );
+      {
+        id: "resolution",
+        header: "本次草稿解析结果",
+        cell: (row) => (
+          <span className="text-secondary-foreground">
+            {resolution.sources[rows.indexOf(row)]
+              ? sourceRowSummary(resolution.sources[rows.indexOf(row)])
+              : "保存后更新"}
+          </span>
+        ),
       },
-    },
-  ];
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cell: (row) => {
+          const index = rows.indexOf(row);
+          return (
+            <TableRowActions
+              inlineActions={[
+                {
+                  id: "remove",
+                  label: "移除",
+                  tone: "destructive",
+                  disabled: busy,
+                  onClick: () =>
+                    setRows((list) => list.filter((_, j) => j !== index)),
+                },
+              ]}
+            />
+          );
+        },
+      },
+    ],
+    [ensureSpaceTree, onSpaceChange, patch],
+  );
   const resolutionRows = funnelRows(resolution);
   return (
     <div className="space-y-3.5">

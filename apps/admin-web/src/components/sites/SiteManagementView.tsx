@@ -15,7 +15,6 @@ import {
 } from "../../services/siteService.ts";
 import type { SiteRuntimeService } from "../../services/siteRuntimeService.ts";
 import {
-  FixtureTeamService,
   HttpTeamService,
   type CoreProjectMember,
   type TeamService,
@@ -32,7 +31,6 @@ import { SiteEntrypointsTab } from "./SiteEntrypointsTab.tsx";
 import { SiteAiSettingsSection } from "./SiteAiSettingsSection.tsx";
 import { SiteSettingsDistributionSection } from "./SiteSettingsDistributionSection.tsx";
 import {
-  FixtureSiteDistributionService,
   HttpSiteDistributionService,
   type SiteDistributionService,
 } from "../../services/siteDistributionService.ts";
@@ -91,6 +89,7 @@ import {
   LocaleSelect,
   localeDisplayName,
 } from "../common/localeControls.tsx";
+import { demoServices } from "../../services/demoServices.ts";
 
 const templates = [
   { id: "help-center", name: "Help Center" },
@@ -234,14 +233,14 @@ export function SiteManagementView({
     () =>
       distributionService ??
       (demo
-        ? new FixtureSiteDistributionService({ projectId: currentProject.id })
+        ? demoServices().siteDistribution({ projectId: currentProject.id })
         : new HttpSiteDistributionService(DEFAULT_API_BASE_URL)),
     [currentProject.id, demo, distributionService],
   );
   const teamService = useMemo<TeamService>(
     () =>
       demo
-        ? new FixtureTeamService()
+        ? demoServices().team()
         : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demo],
   );
@@ -607,167 +606,172 @@ export function SiteManagementView({
     });
 
   if (!selected || !draft) {
-    const columns: readonly DataTableColumn<Site>[] = [
-      {
-        id: "site",
-        header: "站点 / 地址",
-        cell: (s) => {
-          const address = siteEntryAddress(s);
-          return (
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-accent text-primary">
-                <ConsoleIcon name="public" size={18} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto p-0 font-semibold text-foreground hover:text-primary"
-                    disabled={busy}
-                    onClick={() => void openSite(s.siteId)}
-                  >
-                    {s.draft.name}
-                  </Button>
-                  {pins.includes(s.siteId) && (
-                    <StatusBadge tone="accent">已固定</StatusBadge>
-                  )}
-                  {address && (
-                    <CopySiteAddressButton
-                      address={address}
-                      siteName={s.draft.name}
-                    />
+    const columns: readonly DataTableColumn<Site>[] = useMemo<
+      readonly DataTableColumn<Site>[]
+    >(
+      () => [
+        {
+          id: "site",
+          header: "站点 / 地址",
+          cell: (s) => {
+            const address = siteEntryAddress(s);
+            return (
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-accent text-primary">
+                  <ConsoleIcon name="public" size={18} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="h-auto p-0 font-semibold text-foreground hover:text-primary"
+                      disabled={busy}
+                      onClick={() => void openSite(s.siteId)}
+                    >
+                      {s.draft.name}
+                    </Button>
+                    {pins.includes(s.siteId) && (
+                      <StatusBadge tone="accent">已固定</StatusBadge>
+                    )}
+                    {address && (
+                      <CopySiteAddressButton
+                        address={address}
+                        siteName={s.draft.name}
+                      />
+                    )}
+                  </div>
+                  {!address && (
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      尚未配置访问地址
+                    </p>
                   )}
                 </div>
-                {!address && (
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    尚未配置访问地址
-                  </p>
-                )}
               </div>
-            </div>
-          );
+            );
+          },
         },
-      },
-      {
-        id: "access",
-        header: "草稿访问模式",
-        cell: (s) => (
-          <StatusBadge
-            tone={s.draft.accessMode === "public" ? "info" : "warning"}
-          >
-            {s.draft.accessMode === "public" ? "公开 · 草稿" : "受限 · 草稿"}
-          </StatusBadge>
-        ),
-      },
-      {
-        id: "publication",
-        header: "当前发布版本",
-        cell: (s) =>
-          s.currentPublicationId ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <StatusBadge tone="success" dot>
-                已发布
-              </StatusBadge>
-              {typeof s.currentSnapshotNo === "number" &&
-                s.currentSnapshotNo >= 1 && (
-                  <span className="text-xs tabular-nums text-muted-foreground">
-                    {formatSnapshotPrefix(s.currentSnapshotNo)}
-                  </span>
-                )}
-            </div>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              尚无当前发布版本
+        {
+          id: "access",
+          header: "草稿访问模式",
+          cell: (s) => (
+            <StatusBadge
+              tone={s.draft.accessMode === "public" ? "info" : "warning"}
+            >
+              {s.draft.accessMode === "public" ? "公开 · 草稿" : "受限 · 草稿"}
+            </StatusBadge>
+          ),
+        },
+        {
+          id: "publication",
+          header: "当前发布版本",
+          cell: (s) =>
+            s.currentPublicationId ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <StatusBadge tone="success" dot>
+                  已发布
+                </StatusBadge>
+                {typeof s.currentSnapshotNo === "number" &&
+                  s.currentSnapshotNo >= 1 && (
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {formatSnapshotPrefix(s.currentSnapshotNo)}
+                    </span>
+                  )}
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                尚无当前发布版本
+              </span>
+            ),
+        },
+        {
+          id: "owner",
+          header: "负责人",
+          cell: (s) => (
+            <span className="font-medium text-foreground">
+              {s.ownerDisplayName ?? "已移除成员"}
             </span>
           ),
-      },
-      {
-        id: "owner",
-        header: "负责人",
-        cell: (s) => (
-          <span className="font-medium text-foreground">
-            {s.ownerDisplayName ?? "已移除成员"}
-          </span>
-        ),
-      },
-      {
-        id: "actions",
-        header: "操作",
-        align: "right",
-        cell: (s) => {
-          const isPinned = pins.includes(s.siteId);
-          const liveUrl = liveSiteDescriptor(s).url;
-          return (
-            <TableRowActions
-              leadingSlot={
-                <OpenLiveSiteButton
-                  site={s}
-                  compact
-                  size="xs"
-                  testId={`site-row-live-${s.siteId}`}
-                  onOpenEntrypoints={() =>
-                    void openSite(s.siteId, "entrypoints")
-                  }
-                />
-              }
-              inlineActions={[
-                {
-                  id: "open-site",
-                  label: "打开站点",
-                  disabled: busy,
-                  onClick: () => void openSite(s.siteId),
-                },
-              ]}
-              overflowAriaLabel={`更多操作：${s.draft.name}`}
-              overflowDisabled={busy}
-              overflowActions={[
-                ...(liveUrl
-                  ? [
-                      {
-                        id: "copy-live-url",
-                        label: "复制站点链接",
-                        icon: "content_copy",
-                        onSelect: () => {
-                          void copyTextToClipboard(liveUrl).then((copied) => {
-                            setMessage(
-                              copied
-                                ? `已复制站点访问地址：${liveUrl}`
-                                : "无法访问剪贴板，请手动复制。",
-                            );
-                          });
-                        },
-                      },
-                    ]
-                  : []),
-                {
-                  id: "site-settings",
-                  label: "站点设置",
-                  icon: "settings",
-                  disabled: busy,
-                  onSelect: () => void openSite(s.siteId, "settings"),
-                },
-                {
-                  id: "toggle-pin",
-                  label: isPinned ? "取消固定" : "固定到总览",
-                  icon: "star",
-                  disabled:
-                    !administrator ||
-                    frozen ||
-                    busy ||
-                    (!isPinned && pins.length >= 3),
-                  disabledReason:
-                    !isPinned && pins.length >= 3
-                      ? "总览最多固定 3 个站点"
-                      : undefined,
-                  onSelect: () => togglePin(s),
-                },
-              ]}
-            />
-          );
         },
-      },
-    ];
+        {
+          id: "actions",
+          header: "操作",
+          align: "right",
+          cell: (s) => {
+            const isPinned = pins.includes(s.siteId);
+            const liveUrl = liveSiteDescriptor(s).url;
+            return (
+              <TableRowActions
+                leadingSlot={
+                  <OpenLiveSiteButton
+                    site={s}
+                    compact
+                    size="xs"
+                    testId={`site-row-live-${s.siteId}`}
+                    onOpenEntrypoints={() =>
+                      void openSite(s.siteId, "entrypoints")
+                    }
+                  />
+                }
+                inlineActions={[
+                  {
+                    id: "open-site",
+                    label: "打开站点",
+                    disabled: busy,
+                    onClick: () => void openSite(s.siteId),
+                  },
+                ]}
+                overflowAriaLabel={`更多操作：${s.draft.name}`}
+                overflowDisabled={busy}
+                overflowActions={[
+                  ...(liveUrl
+                    ? [
+                        {
+                          id: "copy-live-url",
+                          label: "复制站点链接",
+                          icon: "content_copy",
+                          onSelect: () => {
+                            void copyTextToClipboard(liveUrl).then((copied) => {
+                              setMessage(
+                                copied
+                                  ? `已复制站点访问地址：${liveUrl}`
+                                  : "无法访问剪贴板，请手动复制。",
+                              );
+                            });
+                          },
+                        },
+                      ]
+                    : []),
+                  {
+                    id: "site-settings",
+                    label: "站点设置",
+                    icon: "settings",
+                    disabled: busy,
+                    onSelect: () => void openSite(s.siteId, "settings"),
+                  },
+                  {
+                    id: "toggle-pin",
+                    label: isPinned ? "取消固定" : "固定到总览",
+                    icon: "star",
+                    disabled:
+                      !administrator ||
+                      frozen ||
+                      busy ||
+                      (!isPinned && pins.length >= 3),
+                    disabledReason:
+                      !isPinned && pins.length >= 3
+                        ? "总览最多固定 3 个站点"
+                        : undefined,
+                    onSelect: () => togglePin(s),
+                  },
+                ]}
+              />
+            );
+          },
+        },
+      ],
+      [administrator, frozen, openSite, pins, togglePin],
+    );
     return (
       <>
         <ListPage

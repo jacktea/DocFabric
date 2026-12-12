@@ -28,7 +28,6 @@ import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
-  DefaultSpaceService,
   HttpSpaceService,
   filterAndSortSpaces,
   type SpaceService,
@@ -41,6 +40,7 @@ import {
   type BoundAssetMeta,
 } from "../assets/AssetPreview.tsx";
 import type { AssetService } from "../../services/assetService.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 interface SpaceListViewProps {
   currentProject: Project;
@@ -277,7 +277,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     () =>
       injectedService ??
       (demoMode
-        ? new DefaultSpaceService()
+        ? demoServices().space()
         : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedService, demoMode],
   );

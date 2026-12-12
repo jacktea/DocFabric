@@ -1,9 +1,7 @@
+import { DefaultDocumentService } from "../fixtures/services/documentServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  adaptCoreDocumentToItem,
-  DefaultDocumentService,
-} from "../services/documentService.ts";
+import { adaptCoreDocumentToItem } from "../services/documentService.ts";
 import type {
   CoreDocument,
   CoreSpaceIdentity,

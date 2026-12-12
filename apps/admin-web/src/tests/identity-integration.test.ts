@@ -1,11 +1,9 @@
+import { FixtureIdentityService } from "../fixtures/services/identityServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  FixtureIdentityService,
-  type IdentityServiceError,
-} from "../services/identityService.ts";
+import { type IdentityServiceError } from "../services/identityService.ts";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 
@@ -40,9 +38,9 @@ test("P7-T003 identity integration keeps secrets write-only", () => {
 });
 
 test("P7-T003 org sidebar wiring exposes the identity page", () => {
-  const app = read("App.tsx");
+  const app = read("AppRoot.tsx");
   assert.ok(
-    app.includes('from "./components/identity/IdentityIntegration.tsx"'),
+    app.includes('import("./components/identity/IdentityIntegration.tsx")'),
   );
   assert.ok(app.includes('activeOrgNav === "integrations"'));
   assert.ok(app.includes('activeOrgNav === "tokens"'));

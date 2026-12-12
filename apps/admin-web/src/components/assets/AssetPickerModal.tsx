@@ -14,10 +14,7 @@ import type {
   CoreAssetFolderSummary,
   CoreAssetVersionDetails,
 } from "../../services/assetService.ts";
-import {
-  FixtureAssetService,
-  HttpAssetService,
-} from "../../services/assetService.ts";
+import { HttpAssetService } from "../../services/assetService.ts";
 import { OverlayFocusRestorer } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { errorStatus } from "../common/listStates.ts";
@@ -29,6 +26,7 @@ import {
   describeSourceDimensions,
   formatByteSize,
 } from "./assetPreview.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 export interface AssetPickerResult {
   assetId: string;
@@ -105,7 +103,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
     () =>
       assetService ??
       (demoMode
-        ? new FixtureAssetService()
+        ? demoServices().asset()
         : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [assetService, demoMode],
   );

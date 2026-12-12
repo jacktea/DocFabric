@@ -692,7 +692,7 @@ test("UI invariants: sidebar single 知识空间 menu + degraded 全部文档, w
   assert.doesNotMatch(sidebarSrc, /sidebar-create-space/);
 
   const mockDataSrc = fs.readFileSync(
-    path.join(srcRoot, "fixtures/mockData.ts"),
+    path.join(srcRoot, "constants/navigation.ts"),
     "utf8",
   );
   assert.match(mockDataSrc, /label:\s*"知识空间"/);

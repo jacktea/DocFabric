@@ -2,15 +2,35 @@ import React, { useCallback, useState } from "react";
 import { Card, CardContent, ConsoleIcon } from "@docfabric/ui";
 import type { Project, SpaceItem } from "../../types.ts";
 import type { ProjectAiSettings } from "../../services/aiService.ts";
-import { PROJECT_NAV_ITEMS } from "../../fixtures/mockData.ts";
+import { PROJECT_NAV_ITEMS } from "../../constants/navigation.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { PageShell } from "../patterns/PageHeader.tsx";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
-import { DocumentManagementView } from "../documents/DocumentManagementView.tsx";
-import { SpaceListView } from "../spaces/SpaceListView.tsx";
-import { SpaceWorkspaceView } from "../spaces/SpaceWorkspaceView.tsx";
-import { DocumentDeepLinkResolver } from "./DocumentDeepLinkResolver.tsx";
-import { AssetManagementView } from "../assets/AssetManagementView.tsx";
+const DocumentManagementView = React.lazy(() =>
+  import("../documents/DocumentManagementView.tsx").then((m) => ({
+    default: m.DocumentManagementView,
+  })),
+);
+const SpaceListView = React.lazy(() =>
+  import("../spaces/SpaceListView.tsx").then((m) => ({
+    default: m.SpaceListView,
+  })),
+);
+const SpaceWorkspaceView = React.lazy(() =>
+  import("../spaces/SpaceWorkspaceView.tsx").then((m) => ({
+    default: m.SpaceWorkspaceView,
+  })),
+);
+const DocumentDeepLinkResolver = React.lazy(() =>
+  import("./DocumentDeepLinkResolver.tsx").then((m) => ({
+    default: m.DocumentDeepLinkResolver,
+  })),
+);
+const AssetManagementView = React.lazy(() =>
+  import("../assets/AssetManagementView.tsx").then((m) => ({
+    default: m.AssetManagementView,
+  })),
+);
 import {
   buildAllDocumentsHash,
   buildSpaceDocHash,
@@ -248,27 +268,31 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     const listDemo = demo || editorParams.get("demo") === "fixture";
     if (deepLinkDocId) {
       return (
-        <DocumentDeepLinkResolver
-          key={`${currentProject.id}/${deepLinkDocId}/${editorHash}`}
-          currentProject={currentProject}
-          documentId={deepLinkDocId}
-          query={editorParams}
-          demo={demo}
-          writableSpaces={writableSpaces}
-          onResolvedToSpace={handleDeepLinkResolved}
-          onNavigateSpaceDoc={handleDeepLinkNavigate}
-          onBackToDocuments={handleDeepLinkBack}
-        />
+        <React.Suspense fallback={slotLoadingFallback("正在解析文档深链…")}>
+          <DocumentDeepLinkResolver
+            key={`${currentProject.id}/${deepLinkDocId}/${editorHash}`}
+            currentProject={currentProject}
+            documentId={deepLinkDocId}
+            query={editorParams}
+            demo={demo}
+            writableSpaces={writableSpaces}
+            onResolvedToSpace={handleDeepLinkResolved}
+            onNavigateSpaceDoc={handleDeepLinkNavigate}
+            onBackToDocuments={handleDeepLinkBack}
+          />
+        </React.Suspense>
       );
     }
     return (
-      <DocumentManagementView
-        key={`${currentProject.id}/${listDemo}`}
-        currentProject={currentProject}
-        initialCreateOpen={initialCreateOpen}
-        projectAiSettings={projectAiSettings}
-        demo={listDemo}
-      />
+      <React.Suspense fallback={slotLoadingFallback("正在加载文档列表…")}>
+        <DocumentManagementView
+          key={`${currentProject.id}/${listDemo}`}
+          currentProject={currentProject}
+          initialCreateOpen={initialCreateOpen}
+          projectAiSettings={projectAiSettings}
+          demo={listDemo}
+        />
+      </React.Suspense>
     );
   }
 
@@ -285,127 +309,131 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
     if (effectiveSpaceId) {
       return (
-        <SpaceWorkspaceView
-          key={`${currentProject.id}/${effectiveSpaceId}`}
-          currentProject={currentProject}
-          spaceId={effectiveSpaceId}
-          activeTab={effectiveSpaceTab}
-          selectedDocumentId={selectedDocId}
-          selectedFolderId={selectedFolderId}
-          selectedLocale={editorParams.get("locale") ?? undefined}
-          reviewMode={reviewMode}
-          reviewIntent={editorParams.get("intent") === "governance_review"}
-          routeQuery={editorParams}
-          writableSpaces={writableSpaces}
-          demo={spacesDemo}
-          registerSpaceSettingsLeave={registerSpaceSettingsLeave}
-          onBackToList={() => {
-            window.location.hash = buildSpacesListHash(currentProject.id, {
-              demo: spacesDemo,
-            });
-          }}
-          onSelectTab={(tab) => {
-            window.location.hash = buildSpaceWorkspaceHash(
-              currentProject.id,
-              effectiveSpaceId,
-              {
-                tab,
+        <React.Suspense fallback={slotLoadingFallback("正在加载知识空间…")}>
+          <SpaceWorkspaceView
+            key={`${currentProject.id}/${effectiveSpaceId}`}
+            currentProject={currentProject}
+            spaceId={effectiveSpaceId}
+            activeTab={effectiveSpaceTab}
+            selectedDocumentId={selectedDocId}
+            selectedFolderId={selectedFolderId}
+            selectedLocale={editorParams.get("locale") ?? undefined}
+            reviewMode={reviewMode}
+            reviewIntent={editorParams.get("intent") === "governance_review"}
+            routeQuery={editorParams}
+            writableSpaces={writableSpaces}
+            demo={spacesDemo}
+            registerSpaceSettingsLeave={registerSpaceSettingsLeave}
+            onBackToList={() => {
+              window.location.hash = buildSpacesListHash(currentProject.id, {
                 demo: spacesDemo,
-              },
-            );
-          }}
-          onSelectDocument={(documentId, opts) => {
-            const nextHash = buildSpaceDocHash({
-              projectId: currentProject.id,
-              spaceId: effectiveSpaceId,
-              documentId,
-              locale: opts?.locale,
-              review: opts?.reviewMode,
-              blockId: opts?.blockId,
-              referenceType: opts?.referenceType,
-              targetId: opts?.targetId,
-              anchor: opts?.anchor,
-              revision: opts?.revision,
-              view: opts?.view,
-              demo: spacesDemo,
-            });
-            if (opts?.replace) {
-              window.history.replaceState(
-                window.history.state,
-                "",
-                `#${nextHash}`,
+              });
+            }}
+            onSelectTab={(tab) => {
+              window.location.hash = buildSpaceWorkspaceHash(
+                currentProject.id,
+                effectiveSpaceId,
+                {
+                  tab,
+                  demo: spacesDemo,
+                },
               );
-              setEditorHash(`#${nextHash}`);
-              onSyncRouteFromHash?.();
-            } else {
-              window.location.hash = nextHash;
-            }
-          }}
-          onSelectFolder={(folderId, opts) => {
-            const nextHash = buildSpaceFolderHash(
-              currentProject.id,
-              effectiveSpaceId,
-              folderId,
-              {
+            }}
+            onSelectDocument={(documentId, opts) => {
+              const nextHash = buildSpaceDocHash({
+                projectId: currentProject.id,
+                spaceId: effectiveSpaceId,
+                documentId,
+                locale: opts?.locale,
+                review: opts?.reviewMode,
+                blockId: opts?.blockId,
+                referenceType: opts?.referenceType,
+                targetId: opts?.targetId,
+                anchor: opts?.anchor,
+                revision: opts?.revision,
+                view: opts?.view,
                 demo: spacesDemo,
-                locale: editorParams.get("locale"),
-              },
-            );
-            if (opts?.replace) {
-              window.history.replaceState(
-                window.history.state,
-                "",
-                `#${nextHash}`,
+              });
+              if (opts?.replace) {
+                window.history.replaceState(
+                  window.history.state,
+                  "",
+                  `#${nextHash}`,
+                );
+                setEditorHash(`#${nextHash}`);
+                onSyncRouteFromHash?.();
+              } else {
+                window.location.hash = nextHash;
+              }
+            }}
+            onSelectFolder={(folderId, opts) => {
+              const nextHash = buildSpaceFolderHash(
+                currentProject.id,
+                effectiveSpaceId,
+                folderId,
+                {
+                  demo: spacesDemo,
+                  locale: editorParams.get("locale"),
+                },
               );
-              setEditorHash(`#${nextHash}`);
-              onSyncRouteFromHash?.();
-            } else {
-              window.location.hash = nextHash;
-            }
-          }}
-          onSelectSpaceRoot={(opts) => {
-            const nextHash = buildSpaceWorkspaceHash(
-              currentProject.id,
-              effectiveSpaceId,
-              {
-                tab: "workspace",
+              if (opts?.replace) {
+                window.history.replaceState(
+                  window.history.state,
+                  "",
+                  `#${nextHash}`,
+                );
+                setEditorHash(`#${nextHash}`);
+                onSyncRouteFromHash?.();
+              } else {
+                window.location.hash = nextHash;
+              }
+            }}
+            onSelectSpaceRoot={(opts) => {
+              const nextHash = buildSpaceWorkspaceHash(
+                currentProject.id,
+                effectiveSpaceId,
+                {
+                  tab: "workspace",
+                  demo: spacesDemo,
+                },
+              );
+              if (opts?.replace) {
+                window.history.replaceState(
+                  window.history.state,
+                  "",
+                  `#${nextHash}`,
+                );
+                setEditorHash(`#${nextHash}`);
+                onSyncRouteFromHash?.();
+              } else {
+                window.location.hash = nextHash;
+              }
+            }}
+            onNavigateSpaceDoc={(targetSpaceId, docId, locale) => {
+              window.location.hash = buildSpaceDocHash({
+                projectId: currentProject.id,
+                spaceId: targetSpaceId,
+                documentId: docId,
+                locale,
                 demo: spacesDemo,
-              },
-            );
-            if (opts?.replace) {
-              window.history.replaceState(
-                window.history.state,
-                "",
-                `#${nextHash}`,
-              );
-              setEditorHash(`#${nextHash}`);
-              onSyncRouteFromHash?.();
-            } else {
-              window.location.hash = nextHash;
-            }
-          }}
-          onNavigateSpaceDoc={(targetSpaceId, docId, locale) => {
-            window.location.hash = buildSpaceDocHash({
-              projectId: currentProject.id,
-              spaceId: targetSpaceId,
-              documentId: docId,
-              locale,
-              demo: spacesDemo,
-            });
-          }}
-        />
+              });
+            }}
+          />
+        </React.Suspense>
       );
     }
     return (
-      <SpaceListView
-        key={currentProject.id}
-        currentProject={currentProject}
-        demo={spacesDemo}
-        autoOpenCreate={
-          initialCreateOpen || editorParams.get("create") === "open"
-        }
-        onSelectSpace={handleSelectSpace}
-      />
+      <React.Suspense fallback={slotLoadingFallback("正在加载知识空间列表…")}>
+        <SpaceListView
+          key={currentProject.id}
+          currentProject={currentProject}
+          demo={spacesDemo}
+          autoOpenCreate={
+            initialCreateOpen || editorParams.get("create") === "open"
+          }
+          onSelectSpace={handleSelectSpace}
+        />
+      </React.Suspense>
     );
   }
 
@@ -413,7 +441,12 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   if (activeRoute === "assets") {
     const assetsDemo = editorParams.get("demo") === "fixture";
     return (
-      <AssetManagementView currentProject={currentProject} demo={assetsDemo} />
+      <React.Suspense fallback={slotLoadingFallback("正在加载素材库…")}>
+        <AssetManagementView
+          currentProject={currentProject}
+          demo={assetsDemo}
+        />
+      </React.Suspense>
     );
   }
 

@@ -1,3 +1,4 @@
+import { FixtureFaqService } from "../fixtures/services/faqServiceFixture.ts";
 // P5-T003 FAQ 管理与结构化编辑的纯逻辑/服务行为测试（无 DOM）。
 // 覆盖：列表派生（faqRows/stats/filters/分类排序）、受限块集合 schema、
 // fixture 服务的保存冲突与编校状态机、分类归档解除关联、关联文档掩码。
@@ -14,7 +15,6 @@ import {
 } from "../components/faqs/faqList.ts";
 import {
   FAQ_STATE_LABELS,
-  FixtureFaqService,
   faqConflictOf,
   faqHttpError,
   faqVariantOf,

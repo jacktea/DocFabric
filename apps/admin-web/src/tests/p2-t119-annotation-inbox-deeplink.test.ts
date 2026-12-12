@@ -1,12 +1,11 @@
+import { FixtureAnnotationService } from "../fixtures/services/annotationServiceFixture.ts";
 import test from "node:test";
+import { loadDemoServices, demoServices } from "../services/demoServices.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  createAnnotationService,
-  FixtureAnnotationService,
-} from "../services/annotationService.ts";
+import { createAnnotationService } from "../services/annotationService.ts";
 import {
   ANNOTATION_INBOX_POLL_INTERVAL_MS,
   ANNOTATION_INBOX_SCOPE_TABS,
@@ -43,6 +42,7 @@ test("formatUnreadMentionBadge formats <=0, 1..99, and >99 (99+) thresholds", ()
 });
 
 test("FixtureAnnotationService: inbox scopes, status/unread filters, cursor pagination, and mark-read sync", async () => {
+  await loadDemoServices();
   const svc = new FixtureAnnotationService();
 
   // Default seed has 2 unread mentions across doc-1 (zh-CN) and doc-2 (en-US)
@@ -126,7 +126,7 @@ test("FixtureAnnotationService: inbox scopes, status/unread filters, cursor pagi
   assert.equal(allRead.unreadMentionCount, 0);
 
   // Shared demo singleton keeps TopBar/Inbox/Editor synchronized
-  assert.equal(createAnnotationService(true), createAnnotationService(true));
+  assert.equal(createAnnotationService(true), demoServices().annotation());
   assert.notEqual(
     createAnnotationService(true),
     createAnnotationService(false),

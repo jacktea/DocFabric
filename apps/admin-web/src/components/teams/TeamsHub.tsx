@@ -17,7 +17,6 @@ import {
 import { cn } from "@docfabric/ui/lib/utils";
 import type { Organization, Project } from "../../types.ts";
 import {
-  FixtureTeamService,
   HttpTeamService,
   teamIdempotencyKey,
   type CoreProjectMember,
@@ -27,7 +26,6 @@ import {
 } from "../../services/teamService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
-  FixtureOrganizationMemberService,
   HttpOrganizationMemberService,
   type OrganizationMemberService,
 } from "../../services/organizationMemberService.ts";
@@ -47,6 +45,7 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { shortIdentifierHint } from "../patterns/patternHelpers.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 interface TeamsHubProps {
   currentOrg: Organization;
@@ -66,7 +65,7 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
   const service = useMemo<TeamService>(
     () =>
       demo
-        ? new FixtureTeamService()
+        ? demoServices().team()
         : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demo],
   );
@@ -74,7 +73,7 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
   const memberService = useMemo<OrganizationMemberService>(
     () =>
       demo
-        ? new FixtureOrganizationMemberService({ organizationId: "org-1" })
+        ? demoServices().organizationMember({ organizationId: "org-1" })
         : new HttpOrganizationMemberService(),
     [demo],
   );

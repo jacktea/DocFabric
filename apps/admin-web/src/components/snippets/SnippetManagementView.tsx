@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import type { Project } from "../../types.ts";
 import { FIXTURE_DOCUMENTS } from "../../fixtures/mockData.ts";
 import type {
@@ -10,7 +10,6 @@ import type {
   SnippetService,
 } from "../../services/snippetService.ts";
 import {
-  FixtureSnippetService,
   HttpSnippetService,
   snippetUpgradeState,
 } from "../../services/snippetService.ts";
@@ -29,10 +28,7 @@ import {
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
-import {
-  FixtureAssetService,
-  HttpAssetService,
-} from "../../services/assetService.ts";
+import { HttpAssetService } from "../../services/assetService.ts";
 import {
   createImageDisplayRef,
   createAttachmentDisplayRef,
@@ -40,6 +36,7 @@ import {
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 const DISPLAY_LOCALE = "zh-CN";
 /** 「内容构成」列最多直接显示的块类型数，其余折叠为 +N（悬停看全部）。 */
@@ -98,7 +95,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     () =>
       snippetService ??
       (demoMode
-        ? new FixtureSnippetService()
+        ? demoServices().snippet()
         : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [snippetService, demoMode],
   );
@@ -109,7 +106,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     () =>
       contractMode
         ? new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)
-        : new FixtureAssetService(),
+        : demoServices().asset(),
     [contractMode],
   );
   const { imageDisplay, attachmentDisplay } = React.useMemo(
@@ -673,105 +670,110 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     setCursorStack([null]);
     setPageIndex(0);
   };
-  const columns: DataTableColumn<CoreSnippet>[] = [
-    {
-      id: "name",
-      header: "复用内容名称",
-      cell: (snippet) => (
-        <div className="min-w-48 max-w-80">
-          {onOpenEditor ? (
-            <Button
-              variant="link"
-              title="在编辑器中打开"
-              onClick={() => onOpenEditor(snippet.snippetId)}
-              className="h-auto whitespace-normal px-0 py-0.5 text-left [overflow-wrap:anywhere]"
-            >
-              {snippet.name}
-            </Button>
-          ) : (
-            <p className="[overflow-wrap:anywhere]">{snippet.name}</p>
-          )}
-        </div>
-      ),
-    },
-    {
-      id: "content",
-      header: (
-        <span title="根据正文包含的块类型自动识别，随编辑内容变化，无需手动选择。">
-          内容构成
-        </span>
-      ),
-      cell: (snippet) => {
-        const state = snippetState(snippet);
-        const kinds = state.contentKinds ?? [];
-        if (!kinds.length)
-          return (
-            <span className="text-muted-foreground">
-              {snippet.locales?.length ? snippet.locales.join(" / ") : "—"}
-            </span>
-          );
-        const hidden = kinds.length - CONTENT_KIND_LIMIT;
-        return (
-          <div
-            className="flex max-w-72 flex-wrap items-center gap-1"
-            title={kinds.join(" · ")}
-          >
-            {kinds.slice(0, CONTENT_KIND_LIMIT).map((kind) => (
-              <span
-                key={kind}
-                className="rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] whitespace-nowrap text-muted-foreground"
+  const columns: DataTableColumn<CoreSnippet>[] = useMemo<
+    DataTableColumn<CoreSnippet>[]
+  >(
+    () => [
+      {
+        id: "name",
+        header: "复用内容名称",
+        cell: (snippet) => (
+          <div className="min-w-48 max-w-80">
+            {onOpenEditor ? (
+              <Button
+                variant="link"
+                title="在编辑器中打开"
+                onClick={() => onOpenEditor(snippet.snippetId)}
+                className="h-auto whitespace-normal px-0 py-0.5 text-left [overflow-wrap:anywhere]"
               >
-                {kind}
-              </span>
-            ))}
-            {hidden > 0 && (
-              <span className="text-[11px] tabular-nums text-muted-foreground">
-                +{hidden}
-              </span>
+                {snippet.name}
+              </Button>
+            ) : (
+              <p className="[overflow-wrap:anywhere]">{snippet.name}</p>
             )}
           </div>
-        );
+        ),
       },
-    },
-    {
-      id: "state",
-      header: "编校状态",
-      cell: (snippet) => <StatusChip state={snippetState(snippet)} />,
-    },
-    {
-      id: "usage",
-      header: "被引用处",
-      cell: (snippet) => {
-        const count = snippet.referenceCount;
-        return count === undefined
-          ? "引用未提供"
-          : count > 0
-            ? `${count} 处引用`
-            : "未被引用";
+      {
+        id: "content",
+        header: (
+          <span title="根据正文包含的块类型自动识别，随编辑内容变化，无需手动选择。">
+            内容构成
+          </span>
+        ),
+        cell: (snippet) => {
+          const state = snippetState(snippet);
+          const kinds = state.contentKinds ?? [];
+          if (!kinds.length)
+            return (
+              <span className="text-muted-foreground">
+                {snippet.locales?.length ? snippet.locales.join(" / ") : "—"}
+              </span>
+            );
+          const hidden = kinds.length - CONTENT_KIND_LIMIT;
+          return (
+            <div
+              className="flex max-w-72 flex-wrap items-center gap-1"
+              title={kinds.join(" · ")}
+            >
+              {kinds.slice(0, CONTENT_KIND_LIMIT).map((kind) => (
+                <span
+                  key={kind}
+                  className="rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] whitespace-nowrap text-muted-foreground"
+                >
+                  {kind}
+                </span>
+              ))}
+              {hidden > 0 && (
+                <span className="text-[11px] tabular-nums text-muted-foreground">
+                  +{hidden}
+                </span>
+              )}
+            </div>
+          );
+        },
       },
-    },
-    {
-      id: "actions",
-      header: "操作",
-      align: "right",
-      cell: (snippet) => (
-        <TableRowActions
-          inlineActions={[
-            {
-              id: "preview",
-              label: "预览",
-              icon: "visibility",
-              iconPlacement: "left",
-              tooltip: "预览渲染正文与被引用位置",
-              ariaLabel: `预览 ${snippet.name}`,
-              onClick: () => setPreviewSnippetId(snippet.snippetId),
-            },
-          ]}
-          overflowAriaLabel={`更多操作：${snippet.name}`}
-        />
-      ),
-    },
-  ];
+      {
+        id: "state",
+        header: "编校状态",
+        cell: (snippet) => <StatusChip state={snippetState(snippet)} />,
+      },
+      {
+        id: "usage",
+        header: "被引用处",
+        cell: (snippet) => {
+          const count = snippet.referenceCount;
+          return count === undefined
+            ? "引用未提供"
+            : count > 0
+              ? `${count} 处引用`
+              : "未被引用";
+        },
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cell: (snippet) => (
+          <TableRowActions
+            inlineActions={[
+              {
+                id: "preview",
+                label: "预览",
+                icon: "visibility",
+                iconPlacement: "left",
+                tooltip: "预览渲染正文与被引用位置",
+                ariaLabel: `预览 ${snippet.name}`,
+                onClick: () => setPreviewSnippetId(snippet.snippetId),
+              },
+            ]}
+            overflowAriaLabel={`更多操作：${snippet.name}`}
+          />
+        ),
+      },
+    ],
+    [onOpenEditor, snippetState],
+  );
   const pagination = {
     itemCount: snippets.length,
     total: listTotal,

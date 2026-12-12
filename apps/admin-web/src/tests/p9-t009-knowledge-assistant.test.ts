@@ -1,9 +1,9 @@
+import { FixtureAiService } from "../fixtures/services/aiServiceFixture.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import {
-  FixtureAiService,
   HttpAiService,
   parseProjectAiAskSseStream,
   type AiAskError,

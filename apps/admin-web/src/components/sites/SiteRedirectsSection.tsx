@@ -13,7 +13,6 @@ import {
 import type { Tagged } from "../../services/editorService.ts";
 import { DEFAULT_API_BASE_URL } from "../../services/http.ts";
 import {
-  FixtureSiteDistributionService,
   HttpSiteDistributionService,
   MAX_REDIRECT_NOTE_LENGTH,
   MAX_SITE_REDIRECTS_PER_SITE,
@@ -48,6 +47,7 @@ import {
   type DataTableColumn,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
+import { demoServices } from "../../services/demoServices.ts";
 
 export interface SiteRedirectsSectionProps {
   site: Tagged<Site>;
@@ -98,7 +98,7 @@ export function SiteRedirectsSection({
     () =>
       service ??
       (demo
-        ? new FixtureSiteDistributionService({ siteId })
+        ? demoServices().siteDistribution({ siteId })
         : new HttpSiteDistributionService(DEFAULT_API_BASE_URL)),
     [service, demo, siteId],
   );
@@ -409,84 +409,90 @@ export function SiteRedirectsSection({
     });
   };
 
-  const columns: readonly DataTableColumn<SiteRedirect>[] = [
-    {
-      id: "sourcePath",
-      header: "源路径",
-      cell: (row) => (
-        <code className="break-all font-mono text-xs text-foreground">
-          {row.sourcePath}
-        </code>
-      ),
-    },
-    {
-      id: "targetPath",
-      header: "目标路径",
-      cell: (row) => (
-        <code className="break-all font-mono text-xs text-foreground">
-          {row.targetPath}
-        </code>
-      ),
-    },
-    {
-      id: "statusCode",
-      header: "状态码",
-      cell: (row) => (
-        <StatusBadge tone={statusCodeTone(row.statusCode)}>
-          {row.statusCode}
-        </StatusBadge>
-      ),
-    },
-    {
-      id: "note",
-      header: "备注",
-      cell: (row) => (
-        <span className="break-words text-xs text-muted-foreground">
-          {row.note || "—"}
-        </span>
-      ),
-    },
-    ...(writable
-      ? [
-          {
-            id: "actions",
-            header: "操作",
-            align: "right" as const,
-            cell: (row: SiteRedirect) => (
-              <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                <Button
-                  ref={(node) => {
-                    if (node) editButtonRefs.current.set(row.redirectId, node);
-                    else editButtonRefs.current.delete(row.redirectId);
-                  }}
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  data-testid={`redirect-edit-${row.redirectId}`}
-                  onClick={() => openEditModal(row)}
-                >
-                  编辑
-                </Button>
-                <Button
-                  ref={(node) => {
-                    if (node)
-                      deleteButtonRefs.current.set(row.redirectId, node);
-                    else deleteButtonRefs.current.delete(row.redirectId);
-                  }}
-                  type="button"
-                  variant="destructive"
-                  size="xs"
-                  data-testid={`redirect-delete-${row.redirectId}`}
-                  onClick={() => setDeleteTarget(row)}
-                >
-                  删除…
-                </Button>
-              </div>
-            ),
-          },
-        ]
-      : []),
-  ];
+  const columns: readonly DataTableColumn<SiteRedirect>[] = useMemo<
+    readonly DataTableColumn<SiteRedirect>[]
+  >(
+    () => [
+      {
+        id: "sourcePath",
+        header: "源路径",
+        cell: (row) => (
+          <code className="break-all font-mono text-xs text-foreground">
+            {row.sourcePath}
+          </code>
+        ),
+      },
+      {
+        id: "targetPath",
+        header: "目标路径",
+        cell: (row) => (
+          <code className="break-all font-mono text-xs text-foreground">
+            {row.targetPath}
+          </code>
+        ),
+      },
+      {
+        id: "statusCode",
+        header: "状态码",
+        cell: (row) => (
+          <StatusBadge tone={statusCodeTone(row.statusCode)}>
+            {row.statusCode}
+          </StatusBadge>
+        ),
+      },
+      {
+        id: "note",
+        header: "备注",
+        cell: (row) => (
+          <span className="break-words text-xs text-muted-foreground">
+            {row.note || "—"}
+          </span>
+        ),
+      },
+      ...(writable
+        ? [
+            {
+              id: "actions",
+              header: "操作",
+              align: "right" as const,
+              cell: (row: SiteRedirect) => (
+                <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                  <Button
+                    ref={(node) => {
+                      if (node)
+                        editButtonRefs.current.set(row.redirectId, node);
+                      else editButtonRefs.current.delete(row.redirectId);
+                    }}
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    data-testid={`redirect-edit-${row.redirectId}`}
+                    onClick={() => openEditModal(row)}
+                  >
+                    编辑
+                  </Button>
+                  <Button
+                    ref={(node) => {
+                      if (node)
+                        deleteButtonRefs.current.set(row.redirectId, node);
+                      else deleteButtonRefs.current.delete(row.redirectId);
+                    }}
+                    type="button"
+                    variant="destructive"
+                    size="xs"
+                    data-testid={`redirect-delete-${row.redirectId}`}
+                    onClick={() => setDeleteTarget(row)}
+                  >
+                    删除…
+                  </Button>
+                </div>
+              ),
+            },
+          ]
+        : []),
+    ],
+    [deleteButtonRefs, editButtonRefs, openEditModal, writable],
+  );
 
   const formFallbackRef = editingTarget
     ? {

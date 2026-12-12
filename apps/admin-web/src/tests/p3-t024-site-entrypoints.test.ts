@@ -1,3 +1,4 @@
+import { FixtureSiteEntrypointService } from "../fixtures/services/siteServiceFixture.ts";
 // P3-T024 — Site entrypoints, readable slug and the shared open-live-site
 // closure. The console service only consumes the formal OpenAPI 0.72.0
 // SiteEntrypoint/slug operations (strong ETag on slug, no invented URLs). Tests
@@ -10,7 +11,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  FixtureSiteEntrypointService,
   HttpSiteEntrypointService,
   SiteEntrypointError,
   createEntrypointBody,

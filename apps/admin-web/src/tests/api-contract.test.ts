@@ -1,3 +1,4 @@
+import { FixtureApiDefinitionService } from "../fixtures/services/apiDefinitionServiceFixture.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -11,7 +12,6 @@ import {
   securityLabel,
   typeLabel,
 } from "../components/api/apiContract.ts";
-import { FixtureApiDefinitionService } from "../services/apiDefinitionService.ts";
 
 async function richContract() {
   const service = new FixtureApiDefinitionService();

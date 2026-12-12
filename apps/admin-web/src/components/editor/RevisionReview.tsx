@@ -15,7 +15,7 @@ import {
   HttpEditorService,
   EditorError,
 } from "../../services/editorService.ts";
-import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
+
 import type { InlineHighlightTarget } from "@docfabric/kdoc-editor/core";
 import { toast } from "@docfabric/ui";
 import { AsyncState, CopyableId, StatusBadge } from "../patterns/index.ts";
@@ -24,12 +24,10 @@ import { formatRestoreRevisionError } from "../../editor/restoreRevision.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import type { ReviewViewMode } from "./revisionFullText.ts";
 import {
-  FixtureAssetService,
   HttpAssetService,
   type AssetService,
 } from "../../services/assetService.ts";
 import {
-  FixtureSnippetService,
   HttpSnippetService,
   type SnippetService,
 } from "../../services/snippetService.ts";
@@ -45,6 +43,7 @@ import {
   type ContentReviewRevisionItem,
 } from "./ContentReviewWorkbench.tsx";
 import "@docfabric/kdoc-editor/styles.css";
+import { demoServices } from "../../services/demoServices.ts";
 
 export interface DraftComparisonTarget {
   title: string;
@@ -103,20 +102,20 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 }) => {
   const service = useMemo(() => {
     if (customService) return customService;
-    if (demo) return new FixtureEditorService(scenario);
+    if (demo) return demoServices().editor(scenario);
     return new HttpEditorService(DEFAULT_API_BASE_URL, "");
   }, [customService, demo, scenario]);
 
   const assetService = useMemo<AssetService>(() => {
     if (customAssetService) return customAssetService;
-    if (demo) return new FixtureAssetService();
+    if (demo) return demoServices().asset();
     return new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS);
   }, [customAssetService, demo]);
 
   // P2-T034 / P2-T101：修订差异与全文视图共用同一资源解析上下文，展开图片、附件、片段与文档标题。
   const snippetService = useMemo<SnippetService>(() => {
     if (customSnippetService) return customSnippetService;
-    if (demo) return new FixtureSnippetService();
+    if (demo) return demoServices().snippet();
     return new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS);
   }, [customSnippetService, demo]);
 

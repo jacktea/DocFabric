@@ -1,4 +1,5 @@
 import { createCoreClient, type components } from "@docfabric/core-client";
+import type { RobotsExtraRulesValidation } from "../fixtures/services/siteDistributionServiceFixture.ts";
 import { randomId } from "../utils/randomId.ts";
 import type { Tagged } from "./editorService.ts";
 import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
@@ -9,7 +10,7 @@ import {
   type SiteNavigationNode,
 } from "./siteService.ts";
 
-type Schemas = components["schemas"];
+export type Schemas = components["schemas"];
 
 export type SiteDistributionSettings = Schemas["SiteDistributionSettings"];
 export type ReplaceSiteDistributionSettings =
@@ -21,12 +22,9 @@ export type CreateSiteRedirect = Schemas["CreateSiteRedirect"];
 export type UpdateSiteRedirect = Schemas["UpdateSiteRedirect"];
 
 export type DistributionProblem = Schemas["Problem"] &
-  Partial<Pick<Schemas["InvalidProblem"], "errors">>;
-
-export const DEFAULT_LLMS_FULL_MAX_BYTES = 2_097_152; // 2 MiB
+  Partial<Pick<Schemas["InvalidProblem"], "errors">>; // 2 MiB
 export const MIN_LLMS_FULL_MAX_BYTES = 65_536; // 64 KiB
-export const MAX_LLMS_FULL_MAX_BYTES = 10_485_760; // 10 MiB
-export const MAX_ROBOTS_EXTRA_RULES_LENGTH = 4000;
+export const MAX_LLMS_FULL_MAX_BYTES = 10_485_760;
 export const MAX_SITE_REDIRECTS_PER_SITE = 500;
 export const MAX_REDIRECT_SOURCE_LENGTH = 512;
 export const MAX_REDIRECT_TARGET_LENGTH = 1024;
@@ -56,8 +54,6 @@ const RESERVED_REDIRECT_PREFIXES = [
   "/_mcp",
   "/.well-known",
 ];
-
-const ROBOTS_CRAWL_DELAY_PATTERN = /^[0-9]+(\.[0-9]+)?$/;
 
 export function isStrongDistributionETag(
   value: string | null,
@@ -249,115 +245,6 @@ export function distributionFieldErrorsFromProblem(
   return fields;
 }
 
-/* ------------------------------------------------------------------------- */
-/* Client validation & formatting helpers                                     */
-/* ------------------------------------------------------------------------- */
-
-export interface RobotsExtraRulesValidation {
-  valid: boolean;
-  normalized: string;
-  hasSitemapDirective: boolean;
-  error: string | null;
-}
-
-export function validateRobotsExtraRules(
-  raw: string,
-): RobotsExtraRulesValidation {
-  const normalized = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-  if ([...normalized].length > MAX_ROBOTS_EXTRA_RULES_LENGTH) {
-    return {
-      valid: false,
-      normalized,
-      hasSitemapDirective: false,
-      error: `robots.txt 追加规则最多 ${MAX_ROBOTS_EXTRA_RULES_LENGTH} 个字符。`,
-    };
-  }
-  for (const ch of normalized) {
-    const code = ch.codePointAt(0) ?? 0;
-    if ((code < 0x20 && ch !== "\n" && ch !== "\t") || code === 0x7f) {
-      return {
-        valid: false,
-        normalized,
-        hasSitemapDirective: false,
-        error: "robots.txt 追加规则不能包含控制字符。",
-      };
-    }
-  }
-  const lines = normalized.split("\n");
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i].trim();
-    if (!line || line.startsWith("#")) continue;
-    const colon = line.indexOf(":");
-    if (colon <= 0) {
-      return {
-        valid: false,
-        normalized,
-        hasSitemapDirective: false,
-        error: `第 ${i + 1} 行格式无效：请使用 指令: 值 或 # 注释。`,
-      };
-    }
-    const directive = line.slice(0, colon).trim().toLowerCase();
-    let value = line.slice(colon + 1).trim();
-    const hash = value.indexOf("#");
-    if (hash >= 0) {
-      value = value.slice(0, hash).trim();
-    }
-    if (directive === "sitemap") {
-      return {
-        valid: false,
-        normalized,
-        hasSitemapDirective: true,
-        error: "禁止填写 Sitemap: 行；站点会自动生成规范 Sitemap 地址。",
-      };
-    }
-    if (directive === "user-agent") {
-      if (!value) {
-        return {
-          valid: false,
-          normalized,
-          hasSitemapDirective: false,
-          error: `第 ${i + 1} 行 User-agent: 不能为空。`,
-        };
-      }
-    } else if (directive === "allow" || directive === "disallow") {
-      // Allow: / Disallow: allow empty values
-    } else if (directive === "crawl-delay") {
-      if (!ROBOTS_CRAWL_DELAY_PATTERN.test(value)) {
-        return {
-          valid: false,
-          normalized,
-          hasSitemapDirective: false,
-          error: `第 ${i + 1} 行 Crawl-delay: 须为非负数字（例如 2 或 0.5）。`,
-        };
-      }
-    } else {
-      return {
-        valid: false,
-        normalized,
-        hasSitemapDirective: false,
-        error: `第 ${i + 1} 行指令不受支持；仅允许 User-agent:、Allow:、Disallow:、Crawl-delay: 与 # 注释。`,
-      };
-    }
-  }
-  return {
-    valid: true,
-    normalized,
-    hasSitemapDirective: false,
-    error: null,
-  };
-}
-
-export function validateLlmsFullMaxBytes(value: number): string | null {
-  if (
-    !Number.isInteger(value) ||
-    value < MIN_LLMS_FULL_MAX_BYTES ||
-    value > MAX_LLMS_FULL_MAX_BYTES
-  ) {
-    return `请输入 ${MIN_LLMS_FULL_MAX_BYTES.toLocaleString("en-US")} 到 ${MAX_LLMS_FULL_MAX_BYTES.toLocaleString("en-US")} 之间的整数（64 KiB – 10 MiB）。`;
-  }
-  return null;
-}
-
 export function formatBytesLabel(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
   if (bytes >= 1024 * 1024) {
@@ -534,25 +421,6 @@ export function extractInSiteRedirectTarget(target: string): string | null {
     pathOnly = pathOnly.slice(0, -1);
   }
   return pathOnly;
-}
-
-export function detectRedirectCycle(
-  sourcePath: string,
-  targetPath: string,
-  edges: ReadonlyMap<string, string>,
-): boolean {
-  const visited = new Set<string>();
-  let cur = targetPath;
-  for (let hop = 0; hop <= MAX_SITE_REDIRECTS_PER_SITE; hop += 1) {
-    const nextSource = extractInSiteRedirectTarget(cur);
-    if (!nextSource) return false;
-    if (nextSource === sourcePath || visited.has(nextSource)) return true;
-    visited.add(nextSource);
-    const nextTarget = edges.get(nextSource);
-    if (!nextTarget) return false;
-    cur = nextTarget;
-  }
-  return true;
 }
 
 export function validateRedirectDraft(
@@ -1133,439 +1001,139 @@ export class HttpSiteDistributionService implements SiteDistributionService {
   }
 }
 
-/* ------------------------------------------------------------------------- */
-/* Offline ?demo=fixture state machine                                        */
-/* ------------------------------------------------------------------------- */
+// P8-T021: type-only compatibility re-exports for callers that still import
+// these types from the service module. Erased at compile time, no runtime bytes.
+export type {
+  FixtureSiteDistributionService,
+  RobotsExtraRulesValidation,
+  FixtureSiteDistributionOptions,
+} from "../fixtures/services/siteDistributionServiceFixture.ts";
 
-export interface FixtureSiteDistributionOptions {
-  siteId?: string;
-  strictSiteId?: boolean;
-  projectId?: string;
-  readOnly?: boolean;
-  archived?: boolean;
-  settings?: Partial<SiteDistributionSettings>;
-  redirects?: SiteRedirect[];
+// P8-T021: shared helper used by both the HTTP implementation and the demo
+// fixture; exported so the dynamic fixture module can import it.
+export function detectRedirectCycle(
+  sourcePath: string,
+  targetPath: string,
+  edges: ReadonlyMap<string, string>,
+): boolean {
+  const visited = new Set<string>();
+  let cur = targetPath;
+  for (let hop = 0; hop <= MAX_SITE_REDIRECTS_PER_SITE; hop += 1) {
+    const nextSource = extractInSiteRedirectTarget(cur);
+    if (!nextSource) return false;
+    if (nextSource === sourcePath || visited.has(nextSource)) return true;
+    visited.add(nextSource);
+    const nextTarget = edges.get(nextSource);
+    if (!nextTarget) return false;
+    cur = nextTarget;
+  }
+  return true;
 }
 
-interface FixtureSiteBucket {
-  settings: SiteDistributionSettings;
-  settingsVersion: number;
-  redirects: Map<string, SiteRedirect>;
-  redirectVersion: Map<string, number>;
-  idempotency: Map<string, { fingerprint: string; value: SiteRedirect }>;
-  seq: number;
+export function validateLlmsFullMaxBytes(value: number): string | null {
+  if (
+    !Number.isInteger(value) ||
+    value < MIN_LLMS_FULL_MAX_BYTES ||
+    value > MAX_LLMS_FULL_MAX_BYTES
+  ) {
+    return `请输入 ${MIN_LLMS_FULL_MAX_BYTES.toLocaleString("en-US")} 到 ${MAX_LLMS_FULL_MAX_BYTES.toLocaleString("en-US")} 之间的整数（64 KiB – 10 MiB）。`;
+  }
+  return null;
 }
 
-function defaultFixtureSettings(
-  siteId: string,
-  projectId: string,
-  overrides?: Partial<SiteDistributionSettings>,
-): SiteDistributionSettings {
+export function validateRobotsExtraRules(
+  raw: string,
+): RobotsExtraRulesValidation {
+  const normalized = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  if ([...normalized].length > MAX_ROBOTS_EXTRA_RULES_LENGTH) {
+    return {
+      valid: false,
+      normalized,
+      hasSitemapDirective: false,
+      error: `robots.txt 追加规则最多 ${MAX_ROBOTS_EXTRA_RULES_LENGTH} 个字符。`,
+    };
+  }
+  for (const ch of normalized) {
+    const code = ch.codePointAt(0) ?? 0;
+    if ((code < 0x20 && ch !== "\n" && ch !== "\t") || code === 0x7f) {
+      return {
+        valid: false,
+        normalized,
+        hasSitemapDirective: false,
+        error: "robots.txt 追加规则不能包含控制字符。",
+      };
+    }
+  }
+  const lines = normalized.split("\n");
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i].trim();
+    if (!line || line.startsWith("#")) continue;
+    const colon = line.indexOf(":");
+    if (colon <= 0) {
+      return {
+        valid: false,
+        normalized,
+        hasSitemapDirective: false,
+        error: `第 ${i + 1} 行格式无效：请使用 指令: 值 或 # 注释。`,
+      };
+    }
+    const directive = line.slice(0, colon).trim().toLowerCase();
+    let value = line.slice(colon + 1).trim();
+    const hash = value.indexOf("#");
+    if (hash >= 0) {
+      value = value.slice(0, hash).trim();
+    }
+    if (directive === "sitemap") {
+      return {
+        valid: false,
+        normalized,
+        hasSitemapDirective: true,
+        error: "禁止填写 Sitemap: 行；站点会自动生成规范 Sitemap 地址。",
+      };
+    }
+    if (directive === "user-agent") {
+      if (!value) {
+        return {
+          valid: false,
+          normalized,
+          hasSitemapDirective: false,
+          error: `第 ${i + 1} 行 User-agent: 不能为空。`,
+        };
+      }
+    } else if (directive === "allow" || directive === "disallow") {
+      // Allow: / Disallow: allow empty values
+    } else if (directive === "crawl-delay") {
+      if (!ROBOTS_CRAWL_DELAY_PATTERN.test(value)) {
+        return {
+          valid: false,
+          normalized,
+          hasSitemapDirective: false,
+          error: `第 ${i + 1} 行 Crawl-delay: 须为非负数字（例如 2 或 0.5）。`,
+        };
+      }
+    } else {
+      return {
+        valid: false,
+        normalized,
+        hasSitemapDirective: false,
+        error: `第 ${i + 1} 行指令不受支持；仅允许 User-agent:、Allow:、Disallow:、Crawl-delay: 与 # 注释。`,
+      };
+    }
+  }
   return {
-    siteId,
-    projectId,
-    robotsDisallowAll: false,
-    robotsExtraRules: "# Allow search crawlers\nCrawl-delay: 2",
-    llmsTxtEnabled: true,
-    llmsFullTxtEnabled: true,
-    llmsFullMaxBytes: DEFAULT_LLMS_FULL_MAX_BYTES,
-    markdownEndpointsEnabled: true,
-    mcpEnabled: true,
-    updatedAt: "2026-12-10T00:00:00.000Z",
-    ...overrides,
+    valid: true,
+    normalized,
+    hasSitemapDirective: false,
+    error: null,
   };
 }
 
-function defaultFixtureRedirects(
-  siteId: string,
-  projectId: string,
-): SiteRedirect[] {
-  return [
-    {
-      redirectId: "red-fixture-1",
-      siteId,
-      projectId,
-      sourcePath: "/getting-started",
-      targetPath: "/guide/quickstart",
-      statusCode: 301,
-      note: "旧版入门引导迁移",
-      etag: '"red-fixture-1-v1"',
-      createdAt: "2026-12-10T01:00:00.000Z",
-      updatedAt: "2026-12-10T01:00:00.000Z",
-    },
-    {
-      redirectId: "red-fixture-2",
-      siteId,
-      projectId,
-      sourcePath: "/legacy/faq",
-      targetPath: "/faq",
-      statusCode: 302,
-      note: "FAQ 独立页面临时跳转",
-      etag: '"red-fixture-2-v1"',
-      createdAt: "2026-12-10T00:30:00.000Z",
-      updatedAt: "2026-12-10T00:30:00.000Z",
-    },
-  ];
-}
+export const MAX_ROBOTS_EXTRA_RULES_LENGTH = 4000;
 
-export class FixtureSiteDistributionService implements SiteDistributionService {
-  readonly demo = true;
-  private readOnly: boolean;
-  private archived: boolean;
-  private readonly defaultSiteId: string;
-  private readonly strictSiteId: boolean;
-  private readonly projectId: string;
-  private readonly initialSettingsOverrides?: Partial<SiteDistributionSettings>;
-  private readonly initialRedirects?: SiteRedirect[];
-  private readonly buckets = new Map<string, FixtureSiteBucket>();
+// P8-T021: shared helper used by both the HTTP implementation and the demo
+// fixture; exported so the dynamic fixture module can import it.
+export const ROBOTS_CRAWL_DELAY_PATTERN = /^[0-9]+(\.[0-9]+)?$/;
 
-  constructor(options: FixtureSiteDistributionOptions = {}) {
-    this.readOnly = options.readOnly ?? false;
-    this.archived = options.archived ?? false;
-    this.defaultSiteId = options.siteId ?? "site-fixture-help";
-    this.strictSiteId = options.strictSiteId ?? false;
-    this.projectId = options.projectId ?? "project-airplm";
-    this.initialSettingsOverrides = options.settings;
-    this.initialRedirects = options.redirects;
-    this.ensureBucket(this.defaultSiteId);
-  }
-
-  setReadOnly(readOnly: boolean) {
-    this.readOnly = readOnly;
-  }
-
-  setArchived(archived: boolean) {
-    this.archived = archived;
-  }
-
-  private fail(
-    status: number,
-    code: string,
-    pointer?: string,
-    issueCode: Schemas["InputIssue"]["code"] = "invalid",
-  ): never {
-    throw new SiteDistributionError(status, {
-      type: `urn:docfabric:problem:${code.toLowerCase()}`,
-      title: "Fixture failure",
-      status,
-      code,
-      traceId: "fixture",
-      ...(pointer ? { errors: [{ pointer, code: issueCode }] } : {}),
-    });
-  }
-
-  private requireWritable() {
-    if (this.readOnly) this.fail(403, "FORBIDDEN");
-    if (this.archived) this.fail(409, "ARCHIVED");
-  }
-
-  private ensureBucket(siteId: string): FixtureSiteBucket {
-    if (this.strictSiteId && siteId !== this.defaultSiteId) {
-      this.fail(404, "NOT_FOUND");
-    }
-    let bucket = this.buckets.get(siteId);
-    if (!bucket) {
-      const redirects = new Map<string, SiteRedirect>();
-      const redirectVersion = new Map<string, number>();
-      const seedRedirects =
-        this.initialRedirects ??
-        defaultFixtureRedirects(siteId, this.projectId);
-      for (const row of seedRedirects) {
-        const cloned = structuredClone({
-          ...row,
-          siteId,
-          projectId: row.projectId || this.projectId,
-        });
-        redirects.set(cloned.redirectId, cloned);
-        redirectVersion.set(cloned.redirectId, 1);
-      }
-      bucket = {
-        settings: defaultFixtureSettings(
-          siteId,
-          this.projectId,
-          this.initialSettingsOverrides,
-        ),
-        settingsVersion: 1,
-        redirects,
-        redirectVersion,
-        idempotency: new Map(),
-        seq: seedRedirects.length + 1,
-      };
-      this.buckets.set(siteId, bucket);
-    }
-    return bucket;
-  }
-
-  private settingsEtag(siteId: string, version: number): string {
-    return `"dist-${siteId}-v${version}"`;
-  }
-
-  private redirectEtag(redirectId: string, version: number): string {
-    return `"${redirectId}-v${version}"`;
-  }
-
-  async getSiteDistributionSettings(
-    siteId: string,
-  ): Promise<Tagged<SiteDistributionSettings>> {
-    const bucket = this.ensureBucket(siteId);
-    return {
-      value: structuredClone(bucket.settings),
-      etag: this.settingsEtag(siteId, bucket.settingsVersion),
-    };
-  }
-
-  async replaceSiteDistributionSettings(
-    siteId: string,
-    input: ReplaceSiteDistributionSettings,
-    etag: string,
-  ): Promise<Tagged<SiteDistributionSettings>> {
-    this.requireWritable();
-    const bucket = this.ensureBucket(siteId);
-    if (!etag) this.fail(428, "PRECONDITION_REQUIRED");
-    const expected = this.settingsEtag(siteId, bucket.settingsVersion);
-    if (etag !== expected) this.fail(412, "RESOURCE_CONFLICT");
-
-    const rulesCheck = validateRobotsExtraRules(input.robotsExtraRules);
-    if (!rulesCheck.valid) {
-      this.fail(422, "VALIDATION_FAILED", "/robotsExtraRules");
-    }
-    if (validateLlmsFullMaxBytes(input.llmsFullMaxBytes)) {
-      this.fail(422, "VALIDATION_FAILED", "/llmsFullMaxBytes");
-    }
-
-    bucket.settingsVersion += 1;
-    bucket.settings = {
-      siteId,
-      projectId: bucket.settings.projectId,
-      robotsDisallowAll: Boolean(input.robotsDisallowAll),
-      robotsExtraRules: rulesCheck.normalized,
-      llmsTxtEnabled: Boolean(input.llmsTxtEnabled),
-      llmsFullTxtEnabled: Boolean(input.llmsFullTxtEnabled),
-      llmsFullMaxBytes: input.llmsFullMaxBytes,
-      markdownEndpointsEnabled: Boolean(input.markdownEndpointsEnabled),
-      mcpEnabled:
-        input.mcpEnabled !== undefined ? Boolean(input.mcpEnabled) : true,
-      updatedAt: new Date().toISOString(),
-    };
-    return {
-      value: structuredClone(bucket.settings),
-      etag: this.settingsEtag(siteId, bucket.settingsVersion),
-    };
-  }
-
-  async listSiteRedirects(
-    siteId: string,
-    options: {
-      q?: string;
-      cursor?: string;
-      limit?: number;
-      signal?: AbortSignal;
-    } = {},
-  ): Promise<SiteRedirectList> {
-    const bucket = this.ensureBucket(siteId);
-    const q = (options.q ?? "").trim().toLowerCase();
-    const limit = Math.min(Math.max(options.limit ?? 50, 1), 100);
-    const allSorted = [...bucket.redirects.values()].sort((a, b) => {
-      if (a.updatedAt !== b.updatedAt) {
-        return b.updatedAt.localeCompare(a.updatedAt);
-      }
-      return a.redirectId.localeCompare(b.redirectId);
-    });
-    const matched = q
-      ? allSorted.filter(
-          (item) =>
-            item.sourcePath.toLowerCase().includes(q) ||
-            item.targetPath.toLowerCase().includes(q),
-        )
-      : allSorted;
-    const offset = options.cursor ? Number(options.cursor) || 0 : 0;
-    const slice = matched.slice(offset, offset + limit);
-    const nextCursor =
-      offset + limit < matched.length ? String(offset + limit) : null;
-    return {
-      siteId,
-      projectId: bucket.settings.projectId,
-      total: matched.length,
-      items: slice.map((item) => structuredClone(item)),
-      nextCursor,
-    };
-  }
-
-  async listAllSiteRedirects(
-    siteId: string,
-    options: { q?: string; signal?: AbortSignal } = {},
-  ): Promise<SiteRedirect[]> {
-    const all: SiteRedirect[] = [];
-    let cursor: string | undefined = undefined;
-    do {
-      options.signal?.throwIfAborted();
-      const page = await this.listSiteRedirects(siteId, {
-        q: options.q,
-        cursor,
-        limit: 100,
-        signal: options.signal,
-      });
-      all.push(...page.items);
-      if (page.nextCursor === cursor) break;
-      cursor = page.nextCursor ?? undefined;
-    } while (cursor);
-    return all;
-  }
-
-  async createSiteRedirect(
-    siteId: string,
-    input: CreateSiteRedirect,
-    idempotencyKey = randomId(),
-  ): Promise<Tagged<SiteRedirect>> {
-    this.requireWritable();
-    const bucket = this.ensureBucket(siteId);
-
-    const src = normalizeRedirectSourcePath(input.sourcePath);
-    if (!src.ok) this.fail(422, "VALIDATION_FAILED", "/sourcePath");
-    const tgt = normalizeRedirectTargetPath(input.targetPath);
-    if (!tgt.ok) this.fail(422, "VALIDATION_FAILED", "/targetPath");
-
-    const statusCode = input.statusCode ?? 301;
-    if (!SITE_REDIRECT_STATUS_CODES.includes(statusCode)) {
-      this.fail(422, "VALIDATION_FAILED", "/statusCode");
-    }
-    const note = input.note ?? "";
-    if ([...note].length > MAX_REDIRECT_NOTE_LENGTH) {
-      this.fail(422, "VALIDATION_FAILED", "/note");
-    }
-
-    const fingerprint = JSON.stringify({
-      sourcePath: src.value,
-      targetPath: tgt.value,
-      statusCode,
-      note,
-    });
-    const replay = bucket.idempotency.get(idempotencyKey);
-    if (replay) {
-      if (replay.fingerprint !== fingerprint) {
-        this.fail(409, "IDEMPOTENCY_KEY_REUSED");
-      }
-      return {
-        value: structuredClone(replay.value),
-        etag: replay.value.etag,
-      };
-    }
-
-    if (bucket.redirects.size >= MAX_SITE_REDIRECTS_PER_SITE) {
-      this.fail(422, "SITE_REDIRECT_LIMIT_EXCEEDED");
-    }
-
-    const edges = new Map<string, string>();
-    for (const item of bucket.redirects.values()) {
-      edges.set(item.sourcePath, item.targetPath);
-    }
-    if (edges.has(src.value)) {
-      this.fail(409, "SITE_REDIRECT_CONFLICT");
-    }
-    if (detectRedirectCycle(src.value, tgt.value, edges)) {
-      this.fail(422, "SITE_REDIRECT_CYCLE", "/targetPath", "inconsistent");
-    }
-
-    const redirectId = `red-fixture-${bucket.seq++}`;
-    const etag = this.redirectEtag(redirectId, 1);
-    const now = new Date().toISOString();
-    const record: SiteRedirect = {
-      redirectId,
-      siteId,
-      projectId: bucket.settings.projectId,
-      sourcePath: src.value,
-      targetPath: tgt.value,
-      statusCode,
-      note,
-      etag,
-      createdAt: now,
-      updatedAt: now,
-    };
-    bucket.redirects.set(redirectId, record);
-    bucket.redirectVersion.set(redirectId, 1);
-    bucket.idempotency.set(idempotencyKey, {
-      fingerprint,
-      value: structuredClone(record),
-    });
-    return { value: structuredClone(record), etag };
-  }
-
-  async updateSiteRedirect(
-    siteId: string,
-    redirectId: string,
-    input: UpdateSiteRedirect,
-    etag: string,
-  ): Promise<Tagged<SiteRedirect>> {
-    this.requireWritable();
-    const bucket = this.ensureBucket(siteId);
-    const existing = bucket.redirects.get(redirectId);
-    if (!existing) this.fail(404, "NOT_FOUND");
-    if (!etag) this.fail(428, "PRECONDITION_REQUIRED");
-    const version = bucket.redirectVersion.get(redirectId) ?? 1;
-    const expected = this.redirectEtag(redirectId, version);
-    if (etag !== expected) this.fail(412, "RESOURCE_CONFLICT");
-
-    const nextSourceRaw = input.sourcePath ?? existing.sourcePath;
-    const src = normalizeRedirectSourcePath(nextSourceRaw);
-    if (!src.ok) this.fail(422, "VALIDATION_FAILED", "/sourcePath");
-
-    const nextTargetRaw = input.targetPath ?? existing.targetPath;
-    const tgt = normalizeRedirectTargetPath(nextTargetRaw);
-    if (!tgt.ok) this.fail(422, "VALIDATION_FAILED", "/targetPath");
-
-    const nextStatus = input.statusCode ?? existing.statusCode;
-    if (!SITE_REDIRECT_STATUS_CODES.includes(nextStatus)) {
-      this.fail(422, "VALIDATION_FAILED", "/statusCode");
-    }
-    const nextNote = input.note ?? existing.note;
-    if ([...nextNote].length > MAX_REDIRECT_NOTE_LENGTH) {
-      this.fail(422, "VALIDATION_FAILED", "/note");
-    }
-
-    const edges = new Map<string, string>();
-    for (const item of bucket.redirects.values()) {
-      if (item.redirectId !== redirectId) {
-        edges.set(item.sourcePath, item.targetPath);
-      }
-    }
-    if (edges.has(src.value)) {
-      this.fail(409, "SITE_REDIRECT_CONFLICT");
-    }
-    if (detectRedirectCycle(src.value, tgt.value, edges)) {
-      this.fail(422, "SITE_REDIRECT_CYCLE", "/targetPath", "inconsistent");
-    }
-
-    const nextVersion = version + 1;
-    const nextEtag = this.redirectEtag(redirectId, nextVersion);
-    const updated: SiteRedirect = {
-      ...existing,
-      sourcePath: src.value,
-      targetPath: tgt.value,
-      statusCode: nextStatus,
-      note: nextNote,
-      etag: nextEtag,
-      updatedAt: new Date().toISOString(),
-    };
-    bucket.redirects.set(redirectId, updated);
-    bucket.redirectVersion.set(redirectId, nextVersion);
-    return { value: structuredClone(updated), etag: nextEtag };
-  }
-
-  async deleteSiteRedirect(
-    siteId: string,
-    redirectId: string,
-    etag: string,
-  ): Promise<void> {
-    this.requireWritable();
-    const bucket = this.ensureBucket(siteId);
-    const existing = bucket.redirects.get(redirectId);
-    if (!existing) this.fail(404, "NOT_FOUND");
-    if (!etag) this.fail(428, "PRECONDITION_REQUIRED");
-    const version = bucket.redirectVersion.get(redirectId) ?? 1;
-    const expected = this.redirectEtag(redirectId, version);
-    if (etag !== expected) this.fail(412, "RESOURCE_CONFLICT");
-
-    bucket.redirects.delete(redirectId);
-    bucket.redirectVersion.delete(redirectId);
-  }
-}
+// P8-T021: shared helper used by both the HTTP implementation and the demo
+// fixture; exported so the dynamic fixture module can import it.
+export const DEFAULT_LLMS_FULL_MAX_BYTES = 2_097_152;

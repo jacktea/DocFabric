@@ -1,9 +1,7 @@
+import { FixtureApiDefinitionService } from "../fixtures/services/apiDefinitionServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  FixtureApiDefinitionService,
-  type FixtureApiDefinitionOptions,
-} from "../services/apiDefinitionService.ts";
+import { type FixtureApiDefinitionOptions } from "../services/apiDefinitionService.ts";
 import {
   MAX_API_DEFINITION_DOCUMENT_BYTES,
   apiDefinitionWritable,

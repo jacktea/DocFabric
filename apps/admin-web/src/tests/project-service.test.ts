@@ -1,9 +1,7 @@
+import { DefaultProjectService } from "../fixtures/services/projectServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  adaptCoreProject,
-  DefaultProjectService,
-} from "../services/projectService.ts";
+import { adaptCoreProject } from "../services/projectService.ts";
 import type {
   CoreProject,
   CoreCreateProjectRequest,

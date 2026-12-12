@@ -32,12 +32,12 @@ import type {
 } from "../../services/permissionService.ts";
 import {
   actionLabel,
-  FixturePermissionService,
   HttpPermissionService,
   modeLabel,
   roleLabel,
   sourceExplanation,
 } from "../../services/permissionService.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 interface SpacePermissionsTabProps {
   space: SpaceItem;
@@ -82,7 +82,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
     if (contractMode)
       return new HttpPermissionService(DEFAULT_API_BASE_URL, NO_HEADERS);
     const current = space.permissionMode ?? mode;
-    return new FixturePermissionService({
+    return demoServices().permission({
       spaces: [
         {
           id: space.id,

@@ -18,20 +18,13 @@ import type {
   PendingReviewItem,
   SiteSlotState,
 } from "../../services/overviewService.ts";
-import {
-  FixtureOverviewService,
-  HttpOverviewService,
-} from "../../services/overviewService.ts";
-import {
-  FixtureGovernanceService,
-  HttpGovernanceService,
-} from "../../services/governanceService.ts";
+import { HttpOverviewService } from "../../services/overviewService.ts";
+import { HttpGovernanceService } from "../../services/governanceService.ts";
 import type { GovernanceService } from "../../services/governanceModel.ts";
 import { OnboardingPanel } from "../onboarding/OnboardingPanel.tsx";
 import type { OnboardingStepId } from "../../services/onboardingService.ts";
 import {
   deriveOnboardingSteps,
-  FixtureOnboardingService,
   HttpOnboardingService,
   localStoragePreferences,
   onboardingProgress,
@@ -39,6 +32,7 @@ import {
   type OnboardingSeed,
   type OnboardingService,
 } from "../../services/onboardingService.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 interface ProjectOverviewViewProps {
   currentProject: Project;
@@ -191,7 +185,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
     () =>
       service ??
       (demoMode
-        ? new FixtureOverviewService()
+        ? demoServices().overview()
         : new HttpOverviewService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [service, demoMode],
   );
@@ -216,7 +210,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   const governanceService = useMemo<GovernanceService>(
     () =>
       demoMode
-        ? new FixtureGovernanceService()
+        ? demoServices().governance()
         : new HttpGovernanceService(DEFAULT_API_BASE_URL),
     [demoMode],
   );
@@ -245,7 +239,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   const onboardingBaseService = useMemo<OnboardingService>(
     () =>
       demoMode
-        ? new FixtureOnboardingService()
+        ? demoServices().onboarding()
         : new HttpOnboardingService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );

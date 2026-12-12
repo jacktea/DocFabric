@@ -61,7 +61,7 @@ test("P2-T057: Hub never fabricates 0 project count when loading/error; App & Se
   assert.match(hubSrc, /loading\s*\?\s*"加载中"\s*:\s*error\s*\?\s*"未就绪"/);
   assert.match(hubSrc, /metricsReady\s*=\s*!loading\s*&&\s*!error/);
 
-  const appSrc = readAdminSrc("App.tsx");
+  const appSrc = readAdminSrc("AppRoot.tsx");
   assert.match(appSrc, /hubLoadSeqRef/);
   assert.match(appSrc, /enterProjectSeqRef/);
   assert.match(

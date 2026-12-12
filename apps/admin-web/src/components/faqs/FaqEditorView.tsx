@@ -68,7 +68,6 @@ import {
 } from "@docfabric/ui/components/select";
 import { Textarea } from "@docfabric/ui/components/textarea";
 import {
-  FixtureTrashService,
   HttpTrashService,
   type TrashService,
 } from "../../services/trashService.ts";
@@ -109,14 +108,8 @@ import { createPreviewHost } from "../../editor/previewHost.ts";
 import type { EditorService, Tagged } from "../../services/editorService.ts";
 import { HttpEditorService } from "../../services/editorService.ts";
 import type { AssetService } from "../../services/assetService.ts";
-import {
-  FixtureAssetService,
-  HttpAssetService,
-} from "../../services/assetService.ts";
-import {
-  FixtureSnippetService,
-  HttpSnippetService,
-} from "../../services/snippetService.ts";
+import { HttpAssetService } from "../../services/assetService.ts";
+import { HttpSnippetService } from "../../services/snippetService.ts";
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
 import { SnippetPickerModal } from "../snippets/SnippetPickerModal.tsx";
 import { formatDegradedKinds } from "../snippets/snippetPickerModel.ts";
@@ -132,7 +125,6 @@ import type {
   FaqService,
 } from "../../services/faqService.ts";
 import {
-  FixtureFaqService,
   HttpFaqService,
   FAQ_STATE_LABELS,
   faqConflictOf,
@@ -146,7 +138,6 @@ import { LOCALE_PRESETS } from "../common/localeCatalog.ts";
 import { localePattern } from "../spaces/SpaceMetadataFields.tsx";
 import {
   aiService as defaultAiService,
-  FixtureAiService,
   type AiService,
   type OrganizationAiSettings,
   type ProjectAiSettings,
@@ -154,6 +145,7 @@ import {
 import type { Project } from "../../types.ts";
 import { buildKdocAiAssistant } from "../editor/createKdocAiAssistant.ts";
 import "@docfabric/kdoc-editor/styles.css";
+import { demoServices } from "../../services/demoServices.ts";
 
 const AUDIENCES = [
   "Customer",
@@ -278,14 +270,13 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     () =>
       injectedTrashService ??
       (demoMode
-        ? new FixtureTrashService()
+        ? demoServices().trash()
         : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedTrashService, demoMode],
   );
   const effectiveAiService = useMemo<AiService>(
     () =>
-      injectedAiService ??
-      (demoMode ? new FixtureAiService() : defaultAiService),
+      injectedAiService ?? (demoMode ? demoServices().ai() : defaultAiService),
     [injectedAiService, demoMode],
   );
   const [aiSettingsError, setAiSettingsError] = useState<string | null>(null);
@@ -328,7 +319,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     () =>
       faqService ??
       (demoMode
-        ? new FixtureFaqService()
+        ? demoServices().faq()
         : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [faqService, demoMode],
   );
@@ -342,14 +333,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const assetService = useMemo<AssetService>(
     () =>
       demoMode
-        ? new FixtureAssetService()
+        ? demoServices().asset()
         : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
   const snippetService = useMemo(
     () =>
       demoMode
-        ? new FixtureSnippetService()
+        ? demoServices().snippet()
         : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );

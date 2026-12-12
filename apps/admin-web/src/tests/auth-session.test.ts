@@ -1,10 +1,10 @@
+import { FixtureOrganizationMemberService } from "../fixtures/services/organizationMemberServiceFixture.ts";
+import { FixtureApiTokenService } from "../fixtures/services/apiTokenServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { authService } from "../services/authService.ts";
-import { FixtureOrganizationMemberService } from "../services/organizationMemberService.ts";
-import { FixtureApiTokenService } from "../services/apiTokenService.ts";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const read = (relative: string) =>

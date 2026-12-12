@@ -510,3 +510,48 @@ export function buildAncestorBreadcrumbs(
       slug: n.slug,
     }));
 }
+
+/**
+ * P8-T021: fixed-height windowing for the Space tree. Every tree row shares the
+ * same 34px rhythm (`min-h-8` + `space-y-0.5`), so a pure arithmetic window is
+ * enough; small trees keep the full list to preserve keyboard tab order.
+ */
+export const SPACE_TREE_ROW_HEIGHT = 34;
+export const SPACE_TREE_VIRTUAL_THRESHOLD = 50;
+export const SPACE_TREE_OVERSCAN = 8;
+
+export interface SpaceTreeWindow {
+  start: number;
+  end: number;
+  paddingTop: number;
+  paddingBottom: number;
+}
+
+export function computeSpaceTreeWindow(
+  rowCount: number,
+  scrollTop: number,
+  viewportHeight: number,
+  rowHeight = SPACE_TREE_ROW_HEIGHT,
+  overscan = SPACE_TREE_OVERSCAN,
+  threshold = SPACE_TREE_VIRTUAL_THRESHOLD,
+): SpaceTreeWindow {
+  if (rowCount <= threshold) {
+    return {
+      start: 0,
+      end: rowCount,
+      paddingTop: 0,
+      paddingBottom: 0,
+    };
+  }
+  const safeScroll = Math.max(0, scrollTop);
+  const first = Math.floor(safeScroll / rowHeight);
+  const visible = Math.ceil(Math.max(0, viewportHeight) / rowHeight);
+  const start = Math.max(0, first - overscan);
+  const end = Math.min(rowCount, first + visible + overscan);
+  return {
+    start,
+    end,
+    paddingTop: start * rowHeight,
+    paddingBottom: (rowCount - end) * rowHeight,
+  };
+}

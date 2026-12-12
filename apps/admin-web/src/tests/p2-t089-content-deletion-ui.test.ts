@@ -1,10 +1,10 @@
+import { FixtureTrashService } from "../fixtures/services/trashServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  FixtureTrashService,
   HttpTrashService,
   TrashServiceError,
   describeSiteBindingKind,

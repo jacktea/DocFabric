@@ -1,3 +1,4 @@
+import type { FixturePermissionService } from "../../fixtures/services/permissionServiceFixture.ts";
 import React, {
   useCallback,
   useEffect,
@@ -59,7 +60,6 @@ import type {
 import {
   actionLabel,
   blockedReasonLabel,
-  FixturePermissionService,
   higherRole,
   HttpPermissionService,
   MATRIX_ACTIONS,
@@ -69,14 +69,12 @@ import {
   scopeKind,
 } from "../../services/permissionService.ts";
 import {
-  FixtureTeamService,
   HttpTeamService,
   type CoreProjectMember,
   type CoreTeamSummary,
   type TeamService,
 } from "../../services/teamService.ts";
 import {
-  FixtureOrganizationMemberService,
   HttpOrganizationMemberService,
   type CoreOrganizationMember,
   type OrganizationMemberService,
@@ -105,6 +103,7 @@ import {
   buildDisambiguatedLabels,
   shortIdentifierHint,
 } from "../patterns/patternHelpers.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 const EMPTY_SELECT_SENTINEL = "__EMPTY_SELECT_VALUE__";
 
@@ -312,21 +311,21 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     () =>
       service ??
       (demoMode
-        ? new FixturePermissionService()
+        ? demoServices().permission()
         : new HttpPermissionService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [service, demoMode],
   );
   const teamService = useMemo<TeamService>(
     () =>
       demoMode
-        ? new FixtureTeamService()
+        ? demoServices().team()
         : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
   const orgMemberService = useMemo<OrganizationMemberService>(
     () =>
       demoMode
-        ? new FixtureOrganizationMemberService({
+        ? demoServices().organizationMember({
             organizationId: currentProject.orgId,
           })
         : new HttpOrganizationMemberService(DEFAULT_API_BASE_URL, NO_HEADERS),
@@ -334,20 +333,19 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   );
   const documentCatalogService = useMemo<DocumentService | null>(
     () =>
-      perms instanceof FixturePermissionService
+      perms.demo
         ? null
         : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [perms, currentProject.id],
   );
 
   const fixtureSpaces = useMemo(
-    () =>
-      perms instanceof FixturePermissionService ? perms.knownSpaces() : [],
+    () => (perms.demo ? (perms as FixturePermissionService).knownSpaces() : []),
     [perms],
   );
   const fixtureDocuments = useMemo(
     () =>
-      perms instanceof FixturePermissionService ? perms.knownDocuments() : [],
+      perms.demo ? (perms as FixturePermissionService).knownDocuments() : [],
     [perms],
   );
 
@@ -1218,131 +1216,136 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     scopeView?.actions.includes("manage_permissions"),
   );
 
-  const memberColumns: readonly DataTableColumn<CoreProjectMember>[] = [
-    {
-      id: "member",
-      header: "成员",
-      cell: (member) => (
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
-            <ConsoleIcon name="person" size={14} />
-          </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-medium text-foreground">
-                {member.displayName}
-              </span>
-              {duplicateRosterNames.has(member.displayName.trim()) && (
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {shortIdentifierHint(member.userId)}
+  const memberColumns: readonly DataTableColumn<CoreProjectMember>[] = useMemo<
+    readonly DataTableColumn<CoreProjectMember>[]
+  >(
+    () => [
+      {
+        id: "member",
+        header: "成员",
+        cell: (member) => (
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
+              <ConsoleIcon name="person" size={14} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-medium text-foreground">
+                  {member.displayName}
                 </span>
-              )}
+                {duplicateRosterNames.has(member.displayName.trim()) && (
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {shortIdentifierHint(member.userId)}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      ),
-    },
-    {
-      id: "role",
-      header: "生效角色",
-      cell: (member) => (
-        <StatusBadge tone={ROLE_TONE[member.role]}>
-          {roleLabel(member.role)}
-        </StatusBadge>
-      ),
-    },
-    {
-      id: "sources",
-      header: "授权来源",
-      cell: (member) => (
-        <div className="flex flex-wrap gap-1.5">
-          {member.sources.map((source, index) => (
-            <StatusBadge
-              key={`${source.kind}-${source.teamId ?? index}`}
-              tone={source.kind === "team" ? "info" : "neutral"}
-              variant="outline"
-              className="px-2 py-0 text-[11px]"
-            >
-              {source.kind === "team"
-                ? `团队：${source.teamName ?? shortIdentifierHint(source.teamId ?? "")} · ${roleLabel(source.role)}`
-                : `直接授权 · ${roleLabel(source.role)}`}
-            </StatusBadge>
-          ))}
-        </div>
-      ),
-    },
-    {
-      id: "actions",
-      header: "操作",
-      align: "right",
-      cell: (member) => {
-        const directSource = member.sources.find((s) => s.kind === "direct");
-        const teamSummary = member.sources
-          .filter((s) => s.kind === "team")
-          .map(
-            (s) =>
-              `${s.teamName ?? shortIdentifierHint(s.teamId ?? "")}（${roleLabel(s.role)}）`,
-          );
-        if (!canManageProject) {
-          return <TableRowActions />;
-        }
-        return (
-          <TableRowActions
-            inlineActions={[
-              {
-                id: "explain",
-                label: "权限详情",
-                onClick: () =>
-                  void openExplainDrawer(
-                    member.userId,
-                    member.displayName,
-                    {},
-                    "项目范围",
-                  ),
-              },
-              {
-                id: "edit-role",
-                label: "修改角色",
-                onClick: () => {
-                  setEditTarget({
-                    kind: "user",
-                    id: member.userId,
-                    name: member.displayName,
-                    currentDirectRole: directSource?.role ?? null,
-                    effectiveRole: member.role,
-                    teamSummary,
-                  });
-                  setEditRoleValue(directSource?.role ?? member.role);
-                  setEditError(null);
-                  setEditErrorCode(null);
-                },
-              },
-            ]}
-            overflowAriaLabel={`更多操作：${member.displayName}`}
-            overflowActions={
-              directSource
-                ? [
-                    {
-                      id: "remove-grant",
-                      label: teamSummary.length > 0 ? "移除直接授权" : "移除",
-                      icon: "delete",
-                      variant: "destructive",
-                      onSelect: () =>
-                        setRemoveTarget({
-                          kind: "user",
-                          id: member.userId,
-                          name: member.displayName,
-                          teamSummary,
-                        }),
-                    },
-                  ]
-                : []
-            }
-          />
-        );
+        ),
       },
-    },
-  ];
+      {
+        id: "role",
+        header: "生效角色",
+        cell: (member) => (
+          <StatusBadge tone={ROLE_TONE[member.role]}>
+            {roleLabel(member.role)}
+          </StatusBadge>
+        ),
+      },
+      {
+        id: "sources",
+        header: "授权来源",
+        cell: (member) => (
+          <div className="flex flex-wrap gap-1.5">
+            {member.sources.map((source, index) => (
+              <StatusBadge
+                key={`${source.kind}-${source.teamId ?? index}`}
+                tone={source.kind === "team" ? "info" : "neutral"}
+                variant="outline"
+                className="px-2 py-0 text-[11px]"
+              >
+                {source.kind === "team"
+                  ? `团队：${source.teamName ?? shortIdentifierHint(source.teamId ?? "")} · ${roleLabel(source.role)}`
+                  : `直接授权 · ${roleLabel(source.role)}`}
+              </StatusBadge>
+            ))}
+          </div>
+        ),
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cell: (member) => {
+          const directSource = member.sources.find((s) => s.kind === "direct");
+          const teamSummary = member.sources
+            .filter((s) => s.kind === "team")
+            .map(
+              (s) =>
+                `${s.teamName ?? shortIdentifierHint(s.teamId ?? "")}（${roleLabel(s.role)}）`,
+            );
+          if (!canManageProject) {
+            return <TableRowActions />;
+          }
+          return (
+            <TableRowActions
+              inlineActions={[
+                {
+                  id: "explain",
+                  label: "权限详情",
+                  onClick: () =>
+                    void openExplainDrawer(
+                      member.userId,
+                      member.displayName,
+                      {},
+                      "项目范围",
+                    ),
+                },
+                {
+                  id: "edit-role",
+                  label: "修改角色",
+                  onClick: () => {
+                    setEditTarget({
+                      kind: "user",
+                      id: member.userId,
+                      name: member.displayName,
+                      currentDirectRole: directSource?.role ?? null,
+                      effectiveRole: member.role,
+                      teamSummary,
+                    });
+                    setEditRoleValue(directSource?.role ?? member.role);
+                    setEditError(null);
+                    setEditErrorCode(null);
+                  },
+                },
+              ]}
+              overflowAriaLabel={`更多操作：${member.displayName}`}
+              overflowActions={
+                directSource
+                  ? [
+                      {
+                        id: "remove-grant",
+                        label: teamSummary.length > 0 ? "移除直接授权" : "移除",
+                        icon: "delete",
+                        variant: "destructive",
+                        onSelect: () =>
+                          setRemoveTarget({
+                            kind: "user",
+                            id: member.userId,
+                            name: member.displayName,
+                            teamSummary,
+                          }),
+                      },
+                    ]
+                  : []
+              }
+            />
+          );
+        },
+      },
+    ],
+    [canManageProject, duplicateRosterNames, openExplainDrawer],
+  );
 
   const hasActiveMemberFilters = Boolean(search.trim()) || roleFilter !== "all";
   const contextBanners: ContextBannerProps[] = [];

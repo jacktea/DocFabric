@@ -1,3 +1,5 @@
+import { FixtureFaqService } from "../fixtures/services/faqServiceFixture.ts";
+import { FixtureSnippetService } from "../fixtures/services/snippetServiceFixture.ts";
 // 历史修订还原为当前草稿（User requested feature）。
 // 业务不变量：还原只覆盖 WorkingCopy，不创建 Revision、不移动批准/审核指针；
 // 并发 ETag 与批准基准仍由服务端强校验；Document / FAQ / Snippet 三处入口一致。
@@ -9,8 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FixtureEditorService } from "../fixtures/editorFixture.ts";
 import { EditorSession } from "../editor/editorSession.ts";
-import { FixtureFaqService } from "../services/faqService.ts";
-import { FixtureSnippetService } from "../services/snippetService.ts";
+
 import { formatRestoreRevisionError } from "../editor/restoreRevision.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

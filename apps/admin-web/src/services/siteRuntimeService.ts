@@ -29,7 +29,7 @@ export type SiteRuntimeRoutingMode =
   components["schemas"]["SiteRuntimeRoutingMode"];
 export type SiteRuntimeState = components["schemas"]["SiteRuntimeState"];
 
-type RuntimeProblem = components["schemas"]["Problem"] &
+export type RuntimeProblem = components["schemas"]["Problem"] &
   Partial<Pick<components["schemas"]["InvalidProblem"], "errors">>;
 
 export interface TaggedSiteRuntime {
@@ -217,14 +217,6 @@ function idempotencyKey(): string {
   return `site-runtime-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-/** Defensive mask: non-administrators never see the internal topology address. */
-export function maskSiteRuntimeForViewer(
-  runtime: SiteRuntime,
-  canManage: boolean,
-): SiteRuntime {
-  return canManage ? { ...runtime } : { ...runtime, internalUrl: null };
-}
-
 export function visibleInternalUrl(
   runtime: SiteRuntime,
   canManage: boolean,
@@ -251,21 +243,6 @@ export type SiteRuntimeDraftErrors = Partial<
   Record<SiteRuntimeDraftField, string>
 >;
 
-export function runtimeDraftFrom(runtime: SiteRuntime): SiteRuntimeDraft {
-  return {
-    name: runtime.name,
-    kind: runtime.kind,
-    publicBaseUrl: runtime.publicBaseUrl,
-    routingMode: runtime.routingMode,
-    internalUrl: runtime.internalUrl ?? "",
-    isDefault: runtime.isDefault,
-    state: runtime.state,
-  };
-}
-
-const HOST_PATTERN = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$/;
-const BASE_PATH_PATTERN = /^(|(?:\/[A-Za-z0-9_-]+)+)$/;
-
 // A pasted URL commonly carries an invisible tail: a plain space, an
 // ideographic space from a CJK IME, a non-breaking space from a chat client, a
 // zero-width space, or a BOM. `URL` parsing keeps those, and Core rejects them
@@ -274,7 +251,7 @@ const BASE_PATH_PATTERN = /^(|(?:\/[A-Za-z0-9_-]+)+)$/;
 const URL_EDGE_INVISIBLE = /^[\s\u200b-\u200d]+|[\s\u200b-\u200d]+$/g;
 // Interior invisible characters cannot be fixed by trimming; they are rejected
 // with their own message so the user knows to retype the address.
-const URL_INNER_INVISIBLE =
+export const URL_INNER_INVISIBLE =
   /[\u0000-\u001f\u007f\u200b-\u200f\u2028\u2029\ufeff]/;
 
 /** Trim the invisible characters a copy/paste or IME leaves around a URL. */
@@ -304,82 +281,6 @@ export function normalizeSiteRuntimeUrl(raw: string): string | null {
   if (parsed.port && (Number(parsed.port) < 1 || Number(parsed.port) > 65535))
     return null;
   return value.replace(/\/+$/, "");
-}
-
-/** Why a URL was rejected, in the words the user needs to fix it. */
-function urlShapeProblem(raw: string, noun: string): string | null {
-  const value = canonicalizeRuntimeUrlInput(raw);
-  if (!value) return `请填写${noun}。`;
-  if (value.length > 2048) return `${noun}过长（不超过 2048 个字符）。`;
-  if (URL_INNER_INVISIBLE.test(value))
-    return `${noun}中间不能包含空格或不可见字符，请重新输入。`;
-  if (value.includes("?") || value.includes("#"))
-    return `${noun}不能包含查询串（?）或片段（#）。`;
-  if (!/^https?:\/\//i.test(value))
-    return `${noun}必须以 http:// 或 https:// 开头。`;
-  return null;
-}
-
-export function publicBaseUrlError(
-  raw: string,
-  routingMode: SiteRuntimeRoutingMode,
-): string | null {
-  const shapeProblem = urlShapeProblem(raw, "对外访问基址");
-  if (shapeProblem) return shapeProblem;
-  const normalized = normalizeSiteRuntimeUrl(raw);
-  if (!normalized)
-    return "对外访问基址不是合法的 http/https 地址（不得包含凭据、查询串或片段，端口须在 1–65535）。";
-  let parsed: URL;
-  try {
-    parsed = new URL(normalized);
-  } catch {
-    return "对外访问基址不是合法的 http/https 地址。";
-  }
-  if (!HOST_PATTERN.test(parsed.host))
-    return "基址主机名只能包含小写字母、数字、点和连字符。";
-  const basePath = parsed.pathname.replace(/\/+$/, "");
-  if (routingMode === "subdomain" && basePath !== "")
-    return "子域名模式不允许对外基址包含路径前缀。";
-  if (!BASE_PATH_PATTERN.test(basePath))
-    return "基址路径只能是 /segment 形式，且仅含字母、数字、下划线和连字符。";
-  return null;
-}
-
-export function internalUrlError(raw: string): string | null {
-  const value = canonicalizeRuntimeUrlInput(raw);
-  if (!value) return null;
-  const shapeProblem = urlShapeProblem(value, "内网探活地址");
-  if (shapeProblem) return shapeProblem;
-  return normalizeSiteRuntimeUrl(value)
-    ? null
-    : "内网探活地址不是合法的 http/https 地址（不得包含凭据、查询串或片段）。";
-}
-
-export function runtimeDraftErrors(
-  draft: SiteRuntimeDraft,
-  mode: "create" | "edit",
-): SiteRuntimeDraftErrors {
-  const fields: SiteRuntimeDraftErrors = {};
-  const name = draft.name.trim();
-  if (!name || [...draft.name].length > 200 || draft.name.includes("\0"))
-    fields.name = "请输入 1～200 个字符的运行时名称。";
-  const baseUrlProblem = publicBaseUrlError(
-    draft.publicBaseUrl,
-    draft.routingMode,
-  );
-  if (baseUrlProblem) fields.publicBaseUrl = baseUrlProblem;
-  if (draft.kind === "external_static") {
-    if (canonicalizeRuntimeUrlInput(draft.internalUrl))
-      fields.internalUrl = "外部静态运行时不使用内网地址，请留空。";
-  } else {
-    const internalProblem = internalUrlError(draft.internalUrl);
-    if (internalProblem) fields.internalUrl = internalProblem;
-  }
-  if (draft.state === "disabled" && draft.isDefault)
-    fields.isDefault = "停用的运行时不可是组织默认；请先取消默认设置。";
-  if (mode === "create" && draft.isDefault && draft.state !== "active")
-    fields.isDefault = "新建组织默认运行时必须处于活跃状态。";
-  return fields;
 }
 
 export function createBodyFromDraft(
@@ -564,361 +465,115 @@ export const MANAGED_RENDERER_ENV = [
   "DOCFABRIC_RENDERER_SECRET=<与 Core DOCFABRIC_RENDERER_SECRET 相同的共享密钥>",
 ].join("\n");
 
-/* ------------------------------------------------------------------------- */
-/* Offline fixture/demo service                                               */
-/* ------------------------------------------------------------------------- */
+// P8-T021: type-only compatibility re-exports for callers that still import
+// these types from the service module. Erased at compile time, no runtime bytes.
+export type {
+  FixtureSiteRuntimeService,
+  FixtureSiteRuntimeOptions,
+} from "../fixtures/services/siteRuntimeServiceFixture.ts";
 
-/** Shared offline runtime rows: the runtime console, the slug preview and the
- * entrypoint fixture all read the same deployment shape in `?demo=fixture`. */
-export const FIXTURE_SITE_RUNTIMES: SiteRuntime[] = [
-  {
-    runtimeId: "rt-fixture-default",
-    organizationId: "org-1",
-    name: "默认托管渲染器",
-    kind: "managed_multi_site",
-    publicBaseUrl: "http://localhost:4321",
-    routingMode: "path",
-    internalUrl: "http://127.0.0.1:4321",
-    isDefault: true,
-    state: "active",
-    siteCount: 2,
-    createdAt: "2026-11-19T08:00:00Z",
-    updatedAt: "2026-11-20T02:30:00Z",
-  },
-  {
-    runtimeId: "rt-fixture-static",
-    organizationId: "org-1",
-    name: "外部静态站点 CDN",
-    kind: "external_static",
-    publicBaseUrl: "https://docs.example.com",
-    routingMode: "path",
-    internalUrl: null,
-    isDefault: false,
-    state: "active",
-    siteCount: 1,
-    createdAt: "2026-11-20T03:00:00Z",
-    updatedAt: "2026-11-20T03:00:00Z",
-  },
-];
-
-interface FixtureRuntimeRow {
-  runtime: SiteRuntime;
-  version: number;
+// P8-T021: shared helper used by both the HTTP implementation and the demo
+// fixture; exported so the dynamic fixture module can import it.
+export function runtimeDraftFrom(runtime: SiteRuntime): SiteRuntimeDraft {
+  return {
+    name: runtime.name,
+    kind: runtime.kind,
+    publicBaseUrl: runtime.publicBaseUrl,
+    routingMode: runtime.routingMode,
+    internalUrl: runtime.internalUrl ?? "",
+    isDefault: runtime.isDefault,
+    state: runtime.state,
+  };
 }
 
-export interface FixtureSiteRuntimeOptions {
-  organizationId?: string;
-  runtimes?: SiteRuntime[];
-  /** Demo the non-administrator read-only mask (403 writes, internalUrl null). */
-  readOnly?: boolean;
+export function maskSiteRuntimeForViewer(
+  runtime: SiteRuntime,
+  canManage: boolean,
+): SiteRuntime {
+  return canManage ? { ...runtime } : { ...runtime, internalUrl: null };
 }
 
-/**
- * Offline mirror of backend/internal/core/site_runtimes.go for `?demo=fixture`.
- * It keeps the same authority boundaries (admin-only writes, internalUrl mask,
- * strong ETag 412, DEFAULT_RUNTIME_REQUIRED) so the UI can be exercised without
- * claiming a real Core integration. It is never the default service.
- */
-export class FixtureSiteRuntimeService implements SiteRuntimeService {
-  readonly demo = true;
-  private organizationId: string;
-  private readOnly: boolean;
-  private rows: Map<string, FixtureRuntimeRow>;
-  private sequence = 1;
-
-  constructor(options: FixtureSiteRuntimeOptions = {}) {
-    this.organizationId = options.organizationId ?? "org-1";
-    this.readOnly = options.readOnly ?? false;
-    this.rows = new Map(
-      (options.runtimes ?? FIXTURE_SITE_RUNTIMES).map((runtime) => [
-        runtime.runtimeId,
-        { runtime: structuredClone(runtime), version: 1 },
-      ]),
-    );
+// P8-T021: shared helper used by both the HTTP implementation and the demo
+// fixture; exported so the dynamic fixture module can import it.
+export function runtimeDraftErrors(
+  draft: SiteRuntimeDraft,
+  mode: "create" | "edit",
+): SiteRuntimeDraftErrors {
+  const fields: SiteRuntimeDraftErrors = {};
+  const name = draft.name.trim();
+  if (!name || [...draft.name].length > 200 || draft.name.includes("\0"))
+    fields.name = "请输入 1～200 个字符的运行时名称。";
+  const baseUrlProblem = publicBaseUrlError(
+    draft.publicBaseUrl,
+    draft.routingMode,
+  );
+  if (baseUrlProblem) fields.publicBaseUrl = baseUrlProblem;
+  if (draft.kind === "external_static") {
+    if (canonicalizeRuntimeUrlInput(draft.internalUrl))
+      fields.internalUrl = "外部静态运行时不使用内网地址，请留空。";
+  } else {
+    const internalProblem = internalUrlError(draft.internalUrl);
+    if (internalProblem) fields.internalUrl = internalProblem;
   }
-
-  private fail(status: number, problem?: RuntimeProblem): never {
-    throw new SiteRuntimeError(status, problem);
-  }
-
-  private requireOrganization(organizationId: string) {
-    if (organizationId !== this.organizationId)
-      this.fail(404, {
-        type: "urn:docfabric:problem:not-found",
-        title: "Not found",
-        status: 404,
-        code: "NOT_FOUND",
-        traceId: "fixture",
-      });
-  }
-
-  private requireAdministrator() {
-    if (this.readOnly)
-      this.fail(403, {
-        type: "urn:docfabric:problem:forbidden",
-        title: "Forbidden",
-        status: 403,
-        code: "FORBIDDEN",
-        traceId: "fixture",
-      });
-  }
-
-  private etag(row: FixtureRuntimeRow): string {
-    return `"rt-fixture-${row.runtime.runtimeId}-${row.version}"`;
-  }
-
-  private view(runtime: SiteRuntime): SiteRuntime {
-    return maskSiteRuntimeForViewer(runtime, !this.readOnly);
-  }
-
-  private requireRow(runtimeId: string): FixtureRuntimeRow {
-    const row = this.rows.get(runtimeId);
-    if (!row) this.fail(404, undefined);
-    return row;
-  }
-
-  private invalid(pointer: string): never {
-    this.fail(422, {
-      type: "urn:docfabric:problem:validation-failed",
-      title: "Invalid input",
-      status: 422,
-      code: "VALIDATION_FAILED",
-      traceId: "fixture",
-      errors: [{ pointer, code: "invalid" }],
-    });
-  }
-
-  async list(organizationId: string): Promise<SiteRuntimeList> {
-    this.requireOrganization(organizationId);
-    const items = [...this.rows.values()]
-      .map((row) => row.runtime)
-      .sort((a, b) =>
-        a.isDefault === b.isDefault
-          ? a.createdAt.localeCompare(b.createdAt)
-          : a.isDefault
-            ? -1
-            : 1,
-      )
-      .map((runtime) => this.view(runtime));
-    return { organizationId, items };
-  }
-
-  async get(
-    organizationId: string,
-    runtimeId: string,
-  ): Promise<TaggedSiteRuntime> {
-    this.requireOrganization(organizationId);
-    const row = this.requireRow(runtimeId);
-    return { runtime: this.view(row.runtime), etag: this.etag(row) };
-  }
-
-  async create(
-    organizationId: string,
-    input: CreateSiteRuntime,
-  ): Promise<TaggedSiteRuntime> {
-    this.requireAdministrator();
-    this.requireOrganization(organizationId);
-    const draft: SiteRuntimeDraft = {
-      name: input.name,
-      kind: input.kind,
-      publicBaseUrl: input.publicBaseUrl,
-      routingMode: input.routingMode ?? "path",
-      internalUrl: input.internalUrl ?? "",
-      isDefault: input.isDefault ?? false,
-      state: "active",
-    };
-    const errors = runtimeDraftErrors(draft, "create");
-    const first = Object.values(errors)[0];
-    if (first) {
-      const pointer =
-        errors.name !== undefined
-          ? "/name"
-          : errors.publicBaseUrl !== undefined
-            ? "/publicBaseUrl"
-            : "/internalUrl";
-      this.invalid(pointer);
-    }
-    if (draft.isDefault) {
-      for (const row of this.rows.values()) {
-        if (row.runtime.isDefault) {
-          row.runtime.isDefault = false;
-          row.runtime.updatedAt = new Date().toISOString();
-          row.version += 1;
-        }
-      }
-    }
-    const runtime: SiteRuntime = {
-      runtimeId: `rt-fixture-${this.sequence++}`,
-      organizationId,
-      name: draft.name.trim(),
-      kind: draft.kind,
-      publicBaseUrl: draft.publicBaseUrl.replace(/\/+$/, ""),
-      routingMode: draft.routingMode,
-      internalUrl:
-        draft.kind === "managed_multi_site" && draft.internalUrl
-          ? draft.internalUrl
-          : null,
-      isDefault: draft.isDefault,
-      state: "active",
-      siteCount: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    const row: FixtureRuntimeRow = { runtime, version: 1 };
-    this.rows.set(runtime.runtimeId, row);
-    return { runtime: this.view(runtime), etag: this.etag(row) };
-  }
-
-  async update(
-    organizationId: string,
-    runtimeId: string,
-    etag: string,
-    input: UpdateSiteRuntime,
-  ): Promise<TaggedSiteRuntime> {
-    this.requireAdministrator();
-    this.requireOrganization(organizationId);
-    const row = this.requireRow(runtimeId);
-    if (!etag)
-      this.fail(428, {
-        type: "urn:docfabric:problem:precondition-required",
-        title: "Precondition required",
-        status: 428,
-        code: "PRECONDITION_REQUIRED",
-        traceId: "fixture",
-      });
-    if (etag !== this.etag(row))
-      this.fail(412, {
-        type: "urn:docfabric:problem:resource-conflict",
-        title: "Resource changed",
-        status: 412,
-        code: "RESOURCE_CONFLICT",
-        traceId: "fixture",
-      });
-
-    const next = runtimeDraftFrom(row.runtime);
-    if (input.name !== undefined) next.name = input.name;
-    if (input.publicBaseUrl !== undefined)
-      next.publicBaseUrl = input.publicBaseUrl;
-    if (input.routingMode !== undefined) next.routingMode = input.routingMode;
-    if (input.internalUrl !== undefined)
-      next.internalUrl = input.internalUrl ?? "";
-    if (input.isDefault !== undefined) next.isDefault = input.isDefault;
-    if (input.state !== undefined) next.state = input.state;
-    // Mirrors Core: disabling without an explicit isDefault clears the flag
-    // before validation, then the DEFAULT_RUNTIME_REQUIRED guard decides.
-    if (input.state === "disabled" && input.isDefault === undefined)
-      next.isDefault = false;
-    const errors = runtimeDraftErrors(next, "edit");
-    const first = Object.values(errors)[0];
-    if (first) {
-      const pointer =
-        errors.name !== undefined
-          ? "/name"
-          : errors.publicBaseUrl !== undefined
-            ? "/publicBaseUrl"
-            : errors.internalUrl !== undefined
-              ? "/internalUrl"
-              : errors.isDefault !== undefined
-                ? "/isDefault"
-                : "/state";
-      this.invalid(pointer);
-    }
-
-    const current = row.runtime;
-    if (
-      current.isDefault &&
-      current.state === "active" &&
-      (!next.isDefault || next.state === "disabled") &&
-      current.siteCount > 0
-    ) {
-      const otherDefault = [...this.rows.values()].some(
-        (candidate) =>
-          candidate.runtime.runtimeId !== runtimeId &&
-          candidate.runtime.isDefault &&
-          candidate.runtime.state === "active",
-      );
-      if (!otherDefault)
-        this.fail(409, {
-          type: "urn:docfabric:problem:default-runtime-required",
-          title: "Default site runtime required",
-          status: 409,
-          code: "DEFAULT_RUNTIME_REQUIRED",
-          traceId: "fixture",
-        });
-    }
-    if (next.isDefault && !current.isDefault) {
-      for (const candidate of this.rows.values()) {
-        if (
-          candidate.runtime.runtimeId !== runtimeId &&
-          candidate.runtime.isDefault
-        ) {
-          candidate.runtime.isDefault = false;
-          candidate.runtime.updatedAt = new Date().toISOString();
-          candidate.version += 1;
-        }
-      }
-    }
-
-    const changed =
-      next.name.trim() !== current.name ||
-      next.publicBaseUrl !== current.publicBaseUrl ||
-      next.routingMode !== current.routingMode ||
-      next.internalUrl !== (current.internalUrl ?? "") ||
-      next.isDefault !== current.isDefault ||
-      next.state !== current.state;
-    if (changed) {
-      current.name = next.name.trim();
-      current.publicBaseUrl = next.publicBaseUrl.replace(/\/+$/, "");
-      current.routingMode = next.routingMode;
-      current.internalUrl =
-        next.kind === "managed_multi_site" && next.internalUrl
-          ? next.internalUrl
-          : null;
-      current.isDefault = next.isDefault;
-      current.state = next.state;
-      current.updatedAt = new Date().toISOString();
-      row.version += 1;
-    }
-    return { runtime: this.view(current), etag: this.etag(row) };
-  }
-
-  async checkHealth(
-    organizationId: string,
-    runtimeId: string,
-  ): Promise<SiteRuntimeHealthResult> {
-    this.requireAdministrator();
-    this.requireOrganization(organizationId);
-    const row = this.requireRow(runtimeId);
-    const checkedAt = new Date().toISOString();
-    const base = {
-      runtimeId,
-      organizationId,
-      checkedAt,
-      latencyMs: null,
-      rendererMode: null,
-      version: null,
-      diagnosticCode: null,
-    };
-    if (row.runtime.kind === "external_static")
-      return { ...base, status: "external" };
-    if (row.runtime.state === "disabled")
-      return {
-        ...base,
-        status: "unhealthy",
-        diagnosticCode: "RUNTIME_DISABLED",
-      };
-    if (!row.runtime.internalUrl)
-      return {
-        ...base,
-        status: "unhealthy",
-        diagnosticCode: "INTERNAL_URL_UNCONFIGURED",
-      };
-    return {
-      ...base,
-      status: "healthy",
-      latencyMs: 12,
-      rendererMode: "multi-site",
-      version: "0.72.0-fixture",
-    };
-  }
+  if (draft.state === "disabled" && draft.isDefault)
+    fields.isDefault = "停用的运行时不可是组织默认；请先取消默认设置。";
+  if (mode === "create" && draft.isDefault && draft.state !== "active")
+    fields.isDefault = "新建组织默认运行时必须处于活跃状态。";
+  return fields;
 }
+
+// P8-T021: shared helper used by both the HTTP implementation and the demo
+// fixture; exported so the dynamic fixture module can import it.
+export function internalUrlError(raw: string): string | null {
+  const value = canonicalizeRuntimeUrlInput(raw);
+  if (!value) return null;
+  const shapeProblem = urlShapeProblem(value, "内网探活地址");
+  if (shapeProblem) return shapeProblem;
+  return normalizeSiteRuntimeUrl(value)
+    ? null
+    : "内网探活地址不是合法的 http/https 地址（不得包含凭据、查询串或片段）。";
+}
+
+export function publicBaseUrlError(
+  raw: string,
+  routingMode: SiteRuntimeRoutingMode,
+): string | null {
+  const shapeProblem = urlShapeProblem(raw, "对外访问基址");
+  if (shapeProblem) return shapeProblem;
+  const normalized = normalizeSiteRuntimeUrl(raw);
+  if (!normalized)
+    return "对外访问基址不是合法的 http/https 地址（不得包含凭据、查询串或片段，端口须在 1–65535）。";
+  let parsed: URL;
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    return "对外访问基址不是合法的 http/https 地址。";
+  }
+  if (!HOST_PATTERN.test(parsed.host))
+    return "基址主机名只能包含小写字母、数字、点和连字符。";
+  const basePath = parsed.pathname.replace(/\/+$/, "");
+  if (routingMode === "subdomain" && basePath !== "")
+    return "子域名模式不允许对外基址包含路径前缀。";
+  if (!BASE_PATH_PATTERN.test(basePath))
+    return "基址路径只能是 /segment 形式，且仅含字母、数字、下划线和连字符。";
+  return null;
+}
+
+// P8-T021: shared helper used by both the HTTP implementation and the demo
+// fixture; exported so the dynamic fixture module can import it.
+function urlShapeProblem(raw: string, noun: string): string | null {
+  const value = canonicalizeRuntimeUrlInput(raw);
+  if (!value) return `请填写${noun}。`;
+  if (value.length > 2048) return `${noun}过长（不超过 2048 个字符）。`;
+  if (URL_INNER_INVISIBLE.test(value))
+    return `${noun}中间不能包含空格或不可见字符，请重新输入。`;
+  if (value.includes("?") || value.includes("#"))
+    return `${noun}不能包含查询串（?）或片段（#）。`;
+  if (!/^https?:\/\//i.test(value))
+    return `${noun}必须以 http:// 或 https:// 开头。`;
+  return null;
+}
+
+const BASE_PATH_PATTERN = /^(|(?:\/[A-Za-z0-9_-]+)+)$/;
+
+const HOST_PATTERN = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$/;

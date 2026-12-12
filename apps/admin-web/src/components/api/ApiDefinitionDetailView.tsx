@@ -7,13 +7,9 @@ import type {
   CoreApiDefinitionRevisionSummary,
   FixtureApiDefinitionScenario,
 } from "../../services/apiDefinitionService.ts";
-import {
-  FixtureApiDefinitionService,
-  HttpApiDefinitionService,
-} from "../../services/apiDefinitionService.ts";
+import { HttpApiDefinitionService } from "../../services/apiDefinitionService.ts";
 import {
   aiService as defaultAiService,
-  FixtureAiService,
   type AiJob,
   type AiService,
   type ProjectAiSettings,
@@ -23,22 +19,18 @@ import {
   type AiCrossEntityService,
 } from "../../services/aiCrossEntityService.ts";
 import {
-  DefaultSpaceService,
   HttpSpaceService,
   type SpaceService,
 } from "../../services/spaceService.ts";
 import {
-  FixtureAssetService,
   HttpAssetService,
   type AssetService,
 } from "../../services/assetService.ts";
 import {
-  FixtureSnippetService,
   HttpSnippetService,
   type SnippetService,
 } from "../../services/snippetService.ts";
 import {
-  FixtureProjectAdminService,
   HttpProjectAdminService,
   type CoreProject,
   type ProjectAdminService,
@@ -62,7 +54,6 @@ import {
   type ApiDefinitionRole,
 } from "./apiDefinitionList.ts";
 import {
-  FixtureTrashService,
   HttpTrashService,
   type TrashService,
 } from "../../services/trashService.ts";
@@ -87,7 +78,6 @@ import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
-  FixtureTeamService,
   HttpTeamService,
   type CoreProjectMember,
   type CoreTeamSummary,
@@ -119,6 +109,7 @@ import {
 import { buildDisambiguatedLabels } from "../patterns/patternHelpers.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { ApiContractReader } from "./ApiContractReader.tsx";
+import { demoServices } from "../../services/demoServices.ts";
 
 const TAB_KEYS = [
   "overview",
@@ -178,14 +169,14 @@ export function ApiDefinitionDetailView({
     () =>
       injectedTrashService ??
       (demoMode
-        ? new FixtureTrashService()
+        ? demoServices().trash()
         : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedTrashService, demoMode],
   );
   const service = useMemo<ApiDefinitionService>(
     () =>
       demoMode
-        ? new FixtureApiDefinitionService({
+        ? demoServices().apiDefinition({
             role: demoRole,
             scenario: demoScenario,
           })
@@ -195,26 +186,26 @@ export function ApiDefinitionDetailView({
   const projectAdminService = useMemo<ProjectAdminService>(() => {
     if (!demoMode)
       return new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS);
-    const fixture = new FixtureProjectAdminService();
+    const fixture = demoServices().projectAdmin();
     if (demoRole) fixture.setActorRole(demoRole);
     return fixture;
   }, [demoMode, demoRole]);
   const teamService = useMemo<TeamService>(
     () =>
       demoMode
-        ? new FixtureTeamService()
+        ? demoServices().team()
         : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
   const spaceService = useMemo<SpaceService>(
     () =>
       demoMode
-        ? new DefaultSpaceService()
+        ? demoServices().space()
         : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
   const aiSettingsService = useMemo<AiService>(
-    () => (demoMode ? new FixtureAiService() : defaultAiService),
+    () => (demoMode ? demoServices().ai() : defaultAiService),
     [demoMode],
   );
   const crossEntityService = useMemo<AiCrossEntityService>(
@@ -222,11 +213,11 @@ export function ApiDefinitionDetailView({
     [demoMode],
   );
   const assetService = useMemo<AssetService>(
-    () => (demoMode ? new FixtureAssetService() : new HttpAssetService()),
+    () => (demoMode ? demoServices().asset() : new HttpAssetService()),
     [demoMode],
   );
   const snippetService = useMemo<SnippetService>(
-    () => (demoMode ? new FixtureSnippetService() : new HttpSnippetService()),
+    () => (demoMode ? demoServices().snippet() : new HttpSnippetService()),
     [demoMode],
   );
   const [directory, setDirectory] = useState<OwnerDirectory | null>(null);

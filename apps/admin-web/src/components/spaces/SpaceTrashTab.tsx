@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import {
   Alert,
   AlertDescription,
@@ -208,180 +208,190 @@ export const SpaceTrashTab: React.FC<SpaceTrashTabProps> = ({
     }
   };
 
-  const documentColumns: DataTableColumn<TrashedDocumentItem>[] = [
-    {
-      id: "title",
-      header: "文档标题",
-      cell: (item) => (
-        <div className="min-w-44 max-w-80 space-y-0.5">
-          <div className="font-medium text-foreground [overflow-wrap:anywhere]">
-            {item.title}
-          </div>
-          {item.slug && (
-            <div className="font-mono text-[11px] text-muted-foreground">
-              /{item.slug}
+  const documentColumns: DataTableColumn<TrashedDocumentItem>[] = useMemo<
+    DataTableColumn<TrashedDocumentItem>[]
+  >(
+    () => [
+      {
+        id: "title",
+        header: "文档标题",
+        cell: (item) => (
+          <div className="min-w-44 max-w-80 space-y-0.5">
+            <div className="font-medium text-foreground [overflow-wrap:anywhere]">
+              {item.title}
             </div>
-          )}
-        </div>
-      ),
-    },
-    {
-      id: "origin",
-      header: "原位置说明",
-      cell: (item) => (
-        <span className="text-xs text-muted-foreground">
-          {item.deletedFromParentNodeId
-            ? `原父节点 ${item.deletedFromParentNodeId}`
-            : "空间根目录"}
-        </span>
-      ),
-    },
-    {
-      id: "locales",
-      header: "语言",
-      cell: (item) => (
-        <span className="text-xs text-muted-foreground">
-          {item.variantCount} 个（{item.locales.join(" / ")}）
-        </span>
-      ),
-    },
-    {
-      id: "deletedBy",
-      header: "删除人",
-      cell: (item) => (
-        <span className="text-xs text-foreground">
-          {item.deletedByName || item.deletedBy}
-        </span>
-      ),
-    },
-    {
-      id: "deletedAt",
-      header: "删除时间",
-      cell: (item) => (
-        <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
-          {formatTrashDateTime(item.deletedAt)}
-        </span>
-      ),
-    },
-    {
-      id: "actions",
-      header: "操作",
-      align: "right",
-      cell: (item) => {
-        const editable = canWrite && item.authorization.role !== "viewer";
-        const busy = busyKey === `restore-doc:${item.documentId}`;
-        return (
-          <TableRowActions
-            inlineActions={
-              editable
-                ? [
-                    {
-                      id: "restore",
-                      label: "还原",
-                      loading: busy,
-                      loadingText: "还原中…",
-                      disabled: Boolean(busyKey),
-                      dataTestId: `restore-doc-${item.documentId}`,
-                      onClick: () => void handleRestoreDocument(item),
-                    },
-                    {
-                      id: "purge",
-                      label: "彻底删除",
-                      tone: "destructive",
-                      disabled: Boolean(busyKey),
-                      dataTestId: `purge-doc-${item.documentId}`,
-                      onClick: () => {
-                        setPurgeError(null);
-                        setPurgeDocTarget(item);
-                      },
-                    },
-                  ]
-                : []
-            }
-          />
-        );
+            {item.slug && (
+              <div className="font-mono text-[11px] text-muted-foreground">
+                /{item.slug}
+              </div>
+            )}
+          </div>
+        ),
       },
-    },
-  ];
+      {
+        id: "origin",
+        header: "原位置说明",
+        cell: (item) => (
+          <span className="text-xs text-muted-foreground">
+            {item.deletedFromParentNodeId
+              ? `原父节点 ${item.deletedFromParentNodeId}`
+              : "空间根目录"}
+          </span>
+        ),
+      },
+      {
+        id: "locales",
+        header: "语言",
+        cell: (item) => (
+          <span className="text-xs text-muted-foreground">
+            {item.variantCount} 个（{item.locales.join(" / ")}）
+          </span>
+        ),
+      },
+      {
+        id: "deletedBy",
+        header: "删除人",
+        cell: (item) => (
+          <span className="text-xs text-foreground">
+            {item.deletedByName || item.deletedBy}
+          </span>
+        ),
+      },
+      {
+        id: "deletedAt",
+        header: "删除时间",
+        cell: (item) => (
+          <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
+            {formatTrashDateTime(item.deletedAt)}
+          </span>
+        ),
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cell: (item) => {
+          const editable = canWrite && item.authorization.role !== "viewer";
+          const busy = busyKey === `restore-doc:${item.documentId}`;
+          return (
+            <TableRowActions
+              inlineActions={
+                editable
+                  ? [
+                      {
+                        id: "restore",
+                        label: "还原",
+                        loading: busy,
+                        loadingText: "还原中…",
+                        disabled: Boolean(busyKey),
+                        dataTestId: `restore-doc-${item.documentId}`,
+                        onClick: () => void handleRestoreDocument(item),
+                      },
+                      {
+                        id: "purge",
+                        label: "彻底删除",
+                        tone: "destructive",
+                        disabled: Boolean(busyKey),
+                        dataTestId: `purge-doc-${item.documentId}`,
+                        onClick: () => {
+                          setPurgeError(null);
+                          setPurgeDocTarget(item);
+                        },
+                      },
+                    ]
+                  : []
+              }
+            />
+          );
+        },
+      },
+    ],
+    [canWrite, handleRestoreDocument],
+  );
 
-  const variantColumns: DataTableColumn<TrashedDocumentVariantItem>[] = [
-    {
-      id: "document",
-      header: "所属文档",
-      cell: (item) => (
-        <div className="min-w-44 max-w-80 space-y-0.5">
-          <div className="font-medium text-foreground [overflow-wrap:anywhere]">
-            {item.documentTitle}
+  const variantColumns: DataTableColumn<TrashedDocumentVariantItem>[] = useMemo<
+    DataTableColumn<TrashedDocumentVariantItem>[]
+  >(
+    () => [
+      {
+        id: "document",
+        header: "所属文档",
+        cell: (item) => (
+          <div className="min-w-44 max-w-80 space-y-0.5">
+            <div className="font-medium text-foreground [overflow-wrap:anywhere]">
+              {item.documentTitle}
+            </div>
+            <div className="text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
+              原语种标题：{item.title}
+            </div>
           </div>
-          <div className="text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
-            原语种标题：{item.title}
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "locale",
-      header: "语种",
-      cell: (item) => <StatusBadge tone="neutral">{item.locale}</StatusBadge>,
-    },
-    {
-      id: "deletedBy",
-      header: "删除人",
-      cell: (item) => (
-        <span className="text-xs text-foreground">
-          {item.deletedByName || item.deletedBy}
-        </span>
-      ),
-    },
-    {
-      id: "deletedAt",
-      header: "删除时间",
-      cell: (item) => (
-        <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
-          {formatTrashDateTime(item.deletedAt)}
-        </span>
-      ),
-    },
-    {
-      id: "actions",
-      header: "操作",
-      align: "right",
-      cell: (item) => {
-        const busy =
-          busyKey === `restore-var:${item.documentId}:${item.locale}`;
-        return (
-          <TableRowActions
-            inlineActions={
-              canWrite
-                ? [
-                    {
-                      id: "restore-variant",
-                      label: "恢复语种",
-                      loading: busy,
-                      loadingText: "恢复中…",
-                      disabled: Boolean(busyKey),
-                      dataTestId: `restore-variant-${item.documentId}-${item.locale}`,
-                      onClick: () => void handleRestoreVariant(item),
-                    },
-                    {
-                      id: "purge-variant",
-                      label: "彻底删除",
-                      tone: "destructive",
-                      disabled: Boolean(busyKey),
-                      dataTestId: `purge-variant-${item.documentId}-${item.locale}`,
-                      onClick: () => {
-                        setPurgeError(null);
-                        setPurgeVariantTarget(item);
-                      },
-                    },
-                  ]
-                : []
-            }
-          />
-        );
+        ),
       },
-    },
-  ];
+      {
+        id: "locale",
+        header: "语种",
+        cell: (item) => <StatusBadge tone="neutral">{item.locale}</StatusBadge>,
+      },
+      {
+        id: "deletedBy",
+        header: "删除人",
+        cell: (item) => (
+          <span className="text-xs text-foreground">
+            {item.deletedByName || item.deletedBy}
+          </span>
+        ),
+      },
+      {
+        id: "deletedAt",
+        header: "删除时间",
+        cell: (item) => (
+          <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
+            {formatTrashDateTime(item.deletedAt)}
+          </span>
+        ),
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cell: (item) => {
+          const busy =
+            busyKey === `restore-var:${item.documentId}:${item.locale}`;
+          return (
+            <TableRowActions
+              inlineActions={
+                canWrite
+                  ? [
+                      {
+                        id: "restore-variant",
+                        label: "恢复语种",
+                        loading: busy,
+                        loadingText: "恢复中…",
+                        disabled: Boolean(busyKey),
+                        dataTestId: `restore-variant-${item.documentId}-${item.locale}`,
+                        onClick: () => void handleRestoreVariant(item),
+                      },
+                      {
+                        id: "purge-variant",
+                        label: "彻底删除",
+                        tone: "destructive",
+                        disabled: Boolean(busyKey),
+                        dataTestId: `purge-variant-${item.documentId}-${item.locale}`,
+                        onClick: () => {
+                          setPurgeError(null);
+                          setPurgeVariantTarget(item);
+                        },
+                      },
+                    ]
+                  : []
+              }
+            />
+          );
+        },
+      },
+    ],
+    [canWrite, handleRestoreVariant],
+  );
 
   return (
     <div className="space-y-4" data-testid="space-trash-tab">

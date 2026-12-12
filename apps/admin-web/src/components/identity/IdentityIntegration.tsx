@@ -12,7 +12,6 @@ import {
 import type { Organization } from "../../types.ts";
 import type { Tagged } from "../../services/editorService.ts";
 import {
-  FixtureIdentityService,
   HttpIdentityService,
   type CoreIdentityAccount,
   type CoreIdentityProvider,
@@ -35,6 +34,7 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { buildDisambiguatedLabels } from "../patterns/patternHelpers.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 interface IdentityIntegrationProps {
   currentOrg: Organization;
@@ -86,7 +86,7 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
   const service = useMemo<IdentityService>(
     () =>
       demo
-        ? new FixtureIdentityService()
+        ? demoServices().identity()
         : new HttpIdentityService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demo],
   );

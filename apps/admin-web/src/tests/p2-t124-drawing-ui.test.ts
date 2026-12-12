@@ -1,19 +1,22 @@
+import { FixtureAssetService } from "../fixtures/services/assetServiceFixture.ts";
+import { FixtureDrawingService } from "../fixtures/services/drawingServiceFixture.ts";
+import { FixtureSnippetService } from "../fixtures/services/snippetServiceFixture.ts";
 // P2-T124：管理端画板工作台、DrawingService、编辑器与站内预览全链路测试。
 import test from "node:test";
+import { loadDemoServices } from "../services/demoServices.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderKdocHtml } from "@docfabric/kdoc-renderer";
-import { FixtureAssetService } from "../services/assetService.ts";
+
 import {
   DrawingServiceError,
-  FixtureDrawingService,
   HttpDrawingService,
   createDrawingService,
   createKdocDrawingService,
 } from "../services/drawingService.ts";
-import { FixtureSnippetService } from "../services/snippetService.ts";
+
 import { createPreviewHost } from "../editor/previewHost.ts";
 import {
   DESIGNER_CUSTOM_CHROME_CSS,
@@ -87,6 +90,7 @@ test("drawingModalModel: dynamic PNG scale clamping, SVG dimension parsing, and 
 });
 
 test("FixtureDrawingService & createKdocDrawingService preserve immutable revisions", async () => {
+  await loadDemoServices();
   const service = createDrawingService(true);
   assert.ok(service instanceof FixtureDrawingService);
 

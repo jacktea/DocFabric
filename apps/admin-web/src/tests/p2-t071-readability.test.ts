@@ -1,3 +1,4 @@
+import { FixtureSearchService } from "../fixtures/services/searchServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -5,7 +6,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FixtureEditorService } from "../fixtures/editorFixture.ts";
 import { fixtureGovernanceHealth } from "../fixtures/governanceFixture.ts";
-import { FixtureSearchService } from "../services/searchService.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const adminSrcRoot = path.resolve(__dirname, "..");

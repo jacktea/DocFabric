@@ -1,13 +1,10 @@
+import { FixtureAiService } from "../fixtures/services/aiServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  AiServiceError,
-  FixtureAiService,
-  HttpAiService,
-} from "../services/aiService.ts";
+import { AiServiceError, HttpAiService } from "../services/aiService.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const adminSrcRoot = path.resolve(__dirname, "..");

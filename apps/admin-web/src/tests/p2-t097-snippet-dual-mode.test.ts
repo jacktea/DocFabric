@@ -1,3 +1,6 @@
+import { FixtureAssetService } from "../fixtures/services/assetServiceFixture.ts";
+import { loadDemoServices } from "../services/demoServices.ts";
+import { FixtureSnippetService } from "../fixtures/services/snippetServiceFixture.ts";
 // P2-T097：管理端「复用内容选择器」与 Document / FAQ / Snippet 三类编辑器接入单测。
 // 覆盖：默认可编辑副本、已批准优先与草稿回退、严格同语种不回退、关联引用未批准置灰、
 // 归档与自身排除、FAQ 仅副本与受限块预警降级、画布/面板解绑与单步 Undo、只读禁用与无占位残余。
@@ -21,11 +24,8 @@ import {
   toKdocInput,
 } from "@docfabric/kdoc-editor/core";
 import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
-import { FixtureAssetService } from "../services/assetService.ts";
-import {
-  FixtureSnippetService,
-  type SnippetBody,
-} from "../services/snippetService.ts";
+
+import { type SnippetBody } from "../services/snippetService.ts";
 import {
   canInsertAsLinkedRef,
   filterSnippetPickerCandidates,
@@ -37,6 +37,8 @@ import {
   buildSnippetEditorUrl,
   createPreviewHost,
 } from "../editor/previewHost.ts";
+
+await loadDemoServices();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const srcRoot = path.resolve(__dirname, "..");

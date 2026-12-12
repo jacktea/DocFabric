@@ -8,7 +8,6 @@ import {
   type SiteService,
 } from "../../services/siteService.ts";
 import {
-  FixtureSiteDistributionService,
   HttpSiteDistributionService,
   SiteDistributionError,
   detectNavigationSlugChanges,
@@ -90,6 +89,7 @@ import {
   type SpaceNavigationMergeMode,
   type SpaceTreeImportNode,
 } from "./siteNavigation.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 function PublishBadge({
   publishable,
@@ -153,7 +153,7 @@ export function SiteNavigationTab({
     () =>
       distributionService ??
       (demo
-        ? new FixtureSiteDistributionService({ siteId: site.value.siteId })
+        ? demoServices().siteDistribution({ siteId: site.value.siteId })
         : new HttpSiteDistributionService(DEFAULT_API_BASE_URL)),
     [demo, distributionService, site.value.siteId],
   );

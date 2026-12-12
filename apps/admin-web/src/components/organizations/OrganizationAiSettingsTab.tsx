@@ -18,7 +18,6 @@ import {
 import {
   aiService,
   AiServiceError,
-  FixtureAiService,
   type AiConnectionTestResult,
   type AiService,
   type OrganizationAiSettings,
@@ -36,6 +35,7 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { AiUsageSummaryCard } from "../ai/AiUsageSummaryCard.tsx";
+import { demoServices } from "../../services/demoServices.ts";
 
 interface ChatDraft {
   configured: boolean;
@@ -173,7 +173,7 @@ export function OrganizationAiSettingsTab({
   demo = false,
 }: OrganizationAiSettingsTabProps) {
   const effectiveService = useMemo(
-    () => service ?? (demo ? new FixtureAiService() : aiService),
+    () => service ?? (demo ? demoServices().ai() : aiService),
     [service, demo],
   );
   const organizationId = scope?.organizationId ?? (demo ? "org-1" : "");

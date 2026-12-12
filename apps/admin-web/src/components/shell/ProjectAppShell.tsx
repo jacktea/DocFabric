@@ -10,31 +10,13 @@ import {
   type ParsedProjectRoute,
   type SpaceWorkspaceTab,
 } from "../../utils/projectRoutes.ts";
-import { DefaultDocumentService } from "../../services/documentService.ts";
-import {
-  FixtureFaqService,
-  type FaqService,
-} from "../../services/faqService.ts";
-import {
-  FixtureTeamService,
-  type TeamService,
-} from "../../services/teamService.ts";
-import {
-  DefaultSpaceService,
-  HttpSpaceService,
-} from "../../services/spaceService.ts";
-import {
-  FixtureSnippetService,
-  type SnippetService,
-} from "../../services/snippetService.ts";
-import {
-  FixtureAssetService,
-  type AssetService,
-} from "../../services/assetService.ts";
-import {
-  FixtureApiDefinitionService,
-  type ApiDefinitionService,
-} from "../../services/apiDefinitionService.ts";
+
+import { type FaqService } from "../../services/faqService.ts";
+import { type TeamService } from "../../services/teamService.ts";
+import { HttpSpaceService } from "../../services/spaceService.ts";
+import { type SnippetService } from "../../services/snippetService.ts";
+import { type AssetService } from "../../services/assetService.ts";
+import { type ApiDefinitionService } from "../../services/apiDefinitionService.ts";
 import { HttpProjectService } from "../../services/projectService.ts";
 import {
   DEFAULT_API_BASE_URL,
@@ -77,10 +59,10 @@ import {
 } from "../../services/transferService.ts";
 import {
   aiService as defaultAiService,
-  FixtureAiService,
   type AiService,
   type ProjectAiSettings,
 } from "../../services/aiService.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 interface ProjectAppShellProps {
   demo: boolean;
@@ -248,13 +230,13 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   const fixtureServices = React.useMemo(() => {
     if (!projectId || !demo) return null;
     return {
-      documents: new DefaultDocumentService(),
-      faqs: new FixtureFaqService(),
-      teams: new FixtureTeamService(),
-      spaces: new DefaultSpaceService(),
-      snippets: new FixtureSnippetService(),
-      assets: new FixtureAssetService(),
-      apiDefinitions: new FixtureApiDefinitionService(),
+      documents: demoServices().document(),
+      faqs: demoServices().faq(),
+      teams: demoServices().team(),
+      spaces: demoServices().space(),
+      snippets: demoServices().snippet(),
+      assets: demoServices().asset(),
+      apiDefinitions: demoServices().apiDefinition(),
     };
   }, [demo, projectId]);
 
@@ -716,7 +698,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   const [projectAiSettings, setProjectAiSettings] =
     useState<ProjectAiSettings | null>(null);
   const projectAiService = React.useMemo<AiService>(
-    () => (demo ? new FixtureAiService() : defaultAiService),
+    () => (demo ? demoServices().ai() : defaultAiService),
     [demo],
   );
   useEffect(() => {

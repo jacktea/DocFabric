@@ -1,3 +1,4 @@
+import { FixtureAiCrossEntityService } from "../fixtures/services/aiCrossEntityServiceFixture.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -7,7 +8,6 @@ import {
   AiCrossEntityError,
   describeCrossEntityAiProblem,
   extractPlainParagraphsFromKdoc,
-  FixtureAiCrossEntityService,
   HttpAiCrossEntityService,
   parseFaqDraftsResultPayload,
   type CommitAiFaqDraftsResult,

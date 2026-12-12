@@ -170,7 +170,6 @@ import {
   type SaveDraft,
 } from "../../services/editorService.ts";
 import {
-  DefaultSpaceService,
   HttpSpaceService,
   type SpaceService,
 } from "../../services/spaceService.ts";
@@ -178,11 +177,10 @@ import type { SpaceItem } from "../../types.ts";
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import { AddLocaleVariantModal } from "./AddLocaleVariantModal.tsx";
 import { DuplicateDocumentModal } from "./DuplicateDocumentModal.tsx";
-import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
+
 import { DraftComparison } from "./DraftComparison.tsx";
 import {
   aiService as defaultAiService,
-  FixtureAiService,
   isAiVariantTranslationPreview,
   type AiJob,
   type AiService,
@@ -195,15 +193,10 @@ import {
   type AiCrossEntityService,
 } from "../../services/aiCrossEntityService.ts";
 import {
-  defaultDocumentService,
   HttpDocumentService,
   type DocumentService,
 } from "../../services/documentService.ts";
-import {
-  FixtureFaqService,
-  HttpFaqService,
-  type FaqService,
-} from "../../services/faqService.ts";
+import { HttpFaqService, type FaqService } from "../../services/faqService.ts";
 import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
 import { buildKdocAiAssistant } from "./createKdocAiAssistant.ts";
 import { DocumentAiModal, DOCUMENT_AI_ACTIONS } from "./DocumentAiModal.tsx";
@@ -221,23 +214,19 @@ import {
   type AssetPickerResult,
 } from "../assets/AssetPickerModal.tsx";
 import {
-  FixtureAssetService,
   HttpAssetService,
   type AssetService,
 } from "../../services/assetService.ts";
 import {
-  FixtureSnippetService,
   HttpSnippetService,
   type SnippetService,
 } from "../../services/snippetService.ts";
 import { SnippetPickerModal } from "../snippets/SnippetPickerModal.tsx";
 import {
-  FixtureApiDefinitionService,
   HttpApiDefinitionService,
   type ApiDefinitionService,
 } from "../../services/apiDefinitionService.ts";
 import {
-  FixtureTeamService,
   HttpTeamService,
   type CoreProjectMember,
   type TeamService,
@@ -253,7 +242,6 @@ import {
 import { exitPreviewHash, parsePreviewMode } from "../../editor/previewMode.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
-  FixtureTrashService,
   HttpTrashService,
   type ChildrenDeletionStrategy,
   type DeleteDocumentResult,
@@ -268,6 +256,7 @@ import {
   pickFallbackLocaleAfterDelete,
 } from "../trash/trashFormatters.ts";
 import "@docfabric/kdoc-editor/styles.css";
+import { demoServices } from "../../services/demoServices.ts";
 
 const stateNames = {
   draft: "草稿",
@@ -378,8 +367,7 @@ export function DocumentEditor({
   const demoMode = demo;
   const effectiveAiService = useMemo<AiService>(
     () =>
-      injectedAiService ??
-      (demoMode ? new FixtureAiService() : defaultAiService),
+      injectedAiService ?? (demoMode ? demoServices().ai() : defaultAiService),
     [injectedAiService, demoMode],
   );
   const effectiveAiCrossEntityService = useMemo<AiCrossEntityService>(
@@ -389,14 +377,14 @@ export function DocumentEditor({
   const faqService = useMemo<FaqService>(
     () =>
       demoMode
-        ? new FixtureFaqService()
+        ? demoServices().faq()
         : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
   const documentService = useMemo<DocumentService>(
     () =>
       demoMode
-        ? defaultDocumentService
+        ? demoServices().document()
         : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
@@ -407,7 +395,7 @@ export function DocumentEditor({
   const service = useMemo<EditorService>(
     () =>
       demoMode
-        ? new FixtureEditorService(scenario)
+        ? demoServices().editor(scenario)
         : new HttpEditorService(DEFAULT_API_BASE_URL, ""),
     [demoMode, scenario],
   );
@@ -415,7 +403,7 @@ export function DocumentEditor({
     () =>
       injectedSpaceService ??
       (demoMode
-        ? new DefaultSpaceService()
+        ? demoServices().space()
         : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedSpaceService, demoMode],
   );
@@ -423,7 +411,7 @@ export function DocumentEditor({
     () =>
       injectedTrashService ??
       (demoMode
-        ? new FixtureTrashService()
+        ? demoServices().trash()
         : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedTrashService, demoMode],
   );
@@ -432,28 +420,28 @@ export function DocumentEditor({
   const assetService = useMemo<AssetService>(
     () =>
       demoMode
-        ? new FixtureAssetService()
+        ? demoServices().asset()
         : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
   const snippetService = useMemo<SnippetService>(
     () =>
       demoMode
-        ? new FixtureSnippetService()
+        ? demoServices().snippet()
         : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
   const teamService = useMemo<TeamService>(
     () =>
       demoMode
-        ? new FixtureTeamService()
+        ? demoServices().team()
         : new HttpTeamService(DEFAULT_API_BASE_URL),
     [demoMode],
   );
   const apiDefinitionService = useMemo<ApiDefinitionService>(
     () =>
       demoMode
-        ? new FixtureApiDefinitionService()
+        ? demoServices().apiDefinition()
         : new HttpApiDefinitionService(DEFAULT_API_BASE_URL),
     [demoMode],
   );

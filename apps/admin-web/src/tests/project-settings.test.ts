@@ -1,12 +1,12 @@
+import { FixtureProjectAdminService } from "../fixtures/services/projectAdminServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { FIXTURE_CORE_PROJECT } from "../fixtures/services/projectAdminServiceFixture.ts";
 import {
-  FIXTURE_CORE_PROJECT,
-  FixtureProjectAdminService,
   HttpProjectAdminService,
+  projectSettingsForm,
   isProjectSettingsDirty,
   projectSettingsDiff,
-  projectSettingsForm,
 } from "../services/projectAdminService.ts";
 
 test("ProjectSettings form/diff tracks only name and defaultLocale without product versions", () => {

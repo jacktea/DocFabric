@@ -11,7 +11,6 @@ import {
 import {
   aiService,
   AiServiceError,
-  FixtureAiService,
   type AiService,
   type SiteAiSettings,
   type TaggedAi,
@@ -25,6 +24,7 @@ import {
   Section,
   StatusBadge,
 } from "../patterns/index.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 export interface SiteAiSettingsSectionProps {
   siteId: string;
@@ -44,7 +44,7 @@ export function SiteAiSettingsSection({
   onDirtyChange,
 }: SiteAiSettingsSectionProps) {
   const effectiveService = useMemo(
-    () => service ?? (demo ? new FixtureAiService() : aiService),
+    () => service ?? (demo ? demoServices().ai() : aiService),
     [service, demo],
   );
   const writable = canEdit && !frozen;

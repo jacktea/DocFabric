@@ -1,12 +1,12 @@
+import { FixtureTransferService } from "../fixtures/services/transferServiceFixture.ts";
 import test from "node:test";
+import { loadDemoServices, demoServices } from "../services/demoServices.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   createTransferService,
-  fixtureTransferService,
-  FixtureTransferService,
   formatTransferErrorMessage,
   HttpTransferService,
   IMPORT_ARCHIVE_MAX_BYTES,
@@ -41,6 +41,8 @@ import {
   summarizeImportImages,
 } from "../components/transfer/importWizardModel.ts";
 import type { SpaceItem, SpaceTreeNodeItem } from "../types.ts";
+
+await loadDemoServices();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const srcRoot = path.resolve(__dirname, "..");
@@ -858,7 +860,7 @@ test("Admin-Web UI wiring covers Space/Tree/DocumentManagement import entries, I
   assert.match(drawerSrc, /emitImportCompleted/);
 
   // Shared fixtureTransferService singleton & OverlayFocusRestorer closed-menu fallback
-  assert.equal(createTransferService(true), fixtureTransferService);
+  assert.equal(createTransferService(true), demoServices().transfer());
   const restorerSrc = readSrc("components/patterns/OverlayFocusRestorer.tsx");
   assert.match(restorerSrc, /getClientRects\(\)\.length > 0/);
 });

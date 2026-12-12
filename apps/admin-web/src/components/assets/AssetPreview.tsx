@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ConsoleIcon } from "@docfabric/ui";
 import {
-  FixtureAssetService,
   HttpAssetService,
   type AssetPreviewVariant,
   type AssetService,
@@ -20,6 +19,7 @@ import {
   previewKey,
   vectorPreviewKey,
 } from "./assetPreview.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 export type AssetPreviewStateKind =
   "loading" | "image" | "placeholder" | "rejected" | "error";
@@ -364,7 +364,7 @@ export const BoundAssetPreview: React.FC<BoundAssetPreviewProps> = ({
     () =>
       injectedService ??
       (demo
-        ? new FixtureAssetService()
+        ? demoServices().asset()
         : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedService, demo],
   );

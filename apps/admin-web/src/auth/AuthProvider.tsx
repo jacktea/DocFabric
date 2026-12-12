@@ -7,7 +7,6 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { FIXTURE_ORGS, FIXTURE_USER } from "../fixtures/mockData.ts";
 import {
   authService,
   type AuthOrganization,
@@ -21,6 +20,7 @@ import {
   setHttpPrincipal,
 } from "../services/http.ts";
 import type { OperatorUser, Organization } from "../types.ts";
+import { demoServices, loadDemoServices } from "../services/demoServices.ts";
 
 export type AuthStatus =
   "loading" | "anonymous" | "authenticated" | "must_change" | "error";
@@ -83,11 +83,12 @@ function organizationModel(item: AuthOrganization): Organization {
 }
 
 function demoSession(): AuthSession {
-  const org = FIXTURE_ORGS[0];
+  const data = demoServices().data;
+  const org = data.organizations[0];
   return {
     principalId: "demo-user",
-    displayName: FIXTURE_USER.name,
-    email: FIXTURE_USER.email,
+    displayName: data.user.name,
+    email: data.user.email,
     organizationId: org.id,
     organizationName: org.fullName,
     role: "administrator",
@@ -98,7 +99,7 @@ function demoSession(): AuthSession {
 }
 
 function demoOrganizations(): AuthOrganization[] {
-  return FIXTURE_ORGS.map((org, index) => ({
+  return demoServices().data.organizations.map((org, index) => ({
     organizationId: org.id,
     name: org.fullName,
     role: "administrator",
@@ -130,7 +131,12 @@ interface AuthContextValue {
 }
 
 const demoUser: OperatorUser = {
-  ...FIXTURE_USER,
+  name: "访客",
+  initials: "访",
+  englishName: "Guest",
+  email: "",
+  title: "演示模式",
+  role: "viewer",
 };
 
 const AuthContext = createContext<AuthContextValue>({
@@ -154,15 +160,11 @@ const AuthContext = createContext<AuthContextValue>({
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const demo = window.location.hash.includes("demo=fixture");
-  const [status, setStatus] = useState<AuthStatus>(
-    demo ? "authenticated" : "loading",
-  );
-  const [session, setSession] = useState<AuthSession | null>(
-    demo ? demoSession() : null,
-  );
-  const [organizations, setOrganizations] = useState<AuthOrganization[]>(
-    demo ? demoOrganizations() : [],
-  );
+  // P8-T021: demo mode also starts in `loading`; the fixture bundle is
+  // fetched dynamically before any fixture Organization/session is rendered.
+  const [status, setStatus] = useState<AuthStatus>("loading");
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [organizations, setOrganizations] = useState<AuthOrganization[]>([]);
   const [error, setError] = useState<string | null>(null);
   const currentSession = useRef(session);
 
@@ -195,8 +197,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (demo) {
-      applySession(demoSession());
-      setOrganizations(demoOrganizations());
+      try {
+        await loadDemoServices();
+        applySession(demoSession());
+        setOrganizations(demoOrganizations());
+      } catch (err) {
+        setError((err as Error).message);
+        setStatus("error");
+      }
       return;
     }
     try {

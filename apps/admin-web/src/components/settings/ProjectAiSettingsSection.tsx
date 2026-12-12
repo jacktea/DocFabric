@@ -10,7 +10,6 @@ import {
 import {
   aiService,
   AiServiceError,
-  FixtureAiService,
   type AiJob,
   type AiService,
   type ProjectAiSettings,
@@ -22,32 +21,23 @@ import {
   type AiCrossEntityService,
 } from "../../services/aiCrossEntityService.ts";
 import {
-  FixtureApiDefinitionService,
   HttpApiDefinitionService,
   type ApiDefinitionService,
 } from "../../services/apiDefinitionService.ts";
 import {
-  FixtureAssetService,
   HttpAssetService,
   type AssetService,
 } from "../../services/assetService.ts";
 import {
-  defaultDocumentService,
   HttpDocumentService,
   type DocumentService,
 } from "../../services/documentService.ts";
+import { HttpFaqService, type FaqService } from "../../services/faqService.ts";
 import {
-  FixtureFaqService,
-  HttpFaqService,
-  type FaqService,
-} from "../../services/faqService.ts";
-import {
-  FixtureSnippetService,
   HttpSnippetService,
   type SnippetService,
 } from "../../services/snippetService.ts";
 import {
-  DefaultSpaceService,
   HttpSpaceService,
   type SpaceService,
 } from "../../services/spaceService.ts";
@@ -66,6 +56,7 @@ import { ApiGuideAiJobsBanner } from "../ai/ApiGuideAiJobsBanner.tsx";
 import { FaqAiJobsBanner } from "../ai/FaqAiJobsBanner.tsx";
 import { GenerateApiGuideModal } from "../ai/GenerateApiGuideModal.tsx";
 import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
+import { demoServices } from "../../services/demoServices.ts";
 
 export interface ProjectAiSettingsSectionProps {
   projectId: string;
@@ -85,7 +76,7 @@ export function ProjectAiSettingsSection({
   onDirtyChange,
 }: ProjectAiSettingsSectionProps) {
   const effectiveService = useMemo(
-    () => service ?? (demo ? new FixtureAiService() : aiService),
+    () => service ?? (demo ? demoServices().ai() : aiService),
     [service, demo],
   );
   const crossEntityService = useMemo<AiCrossEntityService>(
@@ -95,37 +86,37 @@ export function ProjectAiSettingsSection({
   const faqService = useMemo<FaqService>(
     () =>
       demo
-        ? new FixtureFaqService()
+        ? demoServices().faq()
         : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demo],
   );
   const documentService = useMemo<DocumentService>(
     () =>
       demo
-        ? defaultDocumentService
+        ? demoServices().document()
         : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demo],
   );
   const apiDefinitionService = useMemo<ApiDefinitionService>(
     () =>
       demo
-        ? new FixtureApiDefinitionService()
+        ? demoServices().apiDefinition()
         : new HttpApiDefinitionService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demo],
   );
   const spaceService = useMemo<SpaceService>(
     () =>
       demo
-        ? new DefaultSpaceService()
+        ? demoServices().space()
         : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demo],
   );
   const assetService = useMemo<AssetService>(
-    () => (demo ? new FixtureAssetService() : new HttpAssetService()),
+    () => (demo ? demoServices().asset() : new HttpAssetService()),
     [demo],
   );
   const snippetService = useMemo<SnippetService>(
-    () => (demo ? new FixtureSnippetService() : new HttpSnippetService()),
+    () => (demo ? demoServices().snippet() : new HttpSnippetService()),
     [demo],
   );
   const writable = isAdmin && !isArchived;

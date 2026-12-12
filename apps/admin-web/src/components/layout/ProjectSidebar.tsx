@@ -17,7 +17,7 @@ import type {
   Project,
   ProjectNavItem,
 } from "../../types.ts";
-import { PROJECT_NAV_ITEMS } from "../../fixtures/mockData.ts";
+import { PROJECT_NAV_ITEMS } from "../../constants/navigation.ts";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { ProjectSwitcherPopover } from "./ProjectSwitcherPopover.tsx";
 

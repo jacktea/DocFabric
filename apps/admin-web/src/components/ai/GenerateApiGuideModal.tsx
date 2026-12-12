@@ -44,15 +44,9 @@ import {
 import type { AiJob } from "../../services/aiService.ts";
 import type { ApiDefinitionContract } from "../../services/apiContractTypes.ts";
 import type { ApiDefinitionService } from "../../services/apiDefinitionService.ts";
-import {
-  FixtureAssetService,
-  type AssetService,
-} from "../../services/assetService.ts";
+import { type AssetService } from "../../services/assetService.ts";
 import { contentSlugHint } from "../../services/contentSlug.ts";
-import {
-  FixtureSnippetService,
-  type SnippetService,
-} from "../../services/snippetService.ts";
+import { type SnippetService } from "../../services/snippetService.ts";
 import type { SpaceService } from "../../services/spaceService.ts";
 import type { Project, SpaceItem, SpaceTreeNodeItem } from "../../types.ts";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
@@ -83,6 +77,7 @@ import {
   validateGuideCommitInput,
   validateGuideOperationSelection,
 } from "./apiGuideGenerationModel.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 const ROOT_PARENT_VALUE = "__space_root__";
 
@@ -651,7 +646,7 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
   };
 
   // KDoc V1 只读预览宿主（支持真实解析 apiRef 端点卡片）
-  const fallbackAssetService = useMemo(() => new FixtureAssetService(), []);
+  const fallbackAssetService = useMemo(() => demoServices().asset(), []);
   const effectiveAssetService = assetService ?? fallbackAssetService;
   const fallbackImageDisplay = useMemo(
     () => createImageDisplayRef(effectiveAssetService),
@@ -662,7 +657,7 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
     [effectiveAssetService],
   );
   const fallbackSnippetService = useMemo(
-    () => snippetService ?? new FixtureSnippetService(),
+    () => snippetService ?? demoServices().snippet(),
     [snippetService],
   );
   const previewHost = useMemo<KdocPreviewHostRef>(

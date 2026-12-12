@@ -13,7 +13,6 @@ import type { Tagged } from "../../services/editorService.ts";
 import { DEFAULT_API_BASE_URL } from "../../services/http.ts";
 import {
   DEFAULT_LLMS_FULL_MAX_BYTES,
-  FixtureSiteDistributionService,
   HttpSiteDistributionService,
   MAX_LLMS_FULL_MAX_BYTES,
   MAX_ROBOTS_EXTRA_RULES_LENGTH,
@@ -40,6 +39,7 @@ import {
   StatusBadge,
   copyTextToClipboard,
 } from "../patterns/index.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 export interface SiteSettingsDistributionSectionProps {
   siteId: string;
@@ -234,7 +234,7 @@ export function SiteSettingsDistributionSection({
     () =>
       service ??
       (demo
-        ? new FixtureSiteDistributionService({ siteId })
+        ? demoServices().siteDistribution({ siteId })
         : new HttpSiteDistributionService(DEFAULT_API_BASE_URL)),
     [service, demo, siteId],
   );

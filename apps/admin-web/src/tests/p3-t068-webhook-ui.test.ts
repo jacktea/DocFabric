@@ -1,3 +1,5 @@
+import { FixtureWebhookService } from "../fixtures/services/webhookServiceFixture.ts";
+import { loadDemoServices } from "../services/demoServices.ts";
 // P3-T068 — Organization/Project notification console service and view invariants.
 //
 // Covers the 18 formal OpenAPI 0.98.0 notification operations (scope paths,
@@ -14,7 +16,6 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   BUSINESS_EVENT_KINDS,
-  FixtureWebhookService,
   HttpWebhookService,
   WebhookError,
   channelCapabilities,
@@ -41,6 +42,8 @@ import {
   type WebhookSubscription,
 } from "../services/webhookService.ts";
 import { ORG_NAV_ITEMS, PROJECT_NAV_ITEMS } from "../fixtures/mockData.ts";
+
+await loadDemoServices();
 
 const adminSrcRoot = path.resolve(import.meta.dirname, "..");
 const repoRoot = path.resolve(adminSrcRoot, "../../..");
@@ -1123,7 +1126,7 @@ test("P3-T068 navigation: both nav entries, App branch, project lazy branch, tit
     path: "notifications",
   });
 
-  const app = readAdminSrc("App.tsx");
+  const app = readAdminSrc("AppRoot.tsx");
   assert.match(app, /OrganizationNotificationsView/);
   assert.match(app, /activeOrgNav === "notifications"/);
 

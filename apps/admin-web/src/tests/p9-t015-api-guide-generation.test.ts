@@ -1,3 +1,4 @@
+import { FixtureAiCrossEntityService } from "../fixtures/services/aiCrossEntityServiceFixture.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -6,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import {
   AiCrossEntityError,
   describeCrossEntityAiProblem,
-  FixtureAiCrossEntityService,
   HttpAiCrossEntityService,
   parseApiGuideResultPayload,
   type CommitAiApiGuideResult,

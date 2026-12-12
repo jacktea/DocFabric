@@ -39,6 +39,7 @@ import {
   computeDropMove,
   computeKeyboardMove,
   filterSpaceTree,
+  computeSpaceTreeWindow,
   flattenVisibleSpaceTree,
   nodeLabel,
   type DropPlacement,
@@ -290,6 +291,18 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
     () => flattenVisibleSpaceTree(branches, effectiveExpanded),
     [branches, effectiveExpanded],
   );
+  // P8-T021: only the visible slice of a large tree is mounted. The row
+  // rhythm is fixed (34px), so the scroll offset fully determines the window.
+  const [treeViewport, setTreeViewport] = useState({
+    scrollTop: 0,
+    height: 480,
+  });
+  const treeWindow = computeSpaceTreeWindow(
+    rows.length,
+    treeViewport.scrollTop,
+    treeViewport.height,
+  );
+  const visibleRows = rows.slice(treeWindow.start, treeWindow.end);
 
   const childCountMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -564,7 +577,15 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
       )}
 
       {/* 树节点主体 */}
-      <div className="flex-1 overflow-y-auto px-2 py-2">
+      <div
+        className="flex-1 overflow-y-auto px-2 py-2"
+        onScroll={(event) =>
+          setTreeViewport({
+            scrollTop: event.currentTarget.scrollTop,
+            height: event.currentTarget.clientHeight || 480,
+          })
+        }
+      >
         {rows.length === 0 ? (
           <div className="px-3 py-8 text-center text-xs text-muted-foreground">
             {searchQuery.trim()
@@ -572,8 +593,22 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
               : "当前空间暂无文档与文件夹"}
           </div>
         ) : (
-          <ul role="tree" aria-label="空间内容目录树" className="space-y-0.5">
-            {rows.map(({ node, depth, hasChildren }) => {
+          <ul
+            role="tree"
+            aria-label="空间内容目录树"
+            aria-rowcount={rows.length}
+            data-total-rows={rows.length}
+            data-virtual-start={treeWindow.start}
+            data-virtual-count={visibleRows.length}
+            className="space-y-0.5"
+          >
+            {treeWindow.paddingTop > 0 && (
+              <li
+                aria-hidden="true"
+                style={{ height: `${treeWindow.paddingTop}px` }}
+              />
+            )}
+            {visibleRows.map(({ node, depth, hasChildren }) => {
               const isSelected = selectedNodeId === node.nodeId;
               const isExpanded = effectiveExpanded.has(node.nodeId);
               const title = nodeLabel(node);
@@ -1038,6 +1073,12 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                 </li>
               );
             })}
+            {treeWindow.paddingBottom > 0 && (
+              <li
+                aria-hidden="true"
+                style={{ height: `${treeWindow.paddingBottom}px` }}
+              />
+            )}
           </ul>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { FixtureAiService } from "../fixtures/services/aiServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -6,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import type { KdocAiContextMeta } from "@docfabric/kdoc-editor/core";
 import {
   AiServiceError,
-  FixtureAiService,
   HttpAiService,
   describeAiProblem,
   isAiVariantTranslationPreview,

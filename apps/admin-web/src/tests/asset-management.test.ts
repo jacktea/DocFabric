@@ -1,9 +1,7 @@
+import { FixtureAssetService } from "../fixtures/services/assetServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  FixtureAssetService,
-  HttpAssetService,
-} from "../services/assetService.ts";
+import { HttpAssetService } from "../services/assetService.ts";
 import { describeSourceDimensions } from "../components/assets/assetPreview.ts";
 
 test("Asset: Library listing, filtering, search and cursor pagination isolated by Project", async () => {

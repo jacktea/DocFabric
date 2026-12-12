@@ -24,20 +24,15 @@ import { AsyncState } from "../patterns/AsyncState.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http.ts";
 import {
-  DefaultDocumentService,
   HttpDocumentService,
   type DocumentService,
 } from "../../services/documentService.ts";
 import {
-  FixtureTeamService,
   HttpTeamService,
   type CoreProjectMember,
   type TeamService,
 } from "../../services/teamService.ts";
-import {
-  FixtureGovernanceService,
-  HttpGovernanceService,
-} from "../../services/governanceService.ts";
+import { HttpGovernanceService } from "../../services/governanceService.ts";
 import {
   GOVERNANCE_EDITORIAL_LABEL,
   GOVERNANCE_ISSUE_LABEL,
@@ -54,6 +49,7 @@ import {
   type GovernanceSort,
 } from "../../services/governanceModel.ts";
 import type { DocumentHealth } from "../../services/editorService.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 interface GovernanceDashboardViewProps {
   currentProject: Project;
@@ -516,7 +512,7 @@ export const GovernanceDashboardView: React.FC<
     () =>
       service ??
       (demo
-        ? new FixtureGovernanceService(scenario)
+        ? demoServices().governance(scenario)
         : new HttpGovernanceService(DEFAULT_API_BASE_URL)),
     [service, demo, scenario],
   );
@@ -526,15 +522,13 @@ export const GovernanceDashboardView: React.FC<
   const baseDocumentService = useMemo<DocumentService>(
     () =>
       demo
-        ? new DefaultDocumentService()
+        ? demoServices().document()
         : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demo],
   );
   const baseTeamService = useMemo<TeamService>(
     () =>
-      demo
-        ? new FixtureTeamService()
-        : new HttpTeamService(DEFAULT_API_BASE_URL),
+      demo ? demoServices().team() : new HttpTeamService(DEFAULT_API_BASE_URL),
     [demo],
   );
 

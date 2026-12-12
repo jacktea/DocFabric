@@ -16,14 +16,12 @@ import {
   MissingLocaleVariantError,
   type EditorService,
 } from "../../services/editorService.ts";
-import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
+
 import {
-  DefaultSpaceService,
   HttpSpaceService,
   type SpaceService,
 } from "../../services/spaceService.ts";
 import {
-  FixtureTrashService,
   HttpTrashService,
   type TrashService,
   type TrashedDocumentItem,
@@ -33,11 +31,16 @@ import {
   buildSpaceWorkspaceHash,
 } from "../../utils/projectRoutes.ts";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
-import { DocumentEditor } from "../editor/DocumentEditor.tsx";
+const DocumentEditor = React.lazy(() =>
+  import("../editor/DocumentEditor.tsx").then((module) => ({
+    default: module.DocumentEditor,
+  })),
+);
 import {
   formatTrashDateTime,
   restoreDocumentFeedbackMessage,
 } from "../trash/trashFormatters.ts";
+import { demoServices } from "../../services/demoServices.ts";
 
 interface DocumentDeepLinkResolverProps {
   currentProject: Project;
@@ -83,7 +86,7 @@ export const DocumentDeepLinkResolver: React.FC<
     () =>
       injectedEditorService ??
       (editorDemo
-        ? new FixtureEditorService(scenario)
+        ? demoServices().editor(scenario)
         : new HttpEditorService(DEFAULT_API_BASE_URL, "")),
     [injectedEditorService, editorDemo, scenario],
   );
@@ -91,7 +94,7 @@ export const DocumentDeepLinkResolver: React.FC<
     () =>
       injectedSpaceService ??
       (editorDemo
-        ? new DefaultSpaceService()
+        ? demoServices().space()
         : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedSpaceService, editorDemo],
   );
@@ -99,7 +102,7 @@ export const DocumentDeepLinkResolver: React.FC<
     () =>
       injectedTrashService ??
       (editorDemo
-        ? new FixtureTrashService()
+        ? demoServices().trash()
         : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedTrashService, editorDemo],
   );
@@ -425,50 +428,60 @@ export const DocumentDeepLinkResolver: React.FC<
         </Button>
       </div>
       <div className="min-h-0 flex-1 flex flex-col overflow-hidden">
-        <DocumentEditor
-          key={`${currentProject.id}/${documentId}/${requestedLocale}/${demoParam ?? ""}/${scenario}/${query.get("mode") ?? ""}/${query.get("intent") ?? ""}`}
-          projectId={currentProject.id}
-          documentId={documentId}
-          locale={requestedLocale}
-          context={query.get("context")}
-          demo={editorDemo}
-          scenario={scenario}
-          reviewIntent={query.get("intent") === "governance_review"}
-          embeddedInWorkspace
-          initialReviewMode={query.get("mode") === "review"}
-          spaceService={spaceService}
-          trashService={trashService}
-          writableSpaces={writableSpaces}
-          onSelectLocale={(nextLoc, locate) => {
-            const nextQuery = new URLSearchParams(query);
-            nextQuery.set("locale", nextLoc);
-            nextQuery.delete("annotationThreadId");
-            if (locate?.blockId) nextQuery.set("blockId", locate.blockId);
-            else nextQuery.delete("blockId");
-            if (locate?.referenceType)
-              nextQuery.set("referenceType", locate.referenceType);
-            else nextQuery.delete("referenceType");
-            if (locate?.targetId) nextQuery.set("targetId", locate.targetId);
-            else nextQuery.delete("targetId");
-            if (locate?.anchor) nextQuery.set("anchor", locate.anchor);
-            else nextQuery.delete("anchor");
-            if (locate?.reviewMode) nextQuery.set("mode", "review");
-            if (locate?.revision !== undefined)
-              nextQuery.set("revision", String(locate.revision));
-            if (locate?.view) nextQuery.set("view", locate.view);
-            const nextHash = `/projects/${encodeURIComponent(currentProject.id)}/documents/${encodeURIComponent(documentId)}?${nextQuery.toString()}`;
-            window.location.hash = nextHash;
-          }}
-          onDuplicated={(created) => {
-            if (onNavigateSpaceDoc) {
-              onNavigateSpaceDoc(
-                created.spaceId,
-                created.documentId,
-                created.variants[0]?.locale,
-              );
-            }
-          }}
-        />
+        <React.Suspense
+          fallback={
+            <AsyncState
+              state="loading"
+              variant="page"
+              loadingLabel="正在加载文档编辑器…"
+            />
+          }
+        >
+          <DocumentEditor
+            key={`${currentProject.id}/${documentId}/${requestedLocale}/${demoParam ?? ""}/${scenario}/${query.get("mode") ?? ""}/${query.get("intent") ?? ""}`}
+            projectId={currentProject.id}
+            documentId={documentId}
+            locale={requestedLocale}
+            context={query.get("context")}
+            demo={editorDemo}
+            scenario={scenario}
+            reviewIntent={query.get("intent") === "governance_review"}
+            embeddedInWorkspace
+            initialReviewMode={query.get("mode") === "review"}
+            spaceService={spaceService}
+            trashService={trashService}
+            writableSpaces={writableSpaces}
+            onSelectLocale={(nextLoc, locate) => {
+              const nextQuery = new URLSearchParams(query);
+              nextQuery.set("locale", nextLoc);
+              nextQuery.delete("annotationThreadId");
+              if (locate?.blockId) nextQuery.set("blockId", locate.blockId);
+              else nextQuery.delete("blockId");
+              if (locate?.referenceType)
+                nextQuery.set("referenceType", locate.referenceType);
+              else nextQuery.delete("referenceType");
+              if (locate?.targetId) nextQuery.set("targetId", locate.targetId);
+              else nextQuery.delete("targetId");
+              if (locate?.anchor) nextQuery.set("anchor", locate.anchor);
+              else nextQuery.delete("anchor");
+              if (locate?.reviewMode) nextQuery.set("mode", "review");
+              if (locate?.revision !== undefined)
+                nextQuery.set("revision", String(locate.revision));
+              if (locate?.view) nextQuery.set("view", locate.view);
+              const nextHash = `/projects/${encodeURIComponent(currentProject.id)}/documents/${encodeURIComponent(documentId)}?${nextQuery.toString()}`;
+              window.location.hash = nextHash;
+            }}
+            onDuplicated={(created) => {
+              if (onNavigateSpaceDoc) {
+                onNavigateSpaceDoc(
+                  created.spaceId,
+                  created.documentId,
+                  created.variants[0]?.locale,
+                );
+              }
+            }}
+          />
+        </React.Suspense>
       </div>
     </div>
   );

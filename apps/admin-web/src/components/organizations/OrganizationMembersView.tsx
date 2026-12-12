@@ -36,7 +36,6 @@ import {
   type PermissionRole,
 } from "../../services/permissionService.ts";
 import {
-  FixtureOrganizationMemberService,
   HttpOrganizationMemberService,
   LAST_ORGANIZATION_ADMINISTRATOR,
   NO_INVITATION_NOTE,
@@ -59,6 +58,7 @@ import {
   type StatusTone,
 } from "../patterns/index.ts";
 import { PasswordStrengthHint } from "../patterns/PasswordStrengthHint.tsx";
+import { demoServices } from "../../services/demoServices.ts";
 
 const ROLE_TONE: Record<PermissionRole, StatusTone> = {
   administrator: "success",
@@ -83,7 +83,7 @@ export const OrganizationMembersView: React.FC<
     () =>
       service ??
       (demoMode
-        ? new FixtureOrganizationMemberService({ organizationId: "org-1" })
+        ? demoServices().organizationMember({ organizationId: "org-1" })
         : new HttpOrganizationMemberService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [service, demoMode],
   );

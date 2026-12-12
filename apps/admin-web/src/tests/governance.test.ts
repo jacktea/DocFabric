@@ -1,13 +1,11 @@
+import { FixtureGovernanceService } from "../fixtures/services/governanceServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   fixtureGovernance,
   fixtureGovernanceHealth,
 } from "../fixtures/governanceFixture.ts";
-import {
-  FixtureGovernanceService,
-  HttpGovernanceService,
-} from "../services/governanceService.ts";
+import { HttpGovernanceService } from "../services/governanceService.ts";
 import {
   governanceMarkers,
   governanceMatches,

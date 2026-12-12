@@ -619,87 +619,6 @@ export interface OnboardingService {
   ): Promise<OnboardingAggregate>;
 }
 
-/** 演示数据：与总览 fixture 同一项目语义，站点未创建 → 站点步骤待办。 */
-export class FixtureOnboardingService implements OnboardingService {
-  readonly demo = true;
-  async compute(
-    _projectId: string,
-    _options?: OnboardingComputeOptions,
-  ): Promise<OnboardingAggregate> {
-    const authorization: CoreProject["authorization"] = {
-      principalId: "user-admin",
-      organizationId: "org-1",
-      projectId: "project-airplm",
-      spaceId: null,
-      role: "administrator",
-    };
-    const project: CoreProject = {
-      projectId: "project-airplm",
-      organizationId: "org-1",
-      name: "AirPLM",
-      lifecycle: "active",
-      defaultLocale: "zh-CN",
-      authorization,
-    };
-    const spaces: CoreSpace[] = [
-      {
-        spaceId: "space-user-guide",
-        projectId: "project-airplm",
-        name: "用户指南",
-        slug: "space-user-guide",
-        description: "",
-        defaultAudience: "Customer",
-        defaultLocale: null,
-        ownerTeamId: null,
-        ownerUserId: null,
-        lifecycle: "active",
-        authorization,
-      },
-    ];
-    const documents: CoreDocument[] = [
-      {
-        documentId: "doc-1",
-        projectId: "project-airplm",
-        spaceId: "space-user-guide",
-        parentNodeId: null,
-        position: 1,
-        ancestorPath: [],
-        variants: [
-          {
-            locale: "zh-CN",
-            title: "快速开始",
-            editorialState: "approved",
-            approvedRevision: 1,
-            reviewRevision: null,
-          },
-        ],
-        authorization,
-      },
-    ];
-    const base: OnboardingBase = {
-      project,
-      spaces,
-      documents,
-      assets: [],
-      sites: [],
-    };
-    const content: DraftScanResult = {
-      found: false,
-      scanned: 0,
-      unverifiable: 0,
-      window: 0,
-    };
-    const steps = deriveOnboardingSteps(base, content, null);
-    return {
-      base,
-      content,
-      signals: null,
-      steps,
-      progress: onboardingProgress(steps),
-    };
-  }
-}
-
 interface ProblemBody {
   code?: string;
 }
@@ -1012,3 +931,7 @@ export function themeNonEmptyEntries(
   return Object.values(overrides).filter((v) => v !== null && v !== undefined)
     .length;
 }
+
+// P8-T021: type-only compatibility re-exports for callers that still import
+// these types from the service module. Erased at compile time, no runtime bytes.
+export type { FixtureOnboardingService } from "../fixtures/services/onboardingServiceFixture.ts";
