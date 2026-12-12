@@ -389,3 +389,37 @@ func TestMCPBodyLimitAndReadOnlyScope(t *testing.T) {
 		t.Fatalf("code = %q, want %q", sc.Code, mcp.ToolErrTokenScopeReadOnly)
 	}
 }
+
+func TestMCPInitializeInstructions(t *testing.T) {
+	runInit := func(instructions string) map[string]any {
+		t.Helper()
+		srv := mcp.NewServer(mcp.ServerConfig{
+			Surface:      mcp.SurfaceAdmin,
+			Instructions: instructions,
+		})
+		req := httptest.NewRequest(http.MethodPost, "/mcp/v1", strings.NewReader(`{"jsonrpc":"2.0","id":"init-instr","method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{}}}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("initialize status = %d, want 200", rec.Code)
+		}
+		var decoded struct {
+			Result map[string]any `json:"result"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &decoded); err != nil {
+			t.Fatal(err)
+		}
+		return decoded.Result
+	}
+
+	withInstr := runInit("Tree rule: max depth 10.")
+	if got, ok := withInstr["instructions"].(string); !ok || got != "Tree rule: max depth 10." {
+		t.Fatalf("expected instructions in initialize result, got %#v", withInstr["instructions"])
+	}
+
+	withoutInstr := runInit("   \n\t ")
+	if _, exists := withoutInstr["instructions"]; exists {
+		t.Fatalf("expected empty/whitespace instructions to be omitted, got %#v", withoutInstr["instructions"])
+	}
+}

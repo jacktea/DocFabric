@@ -217,16 +217,16 @@ func TestAdminMCPWriteEndpointIntegration(t *testing.T) {
 		return res, isErr, sc
 	}
 
-	// 1. tools/list: read_only sees 11 tools; read_write sees 17 tools; runtime redline zero exposure.
+	// 1. tools/list: read_only sees 14 tools; read_write sees 25 tools; runtime redline zero exposure.
 	_, roListBody, rawROList := doMCP(editorROToken, map[string]any{"jsonrpc": "2.0", "id": "tl-ro", "method": "tools/list"})
 	roTools := roListBody["result"].(map[string]any)["tools"].([]any)
-	if len(roTools) != 11 {
-		t.Fatalf("read_only tools/list = %d, want 11 (%s)", len(roTools), rawROList)
+	if len(roTools) != 14 {
+		t.Fatalf("read_only tools/list = %d, want 14 (%s)", len(roTools), rawROList)
 	}
 	_, rwListBody, rawRWList := doMCP(editorRWToken, map[string]any{"jsonrpc": "2.0", "id": "tl-rw", "method": "tools/list"})
 	rwTools := rwListBody["result"].(map[string]any)["tools"].([]any)
-	if len(rwTools) != 17 {
-		t.Fatalf("read_write tools/list = %d, want 17 (%s)", len(rwTools), rawRWList)
+	if len(rwTools) != 25 {
+		t.Fatalf("read_write tools/list = %d, want 25 (%s)", len(rwTools), rawRWList)
 	}
 	forbiddenSubstrings := []string{"approve", "reject", "activate", "rollback", "deactivate", "purge", "delete", "permission", "role", "member", "token", "oidc", "secret"}
 	for _, rawTool := range rwTools {
@@ -238,7 +238,7 @@ func TestAdminMCPWriteEndpointIntegration(t *testing.T) {
 		}
 	}
 
-	// 2. read_only token forced tools/call on all 6 write tools -> isError: true + TOKEN_SCOPE_READ_ONLY + 0 audit rows.
+	// 2. read_only token forced tools/call on all 11 write tools -> isError: true + TOKEN_SCOPE_READ_ONLY + 0 audit rows.
 	auditBefore := count(`SELECT count(*) FROM core_change_audit WHERE project_id IN ('mcpw_p1', 'mcpw_p_arch')`)
 	writeCalls := []struct {
 		name string
@@ -250,6 +250,11 @@ func TestAdminMCPWriteEndpointIntegration(t *testing.T) {
 		{"add_document_annotation", map[string]any{"documentId": "mcpw_doc_target", "body": "Blocked note"}},
 		{"upsert_faq_draft", map[string]any{"projectId": "mcpw_p1", "question": "Blocked?", "answerMarkdown": "No"}},
 		{"submit_faq_for_review", map[string]any{"faqId": "mcpw_faq_rich", "etag": `"stale"`}},
+		{"create_project", map[string]any{"organizationId": "mcpw_org1", "name": "RO Blocked", "defaultLocale": "en-US"}},
+		{"create_space", map[string]any{"projectId": "mcpw_p1", "name": "RO Blocked"}},
+		{"create_space_folder", map[string]any{"spaceId": "mcpw_s_pub", "name": "RO Blocked"}},
+		{"import_asset_from_url", map[string]any{"projectId": "mcpw_p1", "url": "https://example.com/a.png"}},
+		{"upload_asset", map[string]any{"projectId": "mcpw_p1", "name": "a.png", "mediaType": "image/png", "contentBase64": "AQIDBA=="}},
 	}
 	for _, wc := range writeCalls {
 		_, isErr, sc := callTool(editorROToken, wc.name, wc.args)

@@ -184,14 +184,20 @@
             "document-duplicate",
             "document-delete",
             "document-restore",
-            "mcp.create_document_draft"
+            "mcp.create_document_draft",
+            "mcp.create_space_folder"
           ],
           "reason": "空间统一树节点新建、重命名、移动、删除或还原可能影响管理端位置过滤或关联文档索引。"
         },
         {
           "kind": "space",
           "role": "trigger",
-          "operations": ["space-create", "space-update", "space-archive"],
+          "operations": [
+            "space-create",
+            "space-update",
+            "space-archive",
+            "mcp.create_space"
+          ],
           "reason": "Space 是管理检索的权限与过滤边界；归档改变可见性判定。"
         },
         {

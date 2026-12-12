@@ -156,6 +156,7 @@ type Capabilities struct {
 type ServerConfig struct {
 	Surface           Surface
 	ServerInfo        ServerInfo
+	Instructions      string
 	MaxBodyBytes      int64
 	SupportsResources bool
 	// Authenticate validates the incoming POST request and returns the caller's

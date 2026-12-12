@@ -316,7 +316,7 @@ func TestAdminMCPReadOnlyEndpointIntegration(t *testing.T) {
 		t.Fatalf("must_change_password expected 403 PASSWORD_CHANGE_REQUIRED, got %d %s", respTemp.StatusCode, rawTemp)
 	}
 
-	// 2. initialize + tools/list (read_only and read_write both expose exact 11 read-only tools) + resources/list -> -32601.
+	// 2. initialize (includes tree-modeling instructions) + tools/list (read_only exposes exact 14 read-only tools) + resources/list -> -32601.
 	respInit, initBody, rawInit := doMCP(http.MethodPost, adminROToken, "", map[string]any{
 		"jsonrpc": "2.0",
 		"id":      "init-1",
@@ -326,6 +326,9 @@ func TestAdminMCPReadOnlyEndpointIntegration(t *testing.T) {
 	if respInit.StatusCode != http.StatusOK || initBody["result"].(map[string]any)["protocolVersion"] != "2025-06-18" {
 		t.Fatalf("initialize failed: %d %s", respInit.StatusCode, rawInit)
 	}
+	if instr, _ := initBody["result"].(map[string]any)["instructions"].(string); !strings.Contains(instr, "Document-under-Document") || !strings.Contains(instr, "NEVER create a folder under a 'document'") {
+		t.Fatalf("initialize missing expected instructions, got %q", instr)
+	}
 
 	_, resListBody, rawResList := doMCP(http.MethodPost, adminROToken, "", map[string]any{"jsonrpc": "2.0", "id": "rl", "method": "resources/list"})
 	if int(resListBody["error"].(map[string]any)["code"].(float64)) != -32601 {
@@ -334,8 +337,8 @@ func TestAdminMCPReadOnlyEndpointIntegration(t *testing.T) {
 
 	_, listBody, rawList := doMCP(http.MethodPost, adminROToken, "", map[string]any{"jsonrpc": "2.0", "id": "tl", "method": "tools/list"})
 	toolDefs := listBody["result"].(map[string]any)["tools"].([]any)
-	if len(toolDefs) != 11 {
-		t.Fatalf("expected 11 read-only tools, got %d (%s)", len(toolDefs), rawList)
+	if len(toolDefs) != 14 {
+		t.Fatalf("expected 14 read-only tools, got %d (%s)", len(toolDefs), rawList)
 	}
 
 	// 3. list_projects: org1 token sees only mcpr_org1 projects (never mcpr_p2).

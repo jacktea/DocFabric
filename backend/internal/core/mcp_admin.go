@@ -3,12 +3,17 @@ package core
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,6 +21,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/mcp"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
@@ -108,6 +114,14 @@ func (a *API) AdminMCPHandler() http.Handler {
 	})
 }
 
+const adminMCPInstructions = `DocFabric Admin MCP (/mcp/v1):
+1. Draft-Only & Container Redline: Write tools only create containers (Project/Space/Folder), Assets, WorkingCopy drafts, annotations, or submit exact Revisions for human review (in_review). They never approve, reject, activate, publish, rollback, delete, or modify permissions/roles/members/tokens.
+2. Space Tree Modeling (Max Depth 10):
+   - Document-under-Document: Pass a parent Document's nodeId as parentNodeId when a section or chapter itself contains introductory prose or body content (e.g. README.md, index.md, 0.md), so readers can open the parent node directly and expand child sections.
+   - Folder-under-Folder / Folder-under-Root: Call create_space_folder and pass its nodeId as parentNodeId when a node is a pure structural container without body text, or when child folders will be nested beneath it.
+   - Hard Constraint: A folder may ONLY sit at the Space root (omit parentNodeId) or under another kind='folder' node. NEVER create a folder under a 'document' node.
+3. Image & Asset References: Upload local images with upload_local_asset (when bridged by docfabric mcp) or upload_asset (small files) / import_asset_from_url to obtain an assetId, then bind images into KDoc image nodes via docfabric://asset/{assetId} in Markdown or the assetRefs map on create_document_draft / update_document_draft.`
+
 func (a *API) newAdminMCPServer() *mcp.Server {
 	srv := mcp.NewServer(mcp.ServerConfig{
 		Surface: mcp.SurfaceAdmin,
@@ -115,6 +129,7 @@ func (a *API) newAdminMCPServer() *mcp.Server {
 			Name:    "docfabric-admin-mcp",
 			Version: "0.97.0",
 		},
+		Instructions:      adminMCPInstructions,
 		MaxBodyBytes:      mcp.DefaultAdminMaxBodyBytes,
 		SupportsResources: false,
 		Authenticate: func(r *http.Request) (mcp.CallerContext, *mcp.HTTPError) {
@@ -165,7 +180,7 @@ func (a *API) newAdminMCPServer() *mcp.Server {
 		{
 			Definition: mcp.ToolDefinition{
 				Name:        "get_space_tree",
-				Description: "Read the permission-projected single-parent tree of folders and documents in a Space.",
+				Description: "Read the permission-projected single-parent tree of folders and documents in a Space. Returned nodeId and kind ('folder' or 'document') values can be passed as parentNodeId when creating child folders or documents.",
 				InputSchema: mcpObjectSchema(map[string]any{
 					"spaceId": mcpStringSchema("Target Space ID."),
 					"locale":  mcpStringSchema("Optional BCP-47 locale for localized document display titles."),
@@ -301,16 +316,56 @@ func (a *API) newAdminMCPServer() *mcp.Server {
 		},
 		{
 			Definition: mcp.ToolDefinition{
+				Name:        "list_organizations",
+				Description: "List Organizations accessible to the authenticated principal, masked to the API token's OrganizationScope when scoped.",
+				InputSchema: mcpObjectSchema(map[string]any{}, nil),
+				Annotations: readOnlyAnnotations,
+			},
+			ReadOnly: true,
+			Handler:  a.mcpListOrganizations,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "list_assets",
+				Description: "List active Assets in a Project with optional folderId and sha256 filters for deduplication.",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"projectId": mcpStringSchema("Target Project ID."),
+					"folderId":  mcpStringSchema("Optional Asset folder ID filter."),
+					"sha256":    mcpStringSchema("Optional 64-character hex SHA-256 digest filter for deduplication."),
+					"limit":     mcpIntSchema(1, 100, "Page size (1..100, default 50)."),
+					"cursor":    mcpStringSchema("Opaque pagination cursor."),
+				}, []string{"projectId"}),
+				Annotations: readOnlyAnnotations,
+			},
+			ReadOnly: true,
+			Handler:  a.mcpListAssets,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "get_asset",
+				Description: "Read an active Asset's metadata, latest immutable version summary, SHA-256 digest, and strong ETag.",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"assetId": mcpStringSchema("Target Asset ID."),
+				}, []string{"assetId"}),
+				Annotations: readOnlyAnnotations,
+			},
+			ReadOnly: true,
+			Handler:  a.mcpGetAsset,
+		},
+		{
+			Definition: mcp.ToolDefinition{
 				Name:        "create_document_draft",
-				Description: "Create a new Document and initial WorkingCopy draft in a Space from Markdown.",
+				Description: "Create a new Document and initial WorkingCopy draft in a Space from Markdown, with optional sibling position and assetRefs image binding.",
 				InputSchema: mcpObjectSchema(map[string]any{
 					"spaceId":      mcpStringSchema("Target Space ID."),
 					"title":        mcpStringSchema("Document title."),
-					"markdown":     mcpStringSchema("Markdown body converted and validated into KDoc V1."),
-					"parentNodeId": mcpStringSchema("Optional parent SpaceNode ID inside the Space."),
+					"markdown":     mcpStringSchema("Markdown body converted and validated into KDoc V1 (supports docfabric://asset/{assetId} and assetRefs)."),
+					"parentNodeId": mcpStringSchema("Optional parent SpaceNode ID ('folder' or 'document' nodeId from get_space_tree, create_space_folder, or create_document_draft). Pass a folder nodeId for folder-under-root grouping, or a document nodeId for document-under-document nesting; omit to place at the Space root."),
+					"position":     mcpIntSchema(1, 1000000, "Optional 1-based sibling position under parentNodeId (appends to end when omitted)."),
 					"slug":         mcpStringSchema("Optional lowercase URL slug; auto-allocated when omitted."),
 					"locale":       mcpStringSchema("Optional BCP-47 locale; defaults to the Space or Project default locale."),
 					"audience":     mcpEnumSchema([]string{"Public", "Customer", "Partner", "Internal", "Private", "public", "customer", "partner", "internal", "private", "restricted"}, "Optional audience classification; defaults to the Space default audience."),
+					"assetRefs":    mcpStringMapSchema("Optional map from Markdown image source path (e.g. './imgs/hero (1).png') to an existing Project assetId."),
 				}, []string{"spaceId", "title", "markdown"}),
 				Annotations: writeAnnotations,
 			},
@@ -320,14 +375,15 @@ func (a *API) newAdminMCPServer() *mcp.Server {
 		{
 			Definition: mcp.ToolDefinition{
 				Name:        "update_document_draft",
-				Description: "Update an existing Document WorkingCopy draft from Markdown with strong ETag optimistic locking and rich-block overwrite confirmation.",
+				Description: "Update an existing Document WorkingCopy draft from Markdown with strong ETag optimistic locking, rich-block overwrite confirmation, and optional assetRefs image binding.",
 				InputSchema: mcpObjectSchema(map[string]any{
 					"documentId":            mcpStringSchema("Target Document ID."),
 					"etag":                  mcpStringSchema("Strong ETag of the current WorkingCopy (returned by get_document)."),
-					"markdown":              mcpStringSchema("Replacement Markdown body converted and validated into KDoc V1."),
+					"markdown":              mcpStringSchema("Replacement Markdown body converted and validated into KDoc V1 (supports docfabric://asset/{assetId} and assetRefs)."),
 					"locale":                mcpStringSchema("Optional BCP-47 locale; defaults to the Space/Project default or first active variant."),
 					"title":                 mcpStringSchema("Optional replacement title; preserves current draft title when omitted."),
 					"confirmLossyOverwrite": mcpBoolSchema("Must be true to overwrite a draft containing drawingBlock, snippetRef, documentRef, or apiRef blocks."),
+					"assetRefs":             mcpStringMapSchema("Optional map from Markdown image source path to an existing Project assetId."),
 				}, []string{"documentId", "etag", "markdown"}),
 				Annotations: writeAnnotations,
 			},
@@ -400,6 +456,94 @@ func (a *API) newAdminMCPServer() *mcp.Server {
 			},
 			ReadOnly: false,
 			Handler:  a.mcpSubmitFaqForReview,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "create_project",
+				Description: "Create a new Project inside an Organization (requires Organization administrator role).",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"organizationId": mcpStringSchema("Target Organization ID."),
+					"name":           mcpStringSchema("Project name."),
+					"defaultLocale":  mcpStringSchema("BCP-47 default locale (e.g. en-US, zh-CN)."),
+					"idempotencyKey": mcpStringSchema("Optional idempotency key (16..128 [A-Za-z0-9_-] characters)."),
+				}, []string{"organizationId", "name", "defaultLocale"}),
+				Annotations: writeAnnotations,
+			},
+			ReadOnly: false,
+			Handler:  a.mcpCreateProject,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "create_space",
+				Description: "Create a new Space inside an active Project (requires Project administrator role).",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"projectId":         mcpStringSchema("Target Project ID."),
+					"name":              mcpStringSchema("Space name."),
+					"slug":              mcpStringSchema("Optional lowercase Space slug (3..64 chars)."),
+					"description":       mcpStringSchema("Optional plain-text Space description."),
+					"defaultLocale":     mcpStringSchema("Optional BCP-47 default locale."),
+					"defaultAudience":   mcpEnumSchema([]string{"Public", "Customer", "Partner", "Internal", "Private", "public", "customer", "partner", "internal", "private", "restricted"}, "Optional default audience classification."),
+					"ownerUserId":       mcpStringSchema("Optional owner user ID."),
+					"ownerTeamId":       mcpStringSchema("Optional owner team ID."),
+					"coverImageAssetId": mcpStringSchema("Optional cover image Asset ID belonging to the Project."),
+					"idempotencyKey":    mcpStringSchema("Optional idempotency key (16..128 [A-Za-z0-9_-] characters)."),
+				}, []string{"projectId", "name"}),
+				Annotations: writeAnnotations,
+			},
+			ReadOnly: false,
+			Handler:  a.mcpCreateSpace,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "create_space_folder",
+				Description: "Create a new folder node in a Space tree (max depth 10). Folders may only be created at the Space root (omit parentNodeId) or under an existing kind='folder' node—never under a 'document' node. If a section has its own body content, create a parent Document instead and nest child Documents under it.",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"spaceId":        mcpStringSchema("Target Space ID."),
+					"name":           mcpStringSchema("Folder name (1..200 characters)."),
+					"parentNodeId":   mcpStringSchema("Optional parent folder nodeId (must be kind='folder'; omitting places the folder at the Space root; passing a 'document' nodeId fails with VALIDATION_FAILED)."),
+					"slug":           mcpStringSchema("Optional lowercase URL slug."),
+					"position":       mcpIntSchema(1, 1000000, "Optional 1-based sibling position under parentNodeId."),
+					"idempotencyKey": mcpStringSchema("Optional idempotency key (16..128 [A-Za-z0-9_-] characters)."),
+				}, []string{"spaceId", "name"}),
+				Annotations: writeAnnotations,
+			},
+			ReadOnly: false,
+			Handler:  a.mcpCreateSpaceFolder,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "import_asset_from_url",
+				Description: "Fetch an external HTTP(S) image using SSRF-hardened validation and create or SHA-256-deduplicate a Project Asset.",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"projectId":      mcpStringSchema("Target Project ID."),
+					"url":            mcpStringSchema("HTTP(S) image URL to fetch."),
+					"name":           mcpStringSchema("Optional Asset display name (derived from URL when omitted)."),
+					"defaultAltText": mcpStringSchema("Optional default alt text (<= 2000 characters)."),
+					"folderId":       mcpStringSchema("Optional Asset folder ID in the same Project."),
+					"idempotencyKey": mcpStringSchema("Optional idempotency key (16..128 [A-Za-z0-9_-] characters)."),
+				}, []string{"projectId", "url"}),
+				Annotations: writeAnnotations,
+			},
+			ReadOnly: false,
+			Handler:  a.mcpImportAssetFromURL,
+		},
+		{
+			Definition: mcp.ToolDefinition{
+				Name:        "upload_asset",
+				Description: "Upload a small base64-encoded image or PDF (within /mcp/v1 1 MiB request body limit) with adminMedia validation and SHA-256 deduplication; for larger local files use upload_local_asset.",
+				InputSchema: mcpObjectSchema(map[string]any{
+					"projectId":      mcpStringSchema("Target Project ID."),
+					"name":           mcpStringSchema("Asset file/display name."),
+					"mediaType":      mcpEnumSchema([]string{"image/png", "image/jpeg", "image/webp", "image/svg+xml", "application/pdf"}, "Declared adminMedia MIME type."),
+					"contentBase64":  mcpStringSchema("Strict standard base64-encoded file bytes."),
+					"defaultAltText": mcpStringSchema("Optional default alt text (<= 2000 characters)."),
+					"folderId":       mcpStringSchema("Optional Asset folder ID in the same Project."),
+					"idempotencyKey": mcpStringSchema("Optional idempotency key (16..128 [A-Za-z0-9_-] characters)."),
+				}, []string{"projectId", "name", "mediaType", "contentBase64"}),
+				Annotations: writeAnnotations,
+			},
+			ReadOnly: false,
+			Handler:  a.mcpUploadAsset,
 		},
 	}
 
@@ -1636,27 +1780,204 @@ func mcpStringArraySchema(description string) map[string]any {
 	}
 }
 
+func mcpStringMapSchema(description string) map[string]any {
+	return map[string]any{
+		"type":                 "object",
+		"additionalProperties": map[string]any{"type": "string"},
+		"description":          description,
+	}
+}
+
 // ---- Controlled Write Tools (P3-T052, ReadOnly: false) ----
 
 func parseMCPMarkdown(rawMarkdown, fileName, pointer string) (map[string]any, []coreapi.ImportWarning, *mcp.ToolError) {
-	if !utf8.ValidString(rawMarkdown) || strings.ContainsRune(rawMarkdown, 0) {
-		return nil, nil, toolValidationError(pointer, "markdown must be valid UTF-8 without NUL bytes")
+	body, warnings, _, toolErr := parseMCPMarkdownWithAssets(rawMarkdown, fileName, pointer, nil)
+	return body, warnings, toolErr
+}
+
+func cleanLocalAssetRefKey(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
 	}
+	lower := strings.ToLower(trimmed)
+	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "docfabric://") {
+		return ""
+	}
+	normalized := strings.ReplaceAll(trimmed, "\\", "/")
+	if unescaped, err := url.PathUnescape(normalized); err == nil && unescaped != "" {
+		normalized = unescaped
+	}
+	return path.Clean(normalized)
+}
+
+func resolveMCPAssetRef(sourceRef string, exact, unescaped, cleaned map[string]string) (string, bool) {
+	if id, ok := exact[sourceRef]; ok {
+		return id, true
+	}
+	if id, ok := unescaped[sourceRef]; ok {
+		return id, true
+	}
+	if rawUnescaped, err := url.PathUnescape(sourceRef); err == nil && rawUnescaped != "" {
+		if id, ok := exact[rawUnescaped]; ok {
+			return id, true
+		}
+		if id, ok := unescaped[rawUnescaped]; ok {
+			return id, true
+		}
+	}
+	if clean := cleanLocalAssetRefKey(sourceRef); clean != "" {
+		if id, ok := cleaned[clean]; ok {
+			return id, true
+		}
+	}
+	return "", false
+}
+
+func validateAndIndexMCPAssetRefs(assetRefs map[string]string) (exact, unescaped, cleaned map[string]string, assetIDs []string, toolErr *mcp.ToolError) {
+	if len(assetRefs) == 0 {
+		return nil, nil, nil, nil, nil
+	}
+	exact = make(map[string]string, len(assetRefs))
+	unescaped = make(map[string]string, len(assetRefs))
+	cleaned = make(map[string]string, len(assetRefs))
+	seen := make(map[string]bool, len(assetRefs))
+	for rawRef, assetID := range assetRefs {
+		if !utf8.ValidString(rawRef) || strings.ContainsRune(rawRef, 0) || strings.TrimSpace(rawRef) == "" {
+			return nil, nil, nil, nil, toolValidationError("/assetRefs", "assetRefs keys must be non-empty valid UTF-8 strings")
+		}
+		if !idPattern.MatchString(assetID) {
+			return nil, nil, nil, nil, toolValidationError("/assetRefs", "assetRefs contains an invalid assetId")
+		}
+		exact[rawRef] = assetID
+		if un, err := url.PathUnescape(rawRef); err == nil && un != "" {
+			if _, exists := unescaped[un]; !exists {
+				unescaped[un] = assetID
+			}
+		}
+		if c := cleanLocalAssetRefKey(rawRef); c != "" {
+			if _, exists := cleaned[c]; !exists {
+				cleaned[c] = assetID
+			}
+		}
+		if !seen[assetID] {
+			seen[assetID] = true
+			assetIDs = append(assetIDs, assetID)
+		}
+	}
+	return exact, unescaped, cleaned, assetIDs, nil
+}
+
+func parseMCPMarkdownWithAssets(
+	rawMarkdown, fileName, pointer string,
+	assetRefs map[string]string,
+) (map[string]any, []coreapi.ImportWarning, []string, *mcp.ToolError) {
+	if !utf8.ValidString(rawMarkdown) || strings.ContainsRune(rawMarkdown, 0) {
+		return nil, nil, nil, toolValidationError(pointer, "markdown must be valid UTF-8 without NUL bytes")
+	}
+	exactRefs, unescapedRefs, cleanedRefs, mapAssetIDs, refErr := validateAndIndexMCPAssetRefs(assetRefs)
+	if refErr != nil {
+		return nil, nil, nil, refErr
+	}
+
 	parsed, err := markdown.Parse([]byte(rawMarkdown), markdown.ParseOptions{
 		FileName:  fileName,
 		EntryPath: fileName,
 	})
 	if err != nil {
-		return nil, nil, toolValidationError(pointer, "failed to parse markdown into KDoc V1")
+		return nil, nil, nil, toolValidationError(pointer, "failed to parse markdown into KDoc V1")
 	}
-	cleanBody, err := ReplaceImportImagePlaceholders(parsed.Body, nil, parsed.Images)
+
+	resolved := make(map[string]string, len(parsed.Images))
+	resolvedSourceRefs := make(map[string]bool, len(parsed.Images))
+	seenAssetIDs := make(map[string]bool, len(mapAssetIDs)+len(parsed.Images))
+	referencedAssetIDs := make([]string, 0, len(mapAssetIDs)+len(parsed.Images))
+	for _, id := range mapAssetIDs {
+		seenAssetIDs[id] = true
+		referencedAssetIDs = append(referencedAssetIDs, id)
+	}
+
+	const docfabricAssetPrefix = "docfabric://asset/"
+	for _, ref := range parsed.Images {
+		placeholder := string(ref.PlaceholderAssetId)
+		if strings.HasPrefix(strings.ToLower(ref.SourceRef), docfabricAssetPrefix) {
+			assetID := strings.TrimSpace(ref.SourceRef[len(docfabricAssetPrefix):])
+			if !idPattern.MatchString(assetID) {
+				return nil, nil, nil, toolValidationError(pointer, "invalid docfabric://asset/ reference")
+			}
+			resolved[placeholder] = assetID
+			if !seenAssetIDs[assetID] {
+				seenAssetIDs[assetID] = true
+				referencedAssetIDs = append(referencedAssetIDs, assetID)
+			}
+			continue
+		}
+		if len(assetRefs) > 0 {
+			if assetID, ok := resolveMCPAssetRef(ref.SourceRef, exactRefs, unescapedRefs, cleanedRefs); ok {
+				resolved[placeholder] = assetID
+				resolvedSourceRefs[ref.SourceRef] = true
+				if !seenAssetIDs[assetID] {
+					seenAssetIDs[assetID] = true
+					referencedAssetIDs = append(referencedAssetIDs, assetID)
+				}
+			}
+		}
+	}
+
+	cleanBody, err := ReplaceImportImagePlaceholders(parsed.Body, resolved, parsed.Images)
 	if err != nil {
-		return nil, nil, toolValidationError(pointer, "failed to normalize parsed KDoc body")
+		return nil, nil, nil, toolValidationError(pointer, "failed to normalize parsed KDoc body")
 	}
 	if _, err := transfer.ToCoreAPIKDoc(cleanBody); err != nil {
-		return nil, nil, toolValidationError(pointer, "parsed KDoc V1 failed contract validation")
+		return nil, nil, nil, toolValidationError(pointer, "parsed KDoc V1 failed contract validation")
 	}
-	return cleanBody, ImportWarningsOrEmpty(parsed.Warnings), nil
+
+	warnings := ImportWarningsOrEmpty(parsed.Warnings)
+	if len(resolvedSourceRefs) > 0 && len(warnings) > 0 {
+		filtered := make([]coreapi.ImportWarning, 0, len(warnings))
+		for _, w := range warnings {
+			if w.Code == coreapi.ImportWarningImageUnavailable && isSingleFileResolvedImageWarning(w.Message, resolvedSourceRefs) {
+				continue
+			}
+			filtered = append(filtered, w)
+		}
+		warnings = filtered
+	}
+	slices.Sort(referencedAssetIDs)
+	return cleanBody, warnings, referencedAssetIDs, nil
+}
+
+func isSingleFileResolvedImageWarning(msg string, resolvedSourceRefs map[string]bool) bool {
+	for ref := range resolvedSourceRefs {
+		if msg == fmt.Sprintf("local relative image %q has no file bytes in single-file Markdown upload", ref) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *projectSession) validateMCPProjectAssets(projectID string, assetIDs []string) (*projectResponse, error) {
+	for _, assetID := range assetIDs {
+		if !idPattern.MatchString(assetID) {
+			return problem("NOT_FOUND"), nil
+		}
+		var ok int
+		err := s.tx.QueryRow(s.ctx, `SELECT 1
+  FROM assets a
+  WHERE a.id=$1 AND a.project_id=$2
+    AND NOT EXISTS (
+      SELECT 1 FROM asset_cleanup_candidates c
+      WHERE c.asset_id=a.id AND c.retired_at IS NOT NULL
+    )
+  FOR SHARE OF a`, assetID, projectID).Scan(&ok)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	return nil, nil
 }
 
 func normalizeMCPAudience(raw *string, fallback coreapi.Audience) (coreapi.Audience, *mcp.ToolError) {
@@ -1721,6 +2042,7 @@ type mcpCreateDocumentDraftResult struct {
 	NodeID         string                  `json:"nodeId"`
 	ProjectID      string                  `json:"projectId"`
 	SpaceID        string                  `json:"spaceId"`
+	Position       int                     `json:"position"`
 	Slug           string                  `json:"slug"`
 	Locale         string                  `json:"locale"`
 	Title          string                  `json:"title"`
@@ -1732,13 +2054,15 @@ type mcpCreateDocumentDraftResult struct {
 
 func (a *API) mcpCreateDocumentDraft(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
 	var args struct {
-		SpaceID      string  `json:"spaceId"`
-		Title        string  `json:"title"`
-		Markdown     string  `json:"markdown"`
-		ParentNodeID *string `json:"parentNodeId"`
-		Slug         *string `json:"slug"`
-		Locale       *string `json:"locale"`
-		Audience     *string `json:"audience"`
+		SpaceID      string            `json:"spaceId"`
+		Title        string            `json:"title"`
+		Markdown     string            `json:"markdown"`
+		ParentNodeID *string           `json:"parentNodeId"`
+		Position     *int              `json:"position"`
+		Slug         *string           `json:"slug"`
+		Locale       *string           `json:"locale"`
+		Audience     *string           `json:"audience"`
+		AssetRefs    map[string]string `json:"assetRefs"`
 	}
 	if err := decodeStrictToolArgs(raw, &args); err != nil {
 		return nil, err
@@ -1752,6 +2076,9 @@ func (a *API) mcpCreateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 	}
 	if args.ParentNodeID != nil && !idPattern.MatchString(*args.ParentNodeID) {
 		return nil, toolValidationError("/parentNodeId", "invalid parentNodeId")
+	}
+	if args.Position != nil && *args.Position < 1 {
+		return nil, toolValidationError("/position", "position must be >= 1")
 	}
 	var explicitSlug *string
 	if args.Slug != nil {
@@ -1770,7 +2097,7 @@ func (a *API) mcpCreateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 		}
 	}
 
-	parsedBody, warnings, mdErr := parseMCPMarkdown(args.Markdown, trimmedTitle+".md", "/markdown")
+	parsedBody, warnings, referencedAssetIDs, mdErr := parseMCPMarkdownWithAssets(args.Markdown, trimmedTitle+".md", "/markdown", args.AssetRefs)
 	if mdErr != nil {
 		return nil, mdErr
 	}
@@ -1818,6 +2145,9 @@ func (a *API) mcpCreateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 		if reject, err := s.validateTargetParent(args.SpaceID, "", "document", args.ParentNodeID, 1); reject != nil || err != nil {
 			return reject, err
 		}
+		if reject, err := s.validateMCPProjectAssets(project, referencedAssetIDs); reject != nil || err != nil {
+			return reject, err
+		}
 		if !s.validKDocForWrite(parsedBody) {
 			return invalid("/markdown"), nil
 		}
@@ -1833,9 +2163,20 @@ func (a *API) mcpCreateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 			return nil, err
 		}
 		pos := len(siblings) + 1
+		if args.Position != nil {
+			if *args.Position > len(siblings)+1 {
+				return invalid("/position"), nil
+			}
+			pos = *args.Position
+		}
 		slug, err := s.allocateContentSlug(args.SpaceID, trimmedTitle, "document", explicitSlug)
 		if err != nil {
 			return contentSlugWriteError(err)
+		}
+		if pos <= len(siblings) {
+			if err = s.insertAndRenumberSiblings(args.SpaceID, args.ParentNodeID, pos); err != nil {
+				return nil, err
+			}
 		}
 
 		docID := newEntityID("d")
@@ -1871,6 +2212,7 @@ func (a *API) mcpCreateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 				NodeID:         docID,
 				ProjectID:      project,
 				SpaceID:        args.SpaceID,
+				Position:       pos,
 				Slug:           slug,
 				Locale:         targetLocale,
 				Title:          wc.Title,
@@ -1896,12 +2238,13 @@ type mcpUpdateDocumentDraftResult struct {
 
 func (a *API) mcpUpdateDocumentDraft(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
 	var args struct {
-		DocumentID            string  `json:"documentId"`
-		ETag                  string  `json:"etag"`
-		Markdown              string  `json:"markdown"`
-		Locale                *string `json:"locale"`
-		Title                 *string `json:"title"`
-		ConfirmLossyOverwrite bool    `json:"confirmLossyOverwrite"`
+		DocumentID            string            `json:"documentId"`
+		ETag                  string            `json:"etag"`
+		Markdown              string            `json:"markdown"`
+		Locale                *string           `json:"locale"`
+		Title                 *string           `json:"title"`
+		ConfirmLossyOverwrite bool              `json:"confirmLossyOverwrite"`
+		AssetRefs             map[string]string `json:"assetRefs"`
 	}
 	if err := decodeStrictToolArgs(raw, &args); err != nil {
 		return nil, err
@@ -1925,6 +2268,9 @@ func (a *API) mcpUpdateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 	}
 	if !utf8.ValidString(args.Markdown) || strings.ContainsRune(args.Markdown, 0) {
 		return nil, toolValidationError("/markdown", "markdown must be valid UTF-8 without NUL bytes")
+	}
+	if _, _, _, _, refErr := validateAndIndexMCPAssetRefs(args.AssetRefs); refErr != nil {
+		return nil, refErr
 	}
 
 	return a.runMCPWriteTx(ctx, caller, "update_document_draft", nil, func(s *projectSession) (*projectResponse, error) {
@@ -1992,9 +2338,12 @@ func (a *API) mcpUpdateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 		if nextTitle != nil {
 			resolvedTitle = *nextTitle
 		}
-		parsedBody, warnings, mdErr := parseMCPMarkdown(args.Markdown, resolvedTitle+".md", "/markdown")
+		parsedBody, warnings, referencedAssetIDs, mdErr := parseMCPMarkdownWithAssets(args.Markdown, resolvedTitle+".md", "/markdown", args.AssetRefs)
 		if mdErr != nil {
 			return nil, mdErr
+		}
+		if reject, err := s.validateMCPProjectAssets(projectID, referencedAssetIDs); reject != nil || err != nil {
+			return reject, err
 		}
 		if !s.validKDocForWrite(parsedBody) {
 			return invalid("/markdown"), nil
@@ -2494,9 +2843,12 @@ func (a *API) mcpUpsertFaqDraft(ctx context.Context, caller mcp.CallerContext, r
 			if audErr != nil {
 				return nil, audErr
 			}
-			parsedBody, warnings, mdErr := parseMCPMarkdown(args.AnswerMarkdown, "faq.md", "/answerMarkdown")
+			parsedBody, warnings, referencedAssetIDs, mdErr := parseMCPMarkdownWithAssets(args.AnswerMarkdown, "faq.md", "/answerMarkdown", nil)
 			if mdErr != nil {
 				return nil, mdErr
+			}
+			if reject, err := s.validateMCPProjectAssets(args.ProjectID, referencedAssetIDs); reject != nil || err != nil {
+				return reject, err
 			}
 			if !s.validKDocForWrite(parsedBody) {
 				return invalid("/answerMarkdown"), nil
@@ -2604,9 +2956,12 @@ func (a *API) mcpUpsertFaqDraft(ctx context.Context, caller mcp.CallerContext, r
 		if audErr != nil {
 			return nil, audErr
 		}
-		parsedBody, warnings, mdErr := parseMCPMarkdown(args.AnswerMarkdown, "faq.md", "/answerMarkdown")
+		parsedBody, warnings, referencedAssetIDs, mdErr := parseMCPMarkdownWithAssets(args.AnswerMarkdown, "faq.md", "/answerMarkdown", nil)
 		if mdErr != nil {
 			return nil, mdErr
+		}
+		if reject, err := s.validateMCPProjectAssets(faqProjectID, referencedAssetIDs); reject != nil || err != nil {
+			return reject, err
 		}
 		if !s.validKDocForWrite(parsedBody) {
 			return invalid("/answerMarkdown"), nil
@@ -2769,5 +3124,1041 @@ func (a *API) mcpSubmitFaqForReview(ctx context.Context, caller mcp.CallerContex
 				EditorialState: "in_review",
 			},
 		}, nil
+	})
+}
+
+// ---- Tool 18: list_organizations (P3-T072, ReadOnly: true) ----
+
+type mcpOrganizationItem struct {
+	OrganizationID string    `json:"organizationId"`
+	Name           string    `json:"name"`
+	Description    string    `json:"description"`
+	Role           string    `json:"role"`
+	CreatedAt      time.Time `json:"createdAt"`
+}
+
+func (a *API) mcpListOrganizations(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct{}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	return a.runMCPReadTx(ctx, caller, "list_organizations", nil, func(s *projectSession) (*projectResponse, error) {
+		var scopeOrg any
+		if s.auth != nil && s.auth.OrganizationScope != nil {
+			scopeOrg = *s.auth.OrganizationScope
+		}
+		rows, err := s.tx.Query(s.ctx, `SELECT o.id, o.name, o.description, m.role::text, o.created_at
+  FROM organization_memberships m
+  JOIN organizations o ON o.id = m.organization_id
+  WHERE m.user_id = $1
+    AND ($2::text IS NULL OR o.id = $2::text)
+  ORDER BY o.name COLLATE "C", o.id COLLATE "C"
+  FOR SHARE OF o`, s.principal, scopeOrg)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+
+		items := []mcpOrganizationItem{}
+		for rows.Next() {
+			var item mcpOrganizationItem
+			if scanErr := rows.Scan(&item.OrganizationID, &item.Name, &item.Description, &item.Role, &item.CreatedAt); scanErr != nil {
+				return nil, scanErr
+			}
+			item.CreatedAt = item.CreatedAt.UTC()
+			items = append(items, item)
+		}
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		return &projectResponse{
+			status: http.StatusOK,
+			body:   map[string]any{"items": items},
+		}, nil
+	})
+}
+
+// ---- Tool 19: list_assets (P3-T072, ReadOnly: true) ----
+
+type mcpAssetListItem struct {
+	AssetID         string  `json:"assetId"`
+	ProjectID       string  `json:"projectId"`
+	FolderID        *string `json:"folderId"`
+	Name            string  `json:"name"`
+	DefaultAltText  string  `json:"defaultAltText"`
+	CurrentVersion  int     `json:"currentVersion"`
+	LatestMediaType string  `json:"latestMediaType"`
+	LatestByteSize  int64   `json:"latestByteSize"`
+	LatestSha256    string  `json:"latestSha256"`
+	ETag            string  `json:"etag"`
+}
+
+func (a *API) mcpListAssets(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		ProjectID string  `json:"projectId"`
+		FolderID  *string `json:"folderId"`
+		SHA256    *string `json:"sha256"`
+		Limit     *int    `json:"limit"`
+		Cursor    *string `json:"cursor"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.ProjectID) {
+		return nil, toolValidationError("/projectId", "invalid projectId")
+	}
+	if args.FolderID != nil && !idPattern.MatchString(*args.FolderID) {
+		return nil, toolValidationError("/folderId", "invalid folderId")
+	}
+	var normalizedSHA *string
+	if args.SHA256 != nil {
+		lower := strings.ToLower(strings.TrimSpace(*args.SHA256))
+		if !sha256Pattern.MatchString(lower) {
+			return nil, toolValidationError("/sha256", "sha256 must be a 64-character hex digest")
+		}
+		normalizedSHA = &lower
+	}
+	limit := 50
+	if args.Limit != nil {
+		if *args.Limit < 1 || *args.Limit > 100 {
+			return nil, toolValidationError("/limit", "limit must be between 1 and 100")
+		}
+		limit = *args.Limit
+	}
+
+	q := url.Values{}
+	q.Set("limit", strconv.Itoa(limit))
+	if args.FolderID != nil {
+		q.Set("folderId", *args.FolderID)
+	}
+	if normalizedSHA != nil {
+		q.Set("sha256", *normalizedSHA)
+	}
+	if args.Cursor != nil {
+		q.Set("cursor", *args.Cursor)
+	}
+
+	return a.runMCPReadTx(ctx, caller, "list_assets", q, func(s *projectSession) (*projectResponse, error) {
+		p, _, reject, err := s.loadProject(args.ProjectID, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		var folderArg any
+		if args.FolderID != nil {
+			var found string
+			err = s.tx.QueryRow(s.ctx, "SELECT id FROM asset_folders WHERE id=$1 AND project_id=$2 FOR SHARE", *args.FolderID, args.ProjectID).Scan(&found)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return problem("NOT_FOUND"), nil
+			}
+			if err != nil {
+				return nil, err
+			}
+			folderArg = found
+		}
+		var shaArg any
+		if normalizedSHA != nil {
+			shaArg = *normalizedSHA
+		}
+
+		var generation int64
+		var expiry time.Time
+		if err = s.tx.QueryRow(s.ctx, `SELECT permission_generation, clock_timestamp() + interval '15 minutes' FROM organizations WHERE id=$1`, p.OrganizationId).
+			Scan(&generation, &expiry); err != nil {
+			return nil, err
+		}
+
+		binding, _ := json.Marshal([]any{"mcp.list_assets", p.Authorization.Role, folderArg, shaArg, limit})
+		fingerprint := digest(string(binding))
+
+		var anchorArg any
+		if args.Cursor != nil {
+			handle := *args.Cursor
+			if !assetQueryCursorPattern.MatchString(handle) {
+				return problem("INVALID_CURSOR"), nil
+			}
+			var anchor string
+			err = s.tx.QueryRow(s.ctx, `SELECT asset_id FROM asset_query_cursors
+  WHERE handle=$1 AND project_id=$2 AND principal_id=$3 AND permission_generation=$4
+    AND query_fingerprint=$5 AND expires_at>clock_timestamp()`,
+				handle, args.ProjectID, s.principal, generation, fingerprint).Scan(&anchor)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return problem("INVALID_CURSOR"), nil
+			}
+			if err != nil {
+				return nil, err
+			}
+			anchorArg = anchor
+		}
+
+		rows, err := s.tx.Query(s.ctx, `SELECT a.id, a.project_id, a.folder_id, a.name, a.default_alt_text, a.metadata_version,
+       v.version, v.media_type, v.byte_size, v.sha256
+  FROM assets a
+  JOIN LATERAL (
+    SELECT version, media_type, byte_size, sha256
+    FROM asset_versions
+    WHERE asset_id = a.id
+    ORDER BY version DESC
+    LIMIT 1
+  ) v ON true
+  WHERE a.project_id = $1
+    AND NOT EXISTS (
+      SELECT 1 FROM asset_cleanup_candidates c
+      WHERE c.asset_id = a.id AND c.retired_at IS NOT NULL
+    )
+    AND ($2::text IS NULL OR a.folder_id = $2::text)
+    AND ($3::text IS NULL OR v.sha256 = $3::text)
+    AND ($4::text IS NULL OR a.id COLLATE "C" > $4::text)
+  ORDER BY a.id COLLATE "C" ASC
+  LIMIT $5
+  FOR SHARE OF a`, args.ProjectID, folderArg, shaArg, anchorArg, limit+1)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+
+		items := []mcpAssetListItem{}
+		hasNext := false
+		for rows.Next() {
+			var (
+				assetID, projID, name, altText, metaVersion, mediaType, sha string
+				folderID                                                    *string
+				curVersion                                                  int
+				byteSize                                                    int64
+			)
+			if scanErr := rows.Scan(&assetID, &projID, &folderID, &name, &altText, &metaVersion, &curVersion, &mediaType, &byteSize, &sha); scanErr != nil {
+				return nil, scanErr
+			}
+			if len(items) == limit {
+				hasNext = true
+				break
+			}
+			dto := assetOf(assetRow{
+				id:      assetID,
+				project: projID,
+				name:    name,
+				altText: altText,
+				version: metaVersion,
+				current: curVersion,
+			}, p.OrganizationId, s.principal, string(p.Authorization.Role))
+			items = append(items, mcpAssetListItem{
+				AssetID:         assetID,
+				ProjectID:       projID,
+				FolderID:        folderID,
+				Name:            name,
+				DefaultAltText:  altText,
+				CurrentVersion:  curVersion,
+				LatestMediaType: mediaType,
+				LatestByteSize:  byteSize,
+				LatestSha256:    sha,
+				ETag:            assetETag(dto, metaVersion),
+			})
+		}
+		if err = rows.Err(); err != nil {
+			return nil, err
+		}
+		rows.Close()
+
+		var nextCursor *string
+		if hasNext && len(items) > 0 {
+			handle := randomSecretToken()
+			lastID := items[len(items)-1].AssetID
+			if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_query_cursors
+  (handle, project_id, principal_id, permission_generation, query_fingerprint, sort_value, asset_id, expires_at)
+  VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+				handle, args.ProjectID, s.principal, generation, fingerprint, lastID, lastID, expiry); err != nil {
+				return nil, err
+			}
+			nextCursor = &handle
+		}
+		_, _ = s.tx.Exec(s.ctx, `DELETE FROM asset_query_cursors WHERE handle IN (
+  SELECT handle FROM asset_query_cursors WHERE expires_at<=statement_timestamp()
+  ORDER BY expires_at,handle LIMIT 100 FOR UPDATE SKIP LOCKED)`)
+
+		return &projectResponse{
+			status: http.StatusOK,
+			body: map[string]any{
+				"items":      items,
+				"nextCursor": nextCursor,
+			},
+		}, nil
+	})
+}
+
+// ---- Tool 20: get_asset (P3-T072, ReadOnly: true) ----
+
+type mcpAssetVersionSummary struct {
+	Version   int       `json:"version"`
+	MediaType string    `json:"mediaType"`
+	ByteSize  int64     `json:"byteSize"`
+	Sha256    string    `json:"sha256"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type mcpGetAssetResult struct {
+	AssetID        string                 `json:"assetId"`
+	ProjectID      string                 `json:"projectId"`
+	FolderID       *string                `json:"folderId"`
+	Name           string                 `json:"name"`
+	DefaultAltText string                 `json:"defaultAltText"`
+	CurrentVersion int                    `json:"currentVersion"`
+	LatestVersion  mcpAssetVersionSummary `json:"latestVersion"`
+	ETag           string                 `json:"etag"`
+}
+
+func (a *API) mcpGetAsset(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		AssetID string `json:"assetId"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.AssetID) {
+		return nil, toolValidationError("/assetId", "invalid assetId")
+	}
+
+	return a.runMCPReadTx(ctx, caller, "get_asset", nil, func(s *projectSession) (*projectResponse, error) {
+		project, reject, err := s.assetProject(args.AssetID)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		p, _, reject, err := s.loadProject(project, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		var retired bool
+		if err = s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM asset_cleanup_candidates WHERE asset_id=$1 AND retired_at IS NOT NULL)`, args.AssetID).Scan(&retired); err != nil {
+			return nil, err
+		}
+		if retired {
+			return problem("NOT_FOUND"), nil
+		}
+
+		var (
+			assetID, projID, name, altText, metaVersion, mediaType, sha string
+			folderID                                                    *string
+			curVersion                                                  int
+			byteSize                                                    int64
+			createdAt                                                   time.Time
+		)
+		err = s.tx.QueryRow(s.ctx, `SELECT a.id, a.project_id, a.folder_id, a.name, a.default_alt_text, a.metadata_version,
+       v.version, v.media_type, v.byte_size, v.sha256, v.created_at
+  FROM assets a
+  JOIN LATERAL (
+    SELECT version, media_type, byte_size, sha256, created_at
+    FROM asset_versions
+    WHERE asset_id = a.id
+    ORDER BY version DESC
+    LIMIT 1
+  ) v ON true
+  WHERE a.id = $1
+  FOR SHARE OF a`, args.AssetID).
+			Scan(&assetID, &projID, &folderID, &name, &altText, &metaVersion, &curVersion, &mediaType, &byteSize, &sha, &createdAt)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+
+		dto := assetOf(assetRow{
+			id:      assetID,
+			project: projID,
+			name:    name,
+			altText: altText,
+			version: metaVersion,
+			current: curVersion,
+		}, p.OrganizationId, s.principal, string(p.Authorization.Role))
+
+		return &projectResponse{
+			status: http.StatusOK,
+			body: mcpGetAssetResult{
+				AssetID:        assetID,
+				ProjectID:      projID,
+				FolderID:       folderID,
+				Name:           name,
+				DefaultAltText: altText,
+				CurrentVersion: curVersion,
+				LatestVersion: mcpAssetVersionSummary{
+					Version:   curVersion,
+					MediaType: mediaType,
+					ByteSize:  byteSize,
+					Sha256:    sha,
+					CreatedAt: createdAt.UTC(),
+				},
+				ETag: assetETag(dto, metaVersion),
+			},
+		}, nil
+	})
+}
+
+// ---- Tool 21: create_project (P3-T072, ReadOnly: false) ----
+
+type mcpCreateProjectResult struct {
+	ProjectID      string `json:"projectId"`
+	OrganizationID string `json:"organizationId"`
+	Name           string `json:"name"`
+	DefaultLocale  string `json:"defaultLocale"`
+	Lifecycle      string `json:"lifecycle"`
+	ETag           string `json:"etag"`
+}
+
+func resolveMCPIdempotencyKey(raw *string) (string, *mcp.ToolError) {
+	if raw == nil {
+		return randomSecretToken(), nil
+	}
+	if !keyPattern.MatchString(*raw) {
+		return "", toolValidationError("/idempotencyKey", "idempotencyKey must be 16..128 characters of [A-Za-z0-9_-]")
+	}
+	return *raw, nil
+}
+
+func (a *API) mcpCreateProject(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		OrganizationID string  `json:"organizationId"`
+		Name           string  `json:"name"`
+		DefaultLocale  string  `json:"defaultLocale"`
+		IdempotencyKey *string `json:"idempotencyKey"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.OrganizationID) {
+		return nil, toolValidationError("/organizationId", "invalid organizationId")
+	}
+	trimmedName := strings.TrimSpace(args.Name)
+	if trimmedName == "" || !utf8.ValidString(trimmedName) || strings.ContainsRune(trimmedName, 0) {
+		return nil, toolValidationError("/name", "name must not be empty")
+	}
+	if !localePattern.MatchString(args.DefaultLocale) {
+		return nil, toolValidationError("/defaultLocale", "invalid defaultLocale")
+	}
+	idempotencyKey, keyErr := resolveMCPIdempotencyKey(args.IdempotencyKey)
+	if keyErr != nil {
+		return nil, keyErr
+	}
+
+	return a.runMCPWriteTx(ctx, caller, "create_project", nil, func(s *projectSession) (*projectResponse, error) {
+		s.wire.request.Header.Set("Idempotency-Key", idempotencyKey)
+		s.wire.body = map[string]json.RawMessage{
+			"organizationId": mustMarshalRaw(args.OrganizationID),
+			"name":           mustMarshalRaw(trimmedName),
+			"defaultLocale":  mustMarshalRaw(args.DefaultLocale),
+		}
+		resp, err := s.create()
+		if err != nil || resp == nil || resp.status >= 400 {
+			return resp, err
+		}
+		created, ok := resp.body.(coreapi.Project)
+		if !ok {
+			return nil, errors.New("unexpected response type from project create")
+		}
+		return &projectResponse{
+			status: resp.status,
+			body: mcpCreateProjectResult{
+				ProjectID:      created.ProjectId,
+				OrganizationID: created.OrganizationId,
+				Name:           created.Name,
+				DefaultLocale:  created.DefaultLocale,
+				Lifecycle:      string(created.Lifecycle),
+				ETag:           resp.etag,
+			},
+		}, nil
+	})
+}
+
+// ---- Tool 22: create_space (P3-T072, ReadOnly: false) ----
+
+type mcpCreateSpaceResult struct {
+	SpaceID         string           `json:"spaceId"`
+	ProjectID       string           `json:"projectId"`
+	Slug            string           `json:"slug"`
+	Name            string           `json:"name"`
+	DefaultLocale   *string          `json:"defaultLocale"`
+	DefaultAudience coreapi.Audience `json:"defaultAudience"`
+	ETag            string           `json:"etag"`
+}
+
+func (a *API) mcpCreateSpace(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		ProjectID         string  `json:"projectId"`
+		Name              string  `json:"name"`
+		Slug              *string `json:"slug"`
+		Description       *string `json:"description"`
+		DefaultLocale     *string `json:"defaultLocale"`
+		DefaultAudience   *string `json:"defaultAudience"`
+		OwnerUserID       *string `json:"ownerUserId"`
+		OwnerTeamID       *string `json:"ownerTeamId"`
+		CoverImageAssetID *string `json:"coverImageAssetId"`
+		IdempotencyKey    *string `json:"idempotencyKey"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.ProjectID) {
+		return nil, toolValidationError("/projectId", "invalid projectId")
+	}
+	trimmedName := strings.TrimSpace(args.Name)
+	if trimmedName == "" || !utf8.ValidString(trimmedName) || strings.ContainsRune(trimmedName, 0) {
+		return nil, toolValidationError("/name", "name must not be empty")
+	}
+	var normalizedAudience *string
+	if args.DefaultAudience != nil {
+		aud, audErr := normalizeMCPAudience(args.DefaultAudience, "")
+		if audErr != nil {
+			return nil, toolValidationError("/defaultAudience", audErr.Message)
+		}
+		s := string(aud)
+		normalizedAudience = &s
+	}
+	idempotencyKey, keyErr := resolveMCPIdempotencyKey(args.IdempotencyKey)
+	if keyErr != nil {
+		return nil, keyErr
+	}
+
+	return a.runMCPWriteTx(ctx, caller, "create_space", nil, func(s *projectSession) (*projectResponse, error) {
+		s.wire.request.Header.Set("Idempotency-Key", idempotencyKey)
+		body := map[string]json.RawMessage{
+			"name": mustMarshalRaw(trimmedName),
+		}
+		if args.Slug != nil {
+			body["slug"] = mustMarshalRaw(*args.Slug)
+		}
+		if args.Description != nil {
+			body["description"] = mustMarshalRaw(*args.Description)
+		}
+		if args.DefaultLocale != nil {
+			body["defaultLocale"] = mustMarshalRaw(*args.DefaultLocale)
+		}
+		if normalizedAudience != nil {
+			body["defaultAudience"] = mustMarshalRaw(*normalizedAudience)
+		}
+		if args.OwnerUserID != nil {
+			body["ownerUserId"] = mustMarshalRaw(*args.OwnerUserID)
+		}
+		if args.OwnerTeamID != nil {
+			body["ownerTeamId"] = mustMarshalRaw(*args.OwnerTeamID)
+		}
+		if args.CoverImageAssetID != nil {
+			body["coverImageAssetId"] = mustMarshalRaw(*args.CoverImageAssetID)
+		}
+		s.wire.body = body
+
+		resp, err := s.createSpace(args.ProjectID)
+		if err != nil || resp == nil || resp.status >= 400 {
+			return resp, err
+		}
+		created, ok := resp.body.(coreapi.Space)
+		if !ok {
+			return nil, errors.New("unexpected response type from createSpace")
+		}
+		var defaultLoc *string
+		if !created.DefaultLocale.IsNull() {
+			if loc, getErr := created.DefaultLocale.Get(); getErr == nil {
+				defaultLoc = &loc
+			}
+		}
+		return &projectResponse{
+			status: resp.status,
+			body: mcpCreateSpaceResult{
+				SpaceID:         created.SpaceId,
+				ProjectID:       created.ProjectId,
+				Slug:            created.Slug,
+				Name:            created.Name,
+				DefaultLocale:   defaultLoc,
+				DefaultAudience: created.DefaultAudience,
+				ETag:            resp.etag,
+			},
+		}, nil
+	})
+}
+
+// ---- Tool 23: create_space_folder (P3-T072, ReadOnly: false) ----
+
+type mcpCreateSpaceFolderResult struct {
+	NodeID       string  `json:"nodeId"`
+	SpaceID      string  `json:"spaceId"`
+	Kind         string  `json:"kind"`
+	ParentNodeID *string `json:"parentNodeId"`
+	Position     int     `json:"position"`
+	Name         string  `json:"name"`
+	Slug         string  `json:"slug"`
+	ETag         string  `json:"etag"`
+}
+
+func (a *API) mcpCreateSpaceFolder(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		SpaceID        string  `json:"spaceId"`
+		Name           string  `json:"name"`
+		ParentNodeID   *string `json:"parentNodeId"`
+		Slug           *string `json:"slug"`
+		Position       *int    `json:"position"`
+		IdempotencyKey *string `json:"idempotencyKey"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.SpaceID) {
+		return nil, toolValidationError("/spaceId", "invalid spaceId")
+	}
+	trimmedName := strings.TrimSpace(args.Name)
+	runes := utf8.RuneCountInString(trimmedName)
+	if runes < 1 || runes > maxSpaceFolderName || !utf8.ValidString(trimmedName) || strings.ContainsRune(trimmedName, 0) {
+		return nil, toolValidationError("/name", "name must be 1..200 valid UTF-8 characters")
+	}
+	if args.ParentNodeID != nil && !idPattern.MatchString(*args.ParentNodeID) {
+		return nil, toolValidationError("/parentNodeId", "invalid parentNodeId")
+	}
+	if args.Slug != nil && (len(*args.Slug) > maxContentSlug || !contentSlugPattern.MatchString(*args.Slug)) {
+		return nil, toolValidationError("/slug", "invalid slug")
+	}
+	if args.Position != nil && *args.Position < 1 {
+		return nil, toolValidationError("/position", "position must be >= 1")
+	}
+	idempotencyKey, keyErr := resolveMCPIdempotencyKey(args.IdempotencyKey)
+	if keyErr != nil {
+		return nil, keyErr
+	}
+
+	return a.runMCPWriteTx(ctx, caller, "create_space_folder", nil, func(s *projectSession) (*projectResponse, error) {
+		s.wire.request.Header.Set("Idempotency-Key", idempotencyKey)
+		body := map[string]json.RawMessage{
+			"name": mustMarshalRaw(trimmedName),
+		}
+		if args.ParentNodeID != nil {
+			body["parentNodeId"] = mustMarshalRaw(*args.ParentNodeID)
+		}
+		if args.Slug != nil {
+			body["slug"] = mustMarshalRaw(*args.Slug)
+		}
+		if args.Position != nil {
+			body["position"] = mustMarshalRaw(*args.Position)
+		}
+		s.wire.body = body
+
+		resp, err := s.createSpaceFolder(args.SpaceID)
+		if err != nil || resp == nil || resp.status >= 400 {
+			return resp, err
+		}
+		created, ok := resp.body.(coreapi.SpaceNode)
+		if !ok {
+			return nil, errors.New("unexpected response type from createSpaceFolder")
+		}
+		var parentID *string
+		if !created.ParentNodeId.IsNull() {
+			if pid, getErr := created.ParentNodeId.Get(); getErr == nil {
+				sVal := string(pid)
+				parentID = &sVal
+			}
+		}
+		var folderName string
+		if !created.Name.IsNull() {
+			folderName, _ = created.Name.Get()
+		}
+		var folderSlug string
+		if created.Slug != nil {
+			folderSlug = string(*created.Slug)
+		}
+		return &projectResponse{
+			status: resp.status,
+			body: mcpCreateSpaceFolderResult{
+				NodeID:       created.NodeId,
+				SpaceID:      created.SpaceId,
+				Kind:         string(created.Kind),
+				ParentNodeID: parentID,
+				Position:     created.Position,
+				Name:         folderName,
+				Slug:         folderSlug,
+				ETag:         resp.etag,
+			},
+		}, nil
+	})
+}
+
+// ---- Tool 24 & 25: import_asset_from_url & upload_asset (P3-T072, ReadOnly: false) ----
+
+type mcpAssetWriteResult struct {
+	AssetID   string `json:"assetId"`
+	ProjectID string `json:"projectId"`
+	Version   int    `json:"version"`
+	Name      string `json:"name"`
+	MediaType string `json:"mediaType"`
+	ByteSize  int64  `json:"byteSize"`
+	Sha256    string `json:"sha256"`
+	ETag      string `json:"etag"`
+	Reused    bool   `json:"reused"`
+}
+
+func mustMarshalRaw(v any) json.RawMessage {
+	b, _ := json.Marshal(v)
+	return b
+}
+
+func (s *projectSession) loadMCPAssetWriteResult(p coreapi.Project, assetID string, reused bool) (mcpAssetWriteResult, coreapi.Asset, string, *projectResponse, error) {
+	var (
+		zeroRes mcpAssetWriteResult
+		zeroDTO coreapi.Asset
+	)
+	r, reject, err := s.loadAsset(assetID, false)
+	if reject != nil || err != nil {
+		return zeroRes, zeroDTO, "", reject, err
+	}
+	v, _, err := scanAssetVersion(s.tx.QueryRow(s.ctx, selectAssetVersion+" WHERE asset_id=$1 AND version=$2", assetID, r.current))
+	if err != nil {
+		return zeroRes, zeroDTO, "", nil, err
+	}
+	dto := assetOf(r, p.OrganizationId, s.principal, string(p.Authorization.Role))
+	tag := assetETag(dto, r.version)
+	return mcpAssetWriteResult{
+		AssetID:   r.id,
+		ProjectID: r.project,
+		Version:   v.Version,
+		Name:      r.name,
+		MediaType: v.MediaType,
+		ByteSize:  int64(v.ByteSize),
+		Sha256:    v.Sha256,
+		ETag:      tag,
+		Reused:    reused,
+	}, dto, tag, nil, nil
+}
+
+func (s *projectSession) checkMCPAssetIdempotencyReplay(projectID string, p coreapi.Project, idempotencyKey, fingerprint string) (*mcpAssetWriteResult, *projectResponse, error) {
+	var acquired bool
+	if err := s.tx.QueryRow(s.ctx, "SELECT pg_try_advisory_xact_lock(hashtextextended($1,0))", s.principal+":"+idempotencyKey).Scan(&acquired); err != nil {
+		return nil, nil, err
+	}
+	if !acquired {
+		return nil, problem("IDEMPOTENCY_IN_PROGRESS"), nil
+	}
+	var storedFingerprint, assetID string
+	var storedBody []byte
+	var storedETag string
+	err := s.tx.QueryRow(s.ctx, `SELECT fingerprint,asset_id,response_body,response_etag FROM asset_create_requests
+ WHERE principal_id=$1 AND project_id=$3 AND request_key=$2 AND completed_at>clock_timestamp()-interval '24 hours'`,
+		s.principal, idempotencyKey, projectID).Scan(&storedFingerprint, &assetID, &storedBody, &storedETag)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	if storedFingerprint != fingerprint {
+		return nil, problem("IDEMPOTENCY_KEY_REUSED"), nil
+	}
+	res, _, _, reject, err := s.loadMCPAssetWriteResult(p, assetID, false)
+	if reject != nil || err != nil {
+		return nil, reject, err
+	}
+	_ = storedBody
+	_ = storedETag
+	return &res, nil, nil
+}
+
+func (s *projectSession) commitOrReuseMCPAsset(
+	p coreapi.Project,
+	projectID string,
+	folderID *string,
+	idempotencyKey *string,
+	fingerprint string,
+	upload assetUpload,
+) (*projectResponse, error) {
+	var folder any
+	if folderID != nil {
+		var reject *projectResponse
+		var err error
+		folder, reject, err = s.assetFolderTarget(projectID, mustMarshalRaw(*folderID))
+		if reject != nil || err != nil {
+			return reject, err
+		}
+	}
+
+	if idempotencyKey != nil {
+		replay, reject, err := s.checkMCPAssetIdempotencyReplay(projectID, p, *idempotencyKey, fingerprint)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		if replay != nil {
+			return &projectResponse{status: http.StatusOK, body: *replay}, nil
+		}
+		if _, err := s.tx.Exec(s.ctx, "DELETE FROM asset_create_requests WHERE principal_id=$1 AND project_id=$3 AND request_key=$2", s.principal, *idempotencyKey, projectID); err != nil {
+			return nil, err
+		}
+	}
+
+	existingID, hit, err := FindImportAsset(s.ctx, s.tx, projectID, upload.sha)
+	if err != nil {
+		return nil, err
+	}
+	if hit {
+		res, dto, tag, reject, err := s.loadMCPAssetWriteResult(p, existingID, true)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		if idempotencyKey != nil {
+			b, _ := json.Marshal(dto)
+			if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_create_requests(principal_id,project_id,request_key,fingerprint,asset_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`,
+				s.principal, projectID, *idempotencyKey, fingerprint, existingID, b, tag); err != nil {
+				return nil, err
+			}
+		}
+		return &projectResponse{status: http.StatusOK, body: res}, nil
+	}
+
+	id := newEntityID("a")
+	key := s.storageKey(projectID, id, 1, upload.sha)
+	if reject, err := s.store(key, upload); reject != nil || err != nil {
+		return reject, err
+	}
+	if _, err := s.tx.Exec(s.ctx, `INSERT INTO assets(id,project_id,name,default_alt_text,metadata_version,folder_id) VALUES($1,$2,$3,$4,$5,$6)`,
+		id, projectID, upload.name, upload.altText, randomSecretToken(), folder); err != nil {
+		return nil, err
+	}
+	if _, err := s.tx.Exec(s.ctx, `INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES($1,1,$2,$3,$4,$5)`,
+		id, key, upload.mediaType, len(upload.body), upload.sha); err != nil {
+		return nil, err
+	}
+
+	res, dto, tag, reject, err := s.loadMCPAssetWriteResult(p, id, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if idempotencyKey != nil {
+		b, _ := json.Marshal(dto)
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_create_requests(principal_id,project_id,request_key,fingerprint,asset_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`,
+			s.principal, projectID, *idempotencyKey, fingerprint, id, b, tag); err != nil {
+			return nil, err
+		}
+	}
+	return &projectResponse{status: http.StatusCreated, body: res}, nil
+}
+
+func (a *API) mcpImportAssetFromURL(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		ProjectID      string  `json:"projectId"`
+		URL            string  `json:"url"`
+		Name           *string `json:"name"`
+		DefaultAltText *string `json:"defaultAltText"`
+		FolderID       *string `json:"folderId"`
+		IdempotencyKey *string `json:"idempotencyKey"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.ProjectID) {
+		return nil, toolValidationError("/projectId", "invalid projectId")
+	}
+	if strings.TrimSpace(args.URL) == "" || len(args.URL) > 2048 || !utf8.ValidString(args.URL) {
+		return nil, mapProjectResponseToToolError(mediaValidationProblem("/url", "invalid_url"))
+	}
+	var customName string
+	hasCustomName := false
+	if args.Name != nil {
+		trimmed := strings.TrimSpace(*args.Name)
+		if trimmed == "" || !utf8.ValidString(trimmed) || strings.ContainsRune(trimmed, 0) {
+			return nil, toolValidationError("/name", "name must not be empty")
+		}
+		customName = trimmed
+		hasCustomName = true
+	}
+	altText := ""
+	if args.DefaultAltText != nil {
+		if !utf8.ValidString(*args.DefaultAltText) || strings.ContainsRune(*args.DefaultAltText, 0) || len(*args.DefaultAltText) > 2000 {
+			return nil, toolValidationError("/defaultAltText", "defaultAltText must be valid UTF-8 and <= 2000 bytes")
+		}
+		altText = *args.DefaultAltText
+	}
+	if args.FolderID != nil && !idPattern.MatchString(*args.FolderID) {
+		return nil, toolValidationError("/folderId", "invalid folderId")
+	}
+	if args.IdempotencyKey != nil && !keyPattern.MatchString(*args.IdempotencyKey) {
+		return nil, toolValidationError("/idempotencyKey", "idempotencyKey must be 16..128 characters of [A-Za-z0-9_-]")
+	}
+
+	fpRaw, _ := json.Marshal(map[string]any{
+		"op":             "mcp.import_asset_from_url",
+		"projectId":      args.ProjectID,
+		"url":            args.URL,
+		"name":           args.Name,
+		"defaultAltText": args.DefaultAltText,
+		"folderId":       args.FolderID,
+	})
+	fingerprint := digest(string(fpRaw))
+
+	// Phase 1: short read tx for auth, RBAC, archive check, folder validation, and replay short-circuit.
+	var replayResult *mcpAssetWriteResult
+	_, err := a.runMCPReadTx(ctx, caller, "import_asset_from_url", nil, func(s *projectSession) (*projectResponse, error) {
+		if s.auth != nil && s.auth.AccessScope == mcp.AccessScopeReadOnly {
+			return nil, &mcp.ToolError{
+				Code:      mcp.ToolErrTokenScopeReadOnly,
+				Message:   "API token accessScope is read_only; write tools are forbidden",
+				Retryable: false,
+			}
+		}
+		p, _, reject, err := s.loadProject(args.ProjectID, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		if reject = assetEdit(p); reject != nil {
+			return reject, nil
+		}
+		if args.FolderID != nil {
+			if _, reject, err := s.assetFolderTarget(args.ProjectID, mustMarshalRaw(*args.FolderID)); reject != nil || err != nil {
+				return reject, err
+			}
+		}
+		if args.IdempotencyKey != nil {
+			var storedFingerprint, assetID string
+			qErr := s.tx.QueryRow(s.ctx, `SELECT fingerprint,asset_id FROM asset_create_requests
+ WHERE principal_id=$1 AND project_id=$3 AND request_key=$2 AND completed_at>clock_timestamp()-interval '24 hours'`,
+				s.principal, *args.IdempotencyKey, args.ProjectID).Scan(&storedFingerprint, &assetID)
+			if qErr == nil {
+				if storedFingerprint != fingerprint {
+					return problem("IDEMPOTENCY_KEY_REUSED"), nil
+				}
+				res, _, _, reject, loadErr := s.loadMCPAssetWriteResult(p, assetID, false)
+				if reject != nil || loadErr != nil {
+					return reject, loadErr
+				}
+				replayResult = &res
+			} else if !errors.Is(qErr, pgx.ErrNoRows) {
+				return nil, qErr
+			}
+		}
+		return &projectResponse{status: http.StatusOK, body: map[string]any{}}, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if replayResult != nil {
+		return *replayResult, nil
+	}
+
+	// Phase 2: outbound fetch & media validation strictly outside DB transaction.
+	allowTestLoopback := a.assetFetchHTTPClient != nil
+	_, normalizedURL, urlErr := validateExternalImageURL(args.URL, allowTestLoopback, allowTestLoopback)
+	if urlErr != nil {
+		if errors.Is(urlErr, ai.ErrSSRFBlocked) {
+			return nil, mapProjectResponseToToolError(mediaValidationProblem("/url", "ssrf_blocked"))
+		}
+		return nil, mapProjectResponseToToolError(mediaValidationProblem("/url", "invalid_url"))
+	}
+	client := a.assetFetchHTTPClient
+	if client == nil {
+		client = newExternalImageHTTPClient(externalImageFetchTimeout)
+	}
+	fetched, reject := fetchAndValidateExternalImage(ctx, client, normalizedURL)
+	if reject != nil {
+		return nil, mapProjectResponseToToolError(reject)
+	}
+
+	assetName := customName
+	if !hasCustomName {
+		assetName = deriveImportedAssetName(fetched.finalURL, fetched.mediaType)
+	}
+	sum := sha256.Sum256(fetched.data)
+	upload := assetUpload{
+		name:       assetName,
+		altText:    altText,
+		mediaType:  fetched.mediaType,
+		sha:        hex.EncodeToString(sum[:]),
+		validation: adminMediaValidation,
+		body:       fetched.data,
+	}
+
+	// Phase 3: write tx with mcp.import_asset_from_url audit context + SHA-256 dedup.
+	out, err := a.runMCPWriteTx(ctx, caller, "import_asset_from_url", nil, func(s *projectSession) (*projectResponse, error) {
+		p, _, reject, err := s.loadProject(args.ProjectID, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		if reject = assetEdit(p); reject != nil {
+			return reject, nil
+		}
+		return s.commitOrReuseMCPAsset(p, args.ProjectID, args.FolderID, args.IdempotencyKey, fingerprint, upload)
+	})
+	if err == nil {
+		if res, ok := out.(mcpAssetWriteResult); ok {
+			slog.Default().Info("mcp imported external image asset", "projectId", args.ProjectID, "assetId", res.AssetID, "mediaType", res.MediaType, "byteSize", res.ByteSize, "reused", res.Reused)
+		}
+	}
+	return out, err
+}
+
+func (a *API) mcpUploadAsset(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
+	var args struct {
+		ProjectID      string  `json:"projectId"`
+		Name           string  `json:"name"`
+		MediaType      string  `json:"mediaType"`
+		ContentBase64  string  `json:"contentBase64"`
+		DefaultAltText *string `json:"defaultAltText"`
+		FolderID       *string `json:"folderId"`
+		IdempotencyKey *string `json:"idempotencyKey"`
+	}
+	if err := decodeStrictToolArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	if !idPattern.MatchString(args.ProjectID) {
+		return nil, toolValidationError("/projectId", "invalid projectId")
+	}
+	trimmedName := strings.TrimSpace(args.Name)
+	if trimmedName == "" || !utf8.ValidString(trimmedName) || strings.ContainsRune(trimmedName, 0) {
+		return nil, toolValidationError("/name", "name must not be empty")
+	}
+	if len(args.MediaType) > 255 || !mediaTypePattern.MatchString(args.MediaType) {
+		return nil, toolValidationError("/mediaType", "invalid mediaType")
+	}
+	if len(args.ContentBase64) < 4 || len(args.ContentBase64)%4 != 0 || !base64Pattern.MatchString(args.ContentBase64) {
+		return nil, toolValidationError("/contentBase64", "contentBase64 must be strict standard base64")
+	}
+	decoded, decErr := base64.StdEncoding.Strict().DecodeString(args.ContentBase64)
+	if decErr != nil || len(decoded) == 0 || len(decoded) > maxAssetBytes {
+		return nil, toolValidationError("/contentBase64", "decoded contentBase64 must be 1 byte..8 MiB")
+	}
+	if reject := validateAdminMedia(decoded, args.MediaType); reject != nil {
+		return nil, mapProjectResponseToToolError(reject)
+	}
+	altText := ""
+	if args.DefaultAltText != nil {
+		if !utf8.ValidString(*args.DefaultAltText) || strings.ContainsRune(*args.DefaultAltText, 0) || len(*args.DefaultAltText) > 2000 {
+			return nil, toolValidationError("/defaultAltText", "defaultAltText must be valid UTF-8 and <= 2000 bytes")
+		}
+		altText = *args.DefaultAltText
+	}
+	if args.FolderID != nil && !idPattern.MatchString(*args.FolderID) {
+		return nil, toolValidationError("/folderId", "invalid folderId")
+	}
+	if args.IdempotencyKey != nil && !keyPattern.MatchString(*args.IdempotencyKey) {
+		return nil, toolValidationError("/idempotencyKey", "idempotencyKey must be 16..128 characters of [A-Za-z0-9_-]")
+	}
+
+	sum := sha256.Sum256(decoded)
+	sha := hex.EncodeToString(sum[:])
+	upload := assetUpload{
+		name:       trimmedName,
+		altText:    altText,
+		mediaType:  args.MediaType,
+		sha:        sha,
+		validation: adminMediaValidation,
+		body:       decoded,
+	}
+	fpRaw, _ := json.Marshal(map[string]any{
+		"op":             "mcp.upload_asset",
+		"projectId":      args.ProjectID,
+		"name":           trimmedName,
+		"mediaType":      args.MediaType,
+		"sha256":         sha,
+		"defaultAltText": args.DefaultAltText,
+		"folderId":       args.FolderID,
+	})
+	fingerprint := digest(string(fpRaw))
+
+	return a.runMCPWriteTx(ctx, caller, "upload_asset", nil, func(s *projectSession) (*projectResponse, error) {
+		p, _, reject, err := s.loadProject(args.ProjectID, false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		if reject = assetEdit(p); reject != nil {
+			return reject, nil
+		}
+		return s.commitOrReuseMCPAsset(p, args.ProjectID, args.FolderID, args.IdempotencyKey, fingerprint, upload)
 	})
 }

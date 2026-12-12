@@ -265,11 +265,15 @@ func (s *Server) handleInitialize(w http.ResponseWriter, id any, rawParams json.
 	if s.cfg.SupportsResources {
 		caps.Resources = &ResourcesCapability{Subscribe: false, ListChanged: false}
 	}
-	writeRPCResult(w, id, map[string]any{
+	res := map[string]any{
 		"protocolVersion": negotiated,
 		"capabilities":    caps,
 		"serverInfo":      s.cfg.ServerInfo,
-	})
+	}
+	if strings.TrimSpace(s.cfg.Instructions) != "" {
+		res["instructions"] = s.cfg.Instructions
+	}
+	writeRPCResult(w, id, res)
 }
 
 func (s *Server) handleToolsCall(w http.ResponseWriter, r *http.Request, caller CallerContext, id any, rawParams json.RawMessage) {

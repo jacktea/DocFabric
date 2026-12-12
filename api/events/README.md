@@ -1,5 +1,7 @@
 2026-11-23：P2-T080 随 [ADR-057](../../docs/adr/ADR-057-retire-product-versions-and-publication-v3.md) 退役 `project_version` 目标种类与 `version-create`/`version-update` 操作（收敛为 **40 种 target kind / 69 个 write operation**）；既有 `outbox_events` 与 `core_change_audit` 中的历史 `project_version` 记录保持不可变只读。
 
+2026-12-12：P3-T072 随 [ADR-072](../../docs/adr/ADR-072-mcp-authoring-and-asset-ingestion.md) 新增 5 个管理侧 MCP 容器/素材写操作（`mcp.create_project`、`mcp.create_space`、`mcp.create_space_folder`、`mcp.import_asset_from_url`、`mcp.upload_asset`），维持 **41 种 target kind / 103 个 write operation**。
+
 2026-12-11：P3-E14 随 [ADR-071](../../docs/adr/ADR-071-outbound-webhooks-and-notifications.md) 新增 target kind `webhook_subscription` 与 5 个通知订阅操作（**41 种 target kind / 98 个 write operation**）、组织范围事件类型 `core.notification-settings.change.v1`，以及独立事件类型 `notification.event.v1`（见下文「P3-E14 Notification events」）。
 
 2026-10-29：P3-T012 新增站点显式停用（OpenAPI 0.23.0 / 88 操作 / 57 路径；26 迁移 / 71 表；31 事件来源 / 40 写操作），见 [ADR-029](../../docs/adr/ADR-029-site-deactivation-archive-reader.md)。未推送、合并或部署，P3-EXIT 未放行。

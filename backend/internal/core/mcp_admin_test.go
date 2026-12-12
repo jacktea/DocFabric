@@ -1,13 +1,15 @@
 package core
 
 import (
-	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/mcp"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/mcp"
 )
 
 func TestScanLossyKDocBlocks(t *testing.T) {
@@ -88,12 +90,20 @@ func TestAdminMCPToolRegistryAndCookieRejectionWithoutDB(t *testing.T) {
 		"get_project_governance",
 		"list_api_definitions",
 		"get_api_contract",
+		"list_organizations",
+		"list_assets",
+		"get_asset",
 		"create_document_draft",
 		"update_document_draft",
 		"submit_document_for_review",
 		"add_document_annotation",
 		"upsert_faq_draft",
 		"submit_faq_for_review",
+		"create_project",
+		"create_space",
+		"create_space_folder",
+		"import_asset_from_url",
+		"upload_asset",
 	}
 	if !slices.Equal(names, wantAll) {
 		t.Fatalf("registered tools = %v, want %v", names, wantAll)
@@ -107,19 +117,35 @@ func TestAdminMCPToolRegistryAndCookieRejectionWithoutDB(t *testing.T) {
 			t.Fatalf("read-only tool %q must set readOnlyHint=true", d.Name)
 		}
 	}
-	wantReadOnly := wantAll[:11]
+	wantReadOnly := wantAll[:14]
 	if !slices.Equal(readOnlyNames, wantReadOnly) {
 		t.Fatalf("read_only tools = %v, want %v", readOnlyNames, wantReadOnly)
 	}
 
 	readWriteDefs := srv.ToolsForScope(mcp.AccessScopeReadWrite)
-	if len(readWriteDefs) != 17 {
-		t.Fatalf("read_write tools count = %d, want 17", len(readWriteDefs))
+	if len(readWriteDefs) != 25 {
+		t.Fatalf("read_write tools count = %d, want 25", len(readWriteDefs))
 	}
-	for _, d := range readWriteDefs[11:] {
+	for _, d := range readWriteDefs[14:] {
 		if d.Annotations.ReadOnlyHint {
 			t.Fatalf("write tool %q must set readOnlyHint=false", d.Name)
 		}
+	}
+
+	// Verify tool descriptions carry tree modeling guidance.
+	byName := make(map[string]mcp.ToolDefinition, len(readWriteDefs))
+	for _, d := range readWriteDefs {
+		byName[d.Name] = d
+	}
+	if !strings.Contains(byName["create_space_folder"].Description, "never under a 'document'") {
+		t.Fatalf("create_space_folder description missing document-parent prohibition: %q", byName["create_space_folder"].Description)
+	}
+	if !strings.Contains(byName["get_space_tree"].Description, "parentNodeId") {
+		t.Fatalf("get_space_tree description missing parentNodeId guidance: %q", byName["get_space_tree"].Description)
+	}
+	parentProp := byName["create_document_draft"].InputSchema["properties"].(map[string]any)["parentNodeId"].(map[string]any)["description"].(string)
+	if !strings.Contains(parentProp, "document-under-document") {
+		t.Fatalf("create_document_draft parentNodeId description missing document-under-document guidance: %q", parentProp)
 	}
 
 	forbidden := []string{"approve", "reject", "activate", "rollback", "deactivate", "purge", "delete", "permission", "role", "member", "token", "oidc", "secret"}
@@ -143,6 +169,35 @@ func TestAdminMCPToolRegistryAndCookieRejectionWithoutDB(t *testing.T) {
 	}
 	if got := rec.Header().Get("WWW-Authenticate"); got != "Bearer" {
 		t.Fatalf("WWW-Authenticate = %q, want Bearer", got)
+	}
+
+	// Verify adminMCPInstructions content and that mcp.Server emits it on initialize.
+	for _, substr := range []string{"Max Depth 10", "Document-under-Document", "Folder-under-Folder", "NEVER create a folder under a 'document'", "docfabric://asset/{assetId}", "assetRefs"} {
+		if !strings.Contains(adminMCPInstructions, substr) {
+			t.Fatalf("adminMCPInstructions missing %q: %q", substr, adminMCPInstructions)
+		}
+	}
+	instrSrv := mcp.NewServer(mcp.ServerConfig{
+		Surface:      mcp.SurfaceAdmin,
+		Instructions: adminMCPInstructions,
+	})
+	initReq := httptest.NewRequest(http.MethodPost, "/mcp/v1", strings.NewReader(`{"jsonrpc":"2.0","id":"init-admin","method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{}}}`))
+	initReq.Header.Set("Content-Type", "application/json")
+	initRec := httptest.NewRecorder()
+	instrSrv.ServeHTTP(initRec, initReq)
+	if initRec.Code != http.StatusOK {
+		t.Fatalf("initialize status = %d, want 200", initRec.Code)
+	}
+	var initResp struct {
+		Result struct {
+			Instructions string `json:"instructions"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(initRec.Body.Bytes(), &initResp); err != nil {
+		t.Fatal(err)
+	}
+	if initResp.Result.Instructions != adminMCPInstructions {
+		t.Fatalf("initialize instructions mismatch: got %q", initResp.Result.Instructions)
 	}
 }
 
@@ -181,5 +236,54 @@ func TestParseMCPMarkdownAndAudienceHelpers(t *testing.T) {
 	badAud := "secret_only"
 	if _, err := normalizeMCPAudience(&badAud, "Customer"); err == nil || err.Code != mcp.ToolErrValidationFailed {
 		t.Fatalf("expected VALIDATION_FAILED for bad audience, got %+v", err)
+	}
+}
+
+func TestParseMCPMarkdownWithAssets(t *testing.T) {
+	md := strings.Join([]string{
+		"# Visual Guide",
+		"",
+		`![Hero](./imgs/hero%20(1).png)`,
+		"",
+		`<img src="img/cover.webp" width="40%" alt="Book Cover"/>`,
+		"",
+		`![Direct](docfabric://asset/a_direct123)`,
+	}, "\n")
+
+	assetRefs := map[string]string{
+		"./imgs/hero (1).png": "a_hero123",
+		"img/cover.webp":      "a_cover456",
+	}
+
+	body, warnings, assetIDs, toolErr := parseMCPMarkdownWithAssets(md, "guide.md", "/markdown", assetRefs)
+	if toolErr != nil {
+		t.Fatalf("parseMCPMarkdownWithAssets unexpected error: %+v", toolErr)
+	}
+	if len(warnings) != 0 {
+		t.Fatalf("expected 0 warnings when all images are bound, got %+v", warnings)
+	}
+	if !slices.Equal(assetIDs, []string{"a_cover456", "a_direct123", "a_hero123"}) {
+		t.Fatalf("referenced assetIDs = %v, want [a_cover456 a_direct123 a_hero123]", assetIDs)
+	}
+
+	content, _ := body["content"].([]any)
+	var gotImages []map[string]any
+	for _, rawBlk := range content {
+		blk, _ := rawBlk.(map[string]any)
+		if blk["type"] == "image" {
+			gotImages = append(gotImages, blk["attrs"].(map[string]any))
+		}
+	}
+	if len(gotImages) != 3 {
+		t.Fatalf("expected 3 KDoc image blocks, got %d (%+v)", len(gotImages), content)
+	}
+	if gotImages[0]["assetId"] != "a_hero123" || gotImages[1]["assetId"] != "a_cover456" || gotImages[1]["altText"] != "Book Cover" || gotImages[2]["assetId"] != "a_direct123" {
+		t.Fatalf("unexpected bound image attrs: %+v", gotImages)
+	}
+
+	// Reject invalid assetId in assetRefs.
+	_, _, _, badRefErr := parseMCPMarkdownWithAssets("![x](x.png)", "x.md", "/markdown", map[string]string{"x.png": "bad/asset"})
+	if badRefErr == nil || badRefErr.Code != mcp.ToolErrValidationFailed {
+		t.Fatalf("expected VALIDATION_FAILED for bad assetRef id, got %+v", badRefErr)
 	}
 }
