@@ -650,6 +650,24 @@ func TestSanitizeApiGuideKDocAndMalformedGuideJSON(t *testing.T) {
 	}
 }
 
+func TestParseApiGuideLLMOutput_TypedEnvelopeMismatchFailsHonestly(t *testing.T) {
+	allowed := map[string]struct{}{"getUser": {}}
+	// Well-formed JSON whose `blocks` field carries the wrong type must name the
+	// broken envelope instead of silently unmarshalling an empty struct and
+	// reporting "missing body/blocks/content".
+	_, err := ParseApiGuideLLMOutput(`{"blocks":"not-an-array"}`, "api_users", 1, allowed, "Fallback")
+	if err == nil {
+		t.Fatalf("expected error for type-mismatched guide envelope")
+	}
+	upErr, ok := err.(*UpstreamError)
+	if !ok || upErr.DiagnosticCode != "INVALID_RESPONSE" {
+		t.Fatalf("expected UpstreamError INVALID_RESPONSE, got %T %v", err, err)
+	}
+	if !strings.Contains(upErr.Message, "malformed API guide JSON envelope") {
+		t.Fatalf("expected envelope-level message, got %q", upErr.Message)
+	}
+}
+
 func TestExtractKDocBlocksText_DrawingBlockOnlySafeTitle(t *testing.T) {
 	doc := map[string]any{
 		"type": "document",

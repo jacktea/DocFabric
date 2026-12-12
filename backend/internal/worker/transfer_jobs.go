@@ -559,11 +559,18 @@ func classifyTransferError(err error) (string, string, bool) {
 // attached it only wakes an idle slot; a missing scheduler (direct unit calls)
 // claims and runs the job inline exactly once.
 func TransferJobHandler(scheduler *TransferScheduler, pool *pgxpool.Pool, cfg TransferJobConfig) Handler {
+	logger := cfg.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
 	return func(ctx context.Context, event Event) error {
 		var payload struct {
 			JobID string `json:"jobId"`
 		}
-		_ = json.Unmarshal(event.Payload, &payload)
+		if err := json.Unmarshal(event.Payload, &payload); err != nil {
+			logger.Warn("transfer.job.v1 payload unparseable; falling back to aggregate id",
+				"eventId", event.ID, "error", err.Error())
+		}
 		jobID := strings.TrimSpace(payload.JobID)
 		if jobID == "" {
 			jobID = strings.TrimSpace(event.AggregateID)

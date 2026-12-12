@@ -756,7 +756,9 @@ export const DeleteFaqModal: React.FC<DeleteFaqModalProps> = ({
     if (!initialEtag && loadLatestEtag) {
       void loadLatestEtag()
         .then((next) => setCurrentEtag(next))
-        .catch(() => {});
+        .catch(() => {
+          setError("未能预先获取最新版本标识；提交时如提示内容已更新，请按提示刷新后重试。");
+        });
     }
   }, [open, initialEtag, loadLatestEtag]);
 
@@ -856,7 +858,9 @@ export const DeleteFaqModal: React.FC<DeleteFaqModalProps> = ({
                         setError(null);
                         setEtagConflict(false);
                       })
-                      .catch(() => {});
+                      .catch(() => {
+                        setError("刷新最新版本标识失败，请稍后重试。");
+                      });
                   }}
                 >
                   <ConsoleIcon name="refresh" size={12} />

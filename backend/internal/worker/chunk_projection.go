@@ -611,10 +611,15 @@ func NonBlockingChunkConsumer(pool *pgxpool.Pool, consumer string, cfg ChunkProj
 				return nil
 			}
 			var prevAttempts int
-			_ = pool.QueryRow(ctx,
+			if scanErr := pool.QueryRow(ctx,
 				`SELECT attempts FROM ai_chunk_projection_inbox WHERE consumer=$1 AND event_id=$2`,
 				consumer, event.ID,
-			).Scan(&prevAttempts)
+			).Scan(&prevAttempts); scanErr != nil && !errors.Is(scanErr, pgx.ErrNoRows) {
+				// A missing row legitimately means first attempt; a real read failure
+				// must not silently reset the exponential backoff to the shortest step.
+				logger.Warn("chunk projection retry lookup failed; using first-attempt backoff",
+					"consumer", consumer, "event_id", event.ID, "error", scanErr.Error())
+			}
 			backoff := NextBackoff(retryBase, prevAttempts+1)
 			_, dbErr := pool.Exec(ctx, `
 				INSERT INTO ai_chunk_projection_inbox(consumer, event_id, project_id, attempts, last_error, available_at, processed_at)
@@ -698,6 +703,7 @@ func ProcessDueChunkRetries(
 		var it retryItem
 		if scanErr := rows.Scan(&it.consumer, &it.event.ID, &it.attempts,
 			&it.event.ProjectID, &it.event.Type, &it.event.AggregateID, &it.event.Payload); scanErr != nil {
+			logger.Warn("chunk projection retry row scan failed", "error", scanErr.Error())
 			rows.Close()
 			return 0
 		}
@@ -722,14 +728,20 @@ func ProcessDueChunkRetries(
 		if err := handler(ctx, it.event); err != nil {
 			nextAttempt := it.attempts + 1
 			backoff := NextBackoff(retryBase, nextAttempt)
-			_, _ = pool.Exec(ctx, `
+			if _, dbErr := pool.Exec(ctx, `
 				UPDATE ai_chunk_projection_inbox
 				SET attempts = $3,
 				    last_error = $4,
 				    available_at = clock_timestamp() + ($5::bigint * interval '1 microsecond')
 				WHERE consumer = $1 AND event_id = $2 AND processed_at IS NULL`,
 				it.consumer, it.event.ID, nextAttempt, errorMessage(err), backoff.Microseconds(),
-			)
+			); dbErr != nil {
+				// Losing this bookkeeping write means the entry keeps its old backoff
+				// and may be re-claimed quickly; surface it instead of retrying blind.
+				logger.Error("chunk projection retry bookkeeping failed",
+					"consumer", it.consumer, "event_id", it.event.ID,
+					"attempt", nextAttempt, "error", dbErr.Error(), "cause", err.Error())
+			}
 			continue
 		}
 		processed++

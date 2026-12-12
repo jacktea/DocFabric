@@ -885,7 +885,14 @@ func ParseApiGuideLLMOutput(raw string, apiDefinitionID string, revision int, al
 	}
 
 	var env rawApiGuideResponse
-	_ = json.Unmarshal(payload, &env)
+	if err := json.Unmarshal(payload, &env); err != nil {
+		// Fields are any/string typed, so a failure here means the envelope JSON
+		// itself is broken; report it instead of silently parsing an empty struct.
+		return GenerateApiGuideResult{}, &UpstreamError{
+			DiagnosticCode: "INVALID_RESPONSE",
+			Message:        fmt.Sprintf("malformed API guide JSON envelope: %v", err),
+		}
+	}
 
 	var convRes ApiGuideConvertResult
 	var convErr error

@@ -175,7 +175,7 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 		if err := finishDeadBuild(ctx, tx, *event); err != nil {
 			return false, fmt.Errorf("finalize dead build: %w", err)
 		}
-		if err := finishDeadAIJob(ctx, tx, *event); err != nil {
+		if err := finishDeadAIJob(ctx, tx, *event, w.logger); err != nil {
 			return false, fmt.Errorf("finalize dead ai job: %w", err)
 		}
 	}

@@ -318,7 +318,10 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 
 	return func(ctx context.Context, event Event) error {
 		var payload aiJobOutboxPayload
-		_ = json.Unmarshal(event.Payload, &payload)
+		if err := json.Unmarshal(event.Payload, &payload); err != nil {
+			logger.Warn("ai.job.v1 payload unparseable; falling back to aggregate id",
+				"eventId", event.ID, "error", err.Error())
+		}
 		jobID := strings.TrimSpace(payload.JobID)
 		if jobID == "" {
 			jobID = strings.TrimSpace(event.AggregateID)
@@ -511,7 +514,7 @@ func executeClaimedAIJob(
 		cancelled, checkErr := isAIJobCancelled(ctx, pool, jobID)
 		if checkErr != nil {
 			if ctx.Err() != nil {
-				requeueInterruptedAIJob(pool, jobID)
+				requeueInterruptedAIJob(pool, jobID, logger)
 			}
 			return checkErr
 		}
@@ -521,7 +524,7 @@ func executeClaimedAIJob(
 			return nil
 		}
 
-		res, batchErr := translateBatchWithCancelAndHeartbeat(ctx, pool, jobID, lease, client, ep, src.locale, input.TargetLocale, batch)
+		res, batchErr := translateBatchWithCancelAndHeartbeat(ctx, pool, jobID, lease, client, ep, src.locale, input.TargetLocale, batch, logger)
 		totalUsage.PromptTokens += res.Usage.PromptTokens
 		totalUsage.CompletionTokens += res.Usage.CompletionTokens
 		totalUsage.TotalTokens += res.Usage.TotalTokens
@@ -536,7 +539,7 @@ func executeClaimedAIJob(
 				return nil
 			}
 			if ctx.Err() != nil {
-				requeueInterruptedAIJob(pool, jobID)
+				requeueInterruptedAIJob(pool, jobID, logger)
 				return batchErr
 			}
 			errCode, errMsg, retryable := classifyTranslationError(batchErr)
@@ -577,7 +580,7 @@ func executeClaimedAIJob(
 			WHERE id = $1 AND status = 'running'`, jobID, idx+1, lease.Microseconds())
 		if err != nil {
 			if ctx.Err() != nil {
-				requeueInterruptedAIJob(pool, jobID)
+				requeueInterruptedAIJob(pool, jobID, logger)
 			}
 			return err
 		}
@@ -598,7 +601,7 @@ func executeClaimedAIJob(
 	)
 	if err != nil {
 		if ctx.Err() != nil {
-			requeueInterruptedAIJob(pool, jobID)
+			requeueInterruptedAIJob(pool, jobID, logger)
 		}
 		return err
 	}
@@ -628,19 +631,27 @@ func executeClaimedAIJob(
 	return nil
 }
 
-func requeueInterruptedAIJob(pool *pgxpool.Pool, jobID string) {
+func requeueInterruptedAIJob(pool *pgxpool.Pool, jobID string, logger *slog.Logger) {
 	if pool == nil {
 		return
 	}
+	if logger == nil {
+		logger = slog.Default()
+	}
 	rqCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	_, _ = pool.Exec(rqCtx, `
+	if _, err := pool.Exec(rqCtx, `
 		UPDATE ai_jobs
 		SET status = 'queued',
 		    attempts = GREATEST(0, attempts - 1),
 		    available_at = clock_timestamp(),
 		    updated_at = clock_timestamp()
-		WHERE id = $1 AND status = 'running'`, jobID)
+		WHERE id = $1 AND status = 'running'`, jobID); err != nil {
+		// The job stays 'running' when this fails; RecoverStaleAIJobs finalizes it
+		// after the stale window, so surface the loss of the requeue attempt loudly.
+		logger.Error("ai job requeue after interruption failed; watchdog will finalize the job",
+			"jobId", jobID, "error", err.Error())
+	}
 }
 
 type translationSource struct {
@@ -1145,7 +1156,11 @@ func translateBatchWithCancelAndHeartbeat(
 	sourceLocale string,
 	targetLocale string,
 	batch ai.TranslationBatch,
+	logger *slog.Logger,
 ) (ai.BatchTranslationResult, error) {
+	if logger == nil {
+		logger = slog.Default()
+	}
 	batchCtx, cancelBatch := context.WithCancel(ctx)
 	watchDone := make(chan struct{})
 	go func() {
@@ -1169,11 +1184,17 @@ func translateBatchWithCancelAndHeartbeat(
 				}
 			case <-heartbeatTicker.C:
 				hCtx, hCancel := context.WithTimeout(batchCtx, 2*time.Second)
-				_, _ = pool.Exec(hCtx, `
+				if _, err := pool.Exec(hCtx, `
 					UPDATE ai_jobs
 					SET available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond'),
 					    updated_at = clock_timestamp()
-					WHERE id = $1 AND status = 'running'`, jobID, lease.Microseconds())
+					WHERE id = $1 AND status = 'running'`, jobID, lease.Microseconds()); err != nil {
+					// A missed renewal only endangers the lease once it lapses (default
+					// 2min); sustained failures mean the DB is unreachable and the
+					// watchdog plus commit guards take over — but never stay silent.
+					logger.Warn("ai job lease heartbeat renewal failed",
+						"jobId", jobID, "error", err.Error())
+				}
 				hCancel()
 			}
 		}
@@ -1296,12 +1317,18 @@ func markAIJobFailedTx(ctx context.Context, tx pgx.Tx, jobID, code, msg string) 
 	return err
 }
 
-func finishDeadAIJob(ctx context.Context, tx pgx.Tx, event Event) error {
+func finishDeadAIJob(ctx context.Context, tx pgx.Tx, event Event, logger *slog.Logger) error {
 	if event.Type != AIJobEventType {
 		return nil
 	}
+	if logger == nil {
+		logger = slog.Default()
+	}
 	var payload aiJobOutboxPayload
-	_ = json.Unmarshal(event.Payload, &payload)
+	if err := json.Unmarshal(event.Payload, &payload); err != nil {
+		logger.Warn("ai.job.v1 dead-letter payload unparseable; falling back to aggregate id",
+			"eventId", event.ID, "error", err.Error())
+	}
 	jobID := strings.TrimSpace(payload.JobID)
 	if jobID == "" {
 		jobID = strings.TrimSpace(event.AggregateID)

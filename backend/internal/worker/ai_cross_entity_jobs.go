@@ -108,7 +108,7 @@ func executeGenerateFaqDraftsJob(
 	}
 
 	started := time.Now()
-	result, cancelled, err := runCrossEntityChat(ctx, pool, jobID, lease, func(callCtx context.Context) (ai.GenerateFaqDraftsResult, error) {
+	result, cancelled, err := runCrossEntityChat(ctx, pool, jobID, lease, logger, func(callCtx context.Context) (ai.GenerateFaqDraftsResult, error) {
 		return ai.GenerateFaqDraftsWithChat(callCtx, client, ep, ai.GenerateFaqDraftsInput{
 			Locale:    input.Locale,
 			MaxItems:  input.MaxItems,
@@ -123,7 +123,7 @@ func executeGenerateFaqDraftsJob(
 	}
 	if err != nil {
 		if ctx.Err() != nil {
-			requeueInterruptedAIJob(pool, jobID)
+			requeueInterruptedAIJob(pool, jobID, logger)
 			return err
 		}
 		return retryOrFailCrossEntity(ctx, pool, job, err, ep.Model, result.Usage, started, retryBase, inlineOutboxMode, logger, recordUsage, failPermanent)
@@ -147,7 +147,7 @@ func executeGenerateFaqDraftsJob(
 	applied, err := persistCrossEntityJobResult(ctx, pool, jobID, payload)
 	if err != nil {
 		if ctx.Err() != nil {
-			requeueInterruptedAIJob(pool, jobID)
+			requeueInterruptedAIJob(pool, jobID, logger)
 		}
 		return err
 	}
@@ -219,7 +219,7 @@ func executeGenerateApiGuideJob(
 	}
 
 	started := time.Now()
-	result, cancelled, err := runCrossEntityChat(ctx, pool, jobID, lease, func(callCtx context.Context) (ai.GenerateApiGuideResult, error) {
+	result, cancelled, err := runCrossEntityChat(ctx, pool, jobID, lease, logger, func(callCtx context.Context) (ai.GenerateApiGuideResult, error) {
 		return ai.GenerateApiGuideWithChat(callCtx, client, ep, ai.GenerateApiGuideInput{
 			ApiDefinitionID: job.targetID,
 			Revision:        input.Revision,
@@ -239,7 +239,7 @@ func executeGenerateApiGuideJob(
 	}
 	if err != nil {
 		if ctx.Err() != nil {
-			requeueInterruptedAIJob(pool, jobID)
+			requeueInterruptedAIJob(pool, jobID, logger)
 			return err
 		}
 		return retryOrFailCrossEntity(ctx, pool, job, err, ep.Model, result.Usage, started, retryBase, inlineOutboxMode, logger, recordUsage, failPermanent)
@@ -262,7 +262,7 @@ func executeGenerateApiGuideJob(
 	applied, err := persistCrossEntityJobResult(ctx, pool, jobID, payload)
 	if err != nil {
 		if ctx.Err() != nil {
-			requeueInterruptedAIJob(pool, jobID)
+			requeueInterruptedAIJob(pool, jobID, logger)
 		}
 		return err
 	}
@@ -385,8 +385,12 @@ func runCrossEntityChat[T any](
 	pool *pgxpool.Pool,
 	jobID string,
 	lease time.Duration,
+	logger *slog.Logger,
 	call func(context.Context) (T, error),
 ) (T, bool, error) {
+	if logger == nil {
+		logger = slog.Default()
+	}
 	callCtx, cancel := context.WithCancel(ctx)
 	var cancelled atomic.Bool
 	done := make(chan struct{})
@@ -412,11 +416,14 @@ func runCrossEntityChat[T any](
 				}
 			case <-heartbeatTicker.C:
 				hCtx, hCancel := context.WithTimeout(callCtx, 2*time.Second)
-				_, _ = pool.Exec(hCtx, `
+				if _, err := pool.Exec(hCtx, `
 					UPDATE ai_jobs
 					SET available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond'),
 					    updated_at = clock_timestamp()
-					WHERE id = $1 AND status = 'running'`, jobID, lease.Microseconds())
+					WHERE id = $1 AND status = 'running'`, jobID, lease.Microseconds()); err != nil {
+					logger.Warn("ai cross-entity job lease heartbeat renewal failed",
+						"jobId", jobID, "error", err.Error())
+				}
 				hCancel()
 			}
 		}
