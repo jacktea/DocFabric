@@ -7003,8 +7003,8 @@
       "phase": 8,
       "epic": "P8-E09",
       "title": "大数据集（1,000+ 文档 / 50 空间 / 高并发）真实隔离全栈压力验收、10/10 根级门禁与 V1 发布就绪复判",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P8-T020",
         "P8-T021",
@@ -7013,9 +7013,11 @@
         "P8-T024",
         "P8-T025"
       ],
-      "owner": null,
-      "review": null,
-      "path": "phase-8/P8-T026.md"
+      "owner": "ZCode 子代理 (deepseek-v4.1-flash-eco)",
+      "review": "self_review_passed",
+      "path": "phase-8/P8-T026.md",
+      "evidence": "evidence/P8-T026.md",
+      "handoff": "handoffs/P8-E04-E09-closeout-next-session.md"
     }
   ],
   "gates": [
@@ -7215,12 +7217,12 @@
       "review": "self_review_passed",
       "release_readiness": {
         "status": "Done",
-        "owner": "Codex",
-        "baseline": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+        "owner": "ZCode 子代理（deepseek-v4.1-flash-eco）",
+        "baseline": "a89686c8e4be304e3a2ed95fd52c4afcf19c41f3",
         "result": "not_ready",
         "review": "self_review_passed",
-        "evidence": "evidence/P8-EXIT-release-readiness-r2.md",
-        "commands": "evidence/P8-EXIT-release-r2-commands.json"
+        "evidence": "evidence/P8-T026.md",
+        "commands": "evidence/P8-T026-gates.json"
       }
     }
   ]

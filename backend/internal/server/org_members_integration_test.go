@@ -5,11 +5,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -325,4 +327,80 @@ INSERT INTO document_role_grants(document_id,user_id,role) VALUES('mcd','me','vi
 		}
 		want(call("explainEffectivePermissions", "GET", "/projects/mp/permissions/explain?userId=me", "ma", "", ""), 404, "NOT_FOUND")
 	})
+}
+
+// P8-T026: Organization membership writes fire a trigger that UPDATEs
+// organizations.permission_generation. Two concurrent creates that each hold
+// only FOR SHARE on that row deadlock (40P01) while both wait for the trigger's
+// exclusive lock. The mutation path must serialize on the Organization row and
+// answer 201 for every caller.
+func TestConcurrentOrganizationMemberCreateDoesNotDeadlock(t *testing.T) {
+	if os.Getenv("DOCFABRIC_CORE_INTEGRATION") != "1" {
+		t.Skip("run pnpm core:integration for disposable real PostgreSQL + HTTP")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, sql, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	exec(`INSERT INTO organizations(id,name) VALUES('mco','Member Concurrency Org');
+INSERT INTO users(id,display_name) VALUES('mca','Member Concurrency Admin');
+INSERT INTO organization_memberships(organization_id,user_id,role) VALUES('mco','mca','administrator');`)
+	adminToken := strings.Repeat("mca", 24)
+	sum := sha256.Sum256([]byte(adminToken))
+	exec("INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 day')", hex.EncodeToString(sum[:]), "mca")
+	server := httptest.NewServer(NewRouter(pool, core.New(pool)))
+	defer server.Close()
+
+	const workers = 8
+	var wg sync.WaitGroup
+	statuses := make([]int, workers)
+	bodies := make([]string, workers)
+	for index := 0; index < workers; index += 1 {
+		wg.Add(1)
+		go func(index int) {
+			defer wg.Done()
+			body := fmt.Sprintf(`{"email":"mco-member-%02d@example.com","displayName":"MCO Member %02d","initialPassword":"P8T026-Concurrent-Pass!","role":"viewer"}`, index, index)
+			req, e := http.NewRequest("POST", server.URL+"/api/v1/organizations/mco/members", strings.NewReader(body))
+			if e != nil {
+				statuses[index] = -1
+				bodies[index] = e.Error()
+				return
+			}
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer "+adminToken)
+			req.Header.Set("Idempotency-Key", fmt.Sprintf("p8t026-member-concurrent-%02d", index))
+			client := &http.Client{Timeout: 30 * time.Second}
+			res, e := client.Do(req)
+			if e != nil {
+				statuses[index] = -1
+				bodies[index] = e.Error()
+				return
+			}
+			defer res.Body.Close()
+			raw, _ := io.ReadAll(res.Body)
+			statuses[index] = res.StatusCode
+			bodies[index] = string(raw)
+		}(index)
+	}
+	wg.Wait()
+	for index, status := range statuses {
+		if status != 201 {
+			t.Fatalf("concurrent create %d -> %d: %s", index, status, bodies[index])
+		}
+	}
+	var members int
+	if e := pool.QueryRow(ctx, "SELECT count(*) FROM organization_memberships WHERE organization_id='mco'").Scan(&members); e != nil {
+		t.Fatal(e)
+	}
+	if members != workers+1 {
+		t.Fatalf("members = %d, want %d", members, workers+1)
+	}
 }

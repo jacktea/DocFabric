@@ -3,6 +3,7 @@ import test from "node:test";
 import { startAdaptivePoll } from "../utils/adaptivePoll.ts";
 import { HttpSpaceService } from "../services/spaceService.ts";
 import { HttpDocumentService } from "../services/documentService.ts";
+import { clearHttpCache } from "../services/http.ts";
 
 const AUTH = {
   principalId: "user-admin",
@@ -53,6 +54,7 @@ test("startAdaptivePoll: slow responses exceeding initialDelayMs never stall the
 });
 
 test("HttpSpaceService.listSpaces: aggregate counts come from /spaces, never /tree or /documents", async () => {
+  clearHttpCache();
   const paths: string[] = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
@@ -163,6 +165,7 @@ test("HttpDocumentService.listDocuments: forwards spaceId and subtreeRootNodeId 
 });
 
 test("P8-T012 HttpSpaceService.listSpaces defaults to includeCounts=false and includeFolderCounts=false", async () => {
+  clearHttpCache();
   const paths: string[] = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL) => {

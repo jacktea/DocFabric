@@ -99,6 +99,15 @@ function slotFallback(label: string) {
   );
 }
 
+const EMPTY_ORGANIZATION: Organization = {
+  id: "",
+  name: "",
+  fullName: "",
+  plan: "",
+  projectsCount: 0,
+  membersCount: 0,
+};
+
 const EMPTY_PROJECT: Project = {
   id: "",
   orgId: "",
@@ -140,7 +149,7 @@ export const AppRoot: React.FC = () => {
     demo ? demoServices().data.projects : [],
   );
   const [demoCurrentOrg, setDemoCurrentOrg] = useState<Organization>(
-    demoServices().data.organizations[0],
+    demo ? demoServices().data.organizations[0] : EMPTY_ORGANIZATION,
   );
   const [currentProject, setCurrentProject] = useState<Project>(
     demo ? demoServices().data.projects[0] : EMPTY_PROJECT,
@@ -207,9 +216,11 @@ export const AppRoot: React.FC = () => {
       }
     : null;
 
+  // P8-T021 moved fixtures behind a lazy demo loader; a real (non-demo) mount
+  // must never touch demoServices() before the session/organizations arrive.
   const shellOrg = demo
     ? demoCurrentOrg
-    : (sessionOrg ?? organizations[0] ?? demoServices().data.organizations[0]);
+    : (sessionOrg ?? organizations[0] ?? EMPTY_ORGANIZATION);
 
   const hubLoadSeqRef = useRef(0);
   const enterProjectSeqRef = useRef(0);

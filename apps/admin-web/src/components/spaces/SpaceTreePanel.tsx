@@ -596,7 +596,6 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
           <ul
             role="tree"
             aria-label="空间内容目录树"
-            aria-rowcount={rows.length}
             data-total-rows={rows.length}
             data-virtual-start={treeWindow.start}
             data-virtual-count={visibleRows.length}

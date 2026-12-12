@@ -290,9 +290,10 @@ export class HttpOverviewService implements OverviewService {
     signal?: AbortSignal,
   ): Promise<Tagged<OverviewAggregate>> {
     const id = encodeURIComponent(projectId);
+    // Canonicalize with the Project shell's lightweight Space page URL so the
+    // shared request layer joins one read instead of issuing a second copy.
     const spacesQuery = new URLSearchParams({
       limit: "100",
-      includeCounts: "false",
     });
     const sitesQuery = new URLSearchParams({ limit: "50" });
     const pendingQuery = new URLSearchParams({

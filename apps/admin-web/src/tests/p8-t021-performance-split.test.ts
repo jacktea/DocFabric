@@ -42,7 +42,7 @@ test("P8-T021: 1,000-node tree window mounts only the visible slice", () => {
   assert.match(treePanel, /computeSpaceTreeWindow/);
   assert.match(treePanel, /visibleRows\.map\(/);
   assert.match(treePanel, /data-virtual-count=\{visibleRows\.length\}/);
-  assert.match(treePanel, /aria-rowcount=\{rows\.length\}/);
+  assert.match(treePanel, /data-total-rows=\{rows\.length\}/);
 });
 
 const DATATABLE_CALLERS = [
@@ -152,4 +152,30 @@ test("P8-T021: route/view/editor splitting and fixture isolation stay wired", ()
   assert.match(auth, /loadDemoServices/);
   const registry = read("services/demoServices.ts");
   assert.match(registry, /import\("\.\.\/fixtures\/demoServices\.ts"\)/);
+});
+
+// P8-T026: the real (non-demo) login path must never touch the lazily-loaded
+// demo services. AppRoot used to initialize its organization fallbacks with an
+// unconditional demoServices().data.organizations[0] read, which threw
+// "demo services requested before loadDemoServices()" and blanked the console
+// immediately after a live password login.
+test("P8-T026: AppRoot real-mode organization fallbacks never load demo fixtures", () => {
+  const appRoot = read("AppRoot.tsx");
+  assert.match(appRoot, /const EMPTY_ORGANIZATION: Organization = \{/);
+  assert.match(
+    appRoot,
+    /demo\s*\?\s*demoCurrentOrg\s*:\s*\(sessionOrg \?\? organizations\[0\] \?\? EMPTY_ORGANIZATION\)/,
+  );
+  assert.match(
+    appRoot,
+    /demo \? demoServices\(\)\.data\.organizations\[0\] : EMPTY_ORGANIZATION/,
+  );
+  assert.doesNotMatch(
+    appRoot,
+    /useState<Organization>\(\s*demoServices\(\)\.data\.organizations\[0\]/,
+  );
+  assert.doesNotMatch(
+    appRoot,
+    /sessionOrg \?\? organizations\[0\] \?\? demoServices\(\)/,
+  );
 });

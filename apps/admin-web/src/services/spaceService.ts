@@ -13,7 +13,7 @@ import { contentSlugProblem } from "./contentSlug.ts";
  */
 
 import type { components, operations } from "@docfabric/core-client";
-import { requestJson } from "./http.ts";
+import { DEFAULT_SHARED_CACHE_TTL_MS, requestJson } from "./http.ts";
 import type {
   DocumentItem,
   EditorialState,
@@ -498,7 +498,7 @@ export class HttpSpaceService implements SpaceService {
       `/projects/${encodeURIComponent(projectId)}/spaces`,
       "items",
       signal,
-      0,
+      DEFAULT_SHARED_CACHE_TTL_MS,
       includeCounts ? { includeCounts: "true" } : undefined,
     );
 

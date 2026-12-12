@@ -1,0 +1,1945 @@
+{
+  "schemaVersion": 1,
+  "issue": "P8-T026",
+  "updatedAt": "2026-12-12T21:04:53.935Z",
+  "baseline": null,
+  "passed": true,
+  "runs": [
+    {
+      "label": "round-1",
+      "startedAt": "2026-12-12T20:57:52.474Z",
+      "finishedAt": "2026-12-12T21:01:14.980Z",
+      "seconds": 203,
+      "result": "passed",
+      "environment": {
+        "postgres": {
+          "container": "p8t026-round-1-90177-pg",
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 38665,
+          "db": "p8t026_round_1",
+          "migrations": 9,
+          "tables": 147
+        },
+        "rustfs": {
+          "container": "p8t026-round-1-90177-storage",
+          "bucket": "docfabric-p8t026-round-1-90177",
+          "prefix": "p8t026/round-1/"
+        },
+        "meilisearch": {
+          "container": "p8t026-round-1-90177-meili",
+          "port": 38667
+        },
+        "builds": [
+          {
+            "label": "@docfabric/ui",
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/core-client",
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-markdown",
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "seconds": 2
+          },
+          {
+            "label": "admin-embed",
+            "seconds": 10
+          },
+          {
+            "label": "go-server",
+            "seconds": 1
+          },
+          {
+            "label": "go-worker",
+            "seconds": 0
+          },
+          {
+            "label": "go-bootstrap",
+            "seconds": 0
+          },
+          {
+            "label": "site-renderer",
+            "seconds": 22
+          }
+        ],
+        "publicSite": {
+          "siteId": "site_06h6r3cwxznjvtqt",
+          "slug": "p8t026-public-site-round-1",
+          "publicationId": "pub_06h6r3cz1f4d7ghm",
+          "buildId": "bld_06h6r3d1cgbv9shh",
+          "navPages": 180,
+          "zipBytes": 2081046,
+          "zipEntries": 5
+        },
+        "playwright": {
+          "scripts": 6,
+          "overviewRequests": 6,
+          "governanceRequests": 1,
+          "spacesRequests": 1,
+          "snippetRequests": 3,
+          "typing": {
+            "keys": 240,
+            "keydown": {
+              "samples": 230,
+              "p50": 0,
+              "p99": 0.09999990463256836,
+              "max": 0.10000038146972656
+            },
+            "beforeinput": {
+              "samples": 230,
+              "p50": 0,
+              "p99": 0,
+              "max": 0.10000038146972656
+            },
+            "input": {
+              "samples": 230,
+              "p50": 2.4000000953674316,
+              "p99": 4.400000095367432,
+              "max": 4.5
+            },
+            "frameSamples": 458,
+            "frameP99": 22.300000190734863
+          }
+        },
+        "backend": {
+          "counts": {
+            "p50": 4,
+            "p95": 9,
+            "max": 37
+          },
+          "spaces": {
+            "p50": 4,
+            "p95": 8,
+            "max": 8
+          },
+          "documents": {
+            "p50": 8,
+            "p95": 10,
+            "max": 10
+          },
+          "zeroSnapshotWrites": {
+            "beforeWrite": "81071,51814,170",
+            "afterWrite": "81071,51814,170",
+            "beforeSeq": 2,
+            "afterSeq": 2,
+            "snapshotTables": 17
+          },
+          "concurrency": {
+            "workers": 20,
+            "requests": 960,
+            "failures": 0,
+            "deadlocksDelta": 0,
+            "lockSamples": 2,
+            "maxLockWaiters": 0,
+            "p50Ms": 19,
+            "p95Ms": 67,
+            "maxMs": 153
+          }
+        },
+        "renderer": {
+          "rssBaseMb": 113.7,
+          "rssPeak1Mb": 402.3,
+          "rssPeak2Mb": 411.6,
+          "secondPeakDeltaMb": 9.300000000000011,
+          "postGcHeapDeltaMb": -4.3,
+          "xss": {
+            "blocks": 3,
+            "forbidden": [],
+            "executed": 0,
+            "foreignObjects": 0
+          },
+          "content": {
+            "hasSnippet": true,
+            "hasDrawing": true,
+            "hasMermaid": true,
+            "links": [
+              {
+                "href": "#reader-main",
+                "text": "跳转到正文"
+              },
+              {
+                "href": "/s/p8t026-public-site-round-1",
+                "text": "P  P8T026 Public Site round-1 帮助中心"
+              },
+              {
+                "href": "/s/p8t026-public-site-round-1",
+                "text": "概览"
+              },
+              {
+                "href": "/s/p8t026-public-site-round-1/zh-CN/long-doc",
+                "text": "产品文档"
+              },
+              {
+                "href": "/s/p8t026-public-site-round-1/search",
+                "text": "搜索文档…  ⌘K Ctrl K  搜索文档"
+              },
+              {
+                "href": "/s/p8t026-public-site-round-1/zh-CN/long-doc",
+                "text": "P8T026 Space 01 Doc 01 P8T026-round-1"
+              }
+            ]
+          }
+        },
+        "final": {
+          "finalDead": 0,
+          "finalPending": 0,
+          "failedJobs": 0,
+          "succeededJobs": 3
+        }
+      },
+      "dataset": {
+        "spaces": 50,
+        "largeSpaces": 20,
+        "documents": 1030,
+        "docLocales": {
+          "zh-CN": 430,
+          "en": 400,
+          "ja": 200
+        },
+        "longDocChars": 51240,
+        "mermaidBlocks": 107,
+        "documentRefs": 100,
+        "snippetRefs": 21,
+        "drawingBlocks": 3,
+        "faqs": 200,
+        "approvedFaqs": 40,
+        "faqCategoryId": "fct_06h6r3ahc5p1c187",
+        "snippets": 200,
+        "assets": 500,
+        "members": 150,
+        "dbCounts": {
+          "spaces": 50,
+          "documents": 1030,
+          "faqs": 200,
+          "snippets": 200,
+          "assets": 500,
+          "members": 151,
+          "approvedRevisions": 1030
+        }
+      },
+      "checks": [
+        {
+          "label": "E1 一次性 PostgreSQL 17.2 就绪，0001..0009 共 147 张表",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E2 一次性 RustFS 与 bucket 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E3 一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E4 工作区包、嵌入 admin-web、Go server/worker/bootstrap 与 site-renderer 构建完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E5 真实 Go Core(/admin/) + Worker + site-renderer(multi-site) 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "DATA 完成：1030 文档 / 50 空间 / 200 FAQ / 200 Snippet / 500 素材 / 150 成员（40s）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 DATA 构造 50 空间 / 1000+ 文档 / 200 FAQ / 200 Snippet / 500 素材 / 150 成员",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "PUB 构建 51s / RSS 峰值 118.6MB / ZIP 2.08MB 5 entries / 检索投影命中",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 PUB 公开站 1,000 文档大构建、大 ZIP、检索投影与 Worker 内存上界",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "PRIV 受限站构建完成：文档页 94ms/2 calls/0 payload；FAQ 页 29ms/1 payload（全站 40 FAQ 未 N+1）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S8 PRIV 受限站构建、FAQ payload 按需与 401 零 organizationId",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "UI 首屏：overview 6/6（unique 6）、spaces 1/3、snippets 3/3；JS 330.9KB raw / 105.6KB gzip；输入 P99 4.400000095367432ms",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S9 UI 管理端首屏请求预算与 5 万字输入帧耗",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "BE counts 9ms / spaces 8ms / documents 10ms（P95）；零写事务；20 并发 960 请求 0 fail / 0 deadlock / 0 lock wait",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S10 BE 1,000 文档读 SLA、零快照写事务与 20 并发混合读写",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "REN 两轮各 10000 次 404（0 non-404，峰值 402.3MB，第二轮增量 9.300000000000011MB，GC 堆增量 -4.3MB）；HTML/llms 304 零 Core/零读盘；Mermaid XSS 0 命中；页面诊断 0",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S11 REN site-renderer 404 风暴、304、Mermaid XSS 与页面诊断",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "REL build2=bld_06h6r3s59e4mesnm 激活后回滚到 build1=bld_06h6r3d1cgbv9shh；V1/V2 标记与历史/保留制品校验通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S12 REL 历史激活/回滚复用成功制品与最终收口",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "scenes": [
+        {
+          "id": 6,
+          "title": "DATA 构造 50 空间 / 1000+ 文档 / 200 FAQ / 200 Snippet / 500 素材 / 150 成员",
+          "status": "pass",
+          "detail": {
+            "spaces": 50,
+            "largeSpaces": 20,
+            "documents": 1030,
+            "docLocales": {
+              "zh-CN": 430,
+              "en": 400,
+              "ja": 200
+            },
+            "longDocChars": 51240,
+            "mermaidBlocks": 107,
+            "documentRefs": 100,
+            "snippetRefs": 21,
+            "drawingBlocks": 3,
+            "faqs": 200,
+            "approvedFaqs": 40,
+            "faqCategoryId": "fct_06h6r3ahc5p1c187",
+            "snippets": 200,
+            "assets": 500,
+            "members": 150,
+            "dbCounts": {
+              "spaces": 50,
+              "documents": 1030,
+              "faqs": 200,
+              "snippets": 200,
+              "assets": 500,
+              "members": 151,
+              "approvedRevisions": 1030
+            }
+          }
+        },
+        {
+          "id": 7,
+          "title": "PUB 公开站 1,000 文档大构建、大 ZIP、检索投影与 Worker 内存上界",
+          "status": "pass",
+          "detail": {
+            "buildSeconds": 51,
+            "workerRssPeakMb": 118.6
+          }
+        },
+        {
+          "id": 8,
+          "title": "PRIV 受限站构建、FAQ payload 按需与 401 零 organizationId",
+          "status": "pass",
+          "detail": {
+            "docMs": 94,
+            "faqMs": 29
+          }
+        },
+        {
+          "id": 9,
+          "title": "UI 管理端首屏请求预算与 5 万字输入帧耗",
+          "status": "pass",
+          "detail": {
+            "overview": {
+              "totalRequests": 10,
+              "uniqueRequests": 10,
+              "aggregateRequests": 6,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r382486gt57h",
+                "/api/v1/projects/p_06h6r382486gt57h/counts",
+                "/api/v1/projects/p_06h6r382486gt57h/spaces?limit=100",
+                "/api/v1/projects/p_06h6r382486gt57h/sites?limit=50",
+                "/api/v1/projects/p_06h6r382486gt57h/site-pins",
+                "/api/v1/projects/p_06h6r382486gt57h/documents?editorialState=in_review&limit=5"
+              ],
+              "governance": [
+                "/api/v1/projects/p_06h6r382486gt57h/governance?limit=1"
+              ],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r382486gt57h/annotations/inbox?scope=mentioned&limit=1",
+                "/api/v1/projects/p_06h6r382486gt57h/transfer-jobs?limit=100"
+              ],
+              "other": [
+                "/api/v1/projects/p_06h6r382486gt57h/ai/settings"
+              ],
+              "peakConcurrency": 9
+            },
+            "spaces": {
+              "totalRequests": 2,
+              "uniqueRequests": 2,
+              "aggregateRequests": 1,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r382486gt57h/spaces?limit=100&includeCounts=true"
+              ],
+              "governance": [],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r382486gt57h/annotations/inbox?scope=mentioned&limit=1"
+              ],
+              "other": [],
+              "peakConcurrency": 1
+            },
+            "snippets": {
+              "totalRequests": 4,
+              "uniqueRequests": 4,
+              "aggregateRequests": 3,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r382486gt57h/snippets?limit=100&includeCounts=true",
+                "/api/v1/projects/p_06h6r382486gt57h/snippets?limit=20&includeCounts=true&sort=name&order=asc",
+                "/api/v1/projects/p_06h6r382486gt57h/snippets?cursor=eyJ2IjoxLCJvcCI6InNuaXBwZXQtbGlzdCIsInAiOiJ1c3ItcDh0MDI2LWFkbWluIiwicyI6InBfMDZoNnIzODI0ODZndDU3aCIsImciOjE1NSwibCI6MTAwLCJmIjoiZWFjODliNmYxZjkwZTAzYWQyMDgwMjUyIiwiayI6WyJzbl8wNmg2cjM4NmU0MWUzZmsxIl0sImUiOjE3OTcxMTAxMjU5NjYxMDIwMDB9_QrMrKegrVdJrElMi3eRc3R0PUxyuybVeKZwamUFwicY&limit=100&includeCounts=true"
+              ],
+              "governance": [],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r382486gt57h/annotations/inbox?scope=mentioned&limit=1"
+              ],
+              "other": [],
+              "peakConcurrency": 2
+            },
+            "typing": {
+              "keys": 240,
+              "keydown": {
+                "samples": 230,
+                "p50": 0,
+                "p99": 0.09999990463256836,
+                "max": 0.10000038146972656
+              },
+              "beforeinput": {
+                "samples": 230,
+                "p50": 0,
+                "p99": 0,
+                "max": 0.10000038146972656
+              },
+              "input": {
+                "samples": 230,
+                "p50": 2.4000000953674316,
+                "p99": 4.400000095367432,
+                "max": 4.5
+              },
+              "frameSamples": 458,
+              "frameP99": 22.300000190734863
+            }
+          }
+        },
+        {
+          "id": 10,
+          "title": "BE 1,000 文档读 SLA、零快照写事务与 20 并发混合读写",
+          "status": "pass",
+          "detail": {
+            "workers": 20,
+            "requests": 960,
+            "failures": 0,
+            "deadlocksDelta": 0,
+            "lockSamples": 2,
+            "maxLockWaiters": 0,
+            "p50Ms": 19,
+            "p95Ms": 67,
+            "maxMs": 153
+          }
+        },
+        {
+          "id": 11,
+          "title": "REN site-renderer 404 风暴、304、Mermaid XSS 与页面诊断",
+          "status": "pass",
+          "detail": {
+            "peakRss1": 402.3,
+            "secondPeakDelta": 9.300000000000011,
+            "heapDeltaMb": -4.3,
+            "xss": {
+              "blocks": 3,
+              "forbidden": [],
+              "executed": 0,
+              "foreignObjects": 0
+            }
+          }
+        },
+        {
+          "id": 12,
+          "title": "REL 历史激活/回滚复用成功制品与最终收口",
+          "status": "pass",
+          "detail": {
+            "build1": "bld_06h6r3d1cgbv9shh",
+            "build2": "bld_06h6r3s59e4mesnm",
+            "markerV1": true,
+            "markerV2": true,
+            "markerV1AfterRollback": true,
+            "currentBuildId": "bld_06h6r3d1cgbv9shh",
+            "historyItems": 2,
+            "retainedArtifactBytes": 2081046
+          }
+        }
+      ],
+      "slas": {
+        "workerBuild": {
+          "id": "workerBuild",
+          "label": "Worker 1,000 文档全量构建 + 检索投影",
+          "status": "pass",
+          "threshold": {
+            "buildSeconds": 600,
+            "workerRssMb": 1024,
+            "deadLetters": 0
+          },
+          "actual": {
+            "buildSeconds": 51,
+            "workerRssBaseMb": 118.6,
+            "workerRssPeakMb": 118.6,
+            "workerRssEndMb": 88.2,
+            "workerAlive": true,
+            "deadLetters": 0,
+            "pending": 0,
+            "readerSearch": "hit",
+            "adminSearch": "hit",
+            "zipBytes": 2081046,
+            "zipEntries": 5
+          },
+          "method": "构建耗时取 POST builds→state=succeeded；RSS 每 200ms ps -o rss 采样 worker 进程；投影以 Outbox pending=0 + 读者/管理检索命中验证"
+        },
+        "leak401": {
+          "id": "leak401",
+          "label": "401 HTML 零 organizationId 泄露",
+          "status": "pass",
+          "threshold": {
+            "organizationId": 0,
+            "orgValue": 0
+          },
+          "actual": {
+            "organizationId": false,
+            "orgValue": false,
+            "projectId": false,
+            "projectValue": false
+          },
+          "method": "无凭据 GET 受限站根，断言 401 HTML 正文不含字段名与组织 ID 值；项目/Site 标识另行记录"
+        },
+        "restrictedPayload": {
+          "id": "restrictedPayload",
+          "label": "受限站普通页面零全站 payload N+1",
+          "status": "pass",
+          "threshold": {
+            "documentPageResources": 0,
+            "faqPageResources": 1,
+            "documentCoreCalls": 3
+          },
+          "actual": {
+            "documentPage": {
+              "ms": 94,
+              "coreCalls": 2,
+              "payloadCalls": 0,
+              "paths": [
+                "/internal/runtime/resolve?host=127.0.0.1%3A59340&path=%2Fs%2Fp8t026-restricted-site-round-1%2Fzh-CN%2Frestricted-entry",
+                "/public/sites/site_06h6r3kh99y8pmts/publication"
+              ]
+            },
+            "faqPage": {
+              "ms": 29,
+              "coreCalls": 3,
+              "payloadCalls": 1,
+              "paths": [
+                "/internal/runtime/resolve?host=127.0.0.1%3A59340&path=%2Fs%2Fp8t026-restricted-site-round-1%2Fzh-CN%2Ffaq%2Ffaq-342d127cce",
+                "/public/sites/site_06h6r3kh99y8pmts/publication",
+                "/public/sites/site_06h6r3kh99y8pmts/publication/resources?path=faqs%2Ffaq_06h6r3ahdd0c5n9j%2Fr1-zh-CN.json"
+              ]
+            },
+            "approvedFaqsOnSite": 40
+          },
+          "method": "计数器代理统计单次页面 SSR 的 Core 出站请求；FAQ 页恰好 1 个按需 payload，普通文档页 0 个"
+        },
+        "loginFirstScreen": {
+          "id": "loginFirstScreen",
+          "label": "登录首屏预加载 JS",
+          "status": "pass",
+          "threshold": {
+            "rawBytes": 409600,
+            "gzipBytes": 133120,
+            "katexCss": 0,
+            "fixtureChunks": 0
+          },
+          "actual": {
+            "rawBytes": 338888,
+            "gzipBytes": 108131,
+            "katexCss": 0,
+            "fixtureHits": 0,
+            "scripts": 6
+          },
+          "method": "Playwright 冷上下文采集 resource entries，identity 拉取每个 JS 后 zlib level=9 计算 raw/gzip；CSS/JS 文本 grep KaTeX 与 Fixture 标记",
+          "detail": {
+            "scripts": [
+              {
+                "url": "/admin/assets/index-D2sYhBqJ.js",
+                "raw": 31939,
+                "gzip": 11220
+              },
+              {
+                "url": "/admin/assets/vendor-ui~index-b_IM6AHh.js",
+                "raw": 14532,
+                "gzip": 4826
+              },
+              {
+                "url": "/admin/assets/vendor-ui~index~ConsoleRoot~AppRoot~CreateProjectModal~ProjectAppShell~GovernanceDashboardV~jnxqykvw-B0AyhvIX.js",
+                "raw": 70926,
+                "gzip": 23235
+              },
+              {
+                "url": "/admin/assets/vite-preload-CTxozS3_.js",
+                "raw": 1621,
+                "gzip": 832
+              },
+              {
+                "url": "/admin/assets/rolldown-runtime-COiEfhsA.js",
+                "raw": 1116,
+                "gzip": 627
+              },
+              {
+                "url": "/admin/assets/vendor-react-C-U61RdZ.js",
+                "raw": 218754,
+                "gzip": 67391
+              }
+            ],
+            "cssFiles": [
+              {
+                "url": "/admin/assets/vendor-shared~index-BljNuloJ.css",
+                "bytes": 9305
+              },
+              {
+                "url": "/admin/assets/index-B71zGb15.css",
+                "bytes": 145364
+              }
+            ],
+            "fixtureMarkers": [
+              "FixtureFaqService",
+              "FIXTURE_DOCUMENTS",
+              "FIXTURE_PROJECTS",
+              "fixtures/services"
+            ]
+          }
+        },
+        "adminRequests": {
+          "id": "adminRequests",
+          "label": "管理端首屏聚合请求（Governance 顺序读单独列出）",
+          "status": "pass",
+          "threshold": {
+            "overview": 6,
+            "spaces": 3,
+            "snippets": 3
+          },
+          "actual": {
+            "overview": {
+              "totalRequests": 10,
+              "uniqueRequests": 10,
+              "aggregateRequests": 6,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r382486gt57h",
+                "/api/v1/projects/p_06h6r382486gt57h/counts",
+                "/api/v1/projects/p_06h6r382486gt57h/spaces?limit=100",
+                "/api/v1/projects/p_06h6r382486gt57h/sites?limit=50",
+                "/api/v1/projects/p_06h6r382486gt57h/site-pins",
+                "/api/v1/projects/p_06h6r382486gt57h/documents?editorialState=in_review&limit=5"
+              ],
+              "governance": [
+                "/api/v1/projects/p_06h6r382486gt57h/governance?limit=1"
+              ],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r382486gt57h/annotations/inbox?scope=mentioned&limit=1",
+                "/api/v1/projects/p_06h6r382486gt57h/transfer-jobs?limit=100"
+              ],
+              "other": [
+                "/api/v1/projects/p_06h6r382486gt57h/ai/settings"
+              ],
+              "peakConcurrency": 9
+            },
+            "spaces": {
+              "totalRequests": 2,
+              "uniqueRequests": 2,
+              "aggregateRequests": 1,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r382486gt57h/spaces?limit=100&includeCounts=true"
+              ],
+              "governance": [],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r382486gt57h/annotations/inbox?scope=mentioned&limit=1"
+              ],
+              "other": [],
+              "peakConcurrency": 1
+            },
+            "snippets": {
+              "totalRequests": 4,
+              "uniqueRequests": 4,
+              "aggregateRequests": 3,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r382486gt57h/snippets?limit=100&includeCounts=true",
+                "/api/v1/projects/p_06h6r382486gt57h/snippets?limit=20&includeCounts=true&sort=name&order=asc",
+                "/api/v1/projects/p_06h6r382486gt57h/snippets?cursor=eyJ2IjoxLCJvcCI6InNuaXBwZXQtbGlzdCIsInAiOiJ1c3ItcDh0MDI2LWFkbWluIiwicyI6InBfMDZoNnIzODI0ODZndDU3aCIsImciOjE1NSwibCI6MTAwLCJmIjoiZWFjODliNmYxZjkwZTAzYWQyMDgwMjUyIiwiayI6WyJzbl8wNmg2cjM4NmU0MWUzZmsxIl0sImUiOjE3OTcxMTAxMjU5NjYxMDIwMDB9_QrMrKegrVdJrElMi3eRc3R0PUxyuybVeKZwamUFwicY&limit=100&includeCounts=true"
+              ],
+              "governance": [],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r382486gt57h/annotations/inbox?scope=mentioned&limit=1"
+              ],
+              "other": [],
+              "peakConcurrency": 2
+            }
+          },
+          "method": "Playwright 记录 /api/v1 请求；聚合请求按 Project 端点去重计数，Governance 顺序读单列，auth/notifications/transfer/organizations 作为辅助请求单列"
+        },
+        "typingP99": {
+          "id": "typingP99",
+          "label": "5 万字长文档连续输入帧耗 P99",
+          "status": "pass",
+          "threshold": {
+            "p99Ms": 16,
+            "minKeys": 216
+          },
+          "actual": {
+            "keys": 240,
+            "keydown": {
+              "samples": 230,
+              "p50": 0,
+              "p99": 0.09999990463256836,
+              "max": 0.10000038146972656
+            },
+            "beforeinput": {
+              "samples": 230,
+              "p50": 0,
+              "p99": 0,
+              "max": 0.10000038146972656
+            },
+            "input": {
+              "samples": 230,
+              "p50": 2.4000000953674316,
+              "p99": 4.400000095367432,
+              "max": 4.5
+            },
+            "frameSamples": 458,
+            "frameP99": 22.300000190734863,
+            "worstP99": 4.400000095367432
+          },
+          "method": "Playwright 真实 Chromium 编辑器中以 25ms 间隔连续键入；document 捕获阶段记录 keydown/beforeinput/input 起点，事件分发全部 handler 后由 queueMicrotask 记录终点，取稳态（丢弃前 10 个样本）P99；覆盖 ProseMirror 事务与同步 React flush。rAF 帧距 P99 仅作 vsync 对照，不作 SLA 判定",
+          "detail": {
+            "textLength": 52721,
+            "typedKeys": 240,
+            "editorAxe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          }
+        },
+        "counts": {
+          "id": "counts",
+          "label": "GET /projects/{id}/counts",
+          "status": "pass",
+          "threshold": {
+            "p95Ms": 30
+          },
+          "actual": {
+            "p50": 4,
+            "p95": 9,
+            "max": 37
+          },
+          "method": "30 次串行实测，取 P95（同时记录 P50/Max）",
+          "detail": null
+        },
+        "spacesList": {
+          "id": "spacesList",
+          "label": "GET /projects/{id}/spaces?includeCounts=true",
+          "status": "pass",
+          "threshold": {
+            "p95Ms": 50
+          },
+          "actual": {
+            "p50": 4,
+            "p95": 8,
+            "max": 8
+          },
+          "method": "30 次串行实测，取 P95（含计数单请求）",
+          "detail": null
+        },
+        "documentsPage": {
+          "id": "documentsPage",
+          "label": "GET /projects/{id}/documents?limit=50",
+          "status": "pass",
+          "threshold": {
+            "p95Ms": 50
+          },
+          "actual": {
+            "p50": 8,
+            "p95": 10,
+            "max": 10
+          },
+          "method": "30 次串行实测，取 P95（1,030 文档项目首页）",
+          "detail": null
+        },
+        "zeroSnapshotWrites": {
+          "id": "zeroSnapshotWrites",
+          "label": "分页读取零快照写事务",
+          "status": "pass",
+          "threshold": {
+            "tupleDelta": 0,
+            "sequenceDelta": 0,
+            "snapshotRows": 0,
+            "outboxDelta": 0
+          },
+          "actual": {
+            "tupleBefore": "81071,51814,170",
+            "tupleAfter": "81071,51814,170",
+            "sequenceBefore": 2,
+            "sequenceAfter": 2,
+            "snapshotStatsBefore": "0,0,0",
+            "snapshotStatsAfter": "0,0,0",
+            "outboxBefore": "20160",
+            "outboxAfter": "20160",
+            "snapshotTables": 17,
+            "snapshotRows": 0,
+            "attempts": 1
+          },
+          "method": "60 次 counts/spaces/documents 读取 + 5 页游标翻页前后：17 张 *_list_snapshots 恒 0 行且 pg_stat_user_tables 写元组不变、outbox/序列不变；全局 pg_stat_database 写元组亦不变（最多重测 3 次以避开后台维护窗口）",
+          "detail": null
+        },
+        "concurrency": {
+          "id": "concurrency",
+          "label": "同组织 20 并发混合读/写（资产上传 + ZIP 导出）",
+          "status": "pass",
+          "threshold": {
+            "failures": 0,
+            "deadlocks": 0,
+            "maxLockWaiters": 0
+          },
+          "actual": {
+            "workers": 20,
+            "requests": 960,
+            "failures": 0,
+            "deadlocksDelta": 0,
+            "lockSamples": 2,
+            "maxLockWaiters": 0,
+            "p50Ms": 19,
+            "p95Ms": 67,
+            "maxMs": 153
+          },
+          "method": "20 个独立 worker × 5 轮 counts/spaces/documents/draft 读写/资产上传/ZIP 导出/snippet 草稿/检索；pg_stat_database.deadlocks 前后差与 250ms Lock wait 采样"
+        },
+        "renderer404": {
+          "id": "renderer404",
+          "label": "site-renderer 10,000 随机 404 无 OOM 且堆有界",
+          "status": "pass",
+          "threshold": {
+            "probesPerStorm": 10000,
+            "non404": 0,
+            "peakRssMb": 1024,
+            "secondStormPeakDeltaMb": 128,
+            "postGcHeapDeltaMb": 128
+          },
+          "actual": {
+            "probesPerStorm": 10000,
+            "secondStormProbes": 10000,
+            "non404": 0,
+            "transportFailures": 0,
+            "rssBaseMb": 113.7,
+            "rssPeak1Mb": 402.3,
+            "rssPeak2Mb": 411.6,
+            "peakGrowth1Mb": 288.6,
+            "peakGrowth2Mb": 297.90000000000003,
+            "secondPeakDeltaMb": 9.300000000000011,
+            "postGcHeapUsed1Mb": 42.8,
+            "postGcHeapUsed2Mb": 38.5,
+            "postGcHeapDeltaMb": -4.3,
+            "alive": true
+          },
+          "method": "并发 32 连续两轮各 10,000 条随机未知路径（全部 404）；ps 每 150ms 采样 RSS，命令文件触发强制 GC 后读取 process.memoryUsage；以第二轮的 RSS/堆增量证明内存平台化，峰值 RSS 上限 1GB（无 OOM）",
+          "detail": null
+        },
+        "renderer304": {
+          "id": "renderer304",
+          "label": "有效 If-None-Match 命中 304 零读盘零重渲染",
+          "status": "pass",
+          "threshold": {
+            "coreCalls": 0,
+            "fsReads": 0,
+            "htmlMs": 100,
+            "llmsMs": 100
+          },
+          "actual": {
+            "html": {
+              "status": 304,
+              "ms": 1,
+              "coreCalls": 0,
+              "fsReads": 0
+            },
+            "llms": {
+              "status": 304,
+              "ms": 0,
+              "coreCalls": 0
+            },
+            "fsReadWindowLines": 1
+          },
+          "method": "两次 304 期间计数器代理为 0 次 Core 往返；渲染器 --require fs 钩子记录 readFileSync/promises.readFile，窗口内 0 条读盘；304 空体且毫秒级返回（代码顺序见 P8-T020）",
+          "detail": null
+        },
+        "mermaidXss": {
+          "id": "mermaidXss",
+          "label": "Mermaid XSS 拦截（foreignObject / on* / javascript:）",
+          "status": "pass",
+          "threshold": {
+            "foreignObject": 0,
+            "onAttributes": 0,
+            "javascriptUrls": 0,
+            "executed": 0
+          },
+          "actual": {
+            "blocks": 3,
+            "forbidden": [],
+            "executed": 0,
+            "foreignObjects": 0
+          },
+          "method": "含三类恶意 Mermaid 源码的已发布页在真实 Chromium 中加载；检查 mermaid 容器内 foreignObject/on* 属性/javascript: URL 与 alert 计数器"
+        },
+        "rollback": {
+          "id": "rollback",
+          "label": "历史激活与回滚复用保留制品",
+          "status": "pass",
+          "threshold": {
+            "markerV1BeforeV2": 1,
+            "markerV2": 1,
+            "markerV1AfterRollback": 1,
+            "historyEntries": 2
+          },
+          "actual": {
+            "build1": "bld_06h6r3d1cgbv9shh",
+            "build2": "bld_06h6r3s59e4mesnm",
+            "markerV1": true,
+            "markerV2": true,
+            "markerV1AfterRollback": true,
+            "currentBuildId": "bld_06h6r3d1cgbv9shh",
+            "historyItems": 2,
+            "retainedArtifactBytes": 2081046
+          },
+          "method": "版本标记文档 V1→V2 后发布/激活 build2；再以对比令牌回滚到 build1，校验页面内容与历史当前头、保留制品可读"
+        }
+      },
+      "axe": {
+        "critical": 0,
+        "serious": 0,
+        "all": 0
+      },
+      "pageErrors": [],
+      "cleanup": {
+        "containersRemoved": true,
+        "leftovers": []
+      },
+      "error": null
+    },
+    {
+      "label": "round-2",
+      "startedAt": "2026-12-12T21:01:34.654Z",
+      "finishedAt": "2026-12-12T21:04:53.934Z",
+      "seconds": 199,
+      "result": "passed",
+      "environment": {
+        "postgres": {
+          "container": "p8t026-round-2-674-pg",
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 38668,
+          "db": "p8t026_round_2",
+          "migrations": 9,
+          "tables": 147
+        },
+        "rustfs": {
+          "container": "p8t026-round-2-674-storage",
+          "bucket": "docfabric-p8t026-round-2-674",
+          "prefix": "p8t026/round-2/"
+        },
+        "meilisearch": {
+          "container": "p8t026-round-2-674-meili",
+          "port": 38670
+        },
+        "builds": [
+          {
+            "label": "@docfabric/ui",
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/core-client",
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-markdown",
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "seconds": 2
+          },
+          {
+            "label": "admin-embed",
+            "seconds": 10
+          },
+          {
+            "label": "go-server",
+            "seconds": 1
+          },
+          {
+            "label": "go-worker",
+            "seconds": 0
+          },
+          {
+            "label": "go-bootstrap",
+            "seconds": 0
+          },
+          {
+            "label": "site-renderer",
+            "seconds": 22
+          }
+        ],
+        "publicSite": {
+          "siteId": "site_06h6r476y0myk51j",
+          "slug": "p8t026-public-site-round-2",
+          "publicationId": "pub_06h6r477enkrxjv8",
+          "buildId": "bld_06h6r479t3h74v90",
+          "navPages": 180,
+          "zipBytes": 2081046,
+          "zipEntries": 5
+        },
+        "playwright": {
+          "scripts": 6,
+          "overviewRequests": 6,
+          "governanceRequests": 1,
+          "spacesRequests": 1,
+          "snippetRequests": 3,
+          "typing": {
+            "keys": 240,
+            "keydown": {
+              "samples": 230,
+              "p50": 0,
+              "p99": 0.09999990463256836,
+              "max": 0.10000038146972656
+            },
+            "beforeinput": {
+              "samples": 230,
+              "p50": 0,
+              "p99": 0.09999990463256836,
+              "max": 0.10000038146972656
+            },
+            "input": {
+              "samples": 230,
+              "p50": 2.9000000953674316,
+              "p99": 4.400000095367432,
+              "max": 4.5
+            },
+            "frameSamples": 458,
+            "frameP99": 22.09999990463257
+          }
+        },
+        "backend": {
+          "counts": {
+            "p50": 4,
+            "p95": 9,
+            "max": 22
+          },
+          "spaces": {
+            "p50": 5,
+            "p95": 6,
+            "max": 6
+          },
+          "documents": {
+            "p50": 8,
+            "p95": 10,
+            "max": 10
+          },
+          "zeroSnapshotWrites": {
+            "beforeWrite": "81029,51766,129",
+            "afterWrite": "81029,51766,129",
+            "beforeSeq": 2,
+            "afterSeq": 2,
+            "snapshotTables": 17
+          },
+          "concurrency": {
+            "workers": 20,
+            "requests": 960,
+            "failures": 0,
+            "deadlocksDelta": 0,
+            "lockSamples": 2,
+            "maxLockWaiters": 0,
+            "p50Ms": 19,
+            "p95Ms": 77,
+            "maxMs": 161
+          }
+        },
+        "renderer": {
+          "rssBaseMb": 82,
+          "rssPeak1Mb": 403.2,
+          "rssPeak2Mb": 415.4,
+          "secondPeakDeltaMb": 12.199999999999989,
+          "postGcHeapDeltaMb": -4.8,
+          "xss": {
+            "blocks": 3,
+            "forbidden": [],
+            "executed": 0,
+            "foreignObjects": 0
+          },
+          "content": {
+            "hasSnippet": true,
+            "hasDrawing": true,
+            "hasMermaid": true,
+            "links": [
+              {
+                "href": "#reader-main",
+                "text": "跳转到正文"
+              },
+              {
+                "href": "/s/p8t026-public-site-round-2",
+                "text": "P  P8T026 Public Site round-2 帮助中心"
+              },
+              {
+                "href": "/s/p8t026-public-site-round-2",
+                "text": "概览"
+              },
+              {
+                "href": "/s/p8t026-public-site-round-2/zh-CN/long-doc",
+                "text": "产品文档"
+              },
+              {
+                "href": "/s/p8t026-public-site-round-2/search",
+                "text": "搜索文档…  ⌘K Ctrl K  搜索文档"
+              },
+              {
+                "href": "/s/p8t026-public-site-round-2/zh-CN/long-doc",
+                "text": "P8T026 Space 01 Doc 01 P8T026-round-2"
+              }
+            ]
+          }
+        },
+        "final": {
+          "finalDead": 0,
+          "finalPending": 0,
+          "failedJobs": 0,
+          "succeededJobs": 3
+        }
+      },
+      "dataset": {
+        "spaces": 50,
+        "largeSpaces": 20,
+        "documents": 1030,
+        "docLocales": {
+          "zh-CN": 430,
+          "en": 400,
+          "ja": 200
+        },
+        "longDocChars": 51240,
+        "mermaidBlocks": 107,
+        "documentRefs": 100,
+        "snippetRefs": 21,
+        "drawingBlocks": 3,
+        "faqs": 200,
+        "approvedFaqs": 40,
+        "faqCategoryId": "fct_06h6r4576n9nxkhe",
+        "snippets": 200,
+        "assets": 500,
+        "members": 150,
+        "dbCounts": {
+          "spaces": 50,
+          "documents": 1030,
+          "faqs": 200,
+          "snippets": 200,
+          "assets": 500,
+          "members": 151,
+          "approvedRevisions": 1030
+        }
+      },
+      "checks": [
+        {
+          "label": "E1 一次性 PostgreSQL 17.2 就绪，0001..0009 共 147 张表",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E2 一次性 RustFS 与 bucket 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E3 一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E4 工作区包、嵌入 admin-web、Go server/worker/bootstrap 与 site-renderer 构建完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E5 真实 Go Core(/admin/) + Worker + site-renderer(multi-site) 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "DATA 完成：1030 文档 / 50 空间 / 200 FAQ / 200 Snippet / 500 素材 / 150 成员（33s）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 DATA 构造 50 空间 / 1000+ 文档 / 200 FAQ / 200 Snippet / 500 素材 / 150 成员",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "PUB 构建 55s / RSS 峰值 134.9MB / ZIP 2.08MB 5 entries / 检索投影命中",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 PUB 公开站 1,000 文档大构建、大 ZIP、检索投影与 Worker 内存上界",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "PRIV 受限站构建完成：文档页 93ms/2 calls/0 payload；FAQ 页 33ms/1 payload（全站 40 FAQ 未 N+1）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S8 PRIV 受限站构建、FAQ payload 按需与 401 零 organizationId",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "UI 首屏：overview 6/6（unique 6）、spaces 1/3、snippets 3/3；JS 330.9KB raw / 105.6KB gzip；输入 P99 4.400000095367432ms",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S9 UI 管理端首屏请求预算与 5 万字输入帧耗",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "BE counts 9ms / spaces 6ms / documents 10ms（P95）；零写事务；20 并发 960 请求 0 fail / 0 deadlock / 0 lock wait",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S10 BE 1,000 文档读 SLA、零快照写事务与 20 并发混合读写",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "REN 两轮各 10000 次 404（0 non-404，峰值 403.2MB，第二轮增量 12.199999999999989MB，GC 堆增量 -4.8MB）；HTML/llms 304 零 Core/零读盘；Mermaid XSS 0 命中；页面诊断 0",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S11 REN site-renderer 404 风暴、304、Mermaid XSS 与页面诊断",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "REL build2=bld_06h6r4m3yrtpq5yv 激活后回滚到 build1=bld_06h6r479t3h74v90；V1/V2 标记与历史/保留制品校验通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S12 REL 历史激活/回滚复用成功制品与最终收口",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "scenes": [
+        {
+          "id": 6,
+          "title": "DATA 构造 50 空间 / 1000+ 文档 / 200 FAQ / 200 Snippet / 500 素材 / 150 成员",
+          "status": "pass",
+          "detail": {
+            "spaces": 50,
+            "largeSpaces": 20,
+            "documents": 1030,
+            "docLocales": {
+              "zh-CN": 430,
+              "en": 400,
+              "ja": 200
+            },
+            "longDocChars": 51240,
+            "mermaidBlocks": 107,
+            "documentRefs": 100,
+            "snippetRefs": 21,
+            "drawingBlocks": 3,
+            "faqs": 200,
+            "approvedFaqs": 40,
+            "faqCategoryId": "fct_06h6r4576n9nxkhe",
+            "snippets": 200,
+            "assets": 500,
+            "members": 150,
+            "dbCounts": {
+              "spaces": 50,
+              "documents": 1030,
+              "faqs": 200,
+              "snippets": 200,
+              "assets": 500,
+              "members": 151,
+              "approvedRevisions": 1030
+            }
+          }
+        },
+        {
+          "id": 7,
+          "title": "PUB 公开站 1,000 文档大构建、大 ZIP、检索投影与 Worker 内存上界",
+          "status": "pass",
+          "detail": {
+            "buildSeconds": 55,
+            "workerRssPeakMb": 134.9
+          }
+        },
+        {
+          "id": 8,
+          "title": "PRIV 受限站构建、FAQ payload 按需与 401 零 organizationId",
+          "status": "pass",
+          "detail": {
+            "docMs": 93,
+            "faqMs": 33
+          }
+        },
+        {
+          "id": 9,
+          "title": "UI 管理端首屏请求预算与 5 万字输入帧耗",
+          "status": "pass",
+          "detail": {
+            "overview": {
+              "totalRequests": 10,
+              "uniqueRequests": 10,
+              "aggregateRequests": 6,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/counts",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/spaces?limit=100",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/sites?limit=50",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/site-pins",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/documents?editorialState=in_review&limit=5"
+              ],
+              "governance": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/governance?limit=1"
+              ],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/annotations/inbox?scope=mentioned&limit=1",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/transfer-jobs?limit=100"
+              ],
+              "other": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/ai/settings"
+              ],
+              "peakConcurrency": 9
+            },
+            "spaces": {
+              "totalRequests": 2,
+              "uniqueRequests": 2,
+              "aggregateRequests": 1,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/spaces?limit=100&includeCounts=true"
+              ],
+              "governance": [],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/annotations/inbox?scope=mentioned&limit=1"
+              ],
+              "other": [],
+              "peakConcurrency": 1
+            },
+            "snippets": {
+              "totalRequests": 4,
+              "uniqueRequests": 4,
+              "aggregateRequests": 3,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/snippets?limit=100&includeCounts=true",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/snippets?limit=20&includeCounts=true&sort=name&order=asc",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/snippets?cursor=eyJ2IjoxLCJvcCI6InNuaXBwZXQtbGlzdCIsInAiOiJ1c3ItcDh0MDI2LWFkbWluIiwicyI6InBfMDZoNnI0MzR3M216YnY3bSIsImciOjE1NSwibCI6MTAwLCJmIjoiNmNhMmRlMTY1ZmRlMjQ5OTI2MTc2NTg0IiwiayI6WyJzbl8wNmg2cjQzODI3NGc0bjJ4Il0sImUiOjE3OTcxMTAzNDQzMTM5NDkwMDB9_kORSYDtewFK-fhfL48KRlqlHfo9l8hcbGrJJd9f7SUc&limit=100&includeCounts=true"
+              ],
+              "governance": [],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/annotations/inbox?scope=mentioned&limit=1"
+              ],
+              "other": [],
+              "peakConcurrency": 2
+            },
+            "typing": {
+              "keys": 240,
+              "keydown": {
+                "samples": 230,
+                "p50": 0,
+                "p99": 0.09999990463256836,
+                "max": 0.10000038146972656
+              },
+              "beforeinput": {
+                "samples": 230,
+                "p50": 0,
+                "p99": 0.09999990463256836,
+                "max": 0.10000038146972656
+              },
+              "input": {
+                "samples": 230,
+                "p50": 2.9000000953674316,
+                "p99": 4.400000095367432,
+                "max": 4.5
+              },
+              "frameSamples": 458,
+              "frameP99": 22.09999990463257
+            }
+          }
+        },
+        {
+          "id": 10,
+          "title": "BE 1,000 文档读 SLA、零快照写事务与 20 并发混合读写",
+          "status": "pass",
+          "detail": {
+            "workers": 20,
+            "requests": 960,
+            "failures": 0,
+            "deadlocksDelta": 0,
+            "lockSamples": 2,
+            "maxLockWaiters": 0,
+            "p50Ms": 19,
+            "p95Ms": 77,
+            "maxMs": 161
+          }
+        },
+        {
+          "id": 11,
+          "title": "REN site-renderer 404 风暴、304、Mermaid XSS 与页面诊断",
+          "status": "pass",
+          "detail": {
+            "peakRss1": 403.2,
+            "secondPeakDelta": 12.199999999999989,
+            "heapDeltaMb": -4.8,
+            "xss": {
+              "blocks": 3,
+              "forbidden": [],
+              "executed": 0,
+              "foreignObjects": 0
+            }
+          }
+        },
+        {
+          "id": 12,
+          "title": "REL 历史激活/回滚复用成功制品与最终收口",
+          "status": "pass",
+          "detail": {
+            "build1": "bld_06h6r479t3h74v90",
+            "build2": "bld_06h6r4m3yrtpq5yv",
+            "markerV1": true,
+            "markerV2": true,
+            "markerV1AfterRollback": true,
+            "currentBuildId": "bld_06h6r479t3h74v90",
+            "historyItems": 2,
+            "retainedArtifactBytes": 2081046
+          }
+        }
+      ],
+      "slas": {
+        "workerBuild": {
+          "id": "workerBuild",
+          "label": "Worker 1,000 文档全量构建 + 检索投影",
+          "status": "pass",
+          "threshold": {
+            "buildSeconds": 600,
+            "workerRssMb": 1024,
+            "deadLetters": 0
+          },
+          "actual": {
+            "buildSeconds": 55,
+            "workerRssBaseMb": 134.9,
+            "workerRssPeakMb": 134.9,
+            "workerRssEndMb": 85.9,
+            "workerAlive": true,
+            "deadLetters": 0,
+            "pending": 0,
+            "readerSearch": "hit",
+            "adminSearch": "hit",
+            "zipBytes": 2081046,
+            "zipEntries": 5
+          },
+          "method": "构建耗时取 POST builds→state=succeeded；RSS 每 200ms ps -o rss 采样 worker 进程；投影以 Outbox pending=0 + 读者/管理检索命中验证"
+        },
+        "leak401": {
+          "id": "leak401",
+          "label": "401 HTML 零 organizationId 泄露",
+          "status": "pass",
+          "threshold": {
+            "organizationId": 0,
+            "orgValue": 0
+          },
+          "actual": {
+            "organizationId": false,
+            "orgValue": false,
+            "projectId": false,
+            "projectValue": false
+          },
+          "method": "无凭据 GET 受限站根，断言 401 HTML 正文不含字段名与组织 ID 值；项目/Site 标识另行记录"
+        },
+        "restrictedPayload": {
+          "id": "restrictedPayload",
+          "label": "受限站普通页面零全站 payload N+1",
+          "status": "pass",
+          "threshold": {
+            "documentPageResources": 0,
+            "faqPageResources": 1,
+            "documentCoreCalls": 3
+          },
+          "actual": {
+            "documentPage": {
+              "ms": 93,
+              "coreCalls": 2,
+              "payloadCalls": 0,
+              "paths": [
+                "/internal/runtime/resolve?host=127.0.0.1%3A61049&path=%2Fs%2Fp8t026-restricted-site-round-2%2Fzh-CN%2Frestricted-entry",
+                "/public/sites/site_06h6r4e6cra01s79/publication"
+              ]
+            },
+            "faqPage": {
+              "ms": 33,
+              "coreCalls": 3,
+              "payloadCalls": 1,
+              "paths": [
+                "/internal/runtime/resolve?host=127.0.0.1%3A61049&path=%2Fs%2Fp8t026-restricted-site-round-2%2Fzh-CN%2Ffaq%2Ffaq-267e069429",
+                "/public/sites/site_06h6r4e6cra01s79/publication",
+                "/public/sites/site_06h6r4e6cra01s79/publication/resources?path=faqs%2Ffaq_06h6r4577tt4p0qe%2Fr1-zh-CN.json"
+              ]
+            },
+            "approvedFaqsOnSite": 40
+          },
+          "method": "计数器代理统计单次页面 SSR 的 Core 出站请求；FAQ 页恰好 1 个按需 payload，普通文档页 0 个"
+        },
+        "loginFirstScreen": {
+          "id": "loginFirstScreen",
+          "label": "登录首屏预加载 JS",
+          "status": "pass",
+          "threshold": {
+            "rawBytes": 409600,
+            "gzipBytes": 133120,
+            "katexCss": 0,
+            "fixtureChunks": 0
+          },
+          "actual": {
+            "rawBytes": 338888,
+            "gzipBytes": 108131,
+            "katexCss": 0,
+            "fixtureHits": 0,
+            "scripts": 6
+          },
+          "method": "Playwright 冷上下文采集 resource entries，identity 拉取每个 JS 后 zlib level=9 计算 raw/gzip；CSS/JS 文本 grep KaTeX 与 Fixture 标记",
+          "detail": {
+            "scripts": [
+              {
+                "url": "/admin/assets/index-D2sYhBqJ.js",
+                "raw": 31939,
+                "gzip": 11220
+              },
+              {
+                "url": "/admin/assets/vite-preload-CTxozS3_.js",
+                "raw": 1621,
+                "gzip": 832
+              },
+              {
+                "url": "/admin/assets/rolldown-runtime-COiEfhsA.js",
+                "raw": 1116,
+                "gzip": 627
+              },
+              {
+                "url": "/admin/assets/vendor-ui~index-b_IM6AHh.js",
+                "raw": 14532,
+                "gzip": 4826
+              },
+              {
+                "url": "/admin/assets/vendor-ui~index~ConsoleRoot~AppRoot~CreateProjectModal~ProjectAppShell~GovernanceDashboardV~jnxqykvw-B0AyhvIX.js",
+                "raw": 70926,
+                "gzip": 23235
+              },
+              {
+                "url": "/admin/assets/vendor-react-C-U61RdZ.js",
+                "raw": 218754,
+                "gzip": 67391
+              }
+            ],
+            "cssFiles": [
+              {
+                "url": "/admin/assets/index-B71zGb15.css",
+                "bytes": 145364
+              },
+              {
+                "url": "/admin/assets/vendor-shared~index-BljNuloJ.css",
+                "bytes": 9305
+              }
+            ],
+            "fixtureMarkers": [
+              "FixtureFaqService",
+              "FIXTURE_DOCUMENTS",
+              "FIXTURE_PROJECTS",
+              "fixtures/services"
+            ]
+          }
+        },
+        "adminRequests": {
+          "id": "adminRequests",
+          "label": "管理端首屏聚合请求（Governance 顺序读单独列出）",
+          "status": "pass",
+          "threshold": {
+            "overview": 6,
+            "spaces": 3,
+            "snippets": 3
+          },
+          "actual": {
+            "overview": {
+              "totalRequests": 10,
+              "uniqueRequests": 10,
+              "aggregateRequests": 6,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/counts",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/spaces?limit=100",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/sites?limit=50",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/site-pins",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/documents?editorialState=in_review&limit=5"
+              ],
+              "governance": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/governance?limit=1"
+              ],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/annotations/inbox?scope=mentioned&limit=1",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/transfer-jobs?limit=100"
+              ],
+              "other": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/ai/settings"
+              ],
+              "peakConcurrency": 9
+            },
+            "spaces": {
+              "totalRequests": 2,
+              "uniqueRequests": 2,
+              "aggregateRequests": 1,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/spaces?limit=100&includeCounts=true"
+              ],
+              "governance": [],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/annotations/inbox?scope=mentioned&limit=1"
+              ],
+              "other": [],
+              "peakConcurrency": 1
+            },
+            "snippets": {
+              "totalRequests": 4,
+              "uniqueRequests": 4,
+              "aggregateRequests": 3,
+              "aggregate": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/snippets?limit=100&includeCounts=true",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/snippets?limit=20&includeCounts=true&sort=name&order=asc",
+                "/api/v1/projects/p_06h6r434w3mzbv7m/snippets?cursor=eyJ2IjoxLCJvcCI6InNuaXBwZXQtbGlzdCIsInAiOiJ1c3ItcDh0MDI2LWFkbWluIiwicyI6InBfMDZoNnI0MzR3M216YnY3bSIsImciOjE1NSwibCI6MTAwLCJmIjoiNmNhMmRlMTY1ZmRlMjQ5OTI2MTc2NTg0IiwiayI6WyJzbl8wNmg2cjQzODI3NGc0bjJ4Il0sImUiOjE3OTcxMTAzNDQzMTM5NDkwMDB9_kORSYDtewFK-fhfL48KRlqlHfo9l8hcbGrJJd9f7SUc&limit=100&includeCounts=true"
+              ],
+              "governance": [],
+              "auxiliary": [
+                "/api/v1/projects/p_06h6r434w3mzbv7m/annotations/inbox?scope=mentioned&limit=1"
+              ],
+              "other": [],
+              "peakConcurrency": 2
+            }
+          },
+          "method": "Playwright 记录 /api/v1 请求；聚合请求按 Project 端点去重计数，Governance 顺序读单列，auth/notifications/transfer/organizations 作为辅助请求单列"
+        },
+        "typingP99": {
+          "id": "typingP99",
+          "label": "5 万字长文档连续输入帧耗 P99",
+          "status": "pass",
+          "threshold": {
+            "p99Ms": 16,
+            "minKeys": 216
+          },
+          "actual": {
+            "keys": 240,
+            "keydown": {
+              "samples": 230,
+              "p50": 0,
+              "p99": 0.09999990463256836,
+              "max": 0.10000038146972656
+            },
+            "beforeinput": {
+              "samples": 230,
+              "p50": 0,
+              "p99": 0.09999990463256836,
+              "max": 0.10000038146972656
+            },
+            "input": {
+              "samples": 230,
+              "p50": 2.9000000953674316,
+              "p99": 4.400000095367432,
+              "max": 4.5
+            },
+            "frameSamples": 458,
+            "frameP99": 22.09999990463257,
+            "worstP99": 4.400000095367432
+          },
+          "method": "Playwright 真实 Chromium 编辑器中以 25ms 间隔连续键入；document 捕获阶段记录 keydown/beforeinput/input 起点，事件分发全部 handler 后由 queueMicrotask 记录终点，取稳态（丢弃前 10 个样本）P99；覆盖 ProseMirror 事务与同步 React flush。rAF 帧距 P99 仅作 vsync 对照，不作 SLA 判定",
+          "detail": {
+            "textLength": 52721,
+            "typedKeys": 240,
+            "editorAxe": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          }
+        },
+        "counts": {
+          "id": "counts",
+          "label": "GET /projects/{id}/counts",
+          "status": "pass",
+          "threshold": {
+            "p95Ms": 30
+          },
+          "actual": {
+            "p50": 4,
+            "p95": 9,
+            "max": 22
+          },
+          "method": "30 次串行实测，取 P95（同时记录 P50/Max）",
+          "detail": null
+        },
+        "spacesList": {
+          "id": "spacesList",
+          "label": "GET /projects/{id}/spaces?includeCounts=true",
+          "status": "pass",
+          "threshold": {
+            "p95Ms": 50
+          },
+          "actual": {
+            "p50": 5,
+            "p95": 6,
+            "max": 6
+          },
+          "method": "30 次串行实测，取 P95（含计数单请求）",
+          "detail": null
+        },
+        "documentsPage": {
+          "id": "documentsPage",
+          "label": "GET /projects/{id}/documents?limit=50",
+          "status": "pass",
+          "threshold": {
+            "p95Ms": 50
+          },
+          "actual": {
+            "p50": 8,
+            "p95": 10,
+            "max": 10
+          },
+          "method": "30 次串行实测，取 P95（1,030 文档项目首页）",
+          "detail": null
+        },
+        "zeroSnapshotWrites": {
+          "id": "zeroSnapshotWrites",
+          "label": "分页读取零快照写事务",
+          "status": "pass",
+          "threshold": {
+            "tupleDelta": 0,
+            "sequenceDelta": 0,
+            "snapshotRows": 0,
+            "outboxDelta": 0
+          },
+          "actual": {
+            "tupleBefore": "81029,51766,129",
+            "tupleAfter": "81029,51766,129",
+            "sequenceBefore": 2,
+            "sequenceAfter": 2,
+            "snapshotStatsBefore": "0,0,0",
+            "snapshotStatsAfter": "0,0,0",
+            "outboxBefore": "20160",
+            "outboxAfter": "20160",
+            "snapshotTables": 17,
+            "snapshotRows": 0,
+            "attempts": 1
+          },
+          "method": "60 次 counts/spaces/documents 读取 + 5 页游标翻页前后：17 张 *_list_snapshots 恒 0 行且 pg_stat_user_tables 写元组不变、outbox/序列不变；全局 pg_stat_database 写元组亦不变（最多重测 3 次以避开后台维护窗口）",
+          "detail": null
+        },
+        "concurrency": {
+          "id": "concurrency",
+          "label": "同组织 20 并发混合读/写（资产上传 + ZIP 导出）",
+          "status": "pass",
+          "threshold": {
+            "failures": 0,
+            "deadlocks": 0,
+            "maxLockWaiters": 0
+          },
+          "actual": {
+            "workers": 20,
+            "requests": 960,
+            "failures": 0,
+            "deadlocksDelta": 0,
+            "lockSamples": 2,
+            "maxLockWaiters": 0,
+            "p50Ms": 19,
+            "p95Ms": 77,
+            "maxMs": 161
+          },
+          "method": "20 个独立 worker × 5 轮 counts/spaces/documents/draft 读写/资产上传/ZIP 导出/snippet 草稿/检索；pg_stat_database.deadlocks 前后差与 250ms Lock wait 采样"
+        },
+        "renderer404": {
+          "id": "renderer404",
+          "label": "site-renderer 10,000 随机 404 无 OOM 且堆有界",
+          "status": "pass",
+          "threshold": {
+            "probesPerStorm": 10000,
+            "non404": 0,
+            "peakRssMb": 1024,
+            "secondStormPeakDeltaMb": 128,
+            "postGcHeapDeltaMb": 128
+          },
+          "actual": {
+            "probesPerStorm": 10000,
+            "secondStormProbes": 10000,
+            "non404": 0,
+            "transportFailures": 0,
+            "rssBaseMb": 82,
+            "rssPeak1Mb": 403.2,
+            "rssPeak2Mb": 415.4,
+            "peakGrowth1Mb": 321.2,
+            "peakGrowth2Mb": 333.4,
+            "secondPeakDeltaMb": 12.199999999999989,
+            "postGcHeapUsed1Mb": 44,
+            "postGcHeapUsed2Mb": 39.2,
+            "postGcHeapDeltaMb": -4.8,
+            "alive": true
+          },
+          "method": "并发 32 连续两轮各 10,000 条随机未知路径（全部 404）；ps 每 150ms 采样 RSS，命令文件触发强制 GC 后读取 process.memoryUsage；以第二轮的 RSS/堆增量证明内存平台化，峰值 RSS 上限 1GB（无 OOM）",
+          "detail": null
+        },
+        "renderer304": {
+          "id": "renderer304",
+          "label": "有效 If-None-Match 命中 304 零读盘零重渲染",
+          "status": "pass",
+          "threshold": {
+            "coreCalls": 0,
+            "fsReads": 0,
+            "htmlMs": 100,
+            "llmsMs": 100
+          },
+          "actual": {
+            "html": {
+              "status": 304,
+              "ms": 1,
+              "coreCalls": 0,
+              "fsReads": 0
+            },
+            "llms": {
+              "status": 304,
+              "ms": 1,
+              "coreCalls": 0
+            },
+            "fsReadWindowLines": 1
+          },
+          "method": "两次 304 期间计数器代理为 0 次 Core 往返；渲染器 --require fs 钩子记录 readFileSync/promises.readFile，窗口内 0 条读盘；304 空体且毫秒级返回（代码顺序见 P8-T020）",
+          "detail": null
+        },
+        "mermaidXss": {
+          "id": "mermaidXss",
+          "label": "Mermaid XSS 拦截（foreignObject / on* / javascript:）",
+          "status": "pass",
+          "threshold": {
+            "foreignObject": 0,
+            "onAttributes": 0,
+            "javascriptUrls": 0,
+            "executed": 0
+          },
+          "actual": {
+            "blocks": 3,
+            "forbidden": [],
+            "executed": 0,
+            "foreignObjects": 0
+          },
+          "method": "含三类恶意 Mermaid 源码的已发布页在真实 Chromium 中加载；检查 mermaid 容器内 foreignObject/on* 属性/javascript: URL 与 alert 计数器"
+        },
+        "rollback": {
+          "id": "rollback",
+          "label": "历史激活与回滚复用保留制品",
+          "status": "pass",
+          "threshold": {
+            "markerV1BeforeV2": 1,
+            "markerV2": 1,
+            "markerV1AfterRollback": 1,
+            "historyEntries": 2
+          },
+          "actual": {
+            "build1": "bld_06h6r479t3h74v90",
+            "build2": "bld_06h6r4m3yrtpq5yv",
+            "markerV1": true,
+            "markerV2": true,
+            "markerV1AfterRollback": true,
+            "currentBuildId": "bld_06h6r479t3h74v90",
+            "historyItems": 2,
+            "retainedArtifactBytes": 2081046
+          },
+          "method": "版本标记文档 V1→V2 后发布/激活 build2；再以对比令牌回滚到 build1，校验页面内容与历史当前头、保留制品可读"
+        }
+      },
+      "axe": {
+        "critical": 0,
+        "serious": 0,
+        "all": 0
+      },
+      "pageErrors": [],
+      "cleanup": {
+        "containersRemoved": true,
+        "leftovers": []
+      },
+      "error": null
+    }
+  ]
+}
