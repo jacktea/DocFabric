@@ -156,12 +156,6 @@ export function DocumentBulkActionBar({
               <ConsoleIcon name="person" size={16} />
               更改负责人
             </Button>
-            <Button variant="outline" size="sm" disabled>
-              调整受众
-            </Button>
-            <Button variant="outline" size="sm" disabled>
-              归档
-            </Button>
             <Button
               variant="ghost"
               size="sm"
@@ -181,9 +175,6 @@ export function DocumentBulkActionBar({
               {documents.length} 篇），请取消多余勾选后再生成 FAQ。
             </p>
           )}
-          <p className="w-full text-xs text-muted-foreground">
-            批量调整受众和归档暂未开放。
-          </p>
         </div>
       )}
       {result && (

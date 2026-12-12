@@ -339,6 +339,30 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     };
   }, [summary, documents, docService]);
 
+  // 语言筛选只展示项目默认语种与当前已加载文档实际存在的变体，不再写死
+  // zh-CN/en-US；负责人目录同样来自真实文档/空间数据，禁止假名单。
+  const toolbarLocales = useMemo(() => {
+    const seen = new Set<string>();
+    if (currentProject.defaultLocale) seen.add(currentProject.defaultLocale);
+    for (const doc of documents) {
+      for (const locale of doc.locales) seen.add(locale);
+    }
+    return [...seen].sort((a, b) => a.localeCompare(b, "zh-CN"));
+  }, [currentProject.defaultLocale, documents]);
+
+  const toolbarOwners = useMemo(() => {
+    const seen = new Set<string>();
+    for (const doc of documents) {
+      if (doc.ownerName && doc.ownerName !== "未分配") seen.add(doc.ownerName);
+      if (doc.ownerTeam) seen.add(doc.ownerTeam);
+    }
+    for (const space of spaces) {
+      if (space.ownerName) seen.add(space.ownerName);
+      if (space.ownerTeam) seen.add(space.ownerTeam);
+    }
+    return [...seen].sort((a, b) => a.localeCompare(b, "zh-CN"));
+  }, [documents, spaces]);
+
   const unavailableViews: SavedViewType[] = docService.capabilities.timestamps
     ? []
     : ["recent", "stale_draft"];
@@ -628,6 +652,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               onFilterChange: handleFilterChange,
               onResetFilters: handleResetFilters,
               ownerDirectory: docService.capabilities.ownerDirectory,
+              locales: toolbarLocales,
+              owners: toolbarOwners,
             })
           : undefined
       }

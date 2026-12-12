@@ -5,6 +5,20 @@
 // and keeps Go backend/internal/transfer/markdown as the authoritative import/export
 // implementation (packages/kdoc-markdown/README.md).
 
+import {
+  applyNaturalDegradationMark,
+  escapeBracketText,
+  escapeTableCellPipes,
+  indentContinuationLines,
+  markOrder,
+  prefixLines,
+  serializeCalloutMarkdown,
+  serializeDetailsMarkdown,
+  serializeStepsMarkdown,
+  serializeTabsMarkdown,
+  wrapInlineCode,
+  codeFenceFor,
+} from "@docfabric/kdoc-markdown";
 import { safeHref, tableSpan } from "./contract.ts";
 import type {
   KdocDocumentResolution,
@@ -60,13 +74,6 @@ export interface KdocSummaryOptions {
   maxSnippetDepth?: number;
 }
 
-const CALLOUT_ALERT_TAGS: Record<string, string> = {
-  info: "NOTE",
-  tip: "TIP",
-  warning: "WARNING",
-  danger: "CAUTION",
-};
-
 const SAFE_ROUTE_OR_URL = /^(?:\/(?!\/)|#\/|https?:\/\/)[^\\\s<>"]*$/i;
 
 function extractBlocks(
@@ -82,71 +89,6 @@ function labelsOf(options: KdocMarkdownOptions): KdocUiLabels {
   if (options.labels) return options.labels;
   if (options.locale) return kdocUiLabels(options.locale);
   return KDOC_ZH_LABELS;
-}
-
-function escapeBracketText(text: string): string {
-  return text.replace(/\[/g, "\\[").replace(/\]/g, "\\]");
-}
-
-function escapeTableCellPipes(text: string): string {
-  if (!text.includes("|")) return text;
-  let out = "";
-  for (let i = 0; i < text.length; i += 1) {
-    if (text[i] === "|" && (i === 0 || text[i - 1] !== "\\")) {
-      out += "\\|";
-    } else {
-      out += text[i];
-    }
-  }
-  return out;
-}
-
-function wrapInlineCode(text: string): string {
-  let maxRun = 0;
-  let current = 0;
-  for (const ch of text) {
-    if (ch === "`") {
-      current += 1;
-      if (current > maxRun) maxRun = current;
-    } else {
-      current = 0;
-    }
-  }
-  const fence = "`".repeat(maxRun + 1);
-  const needsPadding = maxRun > 0 || text.startsWith("`") || text.endsWith("`");
-  return needsPadding ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
-}
-
-function codeFenceFor(code: string): string {
-  let maxRun = 2;
-  const matches = code.match(/`+/g);
-  if (matches) {
-    for (const run of matches) {
-      if (run.length > maxRun) maxRun = run.length;
-    }
-  }
-  return "`".repeat(maxRun + 1);
-}
-
-function prefixLines(text: string, prefix: string): string {
-  return text
-    .split("\n")
-    .map((line) => (line === "" ? prefix.trimEnd() : `${prefix}${line}`))
-    .join("\n");
-}
-
-function indentContinuationLines(
-  text: string,
-  firstPrefix: string,
-  contIndent: string,
-): string {
-  const lines = text.split("\n");
-  return lines
-    .map((line, index) => {
-      if (index === 0) return `${firstPrefix}${line}`;
-      return line === "" ? "" : `${contIndent}${line}`;
-    })
-    .join("\n");
 }
 
 export function rewriteRouteToMarkdownHref(href: string): string {
@@ -188,27 +130,12 @@ function resolveFormattedDocumentHref(
   return href;
 }
 
-const MARK_ORDER: Record<string, number> = {
-  code: 1,
-  bold: 2,
-  strong: 2,
-  italic: 3,
-  em: 3,
-  strike: 4,
-  highlight: 5,
-  underline: 6,
-  textStyle: 7,
-  link: 8,
-};
-
 function orderMarks(marks: readonly KDocMark[] | undefined): KDocMark[] {
   if (!Array.isArray(marks) || marks.length === 0) return [];
   const filtered = marks.filter((m): m is KDocMark =>
     Boolean(m && m.type && m.type !== "documentLink"),
   );
-  return [...filtered].sort(
-    (a, b) => (MARK_ORDER[a.type] ?? 99) - (MARK_ORDER[b.type] ?? 99),
-  );
+  return [...filtered].sort((a, b) => markOrder(a.type) - markOrder(b.type));
 }
 
 function applyMarks(
@@ -244,6 +171,7 @@ function applyMarks(
       case "underline":
       case "textStyle":
         // Natural degradation in pure Markdown without injecting raw HTML tags.
+        result = applyNaturalDegradationMark(result);
         break;
       case "link": {
         if (options.suppressLinks) break;
@@ -672,91 +600,70 @@ function renderBlock(
       return renderTableMarkdown(node, options, depth, headingNumbers);
 
     case "callout": {
-      const kind =
-        typeof attrs.kind === "string" && CALLOUT_ALERT_TAGS[attrs.kind]
-          ? attrs.kind
-          : "info";
-      const tag = CALLOUT_ALERT_TAGS[kind] ?? "NOTE";
-      const header = `> [!${tag}]`;
       const inner = renderBlocksInternal(
         node.content,
         options,
         depth,
         headingNumbers,
       );
-      if (!inner) return header;
-      if (node.content?.[0]?.type !== "paragraph") {
-        return `${header}\n>\n${prefixLines(inner, "> ")}`;
-      }
-      return `${header}\n${prefixLines(inner, "> ")}`;
+      return serializeCalloutMarkdown({
+        kind: attrs.kind,
+        body: inner,
+        firstBlockIsParagraph: node.content?.[0]?.type === "paragraph",
+      });
     }
 
     case "steps": {
       const steps = node.content ?? [];
-      return steps
-        .map((step, idx) => {
-          const marker = `${idx + 1}. `;
-          const contIndent = " ".repeat(marker.length);
-          const body = renderListItemBody(
-            step.content,
-            options,
-            depth,
-            headingNumbers,
-          );
-          return indentContinuationLines(body, marker, contIndent);
-        })
-        .join("\n\n");
+      return serializeStepsMarkdown({
+        steps: steps.map((step) =>
+          renderListItemBody(step.content, options, depth, headingNumbers),
+        ),
+      });
     }
 
     case "tabs": {
       const tabs = node.content ?? [];
-      return tabs
-        .map((tab) => {
-          const label =
-            typeof tab.attrs?.label === "string" && tab.attrs.label.trim()
-              ? tab.attrs.label.trim()
-              : "Tab";
-          const body = renderBlocksInternal(
+      return serializeTabsMarkdown({
+        tabs: tabs.map((tab) => ({
+          label: tab.attrs?.label,
+          body: renderBlocksInternal(
             tab.content,
             options,
             depth,
             headingNumbers,
-          );
-          const heading = `#### ${label}`;
-          return body ? `${heading}\n\n${body}` : heading;
-        })
-        .join("\n\n");
+          ),
+        })),
+      });
     }
 
     case "tab": {
-      const label =
-        typeof attrs.label === "string" && attrs.label.trim()
-          ? attrs.label.trim()
-          : "Tab";
-      const body = renderBlocksInternal(
-        node.content,
-        options,
-        depth,
-        headingNumbers,
-      );
-      const heading = `#### ${label}`;
-      return body ? `${heading}\n\n${body}` : heading;
+      return serializeTabsMarkdown({
+        tabs: [
+          {
+            label: attrs.label,
+            body: renderBlocksInternal(
+              node.content,
+              options,
+              depth,
+              headingNumbers,
+            ),
+          },
+        ],
+      });
     }
 
     case "details": {
-      const summary =
-        typeof attrs.summary === "string" && attrs.summary.trim()
-          ? attrs.summary.trim()
-          : t.detailsFallback;
-      const header = `> **${summary}**`;
-      const body = renderBlocksInternal(
-        node.content,
-        options,
-        depth,
-        headingNumbers,
-      );
-      if (!body) return header;
-      return `${header}\n>\n${prefixLines(body, "> ")}`;
+      return serializeDetailsMarkdown({
+        summary: attrs.summary,
+        fallbackSummary: t.detailsFallback,
+        body: renderBlocksInternal(
+          node.content,
+          options,
+          depth,
+          headingNumbers,
+        ),
+      });
     }
 
     case "columns": {

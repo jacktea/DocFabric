@@ -1,0 +1,32 @@
+{
+  "name": "@docfabric/kdoc-markdown",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./primitives": {
+      "types": "./dist/primitives.d.ts",
+      "import": "./dist/primitives.js"
+    },
+    "./containers": {
+      "types": "./dist/containers.d.ts",
+      "import": "./dist/containers.js"
+    }
+  },
+  "scripts": {
+    "lint": "prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit",
+    "format": "prettier --write package.json tsconfig.json src tests README.md",
+    "build": "tsc",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3"
+  }
+}

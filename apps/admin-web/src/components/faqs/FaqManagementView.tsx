@@ -106,7 +106,6 @@ import {
 import { canUseFaqDraftGeneration } from "../ai/faqDraftGenerationModel.ts";
 import { demoServices } from "../../services/demoServices.ts";
 
-const DISPLAY_LOCALE = "zh-CN";
 const PAGE_SIZE = 50;
 // Server FAQ search page size. The list page stays 50 for the unqueried list.
 const SEARCH_PAGE_SIZE = 20;
@@ -243,7 +242,9 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [audienceFilter, setAudienceFilter] = useState<string>("all");
   const [localeFilter, setLocaleFilter] = useState<string>("all");
-  const [displayLocale, setDisplayLocale] = useState(DISPLAY_LOCALE);
+  const [displayLocale, setDisplayLocale] = useState(
+    currentProject.defaultLocale || "zh-CN",
+  );
   const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
   const [pageIndex, setPageIndex] = useState(0);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -603,6 +604,13 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     for (const row of rows) for (const l of row.locales) seen.add(l);
     return [...seen].sort();
   }, [rows]);
+
+  // 显示语言只列项目默认语种与 FAQ 实际存在的语言，不维护固定白名单。
+  const displayLocaleOptions = useMemo(() => {
+    const seen = new Set(localeOptions);
+    seen.add(currentProject.defaultLocale || "zh-CN");
+    return [...seen].sort();
+  }, [localeOptions, currentProject.defaultLocale]);
 
   const handleCreate = async (
     input: Parameters<FaqService["createFaq"]>[1],
@@ -1384,10 +1392,10 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                   label: "显示语言",
                   value: displayLocale,
                   onChange: changeFilter(setDisplayLocale),
-                  options: [
-                    { value: "zh-CN", label: "显示语言 zh-CN" },
-                    { value: "en-US", label: "显示语言 en-US" },
-                  ],
+                  options: displayLocaleOptions.map((value) => ({
+                    value,
+                    label: `显示语言 ${value}`,
+                  })),
                 },
               ],
             }

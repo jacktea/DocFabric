@@ -30,6 +30,7 @@
     "test": "tsc && node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
+    "@docfabric/kdoc-markdown": "workspace:*",
     "@docfabric/kdoc-renderer": "workspace:*",
     "@docfabric/kdoc-tiptap": "workspace:*"
   },

@@ -242,6 +242,30 @@ export function buildAllDocumentsHash(projectId: string, demo = false): string {
   return `/projects/${encodeURIComponent(projectId)}/documents${demo ? "?demo=fixture" : ""}`;
 }
 
+/**
+ * Project 级非空间路由（snippets / faq / api / members / governance …）。
+ * 统一以 `/projects/{projectId}/...` 规范前缀拼装，禁止再按项目名小写拼旧
+ * `/project/{name}/...` 路径。
+ */
+export function buildProjectSectionHash(
+  projectId: string,
+  section: string,
+  options: {
+    demo?: boolean;
+    query?: Record<string, string | number | null | undefined>;
+  } = {},
+): string {
+  const params = new URLSearchParams();
+  if (options.demo) params.set("demo", "fixture");
+  for (const [key, value] of Object.entries(options.query ?? {})) {
+    if (value !== undefined && value !== null && String(value) !== "") {
+      params.set(key, String(value));
+    }
+  }
+  const qs = params.toString();
+  return `/projects/${encodeURIComponent(projectId)}/${section}${qs ? `?${qs}` : ""}`;
+}
+
 export function buildSpacesListHash(
   projectId: string,
   options: { demo?: boolean; create?: boolean } = {},

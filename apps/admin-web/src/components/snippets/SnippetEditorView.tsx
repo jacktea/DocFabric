@@ -114,6 +114,7 @@ import {
 } from "./SnippetBodyPreview.tsx";
 import { FIXTURE_DOCUMENTS } from "../../fixtures/mockData.ts";
 import { snippetSubmissionState } from "../../utils/editorialSync.ts";
+import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import "@docfabric/kdoc-editor/styles.css";
 import { demoServices } from "../../services/demoServices.ts";
 
@@ -126,21 +127,28 @@ const idempotencyKey = (prefix: string) =>
 /**
  * ADR-018：每个 Locale 有独立工作副本与批准指针，创建时只开启一个 Locale；
  * 合同没有「新增语言变体」操作，所以已有 Snippet 只能列出实际存在草稿的语言。
+ * 显示名由 Intl 动态生成，不再维护 zh-CN/en-US 白名单。
  */
-const LOCALE_LABELS: Record<string, string> = {
-  "zh-CN": "简体中文 (zh-CN)",
-  "en-US": "English (en-US)",
+const LOCALE_DISPLAY_NAMES = new Intl.DisplayNames(["zh-CN"], {
+  type: "language",
+});
+const localeLabel = (locale: string) => {
+  try {
+    const label = LOCALE_DISPLAY_NAMES.of(locale);
+    return label && label !== locale ? `${label} (${locale})` : locale;
+  } catch {
+    return locale;
+  }
 };
-const localeLabel = (locale: string) => LOCALE_LABELS[locale] ?? locale;
 
 interface SnippetEditorViewProps {
   projectId: string;
-  /** 项目路由名：复制块链接需要（缺省回退 projectId）。 */
-  projectName?: string;
   snippetId: string;
   snippetService?: SnippetService;
   /** ?locale= 深链；只在对应语言确有工作副本时生效。 */
   initialLocale?: string;
+  /** 项目默认语种；?locale= 缺省时作为工作副本入口。 */
+  defaultLocale?: string;
   onBack: () => void;
   onOpenDocument?: (documentId: string) => void;
   /** ?demo=fixture keeps the T010 offline journey; default is real Core. */
@@ -153,10 +161,10 @@ interface SnippetEditorViewProps {
  */
 export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   projectId,
-  projectName,
   snippetId,
   snippetService,
   initialLocale,
+  defaultLocale,
   onBack,
   onOpenDocument,
   demo = false,
@@ -190,7 +198,9 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     [assetService],
   );
 
-  const [locale, setLocale] = useState(initialLocale ?? "zh-CN");
+  const [locale, setLocale] = useState(
+    initialLocale ?? defaultLocale ?? "zh-CN",
+  );
   const [snippet, setSnippet] = useState<CoreSnippet | null>(null);
   const [draft, setDraft] = useState<CoreSnippetDraft | null>(null);
   const [draftEtag, setDraftEtag] = useState("");
@@ -375,12 +385,12 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     async (blockId: string) => {
       const params = new URLSearchParams({ snippetId, blockId });
       if (demoMode) params.set("demo", "fixture");
-      const link = `${window.location.origin}${window.location.pathname}#/project/${encodeURIComponent(
-        (projectName ?? projectId).toLowerCase(),
+      const link = `${window.location.origin}${window.location.pathname}#/projects/${encodeURIComponent(
+        projectId,
       )}/snippets?${params.toString()}`;
       await copyTextToClipboard(link);
     },
-    [demoMode, projectId, projectName, snippetId],
+    [demoMode, projectId, snippetId],
   );
 
   const reload = useCallback(async () => {
@@ -885,8 +895,11 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       onOpenDocument(documentId);
       return;
     }
-    void projectId;
-    window.location.hash = `/project/airplm/documents?documentId=${documentId}`;
+    window.location.hash = buildSpaceDocHash({
+      projectId,
+      documentId,
+      demo: demoMode ? "fixture" : false,
+    });
   };
 
   const handleConfirmRestore = useCallback(async () => {

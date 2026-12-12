@@ -33,6 +33,7 @@ const AssetManagementView = React.lazy(() =>
 );
 import {
   buildAllDocumentsHash,
+  buildProjectSectionHash,
   buildSpaceDocHash,
   buildSpaceFolderHash,
   buildSpaceWorkspaceHash,
@@ -162,7 +163,9 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     () => new URLSearchParams(editorHash.split("?")[1] ?? ""),
     [editorHash],
   );
-  const spacesDemo = editorParams.get("demo") === "fixture";
+  // Single demo source: the project shell's fixture flag OR `?demo=fixture`
+  // carried in the current hash. Every child view receives the same value.
+  const pageDemo = demo || editorParams.get("demo") === "fixture";
   const handleSelectSpace = useCallback(
     (spaceId: string, tab: SpaceWorkspaceTab = "workspace") => {
       window.location.hash = buildSpaceWorkspaceHash(
@@ -170,14 +173,13 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         spaceId,
         {
           tab,
-          demo: spacesDemo,
+          demo: pageDemo,
         },
       );
     },
-    [currentProject.id, spacesDemo],
+    [currentProject.id, pageDemo],
   );
 
-  const documentsListDemo = demo || editorParams.get("demo") === "fixture";
   const handleDeepLinkResolved = useCallback(() => {
     setEditorHash(window.location.hash);
     onSyncRouteFromHash?.();
@@ -189,23 +191,20 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         spaceId: targetSpaceId,
         documentId: docId,
         locale,
-        demo: documentsListDemo ? "fixture" : false,
+        demo: pageDemo ? "fixture" : false,
       });
     },
-    [currentProject.id, documentsListDemo],
+    [currentProject.id, pageDemo],
   );
   const handleDeepLinkBack = useCallback(() => {
-    window.location.hash = buildAllDocumentsHash(
-      currentProject.id,
-      documentsListDemo,
-    );
-  }, [currentProject.id, documentsListDemo]);
+    window.location.hash = buildAllDocumentsHash(currentProject.id, pageDemo);
+  }, [currentProject.id, pageDemo]);
 
   // P2-T014 Project Overview 真实聚合（对应原型 48767a8c08654052b7a7f1d3e6bee3e4 本地语义修正版）。
   // 原 P0-T016 锁定工作区占位的设计来源声明已移入 docs/issues/evidence/P2-T014.md；
   // 锁定壳约束（导航隔离 / 无持久创建 CTA / 无 AI 协同占位）由 Shell 与不变量测试继续守护。
   if (activeRoute === "overview") {
-    const overviewDemo = editorParams.get("demo") === "fixture";
+    const overviewDemo = pageDemo;
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载项目总览…")}>
         <ProjectOverviewView
@@ -232,7 +231,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   // P8-T003 project-level content governance. The entry lives in the Project
   // Overview summary bar, matching the approved information architecture.
   if (activeRoute === "governance") {
-    const governanceDemo = editorParams.get("demo") === "fixture";
+    const governanceDemo = pageDemo;
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载内容治理…")}>
         <GovernanceDashboardView
@@ -246,7 +245,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   }
 
   if (activeRoute === "sites") {
-    const sitesDemo = demo || editorParams.get("demo") === "fixture";
+    const sitesDemo = pageDemo;
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载发布站点…")}>
         <SiteManagementView
@@ -265,7 +264,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   if (activeRoute === "documents") {
     const deepLinkDocId =
       parsedRoute?.deepLinkDocumentId ?? editorParams.get("documentId");
-    const listDemo = demo || editorParams.get("demo") === "fixture";
+    const listDemo = pageDemo;
     if (deepLinkDocId) {
       return (
         <React.Suspense fallback={slotLoadingFallback("正在解析文档深链…")}>
@@ -297,7 +296,6 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   }
 
   if (activeRoute === "spaces") {
-    const spacesDemo = demo || editorParams.get("demo") === "fixture";
     const effectiveSpaceId =
       parsedRoute?.spaceId ?? initialSpaceId ?? editorParams.get("spaceId");
     const effectiveSpaceTab: SpaceWorkspaceTab =
@@ -322,11 +320,11 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
             reviewIntent={editorParams.get("intent") === "governance_review"}
             routeQuery={editorParams}
             writableSpaces={writableSpaces}
-            demo={spacesDemo}
+            demo={pageDemo}
             registerSpaceSettingsLeave={registerSpaceSettingsLeave}
             onBackToList={() => {
               window.location.hash = buildSpacesListHash(currentProject.id, {
-                demo: spacesDemo,
+                demo: pageDemo,
               });
             }}
             onSelectTab={(tab) => {
@@ -335,7 +333,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                 effectiveSpaceId,
                 {
                   tab,
-                  demo: spacesDemo,
+                  demo: pageDemo,
                 },
               );
             }}
@@ -352,7 +350,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                 anchor: opts?.anchor,
                 revision: opts?.revision,
                 view: opts?.view,
-                demo: spacesDemo,
+                demo: pageDemo,
               });
               if (opts?.replace) {
                 window.history.replaceState(
@@ -372,7 +370,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                 effectiveSpaceId,
                 folderId,
                 {
-                  demo: spacesDemo,
+                  demo: pageDemo,
                   locale: editorParams.get("locale"),
                 },
               );
@@ -394,7 +392,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                 effectiveSpaceId,
                 {
                   tab: "workspace",
-                  demo: spacesDemo,
+                  demo: pageDemo,
                 },
               );
               if (opts?.replace) {
@@ -415,7 +413,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                 spaceId: targetSpaceId,
                 documentId: docId,
                 locale,
-                demo: spacesDemo,
+                demo: pageDemo,
               });
             }}
           />
@@ -427,7 +425,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         <SpaceListView
           key={currentProject.id}
           currentProject={currentProject}
-          demo={spacesDemo}
+          demo={pageDemo}
           autoOpenCreate={
             initialCreateOpen || editorParams.get("create") === "open"
           }
@@ -439,7 +437,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P2-T009 素材库、上传与选择器 (对应原型 f5f6ecadf7ca4b28b1e19c302a8c1a86)
   if (activeRoute === "assets") {
-    const assetsDemo = editorParams.get("demo") === "fixture";
+    const assetsDemo = pageDemo;
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载素材库…")}>
         <AssetManagementView
@@ -452,7 +450,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P2-T010 Snippet 管理、编辑与引用升级 (对应原型 63686ade1939488ba596880a439ccb65 / ede9c4384b9646c786fbd4deb1dfd8a9)
   if (activeRoute === "snippets") {
-    const snippetsDemo = editorParams.get("demo") === "fixture";
+    const snippetsDemo = pageDemo;
     const snippetId = editorParams.get("snippetId");
     if (snippetId)
       return (
@@ -460,17 +458,25 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           fallback={slotLoadingFallback("正在加载复用内容编辑器…")}
         >
           <SnippetEditorView
-            key={`${currentProject.id}/${snippetId}/${editorParams.get("locale") ?? "zh-CN"}/${snippetsDemo}`}
+            key={`${currentProject.id}/${snippetId}/${editorParams.get("locale") ?? currentProject.defaultLocale ?? "zh-CN"}/${snippetsDemo}`}
             projectId={currentProject.id}
-            projectName={currentProject.name}
             snippetId={snippetId}
             initialLocale={editorParams.get("locale") ?? undefined}
+            defaultLocale={currentProject.defaultLocale}
             demo={snippetsDemo}
             onBack={() => {
-              window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets${snippetsDemo ? "?demo=fixture" : ""}`;
+              window.location.hash = buildProjectSectionHash(
+                currentProject.id,
+                "snippets",
+                { demo: snippetsDemo },
+              );
             }}
             onOpenDocument={(documentId) => {
-              window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;
+              window.location.hash = buildSpaceDocHash({
+                projectId: currentProject.id,
+                documentId,
+                demo: snippetsDemo ? "fixture" : false,
+              });
             }}
           />
         </React.Suspense>
@@ -483,10 +489,18 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           demo={snippetsDemo}
           initialPreviewSnippetId={editorParams.get("selected") ?? undefined}
           onOpenEditor={(id, locale) => {
-            window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets?snippetId=${id}${locale ? `&locale=${locale}` : ""}${snippetsDemo ? "&demo=fixture" : ""}`;
+            window.location.hash = buildProjectSectionHash(
+              currentProject.id,
+              "snippets",
+              { demo: snippetsDemo, query: { snippetId: id, locale } },
+            );
           }}
           onOpenDocument={(documentId) => {
-            window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;
+            window.location.hash = buildSpaceDocHash({
+              projectId: currentProject.id,
+              documentId,
+              demo: snippetsDemo ? "fixture" : false,
+            });
           }}
         />
       </React.Suspense>
@@ -495,7 +509,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P2-T011 项目设置 (对应原型 8c2535dcecfb4c51a60002373fcbfb38)
   if (activeRoute === "settings") {
-    const routeDemo = editorParams.get("demo") === "fixture";
+    const routeDemo = pageDemo;
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载项目设置…")}>
         <ProjectSettingsView
@@ -511,7 +525,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P2-T012 基础成员与有效权限 UI (对应原型 0b523ac9fb0c4e389336e37402f5789f)
   if (activeRoute === "members") {
-    const membersDemo = editorParams.get("demo") === "fixture";
+    const membersDemo = pageDemo;
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载成员与权限…")}>
         <MembersPermissionsView
@@ -525,13 +539,13 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   // P5-T003 FAQ 管理与结构化编辑（对应选定原型 ada5d479…/4015591… 冻结修正版）。
   // ?faqId= 进入编辑器；?demo=fixture 保留离线旅程。
   if (activeRoute === "faq") {
-    const faqDemo = editorParams.get("demo") === "fixture";
+    const faqDemo = pageDemo;
     const faqId = editorParams.get("faqId");
     if (faqId)
       return (
         <React.Suspense fallback={slotLoadingFallback("正在加载 FAQ 编辑器…")}>
           <FaqEditorView
-            key={`${currentProject.id}/${faqId}/${editorParams.get("locale") ?? "zh-CN"}/${faqDemo}`}
+            key={`${currentProject.id}/${faqId}/${editorParams.get("locale") ?? currentProject.defaultLocale ?? "zh-CN"}/${faqDemo}`}
             projectId={currentProject.id}
             faqId={faqId}
             initialLocale={editorParams.get("locale") ?? undefined}
@@ -540,10 +554,18 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
             projectArchived={currentProject.status === "archived"}
             demo={faqDemo}
             onBack={() => {
-              window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq${faqDemo ? "?demo=fixture" : ""}`;
+              window.location.hash = buildProjectSectionHash(
+                currentProject.id,
+                "faq",
+                { demo: faqDemo },
+              );
             }}
             onOpenDocument={(documentId) => {
-              window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;
+              window.location.hash = buildSpaceDocHash({
+                projectId: currentProject.id,
+                documentId,
+                demo: faqDemo ? "fixture" : false,
+              });
             }}
           />
         </React.Suspense>
@@ -556,7 +578,11 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           projectAiSettings={projectAiSettings}
           demo={faqDemo}
           onOpenEditor={(id, faqLocale) => {
-            window.location.hash = `/projects/${encodeURIComponent(currentProject.id)}/faq?faqId=${encodeURIComponent(id)}${faqLocale ? `&locale=${encodeURIComponent(faqLocale)}` : ""}${faqDemo ? "&demo=fixture" : ""}`;
+            window.location.hash = buildProjectSectionHash(
+              currentProject.id,
+              "faq",
+              { demo: faqDemo, query: { faqId: id, locale: faqLocale } },
+            );
           }}
         />
       </React.Suspense>
@@ -565,7 +591,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P3-T068 项目「通知」：项目级订阅与投递记录，权限跟随项目管理员。
   if (activeRoute === "notifications") {
-    const notificationsDemo = demo || editorParams.get("demo") === "fixture";
+    const notificationsDemo = pageDemo;
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载通知…")}>
         <ProjectNotificationsView
@@ -584,7 +610,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P4-T003 管理端搜索 UI (对应选定原型 ce18655b44aa48dd935183fc8eae0953 本地语义修正版)
   if (activeRoute === "search") {
-    const searchDemo = editorParams.get("demo") === "fixture";
+    const searchDemo = pageDemo;
     const initialTerm = editorParams.get("q") || "";
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载项目搜索…")}>
@@ -603,7 +629,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   // (对应选定原型 a44b3ca3… / 33fdcd0a… / af237d43… / cf08eb88…)。
   // ?apiDefinitionId= 进入详情；?demo=fixture 保留离线旅程。
   if (activeRoute === "api") {
-    const apiDemo = editorParams.get("demo") === "fixture";
+    const apiDemo = pageDemo;
     const apiDefinitionId = editorParams.get("apiDefinitionId");
     const roleParam = editorParams.get("role");
     const scenarioParam = editorParams.get("scenario");
@@ -621,7 +647,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
       scenarioParam === "conflict"
         ? (scenarioParam as FixtureApiDefinitionScenario)
         : "";
-    const basePath = `/project/${currentProject.name.toLowerCase()}/api`;
+    const basePath = buildProjectSectionHash(currentProject.id, "api");
     const baseParams = new URLSearchParams();
     if (apiDemo) baseParams.set("demo", "fixture");
     if (demoRole) baseParams.set("role", demoRole);

@@ -424,16 +424,9 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
     },
     [prefs],
   );
-  const handleNavigate = useCallback(
-    (route: string) => {
-      window.location.hash = `/project/${currentProject.id}/${route}`;
-    },
-    [currentProject.id],
-  );
-
   const navigate = useCallback(
     (route: string) => {
-      window.location.hash = `/project/${currentProject.id}/${route}`;
+      window.location.hash = `/projects/${encodeURIComponent(currentProject.id)}/${route}`;
     },
     [currentProject.id],
   );
@@ -473,7 +466,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
         onSkip={handleSkip}
         onUnskip={handleUnskip}
         onPause={handlePause}
-        onNavigate={handleNavigate}
+        onNavigate={navigate}
         archived={aggregate.project.lifecycle === "archived"}
         demo={overview.demo}
       />
@@ -660,7 +653,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
           size="sm"
           type="button"
           onClick={() =>
-            (window.location.hash = `/project/${currentProject.id}/governance${demoMode ? "?demo=fixture" : ""}`)
+            navigate(`governance${demoMode ? "?demo=fixture" : ""}`)
           }
           className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
         >

@@ -308,7 +308,8 @@ test("kdocToMarkdown deterministically serializes all 19 KDoc block types and in
   assert.ok(md.includes("# 产品架构文档 <!-- align=center -->"));
   assert.ok(md.includes("**支持加粗**")); // 相邻同 Mark 合并
   assert.ok(md.includes("~~*斜体与删除线*~~"));
-  assert.ok(md.includes("<u>下划线</u>"));
+  assert.ok(md.includes("~~*斜体与删除线*~~、下划线、"));
+  assert.ok(!md.includes("<u>下划线</u>"));
   assert.ok(md.includes("`` `code` ``"));
   assert.ok(md.includes("==高亮=={color=#fef08a,opacity=80}"));
   assert.ok(md.includes("[色号]{color=#b91c1c,fontSize=18px}"));
@@ -329,16 +330,10 @@ test("kdocToMarkdown deterministically serializes all 19 KDoc block types and in
   );
   assert.ok(md.includes("[附件](kdoc://attachment/att-1)"));
   assert.ok(md.includes("| 名称 | 值 \\| 备注 |"));
-  assert.ok(md.includes("> [!WARNING] 警告\n> 注意限流"));
-  assert.ok(md.includes(":::steps\n1. 申请密钥\n:::"));
-  assert.ok(
-    md.includes(":::tabs\n=== curl\ncurl https://api.example.com\n:::"),
-  );
-  assert.ok(
-    md.includes(
-      "<details>\n<summary>高级说明</summary>\n\n内部实现\n\n</details>",
-    ),
-  );
+  assert.ok(md.includes("> [!WARNING]\n> 注意限流"));
+  assert.ok(md.includes("1. 申请密钥"));
+  assert.ok(md.includes("#### curl\n\ncurl https://api.example.com"));
+  assert.ok(md.includes("> **高级说明**\n>\n> 内部实现"));
   assert.ok(md.includes("::snippet[snip-1]{revision=3}"));
   assert.ok(md.includes("::document[doc-9#sec-2]"));
   assert.ok(md.includes("::api[api-1#createDoc]"));
@@ -436,7 +431,7 @@ test("buildKdocSourceDiff produces dual line numbers, word highlights, and Git c
   assert.ok(unfolded.segments.every((s) => s.kind === "line"));
 });
 
-test("kdocNodeToMarkdown localizes callout labels when locale option is provided", () => {
+test("kdocNodeToMarkdown keeps reader-aligned callout syntax across locales", () => {
   const callout: JSONContent = {
     type: "callout",
     attrs: { id: "c-en", kind: "warning" },
@@ -449,16 +444,32 @@ test("kdocNodeToMarkdown localizes callout labels when locale option is provided
     ],
   };
 
+  const expected = "> [!WARNING]\n> Check rate limits";
+  assert.equal(kdocNodeToMarkdown(callout, { locale: "en-US" }), expected);
+  assert.equal(kdocNodeToMarkdown(callout, { locale: "de-DE" }), expected);
+  assert.equal(kdocNodeToMarkdown(callout), expected);
+});
+
+test("kdocNodeToMarkdown localizes the details fallback summary", () => {
+  const details: JSONContent = {
+    type: "details",
+    attrs: { id: "d-1" },
+    content: [
+      {
+        type: "paragraph",
+        attrs: { id: "d-1-p" },
+        content: [{ type: "text", text: "Body" }],
+      },
+    ],
+  };
+
   assert.equal(
-    kdocNodeToMarkdown(callout, { locale: "en-US" }),
-    "> [!WARNING] Warning\n> Check rate limits",
+    kdocNodeToMarkdown(details, { locale: "en-US" }),
+    "> **Details**\n>\n> Body",
   );
   assert.equal(
-    kdocNodeToMarkdown(callout, { locale: "de-DE" }),
-    "> [!WARNING] Warnung\n> Check rate limits",
+    kdocNodeToMarkdown(details, { locale: "zh-CN" }),
+    "> **详情**\n>\n> Body",
   );
-  assert.equal(
-    kdocNodeToMarkdown(callout),
-    "> [!WARNING] 警告\n> Check rate limits",
-  );
+  assert.equal(kdocNodeToMarkdown(details), "> **详情**\n>\n> Body");
 });

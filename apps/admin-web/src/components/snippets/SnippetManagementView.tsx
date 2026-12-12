@@ -36,11 +36,21 @@ import {
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
+import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import { demoServices } from "../../services/demoServices.ts";
 
-const DISPLAY_LOCALE = "zh-CN";
 /** 「内容构成」列最多直接显示的块类型数，其余折叠为 +N（悬停看全部）。 */
 const CONTENT_KIND_LIMIT = 3;
+
+/** 在 Snippet 实际存在的语言中选显示语种；缺省回退项目默认语种。 */
+function resolveSnippetLocale(
+  snippet: Pick<CoreSnippet, "locales"> | undefined,
+  fallback: string,
+): string {
+  const locales = snippet?.locales ?? [];
+  if (locales.includes(fallback)) return fallback;
+  return locales[0] ?? fallback;
+}
 
 const resolveDocumentTitle = (documentId: string): string | null =>
   FIXTURE_DOCUMENTS.find((d) => d.id === documentId)?.title ?? null;
@@ -381,6 +391,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     (previewSummary?.snippetId === previewSnippetId
       ? previewSummary
       : undefined);
+  const projectDefaultLocale = currentProject.defaultLocale || "zh-CN";
+  const previewLocale = resolveSnippetLocale(
+    previewSnippet,
+    projectDefaultLocale,
+  );
   const previewState = previewSnippet
     ? snippetState(previewSnippet)
     : undefined;
@@ -400,10 +415,10 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     const body =
       previewRevision === null
         ? service
-            .getSnippetDraft(id, DISPLAY_LOCALE)
+            .getSnippetDraft(id, previewLocale)
             .then((entry) => entry.value.body)
         : service
-            .getSnippetRevision(id, DISPLAY_LOCALE, previewRevision)
+            .getSnippetRevision(id, previewLocale, previewRevision)
             .then((entry) => entry?.body);
     void body
       .then((value) => {
@@ -430,7 +445,13 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     return () => {
       active = false;
     };
-  }, [previewSnippetId, previewAvailable, previewRevision, service]);
+  }, [
+    previewSnippetId,
+    previewAvailable,
+    previewRevision,
+    previewLocale,
+    service,
+  ]);
 
   const previewBody =
     preview?.id === previewSnippetId && preview?.revision === previewRevision
@@ -458,7 +479,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
       onOpenDocument(documentId);
       return;
     }
-    window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;
+    window.location.hash = buildSpaceDocHash({
+      projectId: currentProject.id,
+      documentId,
+      demo: demoMode ? "fixture" : false,
+    });
   };
 
   const previewDialog =
@@ -509,7 +534,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                     : "工作副本预览 (尚无已批准修订)"}
               </span>
               <span className="text-[10px] text-muted-foreground">
-                {DISPLAY_LOCALE}
+                {previewLocale}
               </span>
             </div>
             <div className="p-4 overflow-x-auto">
@@ -683,7 +708,12 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
               <Button
                 variant="link"
                 title="在编辑器中打开"
-                onClick={() => onOpenEditor(snippet.snippetId)}
+                onClick={() =>
+                  onOpenEditor(
+                    snippet.snippetId,
+                    resolveSnippetLocale(snippet, projectDefaultLocale),
+                  )
+                }
                 className="h-auto whitespace-normal px-0 py-0.5 text-left [overflow-wrap:anywhere]"
               >
                 {snippet.name}
@@ -772,7 +802,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
         ),
       },
     ],
-    [onOpenEditor, snippetState],
+    [onOpenEditor, projectDefaultLocale, snippetState],
   );
   const pagination = {
     itemCount: snippets.length,

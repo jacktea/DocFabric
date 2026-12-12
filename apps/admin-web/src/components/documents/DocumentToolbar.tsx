@@ -9,9 +9,11 @@ export interface DocumentToolbarProps {
   onResetFilters: () => void;
   /** 契约是否提供成员名册（负责人显示名）；Phase 7 前真实模式为 false。 */
   ownerDirectory?: boolean;
+  /** 项目真实启用/已出现的语种列表（来自项目默认语种与已加载文档变体）。 */
+  locales?: readonly string[];
+  /** 动态负责人目录（来自已加载文档/空间的 ownerName/ownerTeam，不使用假名单）。 */
+  owners?: readonly string[];
 }
-
-const DEMO_OWNER_OPTIONS = ["李文华", "刘芳", "王敏", "陈晨", "研发效能团队"];
 
 /**
  * Builds strongly-typed `FilterToolbarProps` for `DocumentManagementView`
@@ -23,8 +25,10 @@ export function buildDocumentFilterToolbarProps({
   onFilterChange,
   onResetFilters,
   ownerDirectory = true,
+  locales = [],
+  owners = [],
 }: DocumentToolbarProps): FilterToolbarProps {
-  const ownerOptions = ownerDirectory ? DEMO_OWNER_OPTIONS : [];
+  const ownerOptions = ownerDirectory ? owners : [];
 
   return {
     searchValue: filters.search ?? "",
@@ -98,8 +102,7 @@ export function buildDocumentFilterToolbarProps({
         onChange: (val) => onFilterChange({ locale: val }),
         options: [
           { value: "all", label: "全部语言" },
-          { value: "zh-CN", label: "zh-CN" },
-          { value: "en-US", label: "en-US" },
+          ...locales.map((locale) => ({ value: locale, label: locale })),
         ],
       },
       {

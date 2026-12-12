@@ -2,10 +2,22 @@
 // 覆盖全部 19 类 KDoc 顶层块与全部 inline marks，纯 TS 无 DOM / 宿主依赖。
 import type { JSONContent } from "./types.ts";
 import {
-  CALLOUT_LABELS,
   EMBED_PROVIDER_LABELS,
-  calloutLabels,
+  KDOC_ZH_LABELS,
+  kdocUiLabels,
 } from "@docfabric/kdoc-renderer";
+import {
+  applyNaturalDegradationMark,
+  codeFenceFor,
+  indentContinuationLines,
+  markOrder,
+  prefixLines,
+  serializeCalloutMarkdown,
+  serializeDetailsMarkdown,
+  serializeStepsMarkdown,
+  serializeTabsMarkdown,
+  wrapInlineCode,
+} from "@docfabric/kdoc-markdown";
 import { inlineTextDiff, type InlineDiffSpan } from "./diff.ts";
 
 export interface KdocToMarkdownOptions {
@@ -64,20 +76,6 @@ interface NormalizedMark {
   attrs: Record<string, unknown>;
 }
 
-const MARK_ORDER: Record<string, number> = {
-  code: 1,
-  bold: 2,
-  strong: 2,
-  italic: 3,
-  em: 3,
-  strike: 4,
-  underline: 5,
-  highlight: 6,
-  textStyle: 7,
-  link: 8,
-  documentLink: 9,
-};
-
 function stableAttrsString(attrs: Record<string, unknown> | undefined): string {
   if (!attrs) return "";
   const entries = Object.entries(attrs)
@@ -108,7 +106,7 @@ function normalizeMarks(
       };
     });
   normalized.sort((a, b) => {
-    const orderDiff = (MARK_ORDER[a.type] ?? 99) - (MARK_ORDER[b.type] ?? 99);
+    const orderDiff = markOrder(a.type) - markOrder(b.type);
     if (orderDiff !== 0) return orderDiff;
     return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
   });
@@ -120,22 +118,6 @@ function normalizeMarks(
     }
   }
   return deduped;
-}
-
-function wrapInlineCode(text: string): string {
-  let maxRun = 0;
-  let current = 0;
-  for (const ch of text) {
-    if (ch === "`") {
-      current += 1;
-      if (current > maxRun) maxRun = current;
-    } else {
-      current = 0;
-    }
-  }
-  const fence = "`".repeat(maxRun + 1);
-  const needsPadding = maxRun > 0 || text.startsWith("`") || text.endsWith("`");
-  return needsPadding ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
 }
 
 function applyMark(text: string, mark: NormalizedMark): string {
@@ -150,7 +132,7 @@ function applyMark(text: string, mark: NormalizedMark): string {
     case "strike":
       return `~~${text}~~`;
     case "underline":
-      return `<u>${text}</u>`;
+      return applyNaturalDegradationMark(text);
     case "highlight": {
       const parts: string[] = [];
       if (typeof attrs.color === "string" && attrs.color) {
@@ -286,38 +268,6 @@ function typographyMeta(attrs: Record<string, unknown> | undefined): string[] {
     meta.push(`indent=${attrs.indent}`);
   }
   return meta;
-}
-
-function codeFenceFor(text: string): string {
-  let maxRun = 2;
-  const matches = text.match(/`+/g);
-  if (matches) {
-    for (const run of matches) {
-      if (run.length > maxRun) maxRun = run.length;
-    }
-  }
-  return "`".repeat(maxRun + 1);
-}
-
-function prefixLines(text: string, prefix: string): string {
-  return text
-    .split("\n")
-    .map((line) => (line === "" ? prefix.trimEnd() : `${prefix}${line}`))
-    .join("\n");
-}
-
-function indentContinuationLines(
-  text: string,
-  firstPrefix: string,
-  contIndent: string,
-): string {
-  const lines = text.split("\n");
-  return lines
-    .map((line, index) => {
-      if (index === 0) return `${firstPrefix}${line}`;
-      return line === "" ? "" : `${contIndent}${line}`;
-    })
-    .join("\n");
 }
 
 function serializeListItemChildren(
@@ -574,44 +524,34 @@ export function kdocNodeToMarkdown(
       return serializeTable(node, options);
 
     case "callout": {
-      const kind =
-        typeof attrs.kind === "string" && CALLOUT_LABELS[attrs.kind]
-          ? attrs.kind
-          : "info";
-      const labels = options.locale
-        ? calloutLabels(options.locale)
-        : CALLOUT_LABELS;
-      const label = labels[kind] ?? CALLOUT_LABELS[kind] ?? kind;
-      const inner = kdocBlocksToMarkdown(node.content ?? [], options);
-      const header = `> [!${kind.toUpperCase()}] ${label}`;
-      const body = inner ? `${header}\n${prefixLines(inner, "> ")}` : header;
-      const suffix = formatBlockMetaSuffix(node, options);
-      return suffix ? `${body}\n${suffix.trimStart()}` : body;
+      const body = kdocBlocksToMarkdown(node.content ?? [], options);
+      return serializeCalloutMarkdown({
+        kind: attrs.kind,
+        body,
+        firstBlockIsParagraph: node.content?.[0]?.type === "paragraph",
+        suffix: formatBlockMetaSuffix(node, options) || undefined,
+      });
     }
 
     case "steps": {
       const steps = node.content ?? [];
-      const lines = steps.map((step, idx) => {
-        const marker = `${idx + 1}. `;
-        const contIndent = " ".repeat(marker.length);
-        const body = serializeListItemChildren(step.content, options);
-        return indentContinuationLines(body, marker, contIndent);
+      return serializeStepsMarkdown({
+        steps: steps.map((step) =>
+          serializeListItemChildren(step.content, options),
+        ),
+        suffix: formatBlockMetaSuffix(node, options) || undefined,
       });
-      const suffix = formatBlockMetaSuffix(node, options);
-      const inner = lines.join("\n");
-      return `:::steps${suffix}\n${inner}\n:::`;
     }
 
     case "tabs": {
       const tabs = node.content ?? [];
-      const sections = tabs.map((tab) => {
-        const label =
-          typeof tab.attrs?.label === "string" ? tab.attrs.label : "Tab";
-        const body = kdocBlocksToMarkdown(tab.content ?? [], options);
-        return body ? `=== ${label}\n${body}` : `=== ${label}`;
+      return serializeTabsMarkdown({
+        tabs: tabs.map((tab) => ({
+          label: tab.attrs?.label,
+          body: kdocBlocksToMarkdown(tab.content ?? [], options),
+        })),
+        suffix: formatBlockMetaSuffix(node, options) || undefined,
       });
-      const suffix = formatBlockMetaSuffix(node, options);
-      return `:::tabs${suffix}\n${sections.join("\n\n")}\n:::`;
     }
 
     case "columns": {
@@ -647,15 +587,16 @@ export function kdocNodeToMarkdown(
     }
 
     case "details": {
-      const summary =
-        typeof attrs.summary === "string" ? attrs.summary : "详情";
-      const escapedSummary = summary
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+      const labels = options.locale
+        ? kdocUiLabels(options.locale)
+        : KDOC_ZH_LABELS;
       const body = kdocBlocksToMarkdown(node.content ?? [], options);
-      const suffix = formatBlockMetaSuffix(node, options);
-      return `<details>${suffix}\n<summary>${escapedSummary}</summary>\n\n${body}\n\n</details>`;
+      return serializeDetailsMarkdown({
+        summary: attrs.summary,
+        fallbackSummary: labels.detailsFallback,
+        body,
+        suffix: formatBlockMetaSuffix(node, options) || undefined,
+      });
     }
 
     case "snippetRef": {

@@ -24,6 +24,7 @@ import type { SpaceItem, SpaceDirectGrant } from "../../types.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { TableRowActions } from "../patterns/TableRowActions.tsx";
+import { buildProjectSectionHash } from "../../utils/projectRoutes.ts";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import type {
@@ -294,7 +295,10 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
               size="sm"
               type="button"
               onClick={() => {
-                window.location.hash = `/project/${space.projectId}/members`;
+                window.location.hash = buildProjectSectionHash(
+                  space.projectId,
+                  "members",
+                );
               }}
               className="text-primary hover:underline"
             >
