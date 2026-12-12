@@ -12,7 +12,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -1096,9 +1095,26 @@ func (s *projectSession) list(q url.Values) (*projectResponse, error) {
 			return invalid("/limit"), nil
 		}
 	}
-	// Lock current visible inputs before checking the generation. No titles from
-	// an old snapshot are returned after any membership change.
-	rows, err := s.tx.Query(s.ctx, selectProject+` WHERE p.organization_id=$1 AND core_project_role(p.id,$2) IS NOT NULL ORDER BY p.id COLLATE "C" FOR SHARE OF p`, org, s.principal)
+	generation, err := s.permissionGeneration(org)
+	if err != nil {
+		return nil, err
+	}
+	filterDigest := keysetFilterDigest("project-list", org)
+	afterID := ""
+	if cursor, present := q["cursor"]; present {
+		keys, cursorReject := s.decodeKeysetCursor(cursor[0], "project-list", org, generation, limit, filterDigest, 1)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		afterID = keys[0]
+	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int
+ FROM projects p JOIN organization_memberships o ON o.organization_id=p.organization_id AND o.user_id=$2
+ WHERE p.organization_id=$1 AND core_project_role(p.id,$2) IS NOT NULL`, org, s.principal).Scan(&total); err != nil {
+		return nil, err
+	}
+	rows, err := s.tx.Query(s.ctx, selectProject+` WHERE p.organization_id=$1 AND core_project_role(p.id,$2) IS NOT NULL AND ($3='' OR p.id COLLATE "C" > $3 COLLATE "C") ORDER BY p.id COLLATE "C" LIMIT $4 FOR SHARE OF p`, org, s.principal, afterID, limit+1)
 	if err != nil {
 		return nil, err
 	}
@@ -1116,49 +1132,11 @@ func (s *projectSession) list(q url.Values) (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	generation, err := s.permissionGeneration(org)
-	if err != nil {
-		return nil, err
+	result := coreapi.ProjectList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if len(items) > limit {
+		result.Items = items[:limit]
+		last := result.Items[limit-1]
+		result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("project-list", org, generation, limit, filterDigest, last.ProjectId))
 	}
-	offset := 0
-	expiry := time.Now().Add(15 * time.Minute)
-	if cursor, present := q["cursor"]; present {
-		var savedOrg, savedPrincipal string
-		var savedLimit int
-		var savedGeneration int64
-		var data []byte
-		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,organization_id,page_limit,permission_generation,items,page_offset,expires_at FROM project_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, cursor[0]).Scan(&savedPrincipal, &savedOrg, &savedLimit, &savedGeneration, &data, &offset, &expiry)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		if savedOrg != org || savedPrincipal != s.principal || savedLimit != limit || savedGeneration != generation {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err = json.Unmarshal(data, &items); err != nil {
-			return nil, err
-		}
-	}
-	end := offset + limit
-	if end > len(items) {
-		end = len(items)
-	}
-	if offset < 0 || offset > len(items) {
-		return problem("INVALID_CURSOR"), nil
-	}
-	result := coreapi.ProjectList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
-	if end < len(items) {
-		handle := randomSecretToken()
-		data, _ := json.Marshal(items)
-		_, err = s.tx.Exec(s.ctx, `INSERT INTO project_list_snapshots(handle,principal_id,organization_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, org, limit, generation, data, end, expiry)
-		if err != nil {
-			return nil, err
-		}
-		result.NextCursor = nullable.NewNullableWithValue(handle)
-	}
-	// Lazy bounded-lifetime cleanup; operational sweeps can also remove expired rows.
-	_, err = s.tx.Exec(s.ctx, "DELETE FROM project_list_snapshots WHERE expires_at<clock_timestamp()")
-	return &projectResponse{status: 200, body: result}, err
+	return &projectResponse{status: 200, body: result}, nil
 }

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -137,15 +138,32 @@ func (s *projectSession) listOrganizationMembers(org string, q url.Values) (*pro
 	if cursor != "" && !idPattern.MatchString(cursor) {
 		return invalid("/cursor"), nil
 	}
+	rawQ := q.Get("q")
+	if !utf8.ValidString(rawQ) || utf8.RuneCountInString(rawQ) > 160 || strings.ContainsRune(rawQ, 0) {
+		return invalid("/q"), nil
+	}
+	keyword := strings.TrimSpace(rawQ)
+	roleFilter := q.Get("role")
+	if q.Has("role") && roleFilter != "viewer" && roleFilter != "editor" && roleFilter != "reviewer" && roleFilter != "administrator" {
+		return invalid("/role"), nil
+	}
 	administrators, err := s.organizationMemberCounts(org)
 	if err != nil {
 		return nil, err
 	}
+	whereSQL := ` WHERE o.organization_id=$1
+  AND ($2='' OR strpos(lower(o.user_id),lower($2))>0 OR strpos(lower(u.display_name),lower($2))>0 OR strpos(lower(COALESCE(u.email,'')),lower($2))>0 OR strpos(lower(COALESCE(u.username,'')),lower($2))>0)
+  AND ($3='' OR o.role::text=$3)`
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM organization_memberships o JOIN users u ON u.id=o.user_id`+whereSQL,
+		org, keyword, roleFilter).Scan(&total); err != nil {
+		return nil, err
+	}
 	rows, err := s.tx.Query(s.ctx, `SELECT o.user_id,u.display_name,u.email,u.username,u.status,u.must_change_password,
   (u.password_hash IS NOT NULL),o.role::text
-  FROM organization_memberships o JOIN users u ON u.id=o.user_id
-  WHERE o.organization_id=$1 AND ($2='' OR o.user_id COLLATE "C" > $2 COLLATE "C")
-  ORDER BY o.user_id COLLATE "C" LIMIT $3`, org, cursor, limit+1)
+  FROM organization_memberships o JOIN users u ON u.id=o.user_id`+whereSQL+`
+  AND ($4='' OR o.user_id COLLATE "C" > $4 COLLATE "C")
+  ORDER BY o.user_id COLLATE "C" LIMIT $5`, org, keyword, roleFilter, cursor, limit+1)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +191,7 @@ func (s *projectSession) listOrganizationMembers(org string, q url.Values) (*pro
 	if count > limit {
 		next = nullable.NewNullableWithValue(coreapi.CursorToken(items[len(items)-1].UserId))
 	}
-	return &projectResponse{status: 200, body: coreapi.OrganizationMemberList{Items: items, NextCursor: next}}, nil
+	return &projectResponse{status: 200, body: coreapi.OrganizationMemberList{Items: items, NextCursor: next, Total: &total}}, nil
 }
 
 func (s *projectSession) createOrganizationMember(org string) (*projectResponse, error) {

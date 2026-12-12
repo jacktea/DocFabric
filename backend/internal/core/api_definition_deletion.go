@@ -482,14 +482,6 @@ func (s *projectSession) purgeTrashedApiDefinitionRows(projectID, id string) err
 	if _, err := s.tx.Exec(s.ctx, `SELECT set_config('docfabric.purge_confirmed', 'true', true)`); err != nil {
 		return err
 	}
-	if _, err := s.tx.Exec(s.ctx, `DELETE FROM api_definition_revision_list_snapshots WHERE api_definition_id=$1`, id); err != nil {
-		return err
-	}
-	if _, err := s.tx.Exec(s.ctx, `DELETE FROM api_definition_list_snapshots
- WHERE split_part(api_definition_scope,'|',2)=$1
-   AND items @> jsonb_build_array(jsonb_build_object('apiDefinitionId',$2::text))`, projectID, id); err != nil {
-		return err
-	}
 	if _, err := s.tx.Exec(s.ctx, `DELETE FROM api_definition_requests WHERE project_id=$1 AND scope=$2`, projectID, id); err != nil {
 		return err
 	}

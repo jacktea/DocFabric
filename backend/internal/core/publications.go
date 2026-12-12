@@ -1762,72 +1762,54 @@ func (s *projectSession) listPublications(id string, q url.Values) (*projectResp
 	if err != nil {
 		return nil, err
 	}
-	items := []coreapi.PublicationSnapshot{}
-	offset := 0
+	filterDigest := keysetFilterDigest("publication-list", id)
+	afterID := ""
 	if cursor, ok := q["cursor"]; ok {
-		var principal, site string
-		var savedLimit int
-		var savedGeneration int64
-		var data []byte
-		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,site_id,page_limit,permission_generation,items,page_offset FROM publication_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, cursor[0]).Scan(&principal, &site, &savedLimit, &savedGeneration, &data, &offset)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("INVALID_CURSOR"), nil
+		keys, cursorReject := s.decodeKeysetCursor(cursor[0], "publication-list", id, generation, limit, filterDigest, 1)
+		if cursorReject != nil {
+			return cursorReject, nil
 		}
-		if err != nil {
-			return nil, err
-		}
-		if principal != s.principal || site != id || savedLimit != limit || savedGeneration != generation {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err = json.Unmarshal(data, &items); err != nil {
-			return nil, err
-		}
-	} else {
-		rows, e := s.tx.Query(s.ctx, selectPublication+` WHERE site_id=$1 ORDER BY id COLLATE "C"`, id)
-		if e != nil {
-			return nil, e
-		}
-		for rows.Next() {
-			var row publicationRow
-			if e := rows.Scan(&row.id, &row.site, &row.project, &row.snapshotNo, &row.manifest, &row.theme, &row.summary, &row.createdBy, &row.createdAt, &row.version); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			snapshotNo := row.snapshotNo
-			item := coreapi.PublicationSnapshot{
-				PublicationId: coreapi.Id(row.id), SiteId: coreapi.Id(row.site), ProjectId: coreapi.Id(row.project),
-				SnapshotNo: &snapshotNo, CreatedByUserId: coreapi.Id(row.createdBy), CreatedAt: row.createdAt,
-			}
-			if e := json.Unmarshal(row.summary, &item.Summary); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			items = append(items, item)
-		}
-		if e := rows.Err(); e != nil {
+		afterID = keys[0]
+	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM publications WHERE site_id=$1`, id).Scan(&total); err != nil {
+		return nil, err
+	}
+	rows, e := s.tx.Query(s.ctx, selectPublication+` WHERE site_id=$1 AND ($2='' OR id COLLATE "C" > $2 COLLATE "C") ORDER BY id COLLATE "C" LIMIT $3`, id, afterID, limit+1)
+	if e != nil {
+		return nil, e
+	}
+	items := []coreapi.PublicationSnapshot{}
+	for rows.Next() {
+		var row publicationRow
+		if e := rows.Scan(&row.id, &row.site, &row.project, &row.snapshotNo, &row.manifest, &row.theme, &row.summary, &row.createdBy, &row.createdAt, &row.version); e != nil {
 			rows.Close()
 			return nil, e
 		}
-		rows.Close()
-	}
-	end := offset + limit
-	if end > len(items) {
-		end = len(items)
-	}
-	if offset < 0 || offset > len(items) {
-		return problem("INVALID_CURSOR"), nil
-	}
-	result := coreapi.PublicationList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
-	if end < len(items) {
-		handle := randomSecretToken()
-		data, _ := json.Marshal(items)
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_list_snapshots(handle,principal_id,site_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,clock_timestamp()+interval '15 minutes')`, handle, s.principal, id, limit, generation, data, end); err != nil {
-			return nil, err
+		snapshotNo := row.snapshotNo
+		item := coreapi.PublicationSnapshot{
+			PublicationId: coreapi.Id(row.id), SiteId: coreapi.Id(row.site), ProjectId: coreapi.Id(row.project),
+			SnapshotNo: &snapshotNo, CreatedByUserId: coreapi.Id(row.createdBy), CreatedAt: row.createdAt,
 		}
-		result.NextCursor = nullable.NewNullableWithValue(handle)
+		if e := json.Unmarshal(row.summary, &item.Summary); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		items = append(items, item)
 	}
-	if _, err = s.tx.Exec(s.ctx, "DELETE FROM publication_list_snapshots WHERE expires_at<clock_timestamp()"); err != nil {
-		return nil, err
+	if e := rows.Err(); e != nil {
+		rows.Close()
+		return nil, e
+	}
+	rows.Close()
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
+	}
+	result := coreapi.PublicationList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(items) > 0 {
+		last := items[len(items)-1]
+		result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("publication-list", id, generation, limit, filterDigest, string(last.PublicationId)))
 	}
 	return &projectResponse{status: 200, body: result}, nil
 }
@@ -2190,15 +2172,12 @@ func (s *projectSession) deletePublication(site, publication string) (*projectRe
 		{`DELETE FROM publication_activations WHERE site_id=$1 AND publication_id=$2`, []any{site, publication}},
 		{`DELETE FROM publication_build_intents WHERE site_id=$1 AND publication_id=$2`, []any{site, publication}},
 		{`DELETE FROM publication_build_requests WHERE publication_id=$1`, []any{publication}},
-		{`DELETE FROM publication_build_list_snapshots WHERE publication_id=$1`, []any{publication}},
 		{`DELETE FROM site_preview_requests WHERE preview_id IN (SELECT id FROM site_previews WHERE site_id=$1 AND publication_id=$2)`, []any{site, publication}},
 		{`DELETE FROM site_previews WHERE site_id=$1 AND publication_id=$2`, []any{site, publication}},
 		{`DELETE FROM publication_reference_diagnostics WHERE publication_id=$1`, []any{publication}},
 		{`DELETE FROM publication_faq_payloads WHERE publication_id=$1`, []any{publication}},
 		{`DELETE FROM publication_api_payloads WHERE publication_id=$1`, []any{publication}},
 		{`DELETE FROM publication_create_requests WHERE site_id=$1 AND publication_id=$2`, []any{site, publication}},
-		{`DELETE FROM publication_list_snapshots WHERE site_id=$1`, []any{site}},
-		{`DELETE FROM publication_history_list_snapshots WHERE site_id=$1`, []any{site}},
 		{`DELETE FROM publications WHERE site_id=$1 AND id=$2`, []any{site, publication}},
 	} {
 		if _, err = s.tx.Exec(s.ctx, stmt.sql, stmt.args...); err != nil {

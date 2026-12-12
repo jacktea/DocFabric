@@ -24,6 +24,7 @@ type documentRow struct {
 	owner                                           *string
 	reviewDate, expirationDate                      *time.Time
 	deletedAt                                       *time.Time
+	createdAt, updatedAt                            time.Time
 	deletedBy, deletedFromParent                    *string
 	id, project, space, version, docMode, spaceMode string
 	projectArchived, spaceArchived                  bool
@@ -65,7 +66,7 @@ const selectDocument = `SELECT d.owner_user_id,d.review_date,d.expiration_date,d
      JOIN team_memberships tm ON tm.team_id=tg.team_id
     WHERE tg.space_id=d.space_id AND tm.user_id=$2
  ) sg),''),
- COALESCE(dg.role::text,''),d.slug,d.deleted_at,d.deleted_by,d.deleted_from_parent_node_id
+	COALESCE(dg.role::text,''),d.slug,d.deleted_at,d.deleted_by,d.deleted_from_parent_node_id,d.created_at,d.updated_at
  FROM documents d
  JOIN spaces s ON s.id=d.space_id JOIN projects p ON p.id=d.project_id
  LEFT JOIN document_role_grants dg ON dg.document_id=d.id AND dg.user_id=$2`
@@ -74,7 +75,7 @@ func scanDocument(row pgx.Row) (documentRow, error) {
 	var r documentRow
 	err := row.Scan(&r.owner, &r.reviewDate, &r.expirationDate, &r.id, &r.project, &r.space, &r.version, &r.docMode,
 		&r.spaceMode, &r.spaceArchived, &r.projectArchived, &r.memberRole, &r.grantRole, &r.docGrant, &r.slug,
-		&r.deletedAt, &r.deletedBy, &r.deletedFromParent)
+		&r.deletedAt, &r.deletedBy, &r.deletedFromParent, &r.createdAt, &r.updatedAt)
 	return r, err
 }
 
@@ -90,9 +91,13 @@ func documentOf(r documentRow, organization, principal string, parentNodeID null
 	if ancestorPath == nil {
 		ancestorPath = []coreapi.SpaceNodeAncestor{}
 	}
+	createdAt := r.createdAt.UTC()
+	updatedAt := r.updatedAt.UTC()
 	return coreapi.Document{
 		OwnerUserId: owner,
 		Slug:        r.slug,
+		CreatedAt:   &createdAt,
+		UpdatedAt:   &updatedAt,
 		DocumentId:  r.id, ProjectId: r.project, SpaceId: r.space,
 		SpaceLifecycle: &spaceLifecycle,
 		ParentNodeId:   parentNodeID,
@@ -255,20 +260,27 @@ func (s *projectSession) documentRepresentationsWithPlacements(rows []documentRo
 	if placementCache == nil {
 		placementCache = make(map[string]map[string]projectedTreePlacement)
 	}
+	// One batched lookup for every Space not resolved yet keeps a list page at a
+	// constant number of statements regardless of how many Spaces it spans.
+	var unresolved []string
+	for _, r := range rows {
+		if _, resolved := placementCache[r.space]; !resolved {
+			placementCache[r.space] = nil
+			unresolved = append(unresolved, r.space)
+		}
+	}
+	if len(unresolved) > 0 {
+		placements, err := s.loadSpaceTreePlacementsForSpaces(unresolved, organization)
+		if err != nil {
+			return nil, err
+		}
+		for space, byDocument := range placements {
+			placementCache[space] = byDocument
+		}
+	}
 	items := make([]coreapi.Document, 0, len(rows))
 	for _, r := range rows {
 		placements := placementCache[r.space]
-		if placements == nil {
-			defaultLocale, err := s.spaceDefaultLocale(r.space)
-			if err != nil {
-				return nil, err
-			}
-			placements, err = s.loadSpaceTreePlacements(r.space, organization, defaultLocale)
-			if err != nil {
-				return nil, err
-			}
-			placementCache[r.space] = placements
-		}
 		parentNodeID := nullable.NewNullNullable[coreapi.NullableId]()
 		position := 1
 		ancestors := []coreapi.SpaceNodeAncestor{}
@@ -583,88 +595,185 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 	if err != nil {
 		return nil, err
 	}
-	filters := url.Values{}
-	for _, key := range []string{"spaceId", "subtreeRootNodeId"} {
-		if values, present := q[key]; present {
-			filters[key] = values
+	editorialState := q.Get("editorialState")
+	if q.Has("editorialState") && editorialState != "draft" && editorialState != "in_review" && editorialState != "approved" {
+		return invalid("/editorialState"), nil
+	}
+	audience := q.Get("audience")
+	if q.Has("audience") {
+		switch audience {
+		case "Customer", "Partner", "Internal", "Public", "Private":
+		default:
+			return invalid("/audience"), nil
 		}
 	}
-	if keyword != "" {
-		filters.Set("q", keyword)
+	locale := ""
+	if q.Has("locale") {
+		rawLoc := q.Get("locale")
+		if !localePattern.MatchString(rawLoc) {
+			return invalid("/locale"), nil
+		}
+		locale = normalizeLocale(rawLoc)
 	}
-	scope := strconv.FormatBool(spaceRoute) + "|" + space + "|" + filters.Encode()
-	items := []coreapi.Document{}
-	offset := 0
-	expiry := time.Now().Add(15 * time.Minute)
+	ownerUserID := q.Get("ownerUserId")
+	if q.Has("ownerUserId") && ownerUserID != "unassigned" && !idPattern.MatchString(ownerUserID) {
+		return invalid("/ownerUserId"), nil
+	}
+	sortBy := "id"
+	if q.Has("sort") {
+		switch q.Get("sort") {
+		case "id", "updated_at", "created_at":
+			sortBy = q.Get("sort")
+		default:
+			return invalid("/sort"), nil
+		}
+	}
+	orderDir := "asc"
+	if q.Has("order") {
+		switch q.Get("order") {
+		case "asc", "desc":
+			orderDir = q.Get("order")
+		default:
+			return invalid("/order"), nil
+		}
+	}
+
+	filterDigest := keysetFilterDigest("doc-list",
+		strconv.FormatBool(spaceRoute), project, space,
+		strconv.FormatBool(q.Has("spaceId")), q.Get("spaceId"),
+		strconv.FormatBool(q.Has("subtreeRootNodeId")), subtreeRoot,
+		strconv.FormatBool(q.Has("q")), keyword,
+		strconv.FormatBool(q.Has("editorialState")), editorialState,
+		strconv.FormatBool(q.Has("audience")), audience,
+		strconv.FormatBool(q.Has("locale")), locale,
+		strconv.FormatBool(q.Has("ownerUserId")), ownerUserID,
+		sortBy, orderDir,
+	)
+
+	expectedKeys := 1
+	if sortBy != "id" {
+		expectedKeys = 2
+	}
+	var cursorKeys []string
+	var cursorTS time.Time
 	if cursor, ok := q["cursor"]; ok {
-		var principal, savedProject, savedScope string
-		var savedLimit int
-		var savedGeneration int64
-		var data []byte
-		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,project_id,scope,page_limit,permission_generation,items,page_offset,expires_at FROM document_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, cursor[0]).Scan(&principal, &savedProject, &savedScope, &savedLimit, &savedGeneration, &data, &offset, &expiry)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("INVALID_CURSOR"), nil
+		keys, cursorReject := s.decodeKeysetCursor(cursor[0], "document-list", project, generation, limit, filterDigest, expectedKeys)
+		if cursorReject != nil {
+			return cursorReject, nil
 		}
-		if err != nil {
-			return nil, err
-		}
-		if principal != s.principal || savedProject != project || savedScope != scope || savedLimit != limit || savedGeneration != generation {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err = json.Unmarshal(data, &items); err != nil {
-			return nil, err
-		}
-	} else {
-		rows, e := s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
-		  SELECT id,document_id FROM space_nodes WHERE $4<>'' AND space_id=$3 AND id=$4
-		  UNION ALL
-		  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.parent_node_id=sub.id WHERE n.space_id=$3
-		) `+selectDocument+` WHERE d.project_id=$1 AND d.deleted_at IS NULL
-		  AND ($3='' OR d.space_id=$3)
-		  AND ($4='' OR d.id IN (SELECT document_id FROM sub WHERE document_id IS NOT NULL))
-		  AND ($5='' OR strpos(lower(d.id),lower($5))>0 OR EXISTS(
-		    SELECT 1 FROM document_working_copies w
-		    JOIN document_variants v ON v.document_id=w.document_id AND v.locale=w.locale
-		    WHERE w.document_id=d.id AND v.deleted_at IS NULL
-		    AND strpos(lower(w.title),lower($5))>0))
-		  ORDER BY d.id COLLATE "C" FOR SHARE OF d,s`, project, s.principal, space, subtreeRoot, keyword)
-		if e != nil {
-			return nil, e
-		}
-		visible := []documentRow{}
-		for rows.Next() {
-			r, e := scanDocument(rows)
-			if e != nil {
-				rows.Close()
-				return nil, e
+		if expectedKeys == 2 {
+			parsed, parseErr := time.Parse(time.RFC3339Nano, keys[0])
+			if parseErr != nil {
+				return problem("INVALID_CURSOR"), nil
 			}
-			if slices.Contains(actionsFor(r.role()), coreapi.PermissionAction("read")) {
-				visible = append(visible, r)
+			cursorTS = parsed
+		}
+		cursorKeys = keys
+	}
+
+	isAdmin := p.Authorization.Role == coreapi.AuthorizationContextRoleAdministrator
+	accessPred := readableDocumentPredicateSQL(isAdmin, "$2")
+	cteSQL := `WITH RECURSIVE sub AS (
+	  SELECT id,document_id FROM space_nodes WHERE $4<>'' AND space_id=$3 AND id=$4
+	  UNION ALL
+	  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.parent_node_id=sub.id WHERE n.space_id=$3
+	) `
+	whereSQL := ` WHERE d.project_id=$1 AND d.deleted_at IS NULL AND ` + accessPred + `
+	  AND ($3='' OR d.space_id=$3)
+	  AND ($4='' OR d.id IN (SELECT document_id FROM sub WHERE document_id IS NOT NULL))
+	  AND ($5='' OR strpos(lower(d.id),lower($5))>0 OR EXISTS(
+	    SELECT 1 FROM document_working_copies w
+	    JOIN document_variants v ON v.document_id=w.document_id AND v.locale=w.locale
+	    WHERE w.document_id=d.id AND v.deleted_at IS NULL
+	    AND strpos(lower(w.title),lower($5))>0))
+	  AND ($6='' OR EXISTS(SELECT 1 FROM document_variants v WHERE v.document_id=d.id AND v.deleted_at IS NULL AND v.editorial_state::text=$6))
+	  AND ($7='' OR EXISTS(SELECT 1 FROM document_working_copies w JOIN document_variants v ON v.document_id=w.document_id AND v.locale=w.locale WHERE w.document_id=d.id AND v.deleted_at IS NULL AND w.audience::text=$7))
+	  AND ($8='' OR EXISTS(SELECT 1 FROM document_variants v WHERE v.document_id=d.id AND v.deleted_at IS NULL AND lower(v.locale)=lower($8)))
+	  AND ($9='' OR ($9='unassigned' AND d.owner_user_id IS NULL) OR ($9<>'unassigned' AND d.owner_user_id=$9))`
+
+	baseArgs := []any{project, s.principal, space, subtreeRoot, keyword, editorialState, audience, locale, ownerUserID}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, cteSQL+`SELECT COUNT(*)::int FROM documents d JOIN spaces s ON s.id=d.space_id`+whereSQL, baseArgs...).Scan(&total); err != nil {
+		return nil, err
+	}
+
+	args := append([]any(nil), baseArgs...)
+	cursorClause := ""
+	if hasCursor {
+		if sortBy == "id" {
+			args = append(args, cursorKeys[0])
+			if orderDir == "desc" {
+				cursorClause = ` AND d.id COLLATE "C" < $10 COLLATE "C"`
+			} else {
+				cursorClause = ` AND d.id COLLATE "C" > $10 COLLATE "C"`
+			}
+		} else {
+			col := "d.updated_at"
+			if sortBy == "created_at" {
+				col = "d.created_at"
+			}
+			args = append(args, cursorTS, cursorKeys[1])
+			if orderDir == "desc" {
+				cursorClause = ` AND (` + col + `, d.id COLLATE "C") < ($10, $11 COLLATE "C")`
+			} else {
+				cursorClause = ` AND (` + col + `, d.id COLLATE "C") > ($10, $11 COLLATE "C")`
 			}
 		}
-		err = rows.Err()
-		rows.Close()
-		if err != nil {
-			return nil, err
+	}
+	orderSQL := ` ORDER BY d.id COLLATE "C" ASC`
+	switch {
+	case sortBy == "id" && orderDir == "desc":
+		orderSQL = ` ORDER BY d.id COLLATE "C" DESC`
+	case sortBy == "updated_at" && orderDir == "desc":
+		orderSQL = ` ORDER BY d.updated_at DESC, d.id COLLATE "C" DESC`
+	case sortBy == "updated_at":
+		orderSQL = ` ORDER BY d.updated_at ASC, d.id COLLATE "C" ASC`
+	case sortBy == "created_at" && orderDir == "desc":
+		orderSQL = ` ORDER BY d.created_at DESC, d.id COLLATE "C" DESC`
+	case sortBy == "created_at":
+		orderSQL = ` ORDER BY d.created_at ASC, d.id COLLATE "C" ASC`
+	}
+	limitParam := "$" + strconv.Itoa(len(args)+1)
+	args = append(args, limit+1)
+
+	rows, e := s.tx.Query(s.ctx, cteSQL+selectDocument+whereSQL+cursorClause+orderSQL+` LIMIT `+limitParam+` FOR SHARE OF d,s`, args...)
+	if e != nil {
+		return nil, e
+	}
+	visible := []documentRow{}
+	for rows.Next() {
+		r, se := scanDocument(rows)
+		if se != nil {
+			rows.Close()
+			return nil, se
 		}
-		items, err = s.documentRepresentations(visible, p.OrganizationId)
-		if err != nil {
-			return nil, err
+		if slices.Contains(actionsFor(r.role()), coreapi.PermissionAction("read")) {
+			visible = append(visible, r)
 		}
 	}
-	if offset < 0 || offset > len(items) {
-		return problem("INVALID_CURSOR"), nil
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
 	}
-	end := min(offset+limit, len(items))
-	result := coreapi.DocumentList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
-	if end < len(items) {
-		handle := randomSecretToken()
-		data, _ := json.Marshal(items)
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_list_snapshots(handle,principal_id,project_id,scope,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, handle, s.principal, project, scope, limit, generation, data, end, expiry); err != nil {
-			return nil, err
+	hasMore := len(visible) > limit
+	if hasMore {
+		visible = visible[:limit]
+	}
+	items, err := s.documentRepresentations(visible, p.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	result := coreapi.DocumentList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(visible) > 0 {
+		lastRow := visible[len(visible)-1]
+		if sortBy == "updated_at" {
+			result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("document-list", project, generation, limit, filterDigest, lastRow.updatedAt.UTC().Format(time.RFC3339Nano), lastRow.id))
+		} else if sortBy == "created_at" {
+			result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("document-list", project, generation, limit, filterDigest, lastRow.createdAt.UTC().Format(time.RFC3339Nano), lastRow.id))
+		} else {
+			result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("document-list", project, generation, limit, filterDigest, lastRow.id))
 		}
-		result.NextCursor = nullable.NewNullableWithValue(handle)
 	}
-	_, err = s.tx.Exec(s.ctx, "DELETE FROM document_list_snapshots WHERE expires_at<clock_timestamp()")
-	return &projectResponse{status: 200, body: result}, err
+	return &projectResponse{status: 200, body: result}, nil
 }

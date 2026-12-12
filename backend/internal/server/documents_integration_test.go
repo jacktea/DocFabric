@@ -410,7 +410,7 @@ func TestDocumentsIntegration(t *testing.T) {
 		for _, keyword := range []string{"Restricted+SECRET", "%25"} {
 			empty := request("GET", "/projects/dp/documents?q="+keyword, "dv", "", nil)
 			want(empty, 200, "")
-			if len(empty.body["items"].([]any)) != 0 || empty.body["nextCursor"] != nil || empty.body["total"] != nil {
+			if len(empty.body["items"].([]any)) != 0 || empty.body["nextCursor"] != nil || empty.body["total"] != float64(0) {
 				t.Fatal("hidden rows, count or wildcard match", empty.body)
 			}
 		}
@@ -434,7 +434,7 @@ func TestDocumentsIntegration(t *testing.T) {
 			}
 			ids[id] = true
 		}
-		if bytes.Contains(all.raw, []byte(firstID)) || bytes.Contains(all.raw, []byte(secretID)) || bytes.Contains(all.raw, []byte("Restricted secret")) || bytes.Contains(all.raw, []byte("Owner assigned guide")) || all.body["total"] != nil {
+		if bytes.Contains(all.raw, []byte(firstID)) || bytes.Contains(all.raw, []byte(secretID)) || bytes.Contains(all.raw, []byte("Restricted secret")) || bytes.Contains(all.raw, []byte("Owner assigned guide")) || all.body["total"] != float64(len(ids)) {
 			t.Fatal("hidden title/count leak")
 		}
 		exec("INSERT INTO document_role_grants VALUES($1,'dv','editor')", firstID)
@@ -504,7 +504,7 @@ func TestDocumentsIntegration(t *testing.T) {
 		}
 		want(request("GET", nextPath, "dr", "", nil), 400, "INVALID_CURSOR")
 		want(request("GET", nextPath+"&subtreeRootNodeId=", "da", "", nil), 400, "INVALID_CURSOR")
-		// Insert and title mutation do not change an existing traversal's rows/content.
+		// Live Keyset traversal reflects subsequent titles and new rows without duplicates or snapshot writes.
 		expected := request("GET", "/spaces/ds/documents", "da", "", nil).body["items"].([]any)
 		want(create("ds", "document-after-snapshot", "de", clone()), 201, "")
 		exec("UPDATE document_working_copies SET title='Changed after snapshot' WHERE document_id=$1", expected[1].(map[string]any)["documentId"])
@@ -518,13 +518,43 @@ func TestDocumentsIntegration(t *testing.T) {
 				next = r.body["nextCursor"].(string)
 			}
 		}
-		ga, _ := json.Marshal(got)
-		ex, _ := json.Marshal(expected)
-		if !bytes.Equal(ga, ex) {
-			t.Fatal("snapshot changed")
+		seenDocs := map[string]bool{}
+		foundUpdated := false
+		for _, item := range got {
+			dm := item.(map[string]any)
+			did := dm["documentId"].(string)
+			if seenDocs[did] {
+				t.Fatalf("duplicate doc in keyset traversal: %s", did)
+			}
+			seenDocs[did] = true
+			if did == expected[1].(map[string]any)["documentId"] {
+				for _, v := range dm["variants"].([]any) {
+					if v.(map[string]any)["title"] == "Changed after snapshot" {
+						foundUpdated = true
+					}
+				}
+			}
 		}
-		exec("UPDATE document_list_snapshots SET expires_at=clock_timestamp()-interval '1 second' WHERE handle=$1", cursor)
-		want(request("GET", nextPath, "da", "", nil), 400, "INVALID_CURSOR")
+		if !foundUpdated || len(got) < len(expected) {
+			t.Fatalf("keyset traversal did not reflect live state cleanly: foundUpdated=%v got=%d expected>=%d", foundUpdated, len(got), len(expected))
+		}
+		if count("SELECT count(*) FROM document_list_snapshots") != 0 {
+			t.Fatal("document_list_snapshots must remain empty")
+		}
+		shortSrv := httptest.NewServer(NewRouter(pool, core.New(pool).SetCursorTTL(10*time.Millisecond)))
+		defer shortSrv.Close()
+		shortReq, _ := http.NewRequest("GET", shortSrv.URL+"/api/v1/spaces/ds/documents?limit=1", nil)
+		shortReq.Header.Set("Authorization", "Bearer "+tokens["da"])
+		shortResp, e := client.Do(shortReq)
+		if e != nil {
+			t.Fatal(e)
+		}
+		var shortBody map[string]any
+		_ = json.NewDecoder(shortResp.Body).Decode(&shortBody)
+		_ = shortResp.Body.Close()
+		expiredCursor := shortBody["nextCursor"].(string)
+		time.Sleep(25 * time.Millisecond)
+		want(request("GET", "/spaces/ds/documents?limit=1&cursor="+expiredCursor, "da", "", nil), 400, "INVALID_CURSOR")
 		page = request("GET", "/spaces/ds/documents?limit=1", "dv", "", nil)
 		want(page, 200, "")
 		cursor = page.body["nextCursor"].(string)

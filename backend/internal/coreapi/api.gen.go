@@ -18116,7 +18116,7 @@ type RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody struct {
 type ListApiDefinitionRevisionsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
@@ -18156,7 +18156,7 @@ type UpdateAssetParams struct {
 
 // ListAssetVersionsParams defines parameters for ListAssetVersions.
 type ListAssetVersionsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -18363,7 +18363,7 @@ type RestoreDocument409ApplicationProblemPlusJSONResponseBody struct {
 
 // ListRevisionsParams defines parameters for ListRevisions.
 type ListRevisionsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor      *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit       *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
 	Revision    *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
@@ -18562,7 +18562,7 @@ type ListFaqRevisionsParams struct {
 	Locale Locale `form:"locale" json:"locale"`
 	Limit  *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor      *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Revision    *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
 	IncludeBody *bool           `form:"includeBody,omitempty" json:"includeBody,omitempty"`
@@ -18650,7 +18650,7 @@ type GetOrganizationAiUsageParams struct {
 
 // ListOrganizationApiTokensParams defines parameters for ListOrganizationApiTokens.
 type ListOrganizationApiTokensParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -18681,14 +18681,14 @@ type PutOrganizationIdentityProviderParamsIfNoneMatch string
 
 // ListIdentityProviderAccountsParams defines parameters for ListIdentityProviderAccounts.
 type ListIdentityProviderAccountsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ListOrganizationMembersParams defines parameters for ListOrganizationMembers.
 type ListOrganizationMembersParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
 	Q      *string         `form:"q,omitempty" json:"q,omitempty"`
@@ -18721,7 +18721,7 @@ type UpdateOrganizationSiteRuntimeParams struct {
 
 // ListTeamsParams defines parameters for ListTeams.
 type ListTeamsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -18734,7 +18734,7 @@ type CreateTeamParams struct {
 
 // ListOrganizationWebhookDeliveriesParams defines parameters for ListOrganizationWebhookDeliveries.
 type ListOrganizationWebhookDeliveriesParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -18750,7 +18750,7 @@ type ListOrganizationWebhookDeliveriesParams struct {
 
 // ListOrganizationWebhookSubscriptionsParams defines parameters for ListOrganizationWebhookSubscriptions.
 type ListOrganizationWebhookSubscriptionsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -18769,7 +18769,7 @@ type UpdateOrganizationWebhookSubscriptionParams struct {
 
 // ListProjectsParams defines parameters for ListProjects.
 type ListProjectsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor         *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit          *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 	OrganizationId Id      `form:"organizationId" json:"organizationId"`
@@ -18795,7 +18795,7 @@ type GenerateProjectFaqDraftsParams struct {
 
 // ListProjectAiJobsParams defines parameters for ListProjectAiJobs.
 type ListProjectAiJobsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor         *Cursor      `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit          *Limit       `form:"limit,omitempty" json:"limit,omitempty"`
 	Status         *AiJobStatus `form:"status,omitempty" json:"status,omitempty"`
@@ -18836,7 +18836,7 @@ type ListProjectAnnotationInboxParams struct {
 	Status     *DocumentAnnotationThreadStatusFilter `form:"status,omitempty" json:"status,omitempty"`
 	UnreadOnly *bool                                 `form:"unreadOnly,omitempty" json:"unreadOnly,omitempty"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -18845,7 +18845,7 @@ type ListProjectAnnotationInboxParams struct {
 type ListApiDefinitionsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor    *Cursor                            `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Lifecycle *ListApiDefinitionsParamsLifecycle `form:"lifecycle,omitempty" json:"lifecycle,omitempty"`
 }
@@ -18889,7 +18889,7 @@ type CreateAssetFolderParams struct {
 
 // ListAssetsParams defines parameters for ListAssets.
 type ListAssetsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -18960,7 +18960,7 @@ type ListProjectDocumentsParams struct {
 	Sort              *ListProjectDocumentsParamsSort           `form:"sort,omitempty" json:"sort,omitempty"`
 	Order             *ListProjectDocumentsParamsOrder          `form:"order,omitempty" json:"order,omitempty"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -18990,7 +18990,7 @@ type CreateDrawingRevisionParams struct {
 type ListFaqCategoriesParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor          *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	IncludeArchived *bool   `form:"includeArchived,omitempty" json:"includeArchived,omitempty"`
 }
@@ -19010,7 +19010,7 @@ type CreateFaqCategory409ApplicationProblemPlusJSONResponseBody struct {
 type ListFaqsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor         *Cursor                       `form:"cursor,omitempty" json:"cursor,omitempty"`
 	CategoryId     *Id                           `form:"categoryId,omitempty" json:"categoryId,omitempty"`
 	Uncategorized  *ListFaqsParamsUncategorized  `form:"uncategorized,omitempty" json:"uncategorized,omitempty"`
@@ -19060,7 +19060,7 @@ type ListProjectGovernanceParams struct {
 	EditorialState *ListProjectGovernanceParamsEditorialState `form:"editorialState,omitempty" json:"editorialState,omitempty"`
 	Sort           *GovernanceSort                            `form:"sort,omitempty" json:"sort,omitempty"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -19070,7 +19070,7 @@ type ListProjectGovernanceParamsEditorialState string
 
 // ListProjectMembersParams defines parameters for ListProjectMembers.
 type ListProjectMembersParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
 	Q      *string         `form:"q,omitempty" json:"q,omitempty"`
@@ -19139,7 +19139,7 @@ type ReplaceSitePinsParams struct {
 
 // ListSitesParams defines parameters for ListSites.
 type ListSitesParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor    *Cursor                   `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit     *Limit                    `form:"limit,omitempty" json:"limit,omitempty"`
 	Q         *string                   `form:"q,omitempty" json:"q,omitempty"`
@@ -19158,7 +19158,7 @@ type CreateSiteParams struct {
 
 // ListSnippetsParams defines parameters for ListSnippets.
 type ListSnippetsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor        *Cursor                      `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit         *Limit                       `form:"limit,omitempty" json:"limit,omitempty"`
 	Q             *string                      `form:"q,omitempty" json:"q,omitempty"`
@@ -19189,7 +19189,7 @@ type ListSpaceOwnerCandidatesParams struct {
 	SpaceId     *Id                                `form:"spaceId,omitempty" json:"spaceId,omitempty"`
 	CandidateId *Id                                `form:"candidateId,omitempty" json:"candidateId,omitempty"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -19199,7 +19199,7 @@ type ListSpaceOwnerCandidatesParamsKind string
 
 // ListSpacesParams defines parameters for ListSpaces.
 type ListSpacesParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor        *Cursor                    `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit         *Limit                     `form:"limit,omitempty" json:"limit,omitempty"`
 	Q             *string                    `form:"q,omitempty" json:"q,omitempty"`
@@ -19227,7 +19227,7 @@ type CreateSpaceParams struct {
 
 // ListProjectTransferJobsParams defines parameters for ListProjectTransferJobs.
 type ListProjectTransferJobsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor         *Cursor               `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit          *Limit                `form:"limit,omitempty" json:"limit,omitempty"`
 	Direction      *TransferJobDirection `form:"direction,omitempty" json:"direction,omitempty"`
@@ -19238,7 +19238,7 @@ type ListProjectTransferJobsParams struct {
 
 // ListProjectWebhookDeliveriesParams defines parameters for ListProjectWebhookDeliveries.
 type ListProjectWebhookDeliveriesParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -19254,7 +19254,7 @@ type ListProjectWebhookDeliveriesParams struct {
 
 // ListProjectWebhookSubscriptionsParams defines parameters for ListProjectWebhookSubscriptions.
 type ListProjectWebhookSubscriptionsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -19386,7 +19386,7 @@ type CreateSiteEntrypointParams struct {
 
 // ListSitePublicationHistoryParams defines parameters for ListSitePublicationHistory.
 type ListSitePublicationHistoryParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -19421,7 +19421,7 @@ type CreateSitePreviewBuild409ApplicationProblemPlusJSONResponseBody struct {
 
 // ListSitePublicationsParams defines parameters for ListSitePublications.
 type ListSitePublicationsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -19434,7 +19434,7 @@ type CreateSitePublicationParams struct {
 
 // ListPublicationBuildsParams defines parameters for ListPublicationBuilds.
 type ListPublicationBuildsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor  *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit   *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 	Summary *bool   `form:"summary,omitempty" json:"summary,omitempty"`
@@ -19462,7 +19462,7 @@ type ListSiteRedirectsParams struct {
 	// Q Optional case-insensitive substring filter matching `sourcePath` or `targetPath`.
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -19534,7 +19534,7 @@ type SaveSnippetDraftParams struct {
 
 // ListSnippetReferencesParams defines parameters for ListSnippetReferences.
 type ListSnippetReferencesParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -19544,7 +19544,7 @@ type ListSnippetRevisionsParams struct {
 	// Locale Exact Locale variant; never silently fall back to a different variant
 	Locale Locale `form:"locale" json:"locale"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor      *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit       *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
 	Revision    *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
@@ -19602,7 +19602,7 @@ type ListSpaceDocumentsParams struct {
 	Sort              *ListSpaceDocumentsParamsSort           `form:"sort,omitempty" json:"sort,omitempty"`
 	Order             *ListSpaceDocumentsParamsOrder          `form:"order,omitempty" json:"order,omitempty"`
 
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }

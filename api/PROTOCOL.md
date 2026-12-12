@@ -1,5 +1,16 @@
 # Core HTTP protocol — P0-T010
 
+## 列表分页：无状态签名 Keyset 游标取代全量快照（0.99.0 落地，`P8-T014`）
+
+OpenAPI 维持 `0.99.0`（292 操作），零 Schema、零路径、零迁移变更；仅修正 5 处列表描述（共享 `Cursor` 参数、`listProjects`、`listAssets`、`listAssetVersions`、`listFaqCategories`）不再声称快照分页。历史版本章节中的「快照游标」描述保留为当时事实，自本节起由下述语义取代。决策见 [ADR-073](../docs/adr/ADR-073-stateless-keyset-list-pagination.md)。
+
+- **废除 17 张全量快照表**：`project_list_snapshots`、`space_list_snapshots`、`document_list_snapshots`、`revision_list_snapshots`、`faq_list_snapshots`、`faq_revision_list_snapshots`、`snippet_list_snapshots`、`asset_list_snapshots`、`asset_version_list_snapshots`、`api_definition_list_snapshots`、`api_definition_revision_list_snapshots`、`site_list_snapshots`、`publication_list_snapshots`、`publication_build_list_snapshots`、`publication_history_list_snapshots`、`project_governance_snapshots`、`space_owner_candidate_snapshots`。列表 GET 全程只发 `SELECT`（`core:integration` 以驱动层 tracer 断言，并在整套测试结束后断言 17 表零行），不再 `INSERT`/`DELETE` 或复制整包 JSON。表结构暂留为空表，物理删除归后续前向迁移。
+- **游标形态**：`nextCursor` 仍是 `^[A-Za-z0-9_-]+$` 不透明令牌（≤ 2048），现为 `base64url(payload)_base64url(HMAC-SHA256)` 的无状态签名游标，绑定操作名、principal、scope、权限代数 `permission_generation`、`limit` 与筛选/排序参数摘要，签发后 15 分钟过期。签名密钥由部署级身份密钥与渲染器密钥派生（`WithCursorSecret` 可显式覆盖），多实例一致，不依赖进程内状态。
+- **拒绝条件**：篡改任意字节、跨 principal/操作/scope/筛选、`limit` 变化、权限代数变化（含撤销后重授）或过期一律 `400 INVALID_CURSOR`；部署前签发的随机快照句柄同样 `400 INVALID_CURSOR`。
+- **每页实时**：每一页在查询时刻读取已提交数据并重新做权限过滤；数据未变时一次遍历每行恰好出现一次。遍历期间的写入、删除、权限或排序键变化可能造成跨页漏项/重复项（与 `queryAssets` 一致），客户端应从第一页重新开始。续页必须保持与首页相同的筛选、排序与 `limit`。
+- **权限下推与精确 `total`**：列表可见性与 `total` 由同一条 SQL 权限谓词决定——文档读可见性与 `getSpaceTree` 的 Go 权限判定逐条等价，空间角色与数据库函数 `core_project_role`/`core_space_role` 逐行等价（每请求求值一次，而非每行多次）；两处等价性由 `core:integration` 对照规范函数与树端点钉住。无权限资源绝不出现在 `items` 或 `total`。
+- **`Snippet.referenceCount`（`includeCounts=true`）**：与 `listSnippetReferences` 同口径，等于其 `total`——只统计调用方可读文档（草稿与未删除语种修订）中 `type=snippetRef` 且 `attrs.snippetId` 精确匹配的出现次数；无权限文档的引用不计数，纯文本提及不计数。
+
 ## 性能与契约演进：聚合计数、列表筛选排序、轻量摘要与条件缓存（0.99.0）
 
 OpenAPI `0.99.0`（292 操作）面向 Wave 1（`P8-T013`）向后兼容演进，同步交付前向数据库迁移 `0007_perf_indexes_and_projections.sql`（7 迁移 / 146 表 / 42 `z_core_change` 触发器，无新增表或 `z_core_change` 触发器）：

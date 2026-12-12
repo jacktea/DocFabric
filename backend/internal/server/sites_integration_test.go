@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/core"
@@ -350,18 +351,21 @@ func TestSitesIntegration(t *testing.T) {
 		exec("INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version) SELECT 'st_snapshot_new','stp','stad',draft,'snapshot0' FROM sites LIMIT 1")
 		exec(`UPDATE sites SET draft=jsonb_set(draft,'{name}','"Changed after snapshot"') WHERE id='st_a'`)
 		continuation := cursor
-		foundFrozen := false
+		foundUpdated := false
+		seenSites := map[string]bool{firstPage.body["items"].([]any)[0].(map[string]any)["siteId"].(string): true}
 		for continuation != "" {
 			page := request("GET", "/projects/stp/sites?limit=1&cursor="+continuation, "stad", nil, nil)
 			want(page, 200, "")
 			item := page.body["items"].([]any)[0].(map[string]any)
-			if item["siteId"] == "st_snapshot_new" {
-				t.Fatal("new Site entered an existing snapshot")
+			sid := item["siteId"].(string)
+			if seenSites[sid] {
+				t.Fatalf("duplicate site in keyset traversal: %s", sid)
 			}
-			if item["siteId"] == "st_a" {
-				foundFrozen = true
-				if item["draft"].(map[string]any)["name"] == "Changed after snapshot" {
-					t.Fatal("snapshot draft was rewritten")
+			seenSites[sid] = true
+			if sid == "st_a" {
+				foundUpdated = true
+				if item["draft"].(map[string]any)["name"] != "Changed after snapshot" {
+					t.Fatal("keyset did not reflect live updated draft")
 				}
 			}
 			continuation = ""
@@ -369,14 +373,30 @@ func TestSitesIntegration(t *testing.T) {
 				continuation = next.(string)
 			}
 		}
-		if !foundFrozen {
-			t.Fatal("snapshot lost its existing Site")
+		if !foundUpdated {
+			t.Fatal("keyset lost its existing Site")
+		}
+		var siteSnapRows int
+		if e := pool.QueryRow(context.Background(), "SELECT count(*) FROM site_list_snapshots").Scan(&siteSnapRows); e != nil || siteSnapRows != 0 {
+			t.Fatalf("expected 0 site_list_snapshots rows, got %d (%v)", siteSnapRows, e)
 		}
 		want(request("GET", "/projects/stp/sites?limit=2&cursor="+cursor, "stad", nil, nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/projects/stp2/sites?limit=1&cursor="+cursor, "stad", nil, nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/projects/stp/sites?limit=1&cursor="+cursor, "stviewer", nil, nil), 400, "INVALID_CURSOR")
-		exec("UPDATE site_list_snapshots SET expires_at=clock_timestamp()-interval '1 second' WHERE handle=$1", cursor)
-		want(request("GET", "/projects/stp/sites?limit=1&cursor="+cursor, "stad", nil, nil), 400, "INVALID_CURSOR")
+		shortSrv := httptest.NewServer(NewRouter(pool, core.New(pool).SetCursorTTL(10*time.Millisecond)))
+		defer shortSrv.Close()
+		shortReq, _ := http.NewRequest("GET", shortSrv.URL+"/api/v1/projects/stp/sites?limit=1", nil)
+		shortReq.Header.Set("Authorization", "Bearer "+tokens["stad"])
+		shortResp, e := http.DefaultClient.Do(shortReq)
+		if e != nil {
+			t.Fatal(e)
+		}
+		var shortBody map[string]any
+		_ = json.NewDecoder(shortResp.Body).Decode(&shortBody)
+		_ = shortResp.Body.Close()
+		expiredCursor := shortBody["nextCursor"].(string)
+		time.Sleep(25 * time.Millisecond)
+		want(request("GET", "/projects/stp/sites?limit=1&cursor="+expiredCursor, "stad", nil, nil), 400, "INVALID_CURSOR")
 		firstPage = request("GET", "/projects/stp/sites?limit=1", "stad", nil, nil)
 		cursor = firstPage.body["nextCursor"].(string)
 		exec("UPDATE project_memberships SET role='reviewer' WHERE project_id='stp' AND user_id='stviewer'")

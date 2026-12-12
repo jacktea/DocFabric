@@ -731,6 +731,15 @@ func (s *projectSession) listProjectTransferJobs(project string, query map[strin
 		created := token.CreatedAt
 		beforeTime, beforeID = &created, token.ID
 	}
+	var total int
+	if err := s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM document_transfer_jobs
+ WHERE project_id=$1
+   AND ($2::text='' OR direction=$2)
+   AND ($3::text='' OR status=$3)
+   AND ($4::text='' OR job_type=$4)`,
+		project, filters["direction"], filters["status"], filters["jobType"]).Scan(&total); err != nil {
+		return nil, err
+	}
 	rows, err := s.tx.Query(s.ctx, selectTransferJob+`
  WHERE project_id=$1
    AND ($2::text='' OR direction=$2)
@@ -776,7 +785,7 @@ func (s *projectSession) listProjectTransferJobs(project string, query map[strin
 		})))
 	}
 	return &projectResponse{status: 200, body: coreapi.TransferJobList{
-		ProjectId: project, Items: items, NextCursor: next,
+		ProjectId: project, Items: items, NextCursor: next, Total: &total,
 	}}, nil
 }
 

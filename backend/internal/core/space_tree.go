@@ -522,8 +522,79 @@ func (s *projectSession) loadSpaceTreePlacements(spaceID, organization, defaultL
 	return placements, nil
 }
 
+// loadSpaceTreePlacementsForSpaces resolves the placements of many Spaces in a
+// constant number of statements: one role/default-Locale lookup for the whole
+// batch, then one nodes, one readable-document and one variant query shared by
+// every readable Space. A Space without read access resolves to an empty set,
+// exactly like loadSpaceTreePlacements.
+func (s *projectSession) loadSpaceTreePlacementsForSpaces(spaceIDs []string, organization string) (map[string]map[string]projectedTreePlacement, error) {
+	out := make(map[string]map[string]projectedTreePlacement, len(spaceIDs))
+	if len(spaceIDs) == 0 {
+		return out, nil
+	}
+	rows, err := s.tx.Query(s.ctx, spaceRolesByIDsCTE("$1", "$2")+`SELECT s.id,
+ CASE WHEN pr.role IS NULL THEN '' ELSE COALESCE(sr.role,'') END,
+ s.default_locale,p.default_locale
+ FROM spaces s JOIN projects p ON p.id=s.project_id
+ JOIN project_roles pr ON pr.project_id=s.project_id
+ LEFT JOIN space_roles sr ON sr.space_id=s.id
+ WHERE s.id = ANY($1)`, spaceIDs, s.principal)
+	if err != nil {
+		return nil, err
+	}
+	type spacePlacementMeta struct{ role, defaultLocale string }
+	metas := map[string]spacePlacementMeta{}
+	var readable []string
+	for rows.Next() {
+		var id, role, projectLocale string
+		var spaceLocale *string
+		if err = rows.Scan(&id, &role, &spaceLocale, &projectLocale); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		// Same effective default Locale rule as spaceDefaultLocale.
+		defaultLocale := projectLocale
+		if spaceLocale != nil && *spaceLocale != "" {
+			defaultLocale = *spaceLocale
+		}
+		if slices.Contains(actionsFor(role), coreapi.PermissionAction("read")) {
+			metas[id] = spacePlacementMeta{role: role, defaultLocale: normalizeLocale(defaultLocale)}
+			readable = append(readable, id)
+		}
+	}
+	if err = rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	nodes, visibleDocs, err := s.loadSpaceTreeInputsForSpaces(readable)
+	if err != nil {
+		return nil, err
+	}
+	nodesBySpace := make(map[string][]spaceNodeRow, len(readable))
+	for _, n := range nodes {
+		nodesBySpace[n.space] = append(nodesBySpace[n.space], n)
+	}
+	for _, spaceID := range readable {
+		meta := metas[spaceID]
+		_, placements := projectVisibleSpaceTree(nodesBySpace[spaceID], visibleDocs, organization, s.principal, meta.role, meta.defaultLocale, nil)
+		out[spaceID] = placements
+	}
+	return out, nil
+}
+
 func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, map[string]rawTreeDocumentMeta, error) {
-	rows, err := s.tx.Query(s.ctx, selectSpaceNode+` WHERE n.space_id=$1 ORDER BY n.position ASC,n.id COLLATE "C" ASC`, spaceID)
+	return s.loadSpaceTreeInputsForSpaces([]string{spaceID})
+}
+
+// loadSpaceTreeInputsForSpaces is the batch form of loadSpaceTreeInputs: nodes
+// come back grouped by Space in tree order, and the readable-document map is
+// shared because a document node only ever references its own Space.
+func (s *projectSession) loadSpaceTreeInputsForSpaces(spaceIDs []string) ([]spaceNodeRow, map[string]rawTreeDocumentMeta, error) {
+	if len(spaceIDs) == 0 {
+		return nil, map[string]rawTreeDocumentMeta{}, nil
+	}
+	rows, err := s.tx.Query(s.ctx, selectSpaceNode+` WHERE n.space_id = ANY($1) ORDER BY n.space_id COLLATE "C" ASC,n.position ASC,n.id COLLATE "C" ASC`, spaceIDs)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -542,7 +613,7 @@ func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, ma
 		return nil, nil, err
 	}
 
-	drows, err := s.tx.Query(s.ctx, selectDocument+` WHERE d.space_id=$1 AND d.deleted_at IS NULL ORDER BY d.id COLLATE "C"`, spaceID, s.principal)
+	drows, err := s.tx.Query(s.ctx, selectDocument+` WHERE d.space_id = ANY($1) AND d.deleted_at IS NULL ORDER BY d.space_id COLLATE "C" ASC,d.id COLLATE "C" ASC`, spaceIDs, s.principal)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -577,8 +648,8 @@ func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, ma
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
  JOIN documents d ON d.id=v.document_id
  LEFT JOIN document_revisions dr ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
- WHERE d.space_id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL
- ORDER BY v.document_id COLLATE "C",v.locale COLLATE "C"`, spaceID)
+ WHERE d.space_id = ANY($1) AND d.deleted_at IS NULL AND v.deleted_at IS NULL
+ ORDER BY v.document_id COLLATE "C",v.locale COLLATE "C"`, spaceIDs)
 		if err != nil {
 			return nil, nil, err
 		}

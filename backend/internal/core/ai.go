@@ -1468,6 +1468,10 @@ func (s *projectSession) listProjectAiJobs(projectID string, q url.Values) (*pro
 		args = append(args, typeFilter)
 		conds = append(conds, "job_type = $"+itoa(len(args)))
 	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM ai_jobs WHERE `+strings.Join(conds, " AND "), args...).Scan(&total); err != nil {
+		return nil, err
+	}
 	if cursorTime != nil {
 		args = append(args, *cursorTime, cursorID)
 		tIdx := itoa(len(args) - 1)
@@ -1522,6 +1526,7 @@ func (s *projectSession) listProjectAiJobs(projectID string, q url.Values) (*pro
 			ProjectId:  coreapi.Id(projectID),
 			Items:      items,
 			NextCursor: next,
+			Total:      &total,
 		},
 	}, nil
 }

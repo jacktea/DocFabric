@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -146,69 +145,58 @@ func (s *projectSession) listFaqCategories(p coreapi.Project, q url.Values) (*pr
 	if err != nil {
 		return nil, err
 	}
-	items := []coreapi.FaqCategory{}
-	offset := 0
-	expiry := time.Now().Add(15 * time.Minute)
+	filterDigest := keysetFilterDigest("faq-category-list", p.ProjectId, filterKey)
+	afterID := ""
 	if q.Has("cursor") {
-		var actor, scope, kind, savedFilter string
-		var savedLimit int
-		var gen int64
-		var data []byte
-		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,scope,kind,page_limit,permission_generation,filter_key,items,page_offset,expires_at
- FROM faq_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, q.Get("cursor")).
-			Scan(&actor, &scope, &kind, &savedLimit, &gen, &savedFilter, &data, &offset, &expiry)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("INVALID_CURSOR"), nil
+		keys, cursorReject := s.decodeKeysetCursor(q.Get("cursor"), "faq-category-list", p.ProjectId, generation, limit, filterDigest, 1)
+		if cursorReject != nil {
+			return cursorReject, nil
 		}
-		if err != nil {
-			return nil, err
-		}
-		if actor != s.principal || scope != p.ProjectId || kind != "faq_category" || savedLimit != limit || gen != generation || savedFilter != filterKey {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err = json.Unmarshal(data, &items); err != nil {
-			return nil, err
-		}
-	} else {
-		rows, e := s.tx.Query(s.ctx, `SELECT id,name,sort_order,lifecycle,metadata_version
- FROM faq_categories WHERE project_id=$1 AND ($2 OR lifecycle='active')
- ORDER BY id COLLATE "C"`, p.ProjectId, includeArchived)
-		if e != nil {
-			return nil, e
-		}
-		for rows.Next() {
-			var row faqCategoryRow
-			if err = rows.Scan(&row.id, &row.name, &row.sortOrder, &row.lifecycle, &row.version); err != nil {
-				break
-			}
-			row.project = p.ProjectId
-			items = append(items, faqCategoryRepresentation(p, row))
-		}
-		if err == nil {
-			err = rows.Err()
-		}
-		rows.Close()
-		if err != nil {
-			return nil, err
-		}
+		afterID = keys[0]
 	}
-	if offset < 0 || offset > len(items) {
-		return problem("INVALID_CURSOR"), nil
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM faq_categories WHERE project_id=$1 AND ($2 OR lifecycle='active')`,
+		p.ProjectId, includeArchived).Scan(&total); err != nil {
+		return nil, err
 	}
-	end := min(offset+limit, len(items))
-	result := coreapi.FaqCategoryList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[coreapi.CursorToken]()}
-	if end < len(items) {
-		handle := randomSecretToken()
-		data, _ := json.Marshal(items)
-		_, err = s.tx.Exec(s.ctx, `INSERT INTO faq_list_snapshots(handle,principal_id,scope,kind,page_limit,permission_generation,filter_key,items,page_offset,expires_at)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, handle, s.principal, p.ProjectId, "faq_category", limit, generation, filterKey, data, end, expiry)
-		if err != nil {
-			return nil, err
+	rows, e := s.tx.Query(s.ctx, `SELECT c.id,c.name,c.sort_order,c.lifecycle,c.metadata_version,
+ (SELECT COUNT(*)::int FROM faq_category_assignments a JOIN faqs f ON f.id=a.faq_id WHERE a.category_id=c.id AND f.deleted_at IS NULL)
+ FROM faq_categories c
+ WHERE c.project_id=$1 AND ($2 OR c.lifecycle='active') AND ($3='' OR c.id COLLATE "C" > $3 COLLATE "C")
+ ORDER BY c.id COLLATE "C" LIMIT $4`, p.ProjectId, includeArchived, afterID, limit+1)
+	if e != nil {
+		return nil, e
+	}
+	items := []coreapi.FaqCategory{}
+	for rows.Next() {
+		var row faqCategoryRow
+		var faqCount int
+		if err = rows.Scan(&row.id, &row.name, &row.sortOrder, &row.lifecycle, &row.version, &faqCount); err != nil {
+			break
 		}
-		result.NextCursor = nullable.NewNullableWithValue(coreapi.CursorToken(handle))
+		row.project = p.ProjectId
+		item := faqCategoryRepresentation(p, row)
+		fc := faqCount
+		item.FaqCount = &fc
+		items = append(items, item)
 	}
-	_, err = s.tx.Exec(s.ctx, "DELETE FROM faq_list_snapshots WHERE expires_at<clock_timestamp()")
-	return &projectResponse{status: 200, body: result}, err
+	if err == nil {
+		err = rows.Err()
+	}
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
+	}
+	result := coreapi.FaqCategoryList{Items: items, NextCursor: nullable.NewNullNullable[coreapi.CursorToken](), Total: &total}
+	if hasMore && len(items) > 0 {
+		last := items[len(items)-1]
+		result.NextCursor = nullable.NewNullableWithValue(coreapi.CursorToken(s.encodeKeysetCursor("faq-category-list", p.ProjectId, generation, limit, filterDigest, last.CategoryId)))
+	}
+	return &projectResponse{status: 200, body: result}, nil
 }
 
 func faqCategoryName(raw json.RawMessage) (string, bool) {

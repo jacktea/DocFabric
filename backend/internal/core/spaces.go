@@ -6,7 +6,8 @@ import (
 	"net/url"
 	"reflect"
 	"strconv"
-	"time"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -358,73 +359,179 @@ func (s *projectSession) listSpaces(project string, q url.Values) (*projectRespo
 			return invalid("/limit"), nil
 		}
 	}
-	// Lock current visible inputs before checking the generation, mirroring the
-	// Project list: no titles from an older authorization state are returned.
-	rows, err := s.tx.Query(s.ctx, selectSpace+` WHERE s.project_id=$1 ORDER BY s.id COLLATE "C" FOR SHARE OF s`, project, s.principal)
+	rawQ := q.Get("q")
+	if !utf8.ValidString(rawQ) || utf8.RuneCountInString(rawQ) > 160 || strings.ContainsRune(rawQ, 0) {
+		return invalid("/q"), nil
+	}
+	keyword := strings.TrimSpace(rawQ)
+	lifecycle := "all"
+	if raw, present := q["lifecycle"]; present {
+		switch raw[0] {
+		case "active", "archived", "all":
+			lifecycle = raw[0]
+		default:
+			return invalid("/lifecycle"), nil
+		}
+	}
+	ownerUserID := ""
+	if raw, present := q["ownerUserId"]; present {
+		if !idPattern.MatchString(raw[0]) {
+			return invalid("/ownerUserId"), nil
+		}
+		ownerUserID = raw[0]
+	}
+	includeCounts := false
+	if raw, present := q["includeCounts"]; present {
+		switch raw[0] {
+		case "true":
+			includeCounts = true
+		case "false":
+			includeCounts = false
+		default:
+			return invalid("/includeCounts"), nil
+		}
+	}
+	sortBy := "id"
+	if raw, present := q["sort"]; present {
+		switch raw[0] {
+		case "id", "name":
+			sortBy = raw[0]
+		default:
+			return invalid("/sort"), nil
+		}
+	}
+	orderDir := "asc"
+	if raw, present := q["order"]; present {
+		switch raw[0] {
+		case "asc", "desc":
+			orderDir = raw[0]
+		default:
+			return invalid("/order"), nil
+		}
+	}
+	generation, err := s.permissionGeneration(p.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	filterDigest := keysetFilterDigest("space-list",
+		project,
+		strconv.FormatBool(q.Has("q")), keyword,
+		strconv.FormatBool(q.Has("lifecycle")), lifecycle,
+		strconv.FormatBool(q.Has("ownerUserId")), ownerUserID,
+		strconv.FormatBool(q.Has("includeCounts")), strconv.FormatBool(includeCounts),
+		sortBy, orderDir,
+	)
+	expectedKeys := 1
+	if sortBy == "name" {
+		expectedKeys = 2
+	}
+	hasCursor := false
+	var cursorKeys []string
+	if cursor, present := q["cursor"]; present {
+		keys, cursorReject := s.decodeKeysetCursor(cursor[0], "space-list", project, generation, limit, filterDigest, expectedKeys)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		hasCursor = true
+		cursorKeys = keys
+	}
+	// Roles resolve once per request through the set-based CTE (see
+	// spaceRolesCTE); the page predicate then only reads the resolved role.
+	spacesSQL := spaceRolesCTE("$1", "$2")
+	fromWhereSQL := visibleSpacesSQL("$1", "$2") + `
+  AND ($3='all' OR s.lifecycle::text=$3)
+  AND ($4='' OR s.owner_user_id=$4)
+  AND ($5='' OR strpos(lower(s.id),lower($5))>0 OR strpos(lower(s.name),lower($5))>0 OR strpos(lower(s.slug),lower($5))>0)`
+	var total int
+	if err = s.tx.QueryRow(s.ctx, spacesSQL+`SELECT COUNT(*)::int `+fromWhereSQL,
+		project, s.principal, lifecycle, ownerUserID, keyword).Scan(&total); err != nil {
+		return nil, err
+	}
+
+	args := []any{project, s.principal, lifecycle, ownerUserID, keyword}
+	cursorClause := ""
+	if hasCursor {
+		if sortBy == "name" {
+			args = append(args, cursorKeys[0], cursorKeys[1])
+			if orderDir == "desc" {
+				cursorClause = ` AND (lower(s.name), s.id COLLATE "C") < ($6, $7 COLLATE "C")`
+			} else {
+				cursorClause = ` AND (lower(s.name), s.id COLLATE "C") > ($6, $7 COLLATE "C")`
+			}
+		} else {
+			args = append(args, cursorKeys[0])
+			if orderDir == "desc" {
+				cursorClause = ` AND s.id COLLATE "C" < $6 COLLATE "C"`
+			} else {
+				cursorClause = ` AND s.id COLLATE "C" > $6 COLLATE "C"`
+			}
+		}
+	}
+	orderSQL := ` ORDER BY s.id COLLATE "C" ASC`
+	if sortBy == "id" && orderDir == "desc" {
+		orderSQL = ` ORDER BY s.id COLLATE "C" DESC`
+	} else if sortBy == "name" && orderDir == "desc" {
+		orderSQL = ` ORDER BY lower(s.name) DESC, s.id COLLATE "C" DESC`
+	} else if sortBy == "name" {
+		orderSQL = ` ORDER BY lower(s.name) ASC, s.id COLLATE "C" ASC`
+	}
+	limitParam := "$" + strconv.Itoa(len(args)+1)
+	args = append(args, limit+1)
+
+	docPred := readableDocumentPredicateSQL(p.Authorization.Role == coreapi.AuthorizationContextRoleAdministrator, "$2")
+	countCols := `, 0::int, 0::int`
+	if includeCounts {
+		countCols = `,
+		  (SELECT COUNT(*)::int FROM documents d WHERE d.space_id=s.id AND d.deleted_at IS NULL AND ` + docPred + `),
+		  (SELECT COUNT(*)::int FROM space_nodes n WHERE n.space_id=s.id AND n.kind='folder')`
+	}
+	querySQL := spacesSQL + `SELECT s.id,s.project_id,s.name,s.slug,s.description,s.default_audience,
+	 s.default_locale,s.owner_team_id,s.owner_user_id,s.cover_image_asset_id,s.lifecycle,s.metadata_version,
+	 COALESCE(sr.role,''),lower(s.name)` + countCols + `
+	 ` + fromWhereSQL + cursorClause + orderSQL + ` LIMIT ` + limitParam + ` FOR SHARE OF s`
+
+	rows, err := s.tx.Query(s.ctx, querySQL, args...)
 	if err != nil {
 		return nil, err
 	}
 	items := []coreapi.Space{}
+	// nameKeys holds the database lowercased sort key of each row so a name
+	// cursor continues on exactly the collation the ORDER BY used.
+	nameKeys := []string{}
 	for rows.Next() {
-		r, e := scanSpace(rows)
-		if e != nil {
+		var r spaceRow
+		var docCount, folderCount int
+		var nameKey string
+		if e := rows.Scan(&r.id, &r.project, &r.name, &r.slug, &r.description, &r.audience,
+			&r.locale, &r.team, &r.user, &r.coverImage, &r.lifecycle, &r.version, &r.role, &nameKey, &docCount, &folderCount); e != nil {
 			rows.Close()
 			return nil, e
 		}
-		if r.role != "" {
-			items = append(items, spaceOf(r, p.OrganizationId, s.principal))
+		item := spaceOf(r, p.OrganizationId, s.principal)
+		if includeCounts {
+			dc, fc := docCount, folderCount
+			item.DocumentCount = &dc
+			item.FolderCount = &fc
 		}
+		items = append(items, item)
+		nameKeys = append(nameKeys, nameKey)
 	}
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
 		return nil, err
 	}
-	generation, err := s.permissionGeneration(p.OrganizationId)
-	if err != nil {
-		return nil, err
-	}
-	offset := 0
-	expiry := time.Now().Add(15 * time.Minute)
-	if cursor, present := q["cursor"]; present {
-		var savedPrincipal, savedProject string
-		var savedLimit int
-		var savedGeneration int64
-		var data []byte
-		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at FROM space_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, cursor[0]).Scan(&savedPrincipal, &savedProject, &savedLimit, &savedGeneration, &data, &offset, &expiry)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		if savedPrincipal != s.principal || savedProject != project || savedLimit != limit || savedGeneration != generation {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err = json.Unmarshal(data, &items); err != nil {
-			return nil, err
+	result := coreapi.SpaceList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if len(items) > limit {
+		result.Items = items[:limit]
+		last := result.Items[limit-1]
+		if sortBy == "name" {
+			result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("space-list", project, generation, limit, filterDigest, nameKeys[limit-1], last.SpaceId))
+		} else {
+			result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("space-list", project, generation, limit, filterDigest, last.SpaceId))
 		}
 	}
-	end := offset + limit
-	if end > len(items) {
-		end = len(items)
-	}
-	if offset < 0 || offset > len(items) {
-		return problem("INVALID_CURSOR"), nil
-	}
-	result := coreapi.SpaceList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
-	if end < len(items) {
-		handle := randomSecretToken()
-		data, _ := json.Marshal(items)
-		_, err = s.tx.Exec(s.ctx, `INSERT INTO space_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, project, limit, generation, data, end, expiry)
-		if err != nil {
-			return nil, err
-		}
-		result.NextCursor = nullable.NewNullableWithValue(handle)
-	}
-	// Lazy bounded-lifetime cleanup; operational sweeps can also remove rows.
-	_, err = s.tx.Exec(s.ctx, "DELETE FROM space_list_snapshots WHERE expires_at<clock_timestamp()")
-	return &projectResponse{status: 200, body: result}, err
+	return &projectResponse{status: 200, body: result}, nil
 }
 
 // archiveSpace is the explicit one-way lifecycle command. Archiving freezes

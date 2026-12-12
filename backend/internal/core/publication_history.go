@@ -175,51 +175,56 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 	if err != nil {
 		return nil, err
 	}
-	ids := []string{}
-	offset := 0
-	if q.Has("cursor") {
-		var principal, scope string
-		var n int
-		var g int64
-		var raw []byte
-		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,site_id,page_limit,permission_generation,items,page_offset FROM publication_history_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, q.Get("cursor")).Scan(&principal, &scope, &n, &g, &raw, &offset)
-		if errors.Is(err, pgx.ErrNoRows) {
+	filterDigest := keysetFilterDigest("publication-history", site)
+	hasCursor := q.Has("cursor")
+	beforeBuildNo := 0
+	beforeBuildID := ""
+	if hasCursor {
+		keys, cursorReject := s.decodeKeysetCursor(q.Get("cursor"), "publication-history", site, generation, limit, filterDigest, 2)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		parsedNo, parseErr := strconv.Atoi(keys[0])
+		if parseErr != nil || parsedNo < 1 {
 			return problem("INVALID_CURSOR"), nil
 		}
-		if err != nil {
-			return nil, err
-		}
-		if principal != s.principal || scope != site || n != limit || g != generation {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err = json.Unmarshal(raw, &ids); err != nil {
-			return nil, err
-		}
-	} else {
-		rows, e := s.tx.Query(s.ctx, `SELECT id FROM publication_builds WHERE site_id=$1 ORDER BY build_no DESC, id COLLATE "C" DESC`, site)
-		if e != nil {
+		beforeBuildNo = parsedNo
+		beforeBuildID = keys[1]
+	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM publication_builds WHERE site_id=$1`, site).Scan(&total); err != nil {
+		return nil, err
+	}
+	type histBuildKey struct {
+		id      string
+		buildNo int
+	}
+	rows, e := s.tx.Query(s.ctx, `SELECT id, build_no FROM publication_builds WHERE site_id=$1 AND ($2=0 OR (build_no, id COLLATE "C") < ($2, $3 COLLATE "C")) ORDER BY build_no DESC, id COLLATE "C" DESC LIMIT $4`,
+		site, beforeBuildNo, beforeBuildID, limit+1)
+	if e != nil {
+		return nil, e
+	}
+	picked := []histBuildKey{}
+	for rows.Next() {
+		var k histBuildKey
+		if e = rows.Scan(&k.id, &k.buildNo); e != nil {
+			rows.Close()
 			return nil, e
 		}
-		for rows.Next() {
-			var id string
-			if e = rows.Scan(&id); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			ids = append(ids, id)
-		}
-		err = rows.Err()
-		rows.Close()
-		if err != nil {
-			return nil, err
-		}
+		picked = append(picked, k)
 	}
-	if offset < 0 || offset > len(ids) {
-		return problem("INVALID_CURSOR"), nil
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
 	}
-	end := offset + limit
-	if end > len(ids) {
-		end = len(ids)
+	hasMore := len(picked) > limit
+	if hasMore {
+		picked = picked[:limit]
+	}
+	ids := make([]string, len(picked))
+	for i, k := range picked {
+		ids[i] = k.id
 	}
 	h, err := s.activationHead(site)
 	if err != nil {
@@ -234,7 +239,7 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 		currentAvailable = rej == nil && p.id == h.publication
 	}
 	items := []map[string]any{}
-	for _, id := range ids[offset:end] {
+	for _, id := range ids {
 		b, e := s.buildDetail(id)
 		if errors.Is(e, pgx.ErrNoRows) {
 			continue
@@ -308,15 +313,9 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 		items = append(items, map[string]any{"build": b, "snapshot": snapshot, "isCurrent": h.build == id, "artifactStatus": status, "rollbackEligible": reason == nil, "disabledReason": reason, "activations": acts, "rollbacks": rolls})
 	}
 	var cursor any
-	if end < len(ids) {
-		cursor = randomSecretToken()
-		raw, _ := json.Marshal(ids)
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_history_list_snapshots(handle,principal_id,site_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,clock_timestamp()+interval '15 minutes')`, cursor, s.principal, site, limit, generation, raw, end); err != nil {
-			return nil, err
-		}
-	}
-	if _, err = s.tx.Exec(s.ctx, `DELETE FROM publication_history_list_snapshots WHERE expires_at<clock_timestamp()`); err != nil {
-		return nil, err
+	if hasMore && len(picked) > 0 {
+		last := picked[len(picked)-1]
+		cursor = s.encodeKeysetCursor("publication-history", site, generation, limit, filterDigest, strconv.Itoa(last.buildNo), last.id)
 	}
 	var pub, build, curSnapNo, curBuildNo any
 	if h.publication != "" {
@@ -337,7 +336,7 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 			return nil, err
 		}
 	}
-	return &projectResponse{status: 200, body: map[string]any{"siteId": site, "projectId": r.site.ProjectId, "currentPublicationId": pub, "currentBuildId": build, "currentSnapshotNo": curSnapNo, "currentBuildNo": curBuildNo, "items": items, "nextCursor": cursor}}, nil
+	return &projectResponse{status: 200, body: map[string]any{"siteId": site, "projectId": r.site.ProjectId, "currentPublicationId": pub, "currentBuildId": build, "currentSnapshotNo": curSnapNo, "currentBuildNo": curBuildNo, "items": items, "nextCursor": cursor, "total": total}}, nil
 }
 
 func (s *projectSession) deleteRollback(site, rollback string) (*projectResponse, error) {

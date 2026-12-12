@@ -1,0 +1,136 @@
+package core
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"time"
+)
+
+const defaultKeysetCursorTTL = 15 * time.Minute
+
+type keysetCursor struct {
+	Version              int      `json:"v"`
+	Operation            string   `json:"op"`
+	PrincipalID          string   `json:"p"`
+	ScopeID              string   `json:"s"`
+	PermissionGeneration int64    `json:"g"`
+	Limit                int      `json:"l"`
+	FilterDigest         string   `json:"f"`
+	Keys                 []string `json:"k"`
+	ExpiresAtUnixNano    int64    `json:"e"`
+}
+
+// keysetCursorSigningKey is the HMAC-SHA256 key of the stateless cursors: an
+// explicit WithCursorSecret key, or a key derived from the deployment's
+// identity and renderer secrets. Those are shared by every Core instance and
+// required by the server configuration, so cursors issued by one instance are
+// verifiable by the others and never depend on process-local state.
+func (a *API) keysetCursorSigningKey() []byte {
+	if a != nil && len(a.cursorSecret) > 0 {
+		return a.cursorSecret
+	}
+	h := sha256.New()
+	_, _ = h.Write([]byte("docfabric-keyset-cursor-v1|"))
+	if a != nil {
+		if len(a.identity.SecretKey) > 0 {
+			_, _ = h.Write([]byte(hex.EncodeToString(a.identity.SecretKey)))
+		}
+		_, _ = h.Write([]byte("|"))
+		_, _ = h.Write([]byte(a.renderer.Secret))
+	}
+	return h.Sum(nil)
+}
+
+func (a *API) keysetCursorTTL() time.Duration {
+	if a != nil {
+		if ns := a.cursorTTL.Load(); ns > 0 {
+			return time.Duration(ns)
+		}
+	}
+	return defaultKeysetCursorTTL
+}
+
+// keysetFilterDigest hashes ordered canonical key=value pairs or structured
+// filter tokens so mismatched filter/sort/extra parameters invalidate a cursor.
+func keysetFilterDigest(parts ...string) string {
+	h := sha256.New()
+	for i, part := range parts {
+		if i > 0 {
+			_, _ = h.Write([]byte{0})
+		}
+		_, _ = h.Write([]byte(part))
+	}
+	return hex.EncodeToString(h.Sum(nil))[:24]
+}
+
+// encodeKeysetCursor signs and serializes a stateless keyset continuation
+// cursor bound to operation, principal, scope, permission_generation, limit,
+// filter digest, keyset tuple, and wall-clock expiration.
+func (s *projectSession) encodeKeysetCursor(op, scopeID string, generation int64, limit int, filterDigest string, keys ...string) string {
+	payload := keysetCursor{
+		Version:              1,
+		Operation:            op,
+		PrincipalID:          s.principal,
+		ScopeID:              scopeID,
+		PermissionGeneration: generation,
+		Limit:                limit,
+		FilterDigest:         filterDigest,
+		Keys:                 append([]string(nil), keys...),
+		ExpiresAtUnixNano:    time.Now().UTC().Add(s.api.keysetCursorTTL()).UnixNano(),
+	}
+	raw, _ := json.Marshal(payload)
+	enc := base64.RawURLEncoding.EncodeToString(raw)
+	mac := hmac.New(sha256.New, s.api.keysetCursorSigningKey())
+	_, _ = mac.Write([]byte(enc))
+	sig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+	return enc + "_" + sig
+}
+
+const keysetSigEncodedLen = 43 // base64.RawURLEncoding length of 32-byte SHA-256 HMAC
+
+// decodeKeysetCursor verifies the HMAC signature, expiration, and exact bindings
+// against the current request context, returning nil keys or an INVALID_CURSOR
+// problem response on any mismatch or tampering.
+func (s *projectSession) decodeKeysetCursor(rawCursor, op, scopeID string, generation int64, limit int, filterDigest string, expectedKeys int) ([]string, *projectResponse) {
+	if rawCursor == "" || len(rawCursor) > 2048 {
+		return nil, problem("INVALID_CURSOR")
+	}
+	split := len(rawCursor) - keysetSigEncodedLen - 1
+	if split <= 0 || rawCursor[split] != '_' {
+		return nil, problem("INVALID_CURSOR")
+	}
+	enc := rawCursor[:split]
+	sigPart := rawCursor[split+1:]
+	gotSig, err := base64.RawURLEncoding.DecodeString(sigPart)
+	if err != nil {
+		return nil, problem("INVALID_CURSOR")
+	}
+	mac := hmac.New(sha256.New, s.api.keysetCursorSigningKey())
+	_, _ = mac.Write([]byte(enc))
+	if !hmac.Equal(gotSig, mac.Sum(nil)) {
+		return nil, problem("INVALID_CURSOR")
+	}
+	rawPayload, err := base64.RawURLEncoding.DecodeString(enc)
+	if err != nil {
+		return nil, problem("INVALID_CURSOR")
+	}
+	var payload keysetCursor
+	if err := json.Unmarshal(rawPayload, &payload); err != nil {
+		return nil, problem("INVALID_CURSOR")
+	}
+	if payload.Version != 1 ||
+		payload.Operation != op ||
+		payload.PrincipalID != s.principal ||
+		payload.ScopeID != scopeID ||
+		payload.PermissionGeneration != generation ||
+		payload.Limit != limit ||
+		payload.FilterDigest != filterDigest ||
+		len(payload.Keys) != expectedKeys ||
+		time.Now().UTC().UnixNano() > payload.ExpiresAtUnixNano {
+		return nil, problem("INVALID_CURSOR")
+	}
+	return payload.Keys, nil
+}

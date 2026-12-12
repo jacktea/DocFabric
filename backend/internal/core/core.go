@@ -18,6 +18,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -94,6 +95,26 @@ type API struct {
 	// X-Real-IP headers may be trusted when extracting public client IP.
 	trustedProxies  []netip.Prefix
 	publicHeadCache *publicHeadLRU
+	cursorSecret    []byte
+	cursorTTL       atomic.Int64
+}
+
+// WithCursorSecret sets an explicit HMAC-SHA256 signing key for stateless
+// keyset pagination cursors (testing or explicit secret rotation).
+func (a *API) WithCursorSecret(secret []byte) *API {
+	a.cursorSecret = append([]byte(nil), secret...)
+	return a
+}
+
+// SetCursorTTL overrides the default stateless keyset cursor lifetime.
+// Passing d <= 0 restores the default 15-minute TTL.
+func (a *API) SetCursorTTL(d time.Duration) *API {
+	if d <= 0 {
+		a.cursorTTL.Store(0)
+	} else {
+		a.cursorTTL.Store(int64(d))
+	}
+	return a
 }
 
 // WithTrustedProxies configures the trusted reverse-proxy CIDR/IP prefixes

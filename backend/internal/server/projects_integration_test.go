@@ -322,13 +322,12 @@ func TestProjectsIntegration(t *testing.T) {
 		first := request("GET", "/projects?organizationId=oa&limit=1", "alice", "", nil)
 		want(first, 200, "")
 		cursor := first.body["nextCursor"].(string)
-		// Settings updates preserve membership generation and must not alter snapshot rows.
-		old := request("GET", "/projects/a2", "alice", "", nil)
+		// Keyset continuation stays ordered by ID without snapshot rows and reflects live DB mutations.
 		exec("UPDATE projects SET name='Changed after snapshot',metadata_version='newer' WHERE id='a2'")
 		second := request("GET", "/projects?organizationId=oa&limit=1&cursor="+cursor, "alice", "", nil)
 		want(second, 200, "")
-		if second.body["items"].([]any)[0].(map[string]any)["name"] != old.body["name"] {
-			t.Fatal("snapshot moved")
+		if second.body["items"].([]any)[0].(map[string]any)["name"] != "Changed after snapshot" {
+			t.Fatal("keyset continuation did not reflect live row state")
 		}
 		seen := map[string]bool{}
 		page := first
@@ -348,13 +347,29 @@ func TestProjectsIntegration(t *testing.T) {
 			want(page, 200, "")
 		}
 		if !seen["a1"] || !seen["a2"] || seen["a3"] || seen["b1"] {
-			t.Fatal("wrong snapshot scope")
+			t.Fatal("wrong keyset scope")
+		}
+		var snapRows int
+		if e := pool.QueryRow(context.Background(), "SELECT count(*) FROM project_list_snapshots").Scan(&snapRows); e != nil || snapRows != 0 {
+			t.Fatalf("expected 0 project_list_snapshots rows, got %d (%v)", snapRows, e)
 		}
 		want(request("GET", "/projects?organizationId=oa&limit=2&cursor="+cursor, "alice", "", nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/projects?organizationId=oa&limit=1&cursor="+cursor, "viewer", "", nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/projects?organizationId=empty&limit=1&cursor="+cursor, "alice", "", nil), 400, "INVALID_CURSOR")
-		exec("UPDATE project_list_snapshots SET expires_at=clock_timestamp()-interval '1 second' WHERE handle=$1", cursor)
-		want(request("GET", "/projects?organizationId=oa&limit=1&cursor="+cursor, "alice", "", nil), 400, "INVALID_CURSOR")
+		shortSrv := httptest.NewServer(NewRouter(pool, core.New(pool).SetCursorTTL(10*time.Millisecond)))
+		defer shortSrv.Close()
+		shortReq, _ := http.NewRequest("GET", shortSrv.URL+"/api/v1/projects?organizationId=oa&limit=1", nil)
+		shortReq.Header.Set("Authorization", "Bearer "+tokens["alice"])
+		shortResp, e := client.Do(shortReq)
+		if e != nil {
+			t.Fatal(e)
+		}
+		var shortBody map[string]any
+		_ = json.NewDecoder(shortResp.Body).Decode(&shortBody)
+		_ = shortResp.Body.Close()
+		expiredCursor := shortBody["nextCursor"].(string)
+		time.Sleep(25 * time.Millisecond)
+		want(request("GET", "/projects?organizationId=oa&limit=1&cursor="+expiredCursor, "alice", "", nil), 400, "INVALID_CURSOR")
 		first = request("GET", "/projects?organizationId=oa&limit=1", "alice", "", nil)
 		cursor = first.body["nextCursor"].(string)
 		exec("DELETE FROM project_memberships WHERE project_id='a2' AND user_id='alice'")

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -285,105 +286,188 @@ func (s *projectSession) listFaqs(p coreapi.Project, q url.Values) (*projectResp
 		}
 		uncategorized = true
 	}
-	filterKey := ""
-	if categoryID != "" {
-		filterKey = "category:" + categoryID
-	} else if uncategorized {
-		filterKey = "uncategorized"
+	rawQ := q.Get("q")
+	if !utf8.ValidString(rawQ) || utf8.RuneCountInString(rawQ) > 160 || strings.ContainsRune(rawQ, 0) {
+		return invalid("/q"), nil
+	}
+	keyword := strings.TrimSpace(rawQ)
+	editorialState := q.Get("editorialState")
+	if q.Has("editorialState") && editorialState != "draft" && editorialState != "in_review" && editorialState != "approved" {
+		return invalid("/editorialState"), nil
+	}
+	audience := q.Get("audience")
+	if q.Has("audience") {
+		switch audience {
+		case "Customer", "Partner", "Internal", "Public", "Private":
+		default:
+			return invalid("/audience"), nil
+		}
+	}
+	locale := ""
+	if q.Has("locale") {
+		rawLoc := q.Get("locale")
+		if !localePattern.MatchString(rawLoc) {
+			return invalid("/locale"), nil
+		}
+		locale = normalizeLocale(rawLoc)
+	}
+	sortBy := "id"
+	if q.Has("sort") {
+		switch q.Get("sort") {
+		case "id", "updated_at", "created_at":
+			sortBy = q.Get("sort")
+		default:
+			return invalid("/sort"), nil
+		}
+	}
+	orderDir := "asc"
+	if q.Has("order") {
+		switch q.Get("order") {
+		case "asc", "desc":
+			orderDir = q.Get("order")
+		default:
+			return invalid("/order"), nil
+		}
 	}
 	generation, err := s.permissionGeneration(p.OrganizationId)
 	if err != nil {
 		return nil, err
 	}
+	filterDigest := keysetFilterDigest("faq-list",
+		p.ProjectId,
+		strconv.FormatBool(q.Has("categoryId")), categoryID,
+		strconv.FormatBool(uncategorized),
+		strconv.FormatBool(q.Has("q")), keyword,
+		strconv.FormatBool(q.Has("editorialState")), editorialState,
+		strconv.FormatBool(q.Has("audience")), audience,
+		strconv.FormatBool(q.Has("locale")), locale,
+		sortBy, orderDir,
+	)
+	expectedKeys := 1
+	if sortBy != "id" {
+		expectedKeys = 2
+	}
+	hasCursor := q.Has("cursor")
+	var cursorKeys []string
+	var cursorTS time.Time
+	if hasCursor {
+		keys, cursorReject := s.decodeKeysetCursor(q.Get("cursor"), "faq-list", p.ProjectId, generation, limit, filterDigest, expectedKeys)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		if expectedKeys == 2 {
+			parsed, parseErr := time.Parse(time.RFC3339Nano, keys[0])
+			if parseErr != nil {
+				return problem("INVALID_CURSOR"), nil
+			}
+			cursorTS = parsed
+		}
+		cursorKeys = keys
+	} else if categoryID != "" {
+		var active bool
+		if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM faq_categories WHERE id=$1 AND project_id=$2 AND lifecycle='active')", categoryID, p.ProjectId).Scan(&active); err != nil {
+			return nil, err
+		}
+		if !active {
+			return invalid("/categoryId"), nil
+		}
+	}
+	updatedExpr := `COALESCE((SELECT MAX(fw.updated_at) FROM faq_working_copies fw JOIN faq_variants fv ON fv.faq_id=fw.faq_id AND fv.locale=fw.locale WHERE fw.faq_id=f.id AND fv.deleted_at IS NULL), f.created_at)`
+	whereSQL := ` WHERE f.project_id=$1 AND f.deleted_at IS NULL
+	  AND ($2='' OR EXISTS (SELECT 1 FROM faq_category_assignments a JOIN faq_categories c ON c.id=a.category_id WHERE a.faq_id=f.id AND a.category_id=$2 AND c.lifecycle='active'))
+	  AND ($3=FALSE OR NOT EXISTS (SELECT 1 FROM faq_category_assignments a JOIN faq_categories c ON c.id=a.category_id WHERE a.faq_id=f.id AND c.lifecycle='active'))
+	  AND ($4='' OR strpos(lower(f.id),lower($4))>0 OR EXISTS (SELECT 1 FROM faq_working_copies fw JOIN faq_variants fv ON fv.faq_id=fw.faq_id AND fv.locale=fw.locale WHERE fw.faq_id=f.id AND fv.deleted_at IS NULL AND strpos(lower(fw.question),lower($4))>0))
+	  AND ($5='' OR EXISTS (SELECT 1 FROM faq_variants fv WHERE fv.faq_id=f.id AND fv.deleted_at IS NULL AND fv.editorial_state::text=$5))
+	  AND ($6='' OR EXISTS (SELECT 1 FROM faq_working_copies fw JOIN faq_variants fv ON fv.faq_id=fw.faq_id AND fv.locale=fw.locale WHERE fw.faq_id=f.id AND fv.deleted_at IS NULL AND fw.audience::text=$6))
+	  AND ($7='' OR EXISTS (SELECT 1 FROM faq_variants fv WHERE fv.faq_id=f.id AND fv.deleted_at IS NULL AND lower(fv.locale)=lower($7)))`
+	baseArgs := []any{p.ProjectId, categoryID, uncategorized, keyword, editorialState, audience, locale}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM faqs f`+whereSQL, baseArgs...).Scan(&total); err != nil {
+		return nil, err
+	}
+	args := append([]any(nil), baseArgs...)
+	cursorClause := ""
+	if hasCursor {
+		if sortBy == "id" {
+			args = append(args, cursorKeys[0])
+			if orderDir == "desc" {
+				cursorClause = ` AND f.id COLLATE "C" < $8 COLLATE "C"`
+			} else {
+				cursorClause = ` AND f.id COLLATE "C" > $8 COLLATE "C"`
+			}
+		} else {
+			tsExpr := updatedExpr
+			if sortBy == "created_at" {
+				tsExpr = "f.created_at"
+			}
+			args = append(args, cursorTS, cursorKeys[1])
+			if orderDir == "desc" {
+				cursorClause = ` AND (` + tsExpr + `, f.id COLLATE "C") < ($8, $9 COLLATE "C")`
+			} else {
+				cursorClause = ` AND (` + tsExpr + `, f.id COLLATE "C") > ($8, $9 COLLATE "C")`
+			}
+		}
+	}
+	orderSQL := ` ORDER BY f.id COLLATE "C" ASC`
+	switch {
+	case sortBy == "id" && orderDir == "desc":
+		orderSQL = ` ORDER BY f.id COLLATE "C" DESC`
+	case sortBy == "updated_at" && orderDir == "desc":
+		orderSQL = ` ORDER BY ` + updatedExpr + ` DESC, f.id COLLATE "C" DESC`
+	case sortBy == "updated_at":
+		orderSQL = ` ORDER BY ` + updatedExpr + ` ASC, f.id COLLATE "C" ASC`
+	case sortBy == "created_at" && orderDir == "desc":
+		orderSQL = ` ORDER BY f.created_at DESC, f.id COLLATE "C" DESC`
+	case sortBy == "created_at":
+		orderSQL = ` ORDER BY f.created_at ASC, f.id COLLATE "C" ASC`
+	}
+	limitParam := "$" + strconv.Itoa(len(args)+1)
+	args = append(args, limit+1)
+	rows, err := s.tx.Query(s.ctx, `SELECT f.id, `+updatedExpr+`, f.created_at FROM faqs f`+whereSQL+cursorClause+orderSQL+` LIMIT `+limitParam, args...)
+	if err != nil {
+		return nil, err
+	}
+	type faqSortRow struct {
+		id                 string
+		updatedAt, created time.Time
+	}
+	picked := []faqSortRow{}
+	for rows.Next() {
+		var r faqSortRow
+		if err = rows.Scan(&r.id, &r.updatedAt, &r.created); err != nil {
+			break
+		}
+		picked = append(picked, r)
+	}
+	if err == nil {
+		err = rows.Err()
+	}
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	hasMore := len(picked) > limit
+	if hasMore {
+		picked = picked[:limit]
+	}
 	items := []coreapi.Faq{}
-	offset := 0
-	expiry := time.Now().Add(15 * time.Minute)
-	if q.Has("cursor") {
-		var actor, scope, kind, savedFilter string
-		var savedLimit int
-		var gen int64
-		var data []byte
-		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,scope,kind,page_limit,permission_generation,filter_key,items,page_offset,expires_at FROM faq_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, q.Get("cursor")).Scan(&actor, &scope, &kind, &savedLimit, &gen, &savedFilter, &data, &offset, &expiry)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("INVALID_CURSOR"), nil
+	for _, r := range picked {
+		f, e := s.faqRepresentation(r.id, p)
+		if e != nil {
+			return nil, e
 		}
-		if err != nil {
-			return nil, err
-		}
-		if actor != s.principal || scope != p.ProjectId || kind != "faq" || savedLimit != limit || gen != generation || savedFilter != filterKey {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err = json.Unmarshal(data, &items); err != nil {
-			return nil, err
-		}
-	} else {
-		// A fresh page validates the filter; a continuation is decided entirely
-		// by the saved scope and filter, even if the category no longer exists.
-		if categoryID != "" {
-			var active bool
-			if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM faq_categories WHERE id=$1 AND project_id=$2 AND lifecycle='active')", categoryID, p.ProjectId).Scan(&active); err != nil {
-				return nil, err
-			}
-			if !active {
-				return invalid("/categoryId"), nil
-			}
-		}
-		var rows pgx.Rows
-		switch {
-		case categoryID != "":
-			rows, err = s.tx.Query(s.ctx, `SELECT f.id FROM faqs f
- JOIN faq_category_assignments a ON a.faq_id=f.id
- JOIN faq_categories c ON c.id=a.category_id
- WHERE f.project_id=$1 AND f.deleted_at IS NULL AND a.category_id=$2 AND c.lifecycle='active'
- ORDER BY f.id COLLATE "C"`, p.ProjectId, categoryID)
-		case uncategorized:
-			rows, err = s.tx.Query(s.ctx, `SELECT f.id FROM faqs f
- WHERE f.project_id=$1 AND f.deleted_at IS NULL AND NOT EXISTS (
-   SELECT 1 FROM faq_category_assignments a JOIN faq_categories c ON c.id=a.category_id
-   WHERE a.faq_id=f.id AND c.lifecycle='active')
- ORDER BY f.id COLLATE "C"`, p.ProjectId)
-		default:
-			rows, err = s.tx.Query(s.ctx, "SELECT id FROM faqs WHERE project_id=$1 AND deleted_at IS NULL ORDER BY id COLLATE \"C\"", p.ProjectId)
-		}
-		if err != nil {
-			return nil, err
-		}
-		ids := []string{}
-		for rows.Next() {
-			var id string
-			if err = rows.Scan(&id); err != nil {
-				break
-			}
-			ids = append(ids, id)
-		}
-		if err == nil {
-			err = rows.Err()
-		}
-		rows.Close()
-		if err != nil {
-			return nil, err
-		}
-		for _, id := range ids {
-			f, e := s.faqRepresentation(id, p)
-			if e != nil {
-				return nil, e
-			}
-			items = append(items, f)
-		}
+		items = append(items, f)
 	}
-	if offset < 0 || offset > len(items) {
-		return problem("INVALID_CURSOR"), nil
-	}
-	end := min(offset+limit, len(items))
-	result := coreapi.FaqList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
-	if end < len(items) {
-		handle := randomSecretToken()
-		data, _ := json.Marshal(items)
-		_, err = s.tx.Exec(s.ctx, `INSERT INTO faq_list_snapshots(handle,principal_id,scope,kind,page_limit,permission_generation,filter_key,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, handle, s.principal, p.ProjectId, "faq", limit, generation, filterKey, data, end, expiry)
-		if err != nil {
-			return nil, err
+	result := coreapi.FaqList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(picked) > 0 {
+		last := picked[len(picked)-1]
+		if sortBy == "updated_at" {
+			result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("faq-list", p.ProjectId, generation, limit, filterDigest, last.updatedAt.UTC().Format(time.RFC3339Nano), last.id))
+		} else if sortBy == "created_at" {
+			result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("faq-list", p.ProjectId, generation, limit, filterDigest, last.created.UTC().Format(time.RFC3339Nano), last.id))
+		} else {
+			result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("faq-list", p.ProjectId, generation, limit, filterDigest, last.id))
 		}
-		result.NextCursor = nullable.NewNullableWithValue(handle)
 	}
 	return &projectResponse{status: 200, body: result}, nil
 }

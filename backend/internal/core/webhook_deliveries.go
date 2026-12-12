@@ -218,6 +218,10 @@ func (s *projectSession) listWebhookDeliveries(scope notificationScope, q url.Va
 		args = append(args, clause[1])
 		conditions += " AND " + clause[0] + "=$" + strconv.Itoa(len(args))
 	}
+	var total int
+	if err := s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM webhook_deliveries d JOIN webhook_subscriptions s ON s.id = d.subscription_id WHERE `+conditions, args...).Scan(&total); err != nil {
+		return nil, err
+	}
 	if afterCreatedAt != nil {
 		args = append(args, *afterCreatedAt, afterID)
 		conditions += " AND (d.created_at, d.id) < ($" + strconv.Itoa(len(args)-1) + ", $" + strconv.Itoa(len(args)) + ")"
@@ -239,7 +243,7 @@ func (s *projectSession) listWebhookDeliveries(scope notificationScope, q url.Va
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	result := coreapi.WebhookDeliveryList{Items: items, NextCursor: nullable.NewNullNullable[coreapi.CursorToken]()}
+	result := coreapi.WebhookDeliveryList{Items: items, NextCursor: nullable.NewNullNullable[coreapi.CursorToken](), Total: &total}
 	if len(items) > limit {
 		last := items[limit-1]
 		result.Items = items[:limit]

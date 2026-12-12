@@ -13,7 +13,7 @@
     "packages/publication-schema/schema-v3.json": "05542209928d00b5155d6d259b26aaf0ae13e1c16e6ee8453f39bce4896e0c15",
     "packages/publication-schema/faq-payload.schema.json": "5009955cd22b73a0bd7748a95c774504af93ad006a76809c612fb6bc8d9acb12",
     "packages/publication-schema/faq-payload-v3.schema.json": "8bd45ab662969dc0ba4f665a80c0a0dcc9800b4f839ccc2bcb881dd3413171e1",
-    "api/openapi.yaml": "a9b68bf1676feca64de1f8a0c93f279f79c208d26f96461b8b0e3099690eef56",
+    "api/openapi.yaml": "110d8d50935c188824f5865d3abf5745b4b986199071612c1c24181b33a97ac5",
     "packages/kdoc-schema/schema.json": "3641493758a19210a3270ea0f5e0a359e4e484fa25d32a5b1f786a6ad6d4d6a6",
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "fb4eef4dee831150b83f953002e6f5e687f446b8d8e530f5522e66dbb69a0ac8",

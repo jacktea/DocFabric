@@ -356,9 +356,26 @@ func (s *projectSession) listAssets(project string, q url.Values) (*projectRespo
 			return invalid("/limit"), nil
 		}
 	}
+	generation, err := s.permissionGeneration(p.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	filterDigest := keysetFilterDigest("asset-list", project)
+	afterID := ""
+	if cursor, present := q["cursor"]; present {
+		keys, cursorReject := s.decodeKeysetCursor(cursor[0], "asset-list", project, generation, limit, filterDigest, 1)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		afterID = keys[0]
+	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM assets WHERE project_id=$1`, project).Scan(&total); err != nil {
+		return nil, err
+	}
 	// Identities are mixed-case tokens: order by bytes ("C"), not the database
-	// locale, so the snapshot matches the protocol's ASCII identity order.
-	rows, err := s.tx.Query(s.ctx, selectAsset+` WHERE a.project_id=$1 ORDER BY a.id COLLATE "C" FOR SHARE OF a`, project)
+	// locale, so keyset order matches the protocol's ASCII identity order.
+	rows, err := s.tx.Query(s.ctx, selectAsset+` WHERE a.project_id=$1 AND ($2='' OR a.id COLLATE "C" > $2 COLLATE "C") ORDER BY a.id COLLATE "C" LIMIT $3 FOR SHARE OF a`, project, afterID, limit+1)
 	if err != nil {
 		return nil, err
 	}
@@ -376,77 +393,16 @@ func (s *projectSession) listAssets(project string, q url.Values) (*projectRespo
 	if err != nil {
 		return nil, err
 	}
-	return s.assetPage(items, "asset_list_snapshots", "project_id", project, p.OrganizationId, q, limit)
-}
-
-// assetPage applies the shared 15-minute permission-generation snapshot
-// cursor protocol to a fully authorized, ordered item set.
-func (s *projectSession) assetPage(items any, table, scopeColumn, scope, organization string, q url.Values, limit int) (*projectResponse, error) {
-	generation, err := s.permissionGeneration(organization)
-	if err != nil {
-		return nil, err
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
 	}
-	all := reflect.ValueOf(items)
-	offset := 0
-	expiry := time.Now().Add(15 * time.Minute)
-	if cursor, present := q["cursor"]; present {
-		var savedPrincipal, savedScope string
-		var savedLimit int
-		var savedGeneration int64
-		var data []byte
-		err := s.tx.QueryRow(s.ctx, `SELECT principal_id,`+scopeColumn+`,page_limit,permission_generation,items,page_offset,expires_at FROM `+table+` WHERE handle=$1 AND expires_at>clock_timestamp()`, cursor[0]).Scan(&savedPrincipal, &savedScope, &savedLimit, &savedGeneration, &data, &offset, &expiry)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		if savedPrincipal != s.principal || savedScope != scope || savedLimit != limit || savedGeneration != generation {
-			return problem("INVALID_CURSOR"), nil
-		}
-		saved := reflect.New(all.Type())
-		if err = json.Unmarshal(data, saved.Interface()); err != nil {
-			return nil, err
-		}
-		all = saved.Elem()
+	result := coreapi.AssetList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(items) > 0 {
+		last := items[len(items)-1]
+		result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("asset-list", project, generation, limit, filterDigest, last.AssetId))
 	}
-	end := offset + limit
-	if end > all.Len() {
-		end = all.Len()
-	}
-	if offset < 0 || offset > all.Len() {
-		return problem("INVALID_CURSOR"), nil
-	}
-	page := all.Slice(offset, end).Interface()
-	next := nullable.NewNullNullable[string]()
-	if end < all.Len() {
-		handle := randomSecretToken()
-		data, _ := json.Marshal(all.Interface())
-		if _, err := s.tx.Exec(s.ctx, `INSERT INTO `+table+`(handle,principal_id,`+scopeColumn+`,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, scope, limit, generation, data, end, expiry); err != nil {
-			return nil, err
-		}
-		next = nullable.NewNullableWithValue(handle)
-	}
-	var body any
-	switch typed := page.(type) {
-	case []coreapi.Snippet:
-		body = coreapi.SnippetList{Items: typed, NextCursor: next}
-	case []coreapi.SnippetRevisionListItem:
-		body = coreapi.SnippetRevisionList{Items: typed, NextCursor: next}
-	case []coreapi.SnippetReference:
-		body = coreapi.SnippetReferenceList{Items: typed, NextCursor: next}
-	case []coreapi.Asset:
-		body = coreapi.AssetList{Items: typed, NextCursor: next}
-	case []coreapi.AssetVersion:
-		body = coreapi.AssetVersionList{Items: typed, NextCursor: next}
-	case []coreapi.ApiDefinition:
-		body = coreapi.ApiDefinitionList{Items: typed, NextCursor: next}
-	case []coreapi.ApiDefinitionRevisionSummary:
-		body = coreapi.ApiDefinitionRevisionList{Items: typed, NextCursor: next}
-	}
-	// Lazy bounded-lifetime cleanup; operational sweeps can also remove rows.
-	_, err = s.tx.Exec(s.ctx, "DELETE FROM "+table+" WHERE expires_at<clock_timestamp()")
-	return &projectResponse{status: 200, body: body}, err
+	return &projectResponse{status: 200, body: result}, nil
 }
 
 func (s *projectSession) getAsset(id string) (*projectResponse, error) {
@@ -545,7 +501,28 @@ func (s *projectSession) listAssetVersions(id string, q url.Values) (*projectRes
 			return invalid("/limit"), nil
 		}
 	}
-	rows, err := s.tx.Query(s.ctx, selectAssetVersion+" WHERE asset_id=$1 ORDER BY version", id)
+	generation, err := s.permissionGeneration(p.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	filterDigest := keysetFilterDigest("asset-version-list", id)
+	afterVersion := 0
+	if cursor, present := q["cursor"]; present {
+		keys, cursorReject := s.decodeKeysetCursor(cursor[0], "asset-version-list", id, generation, limit, filterDigest, 1)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		parsedVer, parseErr := strconv.Atoi(keys[0])
+		if parseErr != nil || parsedVer < 1 {
+			return problem("INVALID_CURSOR"), nil
+		}
+		afterVersion = parsedVer
+	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM asset_versions WHERE asset_id=$1`, id).Scan(&total); err != nil {
+		return nil, err
+	}
+	rows, err := s.tx.Query(s.ctx, selectAssetVersion+" WHERE asset_id=$1 AND version > $2 ORDER BY version LIMIT $3", id, afterVersion, limit+1)
 	if err != nil {
 		return nil, err
 	}
@@ -563,7 +540,16 @@ func (s *projectSession) listAssetVersions(id string, q url.Values) (*projectRes
 	if err != nil {
 		return nil, err
 	}
-	return s.assetPage(items, "asset_version_list_snapshots", "asset_id", id, p.OrganizationId, q, limit)
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
+	}
+	result := coreapi.AssetVersionList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(items) > 0 {
+		last := items[len(items)-1]
+		result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("asset-version-list", id, generation, limit, filterDigest, strconv.Itoa(last.Version)))
+	}
+	return &projectResponse{status: 200, body: result}, nil
 }
 
 // replaceAsset appends exactly currentVersion + 1 with its own object key.

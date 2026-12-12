@@ -478,6 +478,10 @@ func (s *projectSession) listWebhookSubscriptions(scope notificationScope, q url
 		conditions = "s.organization_id=$1 AND s.project_id=$2"
 		args = append(args, scope.projectID)
 	}
+	var total int
+	if err := s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM webhook_subscriptions s WHERE `+conditions, args...).Scan(&total); err != nil {
+		return nil, err
+	}
 	if afterID != "" {
 		args = append(args, afterID)
 		conditions += " AND (s.id COLLATE \"C\") > ($" + strconv.Itoa(len(args)) + " COLLATE \"C\")"
@@ -499,7 +503,7 @@ func (s *projectSession) listWebhookSubscriptions(scope notificationScope, q url
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	result := coreapi.WebhookSubscriptionList{Items: items, NextCursor: nullable.NewNullNullable[coreapi.CursorToken]()}
+	result := coreapi.WebhookSubscriptionList{Items: items, NextCursor: nullable.NewNullNullable[coreapi.CursorToken](), Total: &total}
 	if len(items) > limit {
 		result.Items = items[:limit]
 		result.NextCursor = nullable.NewNullableWithValue(coreapi.CursorToken(encodeNotificationCursor(webhookSubscriptionCursor{

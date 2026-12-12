@@ -8,7 +8,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -453,67 +452,83 @@ func (s *projectSession) listSites(project string, q url.Values) (*projectRespon
 			return invalid("/limit"), nil
 		}
 	}
+	rawQ := q.Get("q")
+	if !utf8.ValidString(rawQ) || utf8.RuneCountInString(rawQ) > 160 || strings.ContainsRune(rawQ, 0) {
+		return invalid("/q"), nil
+	}
+	keyword := strings.TrimSpace(rawQ)
+	lifecycle := "all"
+	if v, ok := q["lifecycle"]; ok {
+		switch v[0] {
+		case "active", "archived", "all":
+			lifecycle = v[0]
+		default:
+			return invalid("/lifecycle"), nil
+		}
+	}
+	summary := false
+	if v, ok := q["summary"]; ok {
+		switch v[0] {
+		case "true":
+			summary = true
+		case "false":
+			summary = false
+		default:
+			return invalid("/summary"), nil
+		}
+	}
 	generation, err := s.permissionGeneration(p.OrganizationId)
 	if err != nil {
 		return nil, err
 	}
-	items := []coreapi.SiteListItem{}
-	offset := 0
-	expiry := time.Now().Add(15 * time.Minute)
+	filterDigest := keysetFilterDigest("site-list",
+		project,
+		strconv.FormatBool(q.Has("q")), keyword,
+		strconv.FormatBool(q.Has("lifecycle")), lifecycle,
+		strconv.FormatBool(q.Has("summary")), strconv.FormatBool(summary),
+	)
+	afterID := ""
 	if cursor, ok := q["cursor"]; ok {
-		var principal, scope string
-		var savedLimit int
-		var savedGeneration int64
-		var data []byte
-		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at FROM site_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, cursor[0]).Scan(&principal, &scope, &savedLimit, &savedGeneration, &data, &offset, &expiry)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("INVALID_CURSOR"), nil
+		keys, cursorReject := s.decodeKeysetCursor(cursor[0], "site-list", project, generation, limit, filterDigest, 1)
+		if cursorReject != nil {
+			return cursorReject, nil
 		}
-		if err != nil {
-			return nil, err
-		}
-		if principal != s.principal || scope != project || savedLimit != limit || savedGeneration != generation {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err = json.Unmarshal(data, &items); err != nil {
-			return nil, err
-		}
-	} else {
-		rows, e := s.tx.Query(s.ctx, selectSite+` WHERE project_id=$1 ORDER BY id COLLATE "C" FOR SHARE`, project)
+		afterID = keys[0]
+	}
+	whereSQL := ` WHERE project_id=$1
+	  AND ($2='all' OR lifecycle::text=$2)
+	  AND ($3='' OR strpos(lower(id),lower($3))>0 OR strpos(lower(slug),lower($3))>0 OR strpos(lower(COALESCE(draft->>'name','')),lower($3))>0)`
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM sites`+whereSQL, project, lifecycle, keyword).Scan(&total); err != nil {
+		return nil, err
+	}
+	rows, e := s.tx.Query(s.ctx, selectSite+whereSQL+` AND ($4='' OR id COLLATE "C" > $4 COLLATE "C") ORDER BY id COLLATE "C" LIMIT $5 FOR SHARE`,
+		project, lifecycle, keyword, afterID, limit+1)
+	if e != nil {
+		return nil, e
+	}
+	items := []coreapi.SiteListItem{}
+	for rows.Next() {
+		r, e := scanSite(rows, p)
 		if e != nil {
+			rows.Close()
 			return nil, e
 		}
-		for rows.Next() {
-			r, e := scanSite(rows, p)
-			if e != nil {
-				rows.Close()
-				return nil, e
-			}
-			items = append(items, toSiteListItem(r.site, true))
-		}
-		err = rows.Err()
-		rows.Close()
-		if err != nil {
-			return nil, err
-		}
+		items = append(items, toSiteListItem(r.site, !summary))
 	}
-	end := offset + limit
-	if end > len(items) {
-		end = len(items)
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
 	}
-	if offset < 0 || offset > len(items) {
-		return problem("INVALID_CURSOR"), nil
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
 	}
-	result := coreapi.SiteList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
-	if end < len(items) {
-		handle := randomSecretToken()
-		data, _ := json.Marshal(items)
-		_, err = s.tx.Exec(s.ctx, `INSERT INTO site_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, project, limit, generation, data, end, expiry)
-		if err != nil {
-			return nil, err
-		}
-		result.NextCursor = nullable.NewNullableWithValue(handle)
+	result := coreapi.SiteList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(items) > 0 {
+		last := items[len(items)-1]
+		result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("site-list", project, generation, limit, filterDigest, last.SiteId))
 	}
-	_, err = s.tx.Exec(s.ctx, "DELETE FROM site_list_snapshots WHERE expires_at<clock_timestamp()")
-	return &projectResponse{status: 200, body: result}, err
+	return &projectResponse{status: 200, body: result}, nil
 }

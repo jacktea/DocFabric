@@ -337,6 +337,10 @@ func (s *projectSession) listIdentityAccounts(org string, q url.Values) (*projec
 	if cursor != "" && !idPattern.MatchString(cursor) {
 		return invalid("/cursor"), nil
 	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM identity_provider_accounts WHERE provider_id=$1`, row.id).Scan(&total); err != nil {
+		return nil, err
+	}
 	rows, err := s.tx.Query(s.ctx, `SELECT a.user_id,u.display_name,a.subject,a.linked_at
   FROM identity_provider_accounts a JOIN users u ON u.id=a.user_id
   WHERE a.provider_id=$1 AND ($2='' OR a.user_id COLLATE "C" > $2 COLLATE "C")
@@ -366,7 +370,7 @@ func (s *projectSession) listIdentityAccounts(org string, q url.Values) (*projec
 	if count > limit {
 		next = nullable.NewNullableWithValue(coreapi.CursorToken(items[len(items)-1].UserId))
 	}
-	return &projectResponse{status: 200, body: coreapi.IdentityProviderAccountList{Items: items, NextCursor: next}}, nil
+	return &projectResponse{status: 200, body: coreapi.IdentityProviderAccountList{Items: items, NextCursor: next, Total: &total}}, nil
 }
 
 func validSubject(subject string) bool {

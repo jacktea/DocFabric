@@ -477,7 +477,6 @@ func (s *projectSession) purgeTrashedFaqRows(faqID string) error {
 	}
 	queries := []string{
 		`DELETE FROM faq_revision_action_requests WHERE faq_id=$1`,
-		`DELETE FROM faq_revision_list_snapshots WHERE faq_id=$1`,
 		`DELETE FROM faq_editorial_decisions WHERE faq_id=$1`,
 		`DELETE FROM faq_working_copies WHERE faq_id=$1`,
 		`DELETE FROM faq_revisions WHERE faq_id=$1`,
@@ -635,7 +634,6 @@ func (s *projectSession) purgeTrashedFaqVariantRows(faqID, locale string) error 
 	}
 	queries := []string{
 		`DELETE FROM faq_revision_action_requests WHERE faq_id=$1 AND locale=$2`,
-		`DELETE FROM faq_revision_list_snapshots WHERE faq_id=$1 AND locale=$2`,
 		`DELETE FROM faq_editorial_decisions WHERE faq_id=$1 AND locale=$2`,
 		`DELETE FROM faq_working_copies WHERE faq_id=$1 AND locale=$2`,
 		`DELETE FROM faq_revisions WHERE faq_id=$1 AND locale=$2`,

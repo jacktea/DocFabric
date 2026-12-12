@@ -191,35 +191,80 @@ func (s *projectSession) listApiDefinitions(p coreapi.Project, q url.Values) (*p
 	if reject != nil {
 		return reject, nil
 	}
-	rows, err := s.tx.Query(s.ctx, `SELECT id FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL
- AND ($2='all' OR lifecycle=$2) ORDER BY updated_at DESC,id`, p.ProjectId, lifecycle)
+	generation, err := s.permissionGeneration(p.OrganizationId)
 	if err != nil {
 		return nil, err
 	}
-	ids := []string{}
+	filterDigest := keysetFilterDigest("api-definition-list", p.ProjectId, strconv.FormatBool(q.Has("lifecycle")), lifecycle)
+	hasCursor := q.Has("cursor")
+	var cursorTS time.Time
+	var cursorID string
+	if hasCursor {
+		keys, cursorReject := s.decodeKeysetCursor(q.Get("cursor"), "api-definition-list", p.ProjectId, generation, limit, filterDigest, 2)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		parsed, parseErr := time.Parse(time.RFC3339Nano, keys[0])
+		if parseErr != nil {
+			return problem("INVALID_CURSOR"), nil
+		}
+		cursorTS = parsed
+		cursorID = keys[1]
+	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL AND ($2='all' OR lifecycle=$2)`,
+		p.ProjectId, lifecycle).Scan(&total); err != nil {
+		return nil, err
+	}
+	args := []any{p.ProjectId, lifecycle}
+	cursorClause := ""
+	if hasCursor {
+		args = append(args, cursorTS, cursorID)
+		cursorClause = ` AND (updated_at < $3 OR (updated_at = $3 AND id COLLATE "C" > $4 COLLATE "C"))`
+	}
+	limitParam := "$" + strconv.Itoa(len(args)+1)
+	args = append(args, limit+1)
+	rows, err := s.tx.Query(s.ctx, `SELECT id, updated_at FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL
+ AND ($2='all' OR lifecycle=$2)`+cursorClause+` ORDER BY updated_at DESC, id COLLATE "C" ASC LIMIT `+limitParam, args...)
+	if err != nil {
+		return nil, err
+	}
+	type apiRowKey struct {
+		id        string
+		updatedAt time.Time
+	}
+	picked := []apiRowKey{}
 	for rows.Next() {
-		var id string
-		if err = rows.Scan(&id); err != nil {
+		var r apiRowKey
+		if err = rows.Scan(&r.id, &r.updatedAt); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		ids = append(ids, id)
+		picked = append(picked, r)
 	}
 	if err = rows.Err(); err != nil {
 		rows.Close()
 		return nil, err
 	}
 	rows.Close()
-	items := []coreapi.ApiDefinition{}
-	for _, id := range ids {
-		n, _, e := s.apiDefinitionRepresentation(id, p)
+	hasMore := len(picked) > limit
+	if hasMore {
+		picked = picked[:limit]
+	}
+	items := make([]coreapi.ApiDefinition, 0, len(picked))
+	for _, r := range picked {
+		n, _, e := s.apiDefinitionRepresentation(r.id, p)
 		if e != nil {
 			return nil, e
 		}
 		items = append(items, n)
 	}
-	// Lifecycle is part of the snapshot scope so a cursor cannot silently flip filters.
-	return s.assetPage(items, "api_definition_list_snapshots", "api_definition_scope", "project|"+p.ProjectId+"|"+lifecycle, p.OrganizationId, q, limit)
+	result := coreapi.ApiDefinitionList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(picked) > 0 {
+		last := picked[len(picked)-1]
+		result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("api-definition-list", p.ProjectId, generation, limit, filterDigest, last.updatedAt.UTC().Format(time.RFC3339Nano), last.id))
+	}
+	return &projectResponse{status: 200, body: result}, nil
 }
 
 func (s *projectSession) apiDefinitionReplay(project, scope, op string) (*projectResponse, string, string, error) {
@@ -471,8 +516,30 @@ func (s *projectSession) listApiDefinitionRevisions(id string, p coreapi.Project
 	if reject != nil {
 		return reject, nil
 	}
+	generation, err := s.permissionGeneration(p.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	filterDigest := keysetFilterDigest("api-definition-revision-list", id)
+	hasCursor := q.Has("cursor")
+	beforeRev := 0
+	if hasCursor {
+		keys, cursorReject := s.decodeKeysetCursor(q.Get("cursor"), "api-definition-revision-list", id, generation, limit, filterDigest, 1)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		parsed, parseErr := strconv.Atoi(keys[0])
+		if parseErr != nil || parsed < 1 {
+			return problem("INVALID_CURSOR"), nil
+		}
+		beforeRev = parsed
+	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM api_definition_revisions WHERE api_definition_id=$1`, id).Scan(&total); err != nil {
+		return nil, err
+	}
 	rows, err := s.tx.Query(s.ctx, `SELECT revision_no FROM api_definition_revisions
- WHERE api_definition_id=$1 ORDER BY revision_no DESC`, id)
+ WHERE api_definition_id=$1 AND ($2=0 OR revision_no < $2) ORDER BY revision_no DESC LIMIT $3`, id, beforeRev, limit+1)
 	if err != nil {
 		return nil, err
 	}
@@ -490,7 +557,11 @@ func (s *projectSession) listApiDefinitionRevisions(id string, p coreapi.Project
 		return nil, err
 	}
 	rows.Close()
-	items := []coreapi.ApiDefinitionRevisionSummary{}
+	hasMore := len(revisions) > limit
+	if hasMore {
+		revisions = revisions[:limit]
+	}
+	items := make([]coreapi.ApiDefinitionRevisionSummary, 0, len(revisions))
 	for _, n := range revisions {
 		revision, e := s.apiDefinitionRevisionSummary(id, n)
 		if e != nil {
@@ -498,7 +569,12 @@ func (s *projectSession) listApiDefinitionRevisions(id string, p coreapi.Project
 		}
 		items = append(items, revision)
 	}
-	return s.assetPage(items, "api_definition_revision_list_snapshots", "api_definition_id", id, p.OrganizationId, q, limit)
+	result := coreapi.ApiDefinitionRevisionList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(items) > 0 {
+		last := items[len(items)-1]
+		result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("api-definition-revision-list", id, generation, limit, filterDigest, strconv.Itoa(last.Revision)))
+	}
+	return &projectResponse{status: 200, body: result}, nil
 }
 
 type apiDefinitionRevisionRow struct {

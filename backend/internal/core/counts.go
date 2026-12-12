@@ -19,7 +19,7 @@ const (
 // rules of documentRow.role() when the caller already passed Project membership.
 func readableDocumentPredicateSQL(isProjectAdmin bool, principalParam string) string {
 	if isProjectAdmin {
-		return "TRUE"
+		return principalParam + `::text IS NOT NULL`
 	}
 	return `((s.permission_mode = 'inherit' AND d.permission_mode <> 'custom')
 		OR (d.permission_mode <> 'custom' AND (
@@ -27,6 +27,73 @@ func readableDocumentPredicateSQL(isProjectAdmin bool, principalParam string) st
 			OR EXISTS (SELECT 1 FROM space_team_role_grants stg JOIN team_memberships tm ON tm.team_id = stg.team_id WHERE stg.space_id = d.space_id AND tm.user_id = ` + principalParam + `)
 		))
 		OR EXISTS (SELECT 1 FROM document_role_grants dg WHERE dg.document_id = d.id AND dg.user_id = ` + principalParam + `))`
+}
+
+// spaceRoleSourcesSQL is the set-based UNION ALL body of core_space_role over
+// `spaces s` rows selected by scopeSQL. The Project role arrives through
+// `project_roles` (project_id, role) so core_project_role runs once per Project
+// instead of once per row; principalParam binds the principal.
+func spaceRoleSourcesSQL(scopeSQL, principalParam string) string {
+	return `SELECT s.id AS space_id, pr.role AS role_name
+    FROM spaces s JOIN project_roles pr ON pr.project_id = s.project_id
+    WHERE ` + scopeSQL + ` AND pr.role IS NOT NULL
+      AND (pr.role = 'administrator' OR s.permission_mode = 'inherit')
+    UNION ALL
+    SELECT g.space_id, g.role::text
+    FROM space_role_grants g JOIN spaces s ON s.id = g.space_id
+    WHERE ` + scopeSQL + ` AND g.user_id=` + principalParam + `
+    UNION ALL
+    SELECT g.space_id, g.role::text
+    FROM space_team_role_grants g JOIN spaces s ON s.id = g.space_id
+    JOIN team_memberships tm ON tm.team_id = g.team_id
+    WHERE ` + scopeSQL + ` AND tm.user_id=` + principalParam + `
+      AND core_project_role(g.project_id,` + principalParam + `) IS NOT NULL`
+}
+
+// spaceRolesCTEFrom builds the MATERIALIZED CTEs every set-based Space role
+// lookup shares: `project_roles` (project_id, role) and `space_roles`
+// (space_id, role), the latter being core_space_role resolved for each Space of
+// scopeSQL. TestP8T014KeysetIntegration pins the list against both functions.
+func spaceRolesCTEFrom(projectRolesSQL, scopeSQL, principalParam string) string {
+	return `WITH project_roles AS MATERIALIZED (` + projectRolesSQL + `), space_roles AS MATERIALIZED (
+  SELECT x.space_id, CASE max(core_role_rank(x.role_name))
+    WHEN 4 THEN 'administrator'
+    WHEN 3 THEN 'reviewer'
+    WHEN 2 THEN 'editor'
+    WHEN 1 THEN 'viewer'
+  END AS role
+  FROM (` + spaceRoleSourcesSQL(scopeSQL, principalParam) + `) x
+  GROUP BY x.space_id
+) `
+}
+
+// spaceRolesCTE resolves the roles of every Space inside the Project bound to
+// projectParam, once per request instead of once per row and per predicate.
+func spaceRolesCTE(projectParam, principalParam string) string {
+	return spaceRolesCTEFrom(
+		`SELECT pr.id AS project_id, core_project_role(pr.id,`+principalParam+`) AS role
+    FROM projects pr WHERE pr.id=`+projectParam,
+		`s.project_id=`+projectParam, principalParam)
+}
+
+// spaceRolesByIDsCTE is spaceRolesCTE for an explicit Space set bound to
+// spaceIDsParam; core_project_role still runs once per distinct Project.
+func spaceRolesByIDsCTE(spaceIDsParam, principalParam string) string {
+	return spaceRolesCTEFrom(
+		`SELECT sp.project_id, core_project_role(sp.project_id,`+principalParam+`) AS role
+    FROM (SELECT DISTINCT project_id FROM spaces WHERE id = ANY(`+spaceIDsParam+`)) sp`,
+		`s.id = ANY(`+spaceIDsParam+`)`, principalParam)
+}
+
+// visibleSpacesSQL is the FROM/WHERE body listing the Spaces the principal may
+// see inside the Project bound to projectParam/principalParam: Project
+// membership plus a resolved Space role, mirroring selectSpace plus its
+// non-empty role filter. Requires spaceRolesCTE with the same bindings.
+func visibleSpacesSQL(projectParam, principalParam string) string {
+	return `FROM spaces s LEFT JOIN space_roles sr ON sr.space_id = s.id
+ WHERE s.project_id=` + projectParam + `
+  AND (SELECT role FROM project_roles) IS NOT NULL
+  AND COALESCE(sr.role,'') <> ''`
 }
 
 func (s *projectSession) projectCounts(id string) (*projectResponse, error) {
@@ -40,8 +107,8 @@ func (s *projectSession) projectCounts(id string) (*projectResponse, error) {
 	var out coreapi.ProjectCounts
 	out.ProjectId = p.ProjectId
 
-	if err := s.tx.QueryRow(s.ctx, `SELECT
-		(SELECT COUNT(*)::int FROM spaces s WHERE s.project_id = $1 AND COALESCE(core_space_role(s.id, $2), '') <> ''),
+	if err := s.tx.QueryRow(s.ctx, spaceRolesCTE("$1", "$2")+`SELECT
+		(SELECT COUNT(*)::int FROM space_roles),
 		(SELECT COUNT(*)::int FROM documents d JOIN spaces s ON s.id = d.space_id WHERE d.project_id = $1 AND d.deleted_at IS NULL AND `+docAccessSQL+`),
 		(SELECT COUNT(*)::int FROM documents d JOIN spaces s ON s.id = d.space_id WHERE d.project_id = $1 AND d.deleted_at IS NULL AND `+docAccessSQL+` AND EXISTS (SELECT 1 FROM document_variants dv WHERE dv.document_id = d.id AND dv.deleted_at IS NULL AND dv.editorial_state = 'in_review')),
 		(SELECT COUNT(*)::int FROM faqs WHERE project_id = $1 AND deleted_at IS NULL),

@@ -954,7 +954,6 @@ func (s *projectSession) purgeTrashedDocumentRows(docID string) error {
 	}
 	queries := []string{
 		`DELETE FROM revision_action_requests WHERE document_id=$1`,
-		`DELETE FROM revision_list_snapshots WHERE document_id=$1`,
 		`DELETE FROM document_variant_create_requests WHERE document_id=$1`,
 		`DELETE FROM document_editorial_decisions WHERE document_id=$1`,
 		`DELETE FROM document_working_copies WHERE document_id=$1`,
@@ -1169,7 +1168,6 @@ func (s *projectSession) purgeTrashedDocumentVariantRows(docID, locale string) e
 	}
 	queries := []string{
 		`DELETE FROM revision_action_requests WHERE document_id=$1 AND locale=$2`,
-		`DELETE FROM revision_list_snapshots WHERE document_id=$1 AND locale=$2`,
 		`DELETE FROM document_variant_create_requests WHERE document_id=$1 AND locale=$2`,
 		`DELETE FROM document_editorial_decisions WHERE document_id=$1 AND locale=$2`,
 		`DELETE FROM document_working_copies WHERE document_id=$1 AND locale=$2`,

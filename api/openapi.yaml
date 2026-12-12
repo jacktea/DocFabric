@@ -1960,7 +1960,8 @@ paths:
       summary: List visible Projects in an Organization
       description: >-
         Organization scope is mandatory here, not a Project switcher. Only
-        authorized Projects and counts may be returned. All lists use permission-filtered snapshot cursor pagination.
+        authorized Projects and counts may be returned. All lists use permission-filtered
+        Keyset cursor pagination: every page reads committed data at query time.
       parameters:
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
@@ -3062,7 +3063,7 @@ paths:
       description: >-
         Assets are Project-owned library resources without per-asset ACL:
         every Project member reads the library, labeled by Project role.
-        Snapshot-cursor pagination ordered by assetId ascending; archived
+        Keyset-cursor pagination ordered by assetId ascending; archived
         Projects stay readable. Items carry library metadata and the current
         version number only, never bytes or usage counts; references in
         Document bodies are resolved by their owning operations.
@@ -3229,7 +3230,7 @@ paths:
       operationId: listAssetVersions
       summary: List the immutable version history of one Asset
       description: >-
-        Snapshot-cursor pagination ordered by version ascending. Every
+        Keyset-cursor pagination ordered by version ascending. Every
         version row is immutable metadata (media type, byte size, digest,
         creation time); bytes are read per exact version. Older versions
         remain listed and readable after replacement.
@@ -6941,7 +6942,7 @@ paths:
         ACL. Project membership reads. Active categories are returned unless
         includeArchived=true; items are ordered by categoryId ascending, the
         stable cursor identity, while sortOrder remains a persisted presentation
-        hint maintained by updateFaqCategory. Cursor snapshots bind principal,
+        hint maintained by updateFaqCategory. Cursors bind principal,
         Project, filter, limit and permission generation. ADR-033.
       parameters:
         - { $ref: "#/components/parameters/ProjectId" }
@@ -12055,7 +12056,7 @@ components:
     Cursor:
       name: cursor
       in: query
-      description: Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+      description: Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
       schema: { $ref: "#/components/schemas/CursorToken" }
     Limit:
       name: limit

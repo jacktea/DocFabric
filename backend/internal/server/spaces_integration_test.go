@@ -250,19 +250,35 @@ func TestSpacesIntegration(t *testing.T) {
 		if second.body["items"].([]any)[0].(map[string]any)["spaceId"] != "spd" || second.body["nextCursor"] != nil {
 			t.Fatal("continuation wrong")
 		}
-		// Snapshot stays fixed when a new Space appears mid-traversal.
+		// Keyset continuation reflects live spaces added after the cursor without duplicating prior pages or touching snapshots.
 		exec("INSERT INTO spaces(id,project_id,name) VALUES('spnew','spj','Later')")
-		frozen := request("GET", "/projects/spj/spaces?limit=2&cursor="+cursor, "sv", "", nil)
-		want(frozen, 200, "")
-		if len(frozen.body["items"].([]any)) != 1 || frozen.body["items"].([]any)[0].(map[string]any)["spaceId"] != "spd" {
-			t.Fatal("snapshot moved")
+		liveNext := request("GET", "/projects/spj/spaces?limit=2&cursor="+cursor, "sv", "", nil)
+		want(liveNext, 200, "")
+		if len(liveNext.body["items"].([]any)) != 2 || liveNext.body["items"].([]any)[0].(map[string]any)["spaceId"] != "spd" || liveNext.body["items"].([]any)[1].(map[string]any)["spaceId"] != "spnew" {
+			t.Fatal("keyset continuation did not reflect live order", liveNext.body)
+		}
+		var spaceSnapRows int
+		if e := pool.QueryRow(context.Background(), "SELECT count(*) FROM space_list_snapshots WHERE handle <> 'legacy-space-cursor'").Scan(&spaceSnapRows); e != nil || spaceSnapRows != 0 {
+			t.Fatalf("expected 0 space_list_snapshots rows, got %d (%v)", spaceSnapRows, e)
 		}
 		want(request("GET", "/projects/spj/spaces?limit=1&cursor="+cursor, "sv", "", nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/projects/spj/spaces?limit=2&cursor="+cursor, "se", "", nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/projects/spj2/spaces?limit=2&cursor="+cursor, "saw", "", nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/projects/spj/spaces?limit=2&cursor=tampered", "sv", "", nil), 400, "INVALID_CURSOR")
-		exec("UPDATE space_list_snapshots SET expires_at=clock_timestamp()-interval '1 second' WHERE handle=$1", cursor)
-		want(request("GET", "/projects/spj/spaces?limit=2&cursor="+cursor, "sv", "", nil), 400, "INVALID_CURSOR")
+		shortSrv := httptest.NewServer(NewRouter(pool, core.New(pool).SetCursorTTL(10*time.Millisecond)))
+		defer shortSrv.Close()
+		shortReq, _ := http.NewRequest("GET", shortSrv.URL+"/api/v1/projects/spj/spaces?limit=2", nil)
+		shortReq.Header.Set("Authorization", "Bearer "+tokens["sv"])
+		shortResp, e := client.Do(shortReq)
+		if e != nil {
+			t.Fatal(e)
+		}
+		var shortBody map[string]any
+		_ = json.NewDecoder(shortResp.Body).Decode(&shortBody)
+		_ = shortResp.Body.Close()
+		expiredCursor := shortBody["nextCursor"].(string)
+		time.Sleep(25 * time.Millisecond)
+		want(request("GET", "/projects/spj/spaces?limit=2&cursor="+expiredCursor, "sv", "", nil), 400, "INVALID_CURSOR")
 		// Permission mutations invalidate the generation binding, including revoke/regrant.
 		page := request("GET", "/projects/spj/spaces?limit=1", "saw", "", nil)
 		want(page, 200, "")
@@ -759,15 +775,10 @@ func TestSpacesIntegration(t *testing.T) {
 			migratedReplay.etag == legacy.etag || migratedReplay.etag == `"legacy-space-etag"` {
 			t.Fatalf("migration changed replay intent or failed to rotate representation %s", migratedReplay.raw)
 		}
-		r := request("GET", "/projects/legacy-permission-project/spaces?limit=1&cursor=legacy-space-cursor", "historical", "", nil)
-		want(r, 200, "")
-		page := r.body["items"].([]any)[0].(map[string]any)
-		if page["spaceId"] != "legacy-settings-space" || page["name"] != "Old list title" || page["lifecycle"] != "active" || page["defaultAudience"] != "Customer" {
-			t.Fatalf("migration did not preserve the outstanding snapshot %s", r.raw)
-		}
+		want(request("GET", "/projects/legacy-permission-project/spaces?limit=1&cursor=legacy-space-cursor", "historical", "", nil), 400, "INVALID_CURSOR")
 		archived := request("GET", "/spaces/legacy-settings-space", "historical", "", nil)
 		want(archived, 200, "")
-		if archived.body["lifecycle"] != "archived" || archived.body["slug"] != page["slug"] {
+		if archived.body["lifecycle"] != "archived" || archived.body["slug"] == "" {
 			t.Fatal("migration changed lifecycle or identity")
 		}
 		want(request("PATCH", "/spaces/legacy-permission-space", "historical", `{"name":"Legacy name-only update"}`, map[string]string{"If-Match": migratedReplay.etag}), 412, "RESOURCE_CONFLICT")

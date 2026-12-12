@@ -347,7 +347,16 @@ func TestAssetCleanupIntegration(t *testing.T) {
 		t.Fatalf("expected bounded failure: %s", failed.raw)
 	}
 	request("getAssetVersionContent", "GET", "/assets/"+unused+"/versions/1/content", "admin", "", nil, 404)
-	request("listAssets", "GET", project+"/assets?limit=1&cursor="+cursor, "admin", "", nil, 400)
+	continuedAssets := request("listAssets", "GET", project+"/assets?limit=1&cursor="+cursor, "admin", "", nil, 200)
+	for next := continuedAssets.body["nextCursor"]; next != nil; {
+		for _, rawItem := range continuedAssets.body["items"].([]any) {
+			if rawItem.(map[string]any)["assetId"] == unused {
+				t.Fatalf("retired asset appeared in keyset continuation: %s", continuedAssets.raw)
+			}
+		}
+		continuedAssets = request("listAssets", "GET", project+"/assets?limit=1&cursor="+next.(string), "admin", "", nil, 200)
+		next = continuedAssets.body["nextCursor"]
+	}
 	browseAfter := request("queryAssets", "GET", browse, "admin", "", nil, 200)
 	browseContinued := request("queryAssets", "GET", browse+"&cursor="+browseCursor, "admin", "", nil, 200)
 	afterID := browseAfter.body["items"].([]any)[0].(map[string]any)["assetId"]

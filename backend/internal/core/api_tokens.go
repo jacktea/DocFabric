@@ -68,6 +68,10 @@ func (s *projectSession) listOrganizationApiTokens(org string, q map[string][]st
 	if cursor != "" && !idPattern.MatchString(cursor) {
 		return invalid("/cursor"), nil
 	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM identity_credentials WHERE organization_id=$1`, org).Scan(&total); err != nil {
+		return nil, err
+	}
 	rows, err := s.tx.Query(s.ctx, `SELECT c.id,c.user_id,u.display_name,c.name,c.token_prefix,c.access_scope,
   c.created_at,c.expires_at,c.revoked_at
   FROM identity_credentials c JOIN users u ON u.id=c.user_id
@@ -100,7 +104,7 @@ func (s *projectSession) listOrganizationApiTokens(org string, q map[string][]st
 	if count > limit {
 		next = nullable.NewNullableWithValue(coreapi.CursorToken(items[len(items)-1].TokenId))
 	}
-	return &projectResponse{status: 200, body: coreapi.OrganizationApiTokenList{Items: items, NextCursor: next}}, nil
+	return &projectResponse{status: 200, body: coreapi.OrganizationApiTokenList{Items: items, NextCursor: next, Total: &total}}, nil
 }
 
 func (s *projectSession) createOrganizationApiToken(org string) (*projectResponse, error) {

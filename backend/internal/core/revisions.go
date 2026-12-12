@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -390,74 +389,76 @@ func (s *projectSession) listRevisions(id, locale, org string, q url.Values) (*p
 		}
 		filter = strconv.FormatInt(n, 10)
 	}
+	includeBody := true
+	if values, ok := q["includeBody"]; ok {
+		switch values[0] {
+		case "true":
+			includeBody = true
+		case "false":
+			includeBody = false
+		default:
+			return invalid("/includeBody"), nil
+		}
+	}
 	generation, err := s.permissionGeneration(org)
 	if err != nil {
 		return nil, err
 	}
-	items := []coreapi.RevisionListItem{}
-	offset := 0
-	expiry := time.Now().Add(15 * time.Minute)
+	filterDigest := keysetFilterDigest("revision-list", id, locale, filter, strconv.FormatBool(q.Has("includeBody")), strconv.FormatBool(includeBody))
+	afterRev := 0
 	if cursors, ok := q["cursor"]; ok {
-		var actor, doc, loc, savedFilter string
-		var pageLimit int
-		var gen int64
-		var data []byte
-		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,document_id,locale,revision_filter,page_limit,permission_generation,items,page_offset,expires_at
- FROM revision_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, cursors[0]).Scan(&actor, &doc, &loc, &savedFilter, &pageLimit, &gen, &data, &offset, &expiry)
-		if errors.Is(err, pgx.ErrNoRows) {
+		keys, cursorReject := s.decodeKeysetCursor(cursors[0], "revision-list", id, generation, limit, filterDigest, 1)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		parsedRev, parseErr := strconv.Atoi(keys[0])
+		if parseErr != nil || parsedRev < 1 {
 			return problem("INVALID_CURSOR"), nil
 		}
-		if err != nil {
-			return nil, err
+		afterRev = parsedRev
+	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM document_revisions WHERE document_id=$1 AND locale=$2 AND ($3='' OR revision_no::text=$3)`,
+		id, locale, filter).Scan(&total); err != nil {
+		return nil, err
+	}
+	rows, e := s.tx.Query(s.ctx, `SELECT revision_no,source_working_copy_version,title,audience,CASE WHEN $5 THEN body ELSE '{}'::jsonb END
+ FROM document_revisions WHERE document_id=$1 AND locale=$2 AND ($3='' OR revision_no::text=$3) AND revision_no > $4
+ ORDER BY revision_no LIMIT $6`, id, locale, filter, afterRev, includeBody, limit+1)
+	if e != nil {
+		return nil, e
+	}
+	items := []coreapi.RevisionListItem{}
+	for rows.Next() {
+		r := coreapi.Revision{DocumentId: id, Locale: locale}
+		var body []byte
+		if err = rows.Scan(&r.Revision, &r.SourceWorkingCopyVersion, &r.Title, &r.Audience, &body); err != nil {
+			break
 		}
-		if actor != s.principal || doc != id || loc != locale || savedFilter != filter || pageLimit != limit || gen != generation {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err = json.Unmarshal(data, &items); err != nil {
-			return nil, err
-		}
-	} else {
-		rows, e := s.tx.Query(s.ctx, `SELECT revision_no,source_working_copy_version,title,audience,body
- FROM document_revisions WHERE document_id=$1 AND locale=$2 AND ($3='' OR revision_no::text=$3) ORDER BY revision_no`, id, locale, filter)
-		if e != nil {
-			return nil, e
-		}
-		for rows.Next() {
-			r := coreapi.Revision{DocumentId: id, Locale: locale}
-			var body []byte
-			if err = rows.Scan(&r.Revision, &r.SourceWorkingCopyVersion, &r.Title, &r.Audience, &body); err != nil {
-				break
-			}
+		if includeBody {
 			if err = json.Unmarshal(body, &r.Body); err != nil {
 				break
 			}
-			items = append(items, toRevisionListItem(r, true))
 		}
-		if err == nil {
-			err = rows.Err()
-		}
-		rows.Close()
-		if err != nil {
-			return nil, err
-		}
+		items = append(items, toRevisionListItem(r, includeBody))
 	}
-	if offset < 0 || offset > len(items) {
-		return problem("INVALID_CURSOR"), nil
+	if err == nil {
+		err = rows.Err()
 	}
-	end := min(offset+limit, len(items))
-	result := coreapi.RevisionList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
-	if end < len(items) {
-		handle := randomSecretToken()
-		data, _ := json.Marshal(items)
-		_, err = s.tx.Exec(s.ctx, `INSERT INTO revision_list_snapshots(handle,principal_id,document_id,locale,revision_filter,page_limit,permission_generation,items,page_offset,expires_at)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, handle, s.principal, id, locale, filter, limit, generation, data, end, expiry)
-		if err != nil {
-			return nil, err
-		}
-		result.NextCursor = nullable.NewNullableWithValue(handle)
+	rows.Close()
+	if err != nil {
+		return nil, err
 	}
-	_, err = s.tx.Exec(s.ctx, "DELETE FROM revision_list_snapshots WHERE expires_at<clock_timestamp()")
-	return &projectResponse{status: 200, body: result}, err
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
+	}
+	result := coreapi.RevisionList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(items) > 0 {
+		last := items[len(items)-1]
+		result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("revision-list", id, generation, limit, filterDigest, strconv.Itoa(last.Revision)))
+	}
+	return &projectResponse{status: 200, body: result}, nil
 }
 
 func (p *projectResponse) VisitCreateRevisionResponse(w http.ResponseWriter) error { return p.write(w) }

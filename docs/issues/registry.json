@@ -6796,14 +6796,16 @@
       "phase": 8,
       "epic": "P8-E05",
       "title": "废除 17 张 *_list_snapshots 全量快照复制表，迁为 SQL 权限下推与无状态 Keyset 分页",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P8-T013"
       ],
-      "owner": null,
-      "review": null,
-      "path": "phase-8/P8-T014.md"
+      "owner": "Gemini 4 Neon (High) / ZCode (GLM)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T014.md",
+      "path": "phase-8/P8-T014.md",
+      "handoff": "handoffs/P8-T015-next-session.md"
     },
     {
       "id": "P8-T015",

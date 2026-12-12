@@ -446,8 +446,8 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 		continued := request(0, "GET", "/projects/wp/documents?limit=1&cursor="+cursor, "we", "", nil)
 		want(continued, 200, "")
 		item := continued.body["items"].([]any)[0].(map[string]any)
-		if item["documentId"] != target || item["variants"].([]any)[0].(map[string]any)["title"] == "snapshot newer title" {
-			t.Fatal("continuation changed snapshot")
+		if item["documentId"] != target || item["variants"].([]any)[0].(map[string]any)["title"] != "snapshot newer title" {
+			t.Fatal("keyset continuation did not reflect live working copy update")
 		}
 		fresh := request(0, "GET", "/projects/wp/documents?limit=100", "we", "", nil)
 		want(fresh, 200, "")

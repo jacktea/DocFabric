@@ -410,7 +410,7 @@ export interface paths {
     };
     /**
      * List visible Projects in an Organization
-     * @description Organization scope is mandatory here, not a Project switcher. Only authorized Projects and counts may be returned. All lists use permission-filtered snapshot cursor pagination.
+     * @description Organization scope is mandatory here, not a Project switcher. Only authorized Projects and counts may be returned. All lists use permission-filtered Keyset cursor pagination: every page reads committed data at query time.
      */
     get: operations["listProjects"];
     put?: never;
@@ -883,7 +883,7 @@ export interface paths {
     };
     /**
      * List Asset identities of one visible Project
-     * @description Assets are Project-owned library resources without per-asset ACL: every Project member reads the library, labeled by Project role. Snapshot-cursor pagination ordered by assetId ascending; archived Projects stay readable. Items carry library metadata and the current version number only, never bytes or usage counts; references in Document bodies are resolved by their owning operations.
+     * @description Assets are Project-owned library resources without per-asset ACL: every Project member reads the library, labeled by Project role. Keyset-cursor pagination ordered by assetId ascending; archived Projects stay readable. Items carry library metadata and the current version number only, never bytes or usage counts; references in Document bodies are resolved by their owning operations.
      */
     get: operations["listAssets"];
     put?: never;
@@ -957,7 +957,7 @@ export interface paths {
     };
     /**
      * List the immutable version history of one Asset
-     * @description Snapshot-cursor pagination ordered by version ascending. Every version row is immutable metadata (media type, byte size, digest, creation time); bytes are read per exact version. Older versions remain listed and readable after replacement.
+     * @description Keyset-cursor pagination ordered by version ascending. Every version row is immutable metadata (media type, byte size, digest, creation time); bytes are read per exact version. Older versions remain listed and readable after replacement.
      */
     get: operations["listAssetVersions"];
     put?: never;
@@ -2255,7 +2255,7 @@ export interface paths {
     };
     /**
      * List Project FAQ categories
-     * @description Project-owned organization metadata with no Space, Primary or category ACL. Project membership reads. Active categories are returned unless includeArchived=true; items are ordered by categoryId ascending, the stable cursor identity, while sortOrder remains a persisted presentation hint maintained by updateFaqCategory. Cursor snapshots bind principal, Project, filter, limit and permission generation. ADR-033.
+     * @description Project-owned organization metadata with no Space, Primary or category ACL. Project membership reads. Active categories are returned unless includeArchived=true; items are ordered by categoryId ascending, the stable cursor identity, while sortOrder remains a persisted presentation hint maintained by updateFaqCategory. Cursors bind principal, Project, filter, limit and permission generation. ADR-033.
      */
     get: operations["listFaqCategories"];
     put?: never;
@@ -11571,7 +11571,7 @@ export interface components {
   parameters: {
     SnippetId: components["schemas"]["Id"];
     SnippetRevisionPath: components["schemas"]["RevisionNumber"];
-    /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+    /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
     Cursor: components["schemas"]["CursorToken"];
     Limit: number;
     /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
@@ -11661,7 +11661,7 @@ export interface operations {
   listSitePublicationHistory: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -12040,7 +12040,7 @@ export interface operations {
   listSites: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         q?: string;
@@ -12572,7 +12572,7 @@ export interface operations {
   listSitePublications: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -12805,7 +12805,7 @@ export interface operations {
   listProjects: {
     parameters: {
       query: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         organizationId: components["schemas"]["Id"];
@@ -12967,7 +12967,7 @@ export interface operations {
   listSpaces: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         q?: string;
@@ -13045,7 +13045,7 @@ export interface operations {
         kind: "user" | "team";
         spaceId?: components["schemas"]["Id"];
         candidateId?: components["schemas"]["Id"];
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -13089,7 +13089,7 @@ export interface operations {
         ownerUserId?: string;
         sort?: "id" | "updated_at" | "created_at";
         order?: "asc" | "desc";
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -13166,7 +13166,7 @@ export interface operations {
         /** @description Match Documents with at least one Locale variant in this editorial state */
         editorialState?: "draft" | "in_review" | "approved" | "archived";
         sort?: components["schemas"]["GovernanceSort"];
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -13207,7 +13207,7 @@ export interface operations {
         ownerUserId?: string;
         sort?: "id" | "updated_at" | "created_at";
         order?: "asc" | "desc";
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -13869,7 +13869,7 @@ export interface operations {
   listAssets: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -14045,7 +14045,7 @@ export interface operations {
   listAssetVersions: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -14712,7 +14712,7 @@ export interface operations {
       query: {
         /** @description Exact Locale variant; never silently fall back to a different variant */
         locale: components["parameters"]["Locale"];
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         revision?: components["schemas"]["RevisionNumber"];
@@ -15284,7 +15284,7 @@ export interface operations {
   listSnippets: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         q?: string;
@@ -15463,7 +15463,7 @@ export interface operations {
       query: {
         /** @description Exact Locale variant; never silently fall back to a different variant */
         locale: components["parameters"]["Locale"];
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         revision?: components["schemas"]["RevisionNumber"];
@@ -15617,7 +15617,7 @@ export interface operations {
   listSnippetReferences: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -15649,7 +15649,7 @@ export interface operations {
   listPublicationBuilds: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         summary?: boolean;
@@ -16246,7 +16246,7 @@ export interface operations {
     parameters: {
       query?: {
         limit?: components["parameters"]["Limit"];
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         categoryId?: components["schemas"]["Id"];
         uncategorized?: true;
@@ -16899,7 +16899,7 @@ export interface operations {
         /** @description Exact Locale variant; never silently fall back to a different variant */
         locale: components["parameters"]["Locale"];
         limit?: components["parameters"]["Limit"];
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         revision?: components["schemas"]["RevisionNumber"];
         includeBody?: boolean;
@@ -17088,7 +17088,7 @@ export interface operations {
     parameters: {
       query?: {
         limit?: components["parameters"]["Limit"];
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         includeArchived?: boolean;
       };
@@ -17421,7 +17421,7 @@ export interface operations {
     parameters: {
       query?: {
         limit?: components["parameters"]["Limit"];
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         lifecycle?: "active" | "archived" | "all";
       };
@@ -17854,7 +17854,7 @@ export interface operations {
     parameters: {
       query?: {
         limit?: components["parameters"]["Limit"];
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
       };
       header?: never;
@@ -18154,7 +18154,7 @@ export interface operations {
   listOrganizationMembers: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         q?: string;
@@ -18363,7 +18363,7 @@ export interface operations {
   listTeams: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -18544,7 +18544,7 @@ export interface operations {
   listProjectMembers: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         q?: string;
@@ -18688,7 +18688,7 @@ export interface operations {
   listIdentityProviderAccounts: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -18780,7 +18780,7 @@ export interface operations {
   listOrganizationApiTokens: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -19859,7 +19859,7 @@ export interface operations {
   listProjectAiJobs: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         status?: components["schemas"]["AiJobStatus"];
@@ -20485,7 +20485,7 @@ export interface operations {
   listProjectTransferJobs: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         direction?: components["schemas"]["TransferJobDirection"];
@@ -21230,7 +21230,7 @@ export interface operations {
         scope?: components["schemas"]["AnnotationInboxScope"];
         status?: components["schemas"]["DocumentAnnotationThreadStatusFilter"];
         unreadOnly?: boolean;
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -21538,7 +21538,7 @@ export interface operations {
       query?: {
         /** @description Optional case-insensitive substring filter matching `sourcePath` or `targetPath`. */
         q?: string;
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -21682,7 +21682,7 @@ export interface operations {
   listOrganizationWebhookSubscriptions: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -21906,7 +21906,7 @@ export interface operations {
   listOrganizationWebhookDeliveries: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         /** @description Only records in this state. */
@@ -22004,7 +22004,7 @@ export interface operations {
   listProjectWebhookSubscriptions: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
       };
@@ -22228,7 +22228,7 @@ export interface operations {
   listProjectWebhookDeliveries: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         /** @description Only records in this state. */

@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/oapi-codegen/nullable"
 )
@@ -446,16 +445,20 @@ func (s *projectSession) projectGovernance(project string, q url.Values) (*proje
 			return reject, err
 		}
 	}
+	today := time.Now().UTC()
 	generation, err := s.permissionGeneration(p.OrganizationId)
 	if err != nil {
 		return nil, err
 	}
-	today := time.Now().UTC()
-	// A continuation reads only the short-lived snapshot; it does not re-derive
-	// health or re-evaluate filters, so later content drift cannot reshuffle an
-	// already-consumed page.
+	var cursorKeys []string
+	hasCursor := false
 	if raw, present := q["cursor"]; present {
-		return s.governanceSnapshotPage(project, raw[0], filter, generation, today)
+		keys, cursorReject := s.decodeKeysetCursor(raw[0], "project-governance", project, generation, filter.limit, filter.scope(), 2)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		hasCursor = true
+		cursorKeys = keys
 	}
 
 	todayText := today.Format(time.DateOnly)
@@ -533,94 +536,58 @@ func (s *projectSession) projectGovernance(project string, q url.Values) (*proje
 		}
 	}
 	sortGovernance(matched, filter.sort)
-	items := make([]coreapi.GovernanceDocument, 0, len(matched))
+	totalMatched := len(matched)
+	pageEntries := make([]governanceEntry, 0, min(filter.limit+1, totalMatched))
 	for _, entry := range matched {
+		if hasCursor {
+			sortKey := governanceSortKey(entry, filter.sort)
+			if sortKey < cursorKeys[0] || (sortKey == cursorKeys[0] && entry.row.id <= cursorKeys[1]) {
+				continue
+			}
+		}
+		pageEntries = append(pageEntries, entry)
+		if len(pageEntries) > filter.limit {
+			break
+		}
+	}
+	hasMore := len(pageEntries) > filter.limit
+	if hasMore {
+		pageEntries = pageEntries[:filter.limit]
+	}
+	items := make([]coreapi.GovernanceDocument, 0, len(pageEntries))
+	for _, entry := range pageEntries {
 		items = append(items, governanceDocumentOf(entry))
 	}
 	result := coreapi.ProjectGovernance{
 		ProjectId: coreapi.Id(project), EvaluatedOn: coreapi.BusinessDate{Time: today},
-		Summary: summary, Total: len(items), Items: items[:min(filter.limit, len(items))],
+		Summary: summary, Total: totalMatched, Items: items,
 		NextCursor: nullable.NewNullNullable[coreapi.CursorToken](),
 	}
-	if end := min(filter.limit, len(items)); end < len(items) {
-		handle, insertErr := s.storeGovernanceSnapshot(project, filter, generation, items, summary, end, today)
-		if insertErr != nil {
-			return nil, insertErr
-		}
+	if hasMore && len(pageEntries) > 0 {
+		last := pageEntries[len(pageEntries)-1]
+		handle := s.encodeKeysetCursor("project-governance", project, generation, filter.limit, filter.scope(), governanceSortKey(last, filter.sort), last.row.id)
 		result.NextCursor = nullable.NewNullableWithValue(coreapi.CursorToken(handle))
 	}
-	_, err = s.tx.Exec(s.ctx, "DELETE FROM project_governance_snapshots WHERE expires_at<clock_timestamp()")
-	return &projectResponse{status: 200, body: result}, err
+	return &projectResponse{status: 200, body: result}, nil
 }
 
-// storeGovernanceSnapshot persists one opaque continuation handle. Items,
-// summary and total are frozen for the cursor lifetime; only the cursor is
-// advanced. The same principal/scope/limit/permission binding is rechecked on
-// every later page.
-func (s *projectSession) storeGovernanceSnapshot(project string, filter governanceFilter, generation int64, items []coreapi.GovernanceDocument, summary coreapi.GovernanceSummary, offset int, evaluatedOn time.Time) (string, error) {
-	handle := randomSecretToken()
-	payload, err := json.Marshal(items)
-	if err != nil {
-		return "", err
-	}
-	summaryPayload, err := json.Marshal(summary)
-	if err != nil {
-		return "", err
-	}
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO project_governance_snapshots(handle,principal_id,project_id,scope,page_limit,permission_generation,items,summary,evaluated_on,total,page_offset,expires_at)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,clock_timestamp()+interval '15 minutes')`,
-		handle, s.principal, project, filter.scope(), filter.limit, generation, payload, summaryPayload, evaluatedOn.Format(time.DateOnly), len(items), offset); err != nil {
-		return "", err
-	}
-	return handle, nil
-}
-
-// governanceSnapshotPage answers a continuation without re-deriving health.
-func (s *projectSession) governanceSnapshotPage(project, cursor string, filter governanceFilter, generation int64, today time.Time) (*projectResponse, error) {
-	var savedPrincipal, savedProject, savedScope string
-	var savedLimit int
-	var savedGeneration int64
-	var savedItems, savedSummary []byte
-	var savedEvaluatedOn time.Time
-	var savedTotal, offset int
-	err := s.tx.QueryRow(s.ctx, `SELECT principal_id,project_id,scope,page_limit,permission_generation,items,summary,evaluated_on,total,page_offset
- FROM project_governance_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, cursor).
-		Scan(&savedPrincipal, &savedProject, &savedScope, &savedLimit, &savedGeneration, &savedItems, &savedSummary, &savedEvaluatedOn, &savedTotal, &offset)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("INVALID_CURSOR"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if savedPrincipal != s.principal || savedProject != project || savedScope != filter.scope() || savedLimit != filter.limit || savedGeneration != generation {
-		return problem("INVALID_CURSOR"), nil
-	}
-	items := []coreapi.GovernanceDocument{}
-	if err = json.Unmarshal(savedItems, &items); err != nil {
-		return nil, err
-	}
-	summary := coreapi.GovernanceSummary{}
-	if err = json.Unmarshal(savedSummary, &summary); err != nil {
-		return nil, err
-	}
-	if offset < 0 || offset > len(items) {
-		return problem("INVALID_CURSOR"), nil
-	}
-	end := min(offset+filter.limit, len(items))
-	result := coreapi.ProjectGovernance{
-		ProjectId: coreapi.Id(project), EvaluatedOn: coreapi.BusinessDate{Time: savedEvaluatedOn},
-		Summary: summary, Total: savedTotal, Items: items[offset:end],
-		NextCursor: nullable.NewNullNullable[coreapi.CursorToken](),
-	}
-	if end < len(items) {
-		handle := randomSecretToken()
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO project_governance_snapshots(handle,principal_id,project_id,scope,page_limit,permission_generation,items,summary,evaluated_on,total,page_offset,expires_at)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,clock_timestamp()+interval '15 minutes')`,
-			handle, s.principal, project, savedScope, savedLimit, savedGeneration, savedItems, savedSummary, savedEvaluatedOn.Format(time.DateOnly), savedTotal, end); err != nil {
-			return nil, err
+func governanceSortKey(entry governanceEntry, order coreapi.GovernanceSort) string {
+	switch order {
+	case coreapi.ReviewDate:
+		if entry.row.reviewDate != nil {
+			return entry.row.reviewDate.Format(time.DateOnly)
 		}
-		result.NextCursor = nullable.NewNullableWithValue(coreapi.CursorToken(handle))
+		return "9999-99-99"
+	case coreapi.ExpirationDate:
+		if entry.row.expirationDate != nil {
+			return entry.row.expirationDate.Format(time.DateOnly)
+		}
+		return "9999-99-99"
+	default:
+		uDate := governanceUrgencyDate(entry)
+		if uDate == "" {
+			uDate = "9999-99-99"
+		}
+		return string(rune('0'+9-governanceSeverity(entry))) + "|" + uDate
 	}
-	_, err = s.tx.Exec(s.ctx, "DELETE FROM project_governance_snapshots WHERE expires_at<clock_timestamp()")
-	return &projectResponse{status: 200, body: result}, err
 }

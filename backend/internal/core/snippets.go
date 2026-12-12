@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -432,26 +433,226 @@ func (s *projectSession) listSnippets(p coreapi.Project, q url.Values) (*project
 	if reject != nil {
 		return reject, nil
 	}
-	rows, err := s.tx.Query(s.ctx, `SELECT id,project_id,name,lifecycle FROM snippets WHERE project_id=$1 ORDER BY id COLLATE "C"`, p.ProjectId)
+	rawQ := q.Get("q")
+	if !utf8.ValidString(rawQ) || utf8.RuneCountInString(rawQ) > 160 || strings.ContainsRune(rawQ, 0) {
+		return invalid("/q"), nil
+	}
+	keyword := strings.TrimSpace(rawQ)
+	lifecycle := "all"
+	if raw, present := q["lifecycle"]; present {
+		switch raw[0] {
+		case "active", "archived", "all":
+			lifecycle = raw[0]
+		default:
+			return invalid("/lifecycle"), nil
+		}
+	}
+	includeCounts := false
+	if raw, present := q["includeCounts"]; present {
+		switch raw[0] {
+		case "true":
+			includeCounts = true
+		case "false":
+			includeCounts = false
+		default:
+			return invalid("/includeCounts"), nil
+		}
+	}
+	sortBy := "id"
+	if raw, present := q["sort"]; present {
+		switch raw[0] {
+		case "id", "name":
+			sortBy = raw[0]
+		default:
+			return invalid("/sort"), nil
+		}
+	}
+	orderDir := "asc"
+	if raw, present := q["order"]; present {
+		switch raw[0] {
+		case "asc", "desc":
+			orderDir = raw[0]
+		default:
+			return invalid("/order"), nil
+		}
+	}
+	generation, err := s.permissionGeneration(p.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	filterDigest := keysetFilterDigest("snippet-list",
+		p.ProjectId,
+		strconv.FormatBool(q.Has("q")), keyword,
+		strconv.FormatBool(q.Has("lifecycle")), lifecycle,
+		strconv.FormatBool(q.Has("includeCounts")), strconv.FormatBool(includeCounts),
+		sortBy, orderDir,
+	)
+	expectedKeys := 1
+	if sortBy == "name" {
+		expectedKeys = 2
+	}
+	hasCursor := q.Has("cursor")
+	var cursorKeys []string
+	if hasCursor {
+		keys, cursorReject := s.decodeKeysetCursor(q.Get("cursor"), "snippet-list", p.ProjectId, generation, limit, filterDigest, expectedKeys)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		cursorKeys = keys
+	}
+	whereSQL := ` WHERE project_id=$1
+	  AND ($2='all' OR lifecycle::text=$2)
+	  AND ($3='' OR strpos(lower(id),lower($3))>0 OR strpos(lower(name),lower($3))>0)`
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM snippets`+whereSQL,
+		p.ProjectId, lifecycle, keyword).Scan(&total); err != nil {
+		return nil, err
+	}
+	args := []any{p.ProjectId, lifecycle, keyword}
+	cursorClause := ""
+	if hasCursor {
+		if sortBy == "name" {
+			args = append(args, cursorKeys[0], cursorKeys[1])
+			if orderDir == "desc" {
+				cursorClause = ` AND (lower(name), id COLLATE "C") < ($4, $5 COLLATE "C")`
+			} else {
+				cursorClause = ` AND (lower(name), id COLLATE "C") > ($4, $5 COLLATE "C")`
+			}
+		} else {
+			args = append(args, cursorKeys[0])
+			if orderDir == "desc" {
+				cursorClause = ` AND id COLLATE "C" < $4 COLLATE "C"`
+			} else {
+				cursorClause = ` AND id COLLATE "C" > $4 COLLATE "C"`
+			}
+		}
+	}
+	orderSQL := ` ORDER BY id COLLATE "C" ASC`
+	if sortBy == "id" && orderDir == "desc" {
+		orderSQL = ` ORDER BY id COLLATE "C" DESC`
+	} else if sortBy == "name" && orderDir == "desc" {
+		orderSQL = ` ORDER BY lower(name) DESC, id COLLATE "C" DESC`
+	} else if sortBy == "name" {
+		orderSQL = ` ORDER BY lower(name) ASC, id COLLATE "C" ASC`
+	}
+	limitParam := "$" + strconv.Itoa(len(args)+1)
+	args = append(args, limit+1)
+	// The database lowercased name is the name sort key, so a continuation
+	// compares on exactly the collation ORDER BY used.
+	rows, err := s.tx.Query(s.ctx, `SELECT id,project_id,name,lifecycle,lower(name) FROM snippets`+whereSQL+cursorClause+orderSQL+` LIMIT `+limitParam, args...)
 	if err != nil {
 		return nil, err
 	}
 	items := []coreapi.Snippet{}
+	nameKeys := []string{}
 	for rows.Next() {
 		var n coreapi.Snippet
-		if err = rows.Scan(&n.SnippetId, &n.ProjectId, &n.Name, &n.Lifecycle); err != nil {
+		var nameKey string
+		if err = rows.Scan(&n.SnippetId, &n.ProjectId, &n.Name, &n.Lifecycle, &nameKey); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		n.Authorization = p.Authorization
 		items = append(items, n)
+		nameKeys = append(nameKeys, nameKey)
 	}
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
 		return nil, err
 	}
-	return s.assetPage(items, "snippet_list_snapshots", "scope", "project|"+p.ProjectId, p.OrganizationId, q, limit)
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
+	}
+	if includeCounts && len(items) > 0 {
+		ids := make([]string, len(items))
+		byID := make(map[string]*coreapi.Snippet, len(items))
+		for i := range items {
+			ids[i] = items[i].SnippetId
+			byID[items[i].SnippetId] = &items[i]
+		}
+		// referenceCount keeps the snippetReferences policy: only Documents the
+		// caller may read contribute, one count per snippetRef occurrence in a
+		// working copy or a live Revision. The strict jsonpath walk is the SQL
+		// form of snippetOccurrences (lax mode reports nested nodes twice), and
+		// the whole Project is walked once for every Snippet on the page.
+		docPred := readableDocumentPredicateSQL(p.Authorization.Role == coreapi.AuthorizationContextRoleAdministrator, "$3")
+		srows, serr := s.tx.Query(s.ctx, `WITH readable_bodies AS MATERIALIZED (
+		  SELECT dw.body FROM document_working_copies dw
+		  JOIN document_variants dv ON dv.document_id=dw.document_id AND dv.locale=dw.locale
+		  JOIN documents d ON d.id=dw.document_id JOIN spaces s ON s.id=d.space_id
+		  WHERE d.project_id=$1 AND d.deleted_at IS NULL AND dv.deleted_at IS NULL AND `+docPred+`
+		  UNION ALL
+		  SELECT dr.body FROM document_revisions dr
+		  JOIN document_variants dv ON dv.document_id=dr.document_id AND dv.locale=dr.locale
+		  JOIN documents d ON d.id=dr.document_id JOIN spaces s ON s.id=d.space_id
+		  WHERE d.project_id=$1 AND d.deleted_at IS NULL AND dv.deleted_at IS NULL AND `+docPred+`
+		), snippet_refs AS MATERIALIZED (
+		  SELECT occ->'attrs'->>'snippetId' AS snippet_id, count(*)::int AS n
+		  FROM readable_bodies b
+		  CROSS JOIN LATERAL jsonb_path_query(b.body, 'strict $.** ? (exists(@.type) && @.type == "snippetRef")') occ
+		  WHERE occ->'attrs'->>'snippetId' = ANY($4)
+		  GROUP BY 1
+		)
+		SELECT s.id,
+		  COALESCE((SELECT array_agg(w.locale ORDER BY w.locale) FROM snippet_working_copies w WHERE w.snippet_id=s.id), ARRAY[]::text[]),
+		  (SELECT MAX(r.revision_no) FROM snippet_revisions r WHERE r.snippet_id=s.id),
+		  (SELECT MAX(r.revision_no) FROM snippet_revisions r WHERE r.snippet_id=s.id AND r.approved_at IS NOT NULL),
+		  EXISTS(
+		    SELECT 1 FROM snippet_working_copies w
+		    LEFT JOIN snippet_revisions r ON r.snippet_id=w.snippet_id AND r.locale=w.locale AND r.revision_no=w.approved_revision
+		    WHERE w.snippet_id=s.id AND (r.body IS NULL OR w.body IS DISTINCT FROM r.body)
+		  ),
+		  COALESCE(sr.n, 0)
+		  FROM snippets s LEFT JOIN snippet_refs sr ON sr.snippet_id = s.id
+		  WHERE s.id = ANY($2)`, p.ProjectId, ids, s.principal, ids)
+		if serr != nil {
+			return nil, serr
+		}
+		for srows.Next() {
+			var sid string
+			var locales []string
+			var latestRev, approvedRev *int
+			var hasUnapproved bool
+			var refCount int
+			if se := srows.Scan(&sid, &locales, &latestRev, &approvedRev, &hasUnapproved, &refCount); se != nil {
+				srows.Close()
+				return nil, se
+			}
+			if item := byID[sid]; item != nil {
+				locs := append([]string(nil), locales...)
+				item.Locales = &locs
+				if latestRev != nil {
+					v := *latestRev
+					item.LatestRevision = &v
+				}
+				if approvedRev != nil {
+					v := *approvedRev
+					item.ApprovedRevision = &v
+				}
+				hu := hasUnapproved
+				item.HasUnapprovedChanges = &hu
+				rc := refCount
+				item.ReferenceCount = &rc
+			}
+		}
+		serr = srows.Err()
+		srows.Close()
+		if serr != nil {
+			return nil, serr
+		}
+	}
+	result := coreapi.SnippetList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(items) > 0 {
+		last := items[len(items)-1]
+		if sortBy == "name" {
+			result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("snippet-list", p.ProjectId, generation, limit, filterDigest, nameKeys[limit-1], last.SnippetId))
+		} else {
+			result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("snippet-list", p.ProjectId, generation, limit, filterDigest, last.SnippetId))
+		}
+	}
+	return &projectResponse{status: 200, body: result}, nil
 }
 func (s *projectSession) listSnippetRevisions(id, locale, org string, q url.Values) (*projectResponse, error) {
 	limit, reject := snippetLimit(q)
@@ -466,33 +667,84 @@ func (s *projectSession) listSnippetRevisions(id, locale, org string, q url.Valu
 		}
 		filter = int(n)
 	}
-	rows, err := s.tx.Query(s.ctx, "SELECT revision_no FROM snippet_revisions WHERE snippet_id=$1 AND locale=$2 AND ($3::bigint=0 OR revision_no=$3) ORDER BY revision_no", id, locale, filter)
+	includeBody := true
+	if values, ok := q["includeBody"]; ok {
+		switch values[0] {
+		case "true":
+			includeBody = true
+		case "false":
+			includeBody = false
+		default:
+			return invalid("/includeBody"), nil
+		}
+	}
+	generation, err := s.permissionGeneration(org)
 	if err != nil {
 		return nil, err
 	}
-	ids := []int{}
+	filterDigest := keysetFilterDigest("snippet-revision-list", id, locale, strconv.Itoa(filter), strconv.FormatBool(q.Has("includeBody")), strconv.FormatBool(includeBody))
+	afterRev := 0
+	if q.Has("cursor") {
+		keys, cursorReject := s.decodeKeysetCursor(q.Get("cursor"), "snippet-revision-list", id, generation, limit, filterDigest, 1)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		parsedRev, parseErr := strconv.Atoi(keys[0])
+		if parseErr != nil || parsedRev < 1 {
+			return problem("INVALID_CURSOR"), nil
+		}
+		afterRev = parsedRev
+	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM snippet_revisions WHERE snippet_id=$1 AND locale=$2 AND ($3::bigint=0 OR revision_no=$3)`,
+		id, locale, filter).Scan(&total); err != nil {
+		return nil, err
+	}
+	rows, err := s.tx.Query(s.ctx, `SELECT snippet_id,locale,revision_no,CASE WHEN $5 THEN body ELSE '{}'::jsonb END,approved_at,approved_by,created_at
+ FROM snippet_revisions WHERE snippet_id=$1 AND locale=$2 AND ($3::bigint=0 OR revision_no=$3) AND revision_no > $4
+ ORDER BY revision_no LIMIT $6`, id, locale, filter, afterRev, includeBody, limit+1)
+	if err != nil {
+		return nil, err
+	}
+	items := []coreapi.SnippetRevisionListItem{}
 	for rows.Next() {
-		var n int
-		if err = rows.Scan(&n); err != nil {
+		var r coreapi.SnippetRevision
+		var raw []byte
+		var approvedAt *time.Time
+		var approvedBy *string
+		if err = rows.Scan(&r.SnippetId, &r.Locale, &r.Revision, &raw, &approvedAt, &approvedBy, &r.CreatedAt); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		ids = append(ids, n)
+		r.ApprovedAt = nullable.NewNullNullable[time.Time]()
+		r.ApprovedBy = nullable.NewNullNullable[string]()
+		if approvedAt != nil {
+			r.ApprovedAt = nullable.NewNullableWithValue(*approvedAt)
+			r.ApprovedBy = nullable.NewNullableWithValue(*approvedBy)
+		}
+		if includeBody {
+			if err = json.Unmarshal(raw, &r.Body); err != nil {
+				rows.Close()
+				return nil, err
+			}
+		}
+		items = append(items, toSnippetRevisionListItem(r, includeBody))
 	}
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
 		return nil, err
 	}
-	items := []coreapi.SnippetRevisionListItem{}
-	for _, n := range ids {
-		r, e := s.snippetRevision(id, locale, n)
-		if e != nil {
-			return nil, e
-		}
-		items = append(items, toSnippetRevisionListItem(r, true))
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
 	}
-	return s.assetPage(items, "snippet_list_snapshots", "scope", "revisions|"+id+"|"+locale+"|"+strconv.Itoa(filter), org, q, limit)
+	result := coreapi.SnippetRevisionList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(items) > 0 {
+		last := items[len(items)-1]
+		result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("snippet-revision-list", id, generation, limit, filterDigest, strconv.Itoa(last.Revision)))
+	}
+	return &projectResponse{status: 200, body: result}, nil
 }
 
 type snippetOccurrence struct {
@@ -589,6 +841,19 @@ func (s *projectSession) snippetReferences(n coreapi.Snippet, org string, q url.
 	if reject != nil {
 		return reject, nil
 	}
+	generation, err := s.permissionGeneration(org)
+	if err != nil {
+		return nil, err
+	}
+	filterDigest := keysetFilterDigest("snippet-references", n.SnippetId)
+	afterKey := ""
+	if q.Has("cursor") {
+		keys, cursorReject := s.decodeKeysetCursor(q.Get("cursor"), "snippet-references", n.SnippetId, generation, limit, filterDigest, 1)
+		if cursorReject != nil {
+			return cursorReject, nil
+		}
+		afterKey = keys[0]
+	}
 	// Collect identities first, close the cursor, then apply the full policy before
 	// reading any bodies. No hidden titles, counts or locations enter the result.
 	rows, err := s.tx.Query(s.ctx, `SELECT id FROM documents WHERE project_id=$1 AND deleted_at IS NULL ORDER BY id COLLATE "C"`, n.ProjectId)
@@ -655,7 +920,27 @@ func (s *projectSession) snippetReferences(n coreapi.Snippet, org string, q url.
 		}
 	}
 	slices.SortFunc(items, func(a, b coreapi.SnippetReference) int { return strings.Compare(referenceKey(a), referenceKey(b)) })
-	return s.assetPage(items, "snippet_list_snapshots", "scope", "references|"+n.SnippetId, org, q, limit)
+	total := len(items)
+	filtered := make([]coreapi.SnippetReference, 0, min(limit+1, total))
+	for _, item := range items {
+		if afterKey != "" && referenceKey(item) <= afterKey {
+			continue
+		}
+		filtered = append(filtered, item)
+		if len(filtered) > limit {
+			break
+		}
+	}
+	hasMore := len(filtered) > limit
+	if hasMore {
+		filtered = filtered[:limit]
+	}
+	result := coreapi.SnippetReferenceList{Items: filtered, NextCursor: nullable.NewNullNullable[string](), Total: &total}
+	if hasMore && len(filtered) > 0 {
+		last := filtered[len(filtered)-1]
+		result.NextCursor = nullable.NewNullableWithValue(s.encodeKeysetCursor("snippet-references", n.SnippetId, generation, limit, filterDigest, referenceKey(last)))
+	}
+	return &projectResponse{status: 200, body: result}, nil
 }
 
 func (p *projectResponse) VisitListSnippetsResponse(w http.ResponseWriter) error  { return p.write(w) }

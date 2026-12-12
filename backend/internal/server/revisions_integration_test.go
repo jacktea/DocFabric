@@ -277,8 +277,12 @@ func TestRevisionsIntegration(t *testing.T) {
 				next = c
 			}
 		}
-		if total != 7 {
-			t.Fatalf("snapshot included new revision: %d", total)
+		if total != 8 {
+			t.Fatalf("live keyset did not reach new revision 8 cleanly: %d", total)
+		}
+		var revSnapRows int
+		if e := pool.QueryRow(context.Background(), "SELECT count(*) FROM revision_list_snapshots").Scan(&revSnapRows); e != nil || revSnapRows != 0 {
+			t.Fatalf("expected 0 revision_list_snapshots rows, got %d (%v)", revSnapRows, e)
 		}
 		exact := request(0, "GET", base+"/revisions?locale=en&revision=1", "rv", "", nil)
 		want(exact, 200, "")
@@ -301,10 +305,19 @@ func TestRevisionsIntegration(t *testing.T) {
 		exec("UPDATE project_memberships SET role='editor' WHERE project_id='rp' AND user_id='rv'")
 		want(request(0, "GET", base+"/revisions?locale=en&limit=1&cursor="+cursor, "rv", "", nil), 400, "INVALID_CURSOR")
 		exec("UPDATE project_memberships SET role='viewer' WHERE project_id='rp' AND user_id='rv'")
-		fresh := request(0, "GET", base+"/revisions?locale=en&limit=1", "rv", "", nil)
-		want(fresh, 200, "")
-		expired := fresh.body["nextCursor"].(string)
-		exec("UPDATE revision_list_snapshots SET expires_at=clock_timestamp()-interval '1 second' WHERE handle=$1", expired)
+		shortSrv := httptest.NewServer(NewRouter(pool, core.New(pool).SetCursorTTL(10*time.Millisecond)))
+		defer shortSrv.Close()
+		shortReq, _ := http.NewRequest("GET", shortSrv.URL+"/api/v1"+base+"/revisions?locale=en&limit=1", nil)
+		shortReq.Header.Set("Authorization", "Bearer "+tokens["rv"])
+		shortResp, e := (&http.Client{Timeout: 5 * time.Second}).Do(shortReq)
+		if e != nil {
+			t.Fatal(e)
+		}
+		var shortBody map[string]any
+		_ = json.NewDecoder(shortResp.Body).Decode(&shortBody)
+		_ = shortResp.Body.Close()
+		expired := shortBody["nextCursor"].(string)
+		time.Sleep(25 * time.Millisecond)
 		want(request(0, "GET", base+"/revisions?locale=en&limit=1&cursor="+expired, "rv", "", nil), 400, "INVALID_CURSOR")
 	})
 	t.Run("exact_review_return_approval_and_stale_context", func(t *testing.T) {

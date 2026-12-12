@@ -244,69 +244,71 @@ func (s *projectSession) listBuilds(site, publication string, q url.Values) (*pr
 			return invalid("/limit"), nil
 		}
 	}
+	summary := false
+	if q.Has("summary") {
+		switch q.Get("summary") {
+		case "true":
+			summary = true
+		case "false":
+			summary = false
+		default:
+			return invalid("/summary"), nil
+		}
+	}
 	generation, err := s.projectPermissionGeneration(row.project)
 	if err != nil {
 		return nil, err
 	}
-	items := []map[string]any{}
-	offset := 0
+	filterDigest := keysetFilterDigest("publication-build-list", publication, strconv.FormatBool(q.Has("summary")), strconv.FormatBool(summary))
+	afterID := ""
 	if q.Has("cursor") {
-		var principal, pub string
-		var n int
-		var g int64
-		var raw []byte
-		err = s.tx.QueryRow(s.ctx, `SELECT principal_id,publication_id,page_limit,permission_generation,items,page_offset FROM publication_build_list_snapshots WHERE handle=$1 AND expires_at>clock_timestamp()`, q.Get("cursor")).Scan(&principal, &pub, &n, &g, &raw, &offset)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("INVALID_CURSOR"), nil
+		keys, cursorReject := s.decodeKeysetCursor(q.Get("cursor"), "publication-build-list", publication, generation, limit, filterDigest, 1)
+		if cursorReject != nil {
+			return cursorReject, nil
 		}
-		if err != nil {
-			return nil, err
-		}
-		if principal != s.principal || pub != publication || n != limit || g != generation {
-			return problem("INVALID_CURSOR"), nil
-		}
-		if err = json.Unmarshal(raw, &items); err != nil {
-			return nil, err
-		}
-	} else {
-		rows, e := s.tx.Query(s.ctx, buildJSON+` WHERE b.publication_id=$1 ORDER BY b.id COLLATE "C"`, publication)
-		if e != nil {
-			return nil, e
-		}
-		for rows.Next() {
-			var raw []byte
-			if err = rows.Scan(&raw); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			var v map[string]any
-			if err = json.Unmarshal(raw, &v); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			items = append(items, v)
-		}
-		err = rows.Err()
-		rows.Close()
-		if err != nil {
-			return nil, err
-		}
+		afterID = keys[0]
 	}
-	end := min(offset+limit, len(items))
-	if offset < 0 || offset > len(items) {
-		return problem("INVALID_CURSOR"), nil
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM publication_builds WHERE publication_id=$1`, publication).Scan(&total); err != nil {
+		return nil, err
+	}
+	rows, e := s.tx.Query(s.ctx, buildJSON+` WHERE b.publication_id=$1 AND ($2='' OR b.id COLLATE "C" > $2 COLLATE "C") ORDER BY b.id COLLATE "C" LIMIT $3`, publication, afterID, limit+1)
+	if e != nil {
+		return nil, e
+	}
+	items := []map[string]any{}
+	for rows.Next() {
+		var raw []byte
+		if err = rows.Scan(&raw); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		var v map[string]any
+		if err = json.Unmarshal(raw, &v); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if summary {
+			delete(v, "history")
+			delete(v, "warnings")
+		}
+		items = append(items, v)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
 	}
 	var cursor any
-	if end < len(items) {
-		cursor = randomSecretToken()
-		raw, _ := json.Marshal(items)
-		_, err = s.tx.Exec(s.ctx, `INSERT INTO publication_build_list_snapshots(handle,principal_id,publication_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,clock_timestamp()+interval '15 minutes')`, cursor, s.principal, publication, limit, generation, raw, end)
-		if err != nil {
-			return nil, err
-		}
+	if hasMore && len(items) > 0 {
+		lastID, _ := items[len(items)-1]["buildId"].(string)
+		cursor = s.encodeKeysetCursor("publication-build-list", publication, generation, limit, filterDigest, lastID)
 	}
-	_, err = s.tx.Exec(s.ctx, `DELETE FROM publication_build_list_snapshots WHERE expires_at<clock_timestamp()`)
-	return &projectResponse{status: 200, body: map[string]any{"items": items[offset:end], "nextCursor": cursor}}, err
+	return &projectResponse{status: 200, body: map[string]any{"items": items, "nextCursor": cursor, "total": total}}, nil
 }
 
 func (a *API) CreatePublicationBuild(ctx context.Context, r coreapi.CreatePublicationBuildRequestObject) (coreapi.CreatePublicationBuildResponseObject, error) {
@@ -386,7 +388,6 @@ func (s *projectSession) deleteBuildsRows(site string, buildIDs []string) ([]str
 		{`DELETE FROM publication_build_requests WHERE build_id = ANY($1)`, []any{buildIDs}},
 		{`DELETE FROM publication_build_artifacts WHERE build_id = ANY($1)`, []any{buildIDs}},
 		{`DELETE FROM publication_builds WHERE site_id=$1 AND id = ANY($2)`, []any{site, buildIDs}},
-		{`DELETE FROM publication_history_list_snapshots WHERE site_id=$1`, []any{site}},
 	} {
 		if _, err := s.tx.Exec(s.ctx, stmt.sql, stmt.args...); err != nil {
 			return nil, err
@@ -427,9 +428,6 @@ func (s *projectSession) deleteBuild(site, build string) (*projectResponse, erro
 	}
 	keys, err := s.deleteBuildsRows(site, []string{build})
 	if err != nil {
-		return nil, err
-	}
-	if _, err := s.tx.Exec(s.ctx, `DELETE FROM publication_build_list_snapshots WHERE publication_id=$1`, publicationID); err != nil {
 		return nil, err
 	}
 	s.scheduleArtifactObjectCleanup(keys)

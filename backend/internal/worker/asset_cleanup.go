@@ -232,16 +232,12 @@ func retireAsset(ctx context.Context, tx pgx.Tx, job assetCleanupClaim, asset, b
 	}
 	for _, stmt := range []string{
 		`DELETE FROM asset_version_create_requests WHERE asset_id=$1`,
-		`DELETE FROM asset_version_list_snapshots WHERE asset_id=$1`,
 		`DELETE FROM asset_versions WHERE asset_id=$1`,
 		`DELETE FROM assets WHERE id=$1`,
 	} {
 		if _, err = tx.Exec(ctx, stmt, asset); err != nil {
 			return err
 		}
-	}
-	if _, err = tx.Exec(ctx, `DELETE FROM asset_list_snapshots WHERE project_id=$1`, job.project); err != nil {
-		return err
 	}
 	if journal.RowsAffected() == 0 {
 		_, err = tx.Exec(ctx, `UPDATE asset_cleanup_candidates SET state='deleted',finished_at=clock_timestamp()

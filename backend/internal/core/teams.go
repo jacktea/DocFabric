@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -87,6 +88,10 @@ func (s *projectSession) listTeams(org string, q url.Values) (*projectResponse, 
 	if cursor != "" && !idPattern.MatchString(cursor) {
 		return invalid("/cursor"), nil
 	}
+	var total int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM teams WHERE organization_id=$1`, org).Scan(&total); err != nil {
+		return nil, err
+	}
 	rows, err := s.tx.Query(s.ctx, `SELECT t.id,t.organization_id,t.name,t.description,
    (SELECT count(*) FROM team_memberships tm WHERE tm.team_id=t.id)
   FROM teams t WHERE t.organization_id=$1 AND ($2='' OR t.id COLLATE "C" > $2 COLLATE "C")
@@ -118,7 +123,7 @@ func (s *projectSession) listTeams(org string, q url.Values) (*projectResponse, 
 	if count > limit {
 		next = nullable.NewNullableWithValue(coreapi.CursorToken(items[len(items)-1].TeamId))
 	}
-	return &projectResponse{status: 200, body: coreapi.TeamList{Items: items, NextCursor: next}}, nil
+	return &projectResponse{status: 200, body: coreapi.TeamList{Items: items, NextCursor: next, Total: &total}}, nil
 }
 
 func pageLimit(q url.Values) (int, error) {
@@ -369,64 +374,124 @@ func (s *projectSession) listProjectMembers(project string, q url.Values) (*proj
 	if cursor != "" && !idPattern.MatchString(cursor) {
 		return invalid("/cursor"), nil
 	}
-	rows, err := s.tx.Query(s.ctx, `SELECT s.user_id,u.display_name,s.role,s.kind,s.team_id,s.team_name
-  FROM (
+	rawQ := q.Get("q")
+	if !utf8.ValidString(rawQ) || utf8.RuneCountInString(rawQ) > 160 || strings.ContainsRune(rawQ, 0) {
+		return invalid("/q"), nil
+	}
+	keyword := strings.TrimSpace(rawQ)
+	roleFilter := q.Get("role")
+	if q.Has("role") && roleFilter != "viewer" && roleFilter != "editor" && roleFilter != "reviewer" && roleFilter != "administrator" {
+		return invalid("/role"), nil
+	}
+	memberCTE := `WITH raw_sources AS (
     SELECT m.user_id,m.role::text AS role,'direct' AS kind,NULL::text AS team_id,NULL::text AS team_name
       FROM project_memberships m JOIN organization_memberships o
-        ON o.organization_id=$3 AND o.user_id=m.user_id
+        ON o.organization_id=$2 AND o.user_id=m.user_id
       WHERE m.project_id=$1
     UNION ALL
     SELECT tm.user_id,g.role::text,'team' AS kind,g.team_id,t.name
       FROM project_team_role_grants g JOIN teams t ON t.id=g.team_id
       JOIN team_memberships tm ON tm.team_id=g.team_id
       WHERE g.project_id=$1
-  ) s JOIN users u ON u.id=s.user_id
-  WHERE $2='' OR s.user_id COLLATE "C" > $2 COLLATE "C"
-  ORDER BY s.user_id COLLATE "C",s.kind,s.team_id COLLATE "C"`, project, cursor, p.OrganizationId)
+  ), effective_members AS (
+    SELECT rs.user_id, u.display_name,
+      CASE MAX(core_role_rank(rs.role))
+        WHEN 4 THEN 'administrator'
+        WHEN 3 THEN 'reviewer'
+        WHEN 2 THEN 'editor'
+        WHEN 1 THEN 'viewer'
+      END AS effective_role
+    FROM raw_sources rs JOIN users u ON u.id=rs.user_id
+    GROUP BY rs.user_id, u.display_name
+  ), filtered_members AS (
+    SELECT user_id, display_name, effective_role
+    FROM effective_members
+    WHERE ($3='' OR strpos(lower(user_id),lower($3))>0 OR strpos(lower(display_name),lower($3))>0)
+      AND ($4='' OR effective_role=$4)
+  )`
+	var total int
+	if err = s.tx.QueryRow(s.ctx, memberCTE+` SELECT COUNT(*)::int FROM filtered_members`,
+		project, p.OrganizationId, keyword, roleFilter).Scan(&total); err != nil {
+		return nil, err
+	}
+	mrows, err := s.tx.Query(s.ctx, memberCTE+` SELECT user_id, display_name, effective_role FROM filtered_members WHERE ($5='' OR user_id COLLATE "C" > $5 COLLATE "C") ORDER BY user_id COLLATE "C" LIMIT $6`,
+		project, p.OrganizationId, keyword, roleFilter, cursor, limit+1)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	byUser := map[string]*coreapi.ProjectMember{}
-	order := []string{}
-	for rows.Next() {
-		var userID, display, role, kind string
-		var teamID, teamName *string
-		if err := rows.Scan(&userID, &display, &role, &kind, &teamID, &teamName); err != nil {
-			return nil, err
-		}
-		member := byUser[userID]
-		if member == nil {
-			member = &coreapi.ProjectMember{UserId: userID, DisplayName: display, Role: coreapi.PermissionRole(role), Sources: []coreapi.ProjectMemberSource{}}
-			byUser[userID] = member
-			order = append(order, userID)
-		}
-		if roleRank[role] > roleRank[string(member.Role)] {
-			member.Role = coreapi.PermissionRole(role)
-		}
-		source := coreapi.ProjectMemberSource{Kind: coreapi.ProjectMemberSourceKind(kind), Role: coreapi.PermissionRole(role), TeamId: nullable.NewNullNullable[coreapi.NullableId](), TeamName: nullable.NewNullNullable[string]()}
-		if teamID != nil {
-			source.TeamId = nullable.NewNullableWithValue(coreapi.NullableId(*teamID))
-		}
-		if teamName != nil {
-			source.TeamName = nullable.NewNullableWithValue(*teamName)
-		}
-		member.Sources = append(member.Sources, source)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
 	items := []coreapi.ProjectMember{}
-	var next nullable.Nullable[coreapi.CursorToken]
-	next = nullable.NewNullNullable[coreapi.CursorToken]()
-	for _, userID := range order {
+	userIDs := []string{}
+	byUser := map[string]*coreapi.ProjectMember{}
+	hasMore := false
+	for mrows.Next() {
 		if len(items) == limit {
-			next = nullable.NewNullableWithValue(coreapi.CursorToken(items[len(items)-1].UserId))
+			hasMore = true
 			break
 		}
-		items = append(items, *byUser[userID])
+		var userID, display, effRole string
+		if e := mrows.Scan(&userID, &display, &effRole); e != nil {
+			mrows.Close()
+			return nil, e
+		}
+		items = append(items, coreapi.ProjectMember{UserId: userID, DisplayName: display, Role: coreapi.PermissionRole(effRole), Sources: []coreapi.ProjectMemberSource{}})
+		userIDs = append(userIDs, userID)
 	}
-	return &projectResponse{status: 200, body: coreapi.ProjectMemberList{Items: items, NextCursor: next}}, nil
+	err = mrows.Err()
+	mrows.Close()
+	if err != nil {
+		return nil, err
+	}
+	for i := range items {
+		byUser[items[i].UserId] = &items[i]
+	}
+	if len(userIDs) > 0 {
+		srows, serr := s.tx.Query(s.ctx, `SELECT s.user_id,s.role,s.kind,s.team_id,s.team_name
+  FROM (
+    SELECT m.user_id,m.role::text AS role,'direct' AS kind,NULL::text AS team_id,NULL::text AS team_name
+      FROM project_memberships m JOIN organization_memberships o
+        ON o.organization_id=$2 AND o.user_id=m.user_id
+      WHERE m.project_id=$1
+    UNION ALL
+    SELECT tm.user_id,g.role::text,'team' AS kind,g.team_id,t.name
+      FROM project_team_role_grants g JOIN teams t ON t.id=g.team_id
+      JOIN team_memberships tm ON tm.team_id=g.team_id
+      WHERE g.project_id=$1
+  ) s WHERE s.user_id = ANY($3)
+  ORDER BY s.user_id COLLATE "C",s.kind,s.team_id COLLATE "C"`, project, p.OrganizationId, userIDs)
+		if serr != nil {
+			return nil, serr
+		}
+		for srows.Next() {
+			var userID, role, kind string
+			var teamID, teamName *string
+			if se := srows.Scan(&userID, &role, &kind, &teamID, &teamName); se != nil {
+				srows.Close()
+				return nil, se
+			}
+			member := byUser[userID]
+			if member == nil {
+				continue
+			}
+			source := coreapi.ProjectMemberSource{Kind: coreapi.ProjectMemberSourceKind(kind), Role: coreapi.PermissionRole(role), TeamId: nullable.NewNullNullable[coreapi.NullableId](), TeamName: nullable.NewNullNullable[string]()}
+			if teamID != nil {
+				source.TeamId = nullable.NewNullableWithValue(coreapi.NullableId(*teamID))
+			}
+			if teamName != nil {
+				source.TeamName = nullable.NewNullableWithValue(*teamName)
+			}
+			member.Sources = append(member.Sources, source)
+		}
+		serr = srows.Err()
+		srows.Close()
+		if serr != nil {
+			return nil, serr
+		}
+	}
+	next := nullable.NewNullNullable[coreapi.CursorToken]()
+	if hasMore && len(items) > 0 {
+		next = nullable.NewNullableWithValue(coreapi.CursorToken(items[len(items)-1].UserId))
+	}
+	return &projectResponse{status: 200, body: coreapi.ProjectMemberList{Items: items, NextCursor: next, Total: &total}}, nil
 }
 
 func (a *API) ListTeams(ctx context.Context, r coreapi.ListTeamsRequestObject) (coreapi.ListTeamsResponseObject, error) {
