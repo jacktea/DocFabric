@@ -431,7 +431,7 @@ func (s *projectSession) assetPage(items any, table, scopeColumn, scope, organiz
 	switch typed := page.(type) {
 	case []coreapi.Snippet:
 		body = coreapi.SnippetList{Items: typed, NextCursor: next}
-	case []coreapi.SnippetRevision:
+	case []coreapi.SnippetRevisionListItem:
 		body = coreapi.SnippetRevisionList{Items: typed, NextCursor: next}
 	case []coreapi.SnippetReference:
 		body = coreapi.SnippetReferenceList{Items: typed, NextCursor: next}

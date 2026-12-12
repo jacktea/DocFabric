@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.98.0
+  version: 0.99.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -886,6 +886,25 @@ paths:
             [
               { "$ref": "#/components/parameters/Cursor" },
               { "$ref": "#/components/parameters/Limit" },
+              {
+                "name": "q",
+                "in": "query",
+                "required": false,
+                "schema": { "type": "string", "maxLength": 160 },
+              },
+              {
+                "name": "lifecycle",
+                "in": "query",
+                "required": false,
+                "schema":
+                  { "type": "string", "enum": ["active", "archived", "all"] },
+              },
+              {
+                "name": "summary",
+                "in": "query",
+                "required": false,
+                "schema": { "type": "boolean" },
+              },
             ],
           "responses":
             {
@@ -2044,6 +2063,30 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/ArchiveRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/counts:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Projects]
+      operationId: getProjectCounts
+      summary: Read permission-filtered aggregate counts for a Project
+      description: >-
+        Returns aggregate counts of authorized entities visible to the caller in
+        this Project. Restricted Spaces and Documents without read access are
+        excluded from counts and never leaked.
+      responses:
+        "200":
+          description: Permission-filtered Project entity counts
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectCounts" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/spaces:
     parameters:
       - { $ref: "#/components/parameters/ProjectId" }
@@ -2054,6 +2097,30 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 160 }
+        - name: lifecycle
+          in: query
+          required: false
+          schema: { type: string, enum: [active, archived, all] }
+        - name: ownerUserId
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: includeCounts
+          in: query
+          required: false
+          schema: { type: boolean }
+        - name: sort
+          in: query
+          required: false
+          schema: { type: string, enum: [id, name] }
+        - name: order
+          in: query
+          required: false
+          schema: { type: string, enum: [asc, desc] }
       responses:
         "422": { $ref: "#/components/responses/Invalid" }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -2164,6 +2231,30 @@ paths:
           in: query
           schema: { $ref: "#/components/schemas/Id" }
           description: Same-Space subtree root node filter (folder or document); requires spaceId
+        - name: editorialState
+          in: query
+          required: false
+          schema: { type: string, enum: [draft, in_review, approved] }
+        - name: audience
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/Audience" }
+        - name: locale
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/Locale" }
+        - name: ownerUserId
+          in: query
+          required: false
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - name: sort
+          in: query
+          required: false
+          schema: { type: string, enum: [id, updated_at, created_at] }
+        - name: order
+          in: query
+          required: false
+          schema: { type: string, enum: [asc, desc] }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -2296,10 +2387,38 @@ paths:
       operationId: listSpaceDocuments
       summary: List authorized Documents owned by one Space
       parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 160 }
         - name: subtreeRootNodeId
           in: query
           schema: { $ref: "#/components/schemas/Id" }
           description: Same-Space subtree root node filter (folder or document); never grants access
+        - name: editorialState
+          in: query
+          required: false
+          schema: { type: string, enum: [draft, in_review, approved] }
+        - name: audience
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/Audience" }
+        - name: locale
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/Locale" }
+        - name: ownerUserId
+          in: query
+          required: false
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - name: sort
+          in: query
+          required: false
+          schema: { type: string, enum: [id, updated_at, created_at] }
+        - name: order
+          in: query
+          required: false
+          schema: { type: string, enum: [asc, desc] }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -3210,7 +3329,8 @@ paths:
         "200":
           description: Exact preview state and, when ready, verified standard base64 PNG
           headers:
-            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Cache-Control:
+              { $ref: "#/components/headers/ImmutablePrivateCacheControl" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AssetPreviewResponse" }
@@ -3712,6 +3832,10 @@ paths:
         - name: revision
           in: query
           schema: { $ref: "#/components/schemas/RevisionNumber" }
+        - name: includeBody
+          in: query
+          required: false
+          schema: { type: boolean }
       responses:
         "400": { $ref: "#/components/responses/BadRequest" }
         "200":
@@ -4230,6 +4354,37 @@ paths:
               { "$ref": "#/components/parameters/ProjectId" },
               { "$ref": "#/components/parameters/Cursor" },
               { "$ref": "#/components/parameters/Limit" },
+              {
+                "name": "q",
+                "in": "query",
+                "required": false,
+                "schema": { "type": "string", "maxLength": 160 },
+              },
+              {
+                "name": "lifecycle",
+                "in": "query",
+                "required": false,
+                "schema":
+                  { "type": "string", "enum": ["active", "archived", "all"] },
+              },
+              {
+                "name": "includeCounts",
+                "in": "query",
+                "required": false,
+                "schema": { "type": "boolean" },
+              },
+              {
+                "name": "sort",
+                "in": "query",
+                "required": false,
+                "schema": { "type": "string", "enum": ["id", "name"] },
+              },
+              {
+                "name": "order",
+                "in": "query",
+                "required": false,
+                "schema": { "type": "string", "enum": ["asc", "desc"] },
+              },
             ],
           "responses":
             {
@@ -4458,6 +4613,12 @@ paths:
                 "name": "revision",
                 "in": "query",
                 "schema": { "$ref": "#/components/schemas/RevisionNumber" },
+              },
+              {
+                "name": "includeBody",
+                "in": "query",
+                "required": false,
+                "schema": { "type": "boolean" },
               },
             ],
           "responses":
@@ -4742,6 +4903,12 @@ paths:
             [
               { "$ref": "#/components/parameters/Cursor" },
               { "$ref": "#/components/parameters/Limit" },
+              {
+                "name": "summary",
+                "in": "query",
+                "required": false,
+                "schema": { "type": "boolean" },
+              },
             ],
         },
       "post":
@@ -5385,6 +5552,14 @@ paths:
                     "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.[A-Za-z0-9]+$",
                   },
               },
+              {
+                "name": "If-None-Match",
+                "in": "header",
+                "required": false,
+                "description": "Optional conditional tag matched against the pinned resource SHA-256 ETag",
+                "schema":
+                  { "type": "string", "minLength": 1, "maxLength": 512 },
+              },
             ],
           "responses":
             {
@@ -5394,7 +5569,10 @@ paths:
                   "headers":
                     {
                       "Cache-Control":
-                        { "$ref": "#/components/headers/CacheControl" },
+                        {
+                          "$ref": "#/components/headers/PublicResourceCacheControl",
+                        },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
                     },
                   "content":
                     {
@@ -5405,6 +5583,18 @@ paths:
                               "$ref": "#/components/schemas/PublicationResourceContent",
                             },
                         },
+                    },
+                },
+              "304":
+                {
+                  "description": "Not Modified",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        {
+                          "$ref": "#/components/headers/PublicResourceCacheControl",
+                        },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
                     },
                 },
               "400": { "$ref": "#/components/responses/BadRequest" },
@@ -5641,6 +5831,50 @@ paths:
                 "in": "query",
                 "required": false,
                 "schema": { "type": "boolean", "const": true },
+              },
+              {
+                "name": "q",
+                "in": "query",
+                "required": false,
+                "schema": { "type": "string", "maxLength": 160 },
+              },
+              {
+                "name": "editorialState",
+                "in": "query",
+                "required": false,
+                "schema":
+                  {
+                    "type": "string",
+                    "enum": ["draft", "in_review", "approved"],
+                  },
+              },
+              {
+                "name": "audience",
+                "in": "query",
+                "required": false,
+                "schema": { "$ref": "#/components/schemas/Audience" },
+              },
+              {
+                "name": "locale",
+                "in": "query",
+                "required": false,
+                "schema": { "$ref": "#/components/schemas/Locale" },
+              },
+              {
+                "name": "sort",
+                "in": "query",
+                "required": false,
+                "schema":
+                  {
+                    "type": "string",
+                    "enum": ["id", "updated_at", "created_at"],
+                  },
+              },
+              {
+                "name": "order",
+                "in": "query",
+                "required": false,
+                "schema": { "type": "string", "enum": ["asc", "desc"] },
               },
             ],
           "responses":
@@ -6401,6 +6635,12 @@ paths:
                 "in": "query",
                 "required": false,
                 "schema": { "$ref": "#/components/schemas/RevisionNumber" },
+              },
+              {
+                "name": "includeBody",
+                "in": "query",
+                "required": false,
+                "schema": { "type": "boolean" },
               },
             ],
           "responses":
@@ -7678,6 +7918,29 @@ paths:
         "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
         "422": { $ref: "#/components/responses/Invalid" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /organizations/{organizationId}/counts:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      operationId: getOrganizationCounts
+      tags: [Organizations]
+      summary: Read permission-filtered aggregate counts for an Organization
+      description: >-
+        Active members may read aggregate counts for their Organization;
+        projects counts only Projects where the caller holds a Project role.
+      responses:
+        "200":
+          description: Organization entity counts
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrganizationCounts" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /organizations/{organizationId}/members:
     parameters:
       - { $ref: "#/components/parameters/OrganizationId" }
@@ -7694,6 +7957,14 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 160 }
+        - name: role
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/PermissionRole" }
       responses:
         "200":
           description: Organization members
@@ -8038,6 +8309,14 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 160 }
+        - name: role
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/PermissionRole" }
       responses:
         "200":
           description: Effective Project members
@@ -9313,6 +9592,10 @@ paths:
         - name: jobType
           in: query
           schema: { $ref: "#/components/schemas/AiJobType" }
+        - name: includePayload
+          in: query
+          required: false
+          schema: { type: boolean }
       responses:
         "200":
           description: Cursor page of Project AI jobs
@@ -9980,6 +10263,10 @@ paths:
         - name: jobType
           in: query
           schema: { $ref: "#/components/schemas/TransferJobType" }
+        - name: includePayload
+          in: query
+          required: false
+          schema: { type: boolean }
       responses:
         "200":
           description: Cursor page of Project transfer jobs, newest first
@@ -10938,7 +11225,8 @@ paths:
         "200":
           description: Immutable drawing revision ViewSchema payload
           headers:
-            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Cache-Control:
+              { $ref: "#/components/headers/ImmutablePrivateCacheControl" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DrawingRevisionSchema" }
@@ -12012,6 +12300,18 @@ components:
       description: Immutable private cache directive for exact drawing revision SVGs
       required: true
       schema: { type: string, const: "private, max-age=31536000, immutable" }
+    ImmutablePrivateCacheControl:
+      description: Cache directive for immutable versioned private resources
+      required: true
+      schema:
+        type: string
+        enum: ["no-store", "private, max-age=31536000, immutable"]
+    PublicResourceCacheControl:
+      description: Cache directive for pinned publication resources (public may cache briefly; restricted stays no-store)
+      required: true
+      schema:
+        type: string
+        enum: ["public, max-age=60", "no-store"]
     XContentTypeOptionsNosniff:
       description: Prevent browser MIME sniffing on SVG streams
       required: true
@@ -12999,6 +13299,7 @@ components:
           oneOf:
             - { type: "null" }
             - { $ref: "#/components/schemas/CursorToken" }
+        total: { type: integer, minimum: 0 }
     MermaidRenderMissingRequest:
       type: object
       additionalProperties: false
@@ -13281,6 +13582,7 @@ components:
                   { "$ref": "#/components/schemas/PublicationHistoryEntry" },
               },
             "nextCursor": { "type": ["string", "null"] },
+            "total": { "type": "integer", "minimum": 0 },
           },
       }
     RollbackPolicy:
@@ -13893,6 +14195,133 @@ components:
               },
           },
       }
+    PublicationBuildListItem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "buildId",
+            "publicationId",
+            "siteId",
+            "projectId",
+            "createdByUserId",
+            "createdAt",
+            "updatedAt",
+            "retryOf",
+            "state",
+            "error",
+            "artifact",
+          ],
+        "properties":
+          {
+            "buildId": { "$ref": "#/components/schemas/Id" },
+            "publicationId": { "$ref": "#/components/schemas/Id" },
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "buildNo": { "type": "integer", "minimum": 1 },
+            "createdByUserId": { "$ref": "#/components/schemas/Id" },
+            "createdByDisplayName": { "type": ["string", "null"] },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "updatedAt": { "type": "string", "format": "date-time" },
+            "retryOf":
+              {
+                "anyOf":
+                  [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }],
+              },
+            "state":
+              {
+                "type": "string",
+                "enum":
+                  [
+                    "queued",
+                    "resolving",
+                    "validating",
+                    "building",
+                    "succeeded",
+                    "failed",
+                  ],
+              },
+            "history":
+              {
+                "type": "array",
+                "items":
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["state", "at"],
+                    "properties":
+                      {
+                        "state":
+                          {
+                            "type": "string",
+                            "enum":
+                              [
+                                "queued",
+                                "resolving",
+                                "validating",
+                                "building",
+                                "succeeded",
+                                "failed",
+                              ],
+                          },
+                        "at": { "type": "string", "format": "date-time" },
+                      },
+                  },
+              },
+            "warnings":
+              {
+                "type": "array",
+                "uniqueItems": true,
+                "items":
+                  {
+                    "type": "string",
+                    "enum":
+                      [
+                        "hidden_content",
+                        "locale_fallback",
+                        "archived_sources",
+                        "navigation_dropped",
+                        "document_link_text_only",
+                        "anchor_missing",
+                        "excerpt_outside_sources",
+                        "excerpt_scope_restricted",
+                        "excerpt_unavailable",
+                        "excerpt_binding_unsupported",
+                        "excerpt_audience_risk",
+                      ],
+                  },
+              },
+            "error":
+              {
+                "anyOf":
+                  [
+                    {
+                      "type": "string",
+                      "enum":
+                        [
+                          "SOURCE_ARCHIVED",
+                          "AUTHORIZATION_CHANGED",
+                          "RESOURCE_UNAVAILABLE",
+                          "RESOURCE_INTEGRITY",
+                          "SNAPSHOT_INVALID",
+                          "ARTIFACT_STORAGE",
+                          "BUILD_INTERRUPTED",
+                        ],
+                    },
+                    { "type": "null" },
+                  ],
+              },
+            "artifact":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/PublicationBuildArtifact" },
+                    { "type": "null" },
+                  ],
+              },
+          },
+      }
     PublicationBuildList:
       {
         "type": "object",
@@ -13903,9 +14332,11 @@ components:
             "items":
               {
                 "type": "array",
-                "items": { "$ref": "#/components/schemas/PublicationBuild" },
+                "items":
+                  { "$ref": "#/components/schemas/PublicationBuildListItem" },
               },
             "nextCursor": { "type": ["string", "null"] },
+            "total": { "type": "integer", "minimum": 0 },
           },
       }
     PublicationBuildContent:
@@ -14282,6 +14713,7 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/CursorToken" }
             - { type: "null" }
+        total: { type: integer, minimum: 0 }
     Space:
       type: object
       additionalProperties: false
@@ -14313,6 +14745,8 @@ components:
         ownerTeamId: { $ref: "#/components/schemas/NullableId" }
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
         coverImageAssetId: { $ref: "#/components/schemas/NullableId" }
+        documentCount: { type: integer, minimum: 0 }
+        folderCount: { type: integer, minimum: 0 }
     CreateSpace:
       type: object
       additionalProperties: false
@@ -14723,6 +15157,8 @@ components:
         slugReallocated:
           type: boolean
           description: Present and true on restoreDocument responses when the Document's previous slug had been claimed while in trash and was reallocated
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
         authorization: { $ref: "#/components/schemas/AuthorizationContext" }
     BusinessDate:
       type: string
@@ -15232,6 +15668,29 @@ components:
         title: { $ref: "#/components/schemas/Name" }
         audience: { $ref: "#/components/schemas/Audience" }
         body: { $ref: "#/components/schemas/EditorialKDoc" }
+    RevisionListItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          locale,
+          revision,
+          sourceWorkingCopyVersion,
+          title,
+          audience,
+        ]
+      description: >-
+        Immutable content snapshot summary or full snapshot in RevisionList
+        (`body` omitted when `includeBody=false`).
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        revision: { $ref: "#/components/schemas/RevisionNumber" }
+        sourceWorkingCopyVersion: { $ref: "#/components/schemas/VersionToken" }
+        title: { $ref: "#/components/schemas/Name" }
+        audience: { $ref: "#/components/schemas/Audience" }
+        body: { $ref: "#/components/schemas/EditorialKDoc" }
     ProjectList:
       type: object
       additionalProperties: false
@@ -15244,6 +15703,7 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Project" }
+        total: { type: integer, minimum: 0 }
     TeamMember:
       type: object
       additionalProperties: false
@@ -15308,6 +15768,7 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/OrganizationMember" }
+        total: { type: integer, minimum: 0 }
     CreateOrganizationMember:
       type: object
       additionalProperties: false
@@ -15420,6 +15881,7 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/TeamSummary" }
+        total: { type: integer, minimum: 0 }
     CreateTeam:
       type: object
       additionalProperties: false
@@ -15499,6 +15961,7 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/ProjectMember" }
+        total: { type: integer, minimum: 0 }
     SpaceList:
       type: object
       additionalProperties: false
@@ -15511,6 +15974,7 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Space" }
+        total: { type: integer, minimum: 0 }
     DocumentList:
       type: object
       additionalProperties: false
@@ -15523,6 +15987,7 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Document" }
+        total: { type: integer, minimum: 0 }
     AssetVersionNumber:
       type: integer
       minimum: 1
@@ -16021,6 +16486,7 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Asset" }
+        total: { type: integer, minimum: 0 }
     AssetQuerySort:
       type: string
       enum: [name, byteSize, addedAt, updatedAt]
@@ -16097,6 +16563,7 @@ components:
           type: array
           maxItems: 100
           items: { $ref: "#/components/schemas/AssetQueryItem" }
+        total: { type: integer, minimum: 0 }
     AssetCleanupCommand:
       type: object
       additionalProperties: false
@@ -16170,6 +16637,7 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/AssetVersion" }
+        total: { type: integer, minimum: 0 }
     EditorialAction:
       type: object
       additionalProperties: false
@@ -16252,7 +16720,8 @@ components:
             - { type: "null" }
         items:
           type: array
-          items: { $ref: "#/components/schemas/Revision" }
+          items: { $ref: "#/components/schemas/RevisionListItem" }
+        total: { type: integer, minimum: 0 }
     ConflictContext:
       {
         "type": "object",
@@ -16880,6 +17349,15 @@ components:
             "lifecycle": { "$ref": "#/components/schemas/Lifecycle" },
             "authorization":
               { "$ref": "#/components/schemas/AuthorizationContext" },
+            "referenceCount": { "type": "integer", "minimum": 0 },
+            "latestRevision": { "type": "integer", "minimum": 0 },
+            "approvedRevision": { "type": "integer", "minimum": 0 },
+            "hasUnapprovedChanges": { "type": "boolean" },
+            "locales":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/Locale" },
+              },
           },
       }
     SnippetDraft:
@@ -17024,6 +17502,42 @@ components:
               { "$ref": "#/components/schemas/NullableRevisionNumber" },
           },
       }
+    SnippetRevisionListItem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "snippetId",
+            "locale",
+            "revision",
+            "approvedAt",
+            "approvedBy",
+            "createdAt",
+          ],
+        "allOf":
+          [
+            {
+              "if": { "properties": { "approvedAt": { "type": "null" } } },
+              "then": { "properties": { "approvedBy": { "type": "null" } } },
+              "else":
+                {
+                  "properties":
+                    { "approvedBy": { "$ref": "#/components/schemas/Id" } },
+                },
+            },
+          ],
+        "properties":
+          {
+            "snippetId": { "$ref": "#/components/schemas/Id" },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "revision": { "$ref": "#/components/schemas/RevisionNumber" },
+            "body": { "$ref": "#/components/schemas/EditorialKDoc" },
+            "approvedAt": { "type": ["string", "null"], "format": "date-time" },
+            "approvedBy": { "$ref": "#/components/schemas/NullableId" },
+            "createdAt": { "type": "string", "format": "date-time" },
+          },
+      }
     SnippetList:
       {
         "type": "object",
@@ -17041,6 +17555,7 @@ components:
                 "anyOf":
                   [{ "type": "string", "minLength": 1 }, { "type": "null" }],
               },
+            "total": { "type": "integer", "minimum": 0 },
           },
       }
     SnippetRevisionList:
@@ -17053,13 +17568,15 @@ components:
             "items":
               {
                 "type": "array",
-                "items": { "$ref": "#/components/schemas/SnippetRevision" },
+                "items":
+                  { "$ref": "#/components/schemas/SnippetRevisionListItem" },
               },
             "nextCursor":
               {
                 "anyOf":
                   [{ "type": "string", "minLength": 1 }, { "type": "null" }],
               },
+            "total": { "type": "integer", "minimum": 0 },
           },
       }
     SnippetReferenceList:
@@ -17079,6 +17596,7 @@ components:
                 "anyOf":
                   [{ "type": "string", "minLength": 1 }, { "type": "null" }],
               },
+            "total": { "type": "integer", "minimum": 0 },
           },
       }
     SnippetProblem:
@@ -17425,6 +17943,58 @@ components:
               },
           },
       }
+    SiteListItem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "siteId",
+            "projectId",
+            "ownerUserId",
+            "lifecycle",
+            "servingState",
+            "currentPublicationId",
+            "authorization",
+          ],
+        "properties":
+          {
+            "siteId": { "$ref": "#/components/schemas/Id" },
+            "projectId": { "$ref": "#/components/schemas/Id" },
+            "ownerUserId": { "$ref": "#/components/schemas/Id" },
+            "ownerDisplayName": { "type": ["string", "null"] },
+            "lifecycle": { "$ref": "#/components/schemas/Lifecycle" },
+            "servingState": { "$ref": "#/components/schemas/ServingState" },
+            "currentPublicationId":
+              { "$ref": "#/components/schemas/NullableId" },
+            "currentSnapshotNo": { "type": ["integer", "null"], "minimum": 1 },
+            "slug": { "$ref": "#/components/schemas/SiteSlug" },
+            "primaryEntrypoint":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/SiteEntrypointSummary" },
+                    { "type": "null" },
+                  ],
+              },
+            "defaultEntrypoint":
+              {
+                "description":
+                  "Read-only derived platform address (the Site's single
+                  managed_default row); null when the Site has no usable
+                  managed runtime. Never an input field.",
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/SiteEntrypointSummary" },
+                    { "type": "null" },
+                  ],
+              },
+            "servingReady": { "type": "boolean" },
+            "draft": { "$ref": "#/components/schemas/SiteDraft" },
+            "authorization":
+              { "$ref": "#/components/schemas/AuthorizationContext" },
+          },
+      }
     SiteList:
       {
         "type": "object",
@@ -17435,13 +18005,14 @@ components:
             "items":
               {
                 "type": "array",
-                "items": { "$ref": "#/components/schemas/Site" },
+                "items": { "$ref": "#/components/schemas/SiteListItem" },
               },
             "nextCursor":
               {
                 "anyOf":
                   [{ "type": "string", "minLength": 1 }, { "type": "null" }],
               },
+            "total": { "type": "integer", "minimum": 0 },
           },
       }
     CreateSitePublication:
@@ -17694,6 +18265,7 @@ components:
                 "anyOf":
                   [{ "type": "string", "minLength": 1 }, { "type": "null" }],
               },
+            "total": { "type": "integer", "minimum": 0 },
           },
       }
     PublicSitePublication:
@@ -19505,6 +20077,31 @@ components:
             "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
           },
       }
+    FaqRevisionListItem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "faqId",
+            "locale",
+            "revision",
+            "sourceWorkingCopyVersion",
+            "question",
+            "audience",
+          ],
+        "properties":
+          {
+            "faqId": { "$ref": "#/components/schemas/Id" },
+            "locale": { "$ref": "#/components/schemas/Locale" },
+            "revision": { "$ref": "#/components/schemas/RevisionNumber" },
+            "sourceWorkingCopyVersion":
+              { "$ref": "#/components/schemas/VersionToken" },
+            "question": { "$ref": "#/components/schemas/Name" },
+            "audience": { "$ref": "#/components/schemas/Audience" },
+            "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
+          },
+      }
     FaqRevisionList:
       {
         "type": "object",
@@ -19523,8 +20120,9 @@ components:
             "items":
               {
                 "type": "array",
-                "items": { "$ref": "#/components/schemas/FaqRevision" },
+                "items": { "$ref": "#/components/schemas/FaqRevisionListItem" },
               },
+            "total": { "type": "integer", "minimum": 0 },
           },
       }
     FaqEditorial:
@@ -19741,6 +20339,7 @@ components:
             "lifecycle": { "type": "string", "enum": ["active", "archived"] },
             "authorization":
               { "$ref": "#/components/schemas/AuthorizationContext" },
+            "faqCount": { "type": "integer", "minimum": 0 },
           },
       }
     CreateFaqCategory:
@@ -19787,6 +20386,7 @@ components:
                     { "type": "null" },
                   ],
               },
+            "total": { "type": "integer", "minimum": 0 },
           },
       }
     FaqCategoryAssignments:
@@ -19922,6 +20522,7 @@ components:
                     { "type": "null" },
                   ],
               },
+            "total": { "type": "integer", "minimum": 0 },
           },
       }
     ApiDefinitionSlug:
@@ -20072,6 +20673,7 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/CursorToken" }
             - { type: "null" }
+        total: { type: integer, minimum: 0 }
     CreateApiDefinition:
       type: object
       additionalProperties: false
@@ -20166,6 +20768,7 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/CursorToken" }
             - { type: "null" }
+        total: { type: integer, minimum: 0 }
     ApiContractTag:
       type: object
       additionalProperties: false
@@ -20822,6 +21425,7 @@ components:
             oneOf:
               [{ type: "null" }, { $ref: "#/components/schemas/CursorToken" }],
           }
+        total: { type: integer, minimum: 0 }
     PasswordLoginRequest:
       type: object
       additionalProperties: false
@@ -21037,6 +21641,7 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/OrganizationApiToken" }
+        total: { type: integer, minimum: 0 }
     CreateOrganizationApiToken:
       type: object
       additionalProperties: false
@@ -22245,6 +22850,7 @@ components:
           oneOf:
             - { type: "null" }
             - { $ref: "#/components/schemas/CursorToken" }
+        total: { type: integer, minimum: 0 }
     AiJobNotCancellableProblem:
       type: object
       additionalProperties: false
@@ -24313,6 +24919,7 @@ components:
             - { $ref: "#/components/schemas/CursorToken" }
             - { type: "null" }
         unreadMentionCount: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0 }
     MarkProjectAnnotationInboxReadRequest:
       type: object
       additionalProperties: false
@@ -25053,6 +25660,7 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/WebhookSubscription" }
+        total: { type: integer, minimum: 0 }
     WebhookDeliveryList:
       type: object
       additionalProperties: false
@@ -25065,6 +25673,7 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/WebhookDelivery" }
+        total: { type: integer, minimum: 0 }
     NotificationSmtpSettings:
       type: object
       additionalProperties: false
@@ -25139,3 +25748,42 @@ components:
             - { type: "null" }
         security: { $ref: "#/components/schemas/NotificationSmtpSecurity" }
         enabled: { type: boolean }
+    ProjectCounts:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          projectId,
+          spaces,
+          documents,
+          pendingReviewDocuments,
+          faqs,
+          snippets,
+          assets,
+          apiDefinitions,
+          sites,
+          members,
+        ]
+      properties:
+        projectId: { $ref: "#/components/schemas/Id" }
+        spaces: { type: integer, minimum: 0 }
+        documents: { type: integer, minimum: 0 }
+        pendingReviewDocuments: { type: integer, minimum: 0 }
+        faqs: { type: integer, minimum: 0 }
+        snippets: { type: integer, minimum: 0 }
+        assets: { type: integer, minimum: 0 }
+        apiDefinitions: { type: integer, minimum: 0 }
+        sites: { type: integer, minimum: 0 }
+        members: { type: integer, minimum: 0 }
+    OrganizationCounts:
+      type: object
+      additionalProperties: false
+      required:
+        [organizationId, projects, teams, members, oidcConfigured, oidcEnabled]
+      properties:
+        organizationId: { $ref: "#/components/schemas/Id" }
+        projects: { type: integer, minimum: 0 }
+        teams: { type: integer, minimum: 0 }
+        members: { type: integer, minimum: 0 }
+        oidcConfigured: { type: boolean }
+        oidcEnabled: { type: boolean }

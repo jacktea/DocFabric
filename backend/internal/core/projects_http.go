@@ -187,6 +187,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		// Organization boundary; explanation is a Project-scoped read.
 		organizationProfile := len(segment) == 2 && segment[0] == "organizations" &&
 			(r.Method == "GET" || r.Method == "PATCH")
+		organizationCounts := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "counts" && r.Method == "GET"
+		projectCounts := len(segment) == 3 && segment[0] == "projects" && segment[2] == "counts" && r.Method == "GET"
 		organizationMembers := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "members" &&
 			(r.Method == "GET" || r.Method == "POST")
 		organizationMember := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "members" &&
@@ -375,7 +377,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			drawingRoute ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
-			organizationProfile || organizationMembers || organizationMember || organizationMemberReset ||
+			organizationProfile || organizationCounts || projectCounts || organizationMembers || organizationMember || organizationMemberReset ||
 			organizationApiTokens || organizationApiToken || permissionExplain ||
 			siteRuntimes || siteRuntimeSingle || siteRuntimeHealthCheck ||
 			siteEntrypoints || siteEntrypointVerify || siteEntrypointSetPrimary || siteEntrypointRevoke || siteEntrypointRestore || siteEntrypointRelease || siteSlugUpdate ||
@@ -730,6 +732,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			err = e
 			if err == nil {
 				err = result.VisitUpdateOrganizationProfileResponse(w)
+			}
+		case organizationCounts:
+			result, e := a.GetOrganizationCounts(ctx, coreapi.GetOrganizationCountsRequestObject{OrganizationId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetOrganizationCountsResponse(w)
+			}
+		case projectCounts:
+			result, e := a.GetProjectCounts(ctx, coreapi.GetProjectCountsRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetProjectCountsResponse(w)
 			}
 		case organizationMembers || organizationMember:
 			op := "organization-member-list"

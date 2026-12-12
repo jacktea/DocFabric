@@ -6780,13 +6780,14 @@
       "phase": 8,
       "epic": "P8-E05",
       "title": "契约与迁移演进：数据库 0007 缺失索引/投影列与 OpenAPI 0.99.0 计数/筛选/摘要增强",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P8-T010"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "Gemini 4 Neon (High)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T013.md",
       "path": "phase-8/P8-T013.md",
       "handoff": "handoffs/P8-T013-next-session.md"
     },

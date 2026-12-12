@@ -457,7 +457,7 @@ func (s *projectSession) listSites(project string, q url.Values) (*projectRespon
 	if err != nil {
 		return nil, err
 	}
-	items := []coreapi.Site{}
+	items := []coreapi.SiteListItem{}
 	offset := 0
 	expiry := time.Now().Add(15 * time.Minute)
 	if cursor, ok := q["cursor"]; ok {
@@ -489,7 +489,7 @@ func (s *projectSession) listSites(project string, q url.Values) (*projectRespon
 				rows.Close()
 				return nil, e
 			}
-			items = append(items, r.site)
+			items = append(items, toSiteListItem(r.site, true))
 		}
 		err = rows.Err()
 		rows.Close()

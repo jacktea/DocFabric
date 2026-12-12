@@ -30,6 +30,7 @@ function listIdentity(item) {
     item.redirectId ??
     item.siteId ??
     item.assetId ??
+    item.apiDefinitionId ??
     item.snippetId ??
     item.faqId ??
     item.categoryId ??
@@ -203,6 +204,12 @@ export function checkResponseSemantics(operation, status, input) {
         body.nextCursor === null || body.items.length > 0,
         "nonterminal page makes no progress",
       );
+      if (typeof body.total === "number") {
+        fail(
+          body.total >= body.items.length,
+          "list total smaller than returned items",
+        );
+      }
       const identities = body.items.map(listIdentity);
       fail(
         new Set(identities).size === identities.length,
@@ -214,7 +221,9 @@ export function checkResponseSemantics(operation, status, input) {
       // first (build_no DESC, b8fef2d7) and the transfer job drawer is newest
       // first (createdAt DESC, ADR-061 D2). Webhook delivery records are newest
       // first too (createdAt DESC, deliveryId DESC, 0.98.0) and are checked
-      // against that exact order below.
+      // against that exact order below. 0.99.0 operations with configurable
+      // sort/order (Documents, Spaces, FAQs, Snippets) and descending API
+      // definitions/revisions also support non-ID ordering.
       const descendingDeliveries = operation.endsWith("WebhookDeliveries");
       if (
         operation !== "queryAssets" &&
@@ -224,6 +233,13 @@ export function checkResponseSemantics(operation, status, input) {
         operation !== "listProjectTransferJobs" &&
         operation !== "listProjectAnnotationInbox" &&
         operation !== "listSiteRedirects" &&
+        operation !== "listProjectDocuments" &&
+        operation !== "listSpaceDocuments" &&
+        operation !== "listFaqs" &&
+        operation !== "listSnippets" &&
+        operation !== "listSpaces" &&
+        operation !== "listApiDefinitions" &&
+        operation !== "listApiDefinitionRevisions" &&
         !descendingDeliveries
       )
         fail(
@@ -1534,10 +1550,14 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
         if (
           previousId !== undefined &&
           id <= previousId &&
+          !first.request.query?.sort &&
+          first.request.query?.order !== "desc" &&
           current.operationId !== "listProjectGovernance" &&
           current.operationId !== "listProjectAiJobs" &&
           current.operationId !== "listProjectAnnotationInbox" &&
-          current.operationId !== "listSiteRedirects"
+          current.operationId !== "listSiteRedirects" &&
+          current.operationId !== "listApiDefinitions" &&
+          current.operationId !== "listApiDefinitionRevisions"
         )
           errors.push("list order is not strictly ascending");
         previousId = id;

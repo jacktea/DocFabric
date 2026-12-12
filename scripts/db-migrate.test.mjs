@@ -38,6 +38,7 @@ test("migration plan discovers exact files and uses version/checksum transaction
       "0004_mcp_and_token_scopes.sql",
       "0005_outbound_webhooks.sql",
       "0006_document_expiry_indexes.sql",
+      "0007_perf_indexes_and_projections.sql",
     ],
   );
   assert.deepEqual(

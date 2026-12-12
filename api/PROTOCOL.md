@@ -1,5 +1,21 @@
 # Core HTTP protocol — P0-T010
 
+## 性能与契约演进：聚合计数、列表筛选排序、轻量摘要与条件缓存（0.99.0）
+
+OpenAPI `0.99.0`（292 操作）面向 Wave 1（`P8-T013`）向后兼容演进，同步交付前向数据库迁移 `0007_perf_indexes_and_projections.sql`（7 迁移 / 146 表 / 42 `z_core_change` 触发器，无新增表或 `z_core_change` 触发器）：
+
+- **新增聚合计数端点**：
+  - `getProjectCounts`（`GET /projects/{projectId}/counts`）：返回 `ProjectCounts`（`projectId`、`spaces`、`documents`、`pendingReviewDocuments`、`faqs`、`snippets`、`assets`、`apiDefinitions`、`sites`、`members`），严格按调用者最小权限过滤（无权限空间或文档绝不计入或泄露存在性）；
+  - `getOrganizationCounts`（`GET /organizations/{organizationId}/counts`）：返回 `OrganizationCounts`（`organizationId`、`projects`、`teams`、`members`、`oidcConfigured`、`oidcEnabled`），非成员统一掩码 `404 NOT_FOUND`，`projects` 按 `core_project_role` 过滤当前用户可见项目数。
+- **实体与列表 Schema 向后兼容增强**：
+  - `Space` 增可选 `documentCount`、`folderCount`；`Snippet` 增可选 `referenceCount`、`latestRevision`、`approvedRevision`、`hasUnapprovedChanges`、`locales`；`FaqCategory` 增可选 `faqCount`；`Document` 增可选 `createdAt`、`updatedAt`；
+  - 30 个游标列表 Schema（覆盖 33 个操作）统一增补可选 `total`（非负整数）；
+  - 为 `listProjectDocuments`、`listSpaceDocuments`、`listFaqs`、`listSnippets`、`listSpaces`、`listSites`、`listOrganizationMembers`、`listProjectMembers` 补齐核心服务端筛选（`q`、`editorialState`、`lifecycle`、`audience`、`locale`、`ownerUserId`、`role`、`includeCounts`）与排序（`sort`、`order`）参数；
+  - 为 `listRevisions`/`listFaqRevisions`/`listSnippetRevisions` 增 `includeBody`（列表项 Schema `*ListItem` 允许省略 `body`/`answer`），为 `listProjectAiJobs`/`listProjectTransferJobs` 增 `includePayload`，为 `listSites`/`listPublicationBuilds` 增 `summary`（列表项 Schema `*ListItem` 允许省略 `draft`/`history`/`warnings`）。
+- **条件请求与不可变缓存对齐**：
+  - `getPublicSitePublicationResource` 新增可选 `If-None-Match` 请求头、`200` 响应补充 `ETag` 与 `PublicResourceCacheControl`（`public, max-age=60` | `no-store`）并正式声明 `304 Not Modified`；
+  - `getDrawingRevisionSchema` 与 `getAssetVersionPreview` `200` 响应使用 `ImmutablePrivateCacheControl`（`no-store` | `private, max-age=31536000, immutable`）。
+
 ## 双端 MCP 契约、只读令牌范围与站点 MCP 开关（0.97.0）
 
 OpenAPI `0.97.0`（272 操作 / 901 contract cases / 2015 protocol cases / 54 protocol sequences）按 [ADR-069](../docs/adr/ADR-069-dual-mcp-server.md) 与 [mcp-server-spec.md](../docs/design/mcp-server-spec.md) 维持全部 `272` REST 操作不变，向后兼容扩展既有机密与站点分发 Schema，并交付数据库前向迁移 `0004_mcp_and_token_scopes.sql`（4 迁移 / 142 表 / 42 `z_core_change` 触发器）与共享 MCP 协议固件 `api/fixtures/mcp-protocol.json`：

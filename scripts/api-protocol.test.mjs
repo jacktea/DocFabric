@@ -100,7 +100,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // 0.98.0 (P3-T064) adds 96 webhook subscription/delivery/SMTP exchanges
   // (18 operations x every declared >=400 status, including the 400 of the
   // four body-less rotation/test POSTs).
-  assert.equal(report.cases, 2108);
+  // 0.99.0 (P8-T013) adds 11 protocol exchanges (getProjectCounts/getOrganizationCounts 4xx + getPublicSitePublicationResource 304).
+  assert.equal(report.cases, 2119);
   assert.equal(report.sequences, 54);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

@@ -8,6 +8,14 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0007 — Performance indexes and precomputed projections (`0007_perf_indexes_and_projections.sql`)
+
+Forward `0007_perf_indexes_and_projections.sql` (Wave 1 `P8-T013`) preserves `0001_core.sql` through `0006_document_expiry_indexes.sql` byte-for-byte and brings the manifest to **7 migrations / 146 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no tables added, no `z_core_change` triggers added). It adds:
+
+- Precomputed `documents.updated_at timestamptz NOT NULL DEFAULT now()` backfilled from `GREATEST(created_at, MAX(document_working_copies.updated_at))` and maintained in place via `BEFORE UPDATE` trigger `documents_touch_updated_at` (`touch_document_updated_at()`).
+- Precomputed `document_working_copies.has_unapproved_changes boolean NOT NULL DEFAULT true` backfilled from `document_variants`/`document_revisions` and maintained in place via `BEFORE INSERT OR UPDATE` trigger `document_working_copies_unapproved_changes` (`compute_working_copy_unapproved_changes()`), eliminating TOAST body comparisons during document/tree list reads without emitting extra `z_core_change` events.
+- 18 missing composite/partial btree indexes across `documents`, `projects`, `faqs`, `snippets`, `outbox_events`, `publication_activations`, `publication_builds`, `site_previews`, `document_annotation_mentions`, `ai_jobs`, `document_transfer_jobs`, `webhook_deliveries`, `asset_versions`, and `space_nodes`, plus the 3 missing `expires_at` indexes on `faq_list_snapshots`, `publication_history_list_snapshots`, and `snippet_list_snapshots`.
+
 ## 0006 — Document expiry/review scan indexes (`0006_document_expiry_indexes.sql`)
 
 Forward `0006_document_expiry_indexes.sql` (perf-bugfix batch 3) preserves `0001_core.sql` through `0005_outbound_webhooks.sql` byte-for-byte and brings the manifest to **6 migrations / 146 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no tables, columns or triggers added). It adds two partial btree indexes backing the daily worker expiry scan (`EmitDocumentExpiryEvents` in `internal/worker/webhook_expiry.go`), whose `review_date` / `expiration_date` due-window predicate previously forced a full `documents` scan:

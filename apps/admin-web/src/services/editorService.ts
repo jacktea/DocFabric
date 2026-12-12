@@ -17,6 +17,18 @@ export type HealthIssue = Schemas["HealthIssue"];
 export type DuplicateDocumentInput = Schemas["DuplicateDocument"];
 export type CreateDocumentVariantInput = Schemas["CreateDocumentVariant"];
 
+function toRevision(item: Schemas["RevisionListItem"]): Revision {
+  return {
+    ...item,
+    body: item.body ?? {
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [],
+    },
+  };
+}
+
 function referenceRequestSignal(signal: AbortSignal) {
   return AbortSignal.any([signal, AbortSignal.timeout(8_000)]);
 }
@@ -434,12 +446,12 @@ export class HttpEditorService implements EditorService {
       true,
     );
   }
-  async history(id: string, locale: string) {
+  async history(id: string, locale: string): Promise<Revision[]> {
     return (
       await this.request<Schemas["RevisionList"]>(
         this.path(id, locale, "revisions") + "&limit=100",
       )
-    ).value.items;
+    ).value.items.map(toRevision);
   }
   async getWorkingCopy(
     id: string,
@@ -467,7 +479,8 @@ export class HttpEditorService implements EditorService {
         `&revision=${encodeURIComponent(revision)}`,
       { signal: signal && referenceRequestSignal(signal), cache: "no-store" },
     );
-    return list.value.items?.[0] ?? null;
+    const first = list.value.items?.[0];
+    return first ? toRevision(first) : null;
   }
   getEditorial(id: string, locale: string): Promise<Tagged<Editorial>> {
     return this.request<Editorial>(

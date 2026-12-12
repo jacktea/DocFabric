@@ -212,6 +212,9 @@ func TestPublicReaderIntegration(t *testing.T) {
 		// Binding-layer defaults (plain text) are not contract captures.
 		if operation != "" && decoded["rawBody"] == nil {
 			headers := map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}
+			if etag := response.Header.Get("ETag"); etag != "" {
+				headers["etag"] = etag
+			}
 			if authenticate := response.Header.Get("WWW-Authenticate"); authenticate != "" {
 				headers["www-authenticate"] = authenticate
 			}

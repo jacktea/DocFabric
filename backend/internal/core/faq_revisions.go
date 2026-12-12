@@ -359,7 +359,7 @@ func (s *projectSession) listFaqRevisions(id, locale, org string, q url.Values) 
 	if err != nil {
 		return nil, err
 	}
-	items := []coreapi.FaqRevision{}
+	items := []coreapi.FaqRevisionListItem{}
 	offset := 0
 	expiry := time.Now().Add(15 * time.Minute)
 	if cursors, ok := q["cursor"]; ok {
@@ -396,7 +396,7 @@ func (s *projectSession) listFaqRevisions(id, locale, org string, q url.Values) 
 			if err = json.Unmarshal(body, &r.Answer); err != nil {
 				break
 			}
-			items = append(items, r)
+			items = append(items, toFaqRevisionListItem(r, true))
 		}
 		if err == nil {
 			err = rows.Err()

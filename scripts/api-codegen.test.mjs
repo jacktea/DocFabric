@@ -262,9 +262,13 @@ test(
         e.response.status,
         `${e.id}: ${JSON.stringify(result.error)}`,
       );
-      // A content-free response (e.g. 204) carries no JSON body; the fixtures
-      // represent that as null while the client reports undefined.
-      const body = result.data ?? result.error ?? null;
+      // A content-free response (e.g. 204 or 304) carries no JSON body; the
+      // fixtures represent that as null while openapi-fetch reports undefined
+      // (204) or "" (304 without Content-Length).
+      const body =
+        result.response.status === 304
+          ? null
+          : (result.data ?? result.error ?? null);
       // A binary body crosses the client as bytes; the fixture records the same
       // bytes as base64 text, which is also what the protocol validator compares.
       const fixtureBody = isBinary

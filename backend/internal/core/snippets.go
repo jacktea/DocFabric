@@ -484,13 +484,13 @@ func (s *projectSession) listSnippetRevisions(id, locale, org string, q url.Valu
 	if err != nil {
 		return nil, err
 	}
-	items := []coreapi.SnippetRevision{}
+	items := []coreapi.SnippetRevisionListItem{}
 	for _, n := range ids {
 		r, e := s.snippetRevision(id, locale, n)
 		if e != nil {
 			return nil, e
 		}
-		items = append(items, r)
+		items = append(items, toSnippetRevisionListItem(r, true))
 	}
 	return s.assetPage(items, "snippet_list_snapshots", "scope", "revisions|"+id+"|"+locale+"|"+strconv.Itoa(filter), org, q, limit)
 }

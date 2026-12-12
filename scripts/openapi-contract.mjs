@@ -221,7 +221,9 @@ export const routes = {
   listProjects: ["/projects", "get"],
   createProject: ["/projects", "post"],
   getProject: ["/projects/{projectId}", "get"],
+  getProjectCounts: ["/projects/{projectId}/counts", "get"],
   updateProject: ["/projects/{projectId}", "patch"],
+  getOrganizationCounts: ["/organizations/{organizationId}/counts", "get"],
   archiveProject: ["/projects/{projectId}/archive", "post"],
   listSpaceOwnerCandidates: [
     "/projects/{projectId}/space-owner-candidates",

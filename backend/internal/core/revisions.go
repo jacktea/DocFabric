@@ -394,7 +394,7 @@ func (s *projectSession) listRevisions(id, locale, org string, q url.Values) (*p
 	if err != nil {
 		return nil, err
 	}
-	items := []coreapi.Revision{}
+	items := []coreapi.RevisionListItem{}
 	offset := 0
 	expiry := time.Now().Add(15 * time.Minute)
 	if cursors, ok := q["cursor"]; ok {
@@ -431,7 +431,7 @@ func (s *projectSession) listRevisions(id, locale, org string, q url.Values) (*p
 			if err = json.Unmarshal(body, &r.Body); err != nil {
 				break
 			}
-			items = append(items, r)
+			items = append(items, toRevisionListItem(r, true))
 		}
 		if err == nil {
 			err = rows.Err()

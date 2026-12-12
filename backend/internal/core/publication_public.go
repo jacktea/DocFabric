@@ -491,8 +491,15 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 			}, nil
 		}
 		body := head.files[pin.Path]
+		cacheControl := "public, max-age=60"
+		if head.restricted {
+			cacheControl = "no-store"
+		}
 		return coreapi.GetPublicSitePublicationResource200JSONResponse{
-			Headers: coreapi.GetPublicSitePublicationResource200ResponseHeaders{CacheControl: "no-store"},
+			Headers: coreapi.GetPublicSitePublicationResource200ResponseHeaders{
+				CacheControl: cacheControl,
+				ETag:         etag,
+			},
 			Body: coreapi.PublicationResourceContent{
 				SiteId:        head.site,
 				PublicationId: head.publication,

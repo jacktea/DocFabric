@@ -1077,6 +1077,33 @@ func (s *Server) UpdateProject(ctx context.Context, request coreapi.UpdateProjec
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
 }
+func (s *Server) GetProjectCounts(ctx context.Context, request coreapi.GetProjectCountsRequestObject) (coreapi.GetProjectCountsResponseObject, error) {
+	e, err := prepare(ctx, "getProjectCounts", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetProjectCounts200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetProjectCounts400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetProjectCounts401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetProjectCounts403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetProjectCounts404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetProjectCounts422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) ListSpaces(ctx context.Context, request coreapi.ListSpacesRequestObject) (coreapi.ListSpacesResponseObject, error) {
 	e, err := prepare(ctx, "listSpaces", request)
 	if err != nil {
@@ -3609,6 +3636,9 @@ func (s *Server) GetPublicSitePublicationResource(ctx context.Context, request c
 	case 200:
 		var response coreapi.GetPublicSitePublicationResource200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetPublicSitePublicationResource304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetPublicSitePublicationResource400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -5138,6 +5168,33 @@ func (s *Server) UpdateOrganizationProfile(ctx context.Context, request coreapi.
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) GetOrganizationCounts(ctx context.Context, request coreapi.GetOrganizationCountsRequestObject) (coreapi.GetOrganizationCountsResponseObject, error) {
+	e, err := prepare(ctx, "getOrganizationCounts", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetOrganizationCounts200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetOrganizationCounts400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetOrganizationCounts401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetOrganizationCounts403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetOrganizationCounts404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetOrganizationCounts422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
 func (s *Server) ListOrganizationMembers(ctx context.Context, request coreapi.ListOrganizationMembersRequestObject) (coreapi.ListOrganizationMembersResponseObject, error) {
 	e, err := prepare(ctx, "listOrganizationMembers", request)

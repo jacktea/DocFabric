@@ -92,6 +92,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	// Organization profile and SiteRuntime operations take the authorization row
 	// before the credential lock, matching membership removal and token revocation.
 	profileOperation := operation == organizationProfileGet || operation == organizationProfileUpdate ||
+		operation == organizationCountsOp ||
 		operation == "site-runtime-list" || operation == "site-runtime-create" ||
 		operation == "site-runtime-get" || operation == "site-runtime-update" ||
 		operation == opOrgAiSettingsGet || operation == opOrgAiSettingsReplace || operation == opOrgAiUsage
@@ -132,7 +133,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "revision-create" || operation == "revision-list" || operation == "editorial-get" || operation == "editorial-action" {
 		allowed["locale"] = true
 		if operation == "revision-list" {
-			allowed["limit"], allowed["cursor"], allowed["revision"] = true, true, true
+			allowed["limit"], allowed["cursor"], allowed["revision"], allowed["includeBody"] = true, true, true, true
 		}
 	}
 	if operation == "draft-get" || operation == "draft-save" {
@@ -147,7 +148,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		allowed = map[string]bool{"organizationId": true, "cursor": true, "limit": true}
 	}
 	if operation == "space-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true}
+		allowed = map[string]bool{"cursor": true, "limit": true, "q": true, "lifecycle": true, "ownerUserId": true, "includeCounts": true, "sort": true, "order": true}
 	}
 	if operation == "space-owner-candidates" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "kind": true, "spaceId": true, "candidateId": true}
@@ -156,7 +157,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		allowed = map[string]bool{"locale": true}
 	}
 	if operation == "site-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true}
+		allowed = map[string]bool{"cursor": true, "limit": true, "q": true, "lifecycle": true, "summary": true}
 	}
 	if operation == opSiteRedirectList {
 		allowed = map[string]bool{"q": true, "cursor": true, "limit": true}
@@ -170,16 +171,22 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == opNotificationDeliveryList {
 		allowed = map[string]bool{"cursor": true, "limit": true, "state": true, "channel": true, "subscriptionId": true}
 	}
-	if operation == "publication-history" || operation == "publication-list" || operation == "publication-build-list" {
+	if operation == "publication-build-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true, "summary": true}
+	}
+	if operation == "publication-history" || operation == "publication-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
-	if operation == "snippet-list" || operation == "snippet-references" {
+	if operation == "snippet-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true, "q": true, "lifecycle": true, "includeCounts": true, "sort": true, "order": true}
+	}
+	if operation == "snippet-references" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "snippet-draft" || operation == "snippet-save" || operation == "snippet-freeze" || operation == "snippet-approve" || operation == "snippet-revisions" {
 		allowed["locale"] = true
 		if operation == "snippet-revisions" {
-			allowed["limit"], allowed["cursor"], allowed["revision"] = true, true, true
+			allowed["limit"], allowed["cursor"], allowed["revision"], allowed["includeBody"] = true, true, true, true
 		}
 	}
 	if operation == "asset-cleanup-get" {
@@ -197,17 +204,19 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "api-definition-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "lifecycle": true}
 	}
-	if operation == "team-list" || operation == "project-member-list" || operation == "identity-accounts" || operation == "organization-member-list" {
+	if operation == "team-list" || operation == "identity-accounts" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
+	}
+	if operation == "project-member-list" || operation == "organization-member-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true, "q": true, "role": true}
 	}
 	if operation == "api-definition-revision-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "project-document-list" || operation == "space-document-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "subtreeRootNodeId": true}
+		allowed = map[string]bool{"cursor": true, "limit": true, "q": true, "subtreeRootNodeId": true, "editorialState": true, "audience": true, "locale": true, "ownerUserId": true, "sort": true, "order": true}
 		if operation == "project-document-list" {
 			allowed["spaceId"] = true
-			allowed["q"] = true
 		}
 	}
 	if operation == "document-get" {
@@ -223,7 +232,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		allowed = map[string]bool{"startDate": true, "endDate": true}
 	}
 	if operation == opProjectAiJobsList {
-		allowed = map[string]bool{"cursor": true, "limit": true, "status": true, "jobType": true}
+		allowed = map[string]bool{"cursor": true, "limit": true, "status": true, "jobType": true, "includePayload": true}
 	}
 	if operation == "project-governance-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "spaceId": true, "issueType": true, "ownerUserId": true, "editorialState": true, "sort": true}
@@ -238,7 +247,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		allowed = map[string]bool{"userId": true, "spaceId": true, "documentId": true}
 	}
 	if operation == "transfer-job-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "direction": true, "status": true, "jobType": true}
+		allowed = map[string]bool{"cursor": true, "limit": true, "direction": true, "status": true, "jobType": true, "includePayload": true}
 	}
 	if operation == opAnnotationThreadsList {
 		allowed = map[string]bool{"locale": true, "status": true}
@@ -259,13 +268,13 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 
 	if strings.HasPrefix(operation, "faq-") {
 		if operation == "faq-list" {
-			allowed = map[string]bool{"limit": true, "cursor": true, "categoryId": true, "uncategorized": true}
+			allowed = map[string]bool{"limit": true, "cursor": true, "categoryId": true, "uncategorized": true, "q": true, "editorialState": true, "audience": true, "locale": true, "sort": true, "order": true}
 		}
 		if operation == "faq-draft-get" || operation == "faq-draft-save" || operation == "faq-revision-create" || operation == "faq-revision-list" || operation == "faq-editorial-get" || operation == "faq-editorial-action" {
 			allowed["locale"] = true
 		}
 		if operation == "faq-revision-list" {
-			allowed["limit"], allowed["cursor"], allowed["revision"] = true, true, true
+			allowed["limit"], allowed["cursor"], allowed["revision"], allowed["includeBody"] = true, true, true, true
 		}
 		if operation == "faq-category-list" {
 			allowed = map[string]bool{"limit": true, "cursor": true, "includeArchived": true}
@@ -314,6 +323,10 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.unbindIdentityAccount(id, request.(string))
 	case "project-member-list":
 		response, err = s.listProjectMembers(id, query)
+	case projectCountsOp:
+		response, err = s.projectCounts(id)
+	case organizationCountsOp:
+		response, err = s.organizationCounts(id)
 	case organizationProfileGet, organizationProfileUpdate:
 		response, err = s.organizationProfile(id, operation == organizationProfileUpdate)
 	case "organization-member-list":

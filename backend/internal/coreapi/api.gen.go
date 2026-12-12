@@ -1988,16 +1988,16 @@ func (e AssetPreviewVariant) Valid() bool {
 
 // Defines values for AssetQueryDirection.
 const (
-	Asc  AssetQueryDirection = "asc"
-	Desc AssetQueryDirection = "desc"
+	AssetQueryDirectionAsc  AssetQueryDirection = "asc"
+	AssetQueryDirectionDesc AssetQueryDirection = "desc"
 )
 
 // Valid indicates whether the value is a known member of the AssetQueryDirection enum.
 func (e AssetQueryDirection) Valid() bool {
 	switch e {
-	case Asc:
+	case AssetQueryDirectionAsc:
 		return true
-	case Desc:
+	case AssetQueryDirectionDesc:
 		return true
 	default:
 		return false
@@ -6248,31 +6248,31 @@ func (e PublicationActivationMode) Valid() bool {
 
 // Defines values for PublicationBuildError.
 const (
-	ARTIFACTSTORAGE      PublicationBuildError = "ARTIFACT_STORAGE"
-	AUTHORIZATIONCHANGED PublicationBuildError = "AUTHORIZATION_CHANGED"
-	BUILDINTERRUPTED     PublicationBuildError = "BUILD_INTERRUPTED"
-	RESOURCEINTEGRITY    PublicationBuildError = "RESOURCE_INTEGRITY"
-	RESOURCEUNAVAILABLE  PublicationBuildError = "RESOURCE_UNAVAILABLE"
-	SNAPSHOTINVALID      PublicationBuildError = "SNAPSHOT_INVALID"
-	SOURCEARCHIVED       PublicationBuildError = "SOURCE_ARCHIVED"
+	PublicationBuildErrorARTIFACTSTORAGE      PublicationBuildError = "ARTIFACT_STORAGE"
+	PublicationBuildErrorAUTHORIZATIONCHANGED PublicationBuildError = "AUTHORIZATION_CHANGED"
+	PublicationBuildErrorBUILDINTERRUPTED     PublicationBuildError = "BUILD_INTERRUPTED"
+	PublicationBuildErrorRESOURCEINTEGRITY    PublicationBuildError = "RESOURCE_INTEGRITY"
+	PublicationBuildErrorRESOURCEUNAVAILABLE  PublicationBuildError = "RESOURCE_UNAVAILABLE"
+	PublicationBuildErrorSNAPSHOTINVALID      PublicationBuildError = "SNAPSHOT_INVALID"
+	PublicationBuildErrorSOURCEARCHIVED       PublicationBuildError = "SOURCE_ARCHIVED"
 )
 
 // Valid indicates whether the value is a known member of the PublicationBuildError enum.
 func (e PublicationBuildError) Valid() bool {
 	switch e {
-	case ARTIFACTSTORAGE:
+	case PublicationBuildErrorARTIFACTSTORAGE:
 		return true
-	case AUTHORIZATIONCHANGED:
+	case PublicationBuildErrorAUTHORIZATIONCHANGED:
 		return true
-	case BUILDINTERRUPTED:
+	case PublicationBuildErrorBUILDINTERRUPTED:
 		return true
-	case RESOURCEINTEGRITY:
+	case PublicationBuildErrorRESOURCEINTEGRITY:
 		return true
-	case RESOURCEUNAVAILABLE:
+	case PublicationBuildErrorRESOURCEUNAVAILABLE:
 		return true
-	case SNAPSHOTINVALID:
+	case PublicationBuildErrorSNAPSHOTINVALID:
 		return true
-	case SOURCEARCHIVED:
+	case PublicationBuildErrorSOURCEARCHIVED:
 		return true
 	default:
 		return false
@@ -6468,6 +6468,144 @@ const (
 func (e PublicationBuildInProgressProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemPublicationBuildInProgress:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildListItemError.
+const (
+	PublicationBuildListItemErrorARTIFACTSTORAGE      PublicationBuildListItemError = "ARTIFACT_STORAGE"
+	PublicationBuildListItemErrorAUTHORIZATIONCHANGED PublicationBuildListItemError = "AUTHORIZATION_CHANGED"
+	PublicationBuildListItemErrorBUILDINTERRUPTED     PublicationBuildListItemError = "BUILD_INTERRUPTED"
+	PublicationBuildListItemErrorRESOURCEINTEGRITY    PublicationBuildListItemError = "RESOURCE_INTEGRITY"
+	PublicationBuildListItemErrorRESOURCEUNAVAILABLE  PublicationBuildListItemError = "RESOURCE_UNAVAILABLE"
+	PublicationBuildListItemErrorSNAPSHOTINVALID      PublicationBuildListItemError = "SNAPSHOT_INVALID"
+	PublicationBuildListItemErrorSOURCEARCHIVED       PublicationBuildListItemError = "SOURCE_ARCHIVED"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildListItemError enum.
+func (e PublicationBuildListItemError) Valid() bool {
+	switch e {
+	case PublicationBuildListItemErrorARTIFACTSTORAGE:
+		return true
+	case PublicationBuildListItemErrorAUTHORIZATIONCHANGED:
+		return true
+	case PublicationBuildListItemErrorBUILDINTERRUPTED:
+		return true
+	case PublicationBuildListItemErrorRESOURCEINTEGRITY:
+		return true
+	case PublicationBuildListItemErrorRESOURCEUNAVAILABLE:
+		return true
+	case PublicationBuildListItemErrorSNAPSHOTINVALID:
+		return true
+	case PublicationBuildListItemErrorSOURCEARCHIVED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildListItemHistoryState.
+const (
+	PublicationBuildListItemHistoryStateBuilding   PublicationBuildListItemHistoryState = "building"
+	PublicationBuildListItemHistoryStateFailed     PublicationBuildListItemHistoryState = "failed"
+	PublicationBuildListItemHistoryStateQueued     PublicationBuildListItemHistoryState = "queued"
+	PublicationBuildListItemHistoryStateResolving  PublicationBuildListItemHistoryState = "resolving"
+	PublicationBuildListItemHistoryStateSucceeded  PublicationBuildListItemHistoryState = "succeeded"
+	PublicationBuildListItemHistoryStateValidating PublicationBuildListItemHistoryState = "validating"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildListItemHistoryState enum.
+func (e PublicationBuildListItemHistoryState) Valid() bool {
+	switch e {
+	case PublicationBuildListItemHistoryStateBuilding:
+		return true
+	case PublicationBuildListItemHistoryStateFailed:
+		return true
+	case PublicationBuildListItemHistoryStateQueued:
+		return true
+	case PublicationBuildListItemHistoryStateResolving:
+		return true
+	case PublicationBuildListItemHistoryStateSucceeded:
+		return true
+	case PublicationBuildListItemHistoryStateValidating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildListItemState.
+const (
+	PublicationBuildListItemStateBuilding   PublicationBuildListItemState = "building"
+	PublicationBuildListItemStateFailed     PublicationBuildListItemState = "failed"
+	PublicationBuildListItemStateQueued     PublicationBuildListItemState = "queued"
+	PublicationBuildListItemStateResolving  PublicationBuildListItemState = "resolving"
+	PublicationBuildListItemStateSucceeded  PublicationBuildListItemState = "succeeded"
+	PublicationBuildListItemStateValidating PublicationBuildListItemState = "validating"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildListItemState enum.
+func (e PublicationBuildListItemState) Valid() bool {
+	switch e {
+	case PublicationBuildListItemStateBuilding:
+		return true
+	case PublicationBuildListItemStateFailed:
+		return true
+	case PublicationBuildListItemStateQueued:
+		return true
+	case PublicationBuildListItemStateResolving:
+		return true
+	case PublicationBuildListItemStateSucceeded:
+		return true
+	case PublicationBuildListItemStateValidating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildListItemWarnings.
+const (
+	PublicationBuildListItemWarningsAnchorMissing             PublicationBuildListItemWarnings = "anchor_missing"
+	PublicationBuildListItemWarningsArchivedSources           PublicationBuildListItemWarnings = "archived_sources"
+	PublicationBuildListItemWarningsDocumentLinkTextOnly      PublicationBuildListItemWarnings = "document_link_text_only"
+	PublicationBuildListItemWarningsExcerptAudienceRisk       PublicationBuildListItemWarnings = "excerpt_audience_risk"
+	PublicationBuildListItemWarningsExcerptBindingUnsupported PublicationBuildListItemWarnings = "excerpt_binding_unsupported"
+	PublicationBuildListItemWarningsExcerptOutsideSources     PublicationBuildListItemWarnings = "excerpt_outside_sources"
+	PublicationBuildListItemWarningsExcerptScopeRestricted    PublicationBuildListItemWarnings = "excerpt_scope_restricted"
+	PublicationBuildListItemWarningsExcerptUnavailable        PublicationBuildListItemWarnings = "excerpt_unavailable"
+	PublicationBuildListItemWarningsHiddenContent             PublicationBuildListItemWarnings = "hidden_content"
+	PublicationBuildListItemWarningsLocaleFallback            PublicationBuildListItemWarnings = "locale_fallback"
+	PublicationBuildListItemWarningsNavigationDropped         PublicationBuildListItemWarnings = "navigation_dropped"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildListItemWarnings enum.
+func (e PublicationBuildListItemWarnings) Valid() bool {
+	switch e {
+	case PublicationBuildListItemWarningsAnchorMissing:
+		return true
+	case PublicationBuildListItemWarningsArchivedSources:
+		return true
+	case PublicationBuildListItemWarningsDocumentLinkTextOnly:
+		return true
+	case PublicationBuildListItemWarningsExcerptAudienceRisk:
+		return true
+	case PublicationBuildListItemWarningsExcerptBindingUnsupported:
+		return true
+	case PublicationBuildListItemWarningsExcerptOutsideSources:
+		return true
+	case PublicationBuildListItemWarningsExcerptScopeRestricted:
+		return true
+	case PublicationBuildListItemWarningsExcerptUnavailable:
+		return true
+	case PublicationBuildListItemWarningsHiddenContent:
+		return true
+	case PublicationBuildListItemWarningsLocaleFallback:
+		return true
+	case PublicationBuildListItemWarningsNavigationDropped:
 		return true
 	default:
 		return false
@@ -9000,6 +9138,66 @@ func (e QueryAssetsParamsScope) Valid() bool {
 	}
 }
 
+// Defines values for ListProjectDocumentsParamsEditorialState.
+const (
+	ListProjectDocumentsParamsEditorialStateApproved ListProjectDocumentsParamsEditorialState = "approved"
+	ListProjectDocumentsParamsEditorialStateDraft    ListProjectDocumentsParamsEditorialState = "draft"
+	ListProjectDocumentsParamsEditorialStateInReview ListProjectDocumentsParamsEditorialState = "in_review"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectDocumentsParamsEditorialState enum.
+func (e ListProjectDocumentsParamsEditorialState) Valid() bool {
+	switch e {
+	case ListProjectDocumentsParamsEditorialStateApproved:
+		return true
+	case ListProjectDocumentsParamsEditorialStateDraft:
+		return true
+	case ListProjectDocumentsParamsEditorialStateInReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListProjectDocumentsParamsSort.
+const (
+	ListProjectDocumentsParamsSortCreatedAt ListProjectDocumentsParamsSort = "created_at"
+	ListProjectDocumentsParamsSortId        ListProjectDocumentsParamsSort = "id"
+	ListProjectDocumentsParamsSortUpdatedAt ListProjectDocumentsParamsSort = "updated_at"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectDocumentsParamsSort enum.
+func (e ListProjectDocumentsParamsSort) Valid() bool {
+	switch e {
+	case ListProjectDocumentsParamsSortCreatedAt:
+		return true
+	case ListProjectDocumentsParamsSortId:
+		return true
+	case ListProjectDocumentsParamsSortUpdatedAt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListProjectDocumentsParamsOrder.
+const (
+	ListProjectDocumentsParamsOrderAsc  ListProjectDocumentsParamsOrder = "asc"
+	ListProjectDocumentsParamsOrderDesc ListProjectDocumentsParamsOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectDocumentsParamsOrder enum.
+func (e ListProjectDocumentsParamsOrder) Valid() bool {
+	switch e {
+	case ListProjectDocumentsParamsOrderAsc:
+		return true
+	case ListProjectDocumentsParamsOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListFaqsParamsUncategorized.
 const (
 	ListFaqsParamsUncategorizedTrue ListFaqsParamsUncategorized = true
@@ -9009,6 +9207,66 @@ const (
 func (e ListFaqsParamsUncategorized) Valid() bool {
 	switch e {
 	case ListFaqsParamsUncategorizedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFaqsParamsEditorialState.
+const (
+	ListFaqsParamsEditorialStateApproved ListFaqsParamsEditorialState = "approved"
+	ListFaqsParamsEditorialStateDraft    ListFaqsParamsEditorialState = "draft"
+	ListFaqsParamsEditorialStateInReview ListFaqsParamsEditorialState = "in_review"
+)
+
+// Valid indicates whether the value is a known member of the ListFaqsParamsEditorialState enum.
+func (e ListFaqsParamsEditorialState) Valid() bool {
+	switch e {
+	case ListFaqsParamsEditorialStateApproved:
+		return true
+	case ListFaqsParamsEditorialStateDraft:
+		return true
+	case ListFaqsParamsEditorialStateInReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFaqsParamsSort.
+const (
+	ListFaqsParamsSortCreatedAt ListFaqsParamsSort = "created_at"
+	ListFaqsParamsSortId        ListFaqsParamsSort = "id"
+	ListFaqsParamsSortUpdatedAt ListFaqsParamsSort = "updated_at"
+)
+
+// Valid indicates whether the value is a known member of the ListFaqsParamsSort enum.
+func (e ListFaqsParamsSort) Valid() bool {
+	switch e {
+	case ListFaqsParamsSortCreatedAt:
+		return true
+	case ListFaqsParamsSortId:
+		return true
+	case ListFaqsParamsSortUpdatedAt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFaqsParamsOrder.
+const (
+	ListFaqsParamsOrderAsc  ListFaqsParamsOrder = "asc"
+	ListFaqsParamsOrderDesc ListFaqsParamsOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ListFaqsParamsOrder enum.
+func (e ListFaqsParamsOrder) Valid() bool {
+	switch e {
+	case ListFaqsParamsOrderAsc:
+		return true
+	case ListFaqsParamsOrderDesc:
 		return true
 	default:
 		return false
@@ -9087,6 +9345,84 @@ func (e SearchProjectParamsEditorialState) Valid() bool {
 	}
 }
 
+// Defines values for ListSitesParamsLifecycle.
+const (
+	ListSitesParamsLifecycleActive   ListSitesParamsLifecycle = "active"
+	ListSitesParamsLifecycleAll      ListSitesParamsLifecycle = "all"
+	ListSitesParamsLifecycleArchived ListSitesParamsLifecycle = "archived"
+)
+
+// Valid indicates whether the value is a known member of the ListSitesParamsLifecycle enum.
+func (e ListSitesParamsLifecycle) Valid() bool {
+	switch e {
+	case ListSitesParamsLifecycleActive:
+		return true
+	case ListSitesParamsLifecycleAll:
+		return true
+	case ListSitesParamsLifecycleArchived:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSnippetsParamsLifecycle.
+const (
+	ListSnippetsParamsLifecycleActive   ListSnippetsParamsLifecycle = "active"
+	ListSnippetsParamsLifecycleAll      ListSnippetsParamsLifecycle = "all"
+	ListSnippetsParamsLifecycleArchived ListSnippetsParamsLifecycle = "archived"
+)
+
+// Valid indicates whether the value is a known member of the ListSnippetsParamsLifecycle enum.
+func (e ListSnippetsParamsLifecycle) Valid() bool {
+	switch e {
+	case ListSnippetsParamsLifecycleActive:
+		return true
+	case ListSnippetsParamsLifecycleAll:
+		return true
+	case ListSnippetsParamsLifecycleArchived:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSnippetsParamsSort.
+const (
+	ListSnippetsParamsSortId   ListSnippetsParamsSort = "id"
+	ListSnippetsParamsSortName ListSnippetsParamsSort = "name"
+)
+
+// Valid indicates whether the value is a known member of the ListSnippetsParamsSort enum.
+func (e ListSnippetsParamsSort) Valid() bool {
+	switch e {
+	case ListSnippetsParamsSortId:
+		return true
+	case ListSnippetsParamsSortName:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSnippetsParamsOrder.
+const (
+	ListSnippetsParamsOrderAsc  ListSnippetsParamsOrder = "asc"
+	ListSnippetsParamsOrderDesc ListSnippetsParamsOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ListSnippetsParamsOrder enum.
+func (e ListSnippetsParamsOrder) Valid() bool {
+	switch e {
+	case ListSnippetsParamsOrderAsc:
+		return true
+	case ListSnippetsParamsOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListSpaceOwnerCandidatesParamsKind.
 const (
 	ListSpaceOwnerCandidatesParamsKindTeam ListSpaceOwnerCandidatesParamsKind = "team"
@@ -9099,6 +9435,63 @@ func (e ListSpaceOwnerCandidatesParamsKind) Valid() bool {
 	case ListSpaceOwnerCandidatesParamsKindTeam:
 		return true
 	case ListSpaceOwnerCandidatesParamsKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSpacesParamsLifecycle.
+const (
+	ListSpacesParamsLifecycleActive   ListSpacesParamsLifecycle = "active"
+	ListSpacesParamsLifecycleAll      ListSpacesParamsLifecycle = "all"
+	ListSpacesParamsLifecycleArchived ListSpacesParamsLifecycle = "archived"
+)
+
+// Valid indicates whether the value is a known member of the ListSpacesParamsLifecycle enum.
+func (e ListSpacesParamsLifecycle) Valid() bool {
+	switch e {
+	case ListSpacesParamsLifecycleActive:
+		return true
+	case ListSpacesParamsLifecycleAll:
+		return true
+	case ListSpacesParamsLifecycleArchived:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSpacesParamsSort.
+const (
+	ListSpacesParamsSortId   ListSpacesParamsSort = "id"
+	ListSpacesParamsSortName ListSpacesParamsSort = "name"
+)
+
+// Valid indicates whether the value is a known member of the ListSpacesParamsSort enum.
+func (e ListSpacesParamsSort) Valid() bool {
+	switch e {
+	case ListSpacesParamsSortId:
+		return true
+	case ListSpacesParamsSortName:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSpacesParamsOrder.
+const (
+	ListSpacesParamsOrderAsc  ListSpacesParamsOrder = "asc"
+	ListSpacesParamsOrderDesc ListSpacesParamsOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ListSpacesParamsOrder enum.
+func (e ListSpacesParamsOrder) Valid() bool {
+	switch e {
+	case ListSpacesParamsOrderAsc:
+		return true
+	case ListSpacesParamsOrderDesc:
 		return true
 	default:
 		return false
@@ -9120,6 +9513,66 @@ func (e SearchSiteParamsKind) Valid() bool {
 	case SearchSiteParamsKindDocument:
 		return true
 	case SearchSiteParamsKindFaq:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSpaceDocumentsParamsEditorialState.
+const (
+	ListSpaceDocumentsParamsEditorialStateApproved ListSpaceDocumentsParamsEditorialState = "approved"
+	ListSpaceDocumentsParamsEditorialStateDraft    ListSpaceDocumentsParamsEditorialState = "draft"
+	ListSpaceDocumentsParamsEditorialStateInReview ListSpaceDocumentsParamsEditorialState = "in_review"
+)
+
+// Valid indicates whether the value is a known member of the ListSpaceDocumentsParamsEditorialState enum.
+func (e ListSpaceDocumentsParamsEditorialState) Valid() bool {
+	switch e {
+	case ListSpaceDocumentsParamsEditorialStateApproved:
+		return true
+	case ListSpaceDocumentsParamsEditorialStateDraft:
+		return true
+	case ListSpaceDocumentsParamsEditorialStateInReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSpaceDocumentsParamsSort.
+const (
+	ListSpaceDocumentsParamsSortCreatedAt ListSpaceDocumentsParamsSort = "created_at"
+	ListSpaceDocumentsParamsSortId        ListSpaceDocumentsParamsSort = "id"
+	ListSpaceDocumentsParamsSortUpdatedAt ListSpaceDocumentsParamsSort = "updated_at"
+)
+
+// Valid indicates whether the value is a known member of the ListSpaceDocumentsParamsSort enum.
+func (e ListSpaceDocumentsParamsSort) Valid() bool {
+	switch e {
+	case ListSpaceDocumentsParamsSortCreatedAt:
+		return true
+	case ListSpaceDocumentsParamsSortId:
+		return true
+	case ListSpaceDocumentsParamsSortUpdatedAt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSpaceDocumentsParamsOrder.
+const (
+	ListSpaceDocumentsParamsOrderAsc  ListSpaceDocumentsParamsOrder = "asc"
+	ListSpaceDocumentsParamsOrderDesc ListSpaceDocumentsParamsOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ListSpaceDocumentsParamsOrder enum.
+func (e ListSpaceDocumentsParamsOrder) Valid() bool {
+	switch e {
+	case ListSpaceDocumentsParamsOrderAsc:
+		return true
+	case ListSpaceDocumentsParamsOrderDesc:
 		return true
 	default:
 		return false
@@ -9375,6 +9828,7 @@ type AiJobList struct {
 	Items      []AiJob                        `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 	ProjectId  Id                             `json:"projectId"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // AiJobNotApplicableProblem defines model for AiJobNotApplicableProblem.
@@ -9731,6 +10185,7 @@ type AnnotationInboxItem struct {
 type AnnotationInboxList struct {
 	Items              []AnnotationInboxItem          `json:"items"`
 	NextCursor         nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total              *int                           `json:"total,omitempty"`
 	UnreadMentionCount int                            `json:"unreadMentionCount"`
 }
 
@@ -10075,6 +10530,7 @@ type ApiDefinitionLifecycle string
 type ApiDefinitionList struct {
 	Items      []ApiDefinition                `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // ApiDefinitionRevision Exact immutable definition revision. It has no editorial approval, published flag or live pointer; P6-T005 pins the exact revision.
@@ -10099,6 +10555,7 @@ type ApiDefinitionRevision struct {
 type ApiDefinitionRevisionList struct {
 	Items      []ApiDefinitionRevisionSummary `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // ApiDefinitionRevisionSummary defines model for ApiDefinitionRevisionSummary.
@@ -10446,6 +10903,7 @@ type AssetImageInspectionKind string
 type AssetList struct {
 	Items      []Asset                        `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // AssetLocation One Asset named by identity plus the library metadata basis read from queryAssets
@@ -10550,6 +11008,7 @@ type AssetQueryItem struct {
 type AssetQueryPage struct {
 	Items      []AssetQueryItem               `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // AssetQuerySort defines model for AssetQuerySort.
@@ -10614,6 +11073,7 @@ type AssetVersionDetails struct {
 type AssetVersionList struct {
 	Items      []AssetVersion                 `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // AssetVersionNumber Append-only immutable Asset version number, allocated as exactly the current maximum plus one. It is the exact reference identity pinned by publication resolution; never a product version, content Revision or API DefinitionRevision.
@@ -11297,6 +11757,7 @@ type Document struct {
 
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
+	CreatedAt     *time.Time           `json:"createdAt,omitempty"`
 
 	// DeletedVariants Soft-deleted locale variants available for restore/purge while the Document remains active
 	DeletedVariants *[]DeletedDocumentVariantSummary `json:"deletedVariants,omitempty"`
@@ -11324,6 +11785,7 @@ type Document struct {
 
 	// SpaceLifecycle Parent lifecycle for freezing Document editing, including for Document-only grants. Does not authorize reading the Space.
 	SpaceLifecycle *Lifecycle       `json:"spaceLifecycle,omitempty"`
+	UpdatedAt      *time.Time       `json:"updatedAt,omitempty"`
 	Variants       []VariantSummary `json:"variants"`
 }
 
@@ -11596,6 +12058,7 @@ type DocumentImportPreviewRequest struct {
 type DocumentList struct {
 	Items      []Document                     `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // DocumentPdfExportRequest defines model for DocumentPdfExportRequest.
@@ -12144,6 +12607,7 @@ type FaqCategory struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
 	CategoryId    Id                   `json:"categoryId"`
+	FaqCount      *int                 `json:"faqCount,omitempty"`
 	Lifecycle     FaqCategoryLifecycle `json:"lifecycle"`
 	Name          Name                 `json:"name"`
 	ProjectId     Id                   `json:"projectId"`
@@ -12165,6 +12629,7 @@ type FaqCategoryAssignments struct {
 type FaqCategoryList struct {
 	Items      []FaqCategory                  `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // FaqCategorySummary Project-owned FAQ organization metadata. Never a Collection, ACL, Publication selector or permission boundary.
@@ -12235,6 +12700,7 @@ type FaqEditorialEditorialState string
 type FaqList struct {
 	Items      []Faq                          `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // FaqPrecondition defines model for FaqPrecondition.
@@ -12307,8 +12773,25 @@ type FaqRevision struct {
 
 // FaqRevisionList defines model for FaqRevisionList.
 type FaqRevisionList struct {
-	Items      []FaqRevision                  `json:"items"`
+	Items      []FaqRevisionListItem          `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
+}
+
+// FaqRevisionListItem defines model for FaqRevisionListItem.
+type FaqRevisionListItem struct {
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+	Answer *EditorialKDoc `json:"answer,omitempty"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience Audience `json:"audience"`
+	FaqId    Id       `json:"faqId"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale                   Locale         `json:"locale"`
+	Question                 Name           `json:"question"`
+	Revision                 RevisionNumber `json:"revision"`
+	SourceWorkingCopyVersion VersionToken   `json:"sourceWorkingCopyVersion"`
 }
 
 // FaqSaveWorkingCopy Full content replacement for the path FAQ and query Locale. Client retains its unsaved input, faqId/locale and approved basis on any failure. Expected approval basis identifies comparison context and is never a substitute for the independently checked WorkingCopy version. If-Match replaces the former expectedWorkingCopyVersion body field.
@@ -12573,6 +13056,7 @@ type IdentityProviderAccountBinding struct {
 type IdentityProviderAccountList struct {
 	Items      []IdentityProviderAccount      `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // IdentityProviderDisabledProblem defines model for IdentityProviderDisabledProblem.
@@ -13987,6 +14471,7 @@ type OrganizationApiToken struct {
 type OrganizationApiTokenList struct {
 	Items      []OrganizationApiToken         `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // OrganizationApiTokenSecret defines model for OrganizationApiTokenSecret.
@@ -13995,6 +14480,16 @@ type OrganizationApiTokenSecret struct {
 
 	// Token Raw Bearer token; returned only once at creation.
 	Token string `json:"token"`
+}
+
+// OrganizationCounts defines model for OrganizationCounts.
+type OrganizationCounts struct {
+	Members        int  `json:"members"`
+	OidcConfigured bool `json:"oidcConfigured"`
+	OidcEnabled    bool `json:"oidcEnabled"`
+	OrganizationId Id   `json:"organizationId"`
+	Projects       int  `json:"projects"`
+	Teams          int  `json:"teams"`
 }
 
 // OrganizationDescription Plain text. Whitespace-only input is saved as an empty string. Render as text.
@@ -14048,6 +14543,7 @@ type OrganizationMemberStatus string
 type OrganizationMemberList struct {
 	Items      []OrganizationMember           `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // OrganizationProfile defines model for OrganizationProfile.
@@ -14274,6 +14770,20 @@ type ProjectApiDefinitionTrashList struct {
 	ProjectId Id                         `json:"projectId"`
 }
 
+// ProjectCounts defines model for ProjectCounts.
+type ProjectCounts struct {
+	ApiDefinitions         int `json:"apiDefinitions"`
+	Assets                 int `json:"assets"`
+	Documents              int `json:"documents"`
+	Faqs                   int `json:"faqs"`
+	Members                int `json:"members"`
+	PendingReviewDocuments int `json:"pendingReviewDocuments"`
+	ProjectId              Id  `json:"projectId"`
+	Sites                  int `json:"sites"`
+	Snippets               int `json:"snippets"`
+	Spaces                 int `json:"spaces"`
+}
+
 // ProjectFaqTrashList defines model for ProjectFaqTrashList.
 type ProjectFaqTrashList struct {
 	Faqs      []TrashedFaqItem        `json:"faqs"`
@@ -14300,6 +14810,7 @@ type ProjectGovernance struct {
 type ProjectList struct {
 	Items      []Project                      `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // ProjectMember defines model for ProjectMember.
@@ -14314,6 +14825,7 @@ type ProjectMember struct {
 type ProjectMemberList struct {
 	Items      []ProjectMember                `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // ProjectMemberSource defines model for ProjectMemberSource.
@@ -14528,9 +15040,44 @@ type PublicationBuildInProgressProblemType string
 
 // PublicationBuildList defines model for PublicationBuildList.
 type PublicationBuildList struct {
-	Items      []PublicationBuild        `json:"items"`
-	NextCursor nullable.Nullable[string] `json:"nextCursor"`
+	Items      []PublicationBuildListItem `json:"items"`
+	NextCursor nullable.Nullable[string]  `json:"nextCursor"`
+	Total      *int                       `json:"total,omitempty"`
 }
+
+// PublicationBuildListItem defines model for PublicationBuildListItem.
+type PublicationBuildListItem struct {
+	Artifact             nullable.Nullable[PublicationBuildArtifact]      `json:"artifact"`
+	BuildId              Id                                               `json:"buildId"`
+	BuildNo              *int                                             `json:"buildNo,omitempty"`
+	CreatedAt            time.Time                                        `json:"createdAt"`
+	CreatedByDisplayName nullable.Nullable[string]                        `json:"createdByDisplayName,omitempty"`
+	CreatedByUserId      Id                                               `json:"createdByUserId"`
+	Error                nullable.Nullable[PublicationBuildListItemError] `json:"error"`
+	History              *[]struct {
+		At    time.Time                            `json:"at"`
+		State PublicationBuildListItemHistoryState `json:"state"`
+	} `json:"history,omitempty"`
+	ProjectId     Id                                  `json:"projectId"`
+	PublicationId Id                                  `json:"publicationId"`
+	RetryOf       nullable.Nullable[Id]               `json:"retryOf"`
+	SiteId        Id                                  `json:"siteId"`
+	State         PublicationBuildListItemState       `json:"state"`
+	UpdatedAt     time.Time                           `json:"updatedAt"`
+	Warnings      *[]PublicationBuildListItemWarnings `json:"warnings,omitempty"`
+}
+
+// PublicationBuildListItemError defines model for PublicationBuildListItem.Error.
+type PublicationBuildListItemError string
+
+// PublicationBuildListItemHistoryState defines model for PublicationBuildListItem.History.State.
+type PublicationBuildListItemHistoryState string
+
+// PublicationBuildListItemState defines model for PublicationBuildListItem.State.
+type PublicationBuildListItemState string
+
+// PublicationBuildListItemWarnings defines model for PublicationBuildListItem.Warnings.
+type PublicationBuildListItemWarnings string
 
 // PublicationCandidateProblem defines model for PublicationCandidateProblem.
 type PublicationCandidateProblem struct {
@@ -14604,6 +15151,7 @@ type PublicationHistory struct {
 	NextCursor           nullable.Nullable[string]     `json:"nextCursor"`
 	ProjectId            Id                            `json:"projectId"`
 	SiteId               Id                            `json:"siteId"`
+	Total                *int                          `json:"total,omitempty"`
 }
 
 // PublicationHistoryEntry defines model for PublicationHistoryEntry.
@@ -14649,6 +15197,7 @@ type PublicationInUseProblemType string
 type PublicationList struct {
 	Items      []PublicationSnapshot     `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
+	Total      *int                      `json:"total,omitempty"`
 }
 
 // PublicationReferenceDiagnostic defines model for PublicationReferenceDiagnostic.
@@ -15085,8 +15634,25 @@ type Revision struct {
 
 // RevisionList defines model for RevisionList.
 type RevisionList struct {
-	Items      []Revision                     `json:"items"`
+	Items      []RevisionListItem             `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
+}
+
+// RevisionListItem Immutable content snapshot summary or full snapshot in RevisionList (`body` omitted when `includeBody=false`).
+type RevisionListItem struct {
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience Audience `json:"audience"`
+
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+	Body       *EditorialKDoc `json:"body,omitempty"`
+	DocumentId Id             `json:"documentId"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale                   Locale         `json:"locale"`
+	Revision                 RevisionNumber `json:"revision"`
+	SourceWorkingCopyVersion VersionToken   `json:"sourceWorkingCopyVersion"`
+	Title                    Name           `json:"title"`
 }
 
 // RevisionNumber defines model for RevisionNumber.
@@ -15583,8 +16149,32 @@ type SiteHomeMode string
 
 // SiteList defines model for SiteList.
 type SiteList struct {
-	Items      []Site                    `json:"items"`
+	Items      []SiteListItem            `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
+	Total      *int                      `json:"total,omitempty"`
+}
+
+// SiteListItem defines model for SiteListItem.
+type SiteListItem struct {
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
+	Authorization        AuthorizationContext          `json:"authorization"`
+	CurrentPublicationId nullable.Nullable[NullableId] `json:"currentPublicationId"`
+	CurrentSnapshotNo    nullable.Nullable[int]        `json:"currentSnapshotNo,omitempty"`
+
+	// DefaultEntrypoint Read-only derived platform address (the Site's single managed_default row); null when the Site has no usable managed runtime. Never an input field.
+	DefaultEntrypoint nullable.Nullable[SiteEntrypointSummary] `json:"defaultEntrypoint,omitempty"`
+	Draft             *SiteDraft                               `json:"draft,omitempty"`
+	Lifecycle         Lifecycle                                `json:"lifecycle"`
+	OwnerDisplayName  nullable.Nullable[string]                `json:"ownerDisplayName,omitempty"`
+	OwnerUserId       Id                                       `json:"ownerUserId"`
+	PrimaryEntrypoint nullable.Nullable[SiteEntrypointSummary] `json:"primaryEntrypoint,omitempty"`
+	ProjectId         Id                                       `json:"projectId"`
+	ServingReady      *bool                                    `json:"servingReady,omitempty"`
+
+	// ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
+	ServingState ServingState `json:"servingState"`
+	SiteId       Id           `json:"siteId"`
+	Slug         *SiteSlug    `json:"slug,omitempty"`
 }
 
 // SiteNavigation defines model for SiteNavigation.
@@ -16070,12 +16660,18 @@ type SiteThemeResolutionV2Version int
 
 // Snippet defines model for Snippet.
 type Snippet struct {
+	ApprovedRevision *int `json:"approvedRevision,omitempty"`
+
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
-	Authorization AuthorizationContext `json:"authorization"`
-	Lifecycle     Lifecycle            `json:"lifecycle"`
-	Name          string               `json:"name"`
-	ProjectId     Id                   `json:"projectId"`
-	SnippetId     Id                   `json:"snippetId"`
+	Authorization        AuthorizationContext `json:"authorization"`
+	HasUnapprovedChanges *bool                `json:"hasUnapprovedChanges,omitempty"`
+	LatestRevision       *int                 `json:"latestRevision,omitempty"`
+	Lifecycle            Lifecycle            `json:"lifecycle"`
+	Locales              *[]Locale            `json:"locales,omitempty"`
+	Name                 string               `json:"name"`
+	ProjectId            Id                   `json:"projectId"`
+	ReferenceCount       *int                 `json:"referenceCount,omitempty"`
+	SnippetId            Id                   `json:"snippetId"`
 }
 
 // SnippetDraft defines model for SnippetDraft.
@@ -16096,6 +16692,7 @@ type SnippetDraft struct {
 type SnippetList struct {
 	Items      []Snippet                 `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
+	Total      *int                      `json:"total,omitempty"`
 }
 
 // SnippetProblem defines model for SnippetProblem.
@@ -16128,6 +16725,7 @@ type SnippetReferenceSource string
 type SnippetReferenceList struct {
 	Items      []SnippetReference        `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
+	Total      *int                      `json:"total,omitempty"`
 }
 
 // SnippetRevision defines model for SnippetRevision.
@@ -16147,8 +16745,24 @@ type SnippetRevision struct {
 
 // SnippetRevisionList defines model for SnippetRevisionList.
 type SnippetRevisionList struct {
-	Items      []SnippetRevision         `json:"items"`
+	Items      []SnippetRevisionListItem `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
+	Total      *int                      `json:"total,omitempty"`
+}
+
+// SnippetRevisionListItem defines model for SnippetRevisionListItem.
+type SnippetRevisionListItem struct {
+	ApprovedAt nullable.Nullable[time.Time]  `json:"approvedAt"`
+	ApprovedBy nullable.Nullable[NullableId] `json:"approvedBy"`
+
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+	Body      *EditorialKDoc `json:"body,omitempty"`
+	CreatedAt time.Time      `json:"createdAt"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale    Locale         `json:"locale"`
+	Revision  RevisionNumber `json:"revision"`
+	SnippetId Id             `json:"snippetId"`
 }
 
 // Space Maintenance IDs are historical associations; resolve current names through the eligible candidate query.
@@ -16164,12 +16778,14 @@ type Space struct {
 	DefaultLocale nullable.Nullable[SpaceDefaultLocale] `json:"defaultLocale"`
 
 	// Description Plain text, rendered as text; whitespace-only input is stored as an empty string
-	Description SpaceDescription              `json:"description"`
-	Lifecycle   Lifecycle                     `json:"lifecycle"`
-	Name        Name                          `json:"name"`
-	OwnerTeamId nullable.Nullable[NullableId] `json:"ownerTeamId"`
-	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId"`
-	ProjectId   Id                            `json:"projectId"`
+	Description   SpaceDescription              `json:"description"`
+	DocumentCount *int                          `json:"documentCount,omitempty"`
+	FolderCount   *int                          `json:"folderCount,omitempty"`
+	Lifecycle     Lifecycle                     `json:"lifecycle"`
+	Name          Name                          `json:"name"`
+	OwnerTeamId   nullable.Nullable[NullableId] `json:"ownerTeamId"`
+	OwnerUserId   nullable.Nullable[NullableId] `json:"ownerUserId"`
+	ProjectId     Id                            `json:"projectId"`
 
 	// Slug Project-unique immutable identifier, independent of management and reader URLs
 	Slug    SpaceSlug `json:"slug"`
@@ -16257,6 +16873,7 @@ type SpaceImportPreviewRequest struct {
 type SpaceList struct {
 	Items      []Space                        `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // SpaceNode Unified single-parent Space tree node (folder or document). Folders are pure structural containers placed only at the Space root or under another folder (never under a document); documents carry id=documentId and may sit at Space root, under a folder, or under another document.
@@ -16301,6 +16918,7 @@ type SpaceOwnerCandidate struct {
 type SpaceOwnerCandidateList struct {
 	Items      []SpaceOwnerCandidate          `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // SpaceSlug Project-unique immutable identifier, independent of management and reader URLs
@@ -16417,6 +17035,7 @@ type Team struct {
 type TeamList struct {
 	Items      []TeamSummary                  `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // TeamMember defines model for TeamMember.
@@ -16615,6 +17234,7 @@ type TransferJobList struct {
 	Items      []TransferJob                  `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 	ProjectId  Id                             `json:"projectId"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // TransferJobNotCancellableProblem defines model for TransferJobNotCancellableProblem.
@@ -17015,6 +17635,7 @@ type WebhookDeliveryEventKind string
 type WebhookDeliveryList struct {
 	Items      []WebhookDelivery              `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor,omitempty"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // WebhookDeliveryState defines model for WebhookDeliveryState.
@@ -17091,6 +17712,7 @@ type WebhookSubscriptionCreated struct {
 type WebhookSubscriptionList struct {
 	Items      []WebhookSubscription          `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor,omitempty"`
+	Total      *int                           `json:"total,omitempty"`
 }
 
 // WebhookSubscriptionSecret defines model for WebhookSubscriptionSecret.
@@ -17742,9 +18364,10 @@ type RestoreDocument409ApplicationProblemPlusJSONResponseBody struct {
 // ListRevisionsParams defines parameters for ListRevisions.
 type ListRevisionsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor   *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit    *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
-	Revision *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
+	Cursor      *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit       *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
+	Revision    *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
+	IncludeBody *bool           `form:"includeBody,omitempty" json:"includeBody,omitempty"`
 
 	// Locale Exact Locale variant; never silently fall back to a different variant
 	Locale Locale `form:"locale" json:"locale"`
@@ -17940,8 +18563,9 @@ type ListFaqRevisionsParams struct {
 	Limit  *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor   *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Revision *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
+	Cursor      *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Revision    *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
+	IncludeBody *bool           `form:"includeBody,omitempty" json:"includeBody,omitempty"`
 }
 
 // CreateFaqRevisionParams defines parameters for CreateFaqRevision.
@@ -18065,8 +18689,10 @@ type ListIdentityProviderAccountsParams struct {
 // ListOrganizationMembersParams defines parameters for ListOrganizationMembers.
 type ListOrganizationMembersParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
+	Q      *string         `form:"q,omitempty" json:"q,omitempty"`
+	Role   *PermissionRole `form:"role,omitempty" json:"role,omitempty"`
 }
 
 // CreateOrganizationMemberParams defines parameters for CreateOrganizationMember.
@@ -18170,10 +18796,11 @@ type GenerateProjectFaqDraftsParams struct {
 // ListProjectAiJobsParams defines parameters for ListProjectAiJobs.
 type ListProjectAiJobsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor  *Cursor      `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit   *Limit       `form:"limit,omitempty" json:"limit,omitempty"`
-	Status  *AiJobStatus `form:"status,omitempty" json:"status,omitempty"`
-	JobType *AiJobType   `form:"jobType,omitempty" json:"jobType,omitempty"`
+	Cursor         *Cursor      `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *Limit       `form:"limit,omitempty" json:"limit,omitempty"`
+	Status         *AiJobStatus `form:"status,omitempty" json:"status,omitempty"`
+	JobType        *AiJobType   `form:"jobType,omitempty" json:"jobType,omitempty"`
+	IncludePayload *bool        `form:"includePayload,omitempty" json:"includePayload,omitempty"`
 }
 
 // ReplaceProjectAiSettingsParams defines parameters for ReplaceProjectAiSettings.
@@ -18325,12 +18952,27 @@ type ListProjectDocumentsParams struct {
 	SpaceId *Id `form:"spaceId,omitempty" json:"spaceId,omitempty"`
 
 	// SubtreeRootNodeId Same-Space subtree root node filter (folder or document); requires spaceId
-	SubtreeRootNodeId *Id `form:"subtreeRootNodeId,omitempty" json:"subtreeRootNodeId,omitempty"`
+	SubtreeRootNodeId *Id                                       `form:"subtreeRootNodeId,omitempty" json:"subtreeRootNodeId,omitempty"`
+	EditorialState    *ListProjectDocumentsParamsEditorialState `form:"editorialState,omitempty" json:"editorialState,omitempty"`
+	Audience          *Audience                                 `form:"audience,omitempty" json:"audience,omitempty"`
+	Locale            *Locale                                   `form:"locale,omitempty" json:"locale,omitempty"`
+	OwnerUserId       *string                                   `form:"ownerUserId,omitempty" json:"ownerUserId,omitempty"`
+	Sort              *ListProjectDocumentsParamsSort           `form:"sort,omitempty" json:"sort,omitempty"`
+	Order             *ListProjectDocumentsParamsOrder          `form:"order,omitempty" json:"order,omitempty"`
 
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// ListProjectDocumentsParamsEditorialState defines parameters for ListProjectDocuments.
+type ListProjectDocumentsParamsEditorialState string
+
+// ListProjectDocumentsParamsSort defines parameters for ListProjectDocuments.
+type ListProjectDocumentsParamsSort string
+
+// ListProjectDocumentsParamsOrder defines parameters for ListProjectDocuments.
+type ListProjectDocumentsParamsOrder string
 
 // CreateProjectDrawingParams defines parameters for CreateProjectDrawing.
 type CreateProjectDrawingParams struct {
@@ -18369,13 +19011,28 @@ type ListFaqsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor        *Cursor                      `form:"cursor,omitempty" json:"cursor,omitempty"`
-	CategoryId    *Id                          `form:"categoryId,omitempty" json:"categoryId,omitempty"`
-	Uncategorized *ListFaqsParamsUncategorized `form:"uncategorized,omitempty" json:"uncategorized,omitempty"`
+	Cursor         *Cursor                       `form:"cursor,omitempty" json:"cursor,omitempty"`
+	CategoryId     *Id                           `form:"categoryId,omitempty" json:"categoryId,omitempty"`
+	Uncategorized  *ListFaqsParamsUncategorized  `form:"uncategorized,omitempty" json:"uncategorized,omitempty"`
+	Q              *string                       `form:"q,omitempty" json:"q,omitempty"`
+	EditorialState *ListFaqsParamsEditorialState `form:"editorialState,omitempty" json:"editorialState,omitempty"`
+	Audience       *Audience                     `form:"audience,omitempty" json:"audience,omitempty"`
+	Locale         *Locale                       `form:"locale,omitempty" json:"locale,omitempty"`
+	Sort           *ListFaqsParamsSort           `form:"sort,omitempty" json:"sort,omitempty"`
+	Order          *ListFaqsParamsOrder          `form:"order,omitempty" json:"order,omitempty"`
 }
 
 // ListFaqsParamsUncategorized defines parameters for ListFaqs.
 type ListFaqsParamsUncategorized bool
+
+// ListFaqsParamsEditorialState defines parameters for ListFaqs.
+type ListFaqsParamsEditorialState string
+
+// ListFaqsParamsSort defines parameters for ListFaqs.
+type ListFaqsParamsSort string
+
+// ListFaqsParamsOrder defines parameters for ListFaqs.
+type ListFaqsParamsOrder string
 
 // CreateFaqParams defines parameters for CreateFaq.
 type CreateFaqParams struct {
@@ -18414,8 +19071,10 @@ type ListProjectGovernanceParamsEditorialState string
 // ListProjectMembersParams defines parameters for ListProjectMembers.
 type ListProjectMembersParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
+	Q      *string         `form:"q,omitempty" json:"q,omitempty"`
+	Role   *PermissionRole `form:"role,omitempty" json:"role,omitempty"`
 }
 
 // GetPermissionsParams defines parameters for GetPermissions.
@@ -18481,9 +19140,15 @@ type ReplaceSitePinsParams struct {
 // ListSitesParams defines parameters for ListSites.
 type ListSitesParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor    *Cursor                   `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit     *Limit                    `form:"limit,omitempty" json:"limit,omitempty"`
+	Q         *string                   `form:"q,omitempty" json:"q,omitempty"`
+	Lifecycle *ListSitesParamsLifecycle `form:"lifecycle,omitempty" json:"lifecycle,omitempty"`
+	Summary   *bool                     `form:"summary,omitempty" json:"summary,omitempty"`
 }
+
+// ListSitesParamsLifecycle defines parameters for ListSites.
+type ListSitesParamsLifecycle string
 
 // CreateSiteParams defines parameters for CreateSite.
 type CreateSiteParams struct {
@@ -18494,9 +19159,23 @@ type CreateSiteParams struct {
 // ListSnippetsParams defines parameters for ListSnippets.
 type ListSnippetsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor        *Cursor                      `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit         *Limit                       `form:"limit,omitempty" json:"limit,omitempty"`
+	Q             *string                      `form:"q,omitempty" json:"q,omitempty"`
+	Lifecycle     *ListSnippetsParamsLifecycle `form:"lifecycle,omitempty" json:"lifecycle,omitempty"`
+	IncludeCounts *bool                        `form:"includeCounts,omitempty" json:"includeCounts,omitempty"`
+	Sort          *ListSnippetsParamsSort      `form:"sort,omitempty" json:"sort,omitempty"`
+	Order         *ListSnippetsParamsOrder     `form:"order,omitempty" json:"order,omitempty"`
 }
+
+// ListSnippetsParamsLifecycle defines parameters for ListSnippets.
+type ListSnippetsParamsLifecycle string
+
+// ListSnippetsParamsSort defines parameters for ListSnippets.
+type ListSnippetsParamsSort string
+
+// ListSnippetsParamsOrder defines parameters for ListSnippets.
+type ListSnippetsParamsOrder string
 
 // CreateSnippetParams defines parameters for CreateSnippet.
 type CreateSnippetParams struct {
@@ -18521,9 +19200,24 @@ type ListSpaceOwnerCandidatesParamsKind string
 // ListSpacesParams defines parameters for ListSpaces.
 type ListSpacesParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor        *Cursor                    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit         *Limit                     `form:"limit,omitempty" json:"limit,omitempty"`
+	Q             *string                    `form:"q,omitempty" json:"q,omitempty"`
+	Lifecycle     *ListSpacesParamsLifecycle `form:"lifecycle,omitempty" json:"lifecycle,omitempty"`
+	OwnerUserId   *Id                        `form:"ownerUserId,omitempty" json:"ownerUserId,omitempty"`
+	IncludeCounts *bool                      `form:"includeCounts,omitempty" json:"includeCounts,omitempty"`
+	Sort          *ListSpacesParamsSort      `form:"sort,omitempty" json:"sort,omitempty"`
+	Order         *ListSpacesParamsOrder     `form:"order,omitempty" json:"order,omitempty"`
 }
+
+// ListSpacesParamsLifecycle defines parameters for ListSpaces.
+type ListSpacesParamsLifecycle string
+
+// ListSpacesParamsSort defines parameters for ListSpaces.
+type ListSpacesParamsSort string
+
+// ListSpacesParamsOrder defines parameters for ListSpaces.
+type ListSpacesParamsOrder string
 
 // CreateSpaceParams defines parameters for CreateSpace.
 type CreateSpaceParams struct {
@@ -18534,11 +19228,12 @@ type CreateSpaceParams struct {
 // ListProjectTransferJobsParams defines parameters for ListProjectTransferJobs.
 type ListProjectTransferJobsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor    *Cursor               `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit     *Limit                `form:"limit,omitempty" json:"limit,omitempty"`
-	Direction *TransferJobDirection `form:"direction,omitempty" json:"direction,omitempty"`
-	Status    *TransferJobStatus    `form:"status,omitempty" json:"status,omitempty"`
-	JobType   *TransferJobType      `form:"jobType,omitempty" json:"jobType,omitempty"`
+	Cursor         *Cursor               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *Limit                `form:"limit,omitempty" json:"limit,omitempty"`
+	Direction      *TransferJobDirection `form:"direction,omitempty" json:"direction,omitempty"`
+	Status         *TransferJobStatus    `form:"status,omitempty" json:"status,omitempty"`
+	JobType        *TransferJobType      `form:"jobType,omitempty" json:"jobType,omitempty"`
+	IncludePayload *bool                 `form:"includePayload,omitempty" json:"includePayload,omitempty"`
 }
 
 // ListProjectWebhookDeliveriesParams defines parameters for ListProjectWebhookDeliveries.
@@ -18585,6 +19280,9 @@ type GetSiteFeedbackParams struct {
 type GetPublicSitePublicationResourceParams struct {
 	// Path Artifact-relative manifest resource path
 	Path string `form:"path" json:"path"`
+
+	// IfNoneMatch Optional conditional tag matched against the pinned resource SHA-256 ETag
+	IfNoneMatch *string `json:"If-None-Match,omitempty"`
 }
 
 // SearchSiteParams defines parameters for SearchSite.
@@ -18737,8 +19435,9 @@ type CreateSitePublicationParams struct {
 // ListPublicationBuildsParams defines parameters for ListPublicationBuilds.
 type ListPublicationBuildsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor  *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Summary *bool   `form:"summary,omitempty" json:"summary,omitempty"`
 }
 
 // CreatePublicationBuildParams defines parameters for CreatePublicationBuild.
@@ -18846,9 +19545,10 @@ type ListSnippetRevisionsParams struct {
 	Locale Locale `form:"locale" json:"locale"`
 
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor   *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit    *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
-	Revision *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
+	Cursor      *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit       *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
+	Revision    *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
+	IncludeBody *bool           `form:"includeBody,omitempty" json:"includeBody,omitempty"`
 }
 
 // CreateSnippetRevisionParams defines parameters for CreateSnippetRevision.
@@ -18891,13 +19591,30 @@ type ArchiveSpace409ApplicationProblemPlusJSONResponseBody struct {
 
 // ListSpaceDocumentsParams defines parameters for ListSpaceDocuments.
 type ListSpaceDocumentsParams struct {
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
 	// SubtreeRootNodeId Same-Space subtree root node filter (folder or document); never grants access
-	SubtreeRootNodeId *Id `form:"subtreeRootNodeId,omitempty" json:"subtreeRootNodeId,omitempty"`
+	SubtreeRootNodeId *Id                                     `form:"subtreeRootNodeId,omitempty" json:"subtreeRootNodeId,omitempty"`
+	EditorialState    *ListSpaceDocumentsParamsEditorialState `form:"editorialState,omitempty" json:"editorialState,omitempty"`
+	Audience          *Audience                               `form:"audience,omitempty" json:"audience,omitempty"`
+	Locale            *Locale                                 `form:"locale,omitempty" json:"locale,omitempty"`
+	OwnerUserId       *string                                 `form:"ownerUserId,omitempty" json:"ownerUserId,omitempty"`
+	Sort              *ListSpaceDocumentsParamsSort           `form:"sort,omitempty" json:"sort,omitempty"`
+	Order             *ListSpaceDocumentsParamsOrder          `form:"order,omitempty" json:"order,omitempty"`
 
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// ListSpaceDocumentsParamsEditorialState defines parameters for ListSpaceDocuments.
+type ListSpaceDocumentsParamsEditorialState string
+
+// ListSpaceDocumentsParamsSort defines parameters for ListSpaceDocuments.
+type ListSpaceDocumentsParamsSort string
+
+// ListSpaceDocumentsParamsOrder defines parameters for ListSpaceDocuments.
+type ListSpaceDocumentsParamsOrder string
 
 // CreateDocumentParams defines parameters for CreateDocument.
 type CreateDocumentParams struct {
@@ -28309,6 +29026,9 @@ type ServerInterface interface {
 	// RevokeOrganizationApiToken Revoke an Organization-scoped API token
 	// (DELETE /organizations/{organizationId}/api-tokens/{tokenId})
 	RevokeOrganizationApiToken(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, tokenId ApiTokenId)
+	// GetOrganizationCounts Read permission-filtered aggregate counts for an Organization
+	// (GET /organizations/{organizationId}/counts)
+	GetOrganizationCounts(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
 	// DeleteOrganizationIdentityProvider Delete the Organization OIDC identity provider
 	// (DELETE /organizations/{organizationId}/identity-provider)
 	DeleteOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params DeleteOrganizationIdentityProviderParams)
@@ -28483,6 +29203,9 @@ type ServerInterface interface {
 	// QueryAssets Query one page of current Asset summaries
 	// (GET /projects/{projectId}/assets/query)
 	QueryAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params QueryAssetsParams)
+	// GetProjectCounts Read permission-filtered aggregate counts for a Project
+	// (GET /projects/{projectId}/counts)
+	GetProjectCounts(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectDocumentsParams)
@@ -31880,6 +32603,19 @@ func (siw *ServerInterfaceWrapper) ListRevisions(w http.ResponseWriter, r *http.
 		return
 	}
 
+	// ------------- Optional query parameter "includeBody" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includeBody", r.URL.Query(), &params.IncludeBody, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includeBody"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includeBody", Err: err})
+		}
+		return
+	}
+
 	// ------------- Required query parameter "locale" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -33059,6 +33795,19 @@ func (siw *ServerInterfaceWrapper) ListFaqRevisions(w http.ResponseWriter, r *ht
 		return
 	}
 
+	// ------------- Optional query parameter "includeBody" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includeBody", r.URL.Query(), &params.IncludeBody, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includeBody"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includeBody", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListFaqRevisions(w, r, faqId, params)
 	}))
@@ -33811,6 +34560,32 @@ func (siw *ServerInterfaceWrapper) RevokeOrganizationApiToken(w http.ResponseWri
 	handler.ServeHTTP(w, r)
 }
 
+// GetOrganizationCounts operation middleware
+func (siw *ServerInterfaceWrapper) GetOrganizationCounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOrganizationCounts(w, r, organizationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteOrganizationIdentityProvider operation middleware
 func (siw *ServerInterfaceWrapper) DeleteOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request) {
 
@@ -34125,6 +34900,32 @@ func (siw *ServerInterfaceWrapper) ListOrganizationMembers(w http.ResponseWriter
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "role" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "role", r.URL.Query(), &params.Role, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "role"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "role", Err: err})
 		}
 		return
 	}
@@ -35467,6 +36268,19 @@ func (siw *ServerInterfaceWrapper) ListProjectAiJobs(w http.ResponseWriter, r *h
 		return
 	}
 
+	// ------------- Optional query parameter "includePayload" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includePayload", r.URL.Query(), &params.IncludePayload, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includePayload"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includePayload", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListProjectAiJobs(w, r, projectId, params)
 	}))
@@ -36638,6 +37452,32 @@ func (siw *ServerInterfaceWrapper) QueryAssets(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// GetProjectCounts operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectCounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProjectCounts(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListProjectDocuments operation middleware
 func (siw *ServerInterfaceWrapper) ListProjectDocuments(w http.ResponseWriter, r *http.Request) {
 
@@ -36691,6 +37531,84 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(w http.ResponseWriter, r
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "subtreeRootNodeId"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subtreeRootNodeId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "editorialState" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "editorialState", r.URL.Query(), &params.EditorialState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "editorialState"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editorialState", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "audience" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "audience", r.URL.Query(), &params.Audience, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "audience"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "audience", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "ownerUserId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "ownerUserId", r.URL.Query(), &params.OwnerUserId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "ownerUserId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ownerUserId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order", r.URL.Query(), &params.Order, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order", Err: err})
 		}
 		return
 	}
@@ -37173,6 +38091,84 @@ func (siw *ServerInterfaceWrapper) ListFaqs(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "editorialState" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "editorialState", r.URL.Query(), &params.EditorialState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "editorialState"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editorialState", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "audience" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "audience", r.URL.Query(), &params.Audience, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "audience"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "audience", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order", r.URL.Query(), &params.Order, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListFaqs(w, r, projectId, params)
 	}))
@@ -37450,6 +38446,32 @@ func (siw *ServerInterfaceWrapper) ListProjectMembers(w http.ResponseWriter, r *
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "role" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "role", r.URL.Query(), &params.Role, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "role"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "role", Err: err})
 		}
 		return
 	}
@@ -37990,6 +39012,45 @@ func (siw *ServerInterfaceWrapper) ListSites(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lifecycle" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lifecycle", r.URL.Query(), &params.Lifecycle, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lifecycle"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lifecycle", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "summary" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "summary", r.URL.Query(), &params.Summary, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "summary"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "summary", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListSites(w, r, projectId, params)
 	}))
@@ -38095,6 +39156,71 @@ func (siw *ServerInterfaceWrapper) ListSnippets(w http.ResponseWriter, r *http.R
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lifecycle" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lifecycle", r.URL.Query(), &params.Lifecycle, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lifecycle"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lifecycle", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "includeCounts" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includeCounts", r.URL.Query(), &params.IncludeCounts, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includeCounts"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includeCounts", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order", r.URL.Query(), &params.Order, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order", Err: err})
 		}
 		return
 	}
@@ -38302,6 +39428,84 @@ func (siw *ServerInterfaceWrapper) ListSpaces(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lifecycle" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lifecycle", r.URL.Query(), &params.Lifecycle, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lifecycle"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lifecycle", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "ownerUserId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "ownerUserId", r.URL.Query(), &params.OwnerUserId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "ownerUserId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ownerUserId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "includeCounts" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includeCounts", r.URL.Query(), &params.IncludeCounts, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includeCounts"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includeCounts", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order", r.URL.Query(), &params.Order, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListSpaces(w, r, projectId, params)
 	}))
@@ -38446,6 +39650,19 @@ func (siw *ServerInterfaceWrapper) ListProjectTransferJobs(w http.ResponseWriter
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "jobType"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobType", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "includePayload" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includePayload", r.URL.Query(), &params.IncludePayload, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includePayload"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includePayload", Err: err})
 		}
 		return
 	}
@@ -39042,6 +40259,27 @@ func (siw *ServerInterfaceWrapper) GetPublicSitePublicationResource(w http.Respo
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
 		}
 		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -40815,6 +42053,19 @@ func (siw *ServerInterfaceWrapper) ListPublicationBuilds(w http.ResponseWriter, 
 		return
 	}
 
+	// ------------- Optional query parameter "summary" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "summary", r.URL.Query(), &params.Summary, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "summary"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "summary", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListPublicationBuilds(w, r, siteId, publicationId, params)
 	}))
@@ -41899,6 +43150,19 @@ func (siw *ServerInterfaceWrapper) ListSnippetRevisions(w http.ResponseWriter, r
 		return
 	}
 
+	// ------------- Optional query parameter "includeBody" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includeBody", r.URL.Query(), &params.IncludeBody, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includeBody"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includeBody", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListSnippetRevisions(w, r, snippetId, params)
 	}))
@@ -42228,6 +43492,19 @@ func (siw *ServerInterfaceWrapper) ListSpaceDocuments(w http.ResponseWriter, r *
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListSpaceDocumentsParams
 
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "subtreeRootNodeId" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "subtreeRootNodeId", r.URL.Query(), &params.SubtreeRootNodeId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -42237,6 +43514,84 @@ func (siw *ServerInterfaceWrapper) ListSpaceDocuments(w http.ResponseWriter, r *
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "subtreeRootNodeId"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subtreeRootNodeId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "editorialState" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "editorialState", r.URL.Query(), &params.EditorialState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "editorialState"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editorialState", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "audience" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "audience", r.URL.Query(), &params.Audience, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "audience"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "audience", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "ownerUserId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "ownerUserId", r.URL.Query(), &params.OwnerUserId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "ownerUserId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ownerUserId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order", r.URL.Query(), &params.Order, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order", Err: err})
 		}
 		return
 	}
@@ -43229,6 +44584,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens", wrapper.ListOrganizationApiTokens)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens", wrapper.CreateOrganizationApiToken)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens/{tokenId}", wrapper.RevokeOrganizationApiToken)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/counts", wrapper.GetOrganizationCounts)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider", wrapper.DeleteOrganizationIdentityProvider)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider", wrapper.GetOrganizationIdentityProvider)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider", wrapper.PutOrganizationIdentityProvider)
@@ -43287,6 +44643,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/import-url", wrapper.ImportAssetFromUrl)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/move", wrapper.MoveAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets/query", wrapper.QueryAssets)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/counts", wrapper.GetProjectCounts)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/drawings", wrapper.CreateProjectDrawing)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/drawings/{drawingId}/revisions", wrapper.CreateDrawingRevision)
@@ -58126,6 +59483,122 @@ func (response RevokeOrganizationApiToken422ApplicationProblemPlusJSONResponse) 
 	return err
 }
 
+type GetOrganizationCountsRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+}
+
+type GetOrganizationCountsResponseObject interface {
+	VisitGetOrganizationCountsResponse(w http.ResponseWriter) error
+}
+
+type GetOrganizationCounts200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetOrganizationCounts200JSONResponse struct {
+	Body    OrganizationCounts
+	Headers GetOrganizationCounts200ResponseHeaders
+}
+
+func (response GetOrganizationCounts200JSONResponse) VisitGetOrganizationCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationCounts400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationCounts400ApplicationProblemPlusJSONResponse) VisitGetOrganizationCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationCounts401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationCounts401ApplicationProblemPlusJSONResponse) VisitGetOrganizationCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationCounts403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationCounts403ApplicationProblemPlusJSONResponse) VisitGetOrganizationCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationCounts404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationCounts404ApplicationProblemPlusJSONResponse) VisitGetOrganizationCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationCounts422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationCounts422ApplicationProblemPlusJSONResponse) VisitGetOrganizationCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteOrganizationIdentityProviderRequestObject struct {
 	OrganizationId OrganizationId `json:"organizationId"`
 	Params         DeleteOrganizationIdentityProviderParams
@@ -65671,6 +67144,122 @@ func (response QueryAssets422ApplicationProblemPlusJSONResponse) VisitQueryAsset
 	return err
 }
 
+type GetProjectCountsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type GetProjectCountsResponseObject interface {
+	VisitGetProjectCountsResponse(w http.ResponseWriter) error
+}
+
+type GetProjectCounts200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetProjectCounts200JSONResponse struct {
+	Body    ProjectCounts
+	Headers GetProjectCounts200ResponseHeaders
+}
+
+func (response GetProjectCounts200JSONResponse) VisitGetProjectCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCounts400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCounts400ApplicationProblemPlusJSONResponse) VisitGetProjectCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCounts401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCounts401ApplicationProblemPlusJSONResponse) VisitGetProjectCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCounts403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCounts403ApplicationProblemPlusJSONResponse) VisitGetProjectCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCounts404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCounts404ApplicationProblemPlusJSONResponse) VisitGetProjectCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCounts422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCounts422ApplicationProblemPlusJSONResponse) VisitGetProjectCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListProjectDocumentsRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    ListProjectDocumentsParams
@@ -71167,6 +72756,7 @@ type GetPublicSitePublicationResourceResponseObject interface {
 
 type GetPublicSitePublicationResource200ResponseHeaders struct {
 	CacheControl string
+	ETag         StrongETag
 }
 
 type GetPublicSitePublicationResource200JSONResponse struct {
@@ -71182,9 +72772,26 @@ func (response GetPublicSitePublicationResource200JSONResponse) VisitGetPublicSi
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetPublicSitePublicationResource304ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetPublicSitePublicationResource304Response struct {
+	Headers GetPublicSitePublicationResource304ResponseHeaders
+}
+
+func (response GetPublicSitePublicationResource304Response) VisitGetPublicSitePublicationResourceResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetPublicSitePublicationResource400ApplicationProblemPlusJSONResponse struct {
@@ -83444,6 +85051,9 @@ type StrictServerInterface interface {
 	// RevokeOrganizationApiToken Revoke an Organization-scoped API token
 	// (DELETE /organizations/{organizationId}/api-tokens/{tokenId})
 	RevokeOrganizationApiToken(ctx context.Context, request RevokeOrganizationApiTokenRequestObject) (RevokeOrganizationApiTokenResponseObject, error)
+	// GetOrganizationCounts Read permission-filtered aggregate counts for an Organization
+	// (GET /organizations/{organizationId}/counts)
+	GetOrganizationCounts(ctx context.Context, request GetOrganizationCountsRequestObject) (GetOrganizationCountsResponseObject, error)
 	// DeleteOrganizationIdentityProvider Delete the Organization OIDC identity provider
 	// (DELETE /organizations/{organizationId}/identity-provider)
 	DeleteOrganizationIdentityProvider(ctx context.Context, request DeleteOrganizationIdentityProviderRequestObject) (DeleteOrganizationIdentityProviderResponseObject, error)
@@ -83618,6 +85228,9 @@ type StrictServerInterface interface {
 	// QueryAssets Query one page of current Asset summaries
 	// (GET /projects/{projectId}/assets/query)
 	QueryAssets(ctx context.Context, request QueryAssetsRequestObject) (QueryAssetsResponseObject, error)
+	// GetProjectCounts Read permission-filtered aggregate counts for a Project
+	// (GET /projects/{projectId}/counts)
+	GetProjectCounts(ctx context.Context, request GetProjectCountsRequestObject) (GetProjectCountsResponseObject, error)
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
@@ -87147,6 +88760,32 @@ func (sh *strictHandler) RevokeOrganizationApiToken(w http.ResponseWriter, r *ht
 	}
 }
 
+// GetOrganizationCounts operation middleware
+func (sh *strictHandler) GetOrganizationCounts(w http.ResponseWriter, r *http.Request, organizationId OrganizationId) {
+	var request GetOrganizationCountsRequestObject
+
+	request.OrganizationId = organizationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOrganizationCounts(ctx, request.(GetOrganizationCountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOrganizationCounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOrganizationCountsResponseObject); ok {
+		if err := validResponse.VisitGetOrganizationCountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DeleteOrganizationIdentityProvider operation middleware
 func (sh *strictHandler) DeleteOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params DeleteOrganizationIdentityProviderParams) {
 	var request DeleteOrganizationIdentityProviderRequestObject
@@ -88870,6 +90509,32 @@ func (sh *strictHandler) QueryAssets(w http.ResponseWriter, r *http.Request, pro
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(QueryAssetsResponseObject); ok {
 		if err := validResponse.VisitQueryAssetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProjectCounts operation middleware
+func (sh *strictHandler) GetProjectCounts(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request GetProjectCountsRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProjectCounts(ctx, request.(GetProjectCountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProjectCounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProjectCountsResponseObject); ok {
+		if err := validResponse.VisitGetProjectCountsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

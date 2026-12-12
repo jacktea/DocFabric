@@ -7650,7 +7650,8 @@
       "input": {
         "headers": {
           "content-type": "application/json",
-          "cache-control": "no-store"
+          "cache-control": "no-store",
+          "etag": "\"dc1bfe65b13195e3fd4a630252800efe47c31067a1d638d746cde92e497da6b1\""
         },
         "body": {
           "siteId": "site-1",
@@ -25176,6 +25177,74 @@
             }
           ],
           "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectCounts-request",
+      "operationId": "getProjectCounts",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectCounts-response",
+      "operationId": "getProjectCounts",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "projectId": "project-1",
+          "spaces": 2,
+          "documents": 5,
+          "pendingReviewDocuments": 1,
+          "faqs": 3,
+          "snippets": 2,
+          "assets": 4,
+          "apiDefinitions": 1,
+          "sites": 1,
+          "members": 3
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationCounts-request",
+      "operationId": "getOrganizationCounts",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationCounts-response",
+      "operationId": "getOrganizationCounts",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "organizationId": "org-1",
+          "projects": 2,
+          "teams": 1,
+          "members": 4,
+          "oidcConfigured": false,
+          "oidcEnabled": false
         }
       },
       "expect": "valid"

@@ -448,6 +448,28 @@ export interface paths {
     patch: operations["updateProject"];
     trace?: never;
   };
+  "/projects/{projectId}/counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read permission-filtered aggregate counts for a Project
+     * @description Returns aggregate counts of authorized entities visible to the caller in this Project. Restricted Spaces and Documents without read access are excluded from counts and never leaked.
+     */
+    get: operations["getProjectCounts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/spaces": {
     parameters: {
       query?: never;
@@ -2631,6 +2653,28 @@ export interface paths {
      * @description Requires the Organization administrator role and one current strong ETag. Omitted fields retain their values. A normalized no-op keeps its ETag and emits no change event. The Organization identity, permissions, credential scope and Publication references retain their existing values.
      */
     patch: operations["updateOrganizationProfile"];
+    trace?: never;
+  };
+  "/organizations/{organizationId}/counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read permission-filtered aggregate counts for an Organization
+     * @description Active members may read aggregate counts for their Organization; projects counts only Projects where the caller holds a Project role.
+     */
+    get: operations["getOrganizationCounts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/organizations/{organizationId}/members": {
@@ -4982,6 +5026,7 @@ export interface components {
       projectId: components["schemas"]["Id"];
       items: components["schemas"]["TransferJob"][];
       nextCursor: null | components["schemas"]["CursorToken"];
+      total?: number;
     };
     /** @description Either probe explicit `hashes`, or resolve missing diagrams inside one Document scope (`documentId`, `locale`, `source`, `revision`) or one Space/subtree scope (`spaceId`, `rootNodeId`, `locale`, `contentMode`). */
     MermaidRenderMissingRequest: {
@@ -5129,6 +5174,7 @@ export interface components {
       currentBuildNo?: number | null;
       items: components["schemas"]["PublicationHistoryEntry"][];
       nextCursor: string | null;
+      total?: number;
     };
     RollbackPolicy: {
       access: {
@@ -5380,9 +5426,69 @@ export interface components {
         | null;
       artifact: components["schemas"]["PublicationBuildArtifact"] | null;
     };
+    PublicationBuildListItem: {
+      buildId: components["schemas"]["Id"];
+      publicationId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      buildNo?: number;
+      createdByUserId: components["schemas"]["Id"];
+      createdByDisplayName?: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      retryOf: components["schemas"]["Id"] | null;
+      /** @enum {string} */
+      state:
+        | "queued"
+        | "resolving"
+        | "validating"
+        | "building"
+        | "succeeded"
+        | "failed";
+      history?: {
+        /** @enum {string} */
+        state:
+          | "queued"
+          | "resolving"
+          | "validating"
+          | "building"
+          | "succeeded"
+          | "failed";
+        /** Format: date-time */
+        at: string;
+      }[];
+      warnings?: (
+        | "hidden_content"
+        | "locale_fallback"
+        | "archived_sources"
+        | "navigation_dropped"
+        | "document_link_text_only"
+        | "anchor_missing"
+        | "excerpt_outside_sources"
+        | "excerpt_scope_restricted"
+        | "excerpt_unavailable"
+        | "excerpt_binding_unsupported"
+        | "excerpt_audience_risk"
+      )[];
+      error:
+        | (
+            | "SOURCE_ARCHIVED"
+            | "AUTHORIZATION_CHANGED"
+            | "RESOURCE_UNAVAILABLE"
+            | "RESOURCE_INTEGRITY"
+            | "SNAPSHOT_INVALID"
+            | "ARTIFACT_STORAGE"
+            | "BUILD_INTERRUPTED"
+          )
+        | null;
+      artifact: components["schemas"]["PublicationBuildArtifact"] | null;
+    };
     PublicationBuildList: {
-      items: components["schemas"]["PublicationBuild"][];
+      items: components["schemas"]["PublicationBuildListItem"][];
       nextCursor: string | null;
+      total?: number;
     };
     PublicationBuildContent: {
       buildId: components["schemas"]["Id"];
@@ -5580,6 +5686,7 @@ export interface components {
     SpaceOwnerCandidateList: {
       items: components["schemas"]["SpaceOwnerCandidate"][];
       nextCursor: components["schemas"]["CursorToken"] | null;
+      total?: number;
     };
     /** @description Maintenance IDs are historical associations; resolve current names through the eligible candidate query. */
     Space: {
@@ -5595,6 +5702,8 @@ export interface components {
       ownerTeamId: components["schemas"]["NullableId"];
       ownerUserId: components["schemas"]["NullableId"];
       coverImageAssetId?: components["schemas"]["NullableId"];
+      documentCount?: number;
+      folderCount?: number;
     };
     /** @description Name is trimmed. Omitted settings default to a generated slug, an empty description, Customer classification, Project language inheritance and no maintainers. Defaults apply solely when initializing new Documents. */
     CreateSpace: {
@@ -5768,6 +5877,10 @@ export interface components {
       restoredParentNodeId?: components["schemas"]["NullableId"];
       /** @description Present and true on restoreDocument responses when the Document's previous slug had been claimed while in trash and was reallocated */
       slugReallocated?: boolean;
+      /** Format: date-time */
+      createdAt?: string;
+      /** Format: date-time */
+      updatedAt?: string;
       authorization: components["schemas"]["AuthorizationContext"];
     };
     /**
@@ -6025,9 +6138,20 @@ export interface components {
       audience: components["schemas"]["Audience"];
       body: components["schemas"]["EditorialKDoc"];
     };
+    /** @description Immutable content snapshot summary or full snapshot in RevisionList (`body` omitted when `includeBody=false`). */
+    RevisionListItem: {
+      documentId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      revision: components["schemas"]["RevisionNumber"];
+      sourceWorkingCopyVersion: components["schemas"]["VersionToken"];
+      title: components["schemas"]["Name"];
+      audience: components["schemas"]["Audience"];
+      body?: components["schemas"]["EditorialKDoc"];
+    };
     ProjectList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["Project"][];
+      total?: number;
     };
     TeamMember: {
       userId: components["schemas"]["Id"];
@@ -6058,6 +6182,7 @@ export interface components {
     OrganizationMemberList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["OrganizationMember"][];
+      total?: number;
     };
     /** @description Exactly one of userId or email. userId admits an existing identity; email creates a local account and admits it in the same transaction. The email form requires displayName and initialPassword and accepts an optional username; when omitted, a valid username is derived from the email local part and suffixed on collision. A supplied username that is already taken returns 409 USERNAME_EXISTS. There is no invitation mail or pending state. */
     CreateOrganizationMember: {
@@ -6100,6 +6225,7 @@ export interface components {
     TeamList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["TeamSummary"][];
+      total?: number;
     };
     CreateTeam: {
       name: string;
@@ -6129,14 +6255,17 @@ export interface components {
     ProjectMemberList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["ProjectMember"][];
+      total?: number;
     };
     SpaceList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["Space"][];
+      total?: number;
     };
     DocumentList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["Document"][];
+      total?: number;
     };
     /** @description Append-only immutable Asset version number, allocated as exactly the current maximum plus one. It is the exact reference identity pinned by publication resolution; never a product version, content Revision or API DefinitionRevision. */
     AssetVersionNumber: number;
@@ -6379,6 +6508,7 @@ export interface components {
     AssetList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["Asset"][];
+      total?: number;
     };
     /**
      * @default updatedAt
@@ -6418,6 +6548,7 @@ export interface components {
     AssetQueryPage: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["AssetQueryItem"][];
+      total?: number;
     };
     AssetCleanupCommand: {
       /** @enum {string} */
@@ -6450,6 +6581,7 @@ export interface components {
     AssetVersionList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["AssetVersion"][];
+      total?: number;
     };
     EditorialAction: {
       /** @enum {string} */
@@ -6491,7 +6623,8 @@ export interface components {
     };
     RevisionList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
-      items: components["schemas"]["Revision"][];
+      items: components["schemas"]["RevisionListItem"][];
+      total?: number;
     };
     ConflictContext: {
       documentId: components["schemas"]["Id"];
@@ -6821,6 +6954,11 @@ export interface components {
       name: string;
       lifecycle: components["schemas"]["Lifecycle"];
       authorization: components["schemas"]["AuthorizationContext"];
+      referenceCount?: number;
+      latestRevision?: number;
+      approvedRevision?: number;
+      hasUnapprovedChanges?: boolean;
+      locales?: components["schemas"]["Locale"][];
     };
     SnippetDraft: {
       snippetId: components["schemas"]["Id"];
@@ -6865,17 +7003,31 @@ export interface components {
     ApproveSnippetRevision: {
       expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
     };
+    SnippetRevisionListItem: {
+      snippetId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      revision: components["schemas"]["RevisionNumber"];
+      body?: components["schemas"]["EditorialKDoc"];
+      /** Format: date-time */
+      approvedAt: string | null;
+      approvedBy: components["schemas"]["NullableId"];
+      /** Format: date-time */
+      createdAt: string;
+    } & unknown;
     SnippetList: {
       items: components["schemas"]["Snippet"][];
       nextCursor: string | null;
+      total?: number;
     };
     SnippetRevisionList: {
-      items: components["schemas"]["SnippetRevision"][];
+      items: components["schemas"]["SnippetRevisionListItem"][];
       nextCursor: string | null;
+      total?: number;
     };
     SnippetReferenceList: {
       items: components["schemas"]["SnippetReference"][];
       nextCursor: string | null;
+      total?: number;
     };
     SnippetProblem:
       | components["schemas"]["ArchivedProblem"]
@@ -6992,9 +7144,27 @@ export interface components {
     ReplaceSitePins: {
       siteIds: components["schemas"]["Id"][];
     };
+    SiteListItem: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      ownerUserId: components["schemas"]["Id"];
+      ownerDisplayName?: string | null;
+      lifecycle: components["schemas"]["Lifecycle"];
+      servingState: components["schemas"]["ServingState"];
+      currentPublicationId: components["schemas"]["NullableId"];
+      currentSnapshotNo?: number | null;
+      slug?: components["schemas"]["SiteSlug"];
+      primaryEntrypoint?: components["schemas"]["SiteEntrypointSummary"] | null;
+      /** @description Read-only derived platform address (the Site's single managed_default row); null when the Site has no usable managed runtime. Never an input field. */
+      defaultEntrypoint?: components["schemas"]["SiteEntrypointSummary"] | null;
+      servingReady?: boolean;
+      draft?: components["schemas"]["SiteDraft"];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
     SiteList: {
-      items: components["schemas"]["Site"][];
+      items: components["schemas"]["SiteListItem"][];
       nextCursor: string | null;
+      total?: number;
     };
     CreateSitePublication: Record<string, never>;
     PublicationSnapshotSummary: {
@@ -7081,6 +7251,7 @@ export interface components {
     PublicationList: {
       items: components["schemas"]["PublicationSnapshot"][];
       nextCursor: string | null;
+      total?: number;
     };
     /** @description Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contracts remain its only formal shape (V1/V2 for historical snapshots, V3 for new snapshots without productVersion). effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). */
     PublicSitePublication: {
@@ -7575,9 +7746,19 @@ export interface components {
       audience: components["schemas"]["Audience"];
       answer: components["schemas"]["EditorialKDoc"];
     };
+    FaqRevisionListItem: {
+      faqId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      revision: components["schemas"]["RevisionNumber"];
+      sourceWorkingCopyVersion: components["schemas"]["VersionToken"];
+      question: components["schemas"]["Name"];
+      audience: components["schemas"]["Audience"];
+      answer?: components["schemas"]["EditorialKDoc"];
+    };
     FaqRevisionList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
-      items: components["schemas"]["FaqRevision"][];
+      items: components["schemas"]["FaqRevisionListItem"][];
+      total?: number;
     };
     FaqEditorial: {
       faqId: components["schemas"]["Id"];
@@ -7659,6 +7840,7 @@ export interface components {
       /** @enum {string} */
       lifecycle: "active" | "archived";
       authorization: components["schemas"]["AuthorizationContext"];
+      faqCount?: number;
     };
     CreateFaqCategory: {
       name: components["schemas"]["Name"];
@@ -7671,6 +7853,7 @@ export interface components {
     FaqCategoryList: {
       items: components["schemas"]["FaqCategory"][];
       nextCursor: components["schemas"]["CursorToken"] | null;
+      total?: number;
     };
     /** @description Current ordinary memberships of one FAQ identity (0..N). version is an opaque concurrency basis; ETag is its quoted digest bound to the actor, role and complete representation. */
     FaqCategoryAssignments: {
@@ -7716,6 +7899,7 @@ export interface components {
     FaqList: {
       items: components["schemas"]["Faq"][];
       nextCursor: components["schemas"]["CursorToken"] | null;
+      total?: number;
     };
     /** @description Project-unique, immutable API definition identifier. Never a Space id, route, Publication selector or editable display name. */
     ApiDefinitionSlug: string;
@@ -7788,6 +7972,7 @@ export interface components {
     ApiDefinitionList: {
       items: components["schemas"]["ApiDefinition"][];
       nextCursor: components["schemas"]["CursorToken"] | null;
+      total?: number;
     };
     CreateApiDefinition: {
       slug: components["schemas"]["ApiDefinitionSlug"];
@@ -7837,6 +8022,7 @@ export interface components {
     ApiDefinitionRevisionList: {
       items: components["schemas"]["ApiDefinitionRevisionSummary"][];
       nextCursor: components["schemas"]["CursorToken"] | null;
+      total?: number;
     };
     ApiContractTag: {
       name: string;
@@ -8086,6 +8272,7 @@ export interface components {
     IdentityProviderAccountList: {
       items: components["schemas"]["IdentityProviderAccount"][];
       nextCursor: null | components["schemas"]["CursorToken"];
+      total?: number;
     };
     /** @description Exactly one of username or email identifies the global account. Sending both or neither is invalid (/email). The password bound is checked by the password policy at runtime. */
     PasswordLoginRequest: {
@@ -8183,6 +8370,7 @@ export interface components {
     OrganizationApiTokenList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["OrganizationApiToken"][];
+      total?: number;
     };
     CreateOrganizationApiToken: {
       name: string;
@@ -8843,6 +9031,7 @@ export interface components {
       projectId: components["schemas"]["Id"];
       items: components["schemas"]["AiJob"][];
       nextCursor: null | components["schemas"]["CursorToken"];
+      total?: number;
     };
     AiJobNotCancellableProblem: {
       /** @constant */
@@ -9852,6 +10041,7 @@ export interface components {
       items: components["schemas"]["AnnotationInboxItem"][];
       nextCursor: components["schemas"]["CursorToken"] | null;
       unreadMentionCount: number;
+      total?: number;
     };
     MarkProjectAnnotationInboxReadRequest: {
       threadIds?: components["schemas"]["Id"][];
@@ -10226,10 +10416,12 @@ export interface components {
     WebhookSubscriptionList: {
       nextCursor?: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["WebhookSubscription"][];
+      total?: number;
     };
     WebhookDeliveryList: {
       nextCursor?: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["WebhookDelivery"][];
+      total?: number;
     };
     NotificationSmtpSettings: {
       organizationId: components["schemas"]["Id"];
@@ -10259,6 +10451,26 @@ export interface components {
       fromName?: string | null;
       security: components["schemas"]["NotificationSmtpSecurity"];
       enabled: boolean;
+    };
+    ProjectCounts: {
+      projectId: components["schemas"]["Id"];
+      spaces: number;
+      documents: number;
+      pendingReviewDocuments: number;
+      faqs: number;
+      snippets: number;
+      assets: number;
+      apiDefinitions: number;
+      sites: number;
+      members: number;
+    };
+    OrganizationCounts: {
+      organizationId: components["schemas"]["Id"];
+      projects: number;
+      teams: number;
+      members: number;
+      oidcConfigured: boolean;
+      oidcEnabled: boolean;
     };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
@@ -11432,6 +11644,11 @@ export interface components {
     ExportWarnings: string;
     /** @description Immutable private cache directive for exact drawing revision SVGs */
     DrawingSvgCacheControl: "private, max-age=31536000, immutable";
+    /** @description Cache directive for immutable versioned private resources */
+    ImmutablePrivateCacheControl:
+      "no-store" | "private, max-age=31536000, immutable";
+    /** @description Cache directive for pinned publication resources (public may cache briefly; restricted stays no-store) */
+    PublicResourceCacheControl: "public, max-age=60" | "no-store";
     /** @description Prevent browser MIME sniffing on SVG streams */
     XContentTypeOptionsNosniff: "nosniff";
     /** @description Sandbox CSP applied to streamed SVG documents */
@@ -11826,6 +12043,9 @@ export interface operations {
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
+        q?: string;
+        lifecycle?: "active" | "archived" | "all";
+        summary?: boolean;
       };
       header?: never;
       path: {
@@ -12716,12 +12936,46 @@ export interface operations {
       428: components["responses"]["PreconditionRequired"];
     };
   };
+  getProjectCounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Permission-filtered Project entity counts */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectCounts"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
   listSpaces: {
     parameters: {
       query?: {
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
+        q?: string;
+        lifecycle?: "active" | "archived" | "all";
+        ownerUserId?: components["schemas"]["Id"];
+        includeCounts?: boolean;
+        sort?: "id" | "name";
+        order?: "asc" | "desc";
       };
       header?: never;
       path: {
@@ -12829,6 +13083,12 @@ export interface operations {
         spaceId?: components["schemas"]["Id"];
         /** @description Same-Space subtree root node filter (folder or document); requires spaceId */
         subtreeRootNodeId?: components["schemas"]["Id"];
+        editorialState?: "draft" | "in_review" | "approved";
+        audience?: components["schemas"]["Audience"];
+        locale?: components["schemas"]["Locale"];
+        ownerUserId?: string;
+        sort?: "id" | "updated_at" | "created_at";
+        order?: "asc" | "desc";
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
@@ -12938,8 +13198,15 @@ export interface operations {
   listSpaceDocuments: {
     parameters: {
       query?: {
+        q?: string;
         /** @description Same-Space subtree root node filter (folder or document); never grants access */
         subtreeRootNodeId?: components["schemas"]["Id"];
+        editorialState?: "draft" | "in_review" | "approved";
+        audience?: components["schemas"]["Audience"];
+        locale?: components["schemas"]["Locale"];
+        ownerUserId?: string;
+        sort?: "id" | "updated_at" | "created_at";
+        order?: "asc" | "desc";
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
@@ -13891,7 +14158,7 @@ export interface operations {
       /** @description Exact preview state and, when ready, verified standard base64 PNG */
       200: {
         headers: {
-          "Cache-Control": components["headers"]["CacheControl"];
+          "Cache-Control": components["headers"]["ImmutablePrivateCacheControl"];
           [name: string]: unknown;
         };
         content: {
@@ -14449,6 +14716,7 @@ export interface operations {
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         revision?: components["schemas"]["RevisionNumber"];
+        includeBody?: boolean;
       };
       header?: never;
       path: {
@@ -15019,6 +15287,11 @@ export interface operations {
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
+        q?: string;
+        lifecycle?: "active" | "archived" | "all";
+        includeCounts?: boolean;
+        sort?: "id" | "name";
+        order?: "asc" | "desc";
       };
       header?: never;
       path: {
@@ -15194,6 +15467,7 @@ export interface operations {
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         revision?: components["schemas"]["RevisionNumber"];
+        includeBody?: boolean;
       };
       header?: never;
       path: {
@@ -15378,6 +15652,7 @@ export interface operations {
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
+        summary?: boolean;
       };
       header?: never;
       path: {
@@ -15790,7 +16065,10 @@ export interface operations {
         /** @description Artifact-relative manifest resource path */
         path: string;
       };
-      header?: never;
+      header?: {
+        /** @description Optional conditional tag matched against the pinned resource SHA-256 ETag */
+        "If-None-Match"?: string;
+      };
       path: {
         siteId: components["schemas"]["Id"];
       };
@@ -15801,12 +16079,22 @@ export interface operations {
       /** @description PublicationResourceContent */
       200: {
         headers: {
-          "Cache-Control": components["headers"]["CacheControl"];
+          "Cache-Control": components["headers"]["PublicResourceCacheControl"];
+          ETag: components["headers"]["ETag"];
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["PublicationResourceContent"];
         };
+      };
+      /** @description Not Modified */
+      304: {
+        headers: {
+          "Cache-Control": components["headers"]["PublicResourceCacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
@@ -15962,6 +16250,12 @@ export interface operations {
         cursor?: components["parameters"]["Cursor"];
         categoryId?: components["schemas"]["Id"];
         uncategorized?: true;
+        q?: string;
+        editorialState?: "draft" | "in_review" | "approved";
+        audience?: components["schemas"]["Audience"];
+        locale?: components["schemas"]["Locale"];
+        sort?: "id" | "updated_at" | "created_at";
+        order?: "asc" | "desc";
       };
       header?: never;
       path: {
@@ -16608,6 +16902,7 @@ export interface operations {
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         revision?: components["schemas"]["RevisionNumber"];
+        includeBody?: boolean;
       };
       header?: never;
       path: {
@@ -17828,12 +18123,42 @@ export interface operations {
       428: components["responses"]["PreconditionRequired"];
     };
   };
+  getOrganizationCounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Organization entity counts */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrganizationCounts"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
   listOrganizationMembers: {
     parameters: {
       query?: {
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
+        q?: string;
+        role?: components["schemas"]["PermissionRole"];
       };
       header?: never;
       path: {
@@ -18222,6 +18547,8 @@ export interface operations {
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
+        q?: string;
+        role?: components["schemas"]["PermissionRole"];
       };
       header?: never;
       path: {
@@ -19537,6 +19864,7 @@ export interface operations {
         limit?: components["parameters"]["Limit"];
         status?: components["schemas"]["AiJobStatus"];
         jobType?: components["schemas"]["AiJobType"];
+        includePayload?: boolean;
       };
       header?: never;
       path: {
@@ -20163,6 +20491,7 @@ export interface operations {
         direction?: components["schemas"]["TransferJobDirection"];
         status?: components["schemas"]["TransferJobStatus"];
         jobType?: components["schemas"]["TransferJobType"];
+        includePayload?: boolean;
       };
       header?: never;
       path: {
@@ -21122,7 +21451,7 @@ export interface operations {
       /** @description Immutable drawing revision ViewSchema payload */
       200: {
         headers: {
-          "Cache-Control": components["headers"]["CacheControl"];
+          "Cache-Control": components["headers"]["ImmutablePrivateCacheControl"];
           [name: string]: unknown;
         };
         content: {

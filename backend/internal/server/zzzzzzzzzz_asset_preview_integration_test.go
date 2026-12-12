@@ -129,8 +129,10 @@ func TestAssetPreviewIntegration(t *testing.T) {
 		}
 		defer res.Body.Close()
 		raw, err := io.ReadAll(res.Body)
-		if err != nil || res.StatusCode != status || res.Header.Get("Cache-Control") != "no-store" {
-			t.Fatalf("%s %s: status %d want %d, cache %q, error %v: %s", method, path, res.StatusCode, status, res.Header.Get("Cache-Control"), err, raw)
+		cc := res.Header.Get("Cache-Control")
+		validCC := cc == "no-store" || (op == "getPublicSitePublicationResource" && cc == "public, max-age=60")
+		if err != nil || res.StatusCode != status || !validCC {
+			t.Fatalf("%s %s: status %d want %d, cache %q, error %v: %s", method, path, res.StatusCode, status, cc, err, raw)
 		}
 		var decoded map[string]any
 		if err := json.Unmarshal(raw, &decoded); err != nil {

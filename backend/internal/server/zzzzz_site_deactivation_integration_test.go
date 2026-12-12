@@ -162,7 +162,11 @@ func TestSiteDeactivationIntegration(t *testing.T) {
 			operation = "getPublicSitePublication"
 		}
 		if operation != "" {
-			capture, _ := json.Marshal(map[string]any{"operationId": operation, "status": response.StatusCode, "input": map[string]any{"headers": map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}, "body": decoded}})
+			captureHeaders := map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}
+			if etag := response.Header.Get("ETag"); etag != "" {
+				captureHeaders["etag"] = etag
+			}
+			capture, _ := json.Marshal(map[string]any{"operationId": operation, "status": response.StatusCode, "input": map[string]any{"headers": captureHeaders, "body": decoded}})
 			t.Logf("LIVE_CONTRACT %s", capture)
 		}
 		return response.StatusCode, decoded
