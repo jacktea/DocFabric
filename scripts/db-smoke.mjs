@@ -495,7 +495,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     /search_query_metrics_reader_filters/,
   );
 
-  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004 mcp_and_token_scopes (142 tables) -> 0005 outbound webhooks (146 tables) -> synthetic next version.
+  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004 mcp_and_token_scopes (142 tables) -> 0005 outbound webhooks (146 tables) -> 0006 document expiry indexes (146 tables) -> synthetic next version.
   if (!ownsContainer) {
     docker([
       "exec",

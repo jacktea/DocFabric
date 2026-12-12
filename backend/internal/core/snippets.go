@@ -537,15 +537,33 @@ func (s *projectSession) validateSnippetRefs(project, locale string, body any) (
 // a caller-chosen diagnostic pointer. Translation uses a snippet-specific
 // pointer so the console can explain the target-Locale approval requirement.
 func (s *projectSession) validateSnippetRefsAt(project, locale string, body any, pointer string) (*projectResponse, error) {
-	for _, ref := range snippetOccurrences(body) {
-		var valid bool
-		err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM snippets s JOIN snippet_revisions r ON r.snippet_id=s.id WHERE s.id=$1 AND s.project_id=$2 AND r.revision_no=$3 AND r.locale=$4 AND r.approved_at IS NOT NULL AND r.approved_by IS NOT NULL)`, ref.id, project, ref.revision, locale).Scan(&valid)
-		if err != nil {
-			return nil, err
-		}
-		if !valid {
-			return invalid(pointer), nil
-		}
+	refs := snippetOccurrences(body)
+	if len(refs) == 0 {
+		return nil, nil
+	}
+	ids := make([]string, len(refs))
+	revs := make([]int, len(refs))
+	for i, ref := range refs {
+		ids[i] = ref.id
+		revs[i] = ref.revision
+	}
+	// One round-trip for all references: a save with dozens of snippetRefs used
+	// to issue one EXISTS query per ref inside the write transaction.
+	var allValid bool
+	err := s.tx.QueryRow(s.ctx, `SELECT NOT EXISTS (
+		SELECT 1 FROM unnest($1::text[], $2::int[]) AS refs(snippet_id, revision)
+		WHERE NOT EXISTS (
+			SELECT 1 FROM snippets sn JOIN snippet_revisions r ON r.snippet_id = sn.id
+			WHERE sn.id = refs.snippet_id AND sn.project_id = $3
+			  AND r.revision_no = refs.revision AND r.locale = $4
+			  AND r.approved_at IS NOT NULL AND r.approved_by IS NOT NULL
+		)
+	)`, ids, revs, project, locale).Scan(&allValid)
+	if err != nil {
+		return nil, err
+	}
+	if !allValid {
+		return invalid(pointer), nil
 	}
 	return nil, nil
 }

@@ -85,18 +85,44 @@ func faqDocumentRefsIn(body any) []faqDocumentRef {
 // principal can read. Missing, cross-Project and invisible targets share one
 // 422 pointer and reveal neither title nor existence.
 func (s *projectSession) validateFaqDocumentRefs(project string, body any) (*projectResponse, error) {
-	for _, ref := range faqDocumentRefsIn(body) {
+	refs := faqDocumentRefsIn(body)
+	if len(refs) == 0 {
+		return nil, nil
+	}
+	seen := make(map[string]struct{}, len(refs))
+	ids := make([]string, 0, len(refs))
+	for _, ref := range refs {
 		if !idPattern.MatchString(ref.documentID) {
 			return invalid("/answer"), nil
 		}
-		r, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3 AND d.deleted_at IS NULL", ref.documentID, s.principal, project))
-		if errors.Is(err, pgx.ErrNoRows) {
+		if _, dup := seen[ref.documentID]; !dup {
+			seen[ref.documentID] = struct{}{}
+			ids = append(ids, ref.documentID)
+		}
+	}
+	// Same selectDocument projection, but one round-trip per distinct reference
+	// set instead of one heavyweight query per ref inside the freeze/submit path.
+	rows, err := s.tx.Query(s.ctx, selectDocument+" WHERE d.id = ANY($1) AND d.project_id=$3 AND d.deleted_at IS NULL", ids, s.principal, project)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	found := make(map[string]struct{}, len(ids))
+	for rows.Next() {
+		r, scanErr := scanDocument(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		found[r.id] = struct{}{}
+		if r.role() == "" {
 			return invalid("/answer"), nil
 		}
-		if err != nil {
-			return nil, err
-		}
-		if r.role() == "" {
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		if _, ok := found[id]; !ok {
 			return invalid("/answer"), nil
 		}
 	}

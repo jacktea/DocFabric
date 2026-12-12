@@ -8,6 +8,13 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0006 — Document expiry/review scan indexes (`0006_document_expiry_indexes.sql`)
+
+Forward `0006_document_expiry_indexes.sql` (perf-bugfix batch 3) preserves `0001_core.sql` through `0005_outbound_webhooks.sql` byte-for-byte and brings the manifest to **6 migrations / 146 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no tables, columns or triggers added). It adds two partial btree indexes backing the daily worker expiry scan (`EmitDocumentExpiryEvents` in `internal/worker/webhook_expiry.go`), whose `review_date` / `expiration_date` due-window predicate previously forced a full `documents` scan:
+
+- `documents_expiration_due_idx` on `documents (expiration_date)` `WHERE deleted_at IS NULL AND expiration_date IS NOT NULL`.
+- `documents_review_due_idx` on `documents (review_date)` `WHERE deleted_at IS NULL AND review_date IS NOT NULL`.
+
 ## 0005 — Outbound webhooks and notification delivery (`0005_outbound_webhooks.sql`)
 
 Forward `0005_outbound_webhooks.sql` (P3-T064 / ADR-071) preserves `0001_core.sql`, `0002_drawings.sql`, `0003_site_seo_and_redirects.sql`, and `0004_mcp_and_token_scopes.sql` byte-for-byte and brings the manifest to **5 migrations / 146 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no new `z_core_change` triggers). It adds:

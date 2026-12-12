@@ -987,7 +987,10 @@ func (a *API) mcpListProjects(ctx context.Context, caller mcp.CallerContext, raw
 		if args.Cursor != nil {
 			return problem("INVALID_CURSOR"), nil
 		}
-		rows, err := s.tx.Query(s.ctx, selectProject+` WHERE core_project_role(p.id,$1) IS NOT NULL ORDER BY p.organization_id COLLATE "C", p.id COLLATE "C" FOR SHARE OF p`, s.principal)
+		// Push the limit into SQL: core_project_role runs per visible row and FOR
+		// SHARE locks every scanned row, so fetching the full set to truncate in Go
+		// costs O(all visible projects) for at most `limit` useful rows.
+		rows, err := s.tx.Query(s.ctx, selectProject+` WHERE core_project_role(p.id,$1) IS NOT NULL ORDER BY p.organization_id COLLATE "C", p.id COLLATE "C" LIMIT $2 FOR SHARE OF p`, s.principal, limit)
 		if err != nil {
 			return nil, err
 		}
@@ -1003,11 +1006,10 @@ func (a *API) mcpListProjects(ctx context.Context, caller mcp.CallerContext, raw
 		if err := rows.Err(); err != nil {
 			return nil, err
 		}
-		end := min(limit, len(items))
 		return &projectResponse{
 			status: http.StatusOK,
 			body: map[string]any{
-				"items":      items[:end],
+				"items":      items,
 				"nextCursor": nil,
 			},
 		}, nil
@@ -1957,24 +1959,42 @@ func isSingleFileResolvedImageWarning(msg string, resolvedSourceRefs map[string]
 }
 
 func (s *projectSession) validateMCPProjectAssets(projectID string, assetIDs []string) (*projectResponse, error) {
+	if len(assetIDs) == 0 {
+		return nil, nil
+	}
 	for _, assetID := range assetIDs {
 		if !idPattern.MatchString(assetID) {
 			return problem("NOT_FOUND"), nil
 		}
-		var ok int
-		err := s.tx.QueryRow(s.ctx, `SELECT 1
+	}
+	// One locked lookup for the whole reference set: uploads may cite hundreds
+	// of assets and the per-ID round-trip ran inside the write transaction.
+	rows, err := s.tx.Query(s.ctx, `SELECT a.id
   FROM assets a
-  WHERE a.id=$1 AND a.project_id=$2
+  WHERE a.id = ANY($1) AND a.project_id = $2
     AND NOT EXISTS (
       SELECT 1 FROM asset_cleanup_candidates c
-      WHERE c.asset_id=a.id AND c.retired_at IS NOT NULL
+      WHERE c.asset_id = a.id AND c.retired_at IS NOT NULL
     )
-  FOR SHARE OF a`, assetID, projectID).Scan(&ok)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		if err != nil {
+  FOR SHARE OF a`, assetIDs, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	found := make(map[string]struct{}, len(assetIDs))
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
 			return nil, err
+		}
+		found[id] = struct{}{}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, assetID := range assetIDs {
+		if _, ok := found[assetID]; !ok {
+			return problem("NOT_FOUND"), nil
 		}
 	}
 	return nil, nil
