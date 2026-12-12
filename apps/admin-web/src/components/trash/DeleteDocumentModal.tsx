@@ -757,7 +757,9 @@ export const DeleteFaqModal: React.FC<DeleteFaqModalProps> = ({
       void loadLatestEtag()
         .then((next) => setCurrentEtag(next))
         .catch(() => {
-          setError("未能预先获取最新版本标识；提交时如提示内容已更新，请按提示刷新后重试。");
+          setError(
+            "未能预先获取最新版本标识；提交时如提示内容已更新，请按提示刷新后重试。",
+          );
         });
     }
   }, [open, initialEtag, loadLatestEtag]);
