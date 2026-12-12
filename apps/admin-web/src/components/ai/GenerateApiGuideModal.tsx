@@ -386,6 +386,8 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
     if (!pollingJobId) return;
     let live = true;
     let inFlight = false;
+    let timer = 0;
+    let delay = 500;
     const controller = new AbortController();
     const poll = () => {
       if (inFlight) return;
@@ -403,12 +405,14 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
         .finally(() => {
           inFlight = false;
         });
+      // 指数退避：任务常跑数分钟，500ms 固定轮询在长任务期间产生请求风暴。
+      timer = window.setTimeout(poll, delay);
+      delay = Math.min(delay * 2, 5000);
     };
     poll();
-    const timer = window.setInterval(poll, 500);
     return () => {
       live = false;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       controller.abort();
     };
   }, [aiCrossEntityService, pollingJobId]);

@@ -187,6 +187,8 @@ export const VariantTranslationModal: React.FC<
     if (!activeJobId) return;
     let live = true;
     let inFlight = false;
+    let timer = 0;
+    let delay = 500;
     const controller = new AbortController();
     const poll = () => {
       if (inFlight) return;
@@ -204,12 +206,14 @@ export const VariantTranslationModal: React.FC<
         .finally(() => {
           inFlight = false;
         });
+      // 指数退避：翻译任务常跑数分钟，500ms 固定轮询产生请求风暴。
+      timer = window.setTimeout(poll, delay);
+      delay = Math.min(delay * 2, 5000);
     };
     poll();
-    const timer = window.setInterval(poll, 500);
     return () => {
       live = false;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       controller.abort();
     };
   }, [activeJobId, aiService]);

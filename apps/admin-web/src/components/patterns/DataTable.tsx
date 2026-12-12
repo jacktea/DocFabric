@@ -63,7 +63,7 @@ export interface DataTableProps<T> {
  * Lightweight server-paginated table built directly on `@docfabric/ui` `Table`.
  * Keeps `@tanstack/react-table` out of simple registries and strictly avoids client-side sorting/slicing.
  */
-export function DataTable<T>({
+function DataTableInner<T>({
   columns,
   rows,
   getRowKey,
@@ -232,3 +232,8 @@ export function DataTable<T>({
     </div>
   );
 }
+
+// Memoized so sibling state churn (toasts, polling, announcements) does not
+// re-render every row when `columns`/`rows` are reference-stable (useMemo /
+// held in state). Callers passing inline arrays keep today's behavior.
+export const DataTable = React.memo(DataTableInner) as typeof DataTableInner;
