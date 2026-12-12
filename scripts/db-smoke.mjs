@@ -95,7 +95,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "146");
+  assert.equal(tableCount, "147");
   assert.equal(
     query(
       "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
@@ -103,6 +103,7 @@ try {
     "42",
   );
   const expectedTables = [
+    "analytics_event_days",
     "drawings",
     "drawing_revisions",
     "drawing_content_references",
@@ -522,7 +523,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     /search_query_metrics_reader_filters/,
   );
 
-  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004 mcp_and_token_scopes (142 tables) -> 0005 outbound webhooks (146 tables) -> 0006 document expiry indexes (146 tables) -> synthetic next version.
+  // Forward incremental upgrade probe: 0001..0003 baseline (142 tables) -> 0004 mcp_and_token_scopes (142 tables) -> 0005 outbound webhooks (146 tables) -> 0006 document expiry indexes (146 tables) -> 0007 performance indexes (146 tables) -> 0008 analytics dirty-day tracking (147 tables) -> synthetic next version.
   if (!ownsContainer) {
     docker([
       "exec",
@@ -597,7 +598,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   );
   assert.equal(
     forwardQuery("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-    "146",
+    "147",
   );
   assert.equal(
     forwardQuery(

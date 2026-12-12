@@ -284,8 +284,10 @@ func reclaimAssetObject(ctx context.Context, tx pgx.Tx, job, asset string, versi
 }
 
 // A request lost after sending its PUT can complete after the first DELETE,
-// even if the Worker process is gone. The tombstone stays eligible for
-// periodic idempotent deletion, including after the cleanup job completes.
+// even if the Worker process is gone. The tombstone stays eligible for one
+// idempotent recheck. Once that recheck confirms the object is gone the row is
+// removed: keeping it forever would send the same DELETE to object storage on
+// every cleanup cycle. A failed recheck keeps the tombstone and retries shortly.
 func recheckRetiredAssetPreview(ctx context.Context, pool Pool, store AssetCleanupStorage) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -305,12 +307,13 @@ func recheckRetiredAssetPreview(ctx context.Context, pool Pool, store AssetClean
 	request, cancel := context.WithTimeout(ctx, 3*time.Second)
 	deleteErr := store.Delete(request, key)
 	cancel()
-	delay := time.Hour * 24
 	if deleteErr != nil {
-		delay = time.Minute * 5
-	}
-	if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects SET recheck_at=clock_timestamp()+$2::interval
- WHERE object_key=$1`, key, delay); err != nil {
+		if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects
+ SET recheck_at=clock_timestamp() + interval '5 minutes' WHERE object_key=$1`, key); err != nil {
+			return err
+		}
+	} else if _, err = tx.Exec(ctx, `DELETE FROM asset_cleanup_objects
+ WHERE object_key=$1 AND recheck_at IS NOT NULL`, key); err != nil {
 		return err
 	}
 	if err = tx.Commit(ctx); err != nil {

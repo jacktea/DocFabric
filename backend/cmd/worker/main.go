@@ -187,6 +187,14 @@ func main() {
 		defer close(aiRetentionDone)
 		ai.RunUsageRetention(cleanupCtx, pool, logger, cfg.AnalyticsRetentionInterval)
 	}()
+	// P8-T022: drain idempotency replay, auth state, processed outbox and
+	// legacy snapshot history in bounded batches. The first sweep runs at
+	// startup; cancellation stops between batches, never inside one.
+	historyCleanupDone := make(chan struct{})
+	go func() {
+		defer close(historyCleanupDone)
+		worker.RunHistoryCleanup(cleanupCtx, pool, logger, cfg.HistoryRetentionDays, cfg.HistoryCleanupInterval)
+	}()
 	aiWatchdogDone := make(chan struct{})
 	go func() {
 		defer close(aiWatchdogDone)
@@ -259,6 +267,7 @@ func main() {
 	<-previewDone
 	<-retentionDone
 	<-aiRetentionDone
+	<-historyCleanupDone
 	<-aiWatchdogDone
 	<-webhookDone
 	<-webhookCleanupDone

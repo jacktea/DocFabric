@@ -125,6 +125,10 @@ type Config struct {
 	// governance scan that emits document.expiring/document.expired.
 	ExpiryScanInterval time.Duration
 	ExpiryWindowDays   int
+	// HistoryRetentionDays bounds idempotency replay rows and processed outbox
+	// history. HistoryCleanupInterval is the daily sweep cadence (P8-T022).
+	HistoryRetentionDays   int
+	HistoryCleanupInterval time.Duration
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -347,6 +351,17 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		return cfg, err
 	}
 	cfg.ExpiryWindowDays = expiryWindow
+
+	historyRetention, err := intInRangeOrDefault(getenv, "DOCFABRIC_HISTORY_RETENTION_DAYS", DefaultHistoryRetentionDays, 1, 3650)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.HistoryRetentionDays = historyRetention
+	historyCleanup, err := durationOrDefault(getenv, "DOCFABRIC_HISTORY_CLEANUP_INTERVAL", DefaultHistoryCleanupInterval)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.HistoryCleanupInterval = historyCleanup
 
 	return cfg, nil
 }

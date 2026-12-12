@@ -468,10 +468,11 @@ func RunWebhookDeliveries(ctx context.Context, pool *pgxpool.Pool, cfg Config, l
 	NewWebhookRuntime(pool, cfg, logger).Run(ctx, cfg.WebhookConcurrency)
 }
 
-// CleanupWebhookDeliveries deletes at most webhookCleanupBatch terminal rows
-// per statement whose created_at is older than the retention window. Pending
-// rows are never touched. Concurrent workers skip via a transaction advisory
-// lock.
+// CleanupWebhookDeliveries drains terminal rows older than the retention
+// window in independent LIMIT-bounded transactions. Pending rows are never
+// touched. Each batch takes the transaction advisory lock, so concurrent
+// workers interleave batches instead of one process holding a long transaction
+// over the whole backlog.
 func CleanupWebhookDeliveries(ctx context.Context, pool *pgxpool.Pool, retentionDays int) (int64, error) {
 	if pool == nil {
 		return 0, errors.New("webhook cleanup pool is not configured")
@@ -479,20 +480,21 @@ func CleanupWebhookDeliveries(ctx context.Context, pool *pgxpool.Pool, retention
 	if retentionDays < 1 {
 		retentionDays = DefaultWebhookRetentionDays
 	}
-	tx, err := pool.Begin(ctx)
-	if err != nil {
-		return 0, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	var locked bool
-	if err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0))`, webhookCleanupLockKey).Scan(&locked); err != nil {
-		return 0, err
-	}
-	if !locked {
-		return 0, nil
-	}
 	var deleted int64
 	for {
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			return deleted, err
+		}
+		var locked bool
+		if err = tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0))`, webhookCleanupLockKey).Scan(&locked); err != nil {
+			_ = tx.Rollback(ctx)
+			return deleted, err
+		}
+		if !locked {
+			_ = tx.Rollback(ctx)
+			return deleted, nil
+		}
 		tag, err := tx.Exec(ctx, `
 WITH expired AS (
   SELECT id FROM webhook_deliveries
@@ -505,18 +507,18 @@ DELETE FROM webhook_deliveries d
 USING expired
 WHERE d.id = expired.id`, retentionDays, webhookCleanupBatch)
 		if err != nil {
+			_ = tx.Rollback(ctx)
 			return deleted, fmt.Errorf("delete expired webhook deliveries: %w", err)
 		}
 		rows := tag.RowsAffected()
+		if err := tx.Commit(ctx); err != nil {
+			return deleted, err
+		}
 		deleted += rows
 		if rows < webhookCleanupBatch {
-			break
+			return deleted, nil
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return deleted, err
-	}
-	return deleted, nil
 }
 
 // RunWebhookDeliveryCleanup runs one sweep at startup and then per interval.

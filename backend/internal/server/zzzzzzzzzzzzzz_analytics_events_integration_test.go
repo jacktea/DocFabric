@@ -79,6 +79,16 @@ func TestAnalyticsEventsIntegration(t *testing.T) {
 		}
 		return n
 	}
+	// Direct raw-detail fixtures bypass the production writer, so they must
+	// also write the durable dirty-day ledger that P8-T022's incremental
+	// retention uses instead of rescanning all raw days.
+	markAnalyticsDay := func(at time.Time) {
+		t.Helper()
+		exec(`INSERT INTO analytics_event_days(day,page_views,feedback,searches)
+ VALUES ($1::date, true, true, true)
+ ON CONFLICT (day) DO UPDATE SET page_views=true, feedback=true, searches=true, marked_at=clock_timestamp()`,
+			at.UTC().Format(time.DateOnly))
+	}
 
 	// Identity/content seeds are the same shape predecessor suites use; site,
 	// source, publication, build and activation go through the official API.
@@ -263,6 +273,7 @@ func TestAnalyticsEventsIntegration(t *testing.T) {
 		yesterday := time.Now().UTC().AddDate(0, 0, -1)
 		exec(`INSERT INTO analytics_page_views(site_id,publication_id,route,visitor_day_key,occurred_at)
 VALUES($1,$2,$3,$4,$5)`, site, publication, route, analytics.VisitorDayKey(site, yesterday, sessionA), yesterday)
+		markAnalyticsDay(yesterday)
 		if _, e := analytics.Aggregate(ctx, pool, time.Now().UTC()); e != nil {
 			t.Fatal(e)
 		}
@@ -337,12 +348,14 @@ VALUES($1,$2,$3,$4,$5)`, site, publication, route, analytics.VisitorDayKey(site,
  ('admin','aep','ae-zero',0,$1),('admin','aep','ae-hit',5,$1)`, now)
 		exec(`INSERT INTO search_query_metrics(surface,site_id,publication_id,query_text,result_total,occurred_at) VALUES
  ('reader',$1,$2,'ae-reader-zero',0,$3)`, site, publication, now)
+		markAnalyticsDay(now)
 		// Raw detail at the frozen 90-day boundary: 91/100 days go, 89 days and
 		// one hour inside stay. The cutoff day deliberately straddles the exact
 		// boundary so a second run must not recompute a partially purged day.
 		insertView := func(at time.Time, label string) {
 			exec(`INSERT INTO analytics_page_views(site_id,publication_id,route,visitor_day_key,occurred_at)
 VALUES($1,$2,$3,$4,$5)`, site, publication, "/en/v1/retention", analytics.VisitorDayKey(site, at, "retention-"+label+strings.Repeat("z", 20)), at)
+			markAnalyticsDay(at)
 		}
 		insertView(now.AddDate(0, 0, -91), "91")
 		insertView(now.AddDate(0, 0, -100), "100")
@@ -352,6 +365,7 @@ VALUES($1,$2,$3,$4,$5)`, site, publication, "/en/v1/retention", analytics.Visito
 		insertVote := func(at time.Time) {
 			exec(`INSERT INTO analytics_feedback_votes(site_id,publication_id,route,visitor_day_key,helpful,created_at,updated_at)
 VALUES($1,$2,$3,$4,true,$5,$5)`, site, publication, "/en/v1/retention", analytics.VisitorDayKey(site, at, "vote-retention"+strings.Repeat("z", 20)), at)
+			markAnalyticsDay(at)
 		}
 		insertVote(now.AddDate(0, 0, -91))
 		insertVote(now.AddDate(0, 0, -89).Add(-23 * time.Hour))
@@ -573,16 +587,19 @@ VALUES($1,$2,$3,$4,true,$5,$5)`, site, publication, "/en/v1/retention", analytic
 		viewAt := func(at time.Time) {
 			exec(`INSERT INTO analytics_page_views (site_id,publication_id,route,visitor_day_key,occurred_at)
  VALUES ($1,$2,$3,$4,$5)`, id, pub, route, analytics.VisitorDayKey(id, at, sessionA), at)
+			markAnalyticsDay(at)
 		}
 		queryAt := func(term string, result int, at time.Time) {
 			exec(`INSERT INTO search_query_metrics(surface,site_id,publication_id,query_text,result_total,occurred_at)
  VALUES ('reader',$1,$2,$3,$4,$5)`, id, pub, term, result, at)
+			markAnalyticsDay(at)
 		}
 		viewAt(yesterday)
 		viewAt(today.Add(-time.Microsecond))
 		viewAt(old)
 		exec(`INSERT INTO analytics_feedback_votes(site_id,publication_id,route,visitor_day_key,helpful,created_at,updated_at)
  VALUES ($1,$2,$3,$4,true,$5,$5)`, id, pub, route, analytics.VisitorDayKey(id, yesterday, sessionA), yesterday)
+		markAnalyticsDay(yesterday)
 		queryAt("zzqvxrplmnt005", 1, today.Add(-time.Microsecond))
 		queryAt("old-private-term", 0, old)
 		if _, err := analytics.Retention(ctx, pool, now); err != nil {

@@ -39,18 +39,27 @@ type ReportQueryer interface {
 
 // These buckets also feed the per-route ranking, so it uses exactly the
 // same observation window and sources as the cards and trend.
+//
+// today_views computes the current day's per-route views and the site-wide
+// distinct visitors in one raw-detail scan (GROUPING SETS) instead of the two
+// separate scans the trend and the UV card used to issue. The empty grouping
+// set has route IS NULL; "/" is a real route, so NULL is unambiguous.
 const routeBuckets = `
+  today_views AS (
+    SELECT route, count(*) AS views, count(DISTINCT visitor_day_key) AS visitors
+    FROM analytics_page_views
+    WHERE site_id=$1 AND $3::date=($4 AT TIME ZONE 'UTC')::date
+      AND occurred_at >= $4 AND occurred_at < $5
+    GROUP BY GROUPING SETS ((route), ())
+  ),
   pv AS (
     SELECT day, route, page_views AS n
     FROM analytics_daily_page_views
     WHERE site_id=$1 AND day BETWEEN $2::date AND $3::date
       AND day < ($4::timestamptz AT TIME ZONE 'UTC')::date
     UNION ALL
-    SELECT ($4 AT TIME ZONE 'UTC')::date, route, count(*)
-    FROM analytics_page_views
-    WHERE site_id=$1 AND $3::date=($4 AT TIME ZONE 'UTC')::date
-      AND occurred_at >= $4 AND occurred_at < $5
-    GROUP BY route
+    SELECT ($4 AT TIME ZONE 'UTC')::date, route, views
+    FROM today_views WHERE route IS NOT NULL
   ),
   votes AS (
     SELECT day, route, helpful_votes AS helpful, total_votes AS n
@@ -73,10 +82,8 @@ func ReadDaily(ctx context.Context, q ReportQueryer, site string, w Window) ([]D
     WHERE site_id=$1 AND day BETWEEN $2::date AND $3::date
       AND day < ($4 AT TIME ZONE 'UTC')::date
     UNION ALL
-    SELECT ($4 AT TIME ZONE 'UTC')::date, count(DISTINCT visitor_day_key)
-    FROM analytics_page_views
-    WHERE site_id=$1 AND $3::date=($4 AT TIME ZONE 'UTC')::date
-      AND occurred_at >= $4 AND occurred_at < $5
+    SELECT ($4 AT TIME ZONE 'UTC')::date, visitors
+    FROM today_views WHERE route IS NULL
   ),
   searches AS (
     SELECT day, sum(searches)::bigint AS n, sum(zero_results)::bigint AS zero_count

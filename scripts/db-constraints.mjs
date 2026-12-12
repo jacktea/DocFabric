@@ -1655,7 +1655,7 @@ try {
     query(FRESH, "SELECT count(*) FROM schema_migrations;"),
     String(migrations.length),
   );
-  // Upgrade path: apply the 0001..0003 prefix first (142 tables), upgrade to 0004 (142 tables) and 0005 (146 tables), then replay idempotently.
+  // Upgrade path: apply the 0001..0003 prefix first (142 tables), upgrade to 0004 (142 tables), 0005 (146 tables) and 0008 (147 tables), then replay idempotently.
   console.log(
     `Upgrade 0001..0003 prefix history:\n${query(UPGRADE, migrationSQL(migrations.slice(0, 3)))}`,
   );
@@ -1724,7 +1724,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b146\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 4 to 146.
+      /\b147\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 4 to 146; 0008 analytics dirty-day tracking adds 1 to 147.
     );
     assert.equal(
       query(

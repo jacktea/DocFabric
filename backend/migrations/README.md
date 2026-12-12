@@ -8,6 +8,14 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0008 — Analytics dirty-day ledger and retention indexes (`0008_analytics_incremental_and_cleanup_indexes.sql`)
+
+Forward `0008_analytics_incremental_and_cleanup_indexes.sql` (Wave 4 `P8-T022`) preserves `0001_core.sql` through `0007_perf_indexes_and_projections.sql` byte-for-byte and brings the manifest to **8 migrations / 147 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no `z_core_change` trigger added). It adds:
+
+- `public.analytics_event_days` (one row per UTC day with `page_views`/`feedback`/`searches` flags and `marked_at`). Both analytics writers and the search metric writer upsert the marker in the same statement as the detail insert, so the hourly retention job recomputes only changed days plus the current/previous day and never scans the whole 90-day raw window. The marker is cleared in the same short transaction that rewrites the day, conditional on `marked_at`, so a concurrent event or a crash re-marks the day instead of losing it.
+- `search_query_metrics_reader_site_time` partial index (`site_id, occurred_at` where `surface='reader'`), `analytics_feedback_votes_site_created` (`site_id, created_at`), `outbox_events_processed` partial index (`processed_at` where not null), and `ai_usage_events_created` (`created_at`) for the current-day report reads and the batched retention deletes.
+- `core_change_immutable()` relaxation: deleting an already-`processed` outbox row is allowed only inside a transaction that opts in with `set_config('docfabric.purge_processed_outbox','true',true)`. `core_change_audit`, unprocessed envelopes, and ordinary DELETEs/UPDATEs remain immutable.
+
 ## 0007 — Performance indexes and precomputed projections (`0007_perf_indexes_and_projections.sql`)
 
 Forward `0007_perf_indexes_and_projections.sql` (Wave 1 `P8-T013`) preserves `0001_core.sql` through `0006_document_expiry_indexes.sql` byte-for-byte and brings the manifest to **7 migrations / 146 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no tables added, no `z_core_change` triggers added). It adds:

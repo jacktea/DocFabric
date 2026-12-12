@@ -17,8 +17,16 @@ type Writer interface {
 	UpsertFeedback(ctx context.Context, vote FeedbackVote, occurredAt time.Time) error
 }
 
+// EventDaysTable is the dirty-day ledger shared by the analytics and search
+// writers and the retention planner. One row per UTC day is marked inside the
+// same statement as the event insert, so a crash cannot insert detail without
+// marking the day for recomputation. The scheduled retention no longer scans
+// the whole 90-day raw window to discover changed days.
+const EventDaysTable = "analytics_event_days"
+
 // PostgresWriter appends PV detail and upserts the one current vote per
-// Site+route+visitor-day.
+// Site+route+visitor-day. Each write also marks its UTC day for incremental
+// aggregation in the same statement (one round trip, no split-brain).
 type PostgresWriter struct {
 	pool *pgxpool.Pool
 }
@@ -36,9 +44,18 @@ func (w *PostgresWriter) InsertPageView(ctx context.Context, event PageView, occ
 	if err := event.Validate(); err != nil {
 		return err
 	}
-	_, err := w.pool.Exec(ctx, `INSERT INTO analytics_page_views
-  (site_id, publication_id, route, visitor_day_key, occurred_at)
-  VALUES ($1,$2,$3,$4,$5)`,
+	// The event detail and its day marker commit or fail together: the marker
+	// is what tells the incremental retention job to recompute this UTC day.
+	_, err := w.pool.Exec(ctx, `WITH view AS (
+  INSERT INTO analytics_page_views
+    (site_id, publication_id, route, visitor_day_key, occurred_at)
+  VALUES ($1,$2,$3,$4,$5)
+  RETURNING 1
+)
+INSERT INTO `+EventDaysTable+` (day, page_views, marked_at)
+VALUES (($5::timestamptz AT TIME ZONE 'UTC')::date, true, clock_timestamp())
+ON CONFLICT (day) DO UPDATE
+SET page_views=true, marked_at=EXCLUDED.marked_at`,
 		event.SiteID,
 		event.PublicationID,
 		event.Route,
@@ -56,13 +73,20 @@ func (w *PostgresWriter) UpsertFeedback(ctx context.Context, vote FeedbackVote, 
 		return err
 	}
 	at := occurredAt.UTC()
-	_, err := w.pool.Exec(ctx, `INSERT INTO analytics_feedback_votes
-  (site_id, publication_id, route, visitor_day_key, helpful, created_at, updated_at)
+	_, err := w.pool.Exec(ctx, `WITH vote AS (
+  INSERT INTO analytics_feedback_votes
+    (site_id, publication_id, route, visitor_day_key, helpful, created_at, updated_at)
   VALUES ($1,$2,$3,$4,$5,$6,$6)
   ON CONFLICT (site_id, route, visitor_day_key) DO UPDATE
   SET publication_id=EXCLUDED.publication_id,
       helpful=EXCLUDED.helpful,
-      updated_at=EXCLUDED.updated_at`,
+      updated_at=EXCLUDED.updated_at
+  RETURNING 1
+)
+INSERT INTO `+EventDaysTable+` (day, feedback, marked_at)
+VALUES (($6::timestamptz AT TIME ZONE 'UTC')::date, true, clock_timestamp())
+ON CONFLICT (day) DO UPDATE
+SET feedback=true, marked_at=EXCLUDED.marked_at`,
 		vote.SiteID,
 		vote.PublicationID,
 		vote.Route,

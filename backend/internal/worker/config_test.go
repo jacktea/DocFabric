@@ -43,6 +43,8 @@ func TestLoadConfigDefaults(t *testing.T) {
 		cfg.LogLevel != DefaultLogLevel || cfg.DatabasePort != DefaultDatabasePort ||
 		cfg.ConnectTimeout != DefaultConnectTimeout || cfg.Concurrency != DefaultConcurrency ||
 		cfg.AIConcurrency != DefaultAIConcurrency || cfg.ExportTimeout != DefaultExportTimeout ||
+		cfg.HistoryRetentionDays != DefaultHistoryRetentionDays ||
+		cfg.HistoryCleanupInterval != DefaultHistoryCleanupInterval ||
 		cfg.TypstBin != "" || cfg.TypstFontDir != "" || cfg.TypstPackageCache != "" {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
