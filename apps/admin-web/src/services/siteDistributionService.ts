@@ -1030,6 +1030,7 @@ export class HttpSiteDistributionService implements SiteDistributionService {
     const all: SiteRedirect[] = [];
     let cursor: string | undefined = undefined;
     do {
+      options.signal?.throwIfAborted();
       const page = await this.listSiteRedirects(siteId, {
         q: options.q,
         cursor,
@@ -1037,6 +1038,7 @@ export class HttpSiteDistributionService implements SiteDistributionService {
         signal: options.signal,
       });
       all.push(...page.items);
+      if (page.nextCursor === cursor) break;
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
     return all;
@@ -1353,7 +1355,12 @@ export class FixtureSiteDistributionService implements SiteDistributionService {
 
   async listSiteRedirects(
     siteId: string,
-    options: { q?: string; cursor?: string; limit?: number } = {},
+    options: {
+      q?: string;
+      cursor?: string;
+      limit?: number;
+      signal?: AbortSignal;
+    } = {},
   ): Promise<SiteRedirectList> {
     const bucket = this.ensureBucket(siteId);
     const q = (options.q ?? "").trim().toLowerCase();
@@ -1386,17 +1393,20 @@ export class FixtureSiteDistributionService implements SiteDistributionService {
 
   async listAllSiteRedirects(
     siteId: string,
-    options: { q?: string } = {},
+    options: { q?: string; signal?: AbortSignal } = {},
   ): Promise<SiteRedirect[]> {
     const all: SiteRedirect[] = [];
     let cursor: string | undefined = undefined;
     do {
+      options.signal?.throwIfAborted();
       const page = await this.listSiteRedirects(siteId, {
         q: options.q,
         cursor,
         limit: 100,
+        signal: options.signal,
       });
       all.push(...page.items);
+      if (page.nextCursor === cursor) break;
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
     return all;

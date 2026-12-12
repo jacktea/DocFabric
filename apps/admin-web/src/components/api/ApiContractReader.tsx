@@ -46,13 +46,23 @@ export function ApiContractReader({
     setContract(null);
     setError(null);
     setLoading(true);
-    service
-      .listApiDefinitionRevisions(apiDefinitionId, { limit: 50 })
-      .then((page) => {
-        if (cancelled) {
-          return;
-        }
-        const items = page.items
+    void (async () => {
+      try {
+        // Cursor-complete revision history: an API contract with >50 revisions
+        // must still expose every selectable revision (P8-T017).
+        const all = [];
+        let cursor: string | undefined;
+        do {
+          const page = await service.listApiDefinitionRevisions(
+            apiDefinitionId,
+            { limit: 100, cursor },
+          );
+          all.push(...page.items);
+          if (!page.nextCursor || page.nextCursor === cursor) break;
+          cursor = page.nextCursor;
+        } while (cursor);
+        if (cancelled) return;
+        const items = all
           .map((item) => ({
             revision: item.revision,
             apiVersion: item.apiVersion,
@@ -69,13 +79,13 @@ export function ApiContractReader({
         if (initial === null) {
           setLoading(false);
         }
-      })
-      .catch((err: unknown) => {
+      } catch (err: unknown) {
         if (!cancelled) {
           setError(viewErrorFrom(err));
           setLoading(false);
         }
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };

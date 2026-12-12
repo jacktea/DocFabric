@@ -104,6 +104,8 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
 
   const [accounts, setAccounts] = useState<CoreIdentityAccount[]>([]);
   const [accountsError, setAccountsError] = useState<string | null>(null);
+  const [accountsCursor, setAccountsCursor] = useState<string | null>(null);
+  const [accountsLoadingMore, setAccountsLoadingMore] = useState(false);
   const [bindUserId, setBindUserId] = useState("");
   const [bindSubject, setBindSubject] = useState("");
   const [binding, setBinding] = useState(false);
@@ -130,9 +132,12 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
       setForm(tagged ? formFrom(tagged.value) : emptyForm());
       if (tagged) {
         try {
-          const page = await service.listAccounts(organizationId);
+          const page = await service.listAccounts(organizationId, {
+            limit: 100,
+          });
           if (seq !== loadSeqRef.current) return;
           setAccounts(page.items);
+          setAccountsCursor(page.nextCursor);
         } catch (err) {
           if (seq !== loadSeqRef.current) return;
           setAccounts([]);
@@ -140,11 +145,13 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
         }
       } else {
         setAccounts([]);
+        setAccountsCursor(null);
       }
     } catch (err) {
       if (seq !== loadSeqRef.current) return;
       setProvider(null);
       setAccounts([]);
+      setAccountsCursor(null);
       setLoadError(viewErrorFrom(err));
     } finally {
       if (seq === loadSeqRef.current) setLoading(false);
@@ -154,6 +161,7 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
   useEffect(() => {
     setProvider(null);
     setAccounts([]);
+    setAccountsCursor(null);
     setForm(emptyForm());
     setLoadError(null);
     setError(null);
@@ -213,8 +221,9 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
           : "身份提供方已创建（PUT + If-None-Match: *）。",
       );
       if (hadProvider) {
-        const page = await service.listAccounts(organizationId);
+        const page = await service.listAccounts(organizationId, { limit: 100 });
         setAccounts(page.items);
+        setAccountsCursor(page.nextCursor);
       }
     } catch (err) {
       if (errorStatus(err) === 401) {
@@ -226,6 +235,28 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const loadMoreAccounts = async () => {
+    if (!accountsCursor || accountsLoadingMore) return;
+    setAccountsLoadingMore(true);
+    setAccountsError(null);
+    try {
+      const page = await service.listAccounts(organizationId, {
+        cursor: accountsCursor,
+        limit: 100,
+      });
+      setAccounts((prev) => {
+        const byId = new Map(prev.map((account) => [account.userId, account]));
+        for (const account of page.items) byId.set(account.userId, account);
+        return [...byId.values()];
+      });
+      setAccountsCursor(page.nextCursor);
+    } catch (err) {
+      setAccountsError((err as Error).message);
+    } finally {
+      setAccountsLoadingMore(false);
     }
   };
 
@@ -450,6 +481,21 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
                     })()
                   )}
                 </div>
+                {accountsCursor && (
+                  <div className="flex justify-center">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      loading={accountsLoadingMore}
+                      disabled={accountsLoadingMore}
+                      data-testid="identity-accounts-load-more"
+                      onClick={() => void loadMoreAccounts()}
+                    >
+                      加载更多已绑定账号
+                    </Button>
+                  </div>
+                )}
 
                 <form
                   onSubmit={(event) => void bind(event)}

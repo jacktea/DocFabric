@@ -75,6 +75,7 @@ export const DocumentDeepLinkResolver: React.FC<
   const demoParam = query.get("demo");
   const editorDemo = demo || demoParam === "editor" || demoParam === "fixture";
   const scenario = query.get("scenario") ?? "";
+  const queryKey = query.toString();
   const requestedLocale =
     query.get("locale") || currentProject.defaultLocale || "zh-CN";
 
@@ -113,27 +114,37 @@ export const DocumentDeepLinkResolver: React.FC<
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     setFallbackDirectEditor(false);
     setTrashedMatch(null);
     setRestoreError(null);
 
     const probeTrashedDocument = async () => {
       try {
-        const spacesRes = await spaceService.listSpaces(currentProject.id);
-        const trashResults = await Promise.all(
-          spacesRes.spaces.map(async (space) => {
-            try {
-              const list = await trashService.listSpaceTrash(space.id);
-              const hit = list.documents.find(
-                (doc) => doc.documentId === documentId,
-              );
-              return hit ? { item: hit, space } : null;
-            } catch {
-              return null;
-            }
-          }),
+        const spacesRes = await spaceService.listSpaces(
+          currentProject.id,
+          undefined,
+          undefined,
+          controller.signal,
         );
-        return trashResults.find((res) => res !== null) ?? null;
+        // Sequential and abortable: never fan out one trash read per Space at
+        // once (P8-T017), and stop at the first match.
+        for (const space of spacesRes.spaces) {
+          controller.signal.throwIfAborted();
+          try {
+            const list = await trashService.listSpaceTrash(
+              space.id,
+              controller.signal,
+            );
+            const hit = list.documents.find(
+              (doc) => doc.documentId === documentId,
+            );
+            if (hit) return { item: hit, space };
+          } catch {
+            if (controller.signal.aborted) return null;
+          }
+        }
+        return null;
       } catch {
         return null;
       }
@@ -227,6 +238,7 @@ export const DocumentDeepLinkResolver: React.FC<
     void resolve();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [
     currentProject.id,
@@ -238,7 +250,7 @@ export const DocumentDeepLinkResolver: React.FC<
     trashService,
     editorDemo,
     demoParam,
-    query,
+    queryKey,
     onResolvedToSpace,
   ]);
 

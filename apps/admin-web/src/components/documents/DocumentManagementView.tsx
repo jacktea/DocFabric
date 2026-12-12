@@ -175,6 +175,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   const [error, setError] = useState<ViewError | null>(null);
   // 乱序响应守卫：筛选切换或重连并发时，迟到的旧响应不得覆盖新状态。
   const listRequest = React.useRef<AbortController | null>(null);
+  const summaryRequest = React.useRef<AbortController | null>(null);
 
   // 筛选与视图状态
   const [filters, setFilters] = useState<DocumentFilterParams>({
@@ -186,6 +187,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     owner: "all",
     view: "all",
   });
+  const [appliedSearch, setAppliedSearch] = useState("");
 
   // 表格多选
   const [selectedDocIds, setSelectedDocIds] = useState<Set<string>>(new Set());
@@ -215,9 +217,44 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
         ? "当前项目下暂无处于活跃态的可导入知识空间（已归档空间禁止导入）。"
         : null;
 
-  // 分页状态
+  // 分页状态（服务端游标；cursorStack 记录每页起始游标）
   const [pageSize, setPageSize] = useState(50);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [listTotal, setListTotal] = useState(0);
+  const activeCursor = cursorStack[pageIndex] ?? null;
+
+  // 300ms 搜索防抖：输入停顿后才发起单页服务端请求。
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setAppliedSearch(filters.search?.trim() ?? "");
+      setCursorStack([null]);
+      setPageIndex(0);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [filters.search]);
+
+  // 顶部统计使用项目级口径，不随单空间筛选分裂（P8-T017）。
+  const loadSummary = useCallback(async () => {
+    summaryRequest.current?.abort();
+    const controller = new AbortController();
+    summaryRequest.current = controller;
+    try {
+      const next = await docService.getDocumentSummary(
+        currentProject.id,
+        controller.signal,
+      );
+      if (!controller.signal.aborted) setSummary(next);
+    } catch {
+      // 统计读取失败不阻断列表；保留上一次口径。
+    }
+  }, [docService, currentProject.id]);
+
+  useEffect(() => {
+    void loadSummary();
+    return () => summaryRequest.current?.abort();
+  }, [loadSummary]);
 
   // 加载文档列表与知识空间（真实模式读取正式契约）
   const load = useCallback(async () => {
@@ -228,22 +265,48 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     setError(null);
     try {
       const [result, spaceList] = await Promise.all([
-        docService.listDocuments(currentProject.id, filters, controller.signal),
-        docService.listSpaces(currentProject.id),
+        docService.listDocumentsPage(
+          currentProject.id,
+          {
+            ...filters,
+            search: appliedSearch || undefined,
+            cursor: activeCursor ?? undefined,
+            limit: pageSize,
+            sort: "id",
+            order: "asc",
+          },
+          controller.signal,
+        ),
+        docService.listSpaces(currentProject.id, controller.signal),
       ]);
       if (controller.signal.aborted) return;
       setDocuments(result.documents);
-      setSummary(result.summary);
       setSpaces(spaceList);
+      setNextCursor(result.nextCursor);
+      setListTotal(result.total ?? result.documents.length);
     } catch (err) {
       if (controller.signal.aborted) return;
       setDocuments([]);
       setSpaces([]);
+      setNextCursor(null);
+      setListTotal(0);
       setError(viewErrorFrom(err));
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [docService, currentProject.id, filters]);
+  }, [
+    docService,
+    currentProject.id,
+    filters.spaceId,
+    filters.editorialState,
+    filters.audience,
+    filters.locale,
+    filters.owner,
+    filters.view,
+    appliedSearch,
+    activeCursor,
+    pageSize,
+  ]);
 
   useEffect(() => {
     void load();
@@ -282,7 +345,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     : ["recent", "stale_draft"];
 
   const resetPage = () => {
-    setCurrentPage(1);
+    setCursorStack([null]);
+    setPageIndex(0);
     setSelectedDocIds(new Set());
   };
   const filtered = Object.values(filters).some(
@@ -299,9 +363,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   const canReview = (doc: DocumentItem) =>
     canMutate(doc) &&
     (docService.demo || doc.authorization?.canReview === true);
-  const totalPages = Math.max(1, Math.ceil(documents.length / pageSize));
-  const page = Math.min(totalPages, currentPage);
-  const pageDocuments = documents.slice((page - 1) * pageSize, page * pageSize);
+  const page = pageIndex + 1;
+  const pageDocuments = documents;
 
   // 筛选器变更处理器
   const handleFilterChange = (newFilters: Partial<DocumentFilterParams>) => {
@@ -606,18 +669,24 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
             />
             <PaginationBar
               itemCount={pageDocuments.length}
-              total={documents.length}
+              total={listTotal}
               pageNumber={page}
               pageSize={pageSize}
-              prevDisabled={page <= 1}
-              nextDisabled={page >= totalPages}
+              prevDisabled={pageIndex <= 0}
+              nextDisabled={!nextCursor}
               onPrev={() => {
+                if (pageIndex <= 0) return;
                 setSelectedDocIds(new Set());
-                setCurrentPage(page - 1);
+                setPageIndex(pageIndex - 1);
               }}
               onNext={() => {
+                if (!nextCursor) return;
                 setSelectedDocIds(new Set());
-                setCurrentPage(page + 1);
+                setCursorStack((prev) => [
+                  ...prev.slice(0, pageIndex + 1),
+                  nextCursor,
+                ]);
+                setPageIndex(pageIndex + 1);
               }}
               extra={
                 <Select

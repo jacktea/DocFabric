@@ -42,6 +42,13 @@ export interface FaqQueryOptions {
   limit?: number;
   categoryId?: string;
   uncategorized?: boolean;
+  /** Server-side literal question/ID filter (`q`, ≤160 chars). */
+  search?: string;
+  editorialState?: "draft" | "in_review" | "approved";
+  audience?: string;
+  locale?: string;
+  sort?: "id" | "updated_at" | "created_at";
+  order?: "asc" | "desc";
 }
 
 /** Per-Locale editorial display state (mirror of Document VariantSummary). */
@@ -182,7 +189,11 @@ export interface FaqService {
     projectId: string,
     options?: FaqQueryOptions,
     signal?: AbortSignal,
-  ): Promise<{ items: CoreFaq[]; nextCursor: string | null }>;
+  ): Promise<{
+    items: CoreFaq[];
+    nextCursor: string | null;
+    total?: number;
+  }>;
   getFaq(faqId: string, signal?: AbortSignal): Promise<Tagged<CoreFaq>>;
   createFaq(
     projectId: string,
@@ -848,8 +859,8 @@ export class FixtureFaqService implements FaqService {
     projectId: string,
     options: FaqQueryOptions = {},
     _signal?: AbortSignal,
-  ): Promise<{ items: CoreFaq[]; nextCursor: string | null }> {
-    const items = [...this.entries.values()]
+  ): Promise<{ items: CoreFaq[]; nextCursor: string | null; total: number }> {
+    let items = [...this.entries.values()]
       .filter((e) => e.faq.projectId === projectId)
       .filter((e) => {
         if (options.categoryId) {
@@ -862,12 +873,52 @@ export class FixtureFaqService implements FaqService {
         }
         return true;
       })
+      .filter((e) => {
+        const variants = e.faq.variants ?? [];
+        if (options.locale) {
+          if (!variants.some((v) => v.locale === options.locale)) return false;
+        }
+        if (options.editorialState) {
+          if (
+            !variants.some((v) => v.editorialState === options.editorialState)
+          )
+            return false;
+        }
+        if (options.audience) {
+          if (
+            !variants.some(
+              (v) =>
+                v.audience?.toLowerCase() === options.audience!.toLowerCase(),
+            )
+          )
+            return false;
+        }
+        if (options.search?.trim()) {
+          const q = options.search.trim().toLowerCase();
+          if (
+            !e.faq.faqId.toLowerCase().includes(q) &&
+            !variants.some((v) => v.question.toLowerCase().includes(q))
+          )
+            return false;
+        }
+        return true;
+      })
       .map((e) => ({
         ...e.faq,
         categories: (e.faq.categories ?? []).map((c) => ({ ...c })),
         variants: (e.faq.variants ?? []).map((v) => ({ ...v })),
       }));
-    return { items, nextCursor: null };
+    items = items.sort((a, b) => a.faqId.localeCompare(b.faqId));
+    if (options.order === "desc") items.reverse();
+    const total = items.length;
+    const limit = options.limit ?? 50;
+    const offset = options.cursor ? parseInt(options.cursor, 10) || 0 : 0;
+    const page = items.slice(offset, offset + limit);
+    return {
+      items: page,
+      nextCursor: offset + limit < total ? String(offset + limit) : null,
+      total,
+    };
   }
 
   async getFaq(faqId: string): Promise<Tagged<CoreFaq>> {
@@ -1518,18 +1569,30 @@ export class HttpFaqService implements FaqService {
     projectId: string,
     options: FaqQueryOptions = {},
     signal?: AbortSignal,
-  ): Promise<{ items: CoreFaq[]; nextCursor: string | null }> {
+  ): Promise<{ items: CoreFaq[]; nextCursor: string | null; total?: number }> {
     const query = new URLSearchParams();
     if (options.cursor) query.set("cursor", options.cursor);
     if (options.limit) query.set("limit", String(options.limit));
     if (options.categoryId) query.set("categoryId", options.categoryId);
     if (options.uncategorized) query.set("uncategorized", "true");
+    if (options.search?.trim()) query.set("q", options.search.trim());
+    if (options.editorialState)
+      query.set("editorialState", options.editorialState);
+    if (options.audience) query.set("audience", options.audience);
+    if (options.locale) query.set("locale", options.locale);
+    if (options.sort) query.set("sort", options.sort);
+    if (options.order) query.set("order", options.order);
     const qs = query.toString() ? `?${query.toString()}` : "";
     const { data } = await this.request<{
       items: CoreFaq[];
       nextCursor: string | null;
+      total?: number;
     }>(`/projects/${projectId}/faqs${qs}`, { signal });
-    return { items: data.items, nextCursor: data.nextCursor };
+    return {
+      items: data.items,
+      nextCursor: data.nextCursor,
+      total: data.total,
+    };
   }
 
   async getFaq(faqId: string, signal?: AbortSignal): Promise<Tagged<CoreFaq>> {
@@ -1618,14 +1681,21 @@ export class HttpFaqService implements FaqService {
     locale: string,
     signal?: AbortSignal,
   ): Promise<CoreFaqRevision[]> {
-    const { data } = await this.request<{
-      items: CoreFaqRevision[];
-      nextCursor: string | null;
-    }>(
-      `/faqs/${faqId}/revisions?locale=${encodeURIComponent(locale)}&limit=100`,
-      { signal },
-    );
-    return data.items;
+    const items: CoreFaqRevision[] = [];
+    let cursor: string | null = null;
+    do {
+      signal?.throwIfAborted();
+      const query = new URLSearchParams({ locale, limit: "100" });
+      if (cursor) query.set("cursor", cursor);
+      const { data } = await this.request<{
+        items: CoreFaqRevision[];
+        nextCursor: string | null;
+      }>(`/faqs/${faqId}/revisions?${query.toString()}`, { signal });
+      items.push(...data.items);
+      if (data.nextCursor === cursor) break;
+      cursor = data.nextCursor;
+    } while (cursor);
+    return items;
   }
 
   async createFaqRevision(
@@ -1683,14 +1753,25 @@ export class HttpFaqService implements FaqService {
     options: { includeArchived?: boolean } = {},
     signal?: AbortSignal,
   ): Promise<CoreFaqCategory[]> {
-    const query = new URLSearchParams();
-    if (options.includeArchived) query.set("includeArchived", "true");
-    const qs = query.toString() ? `?${query.toString()}` : "";
-    const { data } = await this.request<{
-      items: CoreFaqCategory[];
-      nextCursor: string | null;
-    }>(`/projects/${projectId}/faq-categories${qs}`, { signal });
-    return data.items;
+    const items: CoreFaqCategory[] = [];
+    let cursor: string | null = null;
+    do {
+      signal?.throwIfAborted();
+      const query = new URLSearchParams();
+      if (options.includeArchived) query.set("includeArchived", "true");
+      query.set("limit", "100");
+      if (cursor) query.set("cursor", cursor);
+      const { data } = await this.request<{
+        items: CoreFaqCategory[];
+        nextCursor: string | null;
+      }>(`/projects/${projectId}/faq-categories?${query.toString()}`, {
+        signal,
+      });
+      items.push(...data.items);
+      if (data.nextCursor === cursor) break;
+      cursor = data.nextCursor;
+    } while (cursor);
+    return items;
   }
 
   async createFaqCategory(

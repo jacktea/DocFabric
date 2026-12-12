@@ -52,7 +52,7 @@ test("startAdaptivePoll: slow responses exceeding initialDelayMs never stall the
   }
 });
 
-test("HttpSpaceService.listSpaces: skips /tree and /documents when includeFolderCounts/includeCounts are false", async () => {
+test("HttpSpaceService.listSpaces: aggregate counts come from /spaces, never /tree or /documents", async () => {
   const paths: string[] = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
@@ -105,7 +105,9 @@ test("HttpSpaceService.listSpaces: skips /tree and /documents when includeFolder
       includeFolderCounts: false,
     });
     assert.equal(gridRes.summary.docsAvailable, true);
-    assert.equal(gridRes.summary.foldersAvailable, false);
+    // Wave 1 `includeCounts=true` returns documentCount and folderCount in the
+    // same /spaces response, so both aggregates are available without /tree.
+    assert.equal(gridRes.summary.foldersAvailable, true);
     assert.equal(
       paths.some((p) => p.includes("/tree")),
       false,

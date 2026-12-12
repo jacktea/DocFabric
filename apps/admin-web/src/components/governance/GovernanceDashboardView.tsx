@@ -574,14 +574,27 @@ export const GovernanceDashboardView: React.FC<
 
   useEffect(() => {
     let live = true;
+    const loadMembers = async () => {
+      const items = [];
+      let cursor: string | undefined;
+      do {
+        const page = await baseTeamService.listProjectMembers(
+          currentProject.id,
+          { limit: 100, cursor },
+        );
+        items.push(...page.items);
+        if (!page.nextCursor || page.nextCursor === cursor) break;
+        cursor = page.nextCursor;
+      } while (cursor);
+      return items;
+    };
     void Promise.allSettled([
       baseDocumentService.listSpaces(currentProject.id),
-      baseTeamService.listProjectMembers(currentProject.id, { limit: 100 }),
+      loadMembers(),
     ]).then(([spaceResult, memberResult]) => {
       if (!live) return;
       if (spaceResult.status === "fulfilled") setSpaces(spaceResult.value);
-      if (memberResult.status === "fulfilled")
-        setMembers(memberResult.value.items);
+      if (memberResult.status === "fulfilled") setMembers(memberResult.value);
     });
     return () => {
       live = false;

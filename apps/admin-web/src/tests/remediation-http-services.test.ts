@@ -158,6 +158,9 @@ const space = {
   name: "Editor Space",
   lifecycle: "active",
   authorization: AUTH,
+  // Wave 1 aggregate counts returned by /spaces?includeCounts=true.
+  documentCount: 1,
+  folderCount: 1,
 };
 const folderNode = {
   nodeId: "folder-1",
@@ -532,7 +535,9 @@ test("S4 HttpSnippetService: loaded-page totals, 403/412/409 write refusals", as
     const service = new HttpSnippetService("/api/v1", () => ({
       Authorization: "Bearer token",
     }));
-    assert.equal(service.capabilities.totalCount, false);
+    // SnippetList carries an exact `total`; the service advertises it so
+    // management lists can page without loading the universe (P8-T017).
+    assert.equal(service.capabilities.totalCount, true);
     const listed = await service.listSnippets("project-airplm", { limit: 100 });
     assert.equal(listed.items.length, 1);
     assert.equal(listed.totalCount, 1);

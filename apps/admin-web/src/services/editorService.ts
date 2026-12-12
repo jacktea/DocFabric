@@ -469,12 +469,22 @@ export class HttpEditorService implements EditorService {
     locale: string,
     signal?: AbortSignal,
   ): Promise<Revision[]> {
-    return (
-      await this.request<Schemas["RevisionList"]>(
-        this.path(id, locale, "revisions") + "&limit=100",
+    const revisions: Revision[] = [];
+    let cursor: string | null = null;
+    do {
+      signal?.throwIfAborted();
+      const pageQuery: string = `&limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+      const page: Tagged<Schemas["RevisionList"]> = await this.request<
+        Schemas["RevisionList"]
+      >(
+        this.path(id, locale, "revisions") + pageQuery,
         signal ? { signal } : {},
-      )
-    ).value.items.map(toRevision);
+      );
+      revisions.push(...page.value.items.map(toRevision));
+      if (page.value.nextCursor === cursor) break;
+      cursor = page.value.nextCursor ?? null;
+    } while (cursor);
+    return revisions;
   }
   async getWorkingCopy(
     id: string,

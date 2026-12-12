@@ -511,23 +511,50 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     }
   }, [perms, currentProject.id, clearPrivateState]);
 
-  // 加载/刷新项目成员名册、团队及组织成员
+  // 加载/刷新项目成员名册、团队及组织成员（游标完整读取，不固定 100 条）
   const reloadRoster = useCallback(async () => {
     const seq = ++rosterSeqRef.current;
     setRosterLoading(true);
+    const readAll = async <T,>(
+      fetch: (
+        cursor: string | undefined,
+      ) => Promise<{ items: T[]; nextCursor: string | null }>,
+    ): Promise<T[]> => {
+      const items: T[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await fetch(cursor);
+        items.push(...page.items);
+        if (!page.nextCursor || page.nextCursor === cursor) break;
+        cursor = page.nextCursor;
+      } while (cursor);
+      return items;
+    };
     try {
       const [projectResult, orgResult] = await Promise.allSettled([
         Promise.all([
-          teamService.listProjectMembers(currentProject.id, { limit: 100 }),
-          teamService.listTeams(currentProject.orgId, { limit: 100 }),
+          readAll((cursor) =>
+            teamService.listProjectMembers(currentProject.id, {
+              limit: 100,
+              cursor,
+            }),
+          ),
+          readAll((cursor) =>
+            teamService.listTeams(currentProject.orgId, {
+              limit: 100,
+              cursor,
+            }),
+          ),
         ]),
-        orgMemberService.listMembers(currentProject.orgId, undefined, 100),
+        readAll((cursor) =>
+          orgMemberService.listMembers(currentProject.orgId, cursor, 100),
+        ),
       ]);
       if (seq !== rosterSeqRef.current) return;
       if (projectResult.status === "fulfilled") {
-        const [membersPage, teamsPage] = projectResult.value;
-        setRoster(membersPage.items);
-        setTeams(teamsPage.items);
+        const [members, teams] = projectResult.value;
+        setRoster(members);
+        setTeams(teams);
         setRosterError(null);
       } else {
         const err = projectResult.reason;
@@ -540,7 +567,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         setRosterError(err instanceof Error ? err.message : String(err));
       }
       if (orgResult.status === "fulfilled") {
-        setOrgMembers(orgResult.value.items);
+        setOrgMembers(orgResult.value);
       } else {
         setOrgMembers([]);
       }
@@ -560,10 +587,29 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     void reloadRoster();
   }, [loadProjectPermissions, reloadRoster]);
 
-  // 加载空间与文档目录（供 Tab 2 与权限来源可读名称映射使用）
+  // 空间名表始终可用（权限来源可读名称映射）；完整文档目录只在
+  // “权限范围”Tab 激活时读取，默认成员 Tab 不再无条件全量拉文档 (P8-T017)。
   useEffect(() => {
     if (!documentCatalogService) {
       setLiveSpaces([]);
+      return;
+    }
+    const controller = new AbortController();
+    void documentCatalogService
+      .listSpaces(currentProject.id, controller.signal)
+      .then((spaces) => {
+        if (!controller.signal.aborted) {
+          setLiveSpaces(spaces.map((s) => ({ id: s.id, name: s.name })));
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLiveSpaces([]);
+      });
+    return () => controller.abort();
+  }, [documentCatalogService, currentProject.id]);
+
+  useEffect(() => {
+    if (!documentCatalogService || activeTab !== "scopes") {
       setLiveDocuments([]);
       setCatalogLoading(false);
       setCatalogError(null);
@@ -572,44 +618,30 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     const controller = new AbortController();
     setCatalogLoading(true);
     setCatalogError(null);
-    void Promise.allSettled([
-      documentCatalogService.listSpaces(currentProject.id),
-      documentCatalogService.listDocuments(
-        currentProject.id,
-        undefined,
-        controller.signal,
-      ),
-    ]).then(([spacesResult, docsResult]) => {
-      if (controller.signal.aborted) return;
-      if (spacesResult.status === "fulfilled") {
-        setLiveSpaces(
-          spacesResult.value.map((s) => ({ id: s.id, name: s.name })),
-        );
-      } else {
-        setLiveSpaces([]);
-      }
-      if (docsResult.status === "fulfilled") {
+    void documentCatalogService
+      .listDocuments(currentProject.id, undefined, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
         setLiveDocuments(
-          docsResult.value.documents.map((d) => ({
+          result.documents.map((d) => ({
             id: d.id,
             title: d.title,
             spaceId: d.spaceId,
             spaceName: d.spaceName,
           })),
         );
-        setCatalogError(null);
-      } else {
+        setCatalogLoading(false);
+      })
+      .catch((reason) => {
+        if (controller.signal.aborted) return;
         setLiveDocuments([]);
         setCatalogError(
-          docsResult.reason instanceof Error
-            ? docsResult.reason.message
-            : "无法加载文档目录",
+          reason instanceof Error ? reason.message : "无法加载文档目录",
         );
-      }
-      setCatalogLoading(false);
-    });
+        setCatalogLoading(false);
+      });
     return () => controller.abort();
-  }, [documentCatalogService, currentProject.id]);
+  }, [activeTab, documentCatalogService, currentProject.id]);
 
   const availableSpaces = useMemo(
     () =>

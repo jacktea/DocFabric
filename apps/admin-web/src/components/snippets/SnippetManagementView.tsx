@@ -120,20 +120,43 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   );
 
   const [snippets, setSnippets] = useState<CoreSnippet[]>([]);
-  const [states, setStates] = useState<Record<string, SnippetDisplayState>>({});
-  const [refCounts, setRefCounts] = useState<Record<string, number>>({});
-  const listSeq = React.useRef(0);
+  const [snippetStats, setSnippetStats] = useState({
+    total: 0,
+    approved: 0,
+    draft: 0,
+    archived: 0,
+  });
+  const [previewSummary, setPreviewSummary] = useState<CoreSnippet | null>(
+    null,
+  );
+  const [listTotal, setListTotal] = useState(0);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
+  const [pageIndex, setPageIndex] = useState(0);
+  const listRequest = React.useRef<AbortController | null>(null);
+  const statsRequest = React.useRef<AbortController | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
 
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<NonNullable<SnippetQueryOptions["status"]>>("all");
   const [usageFilter, setUsageFilter] = useState<
     "all" | "referenced" | "unreferenced"
   >("all");
-  const [page, setPage] = useState(1);
-  const pageSize = 6;
+  const serverPageSize = 20;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setAppliedSearch(search.trim());
+      setCursorStack([null]);
+      setPageIndex(0);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const activeCursor = cursorStack[pageIndex] ?? null;
 
   // 预览按需打开：列表默认占满宽度，只有点行内「预览」或 ?selected= 深链才
   // 加载正文与被引用位置，并在大尺寸弹窗里阅读（窄侧栏折行严重、无参考意义）。
@@ -170,107 +193,189 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     (demoMode ||
       Boolean(currentProject.role && currentProject.role !== "viewer"));
 
-  const loadSnippets = React.useCallback(async () => {
-    const seq = ++listSeq.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const available: CoreSnippet[] = [];
+  const snippetState = React.useCallback(
+    (snippet: CoreSnippet): SnippetDisplayState => ({
+      lifecycle: snippet.lifecycle,
+      approvedRevision: snippet.approvedRevision ?? null,
+      latestApprovedRevision: snippet.approvedRevision ?? null,
+      draftDirty: Boolean(snippet.hasUnapprovedChanges),
+      contentKinds: [],
+    }),
+    [],
+  );
+
+  const matchesStatus = React.useCallback(
+    (snippet: CoreSnippet) => {
+      const approved =
+        snippet.approvedRevision !== undefined && !snippet.hasUnapprovedChanges;
+      if (statusFilter === "all") return true;
+      if (statusFilter === "archived") return snippet.lifecycle === "archived";
+      if (snippet.lifecycle === "archived") return false;
+      if (statusFilter === "approved")
+        return (
+          Boolean(snippet.approvedRevision) && !snippet.hasUnapprovedChanges
+        );
+      return !approved;
+    },
+    [statusFilter],
+  );
+
+  const matchesUsage = React.useCallback(
+    (snippet: CoreSnippet) => {
+      const count = snippet.referenceCount;
+      if (usageFilter === "referenced") return (count ?? 0) > 0;
+      if (usageFilter === "unreferenced") return (count ?? -1) === 0;
+      return true;
+    },
+    [usageFilter],
+  );
+
+  const loadStats = React.useCallback(
+    async (signal: AbortSignal) => {
+      const stats = { total: 0, approved: 0, draft: 0, archived: 0 };
       let cursor: string | undefined;
       do {
-        const page = await service.listSnippets(currentProject.id, {
-          search: search.trim() || undefined,
-          ...(service.capabilities.queryFilters
-            ? { status: statusFilter, usage: usageFilter }
-            : {}),
-          limit: 100,
-          cursor,
-        });
-        if (seq !== listSeq.current) return;
-        available.push(...page.items);
-        cursor = page.nextCursor || undefined;
-      } while (cursor);
-      const nextStates: Record<string, SnippetDisplayState> = {};
-      const counts: Record<string, number> = {};
-      // Limit concurrent per-identity reads while resolving filters over the
-      // complete authorized list. A failed reference read is an unknown count.
-      for (let offset = 0; offset < available.length; offset += 12) {
-        await Promise.all(
-          available.slice(offset, offset + 12).map(async (snippet) => {
-            const id = snippet.snippetId;
-            const [state, refs] = await Promise.allSettled([
-              service.getSnippetDisplayState(id, DISPLAY_LOCALE),
-              service.listSnippetReferences(id),
-            ]);
-            nextStates[id] =
-              state.status === "fulfilled"
-                ? state.value
-                : {
-                    lifecycle: snippet.lifecycle,
-                    approvedRevision: null,
-                    latestApprovedRevision: null,
-                    draftDirty: false,
-                    contentKinds: [],
-                    stateUnavailable: true,
-                  };
-            counts[id] =
-              refs.status === "fulfilled"
-                ? new Set(refs.value.map((ref) => ref.documentId)).size
-                : -1;
-          }),
+        signal.throwIfAborted();
+        const page = await service.listSnippets(
+          currentProject.id,
+          {
+            lifecycle: "all",
+            includeCounts: true,
+            limit: 100,
+            cursor,
+          },
+          signal,
         );
-        if (seq !== listSeq.current) return;
+        for (const item of page.items) {
+          stats.total += 1;
+          if (item.lifecycle === "archived") stats.archived += 1;
+          else if (
+            item.approvedRevision !== undefined &&
+            !item.hasUnapprovedChanges
+          )
+            stats.approved += 1;
+          else stats.draft += 1;
+        }
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor);
+      if (!signal.aborted) setSnippetStats(stats);
+    },
+    [currentProject.id, service],
+  );
+
+  const loadSnippets = React.useCallback(
+    async (cursor: string | null = activeCursor) => {
+      listRequest.current?.abort();
+      const controller = new AbortController();
+      listRequest.current = controller;
+      setLoading(true);
+      setError(null);
+      try {
+        const page = await service.listSnippets(
+          currentProject.id,
+          {
+            search: appliedSearch || undefined,
+            ...(service.capabilities.queryFilters
+              ? { status: statusFilter, usage: usageFilter }
+              : {}),
+            ...(service.capabilities.includeCounts
+              ? { includeCounts: true }
+              : {}),
+            lifecycle:
+              statusFilter === "archived"
+                ? "archived"
+                : statusFilter === "all"
+                  ? "all"
+                  : "active",
+            sort: "name",
+            order: "asc",
+            limit: serverPageSize,
+            cursor: cursor ?? undefined,
+          },
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        const filteredItems = page.items.filter(
+          (snippet) => matchesStatus(snippet) && matchesUsage(snippet),
+        );
+        setSnippets(filteredItems);
+        setListTotal(page.totalCount);
+        setNextCursor(page.nextCursor);
+        setPreviewSnippetId((prev) =>
+          prev && page.items.some((i) => i.snippetId === prev) ? prev : null,
+        );
+      } catch (e) {
+        if (controller.signal.aborted) return;
+        setSnippets([]);
+        setListTotal(0);
+        setNextCursor(null);
+        setError(viewErrorFrom(e));
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
-      const items = service.capabilities.queryFilters
-        ? available
-        : available.filter((snippet) => {
-            const state = nextStates[snippet.snippetId];
-            const count = counts[snippet.snippetId];
-            const matchesStatus =
-              statusFilter === "all" ||
-              (statusFilter === "archived" && state.lifecycle === "archived") ||
-              (state.lifecycle !== "archived" &&
-                !state.stateUnavailable &&
-                (statusFilter === "approved"
-                  ? state.approvedRevision !== null && !state.draftDirty
-                  : statusFilter === "draft" &&
-                    (state.approvedRevision === null || state.draftDirty)));
-            const matchesUsage =
-              usageFilter === "all" ||
-              (usageFilter === "referenced" ? count > 0 : count === 0);
-            return matchesStatus && matchesUsage;
-          });
-      setStates(nextStates);
-      setRefCounts(counts);
-      setSnippets(items);
-      // 不在当前结果集里的预览目标直接关闭；不自动选中任何行。
-      setPreviewSnippetId((prev) =>
-        prev && items.some((i) => i.snippetId === prev) ? prev : null,
-      );
-    } catch (e) {
-      if (seq !== listSeq.current) return;
-      setSnippets([]);
-      setStates({});
-      setRefCounts({});
-      setPreviewSnippetId(null);
-      setError(viewErrorFrom(e));
-    } finally {
-      if (seq === listSeq.current) setLoading(false);
-    }
-  }, [currentProject.id, search, statusFilter, usageFilter, service]);
+    },
+    [
+      appliedSearch,
+      currentProject.id,
+      activeCursor,
+      matchesStatus,
+      matchesUsage,
+      service,
+      serverPageSize,
+      statusFilter,
+      usageFilter,
+    ],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    statsRequest.current?.abort();
+    statsRequest.current = controller;
+    void loadStats(controller.signal).catch(() => {
+      // Statistics are a non-blocking summary; the page list still renders.
+    });
+    return () => controller.abort();
+  }, [loadStats]);
 
   useEffect(() => {
     void loadSnippets();
-    return () => {
-      listSeq.current++;
-    };
+    return () => listRequest.current?.abort();
   }, [loadSnippets]);
 
-  const previewSnippet = snippets.find(
-    (snippet) => snippet.snippetId === previewSnippetId,
-  );
+  // `?selected=` 深链目标可能不在当前页：一次轻量 summary 读取保留预览可用性。
+  useEffect(() => {
+    if (!initialPreviewSnippetId) return;
+    if (snippets.some((item) => item.snippetId === initialPreviewSnippetId)) {
+      setPreviewSummary(null);
+      return;
+    }
+    const controller = new AbortController();
+    void service
+      .getSnippetSummary(
+        currentProject.id,
+        initialPreviewSnippetId,
+        controller.signal,
+      )
+      .then((summary) => {
+        if (!controller.signal.aborted) setPreviewSummary(summary);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPreviewSummary(null);
+      });
+    return () => controller.abort();
+  }, [currentProject.id, initialPreviewSnippetId, service, snippets]);
+
+  useEffect(() => {
+    if (initialPreviewSnippetId) setPreviewSnippetId(initialPreviewSnippetId);
+  }, [initialPreviewSnippetId]);
+
+  const previewSnippet =
+    snippets.find((snippet) => snippet.snippetId === previewSnippetId) ??
+    (previewSummary?.snippetId === previewSnippetId
+      ? previewSummary
+      : undefined);
   const previewState = previewSnippet
-    ? states[previewSnippet.snippetId]
+    ? snippetState(previewSnippet)
     : undefined;
   const previewRevision =
     previewState && !previewState.draftDirty
@@ -320,33 +425,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
       : undefined;
   const previewRefs =
     references?.id === previewSnippetId ? references?.items : undefined;
-  const stats = {
-    total: snippets.length,
-    approved: snippets.filter(
-      (s) =>
-        !states[s.snippetId]?.stateUnavailable &&
-        states[s.snippetId]?.lifecycle !== "archived" &&
-        states[s.snippetId]?.approvedRevision !== null &&
-        !states[s.snippetId]?.draftDirty,
-    ).length,
-    draft: snippets.filter(
-      (s) =>
-        !states[s.snippetId]?.stateUnavailable &&
-        states[s.snippetId]?.lifecycle !== "archived" &&
-        (states[s.snippetId]?.approvedRevision === null ||
-          states[s.snippetId]?.draftDirty),
-    ).length,
-    archived: snippets.filter(
-      (s) => states[s.snippetId]?.lifecycle === "archived",
-    ).length,
-  };
-
-  const totalPages = Math.max(1, Math.ceil(snippets.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const currentSnippets = snippets.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  const stats = snippetStats;
 
   const handleCreate = async (
     input: Parameters<SnippetService["createSnippet"]>[1],
@@ -568,9 +647,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   );
   const resetFilters = () => {
     setSearch("");
+    setAppliedSearch("");
     setStatusFilter("all");
     setUsageFilter("all");
-    setPage(1);
+    setCursorStack([null]);
+    setPageIndex(0);
   };
   const columns: DataTableColumn<CoreSnippet>[] = [
     {
@@ -601,12 +682,12 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
         </span>
       ),
       cell: (snippet) => {
-        const state = states[snippet.snippetId];
-        const kinds = state?.contentKinds ?? [];
+        const state = snippetState(snippet);
+        const kinds = state.contentKinds ?? [];
         if (!kinds.length)
           return (
             <span className="text-muted-foreground">
-              {state?.stateUnavailable ? "未提供" : "—"}
+              {snippet.locales?.length ? snippet.locales.join(" / ") : "—"}
             </span>
           );
         const hidden = kinds.length - CONTENT_KIND_LIMIT;
@@ -635,17 +716,17 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     {
       id: "state",
       header: "编校状态",
-      cell: (snippet) => <StatusChip state={states[snippet.snippetId]} />,
+      cell: (snippet) => <StatusChip state={snippetState(snippet)} />,
     },
     {
       id: "usage",
       header: "被引用处",
       cell: (snippet) => {
-        const count = refCounts[snippet.snippetId];
-        return count < 0
+        const count = snippet.referenceCount;
+        return count === undefined
           ? "引用未提供"
           : count > 0
-            ? `${count} 篇文档`
+            ? `${count} 处引用`
             : "未被引用";
       },
     },
@@ -672,14 +753,21 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     },
   ];
   const pagination = {
-    itemCount: currentSnippets.length,
-    total: snippets.length,
-    pageNumber: currentPage,
-    pageSize,
-    prevDisabled: currentPage <= 1,
-    nextDisabled: currentPage >= totalPages,
-    onPrev: () => setPage(currentPage - 1),
-    onNext: () => setPage(currentPage + 1),
+    itemCount: snippets.length,
+    total: listTotal,
+    pageNumber: pageIndex + 1,
+    pageSize: serverPageSize,
+    prevDisabled: pageIndex <= 0,
+    nextDisabled: !nextCursor,
+    onPrev: () => {
+      if (pageIndex <= 0) return;
+      setPageIndex(pageIndex - 1);
+    },
+    onNext: () => {
+      if (!nextCursor) return;
+      setCursorStack((prev) => [...prev.slice(0, pageIndex + 1), nextCursor]);
+      setPageIndex(pageIndex + 1);
+    },
   };
 
   return (
@@ -759,7 +847,8 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
           activeView: statusFilter,
           onChange: (value) => {
             setStatusFilter(value);
-            setPage(1);
+            setCursorStack([null]);
+            setPageIndex(0);
           },
           items: [
             { id: "all", label: "全部", testId: "snippet-tab-all" },
@@ -774,7 +863,6 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
           searchPlaceholder: "搜索片段名称",
           onSearchChange: (value) => {
             setSearch(value);
-            setPage(1);
           },
           hasActiveFilters: hasFilter,
           onReset: resetFilters,
@@ -785,7 +873,8 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
               value: usageFilter,
               onChange: (value) => {
                 setUsageFilter(value as typeof usageFilter);
-                setPage(1);
+                setCursorStack([null]);
+                setPageIndex(0);
               },
               options: [
                 { value: "all", label: "全部引用情况" },
@@ -799,7 +888,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
         <Section ariaLabel="复用内容列表" variant="flush">
           <DataTable
             columns={columns}
-            rows={currentSnippets}
+            rows={snippets}
             getRowKey={(snippet) => snippet.snippetId}
             ariaLabel="复用内容表格"
             minWidthClassName="min-w-[720px]"

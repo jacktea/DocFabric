@@ -1275,19 +1275,22 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
     const seq = ++subscriptionsSeq.current;
     setSubscriptionsLoading(true);
     setSubscriptionsError(null);
+    const controller = new AbortController();
     try {
       let cursor: string | undefined;
       const items: WebhookSubscription[] = [];
-      for (let page = 0; page < 10; page += 1) {
-        const result = await activeService.listSubscriptions(scope, {
-          limit: 100,
-          cursor,
-        });
+      do {
+        controller.signal.throwIfAborted();
+        const result = await activeService.listSubscriptions(
+          scope,
+          { limit: 100, cursor },
+          controller.signal,
+        );
         if (seq !== subscriptionsSeq.current) return;
         items.push(...result.items);
         if (!result.nextCursor || result.nextCursor === cursor) break;
         cursor = result.nextCursor;
-      }
+      } while (cursor);
       setSubscriptions(items);
     } catch (failure) {
       if (seq !== subscriptionsSeq.current) return;

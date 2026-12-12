@@ -123,10 +123,27 @@ export function SiteSourcesTab({
           faqClient
             .listFaqCategories(projectId, { includeArchived: true })
             .catch(() => []),
-          apiClient
-            .listApiDefinitions(projectId, { lifecycle: "all", limit: 100 })
-            .then((page) => page.items)
-            .catch(() => []),
+          // Cursor-complete: every API definition remains selectable as a
+          // source, regardless of the first-page window (P8-T017).
+          (async () => {
+            const items = [];
+            let cursor: string | undefined;
+            try {
+              do {
+                const page = await apiClient.listApiDefinitions(projectId, {
+                  lifecycle: "all",
+                  limit: 100,
+                  cursor,
+                });
+                items.push(...page.items);
+                if (!page.nextCursor || page.nextCursor === cursor) break;
+                cursor = page.nextCursor;
+              } while (cursor);
+            } catch {
+              return [];
+            }
+            return items;
+          })(),
         ]);
       const needed = new Set(
         savedSources.value.sources.flatMap((s) =>

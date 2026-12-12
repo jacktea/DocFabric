@@ -66,6 +66,28 @@ function isNotFoundError(err: unknown): boolean {
   );
 }
 
+/** Bounded parallel map: at most `concurrency` per-Snippet reads in flight. */
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<R>,
+  signal?: AbortSignal,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  const run = async () => {
+    while (next < items.length) {
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      const index = next++;
+      results[index] = await worker(items[index]);
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, items.length) }, run),
+  );
+  return results;
+}
+
 /**
  * 加载项目内可用作复用插入的候选 Snippet 列表：
  * - 自动排除 `lifecycle === "archived"` 已归档片段；
@@ -77,18 +99,78 @@ export async function loadSnippetPickerCandidates(input: {
   locale: string;
   snippetService: SnippetService;
   excludeSnippetId?: string;
+  /** Server-side literal name/ID filter (`q`); debounced by the picker. */
+  search?: string;
   signal?: AbortSignal;
 }): Promise<SnippetPickerCandidate[]> {
   const { projectId, locale, snippetService, excludeSnippetId, signal } = input;
+  if (!snippetService.demo) {
+    // P8-T017 lightweight path: one paged list read per page with
+    // `includeCounts=true` (status/reference/locales), no per-Snippet
+    // draft+revision reads. The body of the selected candidate is loaded on
+    // demand by `loadSnippetPickerCandidateBody`.
+    const collected: CoreSnippet[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 30; page += 1) {
+      signal?.throwIfAborted();
+      const res = await snippetService.listSnippets(
+        projectId,
+        {
+          cursor,
+          limit: 100,
+          includeCounts: true,
+          lifecycle: "active",
+          ...(input.search?.trim() ? { search: input.search.trim() } : {}),
+        },
+        signal,
+      );
+      for (const item of res.items) {
+        if (item.lifecycle === "archived") continue;
+        if (excludeSnippetId && item.snippetId === excludeSnippetId) continue;
+        collected.push(item);
+      }
+      if (!res.nextCursor) break;
+      cursor = res.nextCursor;
+    }
+    const deduped = new Map<string, CoreSnippet>();
+    for (const item of collected) {
+      if (!deduped.has(item.snippetId)) deduped.set(item.snippetId, item);
+    }
+    return [...deduped.values()].map((snippet) => {
+      const hasLocale = (snippet.locales ?? []).includes(locale);
+      const approved =
+        Boolean(snippet.approvedRevision) && !snippet.hasUnapprovedChanges;
+      return {
+        snippet,
+        locale,
+        availability: !hasLocale
+          ? "missing_locale"
+          : approved
+            ? "approved"
+            : "draft",
+        approvedRevision: approved ? (snippet.approvedRevision ?? null) : null,
+        copyBody: null,
+        copySource: null,
+        contentKinds: [],
+        selectable: hasLocale,
+        unavailableReason: hasLocale ? undefined : "当前语言暂无内容",
+      };
+    });
+  }
   const collected: CoreSnippet[] = [];
   let cursor: string | undefined;
 
   for (let page = 0; page < 30; page += 1) {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    const res = await snippetService.listSnippets(projectId, {
-      cursor,
-      limit: 100,
-    });
+    const res = await snippetService.listSnippets(
+      projectId,
+      {
+        cursor,
+        limit: 100,
+        ...(input.search?.trim() ? { search: input.search.trim() } : {}),
+      },
+      signal,
+    );
     for (const item of res.items) {
       if (item.lifecycle === "archived") continue;
       if (excludeSnippetId && item.snippetId === excludeSnippetId) continue;
@@ -104,8 +186,10 @@ export async function loadSnippetPickerCandidates(input: {
   }
   const activeSnippets = [...deduped.values()];
 
-  const candidates = await Promise.all(
-    activeSnippets.map(async (snippet): Promise<SnippetPickerCandidate> => {
+  const candidates = await mapWithConcurrency(
+    activeSnippets,
+    6,
+    async (snippet): Promise<SnippetPickerCandidate> => {
       if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       let revisions = [] as Awaited<
         ReturnType<SnippetService["listSnippetRevisions"]>
@@ -114,6 +198,7 @@ export async function loadSnippetPickerCandidates(input: {
         revisions = await snippetService.listSnippetRevisions(
           snippet.snippetId,
           locale,
+          signal,
         );
       } catch (err) {
         if (!isNotFoundError(err)) throw err;
@@ -142,6 +227,7 @@ export async function loadSnippetPickerCandidates(input: {
         const draft = await snippetService.getSnippetDraft(
           snippet.snippetId,
           locale,
+          signal,
         );
         return {
           snippet,
@@ -167,10 +253,74 @@ export async function loadSnippetPickerCandidates(input: {
           unavailableReason: "当前语言暂无内容",
         };
       }
-    }),
+    },
+    signal,
   );
 
   return candidates;
+}
+
+/**
+ * P8-T017: resolve the exact-locale body for one candidate on demand.
+ * Reads the bounded revision history once (latest approved wins) and falls back
+ * to the current-locale draft; never guesses across Locales.
+ */
+export async function loadSnippetPickerCandidateBody(
+  candidate: SnippetPickerCandidate,
+  snippetService: SnippetService,
+  signal?: AbortSignal,
+): Promise<SnippetPickerCandidate> {
+  if (candidate.copyBody) return candidate;
+  if (!candidate.selectable) return candidate;
+  try {
+    const revisions = await snippetService.listSnippetRevisions(
+      candidate.snippet.snippetId,
+      candidate.locale,
+      signal,
+    );
+    const approved = revisions
+      .filter((rev) => rev.approvedAt !== null)
+      .sort((a, b) => b.revision - a.revision)[0];
+    if (approved) {
+      return {
+        ...candidate,
+        availability: "approved",
+        approvedRevision: approved.revision,
+        copyBody: approved.body,
+        copySource: "approved",
+        contentKinds: snippetContentKinds(approved.body),
+        selectable: true,
+        unavailableReason: undefined,
+      };
+    }
+    const draft = await snippetService.getSnippetDraft(
+      candidate.snippet.snippetId,
+      candidate.locale,
+      signal,
+    );
+    return {
+      ...candidate,
+      availability: "draft",
+      approvedRevision: null,
+      copyBody: draft.value.body,
+      copySource: "draft",
+      contentKinds: snippetContentKinds(draft.value.body),
+      selectable: true,
+      unavailableReason: undefined,
+    };
+  } catch (err) {
+    if (!isNotFoundError(err)) throw err;
+    return {
+      ...candidate,
+      availability: "missing_locale",
+      approvedRevision: null,
+      copyBody: null,
+      copySource: null,
+      contentKinds: [],
+      selectable: false,
+      unavailableReason: "当前语言暂无内容",
+    };
+  }
 }
 
 /** 按关键词（标题 / ID）与状态筛选候选片段。 */

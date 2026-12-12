@@ -114,6 +114,7 @@ export function SiteRedirectsSection({
   ]);
   const [pageIndex, setPageIndex] = useState(0);
   const seq = useRef(0);
+  const loadController = useRef<AbortController | null>(null);
 
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const exportButtonRef = useRef<HTMLButtonElement>(null);
@@ -157,6 +158,9 @@ export function SiteRedirectsSection({
   const load = useCallback(
     async (opts?: { q?: string; cursor?: string }) => {
       const n = ++seq.current;
+      const controller = new AbortController();
+      loadController.current?.abort();
+      loadController.current = controller;
       setLoading(true);
       setError("");
       try {
@@ -164,11 +168,12 @@ export function SiteRedirectsSection({
           q: opts?.q ?? appliedQuery,
           cursor: opts?.cursor ?? currentCursor,
           limit: PAGE_SIZE,
+          signal: controller.signal,
         });
-        if (n !== seq.current) return;
+        if (n !== seq.current || controller.signal.aborted) return;
         setList(res);
       } catch (err) {
-        if (n === seq.current) {
+        if (n === seq.current && !controller.signal.aborted) {
           setError(
             err instanceof SiteDistributionError
               ? err.message
@@ -193,6 +198,7 @@ export function SiteRedirectsSection({
     void load();
     return () => {
       seq.current++;
+      loadController.current?.abort();
     };
   }, [load]);
 

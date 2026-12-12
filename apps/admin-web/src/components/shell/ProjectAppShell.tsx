@@ -583,12 +583,20 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
       return;
     }
     try {
-      const list = await transferService.listProjectTransferJobs(projectId, {
-        limit: 50,
-      });
-      setActiveTransferCount(
-        list.items.filter((j) => isTransferJobActive(j.status)).length,
-      );
+      // P8-T017: completeness over a fixed 50-row window; the drawer order is
+      // newest first so the count is exact without truncating older active jobs.
+      let cursor: string | undefined;
+      let count = 0;
+      do {
+        const list = await transferService.listProjectTransferJobs(projectId, {
+          limit: 100,
+          cursor,
+        });
+        count += list.items.filter((j) => isTransferJobActive(j.status)).length;
+        if (!list.nextCursor || list.nextCursor === cursor) break;
+        cursor = list.nextCursor;
+      } while (cursor);
+      setActiveTransferCount(count);
     } catch {
       // Keep previous badge quiet when transfer polling fails
     }

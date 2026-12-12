@@ -307,14 +307,24 @@ export function SiteManagementView({
       if (n === seq.current) setLoading(false);
     }
     // 负责人下拉的成员名单：非阻塞加载，失败时仅退化为“当前账号/既有负责人”兜底项。
-    void teamService
-      .listProjectMembers(currentProject.id, { limit: 100 })
-      .then((result) => {
-        if (n === seq.current) setMembers(result.items);
-      })
-      .catch(() => {
+    void (async () => {
+      try {
+        const items = [];
+        let cursor: string | undefined;
+        do {
+          const result = await teamService.listProjectMembers(
+            currentProject.id,
+            { limit: 100, cursor },
+          );
+          items.push(...result.items);
+          if (!result.nextCursor || result.nextCursor === cursor) break;
+          cursor = result.nextCursor;
+        } while (cursor);
+        if (n === seq.current) setMembers(items);
+      } catch {
         // 名单不可用时保持空列表，选项由 ensureOption 兜底。
-      });
+      }
+    })();
   }, [client, currentProject.id, teamService]);
   useEffect(() => {
     openedInitial.current = null;

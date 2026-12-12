@@ -27,6 +27,11 @@ import {
 } from "../../services/teamService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
+  FixtureOrganizationMemberService,
+  HttpOrganizationMemberService,
+  type OrganizationMemberService,
+} from "../../services/organizationMemberService.ts";
+import {
   errorStatus,
   viewErrorFrom,
   type ViewError,
@@ -54,6 +59,10 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
   projects,
   demo,
 }) => {
+  // `projects` remains part of the shell contract (App passes the current
+  // Organization's Projects) but team membership now comes from the
+  // Organization directory, not a per-Project fan-out.
+  void projects;
   const service = useMemo<TeamService>(
     () =>
       demo
@@ -62,6 +71,13 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
     [demo],
   );
   const organizationId = demo ? "org-1" : currentOrg.id;
+  const memberService = useMemo<OrganizationMemberService>(
+    () =>
+      demo
+        ? new FixtureOrganizationMemberService({ organizationId: "org-1" })
+        : new HttpOrganizationMemberService(),
+    [demo],
+  );
 
   const [teams, setTeams] = useState<CoreTeamSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,9 +113,19 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const page = await service.listTeams(organizationId, { limit: 100 });
+      const items = [];
+      let cursor: string | undefined;
+      do {
+        const page = await service.listTeams(organizationId, {
+          limit: 100,
+          cursor,
+        });
+        items.push(...page.items);
+        if (!page.nextCursor || page.nextCursor === cursor) break;
+        cursor = page.nextCursor;
+      } while (cursor);
       if (seq !== loadSeqRef.current) return;
-      setTeams(page.items);
+      setTeams(items);
     } catch (err) {
       if (seq !== loadSeqRef.current) return;
       setTeams([]);
@@ -114,30 +140,36 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
   const loadMembers = useCallback(async () => {
     setMemberError(null);
     try {
-      const projectIds = projects.length
-        ? projects.map((project) => project.id)
-        : ["project"];
-      const results = await Promise.all(
-        projectIds.map((projectId) =>
-          service.listProjectMembers(projectId, { limit: 100 }),
-        ),
-      );
-      const merged = new Map<string, CoreProjectMember>();
-      for (const page of results) {
-        for (const member of page.items) {
-          if (!merged.has(member.userId)) merged.set(member.userId, member);
-        }
-      }
+      // P8-T017: one Organization member directory read (cursor-complete)
+      // replaces the per-Project roster fan-out and the fake `"project"` ID
+      // request that a single 403 could turn into an empty list.
+      const items = [];
+      let cursor: string | undefined;
+      do {
+        const page = await memberService.listMembers(
+          organizationId,
+          cursor,
+          100,
+        );
+        items.push(...page.items);
+        if (!page.nextCursor || page.nextCursor === cursor) break;
+        cursor = page.nextCursor;
+      } while (cursor);
       setMembers(
-        [...merged.values()].sort((a, b) =>
-          a.displayName.localeCompare(b.displayName),
-        ),
+        items
+          .map((member) => ({
+            userId: member.userId,
+            displayName: member.displayName,
+            role: member.role,
+            sources: [{ kind: "direct" as const, role: member.role }],
+          }))
+          .sort((a, b) => a.displayName.localeCompare(b.displayName)),
       );
     } catch (err) {
       setMembers([]);
       setMemberError((err as Error).message);
     }
-  }, [projects, service]);
+  }, [memberService, organizationId]);
 
   useEffect(() => {
     setTeams([]);

@@ -153,6 +153,15 @@ export interface DocumentListResult {
   documents: DocumentItem[];
   summary: DocumentSummaryCounts;
   nextCursor: string | null;
+  /** Exact server `total` for the current filter (paged reads only). */
+  total?: number;
+}
+
+export interface DocumentPageParams extends DocumentFilterParams {
+  cursor?: string;
+  limit?: number;
+  sort?: "id" | "updated_at" | "created_at";
+  order?: "asc" | "desc";
 }
 
 export interface DocumentServiceCapabilities {
@@ -168,6 +177,17 @@ export interface DocumentService {
     params?: DocumentFilterParams,
     signal?: AbortSignal,
   ): Promise<DocumentListResult>;
+  /** One server cursor page for management lists (no full-universe read). */
+  listDocumentsPage(
+    projectId: string,
+    params?: DocumentPageParams,
+    signal?: AbortSignal,
+  ): Promise<DocumentListResult>;
+  /** Project-wide editorial-state totals, independent of list filters. */
+  getDocumentSummary(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentSummaryCounts>;
   listSpaces(projectId: string, signal?: AbortSignal): Promise<SpaceItem[]>;
   isMine(item: DocumentItem): boolean;
   getCreationContext(
@@ -253,6 +273,20 @@ export function documentHttpError(
 export interface DocumentViewSemantics {
   isMine: (item: DocumentItem) => boolean;
   hasTimestamps: boolean;
+}
+
+export function applyDocumentSort(
+  source: DocumentItem[],
+  params: { sort?: "id" | "updated_at" | "created_at"; order?: "asc" | "desc" },
+): DocumentItem[] {
+  const sorted = [...source];
+  const order = params.order === "desc" ? -1 : 1;
+  if (params.sort === "updated_at") {
+    sorted.sort((a, b) => order * a.lastUpdated.localeCompare(b.lastUpdated));
+  } else {
+    sorted.sort((a, b) => order * a.id.localeCompare(b.id));
+  }
+  return sorted;
 }
 
 export function filterDocumentItems(
@@ -463,6 +497,36 @@ export class DefaultDocumentService implements DocumentService {
       summary,
       nextCursor: null,
     };
+  }
+
+  async listDocumentsPage(
+    projectId: string,
+    params: DocumentPageParams = {},
+  ): Promise<DocumentListResult> {
+    const universe = this.documents.filter((d) => d.projectId === projectId);
+    const filtered = filterDocumentItems(universe, params, {
+      isMine: (item) => this.isMine(item),
+      hasTimestamps: true,
+    });
+    const limit = params.limit ?? 50;
+    const offset = params.cursor ? parseInt(params.cursor, 10) || 0 : 0;
+    const pageItems = applyDocumentSort(filtered, params).slice(
+      offset,
+      offset + limit,
+    );
+    return {
+      documents: pageItems,
+      summary: summarizeDocuments(universe),
+      nextCursor:
+        offset + limit < filtered.length ? String(offset + limit) : null,
+      total: filtered.length,
+    };
+  }
+
+  async getDocumentSummary(projectId: string): Promise<DocumentSummaryCounts> {
+    return summarizeDocuments(
+      this.documents.filter((d) => d.projectId === projectId),
+    );
   }
 
   private buildAncestorPath(
@@ -986,6 +1050,120 @@ export class HttpDocumentService implements DocumentService {
     });
 
     return { documents: filtered, summary, nextCursor: null };
+  }
+
+  private documentPageQuery(
+    params: DocumentPageParams,
+  ): Record<string, string> {
+    const query: Record<string, string> = {};
+    if (params.search?.trim()) query.q = params.search.trim();
+    if (params.spaceId && params.spaceId !== "all") {
+      query.spaceId = params.spaceId;
+      if (params.subtreeRootNodeId && params.subtreeRootNodeId !== "all") {
+        query.subtreeRootNodeId = params.subtreeRootNodeId;
+      }
+    }
+    // The formal list contract accepts draft/in_review/approved only;
+    // archived remains a client-side projection over the returned page.
+    if (
+      params.editorialState &&
+      params.editorialState !== "all" &&
+      params.editorialState !== "archived"
+    ) {
+      query.editorialState = params.editorialState;
+    }
+    if (params.audience && params.audience !== "all") {
+      query.audience =
+        AUDIENCE_CONTRACT_ENUM[params.audience] ?? params.audience;
+    }
+    if (params.locale && params.locale !== "all") query.locale = params.locale;
+    if (params.owner && params.owner !== "all")
+      query.ownerUserId = params.owner;
+    if (params.sort) query.sort = params.sort;
+    if (params.order) query.order = params.order;
+    if (params.limit) query.limit = String(params.limit);
+    if (params.cursor) query.cursor = params.cursor;
+    return query;
+  }
+
+  async listDocumentsPage(
+    projectId: string,
+    params: DocumentPageParams = {},
+    signal?: AbortSignal,
+  ): Promise<DocumentListResult> {
+    if (
+      params.subtreeRootNodeId &&
+      params.subtreeRootNodeId !== "all" &&
+      (!params.spaceId || params.spaceId === "all")
+    ) {
+      throw new Error(
+        "INVALID_FILTER: subtreeRootNodeId filter requires a specific spaceId",
+      );
+    }
+    const id = encodeURIComponent(projectId);
+    const query = this.documentPageQuery(params);
+    const qs = new URLSearchParams(query).toString();
+    const [project, page, spaces] = await Promise.all([
+      this.request<CoreProject>(`/projects/${id}`, { signal }),
+      this.request<{
+        items: CoreDocument[];
+        nextCursor: string | null;
+        total?: number;
+      }>(`/projects/${id}/documents${qs ? `?${qs}` : ""}`, { signal }),
+      this.loadSpacesFor(projectId, signal),
+    ]);
+    signal?.throwIfAborted();
+    this.principalId = project.authorization.principalId;
+    let documents = page.items.map((d) =>
+      adaptCoreDocumentToItem(d, spaces, project.defaultLocale),
+    );
+    if (params.view === "my") {
+      documents = documents.filter((d) => this.isMine(d));
+    } else if (params.view === "pending_review") {
+      documents = documents.filter((d) => d.editorialState === "in_review");
+    } else if (params.editorialState === "archived") {
+      documents = documents.filter((d) => d.editorialState === "archived");
+    }
+    if (params.owner && params.owner !== "all") {
+      documents = documents.filter((d) => d.ownerUserId === params.owner);
+    }
+    return {
+      documents,
+      // Page-local projection only; DocumentManagementView renders the
+      // Project-wide summary from its separate `getDocumentSummary` read.
+      summary: summarizeDocuments(documents),
+      nextCursor: page.nextCursor,
+      total: page.total ?? documents.length,
+    };
+  }
+
+  async getDocumentSummary(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentSummaryCounts> {
+    const id = encodeURIComponent(projectId);
+    const count = async (editorialState?: string) => {
+      const query = new URLSearchParams({ limit: "1" });
+      if (editorialState) query.set("editorialState", editorialState);
+      const data = await this.request<{ total?: number }>(
+        `/projects/${id}/documents?${query.toString()}`,
+        { signal },
+      );
+      return data.total ?? 0;
+    };
+    const [total, draft, inReview, approved] = await Promise.all([
+      count(),
+      count("draft"),
+      count("in_review"),
+      count("approved"),
+    ]);
+    return {
+      total,
+      draft,
+      inReview,
+      approved,
+      archived: Math.max(0, total - draft - inReview - approved),
+    };
   }
 
   async createDocument(

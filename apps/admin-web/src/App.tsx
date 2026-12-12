@@ -512,11 +512,13 @@ const AppRoot: React.FC = () => {
     setCurrentProject(newProject);
   };
 
-  const orgFilteredHub = projects.filter(
-    (project) => project.orgId === shellOrg.id,
+  const orgFilteredHub = useMemo(
+    () => projects.filter((project) => project.orgId === shellOrg.id),
+    [projects, shellOrg.id],
   );
-  const orgFilteredShell = shellProjects.filter(
-    (project) => project.orgId === shellOrg.id,
+  const orgFilteredShell = useMemo(
+    () => shellProjects.filter((project) => project.orgId === shellOrg.id),
+    [shellProjects, shellOrg.id],
   );
 
   if (isUiShowcaseRoute) {

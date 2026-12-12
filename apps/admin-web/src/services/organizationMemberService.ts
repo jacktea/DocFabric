@@ -206,7 +206,7 @@ export class FixtureOrganizationMemberService implements OrganizationMemberServi
   async listMembers(
     organizationId: string,
     cursor?: string,
-    limit = 50,
+    limit = 100,
   ): Promise<CoreOrganizationMemberList> {
     if (organizationId !== this.organizationId) {
       this.fail(404, { code: "NOT_FOUND" });
@@ -491,7 +491,7 @@ export class HttpOrganizationMemberService implements OrganizationMemberService 
   async listMembers(
     organizationId: string,
     cursor?: string,
-    limit = 50,
+    limit = 100,
     signal?: AbortSignal,
   ): Promise<CoreOrganizationMemberList> {
     const params = new URLSearchParams({ limit: String(limit) });

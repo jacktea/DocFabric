@@ -1199,6 +1199,8 @@ function adaptCoreSpace(
     defaultLocale: core.defaultLocale,
     ownerTeamId: core.ownerTeamId,
     ownerUserId: core.ownerUserId,
+    ownerTeam: core.ownerTeamId ?? undefined,
+    ownerName: core.ownerUserId ?? undefined,
     coverImageAssetId: core.coverImageAssetId ?? null,
     role: core.authorization.role,
     lifecycle: core.lifecycle,
@@ -1312,12 +1314,14 @@ export class HttpSpaceService implements SpaceService {
     key: "items",
     signal?: AbortSignal,
     cacheTtlMs = 0,
-  ): Promise<T[]> {
+    extraParams?: Record<string, string>,
+  ): Promise<{ items: T[]; total?: number }> {
     const items: T[] = [];
     let cursor: string | null = null;
+    let total: number | undefined;
     do {
       signal?.throwIfAborted();
-      const query = new URLSearchParams({ limit: "100" });
+      const query = new URLSearchParams({ limit: "100", ...extraParams });
       if (cursor) query.set("cursor", cursor);
       const { data } = await this.request<Record<string, unknown>>(
         `${endpoint}?${query.toString()}`,
@@ -1325,9 +1329,10 @@ export class HttpSpaceService implements SpaceService {
         cacheTtlMs,
       );
       items.push(...((data[key] as T[]) ?? []));
+      if (typeof data.total === "number") total = data.total;
       cursor = (data.nextCursor as string | null) ?? null;
     } while (cursor);
-    return items;
+    return { items, total };
   }
 
   async listSpaces(
@@ -1336,57 +1341,36 @@ export class HttpSpaceService implements SpaceService {
     options: SpaceListOptions = {},
     signal?: AbortSignal,
   ): Promise<SpaceListResult> {
-    const cores = await this.listAll<CoreSpace>(
+    const includeCounts = options.includeCounts ?? false;
+    const { items: cores } = await this.listAll<CoreSpace>(
       `/projects/${encodeURIComponent(projectId)}/spaces`,
       "items",
       signal,
+      0,
+      includeCounts ? { includeCounts: "true" } : undefined,
     );
 
-    const includeCounts = options.includeCounts ?? false;
-    const includeFolderCounts =
-      includeCounts && (options.includeFolderCounts ?? false);
-
-    let docsAvailable = includeCounts;
-    let foldersAvailable = includeFolderCounts;
-    const [docs, treeSummaries] = await Promise.all([
-      includeCounts
-        ? this.listAll<CoreDocument>(
-            `/projects/${encodeURIComponent(projectId)}/documents`,
-            "items",
-            signal,
-          ).catch(() => {
-            docsAvailable = false;
-            return [] as CoreDocument[];
-          })
-        : Promise.resolve([] as CoreDocument[]),
-      includeFolderCounts
-        ? Promise.all(
-            cores.map((s) =>
-              this.getSpaceTree(s.spaceId)
-                .then((tree) => [s.spaceId, tree.summary.folderCount] as const)
-                .catch(() => {
-                  foldersAvailable = false;
-                  return [s.spaceId, null] as const;
-                }),
-            ),
-          )
-        : Promise.resolve([] as readonly (readonly [string, number | null])[]),
-    ]);
-    const folderCounts = new Map(treeSummaries);
-
-    const mapped = cores.map((core) => {
-      const folderCount = folderCounts.get(core.spaceId);
-      return adaptCoreSpace(core, {
-        docCount: docsAvailable
-          ? docs.filter((d) => d.spaceId === core.spaceId).length
-          : undefined,
-        folderCount: folderCount ?? undefined,
-      });
-    });
+    // documentCount/folderCount are already aggregates of the authorized
+    // Project on `/spaces?includeCounts=true`; no full document list or
+    // per-Space tree fan-out is needed (P8-T017).
+    const mapped = cores.map((core) =>
+      adaptCoreSpace(core, {
+        docCount: includeCounts ? (core.documentCount ?? 0) : undefined,
+        folderCount: includeCounts ? (core.folderCount ?? 0) : undefined,
+      }),
+    );
     const spaces = filterAndSortSpaces(
       mapped,
       params,
       params.sort ?? "updated",
+    );
+    const totalDocs = cores.reduce(
+      (acc, core) => acc + (core.documentCount ?? 0),
+      0,
+    );
+    const totalFolders = cores.reduce(
+      (acc, core) => acc + (core.folderCount ?? 0),
+      0,
     );
 
     return {
@@ -1395,13 +1379,10 @@ export class HttpSpaceService implements SpaceService {
         totalSpaces: cores.length,
         activeSpaces: cores.filter((s) => s.lifecycle === "active").length,
         archivedSpaces: cores.filter((s) => s.lifecycle === "archived").length,
-        totalFolders: Array.from(folderCounts.values()).reduce<number>(
-          (acc, count) => acc + (count ?? 0),
-          0,
-        ),
-        totalDocs: docs.length,
-        docsAvailable,
-        foldersAvailable,
+        totalFolders,
+        totalDocs,
+        docsAvailable: includeCounts,
+        foldersAvailable: includeCounts,
       },
     };
   }
@@ -1677,7 +1658,7 @@ export class HttpSpaceService implements SpaceService {
     spaceId: string,
     signal?: AbortSignal,
   ): Promise<DocumentItem[]> {
-    const [cores, space] = await Promise.all([
+    const [{ items: cores }, space] = await Promise.all([
       this.listAll<CoreDocument>(
         `/spaces/${encodeURIComponent(spaceId)}/documents`,
         "items",

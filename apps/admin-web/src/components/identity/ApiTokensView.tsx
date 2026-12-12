@@ -283,22 +283,45 @@ export const ApiTokensView: React.FC<{
     const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
+    const controller = new AbortController();
     try {
-      const page = await tokenService.list(organizationId);
+      // Cursor-complete reads: a 150-Token Organization must not silently
+      // lose rows after the first 50 (P8-T017).
+      const tokens: OrganizationApiToken[] = [];
+      let tokenCursor: string | undefined;
+      do {
+        const page = await tokenService.list(
+          organizationId,
+          tokenCursor,
+          100,
+          controller.signal,
+        );
+        tokens.push(...page.items);
+        if (!page.nextCursor || page.nextCursor === tokenCursor) break;
+        tokenCursor = page.nextCursor;
+      } while (tokenCursor);
       if (seq !== loadSeqRef.current) return;
-      const roster = await memberService.listMembers(
-        organizationId,
-        undefined,
-        100,
-      );
+      const roster: CoreOrganizationMember[] = [];
+      let memberCursor: string | undefined;
+      do {
+        const page = await memberService.listMembers(
+          organizationId,
+          memberCursor,
+          100,
+          controller.signal,
+        );
+        roster.push(...page.items);
+        if (!page.nextCursor || page.nextCursor === memberCursor) break;
+        memberCursor = page.nextCursor;
+      } while (memberCursor);
       if (seq !== loadSeqRef.current) return;
-      setTokens(page.items);
-      setMembers(roster.items);
+      setTokens(tokens);
+      setMembers(roster);
       setOwner(
         (current) =>
           current ||
-          (roster.items.find((member) => member.role === "viewer")?.userId ??
-            roster.items[0]?.userId ??
+          (roster.find((member) => member.role === "viewer")?.userId ??
+            roster[0]?.userId ??
             ""),
       );
     } catch (err) {

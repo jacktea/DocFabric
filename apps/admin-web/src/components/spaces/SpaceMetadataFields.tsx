@@ -246,15 +246,15 @@ export function SpaceMaintenanceFields({
         signal,
       );
       if (!candidateId) return options;
+      if (options.some((option) => option.id === candidateId)) return options;
+      // Only read the exact assigned candidate when the complete option page
+      // did not already include it (P8-T017: no unconditional duplicate query).
       const assigned = await service.listOwnerCandidates(
         projectId,
         { spaceId, kind, candidateId },
         signal,
       );
-      return [
-        ...options.filter((option) => option.id !== candidateId),
-        ...assigned,
-      ];
+      return [...options, ...assigned];
     };
     void Promise.all([load("team", ownerTeamId), load("user", ownerUserId)])
       .then(([team, user]) => {

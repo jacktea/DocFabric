@@ -84,7 +84,7 @@ export class HttpApiTokenService implements ApiTokenService {
   async list(
     organizationId: string,
     cursor?: string,
-    limit = 50,
+    limit = 100,
     signal?: AbortSignal,
   ): Promise<OrganizationApiTokenList> {
     const params = new URLSearchParams({ limit: String(limit) });
@@ -132,7 +132,7 @@ export class FixtureApiTokenService implements ApiTokenService {
   async list(
     _organizationId: string,
     _cursor?: string,
-    _limit = 50,
+    _limit = 100,
     _signal?: AbortSignal,
   ): Promise<OrganizationApiTokenList> {
     return {

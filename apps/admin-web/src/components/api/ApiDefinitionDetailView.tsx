@@ -262,68 +262,128 @@ export function ApiDefinitionDetailView({
   const [headerDeleteOpen, setHeaderDeleteOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const loadSeq = useRef(0);
 
   const load = async (quiet = false) => {
+    const seq = ++loadSeq.current;
+    if (!quiet) setLoading(true);
+    setError(null);
+    const readMembers = async () => {
+      const items: Awaited<
+        ReturnType<typeof teamService.listProjectMembers>
+      >["items"] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await teamService.listProjectMembers(currentProject.id, {
+          limit: 100,
+          cursor,
+        });
+        items.push(...page.items);
+        if (!page.nextCursor || page.nextCursor === cursor) break;
+        cursor = page.nextCursor;
+      } while (cursor);
+      return items;
+    };
+    const readTeams = async () => {
+      const items: Awaited<ReturnType<typeof teamService.listTeams>>["items"] =
+        [];
+      let cursor: string | undefined;
+      do {
+        const page = await teamService.listTeams(currentProject.orgId, {
+          limit: 100,
+          cursor,
+        });
+        items.push(...page.items);
+        if (!page.nextCursor || page.nextCursor === cursor) break;
+        cursor = page.nextCursor;
+      } while (cursor);
+      return items;
+    };
     if (!quiet) setLoading(true);
     setError(null);
     try {
-      const [tagged, projectTagged, revisionPage] = await Promise.all([
+      // Independent reads start together: directory, spaces, AI settings and
+      // guide jobs no longer wait for the definition/latest-detail chain.
+      const spacesPromise = spaceService
+        .listSpaces(currentProject.id, { status: "active" })
+        .then((res) => res.spaces)
+        .catch(() => []);
+      const aiSettingsPromise =
+        propProjectAiSettings === undefined
+          ? aiSettingsService
+              .getProjectAiSettings(currentProject.id)
+              .then((res) => res.value)
+              .catch(() => null)
+          : Promise.resolve(undefined);
+      const jobsPromise = crossEntityService
+        .listProjectAiJobs(currentProject.id, {
+          jobType: "generate_api_guide",
+          limit: 10,
+        })
+        .then((res) => res.items)
+        .catch(() => []);
+      const directoryPromise = Promise.all([readMembers(), readTeams()])
+        .then(([members, teams]) => ({ members, teams, error: null }))
+        .catch((err: unknown) => ({
+          members: [],
+          teams: [],
+          error: (err as Error).message,
+        }));
+
+      const [
+        tagged,
+        projectTagged,
+        revisionPage,
+        spaces,
+        aiSettings,
+        jobs,
+        directoryResult,
+      ] = await Promise.all([
         service.getApiDefinition(apiDefinitionId),
         projectAdminService.getProject(currentProject.id),
         service.listApiDefinitionRevisions(apiDefinitionId, { limit: 5 }),
+        spacesPromise,
+        aiSettingsPromise,
+        jobsPromise,
+        directoryPromise,
       ]);
+      if (seq !== loadSeq.current) return;
       setDefinition(tagged);
       setProject(projectTagged.value);
       setRecentRevisions(revisionPage.items);
       setLatestDetail(null);
       setLatestDetailError(null);
+      setSpaces(spaces);
+      if (aiSettings !== undefined) setFetchedAiSettings(aiSettings);
+      setGuideJobs(jobs);
+      if (directoryResult.error) {
+        setDirectory(null);
+        setDirectoryError(directoryResult.error);
+      } else {
+        setDirectory({
+          members: directoryResult.members,
+          teams: directoryResult.teams,
+        });
+        setDirectoryError(null);
+      }
       if (tagged.value.latestRevision) {
         try {
           const detail = await service.getApiDefinitionRevision(
             apiDefinitionId,
             tagged.value.latestRevision.revision,
           );
-          setLatestDetail(detail);
+          if (seq === loadSeq.current) setLatestDetail(detail);
         } catch (err) {
-          setLatestDetailError((err as Error).message);
+          if (seq === loadSeq.current)
+            setLatestDetailError((err as Error).message);
         }
       }
-      try {
-        const [membersPage, teamsPage] = await Promise.all([
-          teamService.listProjectMembers(currentProject.id, { limit: 100 }),
-          teamService.listTeams(currentProject.orgId, { limit: 100 }),
-        ]);
-        setDirectory({
-          members: membersPage.items,
-          teams: teamsPage.items,
-        });
-        setDirectoryError(null);
-      } catch (err) {
-        setDirectory(null);
-        setDirectoryError((err as Error).message);
-      }
-      void spaceService
-        .listSpaces(currentProject.id, { status: "active" })
-        .then((res) => setSpaces(res.spaces))
-        .catch(() => setSpaces([]));
-      if (propProjectAiSettings === undefined) {
-        void aiSettingsService
-          .getProjectAiSettings(currentProject.id)
-          .then((res) => setFetchedAiSettings(res.value))
-          .catch(() => setFetchedAiSettings(null));
-      }
-      void crossEntityService
-        .listProjectAiJobs(currentProject.id, {
-          jobType: "generate_api_guide",
-          limit: 10,
-        })
-        .then((res) => setGuideJobs(res.items))
-        .catch(() => setGuideJobs([]));
-      if (quiet) setRefreshToken((value) => value + 1);
+      if (quiet && seq === loadSeq.current)
+        setRefreshToken((value) => value + 1);
     } catch (err) {
-      setError(viewErrorFrom(err));
+      if (seq === loadSeq.current) setError(viewErrorFrom(err));
     } finally {
-      if (!quiet) setLoading(false);
+      if (seq === loadSeq.current && !quiet) setLoading(false);
     }
   };
 

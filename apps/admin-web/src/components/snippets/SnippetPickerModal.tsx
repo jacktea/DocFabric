@@ -37,6 +37,7 @@ import {
   canInsertAsLinkedRef,
   filterSnippetPickerCandidates,
   formatDegradedKinds,
+  loadSnippetPickerCandidateBody,
   loadSnippetPickerCandidates,
   resolveInsertModeForCandidate,
   type SnippetPickerCandidate,
@@ -96,6 +97,7 @@ export const SnippetPickerModal: React.FC<SnippetPickerModalProps> = ({
   const [reloadTick, setReloadTick] = useState(0);
 
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<SnippetPickerStatusFilter>("all");
   const [selectedId, setSelectedId] = useState<string>("");
@@ -128,6 +130,11 @@ export const SnippetPickerModal: React.FC<SnippetPickerModalProps> = ({
   );
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setAppliedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setLoadError("");
@@ -136,6 +143,7 @@ export const SnippetPickerModal: React.FC<SnippetPickerModalProps> = ({
       locale,
       snippetService,
       excludeSnippetId,
+      search: appliedSearch,
       signal: controller.signal,
     })
       .then((items) => {
@@ -166,7 +174,14 @@ export const SnippetPickerModal: React.FC<SnippetPickerModalProps> = ({
         setLoading(false);
       });
     return () => controller.abort();
-  }, [projectId, locale, snippetService, excludeSnippetId, reloadTick]);
+  }, [
+    projectId,
+    locale,
+    snippetService,
+    excludeSnippetId,
+    reloadTick,
+    appliedSearch,
+  ]);
 
   // P2-T098：候选数据返回后才渲染搜索框（加载态只有 AsyncState），因此自动
   // 聚焦必须跟随 `loading` 结束，而不是只在挂载时执行一次；否则焦点会停留在
@@ -208,6 +223,36 @@ export const SnippetPickerModal: React.FC<SnippetPickerModalProps> = ({
       ) ?? null,
     [filteredCandidates, selectedId],
   );
+
+  // P8-T017: the lightweight list omits bodies; resolve the selected candidate
+  // once (bounded revision read) instead of reading every candidate upfront.
+  const [bodyLoading, setBodyLoading] = useState(false);
+  useEffect(() => {
+    if (!selectedCandidate || selectedCandidate.copyBody) {
+      setBodyLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setBodyLoading(true);
+    void loadSnippetPickerCandidateBody(
+      selectedCandidate,
+      snippetService,
+      controller.signal,
+    )
+      .then((loaded) => {
+        if (controller.signal.aborted) return;
+        setCandidates((prev) =>
+          prev.map((item) =>
+            item.snippet.snippetId === loaded.snippet.snippetId ? loaded : item,
+          ),
+        );
+        setBodyLoading(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setBodyLoading(false);
+      });
+    return () => controller.abort();
+  }, [selectedCandidate, snippetService]);
 
   const canLinkRef = canInsertAsLinkedRef(selectedCandidate, allowLinkedRef);
   const effectiveMode = resolveInsertModeForCandidate(
@@ -592,7 +637,9 @@ export const SnippetPickerModal: React.FC<SnippetPickerModalProps> = ({
                 </>
               ) : (
                 <div className="flex min-h-[200px] flex-1 items-center justify-center rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-                  请在左侧选择一个在 {locale} 下可用的复用内容片段进行预览。
+                  {bodyLoading && selectedCandidate
+                    ? "正在按需加载该片段的精确语言正文…"
+                    : `请在左侧选择一个在 ${locale} 下可用的复用内容片段进行预览。`}
                 </div>
               )}
             </div>

@@ -247,7 +247,22 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   const [audienceFilter, setAudienceFilter] = useState<string>("all");
   const [localeFilter, setLocaleFilter] = useState<string>("all");
   const [displayLocale, setDisplayLocale] = useState(DISPLAY_LOCALE);
-  const [page, setPage] = useState(1);
+  const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [listTotal, setListTotal] = useState(0);
+  const [faqStats, setFaqStats] = useState<ReturnType<typeof faqStatusStats>>(
+    () => ({
+      total: 0,
+      draft: 0,
+      in_review: 0,
+      approved: 0,
+      archived: 0,
+      uncategorized: 0,
+      stateUnavailable: 0,
+    }),
+  );
+  const activeCursor = cursorStack[pageIndex] ?? null;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
@@ -353,8 +368,45 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     }
   }, [currentProject.id, trashService]);
 
+  const loadCategories = React.useCallback(async () => {
+    try {
+      setCategories(await service.listFaqCategories(currentProject.id));
+    } catch {
+      if (active.current) setCategories([]);
+    }
+  }, [currentProject.id, service]);
+
+  useEffect(() => {
+    void loadCategories();
+  }, [loadCategories]);
+
+  useEffect(() => {
+    void loadTrash();
+  }, [loadTrash]);
+
+  // 统计口径独立于当前页：用完整游标读取逐条计数（不渲染、不固定 50 条截断）。
+  const loadStats = React.useCallback(
+    async (signal: AbortSignal) => {
+      let cursor: string | undefined;
+      const rows: FaqRow[] = [];
+      do {
+        signal.throwIfAborted();
+        const page = await service.listFaqs(
+          currentProject.id,
+          { limit: 100, cursor },
+          signal,
+        );
+        rows.push(...faqRows(page.items, displayLocale));
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor);
+      if (!signal.aborted) setFaqStats(faqStatusStats(rows));
+    },
+    [currentProject.id, displayLocale, service],
+  );
+
   const load = React.useCallback(async () => {
     const seq = ++listSeq.current;
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
     try {
@@ -364,35 +416,44 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
           : categoryFilter === "uncategorized"
             ? { uncategorized: true as const }
             : { categoryId: categoryFilter };
-      const items: CoreFaq[] = [];
-      let cursor: string | undefined;
-      do {
-        const page = await service.listFaqs(currentProject.id, {
+      const page = await service.listFaqs(
+        currentProject.id,
+        {
           limit: PAGE_SIZE,
-          cursor,
+          cursor: activeCursor ?? undefined,
           ...filter,
-        });
-        if (seq !== listSeq.current) return;
-        items.push(...page.items);
-        cursor = page.nextCursor || undefined;
-      } while (cursor);
-      const [categoryRes, trashRes] = await Promise.all([
-        service.listFaqCategories(currentProject.id),
-        trashService.listProjectFaqTrash(currentProject.id).catch(() => null),
-      ]);
-      if (seq !== listSeq.current) return;
-      setFaqs(items);
-      setCategories(categoryRes);
-      if (trashRes) setTrash(trashRes);
+          ...(statusFilter !== "all" && statusFilter !== "archived"
+            ? { editorialState: statusFilter }
+            : {}),
+          ...(audienceFilter !== "all" ? { audience: audienceFilter } : {}),
+          ...(localeFilter !== "all" ? { locale: localeFilter } : {}),
+          sort: "id",
+          order: "asc",
+        },
+        controller.signal,
+      );
+      if (seq !== listSeq.current || controller.signal.aborted) return;
+      setFaqs(page.items);
+      setNextCursor(page.nextCursor);
+      setListTotal(page.total ?? page.items.length);
     } catch (e) {
-      if (seq !== listSeq.current) return;
+      if (seq !== listSeq.current || controller.signal.aborted) return;
       setFaqs([]);
-      setCategories([]);
+      setNextCursor(null);
+      setListTotal(0);
       setError(viewErrorFrom(e));
     } finally {
       if (seq === listSeq.current) setLoading(false);
     }
-  }, [categoryFilter, currentProject.id, service, trashService]);
+  }, [
+    activeCursor,
+    audienceFilter,
+    categoryFilter,
+    currentProject.id,
+    localeFilter,
+    service,
+    statusFilter,
+  ]);
 
   useEffect(() => {
     void load();
@@ -400,6 +461,12 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
       listSeq.current++;
     };
   }, [load]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadStats(controller.signal).catch(() => {});
+    return () => controller.abort();
+  }, [loadStats]);
 
   useEffect(() => {
     const trimmed = search.trim();
@@ -469,24 +536,22 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     () => faqRows(faqs, displayLocale),
     [faqs, displayLocale],
   );
-  const stats = useMemo(() => faqStatusStats(rows), [rows]);
+  const stats = faqStats;
+  // The list page already applied editorialState/audience/locale/category on
+  // the server; archived has no query parameter and remains a page-local
+  // projection, so every row stays reachable by paging.
   const filtered = useMemo(
     () =>
       filterFaqRows(rows, {
-        search,
         status: statusFilter,
-        audience: audienceFilter,
-        locale: localeFilter,
+        ...(statusFilter === "archived"
+          ? { audience: audienceFilter, locale: localeFilter }
+          : {}),
       }),
-    [rows, search, statusFilter, audienceFilter, localeFilter],
+    [rows, statusFilter, audienceFilter, localeFilter],
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pageRows = filtered.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  );
+  const pageRows = filtered;
 
   const searchMode = appliedSearch !== "";
   const categoryNames = useMemo(() => {
@@ -558,7 +623,8 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     setCategoryFilter("all");
     setAudienceFilter("all");
     setLocaleFilter("all");
-    setPage(1);
+    setCursorStack([null]);
+    setPageIndex(0);
   };
 
   const categoryChips = (items: { id: string; label: string }[]) =>
@@ -784,7 +850,8 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
 
   const changeFilter = (setter: (value: string) => void) => (value: string) => {
     setter(value);
-    setPage(1);
+    setCursorStack([null]);
+    setPageIndex(0);
     setSearchOffset(0);
   };
   const currentError = error ?? (searchMode ? searchError : null);
@@ -1176,13 +1243,13 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
               searchAriaLabel: "搜索问题",
               onSearchChange: (value) => {
                 setSearch(value);
-                setPage(1);
               },
               onSearchClear: () => {
                 setSearch("");
                 setAppliedSearch("");
                 setSearchOffset(0);
-                setPage(1);
+                setCursorStack([null]);
+                setPageIndex(0);
               },
               hasActiveFilters: hasFilter,
               onReset: resetFilters,
@@ -1434,13 +1501,22 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
               onResetFilters={resetFilters}
               pagination={{
                 itemCount: pageRows.length,
-                total: filtered.length,
-                pageNumber: currentPage,
+                total: listTotal,
+                pageNumber: pageIndex + 1,
                 pageSize: PAGE_SIZE,
-                prevDisabled: currentPage <= 1,
-                nextDisabled: currentPage >= totalPages,
-                onPrev: () => setPage(currentPage - 1),
-                onNext: () => setPage(currentPage + 1),
+                prevDisabled: pageIndex <= 0,
+                nextDisabled: !nextCursor,
+                onPrev: () => {
+                  if (pageIndex > 0) setPageIndex(pageIndex - 1);
+                },
+                onNext: () => {
+                  if (!nextCursor) return;
+                  setCursorStack((prev) => [
+                    ...prev.slice(0, pageIndex + 1),
+                    nextCursor,
+                  ]);
+                  setPageIndex(pageIndex + 1);
+                },
               }}
             />
           )}

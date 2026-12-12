@@ -941,16 +941,26 @@ function EditorWorkspace({
   useEffect(() => {
     let live = true;
     setMembersState("loading");
-    teamService
-      .listProjectMembers(s.snapshot.document.projectId, { limit: 100 })
-      .then((result) => {
+    void (async () => {
+      try {
+        const items = [];
+        let cursor: string | undefined;
+        do {
+          const result = await teamService.listProjectMembers(
+            s.snapshot.document.projectId,
+            { limit: 100, cursor },
+          );
+          items.push(...result.items);
+          if (!result.nextCursor || result.nextCursor === cursor) break;
+          cursor = result.nextCursor;
+        } while (cursor);
         if (!live) return;
-        setMembers(result.items);
+        setMembers(items);
         setMembersState("ready");
-      })
-      .catch(() => {
+      } catch {
         if (live) setMembersState("error");
-      });
+      }
+    })();
     return () => {
       live = false;
     };
@@ -2240,18 +2250,25 @@ function EditorWorkspace({
     if (!aiAuthoringEnabled || !s.writable || s.snapshot.frozen) return;
     let live = true;
     const controller = new AbortController();
-    aiService
-      .listProjectAiJobs(
-        projectId,
-        {
-          jobType: "translate_variant",
-          limit: 50,
-        },
-        controller.signal,
-      )
-      .then((list) => {
+    void (async () => {
+      try {
+        // Cursor-complete job scan: an old queued translation must not vanish
+        // because 50 newer jobs filled the first page (P8-T017).
+        const items = [];
+        let cursor: string | undefined;
+        do {
+          controller.signal.throwIfAborted();
+          const list = await aiService.listProjectAiJobs(
+            projectId,
+            { jobType: "translate_variant", limit: 100, cursor },
+            controller.signal,
+          );
+          items.push(...list.items);
+          if (!list.nextCursor || list.nextCursor === cursor) break;
+          cursor = list.nextCursor;
+        } while (cursor);
         if (!live) return;
-        const forTarget = list.items
+        const forTarget = items
           .filter((job) => {
             if (job.targetId !== d.documentId) return false;
             const target =
@@ -2292,10 +2309,10 @@ function EditorWorkspace({
           }
         }
         setTranslationJob(null);
-      })
-      .catch(() => {
+      } catch {
         /* 后台翻译任务列表读取失败不阻断文档编辑 */
-      });
+      }
+    })();
     return () => {
       live = false;
       controller.abort();

@@ -23,7 +23,13 @@ export type SnippetBody = CoreSnippetDraft["body"];
 export interface SnippetQueryOptions {
   cursor?: string;
   limit?: number;
+  /** Server-side literal substring of Snippet ID/name (`q`). */
   search?: string;
+  lifecycle?: "active" | "archived" | "all";
+  sort?: "id" | "name";
+  order?: "asc" | "desc";
+  /** Ask Core for referenceCount/latestRevision/approvedRevision/locales. */
+  includeCounts?: boolean;
   status?: "all" | "approved" | "draft" | "archived";
   usage?: "all" | "referenced" | "unreferenced";
 }
@@ -89,6 +95,8 @@ export interface SnippetService {
   readonly capabilities: {
     totalCount: boolean;
     queryFilters: boolean;
+    /** `includeCounts=true` returns status/referenceCount/locales in the list. */
+    includeCounts: boolean;
   };
   listSnippets(
     projectId: string,
@@ -103,6 +111,16 @@ export interface SnippetService {
     snippetId: string,
     signal?: AbortSignal,
   ): Promise<Tagged<CoreSnippet>>;
+  /**
+   * P8-T017: one lightweight list read (`q=<snippetId>&includeCounts=true`)
+   * returning the summary row (locales/approved pointer/reference count)
+   * without probing every candidate locale with blind 404 requests.
+   */
+  getSnippetSummary(
+    projectId: string,
+    snippetId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreSnippet | null>;
   createSnippet(
     projectId: string,
     input: CoreCreateSnippet,
@@ -215,6 +233,39 @@ export function snippetContentKinds(body: unknown): string[] {
   return kinds;
 }
 
+/**
+ * P8-T017: derive the per-Locale display state from the identity/draft/revision
+ * reads a caller already has, instead of `getSnippetDisplayState` issuing the
+ * same three reads a second time.
+ */
+export function snippetDisplayStateFrom(
+  snippet: Pick<CoreSnippet, "lifecycle">,
+  draft: CoreSnippetDraft,
+  revisions: readonly CoreSnippetRevision[],
+): SnippetDisplayState {
+  const approved = revisions
+    .filter((r) => r.approvedAt !== null)
+    .map((r) => r.revision);
+  const latestApprovedRevision = approved.length ? Math.max(...approved) : null;
+  const approvedBody =
+    draft.approvedRevision !== null
+      ? revisions.find(
+          (r) => r.revision === draft.approvedRevision && r.approvedAt !== null,
+        )?.body
+      : undefined;
+  const draftDirty =
+    draft.approvedRevision === null ||
+    approvedBody === undefined ||
+    JSON.stringify(approvedBody) !== JSON.stringify(draft.body);
+  return {
+    lifecycle: snippet.lifecycle,
+    approvedRevision: draft.approvedRevision,
+    latestApprovedRevision,
+    draftDirty,
+    contentKinds: snippetContentKinds(draft.body),
+  };
+}
+
 function httpError(status: number, message: string): Error {
   const err = new Error(message);
   (err as Error & { status: number }).status = status;
@@ -287,7 +338,11 @@ interface FixtureSnippetEntry {
 
 export class FixtureSnippetService implements SnippetService {
   readonly demo = true;
-  readonly capabilities = { totalCount: true, queryFilters: true };
+  readonly capabilities = {
+    totalCount: true,
+    queryFilters: true,
+    includeCounts: true,
+  };
   private entries = new Map<string, FixtureSnippetEntry>();
   private versionCounter = 0;
 
@@ -943,21 +998,66 @@ export class FixtureSnippetService implements SnippetService {
     const list: CoreSnippet[] = [];
     for (const entry of this.entries.values()) {
       if (entry.snippet.projectId !== projectId) continue;
+      if (
+        options.lifecycle &&
+        options.lifecycle !== "all" &&
+        entry.snippet.lifecycle !== options.lifecycle
+      )
+        continue;
       if (options.search) {
         const query = options.search.toLowerCase();
         const matchName = entry.snippet.name.toLowerCase().includes(query);
+        const matchId = entry.snippet.snippetId.toLowerCase().includes(query);
         const matchBody = [...entry.drafts.values()].some((d) =>
           JSON.stringify(d.body).toLowerCase().includes(query),
         );
-        if (!matchName && !matchBody) continue;
+        if (!matchName && !matchId && !matchBody) continue;
       }
       if (options.usage === "referenced" && entry.references.length === 0)
         continue;
       if (options.usage === "unreferenced" && entry.references.length > 0)
         continue;
-      list.push({ ...entry.snippet });
+      list.push(
+        options.includeCounts
+          ? {
+              ...entry.snippet,
+              referenceCount: entry.references.length,
+              ...(entry.revisions.length
+                ? {
+                    latestRevision: Math.max(
+                      ...entry.revisions.map((r) => r.revision),
+                    ),
+                  }
+                : {}),
+              ...(entry.revisions.some((r) => r.approvedAt !== null)
+                ? {
+                    approvedRevision: Math.max(
+                      ...entry.revisions
+                        .filter((r) => r.approvedAt !== null)
+                        .map((r) => r.revision),
+                    ),
+                  }
+                : {}),
+              hasUnapprovedChanges: [...entry.drafts.values()].some(
+                (d) =>
+                  d.approvedRevision === null ||
+                  !entry.revisions.some(
+                    (r) =>
+                      r.revision === d.approvedRevision &&
+                      r.approvedAt !== null &&
+                      JSON.stringify(r.body) === JSON.stringify(d.body),
+                  ),
+              ),
+              locales: [...entry.drafts.keys()].sort(),
+            }
+          : { ...entry.snippet },
+      );
     }
-    list.sort((a, b) => a.snippetId.localeCompare(b.snippetId));
+    list.sort((a, b) => {
+      if (options.sort === "name") return a.name.localeCompare(b.name);
+      return a.snippetId.localeCompare(b.snippetId);
+    });
+    if (options.order === "desc") list.reverse();
 
     let filtered = list;
     if (options.status && options.status !== "all") {
@@ -993,6 +1093,29 @@ export class FixtureSnippetService implements SnippetService {
     return {
       value: { ...entry.snippet },
       etag: entry.etags.get("identity") ?? `"snp-etag-${snippetId}"`,
+    };
+  }
+
+  async getSnippetSummary(
+    _projectId: string,
+    snippetId: string,
+  ): Promise<CoreSnippet | null> {
+    const entry = this.entries.get(snippetId);
+    if (!entry) return null;
+    return {
+      ...entry.snippet,
+      referenceCount: entry.references.length,
+      approvedRevision: entry.revisions.some((r) => r.approvedAt !== null)
+        ? Math.max(
+            ...entry.revisions
+              .filter((r) => r.approvedAt !== null)
+              .map((r) => r.revision),
+          )
+        : undefined,
+      latestRevision: entry.revisions.length
+        ? Math.max(...entry.revisions.map((r) => r.revision))
+        : undefined,
+      locales: [...entry.drafts.keys()].sort(),
     };
   }
 
@@ -1240,7 +1363,11 @@ export class FixtureSnippetService implements SnippetService {
 
 export class HttpSnippetService implements SnippetService {
   readonly demo = false;
-  readonly capabilities = { totalCount: false, queryFilters: false };
+  readonly capabilities = {
+    totalCount: true,
+    queryFilters: false,
+    includeCounts: true,
+  };
   private readonly baseUrl: string;
   private readonly getHeaders: () => Record<string, string>;
 
@@ -1283,19 +1410,51 @@ export class HttpSnippetService implements SnippetService {
     const query = new URLSearchParams();
     if (options.cursor) query.set("cursor", options.cursor);
     if (options.limit) query.set("limit", String(options.limit));
+    if (options.search?.trim()) query.set("q", options.search.trim());
+    if (options.lifecycle && options.lifecycle !== "all")
+      query.set("lifecycle", options.lifecycle);
+    if (options.includeCounts) query.set("includeCounts", "true");
+    if (options.sort) query.set("sort", options.sort);
+    if (options.order) query.set("order", options.order);
     const qs = query.toString() ? `?${query.toString()}` : "";
     const { data } = await this.request<{
       items: CoreSnippet[];
       nextCursor: string | null;
+      total?: number;
     }>(`/projects/${projectId}/snippets${qs}`, { signal });
+    // The server already applied q/lifecycle; status/usage are derived from the
+    // includeCounts summary of this page by the caller (no extra per-Snippet
+    // requests). Keeping a client-side name/ID safety filter preserves the old
+    // behavior for callers that pass `search` without including q themselves.
     let items = data.items;
-    // Search/status filters are client-side derivations; the contract has no
-    // matching query parameters.
     if (options.search) {
       const s = options.search.toLowerCase();
-      items = items.filter((i) => i.name.toLowerCase().includes(s));
+      items = items.filter(
+        (i) =>
+          i.name.toLowerCase().includes(s) ||
+          i.snippetId.toLowerCase().includes(s),
+      );
     }
-    return { items, nextCursor: data.nextCursor, totalCount: items.length };
+    return {
+      items,
+      nextCursor: data.nextCursor,
+      totalCount: typeof data.total === "number" ? data.total : items.length,
+    };
+  }
+
+  async getSnippetSummary(
+    projectId: string,
+    snippetId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreSnippet | null> {
+    const { data } = await this.request<{
+      items: CoreSnippet[];
+      nextCursor: string | null;
+    }>(
+      `/projects/${encodeURIComponent(projectId)}/snippets?q=${encodeURIComponent(snippetId)}&includeCounts=true&limit=20`,
+      { signal },
+    );
+    return data.items.find((item) => item.snippetId === snippetId) ?? null;
   }
 
   async getSnippet(
@@ -1361,14 +1520,23 @@ export class HttpSnippetService implements SnippetService {
     locale: string,
     signal?: AbortSignal,
   ): Promise<CoreSnippetRevision[]> {
-    const { data } = await this.request<{
-      items: CoreSnippetRevision[];
-      nextCursor: string | null;
-    }>(
-      `/snippets/${snippetId}/revisions?locale=${encodeURIComponent(locale)}&limit=100`,
-      { signal },
-    );
-    return data.items;
+    // P8-T017: revision history is append-only; walk the signed cursor so a
+    // Snippet with >100 revisions never silently loses older entries.
+    const items: CoreSnippetRevision[] = [];
+    let cursor: string | null = null;
+    do {
+      signal?.throwIfAborted();
+      const query = new URLSearchParams({ locale, limit: "100" });
+      if (cursor) query.set("cursor", cursor);
+      const { data } = await this.request<{
+        items: CoreSnippetRevision[];
+        nextCursor: string | null;
+      }>(`/snippets/${snippetId}/revisions?${query.toString()}`, { signal });
+      items.push(...data.items);
+      if (data.nextCursor === cursor) break;
+      cursor = data.nextCursor;
+    } while (cursor);
+    return items;
   }
 
   async getSnippetRevision(
@@ -1437,11 +1605,21 @@ export class HttpSnippetService implements SnippetService {
     snippetId: string,
     signal?: AbortSignal,
   ): Promise<CoreSnippetReference[]> {
-    const { data } = await this.request<{
-      items: CoreSnippetReference[];
-      nextCursor: string | null;
-    }>(`/snippets/${snippetId}/references?limit=100`, { signal });
-    return data.items;
+    const items: CoreSnippetReference[] = [];
+    let cursor: string | null = null;
+    do {
+      signal?.throwIfAborted();
+      const query = new URLSearchParams({ limit: "100" });
+      if (cursor) query.set("cursor", cursor);
+      const { data } = await this.request<{
+        items: CoreSnippetReference[];
+        nextCursor: string | null;
+      }>(`/snippets/${snippetId}/references?${query.toString()}`, { signal });
+      items.push(...data.items);
+      if (data.nextCursor === cursor) break;
+      cursor = data.nextCursor;
+    } while (cursor);
+    return items;
   }
 
   async getSnippetDisplayState(
@@ -1449,34 +1627,11 @@ export class HttpSnippetService implements SnippetService {
     locale: string,
     signal?: AbortSignal,
   ): Promise<SnippetDisplayState> {
-    const [draftTagged, revisions] = await Promise.all([
+    const [snippet, draftTagged, revisions] = await Promise.all([
+      this.getSnippet(snippetId, signal),
       this.getSnippetDraft(snippetId, locale, signal),
       this.listSnippetRevisions(snippetId, locale, signal),
     ]);
-    const approved = revisions
-      .filter((r) => r.approvedAt !== null)
-      .map((r) => r.revision);
-    const latestApprovedRevision = approved.length
-      ? Math.max(...approved)
-      : null;
-    const draft = draftTagged.value;
-    const approvedBody =
-      draft.approvedRevision !== null
-        ? revisions.find(
-            (r) =>
-              r.revision === draft.approvedRevision && r.approvedAt !== null,
-          )?.body
-        : undefined;
-    const draftDirty =
-      draft.approvedRevision === null ||
-      approvedBody === undefined ||
-      JSON.stringify(approvedBody) !== JSON.stringify(draft.body);
-    return {
-      lifecycle: (await this.getSnippet(snippetId, signal)).value.lifecycle,
-      approvedRevision: draft.approvedRevision,
-      latestApprovedRevision,
-      draftDirty,
-      contentKinds: snippetContentKinds(draft.body),
-    };
+    return snippetDisplayStateFrom(snippet.value, draftTagged.value, revisions);
   }
 }

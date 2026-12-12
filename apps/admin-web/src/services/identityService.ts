@@ -42,6 +42,7 @@ export interface IdentityService {
   ): Promise<void>;
   listAccounts(
     organizationId: string,
+    options?: { cursor?: string; limit?: number },
     signal?: AbortSignal,
   ): Promise<IdentityAccountPage>;
   bindAccount(
@@ -195,13 +196,16 @@ export class HttpIdentityService implements IdentityService {
 
   async listAccounts(
     organizationId: string,
+    options: { cursor?: string; limit?: number } = {},
     signal?: AbortSignal,
   ): Promise<IdentityAccountPage> {
+    const query = new URLSearchParams({ limit: String(options.limit ?? 100) });
+    if (options.cursor) query.set("cursor", options.cursor);
     const { data } = await this.request<{
       items: CoreIdentityAccount[];
       nextCursor: string | null;
     }>(
-      `/organizations/${organizationId}/identity-provider/accounts?limit=100`,
+      `/organizations/${organizationId}/identity-provider/accounts?${query.toString()}`,
       { signal },
     );
     return { items: data.items, nextCursor: data.nextCursor };
@@ -397,6 +401,7 @@ export class FixtureIdentityService implements IdentityService {
 
   async listAccounts(
     organizationId: string,
+    _options: { cursor?: string; limit?: number } = {},
     _signal?: AbortSignal,
   ): Promise<IdentityAccountPage> {
     if (!this.state || this.state.provider.organizationId !== organizationId)

@@ -107,6 +107,7 @@ import type {
 import {
   FixtureSnippetService,
   HttpSnippetService,
+  snippetDisplayStateFrom,
   snippetUpgradeState,
 } from "../../services/snippetService.ts";
 import {
@@ -127,7 +128,6 @@ const idempotencyKey = (prefix: string) =>
  * ADR-018：每个 Locale 有独立工作副本与批准指针，创建时只开启一个 Locale；
  * 合同没有「新增语言变体」操作，所以已有 Snippet 只能列出实际存在草稿的语言。
  */
-const LOCALE_CANDIDATES = ["zh-CN", "en-US"] as const;
 const LOCALE_LABELS: Record<string, string> = {
   "zh-CN": "简体中文 (zh-CN)",
   "en-US": "English (en-US)",
@@ -314,34 +314,35 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     [snippetId],
   );
 
-  // 语言切换：探测其它候选语言是否已有工作副本。合同（ADR-018）没有
-  // 「新增语言变体」操作，所以只能列出实际存在的语言，避免切到必 404 的死路。
+  // 语言切换：一次轻量 summary（q=<id>&includeCounts=true）返回实际存在的
+  // Locale 集合，替代逐个候选语言盲发 404 探测（P8-T017）。
   const [otherLocales, setOtherLocales] = useState<string[]>([]);
   const probeOtherLocales = useCallback(
-    async (except: string) => {
-      const found = await Promise.all(
-        LOCALE_CANDIDATES.filter((candidate) => candidate !== except).map(
-          async (candidate) => {
-            try {
-              await service.getSnippetDraft(snippetId, candidate);
-              return candidate as string;
-            } catch {
-              return null;
-            }
-          },
-        ),
-      );
-      return found.filter((candidate): candidate is string => !!candidate);
+    async (except: string, signal?: AbortSignal) => {
+      try {
+        const summary = await service.getSnippetSummary(
+          projectId,
+          snippetId,
+          signal,
+        );
+        return (summary?.locales ?? []).filter(
+          (candidate) => candidate !== except,
+        );
+      } catch {
+        return [];
+      }
     },
-    [service, snippetId],
+    [projectId, service, snippetId],
   );
   useEffect(() => {
     let active = true;
-    void probeOtherLocales(locale).then((found) => {
+    const controller = new AbortController();
+    void probeOtherLocales(locale, controller.signal).then((found) => {
       if (active) setOtherLocales(found);
     });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [locale, probeOtherLocales]);
   const availableLocales = [locale, ...otherLocales];
@@ -391,9 +392,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     let switchingLocale = false;
     try {
       const identity = await service.getSnippet(snippetId);
-      const [draftTagged, displayState, revs, refs] = await Promise.all([
+      const [draftTagged, revs, refs] = await Promise.all([
         service.getSnippetDraft(snippetId, locale),
-        service.getSnippetDisplayState(snippetId, locale),
         service.listSnippetRevisions(snippetId, locale),
         service.listSnippetReferences(snippetId),
       ]);
@@ -401,7 +401,9 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       identityTaggedRef.current = identity.etag;
       setDraft(draftTagged.value);
       setDraftEtag(draftTagged.etag);
-      setDisplay(displayState);
+      setDisplay(
+        snippetDisplayStateFrom(identity.value, draftTagged.value, revs),
+      );
       setRevisions(revs);
       setReferences(refs);
       setBody(structuredClone(draftTagged.value.body));
@@ -464,7 +466,13 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       setDirty(false);
       setConflictCompareOpen(false);
       setConflictServerDraft(null);
-      setDisplay(await service.getSnippetDisplayState(snippetId, locale));
+      setDisplay(
+        snippetDisplayStateFrom(
+          snippet ?? { lifecycle: "active" },
+          saved.value,
+          revisions,
+        ),
+      );
       return saved.value;
     } catch (e) {
       setRetiredAsset(hasRetiredAssetIssue((e as { body?: unknown }).body));
@@ -481,7 +489,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       );
       return null;
     }
-  }, [draft, draftEtag, locale, service, snippetId]);
+  }, [draft, draftEtag, locale, revisions, service, snippet, snippetId]);
 
   const openConflictComparison = useCallback(async () => {
     setConflictCompareOpen(true);
@@ -786,17 +794,18 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         identityTaggedRef.current,
         idempotencyKey("snpapprove"),
       );
-      const [identity, draftTagged, displayState, revs] = await Promise.all([
+      const [identity, draftTagged, revs] = await Promise.all([
         service.getSnippet(snippetId),
         service.getSnippetDraft(snippetId, locale),
-        service.getSnippetDisplayState(snippetId, locale),
         service.listSnippetRevisions(snippetId, locale),
       ]);
       setSnippet(identity.value);
       identityTaggedRef.current = identity.etag;
       setDraft(draftTagged.value);
       setDraftEtag(draftTagged.etag);
-      setDisplay(displayState);
+      setDisplay(
+        snippetDisplayStateFrom(identity.value, draftTagged.value, revs),
+      );
       setRevisions(revs);
       const refreshedTarget = revs.find((r) => r.revision === revNum) ?? null;
       setReviewTargetRev(refreshedTarget);
@@ -909,7 +918,13 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       setConflictServerDraft(null);
       setReloadToken((t) => t + 1);
       try {
-        setDisplay(await service.getSnippetDisplayState(snippetId, locale));
+        setDisplay(
+          snippetDisplayStateFrom(
+            snippet ?? { lifecycle: "active" },
+            saved.value,
+            revisions,
+          ),
+        );
       } catch {
         // Restore already persisted; display refresh failure must not look like
         // a failed restore.

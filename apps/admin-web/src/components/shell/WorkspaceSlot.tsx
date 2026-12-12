@@ -138,7 +138,10 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  const editorParams = new URLSearchParams(editorHash.split("?")[1] ?? "");
+  const editorParams = React.useMemo(
+    () => new URLSearchParams(editorHash.split("?")[1] ?? ""),
+    [editorHash],
+  );
   const spacesDemo = editorParams.get("demo") === "fixture";
   const handleSelectSpace = useCallback(
     (spaceId: string, tab: SpaceWorkspaceTab = "workspace") => {
@@ -153,6 +156,30 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     },
     [currentProject.id, spacesDemo],
   );
+
+  const documentsListDemo = demo || editorParams.get("demo") === "fixture";
+  const handleDeepLinkResolved = useCallback(() => {
+    setEditorHash(window.location.hash);
+    onSyncRouteFromHash?.();
+  }, [onSyncRouteFromHash]);
+  const handleDeepLinkNavigate = useCallback(
+    (targetSpaceId: string, docId: string, locale?: string) => {
+      window.location.hash = buildSpaceDocHash({
+        projectId: currentProject.id,
+        spaceId: targetSpaceId,
+        documentId: docId,
+        locale,
+        demo: documentsListDemo ? "fixture" : false,
+      });
+    },
+    [currentProject.id, documentsListDemo],
+  );
+  const handleDeepLinkBack = useCallback(() => {
+    window.location.hash = buildAllDocumentsHash(
+      currentProject.id,
+      documentsListDemo,
+    );
+  }, [currentProject.id, documentsListDemo]);
 
   // P2-T014 Project Overview 真实聚合（对应原型 48767a8c08654052b7a7f1d3e6bee3e4 本地语义修正版）。
   // 原 P0-T016 锁定工作区占位的设计来源声明已移入 docs/issues/evidence/P2-T014.md；
@@ -228,25 +255,9 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           query={editorParams}
           demo={demo}
           writableSpaces={writableSpaces}
-          onResolvedToSpace={() => {
-            setEditorHash(window.location.hash);
-            onSyncRouteFromHash?.();
-          }}
-          onNavigateSpaceDoc={(targetSpaceId, docId, locale) => {
-            window.location.hash = buildSpaceDocHash({
-              projectId: currentProject.id,
-              spaceId: targetSpaceId,
-              documentId: docId,
-              locale,
-              demo: listDemo ? "fixture" : false,
-            });
-          }}
-          onBackToDocuments={() => {
-            window.location.hash = buildAllDocumentsHash(
-              currentProject.id,
-              listDemo,
-            );
-          }}
+          onResolvedToSpace={handleDeepLinkResolved}
+          onNavigateSpaceDoc={handleDeepLinkNavigate}
+          onBackToDocuments={handleDeepLinkBack}
         />
       );
     }

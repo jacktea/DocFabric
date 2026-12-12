@@ -173,7 +173,10 @@ export interface AssetService {
     input: CoreUpdateAsset,
     etag: string,
   ): Promise<Tagged<Asset>>;
-  listAssetVersions(assetId: string): Promise<AssetVersion[]>;
+  listAssetVersions(
+    assetId: string,
+    signal?: AbortSignal,
+  ): Promise<AssetVersion[]>;
   replaceAsset(
     assetId: string,
     input: CoreReplaceAsset,
@@ -1255,7 +1258,10 @@ export class FixtureAssetService implements AssetService {
     };
   }
 
-  async listAssetVersions(assetId: string): Promise<AssetVersion[]> {
+  async listAssetVersions(
+    assetId: string,
+    _signal?: AbortSignal,
+  ): Promise<AssetVersion[]> {
     const entry = this.entries.get(assetId);
     if (!entry) {
       const err = new Error("Asset not found");
@@ -1717,12 +1723,25 @@ export class HttpAssetService implements AssetService {
     };
   }
 
-  async listAssetVersions(assetId: string): Promise<AssetVersion[]> {
-    const { data } = await this.request<{
-      items: CoreAssetVersion[];
-      nextCursor: string | null;
-    }>(`/assets/${assetId}/versions`);
-    return data.items;
+  async listAssetVersions(
+    assetId: string,
+    signal?: AbortSignal,
+  ): Promise<AssetVersion[]> {
+    const items: CoreAssetVersion[] = [];
+    let cursor: string | null = null;
+    do {
+      signal?.throwIfAborted();
+      const query = new URLSearchParams({ limit: "100" });
+      if (cursor) query.set("cursor", cursor);
+      const { data } = await this.request<{
+        items: CoreAssetVersion[];
+        nextCursor: string | null;
+      }>(`/assets/${assetId}/versions?${query.toString()}`, { signal });
+      items.push(...data.items);
+      if (data.nextCursor === cursor) break;
+      cursor = data.nextCursor;
+    } while (cursor);
+    return items;
   }
 
   async replaceAsset(

@@ -437,6 +437,15 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     window.dispatchEvent(new CustomEvent("docfabric:spaces-changed"));
   };
 
+  const ownerOptions = useMemo(() => {
+    const seen = new Set<string>();
+    for (const space of allSpaces) {
+      if (space.ownerTeam) seen.add(space.ownerTeam);
+      if (space.ownerName) seen.add(space.ownerName);
+    }
+    return [...seen].sort((a, b) => a.localeCompare(b, "zh-CN"));
+  }, [allSpaces]);
+
   const defaultSort = demo ? "updated" : "name";
   const hasActiveFilters = Boolean(
     search ||
@@ -521,39 +530,35 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
           hasActiveFilters,
           onReset: handleResetFilters,
           filters: [
-            ...(!contractMode
-              ? [
-                  {
-                    id: "space-audience-filter",
-                    label: "默认受众",
-                    value: audienceFilter,
-                    onChange: setAudienceFilter,
-                    className: "w-40",
-                    options: [
-                      { value: "all", label: "默认受众: 全部" },
-                      { value: "public", label: "Public" },
-                      { value: "customer", label: "Customer" },
-                      { value: "internal", label: "Internal" },
-                      { value: "partner", label: "Partner" },
-                      { value: "private", label: "Private" },
-                    ],
-                  },
-                  {
-                    id: "space-owner-filter",
-                    label: "负责人",
-                    value: ownerFilter,
-                    onChange: setOwnerFilter,
-                    className: "w-40",
-                    options: [
-                      { value: "all", label: "负责人: 全部" },
-                      { value: "产品知识团队", label: "产品知识团队" },
-                      { value: "API 团队", label: "API 团队" },
-                      { value: "研发效能团队", label: "研发效能团队" },
-                      { value: "运维团队", label: "运维团队" },
-                    ],
-                  },
-                ]
-              : []),
+            {
+              id: "space-audience-filter",
+              label: "默认受众",
+              value: audienceFilter,
+              onChange: setAudienceFilter,
+              className: "w-40",
+              options: [
+                { value: "all", label: "默认受众: 全部" },
+                { value: "public", label: "Public" },
+                { value: "customer", label: "Customer" },
+                { value: "internal", label: "Internal" },
+                { value: "partner", label: "Partner" },
+                { value: "private", label: "Private" },
+              ],
+            },
+            {
+              id: "space-owner-filter",
+              label: "负责人",
+              value: ownerFilter,
+              onChange: setOwnerFilter,
+              className: "w-40",
+              options: [
+                { value: "all", label: "负责人: 全部" },
+                ...ownerOptions.map((owner) => ({
+                  value: owner,
+                  label: owner,
+                })),
+              ],
+            },
             {
               id: "space-status-filter",
               label: "空间状态",
@@ -583,8 +588,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                 { value: "name", label: "名称 (A-Z)" },
                 {
                   value: "docs",
-                  label: `文档规模 (多到少)${contractMode ? "（未提供）" : ""}`,
-                  disabled: contractMode,
+                  label: "文档规模 (多到少)",
                 },
                 {
                   value: "created",
