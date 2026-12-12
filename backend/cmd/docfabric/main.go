@@ -62,6 +62,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return app.runDoc(commandArgs)
 	case "site":
 		return app.runSite(commandArgs)
+	case "asset":
+		return app.runAsset(commandArgs)
 	case "mcp":
 		return app.runMCP(commandArgs)
 	default:
@@ -71,13 +73,14 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 // App carries resolved global state into one command invocation.
 type App struct {
-	Flags  GlobalFlags
-	Config Config
-	Stdin  io.Reader
-	Stdout io.Writer
-	Stderr io.Writer
-	Out    *Printer
-	Client *Client
+	Flags          GlobalFlags
+	Config         Config
+	Stdin          io.Reader
+	Stdout         io.Writer
+	Stderr         io.Writer
+	Out            *Printer
+	Client         *Client
+	AVIFTranscoder avifTranscoder
 }
 
 func (a *App) loadConfig() error {
@@ -164,6 +167,7 @@ Commands:
   api push     import one OpenAPI document as an API definition revision
   doc sync     import Markdown or ZIP content into Space drafts
   site build   create a candidate Publication build and wait for it
+  asset upload upload one local image or PDF into a Project Asset library
   mcp          bridge a remote MCP HTTP endpoint to local stdio
   version      print the CLI version
   help         print this help
@@ -218,6 +222,21 @@ func (a *App) runDoc(args []string) int {
 
 func (a *App) runMCP(args []string) int {
 	return a.runMCPBridge(args)
+}
+
+func (a *App) runAsset(args []string) int {
+	if len(args) == 0 {
+		return a.reportError(usageErrorf("usage: docfabric asset upload <file-path> [flags]"))
+	}
+	switch args[0] {
+	case "upload":
+		return a.runAssetUpload(args[1:])
+	case "help", "--help", "-h":
+		fmt.Fprint(a.Stdout, assetUploadUsage)
+		return exitOK
+	default:
+		return a.reportError(usageErrorf("unknown asset command %q; only 'upload' is supported", args[0]))
+	}
 }
 
 func (a *App) runSite(args []string) int {
