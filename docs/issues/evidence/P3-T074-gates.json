@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "issue": "P3-T074",
+  "startedAt": "2026-12-12T00:46:41.704Z",
+  "finishedAt": "2026-12-12T00:53:51.278Z",
+  "passed": true,
+  "total": 10,
+  "completed": 10,
+  "gates": [
+    {
+      "id": "toolchain:check",
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "seconds": 0,
+      "logPath": "docs/issues/evidence/logs/P3-T074/gate-toolchain-check.log",
+      "tail": [
+        "# exit=0",
+        "",
+        "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@12.21.0; TypeScript 5.9.3",
+        "",
+        "--- stderr ---",
+        "$ node scripts/toolchain.mjs versions"
+      ]
+    },
+    {
+      "id": "validate-contracts",
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "seconds": 20,
+      "logPath": "docs/issues/evidence/logs/P3-T074/gate-validate-contracts.log",
+      "tail": [
+        "KDoc cases/invalid-columns-in-table.json: invalid",
+        "KDoc cases/invalid-columns-depth-exceeded.json: invalid",
+        "KDoc fixture matrix: 141 entries consistent with cases.json.",
+        "",
+        "--- stderr ---",
+        "$ node scripts/toolchain.mjs validate-contracts"
+      ]
+    },
+    {
+      "id": "codegen:check",
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "seconds": 2,
+      "logPath": "docs/issues/evidence/logs/P3-T074/gate-codegen-check.log",
+      "tail": [
+        "# exit=0",
+        "",
+        "Codegen check: 0.98.0, 290 operations, Go interface / TS paths / manifest reproducible",
+        "",
+        "--- stderr ---",
+        "$ node scripts/api-codegen.mjs check"
+      ]
+    },
+    {
+      "id": "db:smoke",
+      "command": "pnpm db:smoke",
+      "exitCode": 0,
+      "seconds": 6,
+      "logPath": "docs/issues/evidence/logs/P3-T074/gate-db-smoke.log",
+      "tail": [
+        "PASS: empty database, 5 ordered baseline version, 146 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, retained Asset/Snippet history with rotated Asset basis.",
+        "LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.",
+        "Disposable PostgreSQL container/anonymous volume removed.",
+        "",
+        "--- stderr ---",
+        "$ node scripts/db-smoke.mjs"
+      ]
+    },
+    {
+      "id": "db:constraints",
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "seconds": 58,
+      "logPath": "docs/issues/evidence/logs/P3-T074/gate-db-constraints.log",
+      "tail": [
+        "PASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, tenant-only SiteEntrypoint restore with forced re-verification, terminal released state with a partial unreleased uniqueness index and reachable released addresses, and the 0055 managed_default one-per-Site/always-active-verified/in-place-address rules.",
+        "LIMIT: effective ACL/inheritance, archive write rejection, runtime transaction concurrency, durable idempotency and publication atomicity remain service/Phase 1+ obligations.",
+        "Disposable PostgreSQL container/anonymous volume removed.",
+        "",
+        "--- stderr ---",
+        "$ node scripts/db-constraints.mjs"
+      ]
+    },
+    {
+      "id": "core:integration",
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "seconds": 94,
+      "logPath": "docs/issues/evidence/logs/P3-T074/gate-core-integration.log",
+      "tail": [
+        "PASS: 28 Organization profile events with immutable paired audit rows satisfy the formal Organization-scoped schemas.",
+        "PASS: 2270 live Core events and paired audits validate against formal V1 schemas; all 41 source kinds and 103 mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.",
+        "PASS: 146 live notification events validate against the formal notification schema; all 6 Core-emitted kinds covered (3 Worker-emitted kinds exercised by the Worker suites); envelope columns match, none is processed and every delivery row is an exact snapshot.",
+        "",
+        "--- stderr ---",
+        "$ node scripts/core-integration.mjs"
+      ]
+    },
+    {
+      "id": "worker:smoke",
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "seconds": 20,
+      "logPath": "docs/issues/evidence/logs/P3-T074/gate-worker-smoke.log",
+      "tail": [
+        "PASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, signed outbound webhook delivery, graceful shutdown.",
+        "LIMIT: claim-loop smoke plus one loopback webhook delivery — Core producer/actor/transaction acceptance is in core:integration; channel-specific IM/SMTP mocks and retry/dead-letter/retention/expiry are covered by the real-database Go tests above; delivery is at-least-once.",
+        "Disposable PostgreSQL container and worker build directory removed.",
+        "",
+        "--- stderr ---",
+        "$ node scripts/worker-smoke.mjs"
+      ]
+    },
+    {
+      "id": "lint",
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "seconds": 19,
+      "logPath": "docs/issues/evidence/logs/P3-T074/gate-lint.log",
+      "tail": [
+        "$ prettier --plugin=prettier-plugin-astro --check \"package.json\" \"tsconfig.json\" \"astro.config.mjs\" \"README.md\" \"src/**/*.{ts,astro,css}\" && tsc --noEmit",
+        "$ prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit",
+        "$ prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit && node ../../scripts/kdoc-tiptap-codegen.mjs check",
+        "$ node ../../scripts/generate-kdoc-editor-styles.mjs check && prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit",
+        "$ prettier --check package.json tsconfig.json components.json src tests scripts README.md UPSTREAM-PROVENANCE.json && tsc --noEmit && node ./scripts/check-ui-package-boundary.mjs",
+        "$ prettier --check \"package.json\" \"tsconfig.json\" \"tsconfig.node.json\" \"components.json\" \"vite.config.ts\" \"index.html\" \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" && tsc --noEmit && node ./scripts/check-ui-boundaries.mjs && node ./scripts/ui-hygiene-guard.mjs"
+      ]
+    },
+    {
+      "id": "test",
+      "command": "pnpm test",
+      "exitCode": 0,
+      "seconds": 175,
+      "logPath": "docs/issues/evidence/logs/P3-T074/gate-test.log",
+      "tail": [
+        "$ node --experimental-strip-types --test tests/*.test.ts",
+        "$ tsc && node --experimental-strip-types --test tests/*.test.ts",
+        "$ tsc && node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts tests/react/*.test.ts tests/vanilla/*.test.ts tests/web-component/*.test.ts",
+        "$ node --experimental-strip-types --test tests/*.test.ts",
+        "$ node --experimental-strip-types --test src/tests/*.test.ts",
+        "$ node --max-old-space-size=4096 --test-timeout=300000 --experimental-strip-types --test --test-concurrency=1 src/tests/*.test.ts"
+      ]
+    },
+    {
+      "id": "build",
+      "command": "pnpm build",
+      "exitCode": 0,
+      "seconds": 35,
+      "logPath": "docs/issues/evidence/logs/P3-T074/gate-build.log",
+      "tail": [
+        "apps/site-renderer build: 08:53:51 [build] 10 page(s) built in 28.55s",
+        "apps/site-renderer build: 08:53:51 [build] Complete!",
+        "apps/site-renderer build: Done",
+        "",
+        "--- stderr ---",
+        "$ node scripts/toolchain.mjs build"
+      ]
+    }
+  ]
+}

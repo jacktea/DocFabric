@@ -1,6 +1,6 @@
 # DocFabric 管理侧 MCP 建模、素材能力与本地传图功能规格（`P3-E15`）
 
-- Status: **Approved Design — Ready for Implementation**（2026-12-12 冻结，`P3-T070` 交付；代码待 `P3-T071`～`P3-T074` 执行）
+- Status: **Implemented & Verified — `P3-E15` Closed Out**（2026-12-12 `P3-T070`～`P3-T074` 全部 Done / `self_review_passed`，两轮真实隔离全栈验收与 10 项根级门禁通过，见 [P3-T074 证据](../issues/evidence/P3-T074.md)）
 - ADR: [ADR-072](../adr/ADR-072-mcp-authoring-and-asset-ingestion.md)
 - 沿用基线：OpenAPI `0.98.0`（290 操作不变）、迁移 `0001`～`0005`（146 表不变）、无状态 Streamable HTTP MCP 协议（[mcp-server-spec.md](./mcp-server-spec.md)）。
 

@@ -4,7 +4,7 @@
 - Epic: `P3-E15`（Phase 3 退出后扩展，不重开历史 `P3-EXIT`）
 - ADR: [ADR-072](../adr/ADR-072-mcp-authoring-and-asset-ingestion.md)
 - Spec: [mcp-authoring-and-assets-spec.md](../design/mcp-authoring-and-assets-spec.md)
-- Status: **Planned / Ready（`P3-T070` 冻结文档，`P3-T071` 为首项 `Ready` 待执行）**
+- Status: **Done / `self_review_passed`（`P3-T070`～`P3-T074` 已全部完成并于 2026-12-12 批次收口，见 [P3-T074 证据](../issues/evidence/P3-T074.md) 与 [收口交接](../issues/handoffs/P3-E15-closeout-next-session.md)）**
 
 ---
 

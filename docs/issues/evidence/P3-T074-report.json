@@ -1,0 +1,630 @@
+{
+  "schemaVersion": 1,
+  "issue": "P3-T074",
+  "updatedAt": "2026-12-12T00:46:33.557Z",
+  "passed": true,
+  "runs": [
+    {
+      "label": "round-1",
+      "startedAt": "2026-12-12T00:43:21.655Z",
+      "startedAtMs": 1797036201656,
+      "finishedAt": "2026-12-12T00:44:58.193Z",
+      "seconds": 97,
+      "result": "passed",
+      "environment": {
+        "postgres": {
+          "container": "p3t074-round-1-62370-pg",
+          "port": 38224,
+          "db": "p3t074_round_1",
+          "tables": 146
+        },
+        "rustfs": {
+          "container": "p3t074-round-1-62370-storage",
+          "bucket": "docfabric-p3t074-round-1-62370",
+          "prefix": "p3t074/round-1/"
+        },
+        "meilisearch": {
+          "container": "p3t074-round-1-62370-meili",
+          "port": 38226
+        },
+        "builds": [
+          {
+            "label": "@docfabric/ui",
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/core-client",
+            "seconds": 3
+          },
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "seconds": 5
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "seconds": 3
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "seconds": 4
+          },
+          {
+            "label": "admin-embed",
+            "seconds": 20
+          },
+          {
+            "label": "go-server",
+            "seconds": 1
+          },
+          {
+            "label": "go-worker",
+            "seconds": 1
+          },
+          {
+            "label": "go-bootstrap",
+            "seconds": 0
+          },
+          {
+            "label": "go-cli-cgo0",
+            "seconds": 0
+          },
+          {
+            "label": "site-renderer",
+            "seconds": 23
+          }
+        ]
+      },
+      "checks": [
+        {
+          "label": "E1 一次性 PostgreSQL 17.2 就绪，0001..0005 共 146 张表",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E2 一次性 RustFS 与 bucket 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E3 一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E4 全套工作区包、嵌入 admin-web、Go Core/Worker/CLI(CGO_ENABLED=0) 与 site-renderer 构建完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core(/admin/) + Worker + site-renderer(multi-site) 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1.1 管理侧 /mcp/v1 initialize.instructions 树规则指引完整",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1.2 读者侧 /_mcp initialize 不含 instructions，行为不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1.3 /mcp/v1(25) 与 docfabric mcp(26) 通过红线禁词回归与工具描述校验",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1.4-S1.5 read_only 在直连与 docfabric mcp 下均隐藏 11 写工具与 upload_local_asset 且拒写",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1.6 读者侧 /_mcp 经 docfabric mcp 桥接不注入 upload_local_asset",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 S1 协议引导、红线禁词静态回归与 read_only 隔离",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2.1-S2.3 块/行内 <img>、空格/URL编码路径、docfabric://asset/ 绑定与恶意脚本拦截通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2.4 update_document_draft 强 ETag 更新与陈旧 ETag 冲突拦截",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2.5 跨项目/跨组织 assetId（URI 与 assetRefs）全部拒绝写入",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 S2 Markdown <img> 提取、空格路径、docfabric://asset/ 与跨项目拒写",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3.1-S3.4 list_organizations、幂等 create_project、10层上限/11层拒写、position=1 重排与 document 下禁建 folder 通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3.5 upload_asset SHA-256 去重、list_assets/get_asset 与 import_asset_from_url SSRF 防护通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3.6 core_change_audit 事务审计包含全部 mcp.<tool>",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 S3 容器建模（10层上限/禁在document建folder）、素材查重、SSRF与审计",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4.1-S4.2 upload_local_asset 本地 PNG 去重与 .avif 转码 PNG 复用通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4.3 docfabric asset upload CLI JSON 输出、去重与 Token 零回显通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4.4-S4.5 超过 8 MiB 文件被 upload_local_asset 结构化拒绝",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 S4 upload_local_asset(.avif 转码/8 MiB 限制/去重) 与 docfabric asset upload CLI",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.1 kamil 入库完成：2 篇草稿，10 张素材",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.2 pattern-hatching 入库完成：34 篇草稿（含目录套文档+文档套文档），30 张素材",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.3 auto-test 入库完成：16 篇草稿（含空格路径与跨目录 ../tools/img/mf.jpg），82 张素材",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.4 rest/api-design-patterns (44篇 + .avif转码) 与 6.8 MB fig-ch30-0.png (7153050 bytes) 入库完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.5 不变量断言通过：4 本 MDE 书目（97 篇草稿）document_revisions = 0，publications = 0",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.6 管理端 Playwright Chromium 渲染全部样本草稿与图片（webp / 空格路径 / mf.jpg / .avif转码 / 6.8 MB大图）均成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.7-S5.8 人工发布并激活测试站点后，site-renderer 真实渲染树结构、.avif 转码图与 6.8 MB 大图零报错",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 S5 MDE 4 本轻量典型书 + 6.8 MB 大图入库草稿（Revisions=0）与 Chromium 渲染发布验证",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "scenes": [
+        {
+          "id": 1,
+          "title": "S1 协议引导、红线禁词静态回归与 read_only 隔离",
+          "status": "pass",
+          "detail": {
+            "directTools": 25,
+            "bridgedTools": 26,
+            "readOnlyTools": 14
+          }
+        },
+        {
+          "id": 2,
+          "title": "S2 Markdown <img> 提取、空格路径、docfabric://asset/ 与跨项目拒写",
+          "status": "pass",
+          "detail": {
+            "documentId": "d_06h6fdbgq7f5v8ch",
+            "imagesBound": 3
+          }
+        },
+        {
+          "id": 3,
+          "title": "S3 容器建模（10层上限/禁在document建folder）、素材查重、SSRF与审计",
+          "status": "pass",
+          "detail": {
+            "projectId": "p_06h6fdbgwpjcveq3",
+            "auditOps": [
+              "mcp.create_document_draft",
+              "mcp.create_project",
+              "mcp.create_space",
+              "mcp.create_space_folder",
+              "mcp.update_document_draft",
+              "mcp.upload_asset"
+            ]
+          }
+        },
+        {
+          "id": 4,
+          "title": "S4 upload_local_asset(.avif 转码/8 MiB 限制/去重) 与 docfabric asset upload CLI",
+          "status": "pass",
+          "detail": {
+            "avifAssetId": "a_06h6fdbjsfss60g5",
+            "cliAssetId": "a_06h6fdbkgk15z7dr"
+          }
+        },
+        {
+          "id": 5,
+          "title": "S5 MDE 4 本轻量典型书 + 6.8 MB 大图入库草稿（Revisions=0）与 Chromium 渲染发布验证",
+          "status": "pass",
+          "detail": {
+            "mdeSummary": {
+              "documentsCreated": 97,
+              "assetsByBook": {
+                "kamil": 10,
+                "patternHatching": 30,
+                "autoTest": 82,
+                "apiDesignPatterns": 115
+              },
+              "largeImageBytes": 7153050,
+              "documentRevisionsAfterMcp": 0
+            },
+            "phSiteSlug": "pattern-hatching-preview-round-1",
+            "apiSiteSlug": "api-patterns-6-8mb-preview-round-1",
+            "pageErrors": 0
+          }
+        }
+      ],
+      "mdeSummary": {
+        "documentsCreated": 97,
+        "assetsByBook": {
+          "kamil": 10,
+          "patternHatching": 30,
+          "autoTest": 82,
+          "apiDesignPatterns": 115
+        },
+        "largeImageBytes": 7153050,
+        "documentRevisionsAfterMcp": 0
+      },
+      "error": null
+    },
+    {
+      "label": "round-2",
+      "startedAt": "2026-12-12T00:45:05.403Z",
+      "startedAtMs": 1797036305403,
+      "finishedAt": "2026-12-12T00:46:32.571Z",
+      "seconds": 87,
+      "result": "passed",
+      "environment": {
+        "postgres": {
+          "container": "p3t074-round-2-63858-pg",
+          "port": 38227,
+          "db": "p3t074_round_2",
+          "tables": 146
+        },
+        "rustfs": {
+          "container": "p3t074-round-2-63858-storage",
+          "bucket": "docfabric-p3t074-round-2-63858",
+          "prefix": "p3t074/round-2/"
+        },
+        "meilisearch": {
+          "container": "p3t074-round-2-63858-meili",
+          "port": 38229
+        },
+        "builds": [
+          {
+            "label": "@docfabric/ui",
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/core-client",
+            "seconds": 3
+          },
+          {
+            "label": "@docfabric/kdoc-renderer",
+            "seconds": 4
+          },
+          {
+            "label": "@docfabric/kdoc-tiptap",
+            "seconds": 2
+          },
+          {
+            "label": "@docfabric/kdoc-diff",
+            "seconds": 1
+          },
+          {
+            "label": "@docfabric/kdoc-editor",
+            "seconds": 2
+          },
+          {
+            "label": "admin-embed",
+            "seconds": 14
+          },
+          {
+            "label": "go-server",
+            "seconds": 2
+          },
+          {
+            "label": "go-worker",
+            "seconds": 1
+          },
+          {
+            "label": "go-bootstrap",
+            "seconds": 0
+          },
+          {
+            "label": "go-cli-cgo0",
+            "seconds": 1
+          },
+          {
+            "label": "site-renderer",
+            "seconds": 23
+          }
+        ]
+      },
+      "checks": [
+        {
+          "label": "E1 一次性 PostgreSQL 17.2 就绪，0001..0005 共 146 张表",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E2 一次性 RustFS 与 bucket 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E3 一次性 Meilisearch v1.55 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "E4 全套工作区包、嵌入 admin-web、Go Core/Worker/CLI(CGO_ENABLED=0) 与 site-renderer 构建完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core(/admin/) + Worker + site-renderer(multi-site) 就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1.1 管理侧 /mcp/v1 initialize.instructions 树规则指引完整",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1.2 读者侧 /_mcp initialize 不含 instructions，行为不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1.3 /mcp/v1(25) 与 docfabric mcp(26) 通过红线禁词回归与工具描述校验",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1.4-S1.5 read_only 在直连与 docfabric mcp 下均隐藏 11 写工具与 upload_local_asset 且拒写",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1.6 读者侧 /_mcp 经 docfabric mcp 桥接不注入 upload_local_asset",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 S1 协议引导、红线禁词静态回归与 read_only 隔离",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2.1-S2.3 块/行内 <img>、空格/URL编码路径、docfabric://asset/ 绑定与恶意脚本拦截通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2.4 update_document_draft 强 ETag 更新与陈旧 ETag 冲突拦截",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2.5 跨项目/跨组织 assetId（URI 与 assetRefs）全部拒绝写入",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 S2 Markdown <img> 提取、空格路径、docfabric://asset/ 与跨项目拒写",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3.1-S3.4 list_organizations、幂等 create_project、10层上限/11层拒写、position=1 重排与 document 下禁建 folder 通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3.5 upload_asset SHA-256 去重、list_assets/get_asset 与 import_asset_from_url SSRF 防护通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3.6 core_change_audit 事务审计包含全部 mcp.<tool>",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 S3 容器建模（10层上限/禁在document建folder）、素材查重、SSRF与审计",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4.1-S4.2 upload_local_asset 本地 PNG 去重与 .avif 转码 PNG 复用通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4.3 docfabric asset upload CLI JSON 输出、去重与 Token 零回显通过",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4.4-S4.5 超过 8 MiB 文件被 upload_local_asset 结构化拒绝",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 S4 upload_local_asset(.avif 转码/8 MiB 限制/去重) 与 docfabric asset upload CLI",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.1 kamil 入库完成：2 篇草稿，10 张素材",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.2 pattern-hatching 入库完成：34 篇草稿（含目录套文档+文档套文档），30 张素材",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.3 auto-test 入库完成：16 篇草稿（含空格路径与跨目录 ../tools/img/mf.jpg），82 张素材",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.4 rest/api-design-patterns (44篇 + .avif转码) 与 6.8 MB fig-ch30-0.png (7153050 bytes) 入库完成",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.5 不变量断言通过：4 本 MDE 书目（97 篇草稿）document_revisions = 0，publications = 0",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.6 管理端 Playwright Chromium 渲染全部样本草稿与图片（webp / 空格路径 / mf.jpg / .avif转码 / 6.8 MB大图）均成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5.7-S5.8 人工发布并激活测试站点后，site-renderer 真实渲染树结构、.avif 转码图与 6.8 MB 大图零报错",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 S5 MDE 4 本轻量典型书 + 6.8 MB 大图入库草稿（Revisions=0）与 Chromium 渲染发布验证",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "scenes": [
+        {
+          "id": 1,
+          "title": "S1 协议引导、红线禁词静态回归与 read_only 隔离",
+          "status": "pass",
+          "detail": {
+            "directTools": 25,
+            "bridgedTools": 26,
+            "readOnlyTools": 14
+          }
+        },
+        {
+          "id": 2,
+          "title": "S2 Markdown <img> 提取、空格路径、docfabric://asset/ 与跨项目拒写",
+          "status": "pass",
+          "detail": {
+            "documentId": "d_06h6fdptgw5wfr0t",
+            "imagesBound": 3
+          }
+        },
+        {
+          "id": 3,
+          "title": "S3 容器建模（10层上限/禁在document建folder）、素材查重、SSRF与审计",
+          "status": "pass",
+          "detail": {
+            "projectId": "p_06h6fdptpqsh9z65",
+            "auditOps": [
+              "mcp.create_document_draft",
+              "mcp.create_project",
+              "mcp.create_space",
+              "mcp.create_space_folder",
+              "mcp.update_document_draft",
+              "mcp.upload_asset"
+            ]
+          }
+        },
+        {
+          "id": 4,
+          "title": "S4 upload_local_asset(.avif 转码/8 MiB 限制/去重) 与 docfabric asset upload CLI",
+          "status": "pass",
+          "detail": {
+            "avifAssetId": "a_06h6fdpycg62ab64",
+            "cliAssetId": "a_06h6fdpz31z4kzq2"
+          }
+        },
+        {
+          "id": 5,
+          "title": "S5 MDE 4 本轻量典型书 + 6.8 MB 大图入库草稿（Revisions=0）与 Chromium 渲染发布验证",
+          "status": "pass",
+          "detail": {
+            "mdeSummary": {
+              "documentsCreated": 97,
+              "assetsByBook": {
+                "kamil": 10,
+                "patternHatching": 30,
+                "autoTest": 82,
+                "apiDesignPatterns": 115
+              },
+              "largeImageBytes": 7153050,
+              "documentRevisionsAfterMcp": 0
+            },
+            "phSiteSlug": "pattern-hatching-preview-round-2",
+            "apiSiteSlug": "api-patterns-6-8mb-preview-round-2",
+            "pageErrors": 0
+          }
+        }
+      ],
+      "mdeSummary": {
+        "documentsCreated": 97,
+        "assetsByBook": {
+          "kamil": 10,
+          "patternHatching": 30,
+          "autoTest": 82,
+          "apiDesignPatterns": 115
+        },
+        "largeImageBytes": 7153050,
+        "documentRevisionsAfterMcp": 0
+      },
+      "error": null
+    }
+  ]
+}
