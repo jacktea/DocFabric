@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -21,6 +22,17 @@ import (
 const (
 	DefaultRegion  = "us-east-1"
 	DefaultTimeout = 30 * time.Second
+	// DefaultTransferTimeout bounds one bulk object transfer while still
+	// allowing a 128 MiB artifact to finish on a slow link. It is deliberately
+	// separate from DefaultTimeout, which only bounds short metadata calls.
+	DefaultTransferTimeout = 10 * time.Minute
+	// The metadata and transfer clients share one connection pool. A per-host
+	// idle pool large enough for parallel artifact requests avoids reconnecting
+	// for every segment-sized request.
+	DefaultMaxIdleConns        = 100
+	DefaultMaxIdleConnsPerHost = 16
+	DefaultIdleConnTimeout     = 90 * time.Second
+	DefaultTLSHandshakeTimeout = 10 * time.Second
 )
 
 var bucketPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`)
@@ -42,6 +54,12 @@ type Config struct {
 	AccessKeyID     string
 	SecretAccessKey string
 	Timeout         time.Duration
+	// TransferTimeout bounds whole-object Get/Put/GetStream/PutStream calls.
+	// Zero selects DefaultTransferTimeout.
+	TransferTimeout time.Duration
+	// MaxIdleConnsPerHost overrides the per-host connection pool size; zero
+	// selects DefaultMaxIdleConnsPerHost.
+	MaxIdleConnsPerHost int
 }
 
 // LoadConfig reads the standard AWS SDK variable names for the endpoint,
@@ -103,6 +121,24 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 			return cfg, fmt.Errorf("DOCFABRIC_S3_TIMEOUT %s must be positive", duration)
 		}
 		cfg.Timeout = duration
+	}
+	cfg.TransferTimeout = DefaultTransferTimeout
+	if raw := value("DOCFABRIC_S3_TRANSFER_TIMEOUT"); raw != "" {
+		duration, err := time.ParseDuration(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_S3_TRANSFER_TIMEOUT %q is not a duration: %w", raw, err)
+		}
+		if duration <= 0 {
+			return cfg, fmt.Errorf("DOCFABRIC_S3_TRANSFER_TIMEOUT %s must be positive", duration)
+		}
+		cfg.TransferTimeout = duration
+	}
+	if raw := value("DOCFABRIC_S3_MAX_IDLE_PER_HOST"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > 1024 {
+			return cfg, fmt.Errorf("DOCFABRIC_S3_MAX_IDLE_PER_HOST %q must be an integer in [1,1024]", raw)
+		}
+		cfg.MaxIdleConnsPerHost = n
 	}
 	return cfg, nil
 }

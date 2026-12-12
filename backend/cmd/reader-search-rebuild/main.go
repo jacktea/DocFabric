@@ -30,7 +30,7 @@ func main() {
 		os.Exit(1)
 	}
 	logger := worker.NewLogger("error")
-	pool, err := worker.NewPool(context.Background(), cfg)
+	pool, err := worker.NewPoolWithMaxConns(context.Background(), cfg, 4)
 	if err != nil {
 		logger.Error("reader-search-rebuild exited with error", "error", err.Error())
 		os.Exit(1)
@@ -46,26 +46,9 @@ func main() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	publication, written, deleted, err := func() (string, []string, []string, error) {
-		conn, err := pool.Acquire(ctx)
-		if err != nil {
-			return "", nil, nil, err
-		}
-		defer conn.Release()
-		tx, err := conn.Begin(ctx)
-		if err != nil {
-			return "", nil, nil, err
-		}
-		defer tx.Rollback(ctx)
-		publication, written, deleted, err := search.ReconcileSite(ctx, tx, engine, site)
-		if err != nil {
-			return "", nil, nil, err
-		}
-		if err = tx.Commit(ctx); err != nil {
-			return "", nil, nil, err
-		}
-		return publication, written, deleted, nil
-	}()
+	// Reconcile through short pool reads instead of holding one transaction
+	// open across every Meilisearch batch.
+	publication, written, deleted, err := search.ReconcileSite(ctx, pool, engine, site)
 	if err != nil {
 		logger.Error("reader-search-rebuild failed", "site", site, "error", err.Error())
 		os.Exit(1)

@@ -116,9 +116,16 @@ func (w *PostgresUsageWriter) Record(ctx context.Context, event UsageEvent) erro
 }
 
 // RecordBestEffort writes a usage event without failing the caller if telemetry storage fails.
+// A caller-supplied context is honoured; otherwise the write is bounded so a
+// stalled database can never pin a request or worker slot indefinitely.
 func RecordBestEffort(ctx context.Context, writer UsageWriter, event UsageEvent) {
 	if writer == nil {
 		return
+	}
+	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
 	}
 	if err := writer.Record(ctx, event); err != nil {
 		slog.WarnContext(ctx, "ai usage event recording failed", "feature", event.Feature, "error", err.Error())

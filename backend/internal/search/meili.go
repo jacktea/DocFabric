@@ -279,6 +279,24 @@ func (m *Meili) AddAdminFaqDocuments(ctx context.Context, faqs []AdminFaqDocumen
 	return m.awaitTask(ctx, task)
 }
 
+// deleteDocumentsBatch removes up to deleteDocumentsBatchSize primary keys in
+// one Meilisearch task per batch, replacing one DELETE request per document.
+const deleteDocumentsBatchSize = 500
+
+func (m *Meili) deleteDocumentsBatch(ctx context.Context, indexUID, operation string, indexIDs []string) error {
+	for start := 0; start < len(indexIDs); start += deleteDocumentsBatchSize {
+		end := min(start+deleteDocumentsBatchSize, len(indexIDs))
+		var task meiliTask
+		if err := m.request(ctx, operation, http.MethodPost, "/indexes/"+indexUID+"/documents/delete-batch", nil, indexIDs[start:end], &task); err != nil {
+			return ignoreIndexNotFound(err)
+		}
+		if err := m.awaitTask(ctx, task); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // DeleteAdminDocument removes one document by its engine primary key
 // (indexId — the engine key derived from the logical documentKey) and awaits
 // the task.
@@ -288,6 +306,14 @@ func (m *Meili) DeleteAdminDocument(ctx context.Context, indexID string) error {
 		return err
 	}
 	return m.awaitTask(ctx, task)
+}
+
+// DeleteAdminDocuments removes many admin primary keys in bounded batches.
+func (m *Meili) DeleteAdminDocuments(ctx context.Context, indexIDs []string) error {
+	if len(indexIDs) == 0 {
+		return nil
+	}
+	return m.deleteDocumentsBatch(ctx, AdminIndexUID, "delete admin documents", indexIDs)
 }
 
 // DeleteAdminDocumentFamily removes every index document of one documentId.
@@ -540,6 +566,14 @@ func (m *Meili) DeleteReaderDocument(ctx context.Context, indexID string) error 
 		return err
 	}
 	return m.awaitTask(ctx, task)
+}
+
+// DeleteReaderDocuments removes many reader primary keys in bounded batches.
+func (m *Meili) DeleteReaderDocuments(ctx context.Context, indexIDs []string) error {
+	if len(indexIDs) == 0 {
+		return nil
+	}
+	return m.deleteDocumentsBatch(ctx, ReaderIndexUID, "delete reader documents", indexIDs)
 }
 
 // DeleteReaderSiteFamily removes every reader document of one Site. It is the

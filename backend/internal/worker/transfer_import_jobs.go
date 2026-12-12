@@ -234,7 +234,7 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 	}
 	builder := &importTreeBuilder{
 		ctx: ctx, tx: tx, space: input.SpaceID, project: project, locale: input.Locale,
-		audience: input.Audience, usedSlugs: usedSlugs,
+		audience: input.Audience, usedSlugs: usedSlugs, attempts: job.attempts,
 		docIDs: docIDs, bodyByDoc: bodyByDoc,
 	}
 	if _, err := builder.buildNodes(ctx, archive.Tree, parentNode, siblings, &output, job.id, s); err != nil {
@@ -291,6 +291,7 @@ type importTreeBuilder struct {
 	usedSlugs map[string]bool
 	docIDs    map[string]string
 	bodyByDoc map[string]map[string]any
+	attempts  int
 }
 
 // buildNodes walks one level of the prospective tree and returns the number of
@@ -308,7 +309,7 @@ func (b *importTreeBuilder) buildNodes(ctx context.Context, nodes []*markdown.Pa
 			}
 			nodeID = id
 			output.FoldersCreated++
-			if _, err := scheduler.progressImport(ctx, jobID, output.DocumentsCreated, output); err != nil {
+			if _, err := scheduler.progressImport(ctx, jobID, b.attempts, output.DocumentsCreated, output); err != nil {
 				return position, err
 			}
 			if _, err := b.buildNodes(ctx, node.Children, &nodeID, 0, output, jobID, scheduler); err != nil {
@@ -328,7 +329,7 @@ func (b *importTreeBuilder) buildNodes(ctx context.Context, nodes []*markdown.Pa
 				return position, err
 			}
 			output.DocumentsCreated++
-			if _, err := scheduler.progressImport(ctx, jobID, output.DocumentsCreated, output); err != nil {
+			if _, err := scheduler.progressImport(ctx, jobID, b.attempts, output.DocumentsCreated, output); err != nil {
 				return position, err
 			}
 			nodeID = documentNodeID
@@ -358,24 +359,22 @@ func (b *importTreeBuilder) createFolder(title string, parent *string, position 
 // draft WorkingCopy and the tree node with the given body.
 func (b *importTreeBuilder) createDocument(title, documentID string, body map[string]any, parent *string, position int) (string, error) {
 	slug := b.allocateSlug(title, "page")
-	if _, err := b.tx.Exec(b.ctx, `INSERT INTO documents(id,project_id,space_id,metadata_version,slug)
- VALUES($1,$2,$3,$4,$5)`, documentID, b.project, b.space, core.NewImportVersionToken(), slug); err != nil {
-		return "", err
-	}
-	if _, err := b.tx.Exec(b.ctx, `INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`,
-		documentID, b.locale); err != nil {
-		return "", err
-	}
 	bodyRaw, err := json.Marshal(body)
 	if err != nil {
 		return "", err
 	}
-	if _, err := b.tx.Exec(b.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
- VALUES($1,$2,$3,$4,$5,$6)`, documentID, b.locale, core.NewImportVersionToken(), title, b.audience, bodyRaw); err != nil {
-		return "", err
-	}
-	if _, err := b.tx.Exec(b.ctx, `INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version)
- VALUES($1,$2,'document',$3,$4,$1,$5)`, documentID, b.space, parent, position, core.NewImportVersionToken()); err != nil {
+	// One pipelined batch per document keeps the four identity/variant/draft/
+	// tree writes in a single round trip while staying inside the caller's
+	// transaction (P8-T023).
+	batch := &pgx.Batch{}
+	batch.Queue(`INSERT INTO documents(id,project_id,space_id,metadata_version,slug)
+ VALUES($1,$2,$3,$4,$5)`, documentID, b.project, b.space, core.NewImportVersionToken(), slug)
+	batch.Queue(`INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, documentID, b.locale)
+	batch.Queue(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+ VALUES($1,$2,$3,$4,$5,$6)`, documentID, b.locale, core.NewImportVersionToken(), title, b.audience, bodyRaw)
+	batch.Queue(`INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version)
+ VALUES($1,$2,'document',$3,$4,$1,$5)`, documentID, b.space, parent, position, core.NewImportVersionToken())
+	if err := b.tx.SendBatch(b.ctx, batch).Close(); err != nil {
 		return "", err
 	}
 	return documentID, nil
@@ -448,18 +447,24 @@ func countImportSiblings(ctx context.Context, tx pgx.Tx, space string, parent *s
 
 // progressImport commits the live progress counter so the task drawer updates
 // while the transaction is still open. The counter is written through the pool
-// (not the open transaction) and clamped so it never exceeds the total.
-func (s *TransferScheduler) progressImport(ctx context.Context, jobID string, created int, output *importJobOutput) (bool, error) {
+// (not the open transaction) and clamped so it never exceeds the total. The
+// attempts predicate fences a worker that lost its lease: a reclaimed job
+// cancels the open transaction instead of racing the new owner.
+func (s *TransferScheduler) progressImport(ctx context.Context, jobID string, attempts, created int, output *importJobOutput) (bool, error) {
 	progCtx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
 	defer cancel()
-	if _, err := s.pool.Exec(progCtx, `UPDATE document_transfer_jobs
- SET progress_current=LEAST(progress_total,GREATEST(progress_current,$2)),updated_at=clock_timestamp()
- WHERE id=$1 AND status='running'`, jobID, created); err != nil {
+	tag, err := s.pool.Exec(progCtx, `UPDATE document_transfer_jobs
+ SET progress_current=LEAST(progress_total,GREATEST(progress_current,$3)),updated_at=clock_timestamp()
+ WHERE id=$1 AND status='running' AND attempts=$2`, jobID, attempts, created)
+	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
 			s.logger.Debug("skipping import progress update under pool contention", "job_id", jobID, "created", created)
 			return false, nil
 		}
 		return false, err
+	}
+	if tag.RowsAffected() == 0 {
+		return false, errTransferFenced
 	}
 	return true, nil
 }
@@ -477,12 +482,16 @@ func (s *TransferScheduler) finishImportSucceeded(ctx context.Context, job trans
 	if total < output.DocumentsCreated {
 		total = output.DocumentsCreated
 	}
-	if _, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
+	tag, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
  SET status='succeeded',result_payload=$2::jsonb,progress_current=$3,progress_total=$3,
      error_code=NULL,error_message=NULL,updated_at=clock_timestamp()
- WHERE id=$1 AND status='running'`,
-		job.id, string(raw), total); err != nil {
+ WHERE id=$1 AND status='running' AND attempts=$4`,
+		job.id, string(raw), total, job.attempts)
+	if err != nil {
 		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return errTransferFenced
 	}
 	s.logger.Info("import job succeeded",
 		"job_id", job.id, "documents", output.DocumentsCreated, "folders", output.FoldersCreated,

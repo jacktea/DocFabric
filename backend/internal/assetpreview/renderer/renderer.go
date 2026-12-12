@@ -44,9 +44,11 @@ func Subprocess(executable string) assetpreview.Renderer {
 		cmd.Stdin = bytes.NewReader(data)
 		out := limitedBuffer{limit: 4 << 20}
 		cmd.Stdout = &out
+		stderr := truncatingBuffer{limit: 8 << 10}
+		cmd.Stderr = &stderr
 		cmd.WaitDelay = time.Second
 		if err := cmd.Run(); err != nil {
-			return assetpreview.Result{}, fmt.Errorf("preview renderer: %w", err)
+			return assetpreview.Result{}, fmt.Errorf("preview renderer: %w: %s", err, strings.TrimSpace(stderr.String()))
 		}
 		var result assetpreview.Result
 		err := json.Unmarshal(out.Bytes(), &result)
@@ -199,3 +201,34 @@ func (b *limitedBuffer) Write(p []byte) (int, error) {
 }
 
 func (b *limitedBuffer) Bytes() []byte { return b.buffer.Bytes() }
+
+// truncatingBuffer captures subprocess stderr up to a fixed budget. Writes
+// never fail, so a noisy child is never killed by a full pipe.
+type truncatingBuffer struct {
+	buffer    bytes.Buffer
+	limit     int
+	truncated bool
+}
+
+func (b *truncatingBuffer) Write(p []byte) (int, error) {
+	remaining := b.limit - b.buffer.Len()
+	if remaining <= 0 {
+		b.truncated = true
+		return len(p), nil
+	}
+	if len(p) > remaining {
+		_, _ = b.buffer.Write(p[:remaining])
+		b.truncated = true
+		return len(p), nil
+	}
+	_, _ = b.buffer.Write(p)
+	return len(p), nil
+}
+
+func (b *truncatingBuffer) String() string {
+	out := b.buffer.String()
+	if b.truncated {
+		out += "\n[stderr truncated]"
+	}
+	return out
+}

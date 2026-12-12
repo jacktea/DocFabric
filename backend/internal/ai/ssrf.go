@@ -3,12 +3,14 @@ package ai
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 )
@@ -116,10 +118,24 @@ func ValidateResolvedIP(addr netip.Addr, allowLoopback, allowPrivate bool) error
 		if ip.IsPrivate() {
 			return ErrSSRFBlocked
 		}
-		// Carrier-grade NAT 100.64.0.0/10 is internal/non-public space.
 		if ip.Is4() {
 			v4 := ip.As4()
+			// Carrier-grade NAT 100.64.0.0/10, "this network" 0.0.0.0/8,
+			// IETF/protocol assignment, documentation, benchmarking and
+			// reserved/broadcast space are all non-public destinations.
 			if v4[0] == 100 && v4[1] >= 64 && v4[1] <= 127 {
+				return ErrSSRFBlocked
+			}
+			if v4[0] == 0 || v4[0] >= 240 {
+				return ErrSSRFBlocked
+			}
+			if v4[0] == 192 && v4[1] == 0 && (v4[2] == 0 || v4[2] == 2) {
+				return ErrSSRFBlocked
+			}
+			if v4[0] == 198 && (v4[1] == 18 || v4[1] == 19 || (v4[1] == 51 && v4[2] == 100)) {
+				return ErrSSRFBlocked
+			}
+			if v4[0] == 203 && v4[1] == 0 && v4[2] == 113 {
 				return ErrSSRFBlocked
 			}
 		}
@@ -267,18 +283,38 @@ func ValidateWebhookTargetURL(rawURL string, allowLoopback bool) (*url.URL, erro
 // callers (such as SSE streams) control lifetime via context.Context while
 // dialTimeout still bounds TCP connection establishment.
 func NewSSRFSafeHTTPClient(allowLoopback, allowPrivate bool, clientTimeout time.Duration) *http.Client {
+	key := fmt.Sprintf("%t/%t/%s", allowLoopback, allowPrivate, clientTimeout)
+	if cached, ok := ssrfClientCache.Load(key); ok {
+		return cached.(*http.Client)
+	}
 	dialTimeout := defaultDialTimeout
 	if clientTimeout > 0 && clientTimeout < dialTimeout {
 		dialTimeout = clientTimeout
 	}
+	// A pooled, fully timed transport is reused across calls instead of
+	// building (and leaking idle connections from) a fresh Transport per
+	// request.
 	transport := &http.Transport{
-		DialContext: DialContextSSRF(allowLoopback, allowPrivate, dialTimeout),
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           DialContextSSRF(allowLoopback, allowPrivate, dialTimeout),
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          64,
+		MaxIdleConnsPerHost:   16,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
 	}
-	return &http.Client{
+	client := &http.Client{
 		Timeout:   clientTimeout,
 		Transport: transport,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return ErrRedirectRejected
 		},
 	}
+	actual, _ := ssrfClientCache.LoadOrStore(key, client)
+	return actual.(*http.Client)
 }
+
+// ssrfClientCache holds one client per SSRF policy/timeout combination. The
+// transports are long-lived so their idle pools survive across requests.
+var ssrfClientCache sync.Map

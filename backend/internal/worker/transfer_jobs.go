@@ -164,6 +164,7 @@ func (s *TransferScheduler) Run(ctx context.Context) {
 }
 
 func (s *TransferScheduler) runLoop(ctx context.Context) {
+	idleStreak := 0
 	for {
 		if ctx.Err() != nil {
 			return
@@ -174,12 +175,22 @@ func (s *TransferScheduler) runLoop(ctx context.Context) {
 				return
 			}
 			s.logger.Error("transfer job scheduler iteration failed", "error", err.Error())
-			if !s.wait(ctx, jitteredPollInterval(s.pollInterval)) {
+			if idleStreak < 10 {
+				idleStreak++
+			}
+			if !s.wait(ctx, jitteredPollInterval(nextIdlePollDelay(s.pollInterval, idleStreak))) {
 				return
 			}
 			continue
 		}
-		if !claimed && !s.wait(ctx, jitteredPollInterval(s.pollInterval)) {
+		if claimed {
+			idleStreak = 0
+			continue
+		}
+		if idleStreak < 10 {
+			idleStreak++
+		}
+		if !s.wait(ctx, jitteredPollInterval(nextIdlePollDelay(s.pollInterval, idleStreak))) {
 			return
 		}
 	}
@@ -306,10 +317,35 @@ type transferArtifact struct {
 	filename  string
 }
 
-// execute runs one claimed job and records its terminal state. An import job is
-// dispatched to its own pipeline; every other direction/job_type pair is the
-// export producer.
+// errTransferFenced reports that this worker no longer owns the job: another
+// instance reclaimed the expired lease (attempts advanced) or the job was
+// cancelled. All further writes must be abandoned.
+var errTransferFenced = errors.New("transfer job lease is no longer owned")
+
+// execute runs one claimed job with a heartbeat lease and attempt fencing.
+// The claimed attempts value is both the lease identity and the fencing token:
+// every state transition re-asserts it, so a worker that lost its lease can
+// never overwrite the new owner's result. A process shutdown releases the job
+// without consuming an attempt.
 func (s *TransferScheduler) execute(ctx context.Context, job transferJobRecord) error {
+	leaseCtx, stopLease := s.startLeaseHeartbeat(ctx, job)
+	defer stopLease()
+	err := s.executeWithLease(leaseCtx, job)
+	if err == nil {
+		return nil
+	}
+	if ctx.Err() != nil {
+		s.releaseJobOnShutdown(job)
+		return nil
+	}
+	if errors.Is(err, errTransferFenced) {
+		s.logger.Warn("transfer job lease lost to another worker", "job_id", job.id, "attempt", job.attempts)
+		return nil
+	}
+	return err
+}
+
+func (s *TransferScheduler) executeWithLease(ctx context.Context, job transferJobRecord) error {
 	if job.direction == "import" {
 		if job.jobType != "import_markdown_zip" {
 			return s.finishFailed(ctx, job, ErrorCodeImportPayloadInvalid,
@@ -331,6 +367,63 @@ func (s *TransferScheduler) execute(ctx context.Context, job transferJobRecord) 
 		return s.finishFailed(ctx, job, ErrorCodeStorageUnavailable, err.Error(), true)
 	}
 	return s.finishSucceeded(ctx, job, input, artifact, key, size, digest, warnings, progressTotal)
+}
+
+// startLeaseHeartbeat renews available_at while the job runs and cancels the
+// derived context as soon as the row is no longer owned by this attempt.
+func (s *TransferScheduler) startLeaseHeartbeat(ctx context.Context, job transferJobRecord) (context.Context, func()) {
+	leaseCtx, cancel := context.WithCancel(ctx)
+	interval := s.lease / 3
+	if interval < time.Second {
+		interval = time.Second
+	}
+	if interval > time.Minute {
+		interval = time.Minute
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-leaseCtx.Done():
+				return
+			case <-ticker.C:
+				hCtx, hCancel := context.WithTimeout(leaseCtx, 3*time.Second)
+				tag, err := s.pool.Exec(hCtx, `UPDATE document_transfer_jobs
+ SET available_at=clock_timestamp()+($3::bigint * interval '1 microsecond'),updated_at=clock_timestamp()
+ WHERE id=$1 AND status='running' AND attempts=$2`, job.id, job.attempts, s.lease.Microseconds())
+				hCancel()
+				if err != nil {
+					if leaseCtx.Err() == nil {
+						s.logger.Warn("transfer job lease heartbeat failed", "job_id", job.id, "error", err.Error())
+					}
+					continue
+				}
+				if tag.RowsAffected() == 0 {
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+	return leaseCtx, func() {
+		cancel()
+		<-done
+	}
+}
+
+// releaseJobOnShutdown returns a still-owned, interrupted job to the queue
+// without consuming its attempt, so a SIGTERM does not dead-letter work.
+func (s *TransferScheduler) releaseJobOnShutdown(job transferJobRecord) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
+ SET status='queued',attempts=GREATEST(0,attempts-1),available_at=clock_timestamp(),updated_at=clock_timestamp()
+ WHERE id=$1 AND status='running' AND attempts=$2`, job.id, job.attempts); err != nil {
+		s.logger.Error("transfer job shutdown release failed", "job_id", job.id, "error", err.Error())
+	}
 }
 
 // produce builds the export bundle and the requested artifact bytes.
@@ -466,8 +559,8 @@ func (s *TransferScheduler) finishSucceeded(ctx context.Context, job transferJob
      artifact_size_bytes=$5,artifact_sha256=$6,result_payload=$7::jsonb,
      progress_current=$8,progress_total=$8,error_code=NULL,error_message=NULL,
      updated_at=clock_timestamp()
- WHERE id=$1 AND status='running'`,
-		job.id, key, artifact.mediaType, artifact.filename, size, digest, string(result), progressTotal); err != nil {
+ WHERE id=$1 AND status='running' AND attempts=$9`,
+		job.id, key, artifact.mediaType, artifact.filename, size, digest, string(result), progressTotal, job.attempts); err != nil {
 		return err
 	}
 	s.logger.Info("transfer job succeeded",
@@ -490,21 +583,29 @@ func (s *TransferScheduler) finishFailed(ctx context.Context, job transferJobRec
 	message = trimTransferError(message)
 	if retryable && job.attempts < job.maxAttempts {
 		backoff := NextBackoff(s.retryBackoff, job.attempts)
-		if _, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
+		tag, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
  SET status='queued',error_code=$2,error_message=$3,
      available_at=clock_timestamp()+($4::bigint * interval '1 microsecond'),
      updated_at=clock_timestamp()
- WHERE id=$1 AND status='running'`, job.id, code, message, backoff.Microseconds()); err != nil {
+ WHERE id=$1 AND status='running' AND attempts=$5`, job.id, code, message, backoff.Microseconds(), job.attempts)
+		if err != nil {
 			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return errTransferFenced
 		}
 		s.logger.Warn("transfer job retryable failure",
 			"job_id", job.id, "job_type", job.jobType, "attempts", job.attempts, "code", code)
 		return nil
 	}
-	if _, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
+	tag, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
  SET status='failed',error_code=$2,error_message=$3,progress_current=0,updated_at=clock_timestamp()
- WHERE id=$1 AND status='running'`, job.id, code, message); err != nil {
+ WHERE id=$1 AND status='running' AND attempts=$4`, job.id, code, message, job.attempts)
+	if err != nil {
 		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return errTransferFenced
 	}
 	s.logger.Warn("transfer job failed", "job_id", job.id, "job_type", job.jobType, "code", code, "error", message)
 	return nil

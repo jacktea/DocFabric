@@ -65,7 +65,7 @@ Wave 3：编辑器/Diff/`site-renderer` 热路径优化与首屏打包瘦身（2
 Wave 4：Worker、Analytics、Storage、Search 与 AI 规模化加固（2026-12-12 立项）。
 
 - [P8-T022 — Analytics 增量重算/分批写入与 30+ 幂等/会话/Outbox/Tombstone 历史表定期清理](P8-T022.md)（Done / [证据](../evidence/P8-T022.md)；迁移 `0008`）
-- [P8-T023 — 流式 Storage/Transfer、Meili 批写入与 Hybrid 召回修复、AI 翻译合批、Fencing Token 与 SSRF Transport 复用](P8-T023.md)
+- [P8-T023 — 流式 Storage/Transfer、Meili 批写入与 Hybrid 召回修复、AI 翻译合批、Fencing Token 与 SSRF Transport 复用](P8-T023.md)（Done / [证据](../evidence/P8-T023.md)；迁移 `0009`）
 
 ## P8-E09
 

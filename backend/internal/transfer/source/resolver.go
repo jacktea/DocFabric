@@ -232,6 +232,9 @@ func (l *Loader) ResolveAsset(ctx context.Context, assetID string) (*transfer.Ex
 	if int64(len(data)) != size {
 		return nil, fmt.Errorf("asset %s bytes differ from committed metadata", assetID)
 	}
+	if transfer.SHA256Hex(data) != sha {
+		return nil, fmt.Errorf("asset %s bytes differ from committed sha256", assetID)
+	}
 	asset.Data = data
 	return asset, nil
 }
@@ -370,10 +373,62 @@ func (l *Loader) ResolveUser(ctx context.Context, userID string) (string, bool) 
 	return name, true
 }
 
+// maxCachedAPIDocumentBytes bounds one cached OpenAPI YAML. A larger document
+// still yields its definition title; the operation lookup degrades instead of
+// holding an unbounded raw payload for the whole export.
+const maxCachedAPIDocumentBytes = 8 << 20
+
+type transferOperationLocation struct {
+	path   string
+	method string
+}
+
+type apiDocumentCache struct {
+	title string
+	ops   map[string]transferOperationLocation
+}
+
 // ResolveAPI supplies the API reference card metadata from the newest imported
 // revision of an API definition of this Project. Unknown operations degrade to
 // the definition title instead of failing the export.
 func (l *Loader) ResolveAPI(ctx context.Context, apiDefinitionID, operationID string) (*transfer.APIRefInfo, bool) {
+	cacheKey := apiDefinitionID + "\x00" + operationID
+	l.apiMu.Lock()
+	if cached, ok := l.apiRefs[cacheKey]; ok {
+		l.apiMu.Unlock()
+		return cached, true
+	}
+	l.apiMu.Unlock()
+
+	doc, ok := l.loadAPIDocumentCache(ctx, apiDefinitionID)
+	if !ok {
+		return nil, false
+	}
+	info := &transfer.APIRefInfo{APIDefinitionID: apiDefinitionID, Title: doc.title, OperationID: operationID}
+	if operationID != "" {
+		if loc, found := doc.ops[operationID]; found {
+			info.Path, info.Method = loc.path, loc.method
+		}
+	}
+	l.apiMu.Lock()
+	if l.apiRefs == nil {
+		l.apiRefs = make(map[string]*transfer.APIRefInfo)
+	}
+	l.apiRefs[cacheKey] = info
+	l.apiMu.Unlock()
+	return info, true
+}
+
+// loadAPIDocumentCache reads and parses the newest OpenAPI document of one
+// definition at most once per Loader.
+func (l *Loader) loadAPIDocumentCache(ctx context.Context, apiDefinitionID string) (*apiDocumentCache, bool) {
+	l.apiMu.Lock()
+	if cached, ok := l.apiDocs[apiDefinitionID]; ok {
+		l.apiMu.Unlock()
+		return cached, true
+	}
+	l.apiMu.Unlock()
+
 	var title string
 	var raw []byte
 	err := l.Q.QueryRow(ctx, `SELECT d.name,r.document
@@ -383,25 +438,26 @@ func (l *Loader) ResolveAPI(ctx context.Context, apiDefinitionID, operationID st
 	if err != nil {
 		return nil, false
 	}
-	info := &transfer.APIRefInfo{APIDefinitionID: apiDefinitionID, Title: title, OperationID: operationID}
-	if strings.TrimSpace(operationID) == "" {
-		return info, true
+	doc := &apiDocumentCache{title: title, ops: map[string]transferOperationLocation{}}
+	if len(raw) <= maxCachedAPIDocumentBytes {
+		doc.ops = lookupOperations(raw)
 	}
-	path, method, ok := lookupOperation(raw, operationID)
-	if !ok {
-		return info, true
+	l.apiMu.Lock()
+	if l.apiDocs == nil {
+		l.apiDocs = make(map[string]*apiDocumentCache)
 	}
-	info.Path, info.Method = path, method
-	return info, true
+	l.apiDocs[apiDefinitionID] = doc
+	l.apiMu.Unlock()
+	return doc, true
 }
 
-// lookupOperation finds the path template and HTTP method of one operationId in
-// a stored OpenAPI document. Both JSON and YAML documents decode through the
-// same generic tree.
-func lookupOperation(raw []byte, operationID string) (string, string, bool) {
+// lookupOperations parses one OpenAPI document (JSON or YAML) into the
+// operationId -> path/method index shared by every apiRef in this export.
+func lookupOperations(raw []byte) map[string]transferOperationLocation {
+	ops := map[string]transferOperationLocation{}
 	var document map[string]any
 	if err := yaml.Unmarshal(raw, &document); err != nil {
-		return "", "", false
+		return ops
 	}
 	paths, _ := document["paths"].(map[string]any)
 	keys := make([]string, 0, len(paths))
@@ -413,10 +469,25 @@ func lookupOperation(raw []byte, operationID string) (string, string, bool) {
 		item, _ := paths[path].(map[string]any)
 		for method, rawOperation := range item {
 			operation, _ := rawOperation.(map[string]any)
-			if id, _ := operation["operationId"].(string); id == operationID {
-				return path, strings.ToUpper(method), true
+			if id, _ := operation["operationId"].(string); id != "" {
+				// Keep the first deterministic (sorted path, map method) match
+				// identical to the previous single-operation lookup semantics.
+				if _, exists := ops[id]; !exists {
+					ops[id] = transferOperationLocation{path: path, method: strings.ToUpper(method)}
+				}
 			}
 		}
 	}
-	return "", "", false
+	return ops
+}
+
+// lookupOperation finds the path template and HTTP method of one operationId.
+// It keeps the historical single-operation helper for callers/tests while the
+// Loader itself builds the full index once per definition.
+func lookupOperation(raw []byte, operationID string) (string, string, bool) {
+	loc, ok := lookupOperations(raw)[operationID]
+	if !ok {
+		return "", "", false
+	}
+	return loc.path, loc.method, true
 }

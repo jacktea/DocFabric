@@ -155,6 +155,18 @@ func processAssetPreview(ctx context.Context, pool Pool, store AssetPreviewStora
 }
 
 func generateAssetPreview(ctx context.Context, pool Pool, store AssetPreviewStorage, render assetpreview.Renderer, claim previewClaim) error {
+	// P8-T023: read the source metadata and render the preview outside any
+	// database transaction. Subprocess rasterization and object-store I/O must
+	// never pin a row lock or a pooled connection.
+	key, declared, size, digest, ok, err := loadPreviewSource(ctx, pool, claim)
+	if err != nil || !ok {
+		return err
+	}
+	outcome := buildAssetPreview(ctx, store, render, claim, key, declared, size, digest)
+	if outcome.state == "retrying" && claim.attempt == assetPreviewAttempts {
+		outcome.state = "failed"
+	}
+
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -171,23 +183,18 @@ func generateAssetPreview(ctx context.Context, pool Pool, store AssetPreviewStor
 	if err != nil {
 		return err
 	}
-	var key, declared, digest string
-	var size int
-	err = tx.QueryRow(ctx, `SELECT v.object_key,v.media_type,v.byte_size,v.sha256
- FROM asset_preview_jobs j JOIN asset_versions v USING(asset_id,version)
+	// Fence the write on the exact attempt and live lease: a reclaiming worker
+	// (or a retirement) wins instead of being overwritten by stale renders.
+	var present bool
+	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM asset_preview_jobs j
  WHERE j.asset_id=$1 AND j.version=$2 AND j.attempts=$3
-   AND j.state IN ('pending','retrying') AND j.available_at>statement_timestamp()
- FOR UPDATE OF j`, claim.asset, claim.version, claim.attempt).Scan(&key, &declared, &size, &digest)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
+   AND j.state IN ('pending','retrying') AND j.available_at>statement_timestamp())`,
+		claim.asset, claim.version, claim.attempt).Scan(&present)
 	if err != nil {
 		return err
 	}
-
-	outcome := buildAssetPreview(ctx, store, render, claim, key, declared, size, digest)
-	if outcome.state == "retrying" && claim.attempt == assetPreviewAttempts {
-		outcome.state = "failed"
+	if !present {
+		return nil
 	}
 	if _, err = tx.Exec(ctx, `UPDATE asset_preview_attempts SET settled=$4,thumbnail=$5,large=$6
  WHERE asset_id=$1 AND version=$2 AND attempt=$3`, claim.asset, claim.version, claim.attempt,
@@ -201,6 +208,33 @@ func generateAssetPreview(ctx context.Context, pool Pool, store AssetPreviewStor
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// loadPreviewSource reads the immutable source descriptor without opening a
+// transaction. The later write pass rechecks the lease under FOR UPDATE.
+func loadPreviewSource(ctx context.Context, pool Pool, claim previewClaim) (key, declared string, size int, digest string, ok bool, err error) {
+	readTx, txErr := pool.Begin(ctx)
+	if txErr != nil {
+		return "", "", 0, "", false, txErr
+	}
+	defer readTx.Rollback(ctx)
+	err = readTx.QueryRow(ctx, `SELECT v.object_key,v.media_type,v.byte_size,v.sha256
+ FROM asset_preview_jobs j
+ JOIN asset_versions v USING(asset_id,version)
+ JOIN assets a ON a.id=j.asset_id
+ WHERE j.asset_id=$1 AND j.version=$2 AND j.attempts=$3
+   AND j.state IN ('pending','retrying') AND j.available_at>statement_timestamp()`,
+		claim.asset, claim.version, claim.attempt).Scan(&key, &declared, &size, &digest)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", 0, "", false, nil
+	}
+	if err != nil {
+		return "", "", 0, "", false, err
+	}
+	if err = readTx.Commit(ctx); err != nil {
+		return "", "", 0, "", false, err
+	}
+	return key, declared, size, digest, true, nil
 }
 
 type previewOutcome struct {

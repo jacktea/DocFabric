@@ -1085,3 +1085,47 @@ func TestExtractAndApplyKDocDrawingBlockProtected(t *testing.T) {
 		t.Fatalf("stream rendering leaked drawingId: %q", rendered)
 	}
 }
+
+func TestBuildBatchesGroupsByBudgetNotPerSpan(t *testing.T) {
+	plan := &TranslationPlan{}
+	for i := 0; i < 30; i++ {
+		plan.targets = append(plan.targets, unitTarget{
+			unit: TranslationUnit{
+				ID:      fmt.Sprintf("u%d", i),
+				BlockID: fmt.Sprintf("b%d", i/5), // five short spans per block
+				Kind:    UnitInlineText,
+				Text:    strings.Repeat("word ", 20),
+			},
+		})
+	}
+	batches := plan.BuildBatches("Title", DefaultTranslateBatchSize)
+	if len(batches) > 4 {
+		t.Fatalf("budget batching produced %d batches, want <=4", len(batches))
+	}
+	total := 0
+	for _, batch := range batches {
+		total += len(batch.Items)
+		runes := 0
+		for _, item := range batch.Items {
+			runes += len([]rune(item.Text))
+		}
+		if runes > DefaultTranslateBatchRunes {
+			t.Fatalf("batch %d carries %d runes over budget", batch.Index, runes)
+		}
+	}
+	if total != 31 {
+		t.Fatalf("batches carry %d units, want 31", total)
+	}
+}
+
+func TestMissingUnitsReportsUntranslatedIDs(t *testing.T) {
+	plan := &TranslationPlan{}
+	plan.targets = []unitTarget{
+		{unit: TranslationUnit{ID: "a", Text: "one"}},
+		{unit: TranslationUnit{ID: "b", Text: "two"}},
+	}
+	missing := plan.MissingUnits(map[string]string{"a": "eins"})
+	if len(missing) != 1 || missing[0] != "b" {
+		t.Fatalf("missing = %v", missing)
+	}
+}

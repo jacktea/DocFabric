@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io"
 	"net/url"
 	"os"
 	"path"
@@ -270,46 +269,37 @@ func ParseArchive(zipBytes []byte, opts ArchiveParseOptions) (*ParsedArchive, er
 		if remaining < 0 {
 			remaining = 0
 		}
-		rc, err := f.Open()
-		if err != nil {
-			archive.addBlocking(
-				coreapi.ImportBlockingCodeImportArchiveUnsafe,
-				fmt.Sprintf("failed to open archive entry %q: %v", cleanPath, err),
-				cleanPath,
-			)
-			continue
-		}
-		data, readErr := io.ReadAll(io.LimitReader(rc, remaining+1))
-		_ = rc.Close()
-		if readErr != nil {
-			archive.addBlocking(
-				coreapi.ImportBlockingCodeImportArchiveUnsafe,
-				fmt.Sprintf("failed to read archive entry %q: %v", cleanPath, readErr),
-				cleanPath,
-			)
-			continue
-		}
-
+		// Stream with an expansion-ratio cap so a hostile entry aborts after
+		// threshold+ratio*compressed bytes instead of allocating its declared
+		// uncompressed size (P8-T023).
+		data, readErr := transfer.ReadZipEntryBounded(f, remaining, opts.MaxExpansionRatio, transfer.ZipBombRatioThreshold)
 		entrySize := int64(len(data))
-		totalUncompressed += entrySize
-		if totalUncompressed > opts.MaxUncompressedBytes {
-			archive.addBlocking(
-				coreapi.ImportBlockingCodeImportPayloadTooLarge,
-				fmt.Sprintf("uncompressed archive size exceeds limit %d bytes", opts.MaxUncompressedBytes),
-				cleanPath,
-			)
-			return archive, nil
-		}
-		if entrySize > zipBombRatioThreshold {
-			if f.CompressedSize64 == 0 || entrySize > int64(opts.MaxExpansionRatio)*int64(f.CompressedSize64) {
+		if readErr != nil {
+			switch {
+			case errors.Is(readErr, transfer.ErrZipEntryTooLarge):
+				archive.addBlocking(
+					coreapi.ImportBlockingCodeImportPayloadTooLarge,
+					fmt.Sprintf("uncompressed archive size exceeds limit %d bytes", opts.MaxUncompressedBytes),
+					cleanPath,
+				)
+				return archive, nil
+			case errors.Is(readErr, transfer.ErrZipExpansionTooLarge):
 				archive.addBlocking(
 					coreapi.ImportBlockingCodeImportArchiveUnsafe,
 					fmt.Sprintf("archive entry %q exceeds max expansion ratio %d:1", cleanPath, opts.MaxExpansionRatio),
 					cleanPath,
 				)
 				return archive, nil
+			default:
+				archive.addBlocking(
+					coreapi.ImportBlockingCodeImportArchiveUnsafe,
+					fmt.Sprintf("failed to read archive entry %q: %v", cleanPath, readErr),
+					cleanPath,
+				)
+				continue
 			}
 		}
+		totalUncompressed += entrySize
 
 		ext := strings.ToLower(path.Ext(cleanPath))
 		switch ext {

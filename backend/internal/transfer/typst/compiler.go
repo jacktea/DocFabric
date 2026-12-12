@@ -20,6 +20,10 @@ const (
 	// DefaultCompileTimeout bounds a single `typst compile` invocation when no
 	// caller timeout or Worker DOCFABRIC_EXPORT_TIMEOUT is supplied.
 	DefaultCompileTimeout = 5 * time.Minute
+	// maxTypstDiagnosticBytes caps captured stdout/stderr. A hostile or noisy
+	// compiler cannot grow worker heap without bound; the tail is marked
+	// truncated in diagnostics.
+	maxTypstDiagnosticBytes = 1 << 20
 
 	// ErrorCodeRendererUnavailable is the canonical OpenAPI error code
 	// (ExportRendererUnavailableProblem / 503) returned when typst is absent.
@@ -151,7 +155,7 @@ func (c *Compiler) Compile(ctx context.Context, pkg *SourcePackage) (*CompileRes
 	// Ensure killed subprocesses don't hang waiting on open pipes.
 	cmd.WaitDelay = 2 * time.Second
 
-	var stdout, stderr bytes.Buffer
+	var stdout, stderr boundedBuffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
@@ -257,4 +261,41 @@ func ExportPDF(ctx context.Context, bundle *transfer.ExportBundle, opts Options,
 		return nil, err
 	}
 	return compiler.Compile(ctx, pkg)
+}
+
+// boundedBuffer keeps at most maxTypstDiagnosticBytes of compiler output. The
+// writer still reports full consumption so the subprocess never blocks on a
+// full pipe, while excess bytes are discarded and flagged.
+type boundedBuffer struct {
+	buf       bytes.Buffer
+	truncated bool
+}
+
+func (b *boundedBuffer) Write(p []byte) (int, error) {
+	if b.truncated {
+		return len(p), nil
+	}
+	remaining := maxTypstDiagnosticBytes - b.buf.Len()
+	if remaining <= 0 {
+		b.truncated = true
+		return len(p), nil
+	}
+	if len(p) > remaining {
+		_, _ = b.buf.Write(p[:remaining])
+		b.truncated = true
+		return len(p), nil
+	}
+	_, _ = b.buf.Write(p)
+	return len(p), nil
+}
+
+func (b *boundedBuffer) String() string {
+	if b == nil {
+		return ""
+	}
+	out := b.buf.String()
+	if b.truncated {
+		out += "\n[compiler output truncated]"
+	}
+	return out
 }

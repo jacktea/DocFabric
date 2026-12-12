@@ -74,7 +74,7 @@ func executeGenerateFaqDraftsJob(
 	if err := json.Unmarshal(job.inputRaw, &input); err != nil ||
 		len(input.SourceDocumentIDs) < 1 || len(input.SourceDocumentIDs) > ai.CrossEntityMaxSourceDocuments ||
 		strings.TrimSpace(input.Locale) == "" {
-		return markAIJobFailed(ctx, pool, jobID, "INVALID_JOB_INPUT", "malformed generate_faq_drafts job input")
+		return markAIJobFailed(ctx, pool, jobID, job.attempts, "INVALID_JOB_INPUT", "malformed generate_faq_drafts job input")
 	}
 	if input.Basis == "" {
 		input.Basis = "working_copy"
@@ -85,7 +85,7 @@ func executeGenerateFaqDraftsJob(
 
 	recordUsage := newCrossEntityUsageRecorder(job, usageWriter)
 	failPermanent := func(code, msg, model string, usage ai.TokenUsage, latencyMs int) error {
-		if err := markAIJobFailed(ctx, pool, jobID, code, msg); err != nil {
+		if err := markAIJobFailed(ctx, pool, jobID, job.attempts, code, msg); err != nil {
 			return err
 		}
 		recordUsage(model, usage, latencyMs, ai.UsageStatusFailed, &code)
@@ -108,7 +108,7 @@ func executeGenerateFaqDraftsJob(
 	}
 
 	started := time.Now()
-	result, cancelled, err := runCrossEntityChat(ctx, pool, jobID, lease, logger, func(callCtx context.Context) (ai.GenerateFaqDraftsResult, error) {
+	result, cancelled, err := runCrossEntityChat(ctx, pool, jobID, job.attempts, lease, logger, func(callCtx context.Context) (ai.GenerateFaqDraftsResult, error) {
 		return ai.GenerateFaqDraftsWithChat(callCtx, client, ep, ai.GenerateFaqDraftsInput{
 			Locale:    input.Locale,
 			MaxItems:  input.MaxItems,
@@ -123,7 +123,7 @@ func executeGenerateFaqDraftsJob(
 	}
 	if err != nil {
 		if ctx.Err() != nil {
-			requeueInterruptedAIJob(pool, jobID, logger)
+			requeueInterruptedAIJob(pool, jobID, job.attempts, logger)
 			return err
 		}
 		return retryOrFailCrossEntity(ctx, pool, job, err, ep.Model, result.Usage, started, retryBase, inlineOutboxMode, logger, recordUsage, failPermanent)
@@ -144,10 +144,10 @@ func executeGenerateFaqDraftsJob(
 	if result.Model == "" {
 		payload["model"] = ep.Model
 	}
-	applied, err := persistCrossEntityJobResult(ctx, pool, jobID, payload)
+	applied, err := persistCrossEntityJobResult(ctx, pool, jobID, job.attempts, payload)
 	if err != nil {
 		if ctx.Err() != nil {
-			requeueInterruptedAIJob(pool, jobID, logger)
+			requeueInterruptedAIJob(pool, jobID, job.attempts, logger)
 		}
 		return err
 	}
@@ -188,7 +188,7 @@ func executeGenerateApiGuideJob(
 	var input apiGuideJobInput
 	if err := json.Unmarshal(job.inputRaw, &input); err != nil ||
 		input.Revision < 1 || strings.TrimSpace(input.Locale) == "" || strings.TrimSpace(input.TargetSpaceID) == "" {
-		return markAIJobFailed(ctx, pool, jobID, "INVALID_JOB_INPUT", "malformed generate_api_guide job input")
+		return markAIJobFailed(ctx, pool, jobID, job.attempts, "INVALID_JOB_INPUT", "malformed generate_api_guide job input")
 	}
 	if input.GuideStyle == "" {
 		input.GuideStyle = "quickstart"
@@ -196,7 +196,7 @@ func executeGenerateApiGuideJob(
 
 	recordUsage := newCrossEntityUsageRecorder(job, usageWriter)
 	failPermanent := func(code, msg, model string, usage ai.TokenUsage, latencyMs int) error {
-		if err := markAIJobFailed(ctx, pool, jobID, code, msg); err != nil {
+		if err := markAIJobFailed(ctx, pool, jobID, job.attempts, code, msg); err != nil {
 			return err
 		}
 		recordUsage(model, usage, latencyMs, ai.UsageStatusFailed, &code)
@@ -219,7 +219,7 @@ func executeGenerateApiGuideJob(
 	}
 
 	started := time.Now()
-	result, cancelled, err := runCrossEntityChat(ctx, pool, jobID, lease, logger, func(callCtx context.Context) (ai.GenerateApiGuideResult, error) {
+	result, cancelled, err := runCrossEntityChat(ctx, pool, jobID, job.attempts, lease, logger, func(callCtx context.Context) (ai.GenerateApiGuideResult, error) {
 		return ai.GenerateApiGuideWithChat(callCtx, client, ep, ai.GenerateApiGuideInput{
 			ApiDefinitionID: job.targetID,
 			Revision:        input.Revision,
@@ -239,7 +239,7 @@ func executeGenerateApiGuideJob(
 	}
 	if err != nil {
 		if ctx.Err() != nil {
-			requeueInterruptedAIJob(pool, jobID, logger)
+			requeueInterruptedAIJob(pool, jobID, job.attempts, logger)
 			return err
 		}
 		return retryOrFailCrossEntity(ctx, pool, job, err, ep.Model, result.Usage, started, retryBase, inlineOutboxMode, logger, recordUsage, failPermanent)
@@ -259,10 +259,10 @@ func executeGenerateApiGuideJob(
 		"referencedOperationIds": result.ReferencedOperationIDs,
 		"model":                  usedModelOr(result.Model, ep.Model),
 	}
-	applied, err := persistCrossEntityJobResult(ctx, pool, jobID, payload)
+	applied, err := persistCrossEntityJobResult(ctx, pool, jobID, job.attempts, payload)
 	if err != nil {
 		if ctx.Err() != nil {
-			requeueInterruptedAIJob(pool, jobID, logger)
+			requeueInterruptedAIJob(pool, jobID, job.attempts, logger)
 		}
 		return err
 	}
@@ -325,17 +325,20 @@ func retryOrFailCrossEntity(
 	errCode, errMsg, retryable := classifyTranslationError(callErr)
 	if retryable && job.attempts < job.maxAttempts {
 		backoff := NextBackoff(retryBase, job.attempts)
-		_, updErr := pool.Exec(ctx, `
+		tag, updErr := pool.Exec(ctx, `
 			UPDATE ai_jobs
 			SET status = 'queued',
 			    error_code = $2,
 			    error_message = $3,
 			    available_at = clock_timestamp() + ($4::bigint * interval '1 microsecond'),
 			    updated_at = clock_timestamp()
-			WHERE id = $1 AND status = 'running'`,
-			job.id, errCode, truncateErrorMessage(errMsg, 1000), backoff.Microseconds())
+			WHERE id = $1 AND status = 'running' AND attempts = $5`,
+			job.id, errCode, truncateErrorMessage(errMsg, 1000), backoff.Microseconds(), job.attempts)
 		if updErr != nil {
 			return updErr
+		}
+		if tag.RowsAffected() == 0 {
+			return errTransferFenced
 		}
 		if inlineOutboxMode {
 			return callErr
@@ -350,7 +353,7 @@ func retryOrFailCrossEntity(
 
 // persistCrossEntityJobResult stages the generated payload only while the job
 // is still running; a cancelled job keeps its terminal state and no preview.
-func persistCrossEntityJobResult(ctx context.Context, pool *pgxpool.Pool, jobID string, payload map[string]any) (bool, error) {
+func persistCrossEntityJobResult(ctx context.Context, pool *pgxpool.Pool, jobID string, attempts int, payload map[string]any) (bool, error) {
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		return false, err
@@ -364,7 +367,7 @@ func persistCrossEntityJobResult(ctx context.Context, pool *pgxpool.Pool, jobID 
 		    error_code = NULL,
 		    error_message = NULL,
 		    updated_at = clock_timestamp()
-		WHERE id = $1 AND status = 'running'`, jobID, string(raw))
+		WHERE id = $1 AND status = 'running' AND attempts = $3`, jobID, string(raw), attempts)
 	if err != nil {
 		return false, err
 	}
@@ -384,6 +387,7 @@ func runCrossEntityChat[T any](
 	ctx context.Context,
 	pool *pgxpool.Pool,
 	jobID string,
+	attempts int,
 	lease time.Duration,
 	logger *slog.Logger,
 	call func(context.Context) (T, error),
@@ -407,9 +411,10 @@ func runCrossEntityChat[T any](
 			case <-cancelTicker.C:
 				qCtx, qCancel := context.WithTimeout(callCtx, 2*time.Second)
 				var status string
-				err := pool.QueryRow(qCtx, `SELECT status FROM ai_jobs WHERE id = $1`, jobID).Scan(&status)
+				var storedAttempts int
+				err := pool.QueryRow(qCtx, `SELECT status, attempts FROM ai_jobs WHERE id = $1`, jobID).Scan(&status, &storedAttempts)
 				qCancel()
-				if errors.Is(err, pgx.ErrNoRows) || (err == nil && status != "running") {
+				if errors.Is(err, pgx.ErrNoRows) || (err == nil && (status != "running" || storedAttempts != attempts)) {
 					cancelled.Store(true)
 					cancel()
 					return
@@ -420,7 +425,7 @@ func runCrossEntityChat[T any](
 					UPDATE ai_jobs
 					SET available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond'),
 					    updated_at = clock_timestamp()
-					WHERE id = $1 AND status = 'running'`, jobID, lease.Microseconds()); err != nil {
+					WHERE id = $1 AND status = 'running' AND attempts = $3`, jobID, lease.Microseconds(), attempts); err != nil {
 					logger.Warn("ai cross-entity job lease heartbeat renewal failed",
 						"jobId", jobID, "error", err.Error())
 				}

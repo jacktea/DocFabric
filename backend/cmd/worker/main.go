@@ -138,7 +138,11 @@ func main() {
 			worker.NonBlockingChunkConsumer(pool, search.ReaderChunkConsumer, chunkCfg, worker.ReaderChunkProjectionHandler(pool, engine, chunkCfg)),
 		),
 	})
-	cleanupCtx, stopCleanup := context.WithCancel(context.Background())
+	// One process-level cancellation context owns every background loop; a
+	// shutdown signal cancels it so no loop can outlive its timeout budget.
+	runCtx, cancelRun := context.WithCancel(context.Background())
+	defer cancelRun()
+	cleanupCtx, stopCleanup := context.WithCancel(runCtx)
 	chunkRetryDone := make(chan struct{})
 	go func() {
 		defer close(chunkRetryDone)
@@ -222,7 +226,7 @@ func main() {
 	}()
 	done := make(chan struct{})
 	go func() {
-		theWorker.Run(context.Background())
+		theWorker.Run(runCtx)
 		close(done)
 	}()
 
@@ -245,6 +249,7 @@ func main() {
 		reason = sig.String()
 		logger.Info("shutdown signal received", "signal", reason)
 		theWorker.Stop()
+		cancelRun()
 	case <-done:
 	}
 
@@ -258,20 +263,37 @@ func main() {
 			"timeout", cfg.ShutdownWait.String())
 		os.Exit(1)
 	}
-	<-chunkRetryDone
-	<-aiJobsDone
-	<-transferJobsDone
-	<-transferCleanupDone
-	<-drawingCleanupDone
-	<-cleanupDone
-	<-previewDone
-	<-retentionDone
-	<-aiRetentionDone
-	<-historyCleanupDone
-	<-aiWatchdogDone
-	<-webhookDone
-	<-webhookCleanupDone
-	<-expiryDone
+	// Every exit channel shares one remaining budget; a loop stuck in network
+	// I/O can no longer hang shutdown indefinitely.
+	deadline := time.Now().Add(2 * cfg.ShutdownWait)
+	for name, channel := range map[string]<-chan struct{}{
+		"chunk-retry":      chunkRetryDone,
+		"ai-jobs":          aiJobsDone,
+		"transfer-jobs":    transferJobsDone,
+		"transfer-cleanup": transferCleanupDone,
+		"drawing-cleanup":  drawingCleanupDone,
+		"asset-cleanup":    cleanupDone,
+		"asset-previews":   previewDone,
+		"analytics-retain": retentionDone,
+		"ai-retention":     aiRetentionDone,
+		"history-cleanup":  historyCleanupDone,
+		"ai-watchdog":      aiWatchdogDone,
+		"webhook-delivery": webhookDone,
+		"webhook-cleanup":  webhookCleanupDone,
+		"document-expiry":  expiryDone,
+	} {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			logger.Error("shutdown exceeded the loop exit budget", "pending_loop", name, "timeout", (2 * cfg.ShutdownWait).String())
+			os.Exit(1)
+		}
+		select {
+		case <-channel:
+		case <-time.After(remaining):
+			logger.Error("shutdown loop did not exit in time", "pending_loop", name)
+			os.Exit(1)
+		}
+	}
 	pool.Close()
 	logger.Info("database pool closed")
 	logger.Info("shutdown complete", "reason", reason)

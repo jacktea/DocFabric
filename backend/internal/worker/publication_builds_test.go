@@ -6,10 +6,16 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/publicationcontract"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 func TestPublicationDrawingPathAndArchiveRoundTrip(t *testing.T) {
@@ -130,5 +136,119 @@ func TestPublicationDrawingPathAndArchiveRoundTrip(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("frozen drawing SVG %q missing from built archive", path)
+	}
+}
+
+// P8-T023: the staged archive must be byte-identical to the legacy in-memory
+// builder while never holding all payloads at once.
+func TestBuildStagingRoundTripMatchesLegacyArchive(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>`)
+	files := map[string][]byte{
+		"manifest.json":        []byte(`{"schema":"publication"}`),
+		"effective-theme.json": []byte(`{}`),
+		"assets/a/v1.svg":      svg,
+	}
+	legacy, err := buildArchive(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	staging, err := newBuildStaging()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer staging.cleanup()
+	if err = staging.addInline("manifest.json", "application/json", buildDigest(files["manifest.json"]), files["manifest.json"], 1<<20); err != nil {
+		t.Fatal(err)
+	}
+	if err = staging.addInline("effective-theme.json", "application/json", buildDigest(files["effective-theme.json"]), files["effective-theme.json"], 1<<20); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = staging.addStreamed("assets/a/v1.svg", "image/svg+xml", buildDigest(svg), int64(len(svg)), bytes.NewReader(svg), 1<<20); err != nil {
+		t.Fatal(err)
+	}
+	size, sha, err := staging.writeArchive(filepath.Join(staging.dir, "artifact.zip"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	streamed, err := os.ReadFile(filepath.Join(staging.dir, "artifact.zip"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if int64(len(streamed)) != size || buildDigest(streamed) != sha {
+		t.Fatalf("staged archive size/digest mismatch: %d/%s", size, sha)
+	}
+	if buildDigest(streamed) != buildDigest(legacy) {
+		t.Fatalf("staged archive differs from legacy builder")
+	}
+	for name, want := range files {
+		zr, err := zip.NewReader(bytes.NewReader(streamed), int64(len(streamed)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, f := range zr.File {
+			if f.Name != name {
+				continue
+			}
+			found = true
+			rc, err := f.Open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := io.ReadAll(rc)
+			_ = rc.Close()
+			if err != nil || string(got) != string(want) {
+				t.Fatalf("entry %q mismatch: %v", name, err)
+			}
+		}
+		if !found {
+			t.Fatalf("archive missing entry %q", name)
+		}
+	}
+}
+
+func TestBuildStagingRejectsIntegrityMismatchAndOverflow(t *testing.T) {
+	staging, err := newBuildStaging()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer staging.cleanup()
+	payload := bytes.Repeat([]byte("x"), 1024)
+	// A wrong digest must fail without registering the entry.
+	_, err = staging.addStreamed("assets/a/v1.png", "image/png", strings.Repeat("0", 64), int64(len(payload)), bytes.NewReader(payload), 1<<20)
+	if !errors.Is(err, errBuildIntegrity) {
+		t.Fatalf("digest mismatch error = %v", err)
+	}
+	if staging.has("assets/a/v1.png") {
+		t.Fatalf("failed entry must not be staged")
+	}
+	// An archive over the total limit is rejected before writing the next file.
+	if _, err = staging.addStreamed("assets/a/v2.png", "image/png", buildDigest(payload), int64(len(payload)), bytes.NewReader(payload), 512); !errors.Is(err, errBuildIntegrity) {
+		t.Fatalf("total limit error = %v", err)
+	}
+	// A truncated upload is caught by the size check.
+	_, err = staging.addStreamed("assets/a/v3.png", "image/png", buildDigest(payload[:10]), int64(len(payload)), bytes.NewReader(payload[:10]), 1<<20)
+	if !errors.Is(err, errBuildIntegrity) {
+		t.Fatalf("truncated payload error = %v", err)
+	}
+}
+
+func TestTransientStorageErrorClassification(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		err       error
+		transient bool
+	}{
+		{"nil", nil, false},
+		{"not-found", storage.ErrNotFound, false},
+		{"forbidden", &storage.Error{Op: "put", Status: 403, Code: "AccessDenied"}, false},
+		{"server-error", &storage.Error{Op: "put", Status: 503}, true},
+		{"rate-limited", &storage.Error{Op: "put", Status: 429}, true},
+		{"network", errors.New("dial tcp: connection reset"), true},
+		{"integrity", errBuildIntegrity, false},
+	} {
+		if got := isTransientStorageError(tc.err); got != tc.transient {
+			t.Fatalf("%s: transient=%v want %v", tc.name, got, tc.transient)
+		}
 	}
 }

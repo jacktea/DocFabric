@@ -67,6 +67,28 @@ type aiJobRecord struct {
 	inputRaw        []byte
 	attempts        int
 	maxAttempts     int
+	checkpointRaw   []byte
+	billedPrompt    int64
+}
+
+// translateCheckpoint is the durable resume state of a translation job.
+type translateCheckpoint struct {
+	CompletedBatches int               `json:"completedBatches"`
+	Translations     map[string]string `json:"translations"`
+}
+
+func decodeTranslateCheckpoint(raw []byte) translateCheckpoint {
+	checkpoint := translateCheckpoint{Translations: map[string]string{}}
+	if len(raw) == 0 {
+		return checkpoint
+	}
+	if err := json.Unmarshal(raw, &checkpoint); err != nil || checkpoint.Translations == nil {
+		return translateCheckpoint{Translations: map[string]string{}}
+	}
+	if checkpoint.CompletedBatches < 0 {
+		checkpoint.CompletedBatches = 0
+	}
+	return checkpoint
 }
 
 type storedOrgAISlot struct {
@@ -151,6 +173,7 @@ func (s *AIJobScheduler) Run(ctx context.Context) {
 }
 
 func (s *AIJobScheduler) runLoop(ctx context.Context) {
+	idleStreak := 0
 	for {
 		if ctx.Err() != nil {
 			return
@@ -161,12 +184,22 @@ func (s *AIJobScheduler) runLoop(ctx context.Context) {
 				return
 			}
 			s.logger.Error("ai job scheduler iteration failed", "error", err.Error())
-			if !s.wait(ctx, jitteredPollInterval(s.pollInterval)) {
+			if idleStreak < 10 {
+				idleStreak++
+			}
+			if !s.wait(ctx, jitteredPollInterval(nextIdlePollDelay(s.pollInterval, idleStreak))) {
 				return
 			}
 			continue
 		}
-		if !claimed && !s.wait(ctx, jitteredPollInterval(s.pollInterval)) {
+		if claimed {
+			idleStreak = 0
+			continue
+		}
+		if idleStreak < 10 {
+			idleStreak++
+		}
+		if !s.wait(ctx, jitteredPollInterval(nextIdlePollDelay(s.pollInterval, idleStreak))) {
 			return
 		}
 	}
@@ -245,7 +278,7 @@ func claimNextAIJob(ctx context.Context, pool *pgxpool.Pool, lease time.Duration
 	err = tx.QueryRow(ctx, `
 		SELECT id, organization_id, project_id, created_by_user_id,
 		       job_type, status, target_kind, target_id, input_payload,
-		       attempts, max_attempts
+		       attempts, max_attempts, checkpoint_payload, billed_prompt_tokens
 		FROM ai_jobs
 		WHERE (status = 'queued' AND available_at <= clock_timestamp())
 		   OR (status = 'running' AND available_at <= clock_timestamp())
@@ -255,7 +288,7 @@ func claimNextAIJob(ctx context.Context, pool *pgxpool.Pool, lease time.Duration
 	).Scan(
 		&rec.id, &rec.organizationID, &rec.projectID, &rec.createdByUserID,
 		&rec.jobType, &rec.status, &rec.targetKind, &rec.targetID, &rec.inputRaw,
-		&rec.attempts, &rec.maxAttempts,
+		&rec.attempts, &rec.maxAttempts, &rec.checkpointRaw, &rec.billedPrompt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, nil
@@ -285,7 +318,6 @@ func claimNextAIJob(ctx context.Context, pool *pgxpool.Pool, lease time.Duration
 		UPDATE ai_jobs
 		SET status = 'running',
 		    attempts = attempts + 1,
-		    progress_current = 0,
 		    error_code = NULL,
 		    error_message = NULL,
 		    available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond'),
@@ -363,14 +395,13 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 			return nil
 		}
 		if !supportedAIJobType(job.jobType, job.targetKind) || job.projectID == nil {
-			return markAIJobFailed(ctx, conn, jobID, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
+			return markAIJobFailed(ctx, conn, jobID, job.attempts, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
 		}
 
 		err = conn.QueryRow(ctx, `
 			UPDATE ai_jobs
 			SET status = 'running',
 			    attempts = attempts + 1,
-			    progress_current = 0,
 			    error_code = NULL,
 			    error_message = NULL,
 			    available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond'),
@@ -427,14 +458,14 @@ func executeClaimedAIJob(
 		}
 	}
 	if job.jobType != "translate_variant" || job.targetKind != "document_variant" || job.projectID == nil {
-		return markAIJobFailed(ctx, pool, jobID, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
+		return markAIJobFailed(ctx, pool, jobID, job.attempts, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
 	}
 
 	var input translateJobInput
 	if err := json.Unmarshal(job.inputRaw, &input); err != nil ||
 		strings.TrimSpace(input.SourceLocale) == "" ||
 		strings.TrimSpace(input.TargetLocale) == "" {
-		return markAIJobFailed(ctx, pool, jobID, "INVALID_JOB_INPUT", "malformed translate_variant job input")
+		return markAIJobFailed(ctx, pool, jobID, job.attempts, "INVALID_JOB_INPUT", "malformed translate_variant job input")
 	}
 	if input.Basis == "" {
 		input.Basis = "working_copy"
@@ -462,7 +493,7 @@ func executeClaimedAIJob(
 	}
 
 	failPermanent := func(code, msg, model string, usage ai.TokenUsage, latencyMs int) error {
-		if err := markAIJobFailed(ctx, pool, jobID, code, msg); err != nil {
+		if err := markAIJobFailed(ctx, pool, jobID, job.attempts, code, msg); err != nil {
 			return err
 		}
 		recordUsage(model, usage, latencyMs, ai.UsageStatusFailed, &code)
@@ -495,7 +526,30 @@ func executeClaimedAIJob(
 	tag, err := pool.Exec(ctx, `
 		UPDATE ai_jobs
 		SET progress_total = $2, progress_current = 0, updated_at = clock_timestamp()
-		WHERE id = $1 AND status = 'running'`, jobID, totalSteps)
+		WHERE id = $1 AND status = 'running' AND attempts = $3`, jobID, totalSteps, job.attempts)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		cancelCode := "JOB_CANCELLED"
+		recordUsage(ep.Model, ai.TokenUsage{}, 0, ai.UsageStatusCancelled, &cancelCode)
+		return nil
+	}
+
+	checkpoint := decodeTranslateCheckpoint(job.checkpointRaw)
+	startIdx := min(checkpoint.CompletedBatches, len(batches))
+	allTranslations := make(map[string]string, len(checkpoint.Translations))
+	for k, v := range checkpoint.Translations {
+		allTranslations[k] = v
+	}
+	billedPrompt := job.billedPrompt
+
+	// Resume without resetting progress: a retried attempt continues after the
+	// last checkpointed batch instead of re-billing the whole document.
+	tag, err = pool.Exec(ctx, `
+		UPDATE ai_jobs
+		SET progress_total = $2, progress_current = $3, updated_at = clock_timestamp()
+		WHERE id = $1 AND status = 'running' AND attempts = $4`, jobID, totalSteps, startIdx, job.attempts)
 	if err != nil {
 		return err
 	}
@@ -507,24 +561,28 @@ func executeClaimedAIJob(
 
 	started := time.Now()
 	var totalUsage ai.TokenUsage
+	var missingKeys []string
 	usedModel := ep.Model
-	allTranslations := make(map[string]string)
 
-	for idx, batch := range batches {
-		cancelled, checkErr := isAIJobCancelled(ctx, pool, jobID)
+	for idx := startIdx; idx < len(batches); idx++ {
+		batch := batches[idx]
+		cancelled, checkErr := isAIJobCancelled(ctx, pool, jobID, job.attempts)
 		if checkErr != nil {
 			if ctx.Err() != nil {
-				requeueInterruptedAIJob(pool, jobID, logger)
+				requeueInterruptedAIJob(pool, jobID, job.attempts, logger)
 			}
 			return checkErr
 		}
 		if cancelled {
 			cancelCode := "JOB_CANCELLED"
-			recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+			// Token usage for completed batches was already billed; the status
+			// event must not double-count it.
+			recordUsage(usedModel, ai.TokenUsage{}, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
 			return nil
 		}
 
-		res, batchErr := translateBatchWithCancelAndHeartbeat(ctx, pool, jobID, lease, client, ep, src.locale, input.TargetLocale, batch, logger)
+		batchStarted := time.Now()
+		res, batchErr := translateBatchWithCancelAndHeartbeat(ctx, pool, jobID, job.attempts, lease, client, ep, src.locale, input.TargetLocale, batch, logger)
 		totalUsage.PromptTokens += res.Usage.PromptTokens
 		totalUsage.CompletionTokens += res.Usage.CompletionTokens
 		totalUsage.TotalTokens += res.Usage.TotalTokens
@@ -533,29 +591,32 @@ func executeClaimedAIJob(
 		}
 
 		if batchErr != nil {
-			if cancelled, checkErr := isAIJobCancelled(context.Background(), pool, jobID); checkErr == nil && cancelled {
+			if cancelled, checkErr := isAIJobCancelled(context.Background(), pool, jobID, job.attempts); checkErr == nil && cancelled {
 				cancelCode := "JOB_CANCELLED"
-				recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+				recordUsage(usedModel, ai.TokenUsage{}, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
 				return nil
 			}
 			if ctx.Err() != nil {
-				requeueInterruptedAIJob(pool, jobID, logger)
+				requeueInterruptedAIJob(pool, jobID, job.attempts, logger)
 				return batchErr
 			}
 			errCode, errMsg, retryable := classifyTranslationError(batchErr)
 			if retryable && job.attempts < job.maxAttempts {
 				backoff := NextBackoff(retryBase, job.attempts)
-				_, updErr := pool.Exec(ctx, `
+				tag, updErr := pool.Exec(ctx, `
 					UPDATE ai_jobs
 					SET status = 'queued',
 					    error_code = $2,
 					    error_message = $3,
 					    available_at = clock_timestamp() + ($4::bigint * interval '1 microsecond'),
 					    updated_at = clock_timestamp()
-					WHERE id = $1 AND status = 'running'`,
-					jobID, errCode, truncateErrorMessage(errMsg, 1000), backoff.Microseconds())
+					WHERE id = $1 AND status = 'running' AND attempts = $5`,
+					jobID, errCode, truncateErrorMessage(errMsg, 1000), backoff.Microseconds(), job.attempts)
 				if updErr != nil {
 					return updErr
+				}
+				if tag.RowsAffected() == 0 {
+					return errTransferFenced
 				}
 				if inlineOutboxMode {
 					return batchErr
@@ -565,30 +626,40 @@ func executeClaimedAIJob(
 					"backoff", backoff.String(), "errorCode", errCode)
 				return nil
 			}
-			return failPermanent(errCode, errMsg, usedModel, totalUsage, elapsedMs(started))
+			return failPermanent(errCode, errMsg, usedModel, res.Usage, elapsedMs(batchStarted))
 		}
 
 		for k, v := range res.Translations {
 			allTranslations[k] = v
 		}
-
-		updTag, err := pool.Exec(ctx, `
-			UPDATE ai_jobs
-			SET progress_current = $2,
-			    available_at = clock_timestamp() + ($3::bigint * interval '1 microsecond'),
-			    updated_at = clock_timestamp()
-			WHERE id = $1 AND status = 'running'`, jobID, idx+1, lease.Microseconds())
-		if err != nil {
-			if ctx.Err() != nil {
-				requeueInterruptedAIJob(pool, jobID, logger)
+		for _, item := range batch.Items {
+			if strings.TrimSpace(res.Translations[item.ID]) == "" {
+				missingKeys = append(missingKeys, item.ID)
 			}
-			return err
 		}
-		if updTag.RowsAffected() == 0 {
-			cancelCode := "JOB_CANCELLED"
-			recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
-			return nil
+		billedPrompt += int64(max(res.Usage.PromptTokens, 0))
+		if persistErr := persistTranslationCheckpoint(ctx, pool, jobID, job.attempts, idx+1, allTranslations, billedPrompt, lease); persistErr != nil {
+			if errors.Is(persistErr, errTransferFenced) {
+				// Cancelled or reclaimed while the batch was in flight. Completed
+				// batches were already billed; the job keeps its terminal state.
+				cancelCode := "JOB_CANCELLED"
+				recordUsage(usedModel, ai.TokenUsage{}, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+				return nil
+			}
+			if ctx.Err() != nil {
+				requeueInterruptedAIJob(pool, jobID, job.attempts, logger)
+			}
+			return persistErr
 		}
+		// Bill each completed batch immediately; a later retry resumes after it
+		// and is fenced against another attempt's checkpoint.
+		recordUsage(usedModel, res.Usage, elapsedMs(batchStarted), ai.UsageStatusSucceeded, nil)
+	}
+	if len(missingKeys) > 0 {
+		// Missing keys fall back to source text in Apply; warn instead of
+		// silently accepting an incomplete translation.
+		logger.Warn("translation response omitted keys; source text was kept",
+			"jobId", jobID, "missingKeys", len(missingKeys), "totalUnits", len(plan.Units())+1)
 	}
 
 	translatedTitle, translatedBody, applyErr := plan.Apply(src.title, allTranslations)
@@ -601,7 +672,7 @@ func executeClaimedAIJob(
 	)
 	if err != nil {
 		if ctx.Err() != nil {
-			requeueInterruptedAIJob(pool, jobID, logger)
+			requeueInterruptedAIJob(pool, jobID, job.attempts, logger)
 		}
 		return err
 	}
@@ -616,7 +687,8 @@ func executeClaimedAIJob(
 		return nil
 	}
 
-	recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusSucceeded, nil)
+	// Batches were billed individually as they completed; do not record the
+	// same tokens again for the terminal success.
 	logger.Info("ai translate_variant completed",
 		"jobId", jobID,
 		"organizationId", job.organizationID,
@@ -631,7 +703,7 @@ func executeClaimedAIJob(
 	return nil
 }
 
-func requeueInterruptedAIJob(pool *pgxpool.Pool, jobID string, logger *slog.Logger) {
+func requeueInterruptedAIJob(pool *pgxpool.Pool, jobID string, attempts int, logger *slog.Logger) {
 	if pool == nil {
 		return
 	}
@@ -646,7 +718,7 @@ func requeueInterruptedAIJob(pool *pgxpool.Pool, jobID string, logger *slog.Logg
 		    attempts = GREATEST(0, attempts - 1),
 		    available_at = clock_timestamp(),
 		    updated_at = clock_timestamp()
-		WHERE id = $1 AND status = 'running'`, jobID); err != nil {
+		WHERE id = $1 AND status = 'running' AND attempts = $2`, jobID, attempts); err != nil {
 		// The job stays 'running' when this fails; RecoverStaleAIJobs finalizes it
 		// after the stale window, so surface the loss of the requeue attempt loudly.
 		logger.Error("ai job requeue after interruption failed; watchdog will finalize the job",
@@ -669,13 +741,13 @@ func loadAIJobRecord(ctx context.Context, db aiDB, jobID string) (aiJobRecord, b
 	err := db.QueryRow(ctx, `
 		SELECT id, organization_id, project_id, created_by_user_id,
 		       job_type, status, target_kind, target_id, input_payload,
-		       attempts, max_attempts
+		       attempts, max_attempts, checkpoint_payload, billed_prompt_tokens
 		FROM ai_jobs
 		WHERE id = $1`, jobID,
 	).Scan(
 		&rec.id, &rec.organizationID, &rec.projectID, &rec.createdByUserID,
 		&rec.jobType, &rec.status, &rec.targetKind, &rec.targetID, &rec.inputRaw,
-		&rec.attempts, &rec.maxAttempts,
+		&rec.attempts, &rec.maxAttempts, &rec.checkpointRaw, &rec.billedPrompt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return rec, false, nil
@@ -873,10 +945,13 @@ func commitTranslationOutcome(
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var status string
-	if err = tx.QueryRow(ctx, `SELECT status FROM ai_jobs WHERE id = $1 FOR UPDATE`, job.id).Scan(&status); err != nil {
+	var storedAttempts int
+	if err = tx.QueryRow(ctx, `SELECT status, attempts FROM ai_jobs WHERE id = $1 FOR UPDATE`, job.id).Scan(&status, &storedAttempts); err != nil {
 		return "", "", false, err
 	}
-	if status != "running" {
+	// Fencing: another attempt took over this job while the LLM call ran, so
+	// this worker must not write the translated draft.
+	if status != "running" || storedAttempts != job.attempts {
 		return "", "", true, nil
 	}
 
@@ -891,7 +966,7 @@ func commitTranslationOutcome(
 		FOR UPDATE OF d`, job.targetID,
 	).Scan(&projLifecycle, &spaceLifecycle, &docDeletedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		if err = markAIJobFailedTx(ctx, tx, job.id, "SOURCE_NOT_FOUND", "document no longer exists"); err != nil {
+		if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "SOURCE_NOT_FOUND", "document no longer exists"); err != nil {
 			return "", "", false, err
 		}
 		return "SOURCE_NOT_FOUND", "document no longer exists", false, tx.Commit(ctx)
@@ -900,13 +975,13 @@ func commitTranslationOutcome(
 		return "", "", false, err
 	}
 	if docDeletedAt != nil {
-		if err = markAIJobFailedTx(ctx, tx, job.id, "CONTENT_DELETED", "document was deleted during translation"); err != nil {
+		if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "CONTENT_DELETED", "document was deleted during translation"); err != nil {
 			return "", "", false, err
 		}
 		return "CONTENT_DELETED", "document was deleted during translation", false, tx.Commit(ctx)
 	}
 	if projLifecycle == "archived" || spaceLifecycle == "archived" {
-		if err = markAIJobFailedTx(ctx, tx, job.id, "ARCHIVED", "project or space was archived during translation"); err != nil {
+		if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "ARCHIVED", "project or space was archived during translation"); err != nil {
 			return "", "", false, err
 		}
 		return "ARCHIVED", "project or space was archived during translation", false, tx.Commit(ctx)
@@ -922,7 +997,7 @@ func commitTranslationOutcome(
 		FOR UPDATE`, job.targetID, src.locale,
 	).Scan(&srcDeletedAt)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && srcDeletedAt != nil) {
-		if err = markAIJobFailedTx(ctx, tx, job.id, "CONTENT_DELETED", "source locale variant was deleted during translation"); err != nil {
+		if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "CONTENT_DELETED", "source locale variant was deleted during translation"); err != nil {
 			return "", "", false, err
 		}
 		return "CONTENT_DELETED", "source locale variant was deleted during translation", false, tx.Commit(ctx)
@@ -950,13 +1025,13 @@ func commitTranslationOutcome(
 	effectiveTargetLocale := input.TargetLocale
 	if targetExists {
 		if targetDeletedAt != nil {
-			if err = markAIJobFailedTx(ctx, tx, job.id, "CONTENT_DELETED", "target locale variant was deleted during translation"); err != nil {
+			if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "CONTENT_DELETED", "target locale variant was deleted during translation"); err != nil {
 				return "", "", false, err
 			}
 			return "CONTENT_DELETED", "target locale variant was deleted during translation", false, tx.Commit(ctx)
 		}
 		if existingState == "archived" {
-			if err = markAIJobFailedTx(ctx, tx, job.id, "ARCHIVED", "target locale variant is archived"); err != nil {
+			if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "ARCHIVED", "target locale variant is archived"); err != nil {
 				return "", "", false, err
 			}
 			return "ARCHIVED", "target locale variant is archived", false, tx.Commit(ctx)
@@ -973,7 +1048,7 @@ func commitTranslationOutcome(
 		return "", "", false, err
 	}
 	if !approved {
-		if err = markAIJobFailedTx(ctx, tx, job.id, "SNIPPET_REF_UNAPPROVED", "snippet reference has no approved revision in the target locale"); err != nil {
+		if err = markAIJobFailedTx(ctx, tx, job.id, job.attempts, "SNIPPET_REF_UNAPPROVED", "snippet reference has no approved revision in the target locale"); err != nil {
 			return "", "", false, err
 		}
 		return "SNIPPET_REF_UNAPPROVED", "snippet reference has no approved revision in the target locale", false, tx.Commit(ctx)
@@ -1139,7 +1214,7 @@ func translationSnippetRefsApproved(
 }
 
 const (
-	aiJobCancelCheckInterval     = 1 * time.Second
+	aiJobCancelCheckInterval     = 2 * time.Second
 	aiJobHeartbeatInterval       = 5 * time.Second
 	DefaultAIJobLease            = 2 * time.Minute
 	DefaultAIJobStaleAfter       = 3 * time.Minute
@@ -1150,6 +1225,7 @@ func translateBatchWithCancelAndHeartbeat(
 	ctx context.Context,
 	pool *pgxpool.Pool,
 	jobID string,
+	jobAttempts int,
 	lease time.Duration,
 	client *ai.Client,
 	ep ai.ResolvedEndpoint,
@@ -1281,42 +1357,60 @@ func RunJobWatchdogs(ctx context.Context, pool *pgxpool.Pool, aiStaleAfter, buil
 	}
 }
 
-func isAIJobCancelled(ctx context.Context, db aiDB, jobID string) (bool, error) {
+func isAIJobCancelled(ctx context.Context, db aiDB, jobID string, attempts int) (bool, error) {
 	var status string
-	err := db.QueryRow(ctx, `SELECT status FROM ai_jobs WHERE id = $1`, jobID).Scan(&status)
+	var storedAttempts int
+	err := db.QueryRow(ctx, `SELECT status, attempts FROM ai_jobs WHERE id = $1`, jobID).Scan(&status, &storedAttempts)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true, nil
 	}
 	if err != nil {
 		return false, err
 	}
+	// A different attempt owns the job: this worker lost its lease and must
+	// stop before writing anything.
+	if storedAttempts != attempts {
+		return true, nil
+	}
 	return status == "cancelled", nil
 }
 
-func markAIJobFailed(ctx context.Context, db aiDB, jobID, code, msg string) error {
-	_, err := db.Exec(ctx, `
+func markAIJobFailed(ctx context.Context, db aiDB, jobID string, attempts int, code, msg string) error {
+	tag, err := db.Exec(ctx, `
 		UPDATE ai_jobs
 		SET status = 'failed',
-		    error_code = $2,
-		    error_message = $3,
+		    error_code = $3,
+		    error_message = $4,
 		    updated_at = clock_timestamp()
-		WHERE id = $1 AND status IN ('queued', 'running')`,
-		jobID, truncateErrorMessage(code, 64), truncateErrorMessage(msg, 1000),
+		WHERE id = $1 AND attempts = $2 AND status IN ('queued', 'running')`,
+		jobID, attempts, truncateErrorMessage(code, 64), truncateErrorMessage(msg, 1000),
 	)
-	return err
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return errTransferFenced
+	}
+	return nil
 }
 
-func markAIJobFailedTx(ctx context.Context, tx pgx.Tx, jobID, code, msg string) error {
-	_, err := tx.Exec(ctx, `
+func markAIJobFailedTx(ctx context.Context, tx pgx.Tx, jobID string, attempts int, code, msg string) error {
+	tag, err := tx.Exec(ctx, `
 		UPDATE ai_jobs
 		SET status = 'failed',
-		    error_code = $2,
-		    error_message = $3,
+		    error_code = $3,
+		    error_message = $4,
 		    updated_at = clock_timestamp()
-		WHERE id = $1 AND status IN ('queued', 'running')`,
-		jobID, truncateErrorMessage(code, 64), truncateErrorMessage(msg, 1000),
+		WHERE id = $1 AND attempts = $2 AND status IN ('queued', 'running')`,
+		jobID, attempts, truncateErrorMessage(code, 64), truncateErrorMessage(msg, 1000),
 	)
-	return err
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return errTransferFenced
+	}
+	return nil
 }
 
 func finishDeadAIJob(ctx context.Context, tx pgx.Tx, event Event, logger *slog.Logger) error {
@@ -1403,4 +1497,38 @@ func derefStr(p *string) string {
 		return ""
 	}
 	return *p
+}
+
+// persistTranslationCheckpoint stores the completed batch count, translated
+// units so far and cumulative billed prompt tokens. The attempts predicate is
+// the fencing token: a reclaiming worker's checkpoint is never overwritten.
+func persistTranslationCheckpoint(
+	ctx context.Context,
+	pool *pgxpool.Pool,
+	jobID string,
+	attempts, completed int,
+	translations map[string]string,
+	billedPrompt int64,
+	lease time.Duration,
+) error {
+	raw, err := json.Marshal(translateCheckpoint{CompletedBatches: completed, Translations: translations})
+	if err != nil {
+		return err
+	}
+	tag, err := pool.Exec(ctx, `
+		UPDATE ai_jobs
+		SET checkpoint_payload = $2::jsonb,
+		    billed_prompt_tokens = $3,
+		    progress_current = $4,
+		    available_at = clock_timestamp() + ($5::bigint * interval '1 microsecond'),
+		    updated_at = clock_timestamp()
+		WHERE id = $1 AND status = 'running' AND attempts = $6`,
+		jobID, string(raw), billedPrompt, completed, lease.Microseconds(), attempts)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return errTransferFenced
+	}
+	return nil
 }

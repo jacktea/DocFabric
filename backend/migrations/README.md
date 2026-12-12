@@ -8,9 +8,16 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0009 — AI translation checkpoint and token billing ledger (`0009_ai_job_translation_checkpoint.sql`)
+
+Forward `0009_ai_job_translation_checkpoint.sql` (Wave 4 `P8-T023`; originally authored as `0008`, renumbered when merged after `P8-T022`) preserves `0001_core.sql` through `0008_analytics_incremental_and_cleanup_indexes.sql` byte-for-byte and brings the manifest to **9 migrations / 147 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no tables or triggers added). It adds two columns to `ai_jobs` so a worker that loses its lease or restarts can resume after the last completed batch without re-billing the whole document:
+
+- `checkpoint_payload jsonb` with a `jsonb_typeof(...) = 'object'` check (nullable while no batch is durable).
+- `billed_prompt_tokens bigint NOT NULL DEFAULT 0` with a `>= 0` check, accumulated batch-by-batch in the same fee ledger.
+
 ## 0008 — Analytics dirty-day ledger and retention indexes (`0008_analytics_incremental_and_cleanup_indexes.sql`)
 
-Forward `0008_analytics_incremental_and_cleanup_indexes.sql` (Wave 4 `P8-T022`) preserves `0001_core.sql` through `0007_perf_indexes_and_projections.sql` byte-for-byte and brings the manifest to **8 migrations / 147 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no `z_core_change` trigger added). It adds:
+Forward `0008_analytics_incremental_and_cleanup_indexes.sql` (Wave 4 `P8-T022`) preserves `0001_core.sql` through `0007_perf_indexes_and_projections.sql` byte-for-byte and brings the manifest to **9 migrations / 147 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no `z_core_change` trigger added). It adds:
 
 - `public.analytics_event_days` (one row per UTC day with `page_views`/`feedback`/`searches` flags and `marked_at`). Both analytics writers and the search metric writer upsert the marker in the same statement as the detail insert, so the hourly retention job recomputes only changed days plus the current/previous day and never scans the whole 90-day raw window. The marker is cleared in the same short transaction that rewrites the day, conditional on `marked_at`, so a concurrent event or a crash re-marks the day instead of losing it.
 - `search_query_metrics_reader_site_time` partial index (`site_id, occurred_at` where `surface='reader'`), `analytics_feedback_votes_site_created` (`site_id, created_at`), `outbox_events_processed` partial index (`processed_at` where not null), and `ai_usage_events_created` (`created_at`) for the current-day report reads and the batched retention deletes.

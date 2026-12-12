@@ -313,13 +313,14 @@ func resolveVectorsWithCache(
 		if len(res.Embeddings) != len(batchHashes) {
 			return nil, fmt.Errorf("embedding response count %d does not match input batch %d", len(res.Embeddings), len(batchHashes))
 		}
+		cacheBatch := &pgx.Batch{}
 		for i, h := range batchHashes {
 			vec := res.Embeddings[i]
 			if len(vec) != resolved.Endpoint.Dimensions {
 				return nil, fmt.Errorf("embedding vector dimensions %d do not match configured %d", len(vec), resolved.Endpoint.Dimensions)
 			}
 			vectors[h] = vec
-			if _, err := pool.Exec(ctx, `
+			cacheBatch.Queue(`
 				INSERT INTO ai_chunk_embedding_cache (
 					organization_id, embedding_model_key, content_hash, dimensions, vector
 				) VALUES ($1, $2, $3, $4, $5)
@@ -327,10 +328,10 @@ func resolveVectorsWithCache(
 				DO UPDATE SET dimensions = EXCLUDED.dimensions,
 				              vector = EXCLUDED.vector,
 				              last_used_at = clock_timestamp()`,
-				orgID, resolved.ModelKey, h, resolved.Endpoint.Dimensions, vec,
-			); err != nil {
-				return nil, fmt.Errorf("upsert chunk embedding cache: %w", err)
-			}
+				orgID, resolved.ModelKey, h, resolved.Endpoint.Dimensions, vec)
+		}
+		if err := pool.SendBatch(ctx, cacheBatch).Close(); err != nil {
+			return nil, fmt.Errorf("upsert chunk embedding cache: %w", err)
 		}
 	}
 
@@ -501,12 +502,14 @@ func AdminChunkProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, cfg C
 				if err != nil {
 					return err
 				}
+				var stale []string
 				for chunkKey, indexID := range existing {
 					if !keep[chunkKey] {
-						if err := engine.DeleteAdminChunk(ctx, indexID); err != nil {
-							return err
-						}
+						stale = append(stale, indexID)
 					}
+				}
+				if err := engine.DeleteAdminChunks(ctx, stale); err != nil {
+					return err
 				}
 			}
 		}
@@ -850,11 +853,13 @@ func ReconcileAdminProjectChunks(ctx context.Context, pool *pgxpool.Pool, engine
 		return nil, nil, false, err
 	}
 	if !resolved.Configured {
+		indexIDs := make([]string, 0, len(indexed))
 		for chunkKey, indexID := range indexed {
-			if err = engine.DeleteAdminChunk(ctx, indexID); err != nil {
-				return nil, nil, true, err
-			}
+			indexIDs = append(indexIDs, indexID)
 			deleted = append(deleted, chunkKey)
+		}
+		if err = engine.DeleteAdminChunks(ctx, indexIDs); err != nil {
+			return nil, nil, true, err
 		}
 		sort.Strings(deleted)
 		return nil, deleted, true, nil
@@ -878,13 +883,15 @@ func ReconcileAdminProjectChunks(ctx context.Context, pool *pgxpool.Pool, engine
 		truth[c.ChunkKey] = true
 		written = append(written, c.ChunkKey)
 	}
+	var stale []string
 	for chunkKey, indexID := range indexed {
 		if !truth[chunkKey] {
-			if err = engine.DeleteAdminChunk(ctx, indexID); err != nil {
-				return nil, nil, false, err
-			}
+			stale = append(stale, indexID)
 			deleted = append(deleted, chunkKey)
 		}
+	}
+	if err = engine.DeleteAdminChunks(ctx, stale); err != nil {
+		return nil, nil, false, err
 	}
 	sort.Strings(deleted)
 	return written, deleted, false, nil
@@ -955,13 +962,15 @@ func ReconcileReaderSiteChunks(ctx context.Context, pool *pgxpool.Pool, engine *
 		truth[c.ChunkKey] = true
 		written = append(written, c.ChunkKey)
 	}
+	var stale []string
 	for chunkKey, indexID := range indexed {
 		if !truth[chunkKey] {
-			if err = engine.DeleteReaderChunk(ctx, indexID); err != nil {
-				return "", nil, nil, false, err
-			}
+			stale = append(stale, indexID)
 			deleted = append(deleted, chunkKey)
 		}
+	}
+	if err = engine.DeleteReaderChunks(ctx, stale); err != nil {
+		return "", nil, nil, false, err
 	}
 	sort.Strings(deleted)
 	return serving.PublicationID, written, deleted, false, nil

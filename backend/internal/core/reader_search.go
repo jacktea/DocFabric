@@ -338,29 +338,23 @@ func (a *API) tryHybridSearchSite(
 		return nil, false
 	}
 
-	fetchLimit := max(200, offset+limit*4)
-	if fetchLimit > 400 {
-		fetchLimit = 400
-	}
 	chunkFilter := filter + fmt.Sprintf(" AND embeddingModelKey = %q", embCfg.ModelKey)
-	chunkRes, err := chunkClient.SearchReaderChunks(ctx, search.HybridChunkQueryParams{
+	hits, err := collectHybridRecall(ctx, chunkClient.SearchReaderChunks, search.HybridChunkQueryParams{
 		Q:                     q,
 		Filter:                chunkFilter,
-		Offset:                0,
-		Limit:                 fetchLimit,
 		Embedder:              embCfg.Embedder,
 		Vector:                vec,
 		SemanticRatio:         0.7,
 		AttributesToHighlight: []string{"title", "bodyText"},
 		AttributesToCrop:      []string{"bodyText"},
 		CropLength:            searchSiteCropLength,
-	})
+	}, offset+limit)
 	if err != nil {
 		return nil, false
 	}
 
 	modeHybrid := coreapi.Hybrid
-	if len(chunkRes.Hits) == 0 {
+	if len(hits) == 0 {
 		hasChunks, hcErr := chunkClient.HasReaderChunks(ctx, site, serving.PublicationID, embCfg.ModelKey)
 		if hcErr != nil || !hasChunks {
 			return nil, false
@@ -392,13 +386,13 @@ func (a *API) tryHybridSearchSite(
 	}
 
 	type dedupKey struct{ kind, entityID, locale string }
-	seen := make(map[dedupKey]bool, len(chunkRes.Hits))
-	allItems := make([]coreapi.SiteSearchHit, 0, len(chunkRes.Hits))
+	seen := make(map[dedupKey]bool, len(hits))
+	allItems := make([]coreapi.SiteSearchHit, 0, len(hits))
 	kindsMap := map[string]int{"document": 0, "faq": 0, "api_contract": 0}
 	localesMap := map[string]int{}
 	faqCategoriesMap := map[string]int{}
 
-	for _, hit := range chunkRes.Hits {
+	for _, hit := range hits {
 		dk := dedupKey{hit.Kind, hit.EntityID, hit.Locale}
 		if seen[dk] {
 			continue

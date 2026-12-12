@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -103,6 +104,11 @@ func (s *projectSession) enqueueInvalidations(targets []siteInvalidationTarget) 
 	}
 }
 
+// invalidationSlots bounds concurrent best-effort renderer invalidations so a
+// burst of commits cannot spawn one unbounded goroutine (and HTTP connection)
+// per affected Site.
+var invalidationSlots = make(chan struct{}, 8)
+
 func (a *API) dispatchSiteInvalidationAsync(target siteInvalidationTarget) {
 	secret := strings.TrimSpace(a.renderer.Secret)
 	if secret == "" || strings.TrimSpace(target.internalURL) == "" {
@@ -122,7 +128,15 @@ func (a *API) dispatchSiteInvalidationAsync(target siteInvalidationTarget) {
 	if err != nil {
 		return
 	}
+	select {
+	case invalidationSlots <- struct{}{}:
+	default:
+		slog.Warn("site invalidation skipped: concurrent invalidation limit reached",
+			"siteId", target.siteID, "reason", target.reason)
+		return
+	}
 	go func() {
+		defer func() { <-invalidationSlots }()
 		ctx, cancel := context.WithTimeout(context.Background(), defaultRendererHTTPTimeout)
 		defer cancel()
 		endpoint := strings.TrimRight(target.internalURL, "/") + "/_internal/invalidate"
@@ -138,6 +152,7 @@ func (a *API) dispatchSiteInvalidationAsync(target siteInvalidationTarget) {
 			slog.Warn("site invalidation push failed", "siteId", target.siteID, "reason", target.reason)
 			return
 		}
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 		_ = resp.Body.Close()
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			slog.Warn("site invalidation push returned non-2xx", "siteId", target.siteID, "status", resp.StatusCode, "reason", target.reason)

@@ -18,6 +18,8 @@ const (
 	maxJSONResponseBytes  = 8 << 20 // 8 MiB
 	maxProbeResponseBytes = 64 << 10
 	maxSSEScannerBytes    = 1 << 20 // 1 MiB per SSE line
+	maxStreamContentBytes = 8 << 20 // 8 MiB accumulated assistant content
+	maxStreamEventBytes   = 1 << 20 // 1 MiB per SSE event payload
 	maxErrorMessageRunes  = 500
 )
 
@@ -256,6 +258,9 @@ func (c *Client) ChatCompletionStream(ctx context.Context, ep ResolvedEndpoint, 
 				out.FinishReason = finish
 			}
 			if delta != "" {
+				if contentBuilder.Len()+len(delta) > maxStreamContentBytes {
+					return false, &UpstreamError{DiagnosticCode: "STREAM_TOO_LARGE", Message: "streamed model response exceeds the safe size limit"}
+				}
 				contentBuilder.WriteString(delta)
 			}
 			if (delta != "" || finish != "") && onDelta != nil {
@@ -288,6 +293,13 @@ func (c *Client) ChatCompletionStream(ctx context.Context, ep ResolvedEndpoint, 
 		if strings.HasPrefix(line, "data:") {
 			val := strings.TrimPrefix(line, "data:")
 			val = strings.TrimPrefix(val, " ")
+			eventBytes := len(val)
+			for _, existing := range dataLines {
+				eventBytes += len(existing) + 1
+			}
+			if eventBytes > maxStreamEventBytes {
+				return out, &UpstreamError{DiagnosticCode: "STREAM_TOO_LARGE", Message: "SSE event payload exceeds the safe size limit"}
+			}
 			dataLines = append(dataLines, val)
 		}
 	}

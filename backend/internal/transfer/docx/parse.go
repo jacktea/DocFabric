@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path"
 	"strconv"
@@ -20,6 +19,7 @@ const (
 	DefaultMaxDocxBytes             int64 = 20 * 1024 * 1024
 	DefaultMaxDocxUncompressedBytes int64 = 100 * 1024 * 1024
 	DefaultMaxDocxEntries           int   = 1000
+	DefaultMaxDocxExpansionRatio    int   = 20
 )
 
 var (
@@ -33,6 +33,7 @@ type ParseOptions struct {
 	MaxCompressedBytes   int64
 	MaxUncompressedBytes int64
 	MaxEntries           int
+	MaxExpansionRatio    int
 }
 
 func (o ParseOptions) withDefaults() ParseOptions {
@@ -44,6 +45,9 @@ func (o ParseOptions) withDefaults() ParseOptions {
 	}
 	if o.MaxEntries <= 0 {
 		o.MaxEntries = DefaultMaxDocxEntries
+	}
+	if o.MaxExpansionRatio <= 0 {
+		o.MaxExpansionRatio = DefaultMaxDocxExpansionRatio
 	}
 	return o
 }
@@ -95,19 +99,18 @@ func Parse(docxBytes []byte, opts ParseOptions) (*ParsedDocument, error) {
 		if remaining < 0 {
 			remaining = 0
 		}
-		rc, err := f.Open()
+		data, err := transfer.ReadZipEntryBounded(f, remaining, opts.MaxExpansionRatio, transfer.ZipBombRatioThreshold)
 		if err != nil {
-			return nil, fmt.Errorf("%w: open %q: %v", ErrInvalidDOCX, clean, err)
-		}
-		data, err := io.ReadAll(io.LimitReader(rc, remaining+1))
-		_ = rc.Close()
-		if err != nil {
-			return nil, fmt.Errorf("%w: read %q: %v", ErrInvalidDOCX, clean, err)
+			switch {
+			case errors.Is(err, transfer.ErrZipEntryTooLarge):
+				return nil, fmt.Errorf("%w: uncompressed size exceeds limit %d", ErrInvalidDOCX, opts.MaxUncompressedBytes)
+			case errors.Is(err, transfer.ErrZipExpansionTooLarge):
+				return nil, fmt.Errorf("%w: entry %q exceeds max expansion ratio %d:1", ErrInvalidDOCX, clean, opts.MaxExpansionRatio)
+			default:
+				return nil, fmt.Errorf("%w: read %q: %v", ErrInvalidDOCX, clean, err)
+			}
 		}
 		totalUncompressed += int64(len(data))
-		if totalUncompressed > opts.MaxUncompressedBytes {
-			return nil, fmt.Errorf("%w: uncompressed size exceeds limit %d", ErrInvalidDOCX, opts.MaxUncompressedBytes)
-		}
 		entries[clean] = data
 	}
 

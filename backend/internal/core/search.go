@@ -33,9 +33,17 @@ type adminSearchScope struct {
 	allowedSpaces     []string
 	targetSingleSpace string
 	forbiddenDocIDs   []string
-	provablyEmpty     bool
-	filter            string
+	// postFilterDocIDs carries the unreadable custom documents omitted from
+	// the Meilisearch expression when the inline NOT IN list would grow past
+	// maxInlineNotInIDs. Hits are dropped locally so no permission leaks.
+	postFilterDocIDs []string
+	provablyEmpty    bool
+	filter           string
 }
+
+// maxInlineNotInIDs bounds the Meilisearch filter expression. Beyond it the
+// remaining unreadable IDs are enforced by post-filtering returned hits.
+const maxInlineNotInIDs = 200
 
 func resolveAdminSearchScope(
 	ctx context.Context,
@@ -174,8 +182,13 @@ func resolveAdminSearchScope(
 		documentClause += fmt.Sprintf(" AND spaceId IN [%s]", strings.Join(escaped, ", "))
 	}
 	if len(scope.forbiddenDocIDs) > 0 {
-		escaped := make([]string, len(scope.forbiddenDocIDs))
-		for i, id := range scope.forbiddenDocIDs {
+		inline := scope.forbiddenDocIDs
+		if len(inline) > maxInlineNotInIDs {
+			inline = inline[:maxInlineNotInIDs]
+			scope.postFilterDocIDs = scope.forbiddenDocIDs[maxInlineNotInIDs:]
+		}
+		escaped := make([]string, len(inline))
+		for i, id := range inline {
 			escaped[i] = fmt.Sprintf("%q", id)
 		}
 		documentClause += fmt.Sprintf(" AND documentId NOT IN [%s]", strings.Join(escaped, ", "))
@@ -411,7 +424,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 					projCopy := r.ProjectId
 					actorCopy := principal.UserID
 					if vec, vecOK := a.embedQueryVector(ctx, p.OrganizationId, &projCopy, nil, &actorCopy, nil, "search_embedding", embCfg, qStr); vecOK {
-						hybridResult, handled, hErr := a.tryHybridSearchProject(ctx, a.db, chunkClient, r, p.OrganizationId, scope.filter, qStr, embCfg, vec, offset, limit, targetSingleSpace)
+						hybridResult, handled, hErr := a.tryHybridSearchProject(ctx, a.db, chunkClient, r, p.OrganizationId, scope.filter, scope.postFilterDocIDs, qStr, embCfg, vec, offset, limit, targetSingleSpace)
 						if hErr != nil {
 							return nil, hErr
 						}
@@ -440,6 +453,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	if err != nil {
 		return problem("SEARCH_UNAVAILABLE"), nil
 	}
+	searchResult.Hits = filterForbiddenDocumentHits(searchResult.Hits, scope.postFilterDocIDs)
 
 	// 8. Hydrate readable metadata (spaces, API definitions, FAQ categories)
 	spaceNames := map[string]string{}
@@ -663,6 +677,29 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	if total < len(items) {
 		total = len(items)
 	}
+	if len(scope.postFilterDocIDs) > 0 {
+		// The expression only carried the first maxInlineNotInIDs exclusions;
+		// Meilisearch's own total/facets would count the remaining unreadable
+		// custom documents. Recompute both from the filtered page so no
+		// unauthorized count leaves the permission boundary.
+		total = len(items)
+		kindsMap = map[string]int{"api_contract": 0, "document": 0, "faq": 0, "snippet": 0}
+		editorialStatesMap = map[string]int{"draft": 0, "in_review": 0, "approved": 0, "archived": 0}
+		localesMap = map[string]int{}
+		spacesMap = map[string]int{}
+		for _, hit := range items {
+			kindsMap[string(hit.Kind)]++
+			if hit.EditorialState != nil {
+				editorialStatesMap[string(*hit.EditorialState)]++
+			}
+			if hit.Locale != nil {
+				localesMap[string(*hit.Locale)]++
+			}
+			if hit.SpaceId != nil {
+				spacesMap[string(*hit.SpaceId)]++
+			}
+		}
+	}
 
 	result := coreapi.ProjectSearchResult{
 		Items:      items,
@@ -699,39 +736,110 @@ type searchQueryRunner interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }
 
+const (
+	// hybridRecallPageSize is the largest chunk page requested from Meilisearch.
+	hybridRecallPageSize = 400
+	// hybridMaxRecallChunks bounds staged recall so a pathological document
+	// cannot make one search unbounded. 500-document pages 2..5 fit easily.
+	hybridMaxRecallChunks = 4000
+)
+
+type chunkFetcher func(context.Context, search.HybridChunkQueryParams) (*search.HybridChunkSearchResult, error)
+
+// collectHybridRecall pages through chunk results until the requested number
+// of unique (kind, entity, locale) hits is reached or the staged budget is
+// exhausted. The previous single 400-chunk request truncated pages 2..5 when
+// long documents produced many chunks per entity.
+func collectHybridRecall(ctx context.Context, fetch chunkFetcher, params search.HybridChunkQueryParams, want int) ([]search.HybridChunkHit, error) {
+	if want < 0 {
+		want = 0
+	}
+	seen := map[string]bool{}
+	hits := make([]search.HybridChunkHit, 0, min(want, hybridRecallPageSize))
+	fetched := 0
+	offset := params.Offset
+	for fetched < hybridMaxRecallChunks {
+		pageParams := params
+		pageParams.Offset = offset
+		pageParams.Limit = hybridRecallPageSize
+		page, err := fetch(ctx, pageParams)
+		if err != nil {
+			return nil, err
+		}
+		if page == nil || len(page.Hits) == 0 {
+			break
+		}
+		for _, hit := range page.Hits {
+			key := hit.Kind + "\x00" + hit.EntityID + "\x00" + hit.Locale
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			hits = append(hits, hit)
+		}
+		fetched += len(page.Hits)
+		offset += len(page.Hits)
+		if len(hits) >= want || len(page.Hits) < hybridRecallPageSize {
+			break
+		}
+	}
+	return hits, nil
+}
+
+// filterForbiddenDocumentHits removes unreadable custom documents that were
+// omitted from the Meilisearch expression because the NOT IN list was too
+// long. It never changes order or other entities.
+func filterForbiddenDocumentHits(hits []search.AdminSearchResultHit, forbidden []string) []search.AdminSearchResultHit {
+	if len(forbidden) == 0 || len(hits) == 0 {
+		return hits
+	}
+	blocked := make(map[string]bool, len(forbidden))
+	for _, id := range forbidden {
+		blocked[id] = true
+	}
+	out := hits[:0]
+	for _, hit := range hits {
+		if hit.Kind == "document" && blocked[hit.DocumentID] {
+			continue
+		}
+		out = append(out, hit)
+	}
+	return out
+}
+
 func (a *API) tryHybridSearchProject(
 	ctx context.Context,
 	tx searchQueryRunner,
 	chunkClient ChunkSearchClient,
 	r coreapi.SearchProjectRequestObject,
-	orgID, filter, qStr string,
+	orgID, filter string,
+	postFilterDocIDs []string,
+	qStr string,
 	embCfg resolvedOrgEmbedding,
 	vec []float32,
 	offset, limit int,
 	targetSingleSpace string,
 ) (*projectResponse, bool, error) {
 	_ = orgID
-	fetchLimit := max(200, offset+limit*4)
-	if fetchLimit > 400 {
-		fetchLimit = 400
+	forbiddenDocSet := make(map[string]bool, len(postFilterDocIDs))
+	for _, id := range postFilterDocIDs {
+		forbiddenDocSet[id] = true
 	}
 	chunkFilter := filter + fmt.Sprintf(" AND embeddingModelKey = %q", embCfg.ModelKey)
-	chunkRes, err := chunkClient.SearchAdminChunks(ctx, search.HybridChunkQueryParams{
+	hits, err := collectHybridRecall(ctx, chunkClient.SearchAdminChunks, search.HybridChunkQueryParams{
 		Q:                     qStr,
 		Filter:                chunkFilter,
-		Offset:                0,
-		Limit:                 fetchLimit,
 		Embedder:              embCfg.Embedder,
 		Vector:                vec,
 		SemanticRatio:         0.7,
 		AttributesToHighlight: []string{"title", "bodyText"},
 		AttributesToCrop:      []string{"bodyText"},
 		CropLength:            160,
-	})
+	}, offset+limit)
 	if err != nil {
 		return nil, false, nil
 	}
-	if len(chunkRes.Hits) == 0 {
+	if len(hits) == 0 {
 		hasChunks, hcErr := chunkClient.HasAdminChunks(ctx, r.ProjectId, embCfg.ModelKey)
 		if hcErr != nil || !hasChunks {
 			return nil, false, nil
@@ -766,15 +874,18 @@ func (a *API) tryHybridSearchProject(
 	}
 
 	type dedupKey struct{ kind, entityID, locale string }
-	seen := make(map[dedupKey]bool, len(chunkRes.Hits))
-	dedupHits := make([]search.HybridChunkHit, 0, len(chunkRes.Hits))
+	seen := make(map[dedupKey]bool, len(hits))
+	dedupHits := make([]search.HybridChunkHit, 0, len(hits))
 	docIDs := map[string]bool{}
 	faqIDs := map[string]bool{}
 	apiIDSet := map[string]bool{}
 	spaceIDSet := map[string]bool{}
 	categoryIDSet := map[string]bool{}
 
-	for _, h := range chunkRes.Hits {
+	for _, h := range hits {
+		if h.Kind == "document" && h.DocumentID != nil && forbiddenDocSet[h.EntityID] {
+			continue
+		}
 		k := dedupKey{h.Kind, h.EntityID, h.Locale}
 		if seen[k] {
 			continue

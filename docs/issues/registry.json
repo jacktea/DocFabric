@@ -6847,14 +6847,14 @@
       "phase": 8,
       "epic": "P8-E06",
       "title": "列表/选择器真服务端分页与 300ms 防抖、消灭 listAll/4N 风暴与 18+ 处 limit=100 静默截断",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "In Progress",
+      "specification": "execution",
       "depends_on": [
         "P8-T014",
         "P8-T015",
         "P8-T016"
       ],
-      "owner": null,
+      "owner": "ZCode 子代理 (deepseek-v4.1-flash-eco)",
       "review": null,
       "path": "phase-8/P8-T017.md"
     },
@@ -6945,15 +6945,17 @@
       "phase": 8,
       "epic": "P8-E08",
       "title": "流式 Storage/Transfer、Meili 批写入与 Hybrid 召回修复、AI 翻译合批、Fencing Token 与 SSRF Transport 复用",
-      "status": "In Progress",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P8-T011",
         "P8-T015"
       ],
       "owner": "ZCode 子代理 (deepseek-v4.1-flash-eco)",
-      "review": null,
-      "path": "phase-8/P8-T023.md"
+      "review": "self_review_passed",
+      "path": "phase-8/P8-T023.md",
+      "evidence": "evidence/P8-T023.md",
+      "handoff": "handoffs/P8-T025-next-session.md"
     },
     {
       "id": "P8-T024",

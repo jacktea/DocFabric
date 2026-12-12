@@ -299,8 +299,15 @@ func TestAIJobTranslateVariantCreatesDraftVariant(t *testing.T) {
 	}
 
 	var usageCount int
-	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM ai_usage_events WHERE organization_id = $1 AND feature = 'translate_variant' AND status = 'succeeded'`, orgID).Scan(&usageCount); err != nil || usageCount != 1 {
-		t.Fatalf("expected 1 succeeded ai_usage_events row, got %d (err=%v)", usageCount, err)
+	var usagePrompt int64
+	// P8-T023 bills each completed translation batch immediately, so a
+	// multi-batch document records one succeeded event per batch (and a retry
+	// resumes after the last checkpointed batch instead of double-billing).
+	if err := pool.QueryRow(context.Background(), `SELECT count(*), COALESCE(SUM(prompt_tokens),0) FROM ai_usage_events WHERE organization_id = $1 AND feature = 'translate_variant' AND status = 'succeeded'`, orgID).Scan(&usageCount, &usagePrompt); err != nil || usageCount < 1 {
+		t.Fatalf("expected at least 1 succeeded ai_usage_events row, got %d (err=%v)", usageCount, err)
+	}
+	if usagePrompt != 11 {
+		t.Fatalf("billed prompt tokens = %d, want 11", usagePrompt)
 	}
 }
 
@@ -1034,5 +1041,19 @@ func TestAIJobTranslateVariantRefusesToResurrectDeletedContent(t *testing.T) {
 	}
 	if frDeletedAt == nil || frTitle != "Original Draft Title" {
 		t.Fatalf("target variant resurrected or modified: deletedAt=%v title=%q", frDeletedAt, frTitle)
+	}
+}
+
+func TestDecodeTranslateCheckpointResumesCompletedBatches(t *testing.T) {
+	raw := []byte(`{"completedBatches":2,"translations":{"u0":"zero","u1":"one"}}`)
+	checkpoint := decodeTranslateCheckpoint(raw)
+	if checkpoint.CompletedBatches != 2 || checkpoint.Translations["u1"] != "one" {
+		t.Fatalf("checkpoint = %+v", checkpoint)
+	}
+	if got := decodeTranslateCheckpoint([]byte(`not json`)); got.CompletedBatches != 0 || got.Translations == nil {
+		t.Fatalf("malformed checkpoint must be empty, got %+v", got)
+	}
+	if got := decodeTranslateCheckpoint(nil); got.Translations == nil {
+		t.Fatalf("nil checkpoint must carry an empty map")
 	}
 }

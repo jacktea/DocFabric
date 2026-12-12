@@ -87,39 +87,56 @@ func LoadTargetDocuments(ctx context.Context, q Queryer, targets []ProjectionTar
 	seenFamilies := map[string]bool{}
 	seenVariants := map[string]bool{}
 
-	var collectedRows []TruthRow
-	scanRows := func(rows pgx.Rows) (bool, error) {
-		found := false
-		for rows.Next() {
-			var truth TruthRow
-			if e := rows.Scan(&truth.DocumentID, &truth.ProjectID, &truth.SpaceID, &truth.OwnerUserID,
-				&truth.Locale, &truth.EditorialState, &truth.Approved, &truth.Review,
-				&truth.WCVersion, &truth.Title, &truth.Audience, &truth.Body, &truth.UpdatedAt); e != nil {
-				rows.Close()
-				return false, fmt.Errorf("load admin projection truth: %w", e)
-			}
-			collectedRows = append(collectedRows, truth)
-			found = true
-		}
-		if e := rows.Err(); e != nil {
-			rows.Close()
-			return false, fmt.Errorf("load admin projection truth: %w", e)
-		}
-		rows.Close()
-		return found, nil
-	}
-
+	// One batched read for every target document replaces the previous 1..2
+	// point queries per target (P8-T023).
+	ids := make([]string, 0, len(targets))
 	for _, target := range targets {
-		rows, e := q.Query(ctx, truthSelect+` WHERE d.id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL AND ($2='' OR v.locale=$2) ORDER BY v.locale`,
-			target.DocumentID, target.Locale)
-		if e != nil {
+		ids = append(ids, target.DocumentID)
+	}
+	if len(ids) == 0 {
+		return documents, missingFamilies, missingVariants, nil
+	}
+	rowsByDocument := map[string][]TruthRow{}
+	rows, e := q.Query(ctx, truthSelect+` WHERE d.id = ANY($1::text[]) AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, ids)
+	if e != nil {
+		return nil, nil, nil, fmt.Errorf("load admin projection truth: %w", e)
+	}
+	for rows.Next() {
+		var truth TruthRow
+		if e := rows.Scan(&truth.DocumentID, &truth.ProjectID, &truth.SpaceID, &truth.OwnerUserID,
+			&truth.Locale, &truth.EditorialState, &truth.Approved, &truth.Review,
+			&truth.WCVersion, &truth.Title, &truth.Audience, &truth.Body, &truth.UpdatedAt); e != nil {
+			rows.Close()
 			return nil, nil, nil, fmt.Errorf("load admin projection truth: %w", e)
 		}
-		found, e := scanRows(rows)
-		if e != nil {
-			return nil, nil, nil, e
+		rowsByDocument[truth.DocumentID] = append(rowsByDocument[truth.DocumentID], truth)
+	}
+	if e := rows.Err(); e != nil {
+		rows.Close()
+		return nil, nil, nil, fmt.Errorf("load admin projection truth: %w", e)
+	}
+	rows.Close()
+
+	var collectedRows []TruthRow
+	seenRows := map[string]bool{}
+	for _, target := range targets {
+		variants := rowsByDocument[target.DocumentID]
+		matching := make([]TruthRow, 0, len(variants))
+		for _, truth := range variants {
+			if target.Locale != "" && truth.Locale != target.Locale {
+				continue
+			}
+			matching = append(matching, truth)
 		}
-		if found {
+		if len(matching) > 0 {
+			for _, truth := range matching {
+				key := truth.DocumentID + "\x00" + truth.Locale
+				if seenRows[key] {
+					continue
+				}
+				seenRows[key] = true
+				collectedRows = append(collectedRows, truth)
+			}
 			continue
 		}
 		if target.Locale == "" {
@@ -132,16 +149,15 @@ func LoadTargetDocuments(ctx context.Context, q Queryer, targets []ProjectionTar
 		// Single-locale target missing/trashed: re-project remaining active
 		// variants if the document itself is still active, or drop the whole
 		// family if the document is gone/trashed.
-		allRows, e := q.Query(ctx, truthSelect+` WHERE d.id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY v.locale`,
-			target.DocumentID)
-		if e != nil {
-			return nil, nil, nil, fmt.Errorf("load remaining admin projection truth: %w", e)
-		}
-		anyActive, e := scanRows(allRows)
-		if e != nil {
-			return nil, nil, nil, e
-		}
-		if anyActive {
+		if len(variants) > 0 {
+			for _, truth := range variants {
+				key := truth.DocumentID + "\x00" + truth.Locale
+				if seenRows[key] {
+					continue
+				}
+				seenRows[key] = true
+				collectedRows = append(collectedRows, truth)
+			}
 			vk := target.DocumentID + "\x00" + target.Locale
 			if !seenVariants[vk] {
 				seenVariants[vk] = true
@@ -335,17 +351,19 @@ func ReconcileProject(ctx context.Context, q Queryer, engine *Meili, projectID s
 	if err != nil {
 		return nil, nil, err
 	}
+	var stale []string
 	for key := range indexed {
 		if !truthKeys[key] {
 			indexID, ok := IndexKeyFromLogical(key)
 			if !ok {
 				return nil, nil, fmt.Errorf("stale index document key is not an admin documentKey: %q", key)
 			}
-			if err = engine.DeleteAdminDocument(ctx, indexID); err != nil {
-				return nil, nil, err
-			}
+			stale = append(stale, indexID)
 			deleted = append(deleted, key)
 		}
+	}
+	if err = engine.DeleteAdminDocuments(ctx, stale); err != nil {
+		return nil, nil, err
 	}
 	return written, deleted, nil
 }

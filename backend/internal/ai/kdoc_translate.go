@@ -14,9 +14,13 @@ import (
 )
 
 // DefaultTranslateBatchSize bounds how many translatable units are sent per
-// Chat LLM request during asynchronous DocumentVariant translation. Keeping
-// batches compact gives frequent progress updates and avoids per-call timeouts.
-const DefaultTranslateBatchSize = 4
+// Chat LLM request during asynchronous DocumentVariant translation. Units are
+// grouped by block until the rune budget is reached, so a paragraph made of
+// several inline spans is one request rather than one request per span.
+const (
+	DefaultTranslateBatchSize  = 24
+	DefaultTranslateBatchRunes = 6000
+)
 
 // TranslationUnitKind identifies what KDoc slot a TranslationUnit maps to.
 type TranslationUnitKind string
@@ -113,7 +117,9 @@ func (p *TranslationPlan) Units() []TranslationUnit {
 }
 
 // BuildBatches partitions the document title (when non-empty) and extracted
-// KDoc units into deterministic batches of at most batchSize items.
+// KDoc units into deterministic batches bounded by both unit count and a rune
+// budget. P8-T023: a per-inline-span split multiplied round trips; grouping
+// whole blocks keeps latency and cost proportional to document size.
 // Even an empty document produces at least 1 batch when title is non-empty.
 func (p *TranslationPlan) BuildBatches(title string, batchSize int) []TranslationBatch {
 	if batchSize <= 0 {
@@ -137,19 +143,45 @@ func (p *TranslationPlan) BuildBatches(title string, batchSize int) []Translatio
 		return nil
 	}
 	batches := make([]TranslationBatch, 0, (len(all)+batchSize-1)/batchSize)
-	for start := 0; start < len(all); start += batchSize {
-		end := start + batchSize
-		if end > len(all) {
-			end = len(all)
+	current := make([]TranslationUnit, 0, batchSize)
+	runes := 0
+	flush := func() {
+		if len(current) == 0 {
+			return
 		}
-		items := make([]TranslationUnit, end-start)
-		copy(items, all[start:end])
-		batches = append(batches, TranslationBatch{
-			Index: len(batches),
-			Items: items,
-		})
+		items := make([]TranslationUnit, len(current))
+		copy(items, current)
+		batches = append(batches, TranslationBatch{Index: len(batches), Items: items})
+		current = current[:0]
+		runes = 0
 	}
+	for _, unit := range all {
+		unitRunes := utf8.RuneCountInString(unit.Text)
+		// Flush before adding when this unit would exceed either bound. A
+		// single oversized unit still forms its own batch.
+		if len(current) > 0 && (len(current) >= batchSize || runes+unitRunes > DefaultTranslateBatchRunes) {
+			flush()
+		}
+		current = append(current, unit)
+		runes += unitRunes
+	}
+	flush()
 	return batches
+}
+
+// MissingUnits reports unit IDs the model failed to translate. Callers warn
+// instead of silently substituting the source text.
+func (p *TranslationPlan) MissingUnits(translations map[string]string) []string {
+	if p == nil {
+		return nil
+	}
+	var missing []string
+	for _, tgt := range p.targets {
+		if strings.TrimSpace(translations[tgt.unit.ID]) == "" {
+			missing = append(missing, tgt.unit.ID)
+		}
+	}
+	return missing
 }
 
 // CountTranslationBatches estimates progress_total for an asynchronous

@@ -318,15 +318,17 @@ func ReconcileSite(ctx context.Context, q Queryer, engine *Meili, siteID string)
 		}
 	}
 	sort.Strings(stale)
+	var staleIDs []string
 	for _, key := range stale {
 		indexID, ok := ReaderIndexKeyFromLogical(key)
 		if !ok {
 			return "", nil, nil, fmt.Errorf("stale index document key is not a reader documentKey: %q", key)
 		}
-		if err = engine.DeleteReaderDocument(ctx, indexID); err != nil {
-			return "", nil, nil, err
-		}
+		staleIDs = append(staleIDs, indexID)
 		deleted = append(deleted, key)
+	}
+	if err = engine.DeleteReaderDocuments(ctx, staleIDs); err != nil {
+		return "", nil, nil, err
 	}
 	return serving.PublicationID, written, deleted, nil
 }

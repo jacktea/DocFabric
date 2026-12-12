@@ -9,7 +9,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
+	"net/http"
+	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"sort"
@@ -19,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/publicationcontract"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
 const CoreChangeEventType = "core.change.v1"
@@ -236,129 +241,133 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 		if err = stage("validating"); err != nil {
 			return err
 		}
-		files := map[string][]byte{"manifest.json": manifest, "effective-theme.json": theme}
-		stagedMedia := map[string]string{}
-		total := len(files["manifest.json"]) + len(theme)
-		if total > 128<<20 {
+		staging, err := newBuildStaging()
+		if err != nil {
+			return err
+		}
+		defer staging.cleanup()
+		const buildLimit int64 = 128 << 20
+		// Validation only needs the manifest, theme and FAQ/API payload bytes;
+		// asset/drawing bytes stay on disk and are never pulled into this map.
+		validationFiles := map[string][]byte{"manifest.json": manifest, "effective-theme.json": theme}
+		if err = staging.addInline("manifest.json", "application/json", buildDigest(manifest), manifest, buildLimit); err != nil {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
+		}
+		if err = staging.addInline("effective-theme.json", "application/json", buildDigest(theme), theme, buildLimit); err != nil {
+			return finish("SNAPSHOT_INVALID", "", "", 0)
+		}
+
+		assetWants := make([]buildWant, 0, len(m.Assets))
+		for _, a := range m.Assets {
+			r := a.Resource
+			if r.Path != core.PublicationAssetPath(a.AssetID, int64(a.Version), r.MediaType) || a.Version < 1 || !resourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType == "" || staging.has(r.Path) {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
+			assetWants = append(assetWants, buildWant{id: a.AssetID, version: a.Version})
+		}
+		assetMetas, err := loadAssetVersionMetas(ctx, conn, project, assetWants)
+		if err != nil {
+			return err
 		}
 		for _, a := range m.Assets {
 			r := a.Resource
-			if r.Path != core.PublicationAssetPath(a.AssetID, int64(a.Version), r.MediaType) || a.Version < 1 || !resourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType == "" || files[r.Path] != nil {
-				return finish("SNAPSHOT_INVALID", "", "", 0)
-			}
-			var key, sha, media string
-			var size int64
-			err = conn.QueryRow(ctx, `SELECT v.object_key,v.sha256,v.media_type,v.byte_size FROM asset_versions v JOIN assets a ON a.id=v.asset_id WHERE v.asset_id=$1 AND v.version=$2 AND a.project_id=$3`, a.AssetID, a.Version, project).Scan(&key, &sha, &media, &size)
-			if errors.Is(err, pgx.ErrNoRows) {
+			meta, ok := assetMetas[fmt.Sprintf("%s\x00%d", a.AssetID, a.Version)]
+			if !ok {
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
-			if err != nil {
-				return err
-			}
-			if sha != r.SHA || media != r.MediaType || size < 1 || size > 8<<20 || total+int(size) > 128<<20 {
+			if meta.sha != r.SHA || meta.media != r.MediaType || meta.size < 1 || meta.size > 8<<20 {
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
 			if store == nil {
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
-			body, e := store.Get(ctx, key)
-			if e != nil {
-				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			if err = stageBuildObject(ctx, store, staging, r.Path, meta, buildLimit); err != nil {
+				return finishBuildResourceFailure(err, finish)
 			}
-			if int64(len(body)) != size || buildDigest(body) != sha {
-				return finish("RESOURCE_INTEGRITY", "", "", 0)
+		}
+		drawingWants := make([]buildWant, 0, len(m.Drawings))
+		for _, d := range m.Drawings {
+			r := d.Resource
+			if d.Version < 1 || r.Path != core.PublicationDrawingPath(d.DrawingID, int64(d.Version)) || !drawingResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "image/svg+xml" || staging.has(r.Path) {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
-			files[r.Path] = body
-			stagedMedia[r.Path] = media
-			total += len(body)
+			drawingWants = append(drawingWants, buildWant{id: d.DrawingID, version: d.Version})
+		}
+		drawingMetas, err := loadDrawingVersionMetas(ctx, conn, project, drawingWants)
+		if err != nil {
+			return err
 		}
 		for _, d := range m.Drawings {
 			r := d.Resource
-			if d.Version < 1 || r.Path != core.PublicationDrawingPath(d.DrawingID, int64(d.Version)) || !drawingResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "image/svg+xml" || files[r.Path] != nil {
-				return finish("SNAPSHOT_INVALID", "", "", 0)
-			}
-			var key, sha string
-			var size int64
-			err = conn.QueryRow(ctx, `SELECT dr.svg_object_key,dr.svg_sha256,dr.svg_byte_size
- FROM drawing_revisions dr
- JOIN drawings d ON d.id=dr.drawing_id AND d.project_id=dr.project_id
- WHERE dr.drawing_id=$1 AND dr.version=$2 AND dr.project_id=$3`, d.DrawingID, d.Version, project).Scan(&key, &sha, &size)
-			if errors.Is(err, pgx.ErrNoRows) {
+			meta, ok := drawingMetas[fmt.Sprintf("%s\x00%d", d.DrawingID, d.Version)]
+			if !ok {
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
-			if err != nil {
-				return err
-			}
-			if sha != r.SHA || size < 1 || size > 4<<20 || total+int(size) > 128<<20 {
+			if meta.sha != r.SHA || meta.size < 1 || meta.size > 4<<20 {
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
 			if store == nil {
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
-			body, e := store.Get(ctx, key)
-			if e != nil {
-				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+			if err = stageBuildObject(ctx, store, staging, r.Path, meta, buildLimit); err != nil {
+				return finishBuildResourceFailure(err, finish)
 			}
-			if int64(len(body)) != size || buildDigest(body) != sha {
-				return finish("RESOURCE_INTEGRITY", "", "", 0)
+		}
+		faqWants := make([]buildFaqWant, 0, len(m.FAQs))
+		for _, f := range m.FAQs {
+			r := f.Payload
+			if !faqResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "application/json" || f.FaqID == "" || f.Locale.Target == "" || staging.has(r.Path) {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
-			files[r.Path] = body
-			stagedMedia[r.Path] = "image/svg+xml"
-			total += len(body)
+			faqWants = append(faqWants, buildFaqWant{id: f.FaqID, locale: f.Locale.Target, resourcePath: r.Path})
+		}
+		faqMetas, err := loadFAQPayloadMetas(ctx, conn, publication, faqWants)
+		if err != nil {
+			return err
 		}
 		for _, f := range m.FAQs {
 			r := f.Payload
-			if !faqResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "application/json" || f.FaqID == "" || f.Locale.Target == "" {
-				return finish("SNAPSHOT_INVALID", "", "", 0)
-			}
-			var sha, media string
-			var size int64
-			var content []byte
-			err = conn.QueryRow(ctx, `SELECT sha256,media_type,byte_size,content FROM publication_faq_payloads
- WHERE publication_id=$1 AND faq_id=$2 AND locale=$3 AND path=$4`, publication, f.FaqID, f.Locale.Target, r.Path).Scan(&sha, &media, &size, &content)
-			if errors.Is(err, pgx.ErrNoRows) {
+			meta, ok := faqMetas[f.FaqID+"\x00"+f.Locale.Target+"\x00"+r.Path]
+			if !ok {
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
-			if err != nil {
-				return err
-			}
-			if sha != r.SHA || media != r.MediaType || size < 1 || size > 8<<20 || int64(len(content)) != size || total+len(content) > 128<<20 || files[r.Path] != nil {
+			if meta.sha != r.SHA || meta.media != r.MediaType || len(meta.body) < 1 || len(meta.body) > 8<<20 || buildDigest(meta.body) != r.SHA {
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
-			if buildDigest(content) != r.SHA {
+			if err = staging.addInline(r.Path, r.MediaType, r.SHA, meta.body, buildLimit); err != nil {
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
-			files[r.Path] = content
-			total += len(content)
+			validationFiles[r.Path] = meta.body
 		}
+		apiWants := make([]buildAPIWant, 0, len(m.APIs))
 		for _, a := range m.APIs {
 			r := a.Payload
 			// The raw revision bytes plus the normalized contract can exceed
 			// the 8 MiB document ceiling; the archive total still bounds the
 			// whole build at 128 MiB.
-			if !apiResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "application/json" || a.ApiDefinitionID == "" || a.DefinitionRevision < 1 || a.Locale.Target == "" {
+			if !apiResourcePath.MatchString(r.Path) || !resourceHash.MatchString(r.SHA) || r.MediaType != "application/json" || a.ApiDefinitionID == "" || a.DefinitionRevision < 1 || a.Locale.Target == "" || staging.has(r.Path) {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
-			var sha, media string
-			var size int64
-			var content []byte
-			err = conn.QueryRow(ctx, `SELECT sha256,media_type,byte_size,content FROM publication_api_payloads
- WHERE publication_id=$1 AND api_definition_id=$2 AND definition_revision=$3 AND locale=$4 AND path=$5`, publication, a.ApiDefinitionID, a.DefinitionRevision, a.Locale.Target, r.Path).Scan(&sha, &media, &size, &content)
-			if errors.Is(err, pgx.ErrNoRows) {
+			apiWants = append(apiWants, buildAPIWant{id: a.ApiDefinitionID, definitionRev: a.DefinitionRevision, locale: a.Locale.Target, resourcePath: r.Path})
+		}
+		apiMetas, err := loadAPIPayloadMetas(ctx, conn, publication, apiWants)
+		if err != nil {
+			return err
+		}
+		for _, a := range m.APIs {
+			r := a.Payload
+			key := fmt.Sprintf("%s\x00%d\x00%s\x00%s", a.ApiDefinitionID, a.DefinitionRevision, a.Locale.Target, r.Path)
+			meta, ok := apiMetas[key]
+			if !ok {
 				return finish("RESOURCE_UNAVAILABLE", "", "", 0)
 			}
-			if err != nil {
-				return err
-			}
-			if sha != r.SHA || media != r.MediaType || size < 1 || size > 16<<20 || int64(len(content)) != size || total+len(content) > 128<<20 || files[r.Path] != nil {
+			if meta.sha != r.SHA || meta.media != r.MediaType || len(meta.body) < 1 || len(meta.body) > 16<<20 || buildDigest(meta.body) != r.SHA {
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
-			if buildDigest(content) != r.SHA {
+			if err = staging.addInline(r.Path, r.MediaType, r.SHA, meta.body, buildLimit); err != nil {
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
-			files[r.Path] = content
-			total += len(content)
+			validationFiles[r.Path] = meta.body
 		}
 		// V1 keeps its historical completeness rule; V2 and V3 own the frozen
 		// excerpt closure and accept dangling links/unavailable excerpts, with
@@ -370,47 +379,158 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 					if ref == nil {
 						continue
 					}
-					if files[ref.ResourcePath] == nil || !core.IsSafeAppearanceImageMediaType(stagedMedia[ref.ResourcePath]) {
+					if !staging.has(ref.ResourcePath) || !core.IsSafeAppearanceImageMediaType(staging.media(ref.ResourcePath)) {
 						return finish("SNAPSHOT_INVALID", "", "", 0)
 					}
 				}
 			}
-			if err := publicationcontract.ValidateV3(manifest, files); err != nil {
+			if err := publicationcontract.ValidateV3(manifest, validationFiles); err != nil {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
 		case 2:
-			if err := publicationcontract.ValidateV2(manifest, files); err != nil {
+			if err := publicationcontract.ValidateV2(manifest, validationFiles); err != nil {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
 		default:
-			if !core.ValidPublicationDocumentReferences(manifest, files) {
+			if !core.ValidPublicationDocumentReferences(manifest, validationFiles) {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
 		}
 		if err = stage("building"); err != nil {
 			return err
 		}
-		body, err := buildArchive(files)
+		zipPath := filepath.Join(staging.dir, "artifact.zip")
+		size, sha, err := staging.writeArchive(zipPath)
 		if err != nil {
 			return err
 		}
-		sha := buildDigest(body)
 		if store == nil {
 			return finish("ARTIFACT_STORAGE", "", "", 0)
 		}
 		key := store.Key("publication-builds/" + id + "/" + sha + ".zip")
-		if err = store.Put(ctx, key, body, "application/zip"); err != nil {
+		if err = uploadBuildArchive(ctx, store, key, zipPath, size, sha); err != nil {
+			if isTransientStorageError(err) {
+				return err
+			}
 			return finish("ARTIFACT_STORAGE", "", "", 0)
 		}
-		// Verify persisted bytes before exposing a successful candidate. Unreferenced
-		// objects after a crash/failed final admission are safe orphans, never deleted
-		// here: a commit response can be lost and a later retry must not erase success.
-		persisted, e := store.Get(ctx, key)
-		if e != nil || len(persisted) != len(body) || buildDigest(persisted) != sha {
+		// Verify the persisted object by HEAD length, never by downloading and
+		// re-hashing the whole archive. Unreferenced objects after a crash/failed
+		// final admission are safe orphans, never deleted here: a commit response
+		// can be lost and a later retry must not erase success.
+		if err = verifyBuildArchive(ctx, store, key, size); err != nil {
+			if isTransientStorageError(err) {
+				return err
+			}
 			return finish("ARTIFACT_STORAGE", "", "", 0)
 		}
-		return finish("", key, sha, len(body))
+		return finish("", key, sha, int(size))
 	}
+}
+
+// stageBuildObject streams one object-store resource into the build staging
+// directory. A missing object is a permanent RESOURCE_UNAVAILABLE failure; a
+// transport/5xx failure is transient and goes back through the Outbox instead.
+func stageBuildObject(ctx context.Context, store core.ObjectStore, staging *buildStaging, path string, meta stagedAssetMeta, limit int64) error {
+	if streamer, ok := store.(core.ObjectStreamStore); ok {
+		return staging.addVerifiedStream(path, meta.media, meta.sha, meta.size, func() (io.ReadCloser, error) {
+			return streamer.GetStream(ctx, meta.objectKey, meta.size)
+		}, limit)
+	}
+	body, err := store.Get(ctx, meta.objectKey)
+	if err != nil {
+		return fmt.Errorf("%w: %v", errBuildResourceUnavailable, err)
+	}
+	if int64(len(body)) != meta.size || buildDigest(body) != meta.sha {
+		return fmt.Errorf("%w: %q sha256/size mismatch", errBuildIntegrity, path)
+	}
+	return staging.addInline(path, meta.media, meta.sha, body, limit)
+}
+
+// errBuildResourceUnavailable distinguishes "the frozen resource vanished
+// from storage" (permanent) from a network/5xx failure (retryable).
+var errBuildResourceUnavailable = errors.New("publication build: resource unavailable")
+
+func finishBuildResourceFailure(err error, finish func(code, key, sha string, size int) error) error {
+	switch {
+	case errors.Is(err, errBuildIntegrity):
+		return finish("RESOURCE_INTEGRITY", "", "", 0)
+	case errors.Is(err, errBuildResourceUnavailable):
+		return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+	}
+	if isTransientStorageError(err) {
+		return err
+	}
+	return finish("RESOURCE_UNAVAILABLE", "", "", 0)
+}
+
+// uploadBuildArchive streams the staged ZIP (already hashed) into the store.
+// Stores without the streaming surface fall back to a single read.
+func uploadBuildArchive(ctx context.Context, store core.ObjectStore, key, zipPath string, size int64, sha string) error {
+	if streamer, ok := store.(core.ObjectStreamStore); ok {
+		file, err := os.Open(zipPath)
+		if err != nil {
+			return err
+		}
+		// net/http closes the request body it was handed; pass a NopCloser so
+		// the underlying file is closed exactly once by this function.
+		putErr := streamer.PutStream(ctx, key, io.NopCloser(file), size, sha, "application/zip")
+		closeErr := file.Close()
+		if putErr != nil {
+			return putErr
+		}
+		return closeErr
+	}
+	body, err := os.ReadFile(zipPath)
+	if err != nil {
+		return err
+	}
+	return store.Put(ctx, key, body, "application/zip")
+}
+
+// verifyBuildArchive proves the object is reachable and has the expected
+// length. When the store cannot HEAD, the legacy full read is kept as the
+// correctness fallback.
+func verifyBuildArchive(ctx context.Context, store core.ObjectStore, key string, size int64) error {
+	if statter, ok := store.(core.ObjectStatStore); ok {
+		_, length, err := statter.StatMeta(ctx, key)
+		if err != nil {
+			return err
+		}
+		if length != size {
+			return fmt.Errorf("stored build archive length %d != %d", length, size)
+		}
+		return nil
+	}
+	persisted, err := store.Get(ctx, key)
+	if err != nil {
+		return err
+	}
+	if int64(len(persisted)) != size {
+		return fmt.Errorf("stored build archive length %d != %d", len(persisted), size)
+	}
+	return nil
+}
+
+// isTransientStorageError reports whether a store failure should be retried
+// through the Outbox with exponential backoff instead of permanently failing
+// the build. Missing objects are permanent; 429/5xx, transport and body-read
+// failures are transient.
+func isTransientStorageError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, errBuildIntegrity) {
+		return false
+	}
+	if errors.Is(err, storage.ErrNotFound) {
+		return false
+	}
+	var storeErr *storage.Error
+	if errors.As(err, &storeErr) {
+		return storeErr.Status == http.StatusTooManyRequests || storeErr.Status >= 500
+	}
+	return true
 }
 
 func buildDigest(body []byte) string { sum := sha256.Sum256(body); return hex.EncodeToString(sum[:]) }

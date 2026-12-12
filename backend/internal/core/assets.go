@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/url"
 	"reflect"
@@ -37,11 +38,28 @@ import (
 
 // ObjectStore is the storage capability the Core needs (ADR-002 module
 // boundary); *storage.Client satisfies it against any S3-compatible service.
+// Implementations may additionally satisfy ObjectStreamStore/ObjectStatStore
+// so large immutable artifacts are streamed instead of buffered.
 type ObjectStore interface {
 	Key(relative string) string
 	Put(ctx context.Context, key string, body []byte, mediaType string) error
 	Get(ctx context.Context, key string) ([]byte, error)
 	Delete(ctx context.Context, key string) error
+}
+
+// ObjectStreamStore is the optional streaming surface used by large artifact
+// builders. GetStream fails with ErrBodyTooLarge when limit > 0 and the object
+// exceeds it; PutStream signs the caller's precomputed SHA-256 so written
+// bytes are never read back and hashed in memory.
+type ObjectStreamStore interface {
+	GetStream(ctx context.Context, key string, limit int64) (io.ReadCloser, error)
+	PutStream(ctx context.Context, key string, body io.Reader, size int64, sha256Hex, mediaType string) error
+}
+
+// ObjectStatStore is the optional HEAD surface used to verify a just-written
+// artifact by length without downloading it again.
+type ObjectStatStore interface {
+	StatMeta(ctx context.Context, key string) (string, int64, error)
 }
 
 const maxAssetBytes = 8 << 20

@@ -25,6 +25,12 @@ const (
 	DefaultRAGMinKeywordScore = 0.01
 	// DefaultRAGCitationSnippetRunes bounds citation preview snippets.
 	DefaultRAGCitationSnippetRunes = 240
+	// DefaultRAGChunkRunes bounds one referenced chunk body. The admin BM25
+	// fallback can return whole document bodies; truncating per chunk prevents
+	// an upstream 400 for exceeding the model context.
+	DefaultRAGChunkRunes = 4000
+	// DefaultRAGContextRunes bounds all referenced chunk bodies together.
+	DefaultRAGContextRunes = 24000
 	// GroundedRefusalPrefix is the sentinel prefix the LLM emits when evidence is insufficient.
 	GroundedRefusalPrefix = "INSUFFICIENT_EVIDENCE:"
 )
@@ -256,6 +262,7 @@ func BuildRAGChatRequest(query string, history []AskHistoryTurn, chunks []search
 
 	var contextBlock strings.Builder
 	contextBlock.WriteString("Reference Chunks (authoritative grounded evidence):\n")
+	remaining := DefaultRAGContextRunes
 	for i, c := range chunks {
 		heading := strings.Join(c.HeadingPath, " > ")
 		if heading == "" {
@@ -265,8 +272,15 @@ func BuildRAGChatRequest(query string, history []AskHistoryTurn, chunks []search
 		if c.StartBlockID != nil && *c.StartBlockID != "" {
 			blockAnchor = " #" + *c.StartBlockID
 		}
+		body := strings.TrimSpace(c.BodyText)
+		if remaining <= 0 {
+			body = ""
+		} else {
+			body = truncateRunes(body, min(DefaultRAGChunkRunes, remaining))
+			remaining -= utf8.RuneCountInString(body)
+		}
 		fmt.Fprintf(&contextBlock, "\n[%d] (%s) %s | Section: %s%s\n%s\n",
-			i+1, c.Kind, strings.TrimSpace(c.Title), heading, blockAnchor, strings.TrimSpace(c.BodyText))
+			i+1, c.Kind, strings.TrimSpace(c.Title), heading, blockAnchor, body)
 	}
 
 	messages := make([]ChatMessage, 0, 2+len(history))

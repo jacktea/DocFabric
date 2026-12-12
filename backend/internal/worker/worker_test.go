@@ -196,3 +196,16 @@ func TestWorkerProcessOneSplitsClaimAndOutcomeTransactions(t *testing.T) {
 		t.Fatalf("expected cancellation to release lease without burning attempts, SQL=%v", cancelPool.execSQLs)
 	}
 }
+
+func TestNextIdlePollDelayBacksOffAndCaps(t *testing.T) {
+	base := time.Second
+	expected := []time.Duration{
+		1 * time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second,
+		16 * time.Second, 30 * time.Second, 30 * time.Second,
+	}
+	for streak, want := range expected {
+		if got := nextIdlePollDelay(base, streak); got != want {
+			t.Fatalf("streak %d delay = %s, want %s", streak, got, want)
+		}
+	}
+}

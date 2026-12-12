@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 
@@ -69,6 +70,11 @@ type Loader struct {
 	// MetadataOnly resolves Assets and drawings from PostgreSQL metadata and
 	// never reads Store. Built by NewMetadataOnly.
 	MetadataOnly bool
+	// apiMu guards the per-Loader API document/operation cache, so one export
+	// parses each stored OpenAPI YAML once instead of once per apiRef block.
+	apiMu   sync.Mutex
+	apiDocs map[string]*apiDocumentCache
+	apiRefs map[string]*transfer.APIRefInfo
 }
 
 // New builds a Loader.

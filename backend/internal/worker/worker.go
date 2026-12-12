@@ -97,6 +97,7 @@ func (w *Worker) Run(ctx context.Context) {
 }
 
 func (w *Worker) runLoop(ctx context.Context, _ int) {
+	idleStreak := 0
 	for {
 		if w.stopping() || ctx.Err() != nil {
 			break
@@ -104,12 +105,22 @@ func (w *Worker) runLoop(ctx context.Context, _ int) {
 		claimed, err := w.ProcessOne(ctx)
 		if err != nil {
 			w.logger.Error("outbox iteration failed", "error", err.Error())
-			if !w.sleep(ctx, jitteredPollInterval(w.cfg.PollInterval)) {
+			if !w.sleep(ctx, jitteredPollInterval(nextIdlePollDelay(w.cfg.PollInterval, idleStreak))) {
 				break
+			}
+			if idleStreak < 10 {
+				idleStreak++
 			}
 			continue
 		}
-		if !claimed && !w.sleep(ctx, jitteredPollInterval(w.cfg.PollInterval)) {
+		if claimed {
+			idleStreak = 0
+			continue
+		}
+		if idleStreak < 10 {
+			idleStreak++
+		}
+		if !w.sleep(ctx, jitteredPollInterval(nextIdlePollDelay(w.cfg.PollInterval, idleStreak))) {
 			break
 		}
 	}
@@ -305,13 +316,22 @@ func errorMessage(err error) string {
 // mirroring the server's pool but tagged as the worker process so
 // pg_stat_activity can tell the two runtimes apart.
 func NewPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
+	return NewPoolWithMaxConns(ctx, cfg, 0)
+}
+
+// NewPoolWithMaxConns builds the worker pool with an optional hard connection
+// cap. Maintenance CLIs (index rebuilds) pass a small cap so a one-shot job
+// does not reserve the Worker's 12+ connection budget.
+func NewPoolWithMaxConns(ctx context.Context, cfg Config, maxConnsOverride int32) (*pgxpool.Pool, error) {
 	poolConfig, err := pgxpool.ParseConfig("")
 	if err != nil {
 		return nil, fmt.Errorf("parse libpq database configuration: %w", err)
 	}
 	poolConfig.ConnConfig.ConnectTimeout = cfg.ConnectTimeout
 	minConns := int32(max(cfg.Concurrency+cfg.AIConcurrency+cfg.WebhookConcurrency+6, 12))
-	if raw := strings.TrimSpace(os.Getenv("DOCFABRIC_DB_MAX_CONNS")); raw != "" {
+	if maxConnsOverride > 0 {
+		poolConfig.MaxConns = maxConnsOverride
+	} else if raw := strings.TrimSpace(os.Getenv("DOCFABRIC_DB_MAX_CONNS")); raw != "" {
 		if parsed, err := strconv.ParseInt(raw, 10, 32); err == nil && parsed > 0 {
 			poolConfig.MaxConns = int32(parsed)
 		}
@@ -341,4 +361,28 @@ func NewPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 		)
 	}
 	return pool, nil
+}
+
+// maxIdlePollBackoff caps exponential idle polling. Scheduler wake channels
+// still deliver new work immediately; the backoff only removes the constant
+// 1s empty-scan churn when a worker is idle.
+const maxIdlePollBackoff = 30 * time.Second
+
+// nextIdlePollDelay returns the exponential idle delay for a consecutive
+// no-claim streak (0-based): 1s, 2s, 4s, 8s, 16s, then 30s.
+func nextIdlePollDelay(base time.Duration, idleStreak int) time.Duration {
+	if base <= 0 {
+		base = DefaultPollInterval
+	}
+	if idleStreak <= 0 {
+		return base
+	}
+	delay := base
+	for i := 0; i < idleStreak && delay < maxIdlePollBackoff; i++ {
+		delay *= 2
+	}
+	if delay > maxIdlePollBackoff {
+		delay = maxIdlePollBackoff
+	}
+	return delay
 }

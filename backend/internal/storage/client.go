@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"sort"
@@ -36,16 +37,48 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("object storage %s: HTTP %d", e.Op, e.Status)
 }
 
+// ErrBodyTooLarge reports that a bounded read crossed its caller-supplied
+// limit. Streaming callers use it to abort before an object is fully buffered.
+var ErrBodyTooLarge = errors.New("object storage: body exceeds read limit")
+
 // Client talks to one bucket of one S3-compatible endpoint.
 type Client struct {
-	cfg  Config
-	http *http.Client
-	now  func() time.Time
+	cfg      Config
+	http     *http.Client
+	transfer *http.Client
+	now      func() time.Time
 }
 
 // New validates nothing against the network; EnsureBucket/HeadBucket do.
+// Metadata calls keep the configured whole-request Timeout, while bulk
+// transfers use a separate, far longer bound and the same pooled Transport so
+// a 128 MiB artifact is never killed by a 30s whole-request timeout.
 func New(cfg Config) *Client {
-	return &Client{cfg: cfg, http: &http.Client{Timeout: cfg.Timeout}, now: time.Now}
+	transferTimeout := cfg.TransferTimeout
+	if transferTimeout <= 0 {
+		transferTimeout = DefaultTransferTimeout
+	}
+	perHost := cfg.MaxIdleConnsPerHost
+	if perHost <= 0 {
+		perHost = DefaultMaxIdleConnsPerHost
+	}
+	transport := &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          DefaultMaxIdleConns,
+		MaxIdleConnsPerHost:   perHost,
+		IdleConnTimeout:       DefaultIdleConnTimeout,
+		TLSHandshakeTimeout:   DefaultTLSHandshakeTimeout,
+		ExpectContinueTimeout: 1 * time.Second,
+		ResponseHeaderTimeout: cfg.Timeout,
+	}
+	return &Client{
+		cfg:      cfg,
+		http:     &http.Client{Timeout: cfg.Timeout, Transport: transport},
+		transfer: &http.Client{Timeout: transferTimeout, Transport: transport},
+		now:      time.Now,
+	}
 }
 
 // Bucket names the configured bucket for diagnostics.
@@ -59,10 +92,28 @@ func (c *Client) Endpoint() string { return c.cfg.Endpoint }
 func (c *Client) Key(relative string) string { return c.cfg.Prefix + relative }
 
 // Put writes the complete object. The payload digest is both the SigV4
-// content hash and the integrity check the store performs on receipt.
+// content hash and the integrity check the store performs on receipt. Large
+// artifacts should use PutStream instead, which never buffers the payload.
 func (c *Client) Put(ctx context.Context, key string, body []byte, mediaType string) error {
 	sum := sha256.Sum256(body)
-	response, err := c.do(ctx, "PUT", c.objectPath(key), body, hex.EncodeToString(sum[:]), map[string]string{"Content-Type": mediaType})
+	return c.PutStream(ctx, key, bytes.NewReader(body), int64(len(body)), hex.EncodeToString(sum[:]), mediaType)
+}
+
+// PutStream writes an object from a reader with a known length and precomputed
+// SHA-256 digest (hex). The digest is signed as the SigV4 payload hash, so the
+// store verifies exactly the bytes the caller hashed; the body itself is
+// streamed and never duplicated in memory.
+func (c *Client) PutStream(ctx context.Context, key string, body io.Reader, size int64, sha256Hex, mediaType string) error {
+	if body == nil {
+		return errors.New("object storage put: body is required")
+	}
+	if size < 0 {
+		return errors.New("object storage put: size must be known and non-negative")
+	}
+	if len(sha256Hex) != 64 || !isHexDigest(sha256Hex) {
+		return errors.New("object storage put: sha256 digest must be 64 lowercase hex characters")
+	}
+	response, err := c.doWithClient(ctx, c.transfer, "PUT", c.objectPath(key), body, size, sha256Hex, map[string]string{"Content-Type": mediaType})
 	if err != nil {
 		return err
 	}
@@ -71,7 +122,8 @@ func (c *Client) Put(ctx context.Context, key string, body []byte, mediaType str
 }
 
 // Get reads the complete object bytes. Metadata (media type, digest, size)
-// is owned by PostgreSQL; callers verify the bytes against it.
+// is owned by PostgreSQL; callers verify the bytes against it. Large objects
+// should use GetStream.
 func (c *Client) Get(ctx context.Context, key string) ([]byte, error) {
 	return c.get(ctx, key, nil)
 }
@@ -81,8 +133,26 @@ func (c *Client) GetLimited(ctx context.Context, key string, limit int) ([]byte,
 	return c.get(ctx, key, &limit)
 }
 
+// GetStream returns the object body as a streaming reader. When limit > 0,
+// reading past the limit fails with ErrBodyTooLarge and never allocates the
+// remainder of the object. The caller owns Close.
+func (c *Client) GetStream(ctx context.Context, key string, limit int64) (io.ReadCloser, error) {
+	response, err := c.doWithClient(ctx, c.transfer, "GET", c.objectPath(key), nil, 0, emptyHash, nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.status("get", response, 200); err != nil {
+		_ = response.Body.Close()
+		return nil, err
+	}
+	if limit > 0 {
+		return &limitReadCloser{body: response.Body, remaining: limit}, nil
+	}
+	return response.Body, nil
+}
+
 func (c *Client) get(ctx context.Context, key string, limit *int) ([]byte, error) {
-	response, err := c.do(ctx, "GET", c.objectPath(key), nil, emptyHash, nil)
+	response, err := c.doWithClient(ctx, c.transfer, "GET", c.objectPath(key), nil, 0, emptyHash, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -92,16 +162,44 @@ func (c *Client) get(ctx context.Context, key string, limit *int) ([]byte, error
 	}
 	var reader io.Reader = response.Body
 	if limit != nil {
-		reader = io.LimitReader(reader, int64(*limit)+1)
+		reader = &limitReadCloser{body: io.NopCloser(reader), remaining: int64(*limit)}
 	}
 	body, err := io.ReadAll(reader)
 	if err != nil {
+		if errors.Is(err, ErrBodyTooLarge) {
+			return nil, err
+		}
 		return nil, fmt.Errorf("object storage get: read body: %w", err)
 	}
-	if limit != nil && len(body) > *limit {
-		return nil, errors.New("object storage get: body exceeds read limit")
-	}
 	return body, nil
+}
+
+// limitReadCloser fails instead of silently truncating once the caller's
+// byte budget is crossed.
+type limitReadCloser struct {
+	body      io.ReadCloser
+	remaining int64
+}
+
+func (l *limitReadCloser) Read(p []byte) (int, error) {
+	n, err := l.body.Read(p)
+	l.remaining -= int64(n)
+	if l.remaining < 0 {
+		return 0, ErrBodyTooLarge
+	}
+	return n, err
+}
+
+func (l *limitReadCloser) Close() error { return l.body.Close() }
+
+func isHexDigest(value string) bool {
+	for i := 0; i < len(value); i++ {
+		ch := value[i]
+		if !(ch >= '0' && ch <= '9') && !(ch >= 'a' && ch <= 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 // ObjectMeta carries minimal integrity metadata from a HEAD request.
@@ -199,16 +297,20 @@ const emptyHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b
 func (c *Client) objectPath(key string) string { return "/" + c.cfg.Bucket + "/" + key }
 
 func (c *Client) do(ctx context.Context, method, path string, body []byte, payloadHash string, extra map[string]string) (*http.Response, error) {
-	request, err := http.NewRequestWithContext(ctx, method, c.cfg.Endpoint+encodePath(path), bytes.NewReader(body))
+	return c.doWithClient(ctx, c.http, method, path, bytes.NewReader(body), int64(len(body)), payloadHash, extra)
+}
+
+func (c *Client) doWithClient(ctx context.Context, client *http.Client, method, path string, body io.Reader, contentLength int64, payloadHash string, extra map[string]string) (*http.Response, error) {
+	request, err := http.NewRequestWithContext(ctx, method, c.cfg.Endpoint+encodePath(path), body)
 	if err != nil {
 		return nil, fmt.Errorf("object storage %s: %w", strings.ToLower(method), err)
 	}
-	request.ContentLength = int64(len(body))
+	request.ContentLength = contentLength
 	for name, value := range extra {
 		request.Header.Set(name, value)
 	}
 	sign(request, payloadHash, c.cfg.AccessKeyID, c.cfg.SecretAccessKey, c.cfg.Region, "s3", c.now().UTC())
-	response, err := c.http.Do(request)
+	response, err := client.Do(request)
 	if err != nil {
 		return nil, fmt.Errorf("object storage %s %s: %w", strings.ToLower(method), c.cfg.Endpoint, err)
 	}

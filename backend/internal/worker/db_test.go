@@ -128,7 +128,11 @@ func TestProcessOneRetriesWithBackoffThenSucceeds(t *testing.T) {
 	pool := requireDatabase(t)
 	seed(t, pool, "t15rty", "test.flaky")
 	calls := 0
-	w := New(pool, testConfig(), NewLogger("error"), map[string]Handler{
+	cfg := testConfig()
+	// Give the retry deadline enough headroom that the "not claimable yet"
+	// assertion is not a scheduler-speed race on a loaded CI host.
+	cfg.RetryBackoff = 200 * time.Millisecond
+	w := New(pool, cfg, NewLogger("error"), map[string]Handler{
 		"test.flaky": func(_ context.Context, _ Event) error {
 			calls++
 			if calls == 1 {
@@ -148,7 +152,7 @@ func TestProcessOneRetriesWithBackoffThenSucceeds(t *testing.T) {
 	if claimed, _ := w.ProcessOne(context.Background()); claimed {
 		t.Fatalf("event claimed before its retry deadline")
 	}
-	time.Sleep(25 * time.Millisecond)
+	time.Sleep(250 * time.Millisecond)
 	if claimed, err := w.ProcessOne(context.Background()); err != nil || !claimed {
 		t.Fatalf("retry attempt failed: claimed=%v err=%v", claimed, err)
 	}

@@ -121,7 +121,13 @@ func prepareMeiliChunkPayloads[T any](chunks []T) ([]map[string]any, error) {
 	return payload, nil
 }
 
-// AddAdminChunks validates and upserts admin chunks into docfabric_admin_chunks_v1.
+// chunkUploadBatchSize bounds one Meilisearch documents POST. Large projects
+// previously serialized thousands of chunks (and their vectors) into one huge
+// request body; fixed-size batches keep payloads and memory predictable.
+const chunkUploadBatchSize = 200
+
+// AddAdminChunks validates and upserts admin chunks into docfabric_admin_chunks_v1
+// in bounded batches.
 func (m *Meili) AddAdminChunks(ctx context.Context, chunks []AdminChunkDocument) error {
 	if len(chunks) == 0 {
 		return nil
@@ -135,18 +141,25 @@ func (m *Meili) AddAdminChunks(ctx context.Context, chunks []AdminChunkDocument)
 			return fmt.Errorf("admin chunk %s: %s", chunk.ChunkKey, describeIssues(issues))
 		}
 	}
-	payload, err := prepareMeiliChunkPayloads(chunks)
-	if err != nil {
-		return fmt.Errorf("admin chunks payload: %w", err)
+	for start := 0; start < len(chunks); start += chunkUploadBatchSize {
+		end := min(start+chunkUploadBatchSize, len(chunks))
+		payload, err := prepareMeiliChunkPayloads(chunks[start:end])
+		if err != nil {
+			return fmt.Errorf("admin chunks payload: %w", err)
+		}
+		var task meiliTask
+		if err := m.request(ctx, "add admin chunks", http.MethodPost, "/indexes/"+AdminChunkIndexUID+"/documents", nil, payload, &task); err != nil {
+			return err
+		}
+		if err := m.awaitTask(ctx, task); err != nil {
+			return err
+		}
 	}
-	var task meiliTask
-	if err := m.request(ctx, "add admin chunks", http.MethodPost, "/indexes/"+AdminChunkIndexUID+"/documents", nil, payload, &task); err != nil {
-		return err
-	}
-	return m.awaitTask(ctx, task)
+	return nil
 }
 
-// AddReaderChunks validates and upserts reader chunks into docfabric_reader_chunks_v1.
+// AddReaderChunks validates and upserts reader chunks into docfabric_reader_chunks_v1
+// in bounded batches.
 func (m *Meili) AddReaderChunks(ctx context.Context, chunks []ReaderChunkDocument) error {
 	if len(chunks) == 0 {
 		return nil
@@ -160,15 +173,37 @@ func (m *Meili) AddReaderChunks(ctx context.Context, chunks []ReaderChunkDocumen
 			return fmt.Errorf("reader chunk %s: %s", chunk.ChunkKey, describeIssues(issues))
 		}
 	}
-	payload, err := prepareMeiliChunkPayloads(chunks)
-	if err != nil {
-		return fmt.Errorf("reader chunks payload: %w", err)
+	for start := 0; start < len(chunks); start += chunkUploadBatchSize {
+		end := min(start+chunkUploadBatchSize, len(chunks))
+		payload, err := prepareMeiliChunkPayloads(chunks[start:end])
+		if err != nil {
+			return fmt.Errorf("reader chunks payload: %w", err)
+		}
+		var task meiliTask
+		if err := m.request(ctx, "add reader chunks", http.MethodPost, "/indexes/"+ReaderChunkIndexUID+"/documents", nil, payload, &task); err != nil {
+			return err
+		}
+		if err := m.awaitTask(ctx, task); err != nil {
+			return err
+		}
 	}
-	var task meiliTask
-	if err := m.request(ctx, "add reader chunks", http.MethodPost, "/indexes/"+ReaderChunkIndexUID+"/documents", nil, payload, &task); err != nil {
-		return err
+	return nil
+}
+
+// DeleteAdminChunks removes many admin chunk primary keys in bounded batches.
+func (m *Meili) DeleteAdminChunks(ctx context.Context, indexIDs []string) error {
+	if len(indexIDs) == 0 {
+		return nil
 	}
-	return m.awaitTask(ctx, task)
+	return m.deleteDocumentsBatch(ctx, AdminChunkIndexUID, "delete admin chunks", indexIDs)
+}
+
+// DeleteReaderChunks removes many reader chunk primary keys in bounded batches.
+func (m *Meili) DeleteReaderChunks(ctx context.Context, indexIDs []string) error {
+	if len(indexIDs) == 0 {
+		return nil
+	}
+	return m.deleteDocumentsBatch(ctx, ReaderChunkIndexUID, "delete reader chunks", indexIDs)
 }
 
 // DeleteAdminChunk deletes one admin chunk by engine primary key (indexId).

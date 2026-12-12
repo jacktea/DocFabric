@@ -1113,10 +1113,10 @@ INSERT INTO document_variants(document_id,locale) VALUES ('k15mcpdoc','en-US');
 INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES ('k15mcpdoc','en-US','wc','MCP export','Public','` + body + `');
 INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES ('k15mcpdoc','k15sp_mcp','document',NULL,1,'k15mcpdoc','nm');
 INSERT INTO assets(id,project_id,name,default_alt_text) VALUES ('k15ast_mcp','k15proj','Diagram.png','Default alt');
-INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES ('k15ast_mcp',1,'k15/mcp-diagram','image/png',3,repeat('a',64));
+INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES ('k15ast_mcp',1,'k15/mcp-diagram','image/png',3,'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
 INSERT INTO drawings(id,project_id,title,current_version) VALUES ('k15drw_mcp','k15proj','Flow',1);
 INSERT INTO drawing_revisions(drawing_id,version,project_id,schema_object_key,schema_sha256,schema_byte_size,svg_object_key,svg_sha256,svg_byte_size,width_px,height_px)
- VALUES ('k15drw_mcp',1,'k15proj','k15/mcp-flow.json',repeat('b',64),2,'k15/mcp-flow.svg',repeat('c',64),4,320,180);
+ VALUES ('k15drw_mcp',1,'k15proj','k15/mcp-flow.json','44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a',2,'k15/mcp-flow.svg','d4dc56669143034f31aa309635d4113d9ad76a02b1739da22c965ed2049be9e6',4,320,180);
 INSERT INTO faqs(id,project_id,metadata_version) VALUES ('k15mcpfaq','k15proj','fm');
 INSERT INTO faq_variants(faq_id,locale) VALUES ('k15mcpfaq','en-US');
 INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) VALUES ('k15mcpfaq','en-US','wc','How?','Public','` + answer + `');`)

@@ -30,7 +30,7 @@ func main() {
 		os.Exit(1)
 	}
 	logger := worker.NewLogger("error")
-	pool, err := worker.NewPool(context.Background(), cfg)
+	pool, err := worker.NewPoolWithMaxConns(context.Background(), cfg, 4)
 	if err != nil {
 		logger.Error("admin-search-rebuild exited with error", "error", err.Error())
 		os.Exit(1)
@@ -46,26 +46,10 @@ func main() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	written, deleted, err := func() ([]string, []string, error) {
-		conn, err := pool.Acquire(ctx)
-		if err != nil {
-			return nil, nil, err
-		}
-		defer conn.Release()
-		tx, err := conn.Begin(ctx)
-		if err != nil {
-			return nil, nil, err
-		}
-		defer tx.Rollback(ctx)
-		written, deleted, err := search.ReconcileProject(ctx, tx, engine, project)
-		if err != nil {
-			return nil, nil, err
-		}
-		if err = tx.Commit(ctx); err != nil {
-			return nil, nil, err
-		}
-		return written, deleted, nil
-	}()
+	// No long-lived transaction: truth reads use short pool queries while the
+	// (possibly slow) Meilisearch writes run between them. The rebuild is
+	// idempotent, so a concurrent mutation converges on the next run.
+	written, deleted, err := search.ReconcileProject(ctx, pool, engine, project)
 	if err != nil {
 		logger.Error("admin-search-rebuild failed", "project", project, "error", err.Error())
 		os.Exit(1)

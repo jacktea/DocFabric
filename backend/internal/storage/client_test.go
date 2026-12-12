@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -135,5 +136,134 @@ func TestStatusMappingAndSignedHeaders(t *testing.T) {
 	}
 	if err := client.Delete(context.Background(), "missing"); err != nil {
 		t.Fatalf("deleting an absent object must be idempotent: %v", err)
+	}
+}
+
+// streamingBody is a reader that reports how many bytes the client actually
+// pulled, so a streaming Put can be proven not to buffer the payload.
+type streamingBody struct {
+	data  []byte
+	reads int
+}
+
+func (s *streamingBody) Read(p []byte) (int, error) {
+	s.reads++
+	if len(s.data) == 0 {
+		return 0, io.EOF
+	}
+	n := copy(p, s.data)
+	s.data = s.data[n:]
+	return n, nil
+}
+
+func TestPutStreamAndGetStreamRoundTrip(t *testing.T) {
+	payload := []byte(strings.Repeat("segment-", 8))
+	digest := hexSHA256(payload)
+	var gotMethod, gotLength, gotHash string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotMethod = r.Method
+		gotLength = r.Header.Get("Content-Length")
+		gotHash = r.Header.Get("x-amz-content-sha256")
+		if r.Method == http.MethodPut {
+			body, _ := io.ReadAll(r.Body)
+			if string(body) != string(payload) {
+				t.Errorf("server received %d bytes, want %d", len(body), len(payload))
+			}
+		}
+		w.WriteHeader(200)
+		_, _ = w.Write(payload)
+	}))
+	defer server.Close()
+	client := New(Config{Endpoint: server.URL, Region: "us-east-1", Bucket: "b", AccessKeyID: "k", SecretAccessKey: "s", Timeout: time.Second})
+	reader := &streamingBody{data: payload}
+	if err := client.PutStream(context.Background(), "artifact.zip", reader, int64(len(payload)), digest, "application/zip"); err != nil {
+		t.Fatal(err)
+	}
+	if gotMethod != "PUT" || gotLength != "64" || gotHash != digest {
+		t.Fatalf("streamed PUT method=%q length=%q hash=%q", gotMethod, gotLength, gotHash)
+	}
+	if reader.reads < 2 {
+		t.Fatalf("streaming body was read in one slurp (%d reads)", reader.reads)
+	}
+
+	stream, err := client.GetStream(context.Background(), "artifact.zip", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	body, err := io.ReadAll(stream)
+	if err != nil || string(body) != string(payload) {
+		t.Fatalf("stream read mismatch: %v", err)
+	}
+}
+
+func TestGetStreamLimitAbortsBeforeBuffering(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, strings.Repeat("x", 4096))
+	}))
+	defer server.Close()
+	client := New(Config{Endpoint: server.URL, Region: "us-east-1", Bucket: "b", AccessKeyID: "k", SecretAccessKey: "s", Timeout: time.Second})
+	stream, err := client.GetStream(context.Background(), "big", 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	if _, err := io.ReadAll(stream); !errors.Is(err, ErrBodyTooLarge) {
+		t.Fatalf("bounded stream must fail with ErrBodyTooLarge: %v", err)
+	}
+	if _, err := client.GetLimited(context.Background(), "big", 64); !errors.Is(err, ErrBodyTooLarge) {
+		t.Fatalf("GetLimited must fail with ErrBodyTooLarge: %v", err)
+	}
+}
+
+func TestNewSeparatesMetadataAndTransferTimeouts(t *testing.T) {
+	client := New(Config{Endpoint: "http://127.0.0.1:9000", Region: "us-east-1", Bucket: "b", AccessKeyID: "k", SecretAccessKey: "s", Timeout: 7 * time.Second})
+	if client.http.Timeout != 7*time.Second {
+		t.Fatalf("metadata timeout=%s", client.http.Timeout)
+	}
+	if client.transfer.Timeout != DefaultTransferTimeout {
+		t.Fatalf("transfer timeout=%s, want %s", client.transfer.Timeout, DefaultTransferTimeout)
+	}
+	transport, ok := client.transfer.Transport.(*http.Transport)
+	if !ok {
+		t.Fatalf("transfer transport type %T", client.transfer.Transport)
+	}
+	if transport.MaxIdleConnsPerHost != DefaultMaxIdleConnsPerHost || transport.MaxIdleConns != DefaultMaxIdleConns {
+		t.Fatalf("pool config max=%d perHost=%d", transport.MaxIdleConns, transport.MaxIdleConnsPerHost)
+	}
+	if transport.TLSHandshakeTimeout <= 0 || transport.IdleConnTimeout <= 0 {
+		t.Fatalf("transport timeouts missing: tls=%s idle=%s", transport.TLSHandshakeTimeout, transport.IdleConnTimeout)
+	}
+	if client.http.Transport != client.transfer.Transport {
+		t.Fatalf("metadata and transfer clients must share one pooled transport")
+	}
+	if transport.Proxy == nil {
+		t.Fatalf("transport must honor the environment proxy settings")
+	}
+}
+
+func TestLoadConfigReadsTransferSettings(t *testing.T) {
+	env := func(values map[string]string) func(string) (string, bool) {
+		return func(name string) (string, bool) { v, ok := values[name]; return v, ok }
+	}
+	base := map[string]string{
+		"AWS_ENDPOINT_URL_S3": "http://127.0.0.1:9000", "AWS_ACCESS_KEY_ID": "k", "AWS_SECRET_ACCESS_KEY": "s",
+		"DOCFABRIC_S3_BUCKET": "docfabric", "DOCFABRIC_S3_TRANSFER_TIMEOUT": "4m", "DOCFABRIC_S3_MAX_IDLE_PER_HOST": "32",
+	}
+	cfg, err := LoadConfig(env(base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.TransferTimeout != 4*time.Minute || cfg.MaxIdleConnsPerHost != 32 {
+		t.Fatalf("transfer settings not loaded: %+v", cfg)
+	}
+	bad := map[string]string{}
+	for k, v := range base {
+		bad[k] = v
+	}
+	bad["DOCFABRIC_S3_MAX_IDLE_PER_HOST"] = "0"
+	if _, err := LoadConfig(env(bad)); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_S3_MAX_IDLE_PER_HOST") {
+		t.Fatalf("invalid pool size not diagnosed: %v", err)
 	}
 }
