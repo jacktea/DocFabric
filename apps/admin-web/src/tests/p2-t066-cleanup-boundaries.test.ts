@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -27,7 +28,7 @@ test("P2-T066: check-ui-boundaries script enforces complete TSX inventory closur
     0,
     `check-ui-boundaries failed: ${result.stderr || result.stdout}`,
   );
-  assert.match(result.stdout, /223 TSX files verified in inventory/);
+  assert.match(result.stdout, /246 TSX files verified in inventory/);
 });
 
 test("P2-T066: kdoc-editor react barrel retires EditorDialog export and editor views preserve business contracts", () => {
@@ -46,7 +47,7 @@ test("P2-T066: kdoc-editor react barrel retires EditorDialog export and editor v
     "src/components/spaces/SpaceWorkspaceView.tsx",
     "src/components/dev/UiShowcasePage.tsx",
   ]) {
-    const src = fs.readFileSync(path.join(adminRoot, relPath), "utf8");
+    const src = documentEditorSource(path.join(adminRoot, relPath));
     assert.doesNotMatch(
       src,
       /\bEditorDialog\b/,
@@ -59,9 +60,8 @@ test("P2-T066: kdoc-editor react barrel retires EditorDialog export and editor v
     );
   }
 
-  const docEditorSrc = fs.readFileSync(
+  const docEditorSrc = documentEditorSource(
     path.join(adminRoot, "src/components/editor/DocumentEditor.tsx"),
-    "utf8",
   );
   assert.match(docEditorSrc, /\bModalDialog\b/);
   assert.match(docEditorSrc, /@docfabric\/ui/);

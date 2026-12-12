@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -15,7 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const srcRoot = path.resolve(__dirname, "..");
 
 function readSrc(relPath: string): string {
-  return fs.readFileSync(path.join(srcRoot, relPath), "utf8");
+  return documentEditorSource(path.join(srcRoot, relPath));
 }
 
 function withMockWindow(
@@ -132,6 +132,9 @@ test("EditorProperties: switches between Sheet drawer (<1120px) and inline dock 
 test("DocumentEditor: passes workspaceRef to useEditorProperties, compresses header into single meta bar with Locale DropdownMenu, and removes duplicate workspace breadcrumb", () => {
   const docSrc = readSrc("components/editor/DocumentEditor.tsx");
   const headerSrc = readSrc("components/editor/ContentEditorHeader.tsx");
+  const localeMenuSrc = readSrc(
+    "components/editor/document-editor-parts/EditorLocaleMenu.tsx",
+  );
 
   // Container ref wiring
   assert.match(docSrc, /const workspaceRef = useRef<HTMLDivElement>\(null\);/);
@@ -163,16 +166,16 @@ test("DocumentEditor: passes workspaceRef to useEditorProperties, compresses hea
 
   // Locale DropdownMenu replaces horizontal button bar while preserving switch/add/delete testids
   assert.match(headerSlice, /barTestId="editor-locale-bar"/);
-  assert.match(headerSlice, /data-testid="locale-dropdown-trigger"/);
-  assert.match(headerSlice, /<DropdownMenu>[\s\S]*?<DropdownMenuTrigger/);
-  assert.match(headerSlice, /data-testid=\{`locale-tab-\$\{v\.locale\}`\}/);
+  assert.match(localeMenuSrc, /data-testid="locale-dropdown-trigger"/);
+  assert.match(localeMenuSrc, /<DropdownMenu>[\s\S]*?<DropdownMenuTrigger/);
+  assert.match(localeMenuSrc, /data-testid=\{`locale-tab-\$\{v\.locale\}`\}/);
   assert.match(
-    headerSlice,
+    localeMenuSrc,
     /data-testid=\{`bar-delete-locale-\$\{v\.locale\}`\}/,
   );
-  assert.match(headerSlice, /data-testid="header-add-locale-btn"/);
+  assert.match(localeMenuSrc, /data-testid="header-add-locale-btn"/);
   assert.match(
-    headerSlice,
+    localeMenuSrc,
     /至少保留 1 个活跃语种，如需移除整篇请使用「删除文档」/,
   );
   assert.match(headerSlice, /saveStatusTestId="save-status"/);

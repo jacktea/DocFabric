@@ -71,7 +71,7 @@ Wave 4：Worker、Analytics、Storage、Search 与 AI 规模化加固（2026-12-
 
 Wave 5：巨型组件拆分、工程/基线收口与大规模压力验收复判（2026-12-12 立项）。
 
-- [P8-T024 — 前 6 大巨型单体组件拆分、三套 Markdown 序列化器收口、空壳包处置与旧 Hash/硬编码清理](P8-T024.md)
+- [P8-T024 — 前 6 大巨型单体组件拆分、三套 Markdown 序列化器收口、空壳包处置与旧 Hash/硬编码清理](P8-T024.md)（Done / [证据](../evidence/P8-T024.md)）
 - [P8-T025 — CLI/MCP 工具名与版本对齐、tx.Exec/JSON 吞错清理、site-entrypoint 事务化与基线文档同步](P8-T025.md)（Done / [证据](../evidence/P8-T025.md)）
 - [P8-T026 — 大数据集（1,000+ 文档 / 50 空间 / 高并发）真实隔离全栈压力验收、10/10 根级门禁与 V1 发布就绪复判](P8-T026.md)
 

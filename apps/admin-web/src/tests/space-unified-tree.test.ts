@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -729,9 +730,8 @@ test("UI invariants: sidebar single 知识空间 menu + degraded 全部文档, w
   assert.match(workspaceSrc, /suspendAutoSave=\{pendingTransition !== null\}/);
   assert.match(workspaceSrc, /allowNextLeaveRef\.current = true/);
 
-  const docEditorSrc = fs.readFileSync(
+  const docEditorSrc = documentEditorSource(
     path.join(srcRoot, "components/editor/DocumentEditor.tsx"),
-    "utf8",
   );
   assert.match(docEditorSrc, /s\.dirty = false/);
 

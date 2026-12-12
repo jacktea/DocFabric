@@ -2,6 +2,7 @@ import { FixtureTrashService } from "../fixtures/services/trashServiceFixture.ts
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -799,12 +800,11 @@ test("EmptyTrashDialog, DeleteVariantModal & SpaceTrashTab enforce permission hi
   assert.match(deleteVariantSrc, /这是默认语言/);
   assert.match(deleteVariantSrc, /approvedRevision/);
 
-  const docEditorSrc = fs.readFileSync(
+  const docEditorSrc = documentEditorSource(
     path.join(
       repoRoot,
       "apps/admin-web/src/components/editor/DocumentEditor.tsx",
     ),
-    "utf8",
   );
   assert.match(docEditorSrc, /至少保留 1 个活跃语种/);
   assert.match(docEditorSrc, /已删除语言（/);
@@ -838,7 +838,7 @@ test("deletion UI views obey safety invariants: zero window.confirm, focus resto
     "apps/admin-web/src/components/api/ApiDefinitionDetailView.tsx",
   ];
   for (const rel of files) {
-    const src = fs.readFileSync(path.join(repoRoot, rel), "utf8");
+    const src = documentEditorSource(path.join(repoRoot, rel));
     assert.equal(
       src.includes("window.confirm"),
       false,

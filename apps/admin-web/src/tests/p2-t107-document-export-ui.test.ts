@@ -1,7 +1,7 @@
 import { FixtureTransferService } from "../fixtures/services/transferServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -36,7 +36,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const srcRoot = path.resolve(__dirname, "..");
 
 function readSrc(relPath: string): string {
-  return fs.readFileSync(path.join(srcRoot, relPath), "utf8");
+  return documentEditorSource(path.join(srcRoot, relPath));
 }
 
 test("parseContentDispositionFilename and parseExportWarningsHeader handle RFC 6266 UTF-8 filenames and warning codes", () => {

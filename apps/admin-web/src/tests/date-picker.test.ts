@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -108,7 +109,7 @@ test("@docfabric/ui DatePicker replaces retired common/DatePicker shim and nativ
     "../components/analytics/AnalyticsDashboardView.tsx",
     "../components/editor/DocumentEditor.tsx",
   ]) {
-    const source = fs.readFileSync(path.resolve(__dirname, relPath), "utf8");
+    const source = documentEditorSource(path.resolve(__dirname, relPath));
     assert.doesNotMatch(
       source,
       /type=["']date["']/,

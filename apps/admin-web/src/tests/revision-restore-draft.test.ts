@@ -6,7 +6,7 @@ import { FixtureSnippetService } from "../fixtures/services/snippetServiceFixtur
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FixtureEditorService } from "../fixtures/editorFixture.ts";
@@ -17,7 +17,7 @@ import { formatRestoreRevisionError } from "../editor/restoreRevision.ts";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const adminRoot = path.resolve(__dirname, "../..");
 const readSrc = (rel: string) =>
-  fs.readFileSync(path.join(adminRoot, "src", rel), "utf8");
+  documentEditorSource(path.join(adminRoot, "src", rel));
 
 test("Document: restoring a historical Revision overwrites WorkingCopy without creating a Revision or moving the approval pointer", async () => {
   const service = new FixtureEditorService("review");

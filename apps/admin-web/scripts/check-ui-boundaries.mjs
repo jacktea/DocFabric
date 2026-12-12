@@ -190,6 +190,10 @@ const NATIVE_INPUT_WHITELIST = new Map([
     "Native <input type=file> asset uploader and [data-asset-select] row/card batch-selection checkboxes.",
   ],
   [
+    "apps/admin-web/src/components/assets/asset-parts/AssetManagementDialogs.tsx",
+    "Native <input type=file> asset upload/replace file picker in the split modal stack.",
+  ],
+  [
     "apps/admin-web/src/components/assets/AssetPickerModal.tsx",
     "Inline compact filter/alt-text inputs tied to asset picker toolbar contract.",
   ],
@@ -219,6 +223,10 @@ const NATIVE_TEXTAREA_WHITELIST = new Map([
   [
     "apps/admin-web/src/components/assets/AssetManagementView.tsx",
     "Uncontrolled FormData <textarea name=defaultAltText> in asset metadata edit form.",
+  ],
+  [
+    "apps/admin-web/src/components/assets/asset-parts/AssetManagementDialogs.tsx",
+    "Uncontrolled FormData <textarea name=defaultAltText> in the split asset metadata edit dialog.",
   ],
   [
     "packages/kdoc-editor/src/react/chrome/EditorPrimitives.tsx",
@@ -279,6 +287,10 @@ const NATIVE_BUTTON_WHITELIST = new Map([
     "Semantic folder treeitem, preview-card trigger, breadcrumb and inspector disclosure buttons.",
   ],
   [
+    "apps/admin-web/src/components/assets/asset-parts/AssetManagementDialogs.tsx",
+    "Semantic dialog action, preview trigger, breadcrumb and version disclosure buttons in the split modal stack.",
+  ],
+  [
     "apps/admin-web/src/components/assets/AssetPickerModal.tsx",
     "Semantic asset grid tile selection button.",
   ],
@@ -328,6 +340,10 @@ const NATIVE_BUTTON_WHITELIST = new Map([
   ],
   [
     "apps/admin-web/src/components/sites/SiteThemeTab.tsx",
+    "Visual template selection card buttons (delegated to SiteThemeTemplatePicker).",
+  ],
+  [
+    "apps/admin-web/src/components/sites/site-theme-parts/SiteThemeTemplatePicker.tsx",
     "Visual template selection card buttons.",
   ],
   [

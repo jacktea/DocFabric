@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderKdocHtml } from "@docfabric/kdoc-renderer";
@@ -35,7 +35,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const adminSrcRoot = path.resolve(__dirname, "..");
 
 function readAdminSrc(relPath: string): string {
-  return fs.readFileSync(path.join(adminSrcRoot, relPath), "utf8");
+  return documentEditorSource(path.join(adminSrcRoot, relPath));
 }
 
 test("P3-T042: 5 template catalog defines distinct dual-mode WCAG AA palettes and defaults", () => {

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import type { JSONContent } from "@tiptap/core";
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
@@ -303,9 +304,8 @@ test("RevisionReview: compareRevisions and lineDiff handle null/undefined proper
 
 test("Draft diff entry: DocumentEditor routes 对比差异 to current WorkingCopy vs approvedRevision and RevisionReview supports __draft__ target", async () => {
   const adminSrcRoot = path.resolve(import.meta.dirname, "..");
-  const docEditorSrc = fs.readFileSync(
+  const docEditorSrc = documentEditorSource(
     path.join(adminSrcRoot, "components/editor/DocumentEditor.tsx"),
-    "utf8",
   );
   const reviewSrc = fs.readFileSync(
     path.join(adminSrcRoot, "components/editor/RevisionReview.tsx"),

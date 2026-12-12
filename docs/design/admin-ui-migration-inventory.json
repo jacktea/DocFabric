@@ -7,7 +7,7 @@
       "path": "apps/admin-web/src/App.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "ceb5debcac516757321aedc1e16a8528f7ea1490d1aef7c9792c7b0fa9989866",
+      "baseline_sha256": "94038ccf25948f8125e3c77eccfeddce521484f7cf9357c15f669255410bf3f2",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated to @docfabric/ui ThemeProvider/initializeConsoleTheme/Toaster/TooltipProvider/Alert/Button/Card/ConsoleIcon and AsyncState with hubLoadSeqRef/enterProjectSeqRef async race guards while preserving undefined project counts when loading/errored."
     },
@@ -15,7 +15,7 @@
       "path": "apps/admin-web/src/auth/AuthProvider.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "dba610b7744fb055b5d7a73d98c3c3774229b8c95d1009321a95dced1152494c",
+      "baseline_sha256": "ce9cf836694da1c1544f6449a2e979bacb329d293a450c72dd90dfc57f9f69dc",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Verified auth/session lifecycle, multi-org selection, must_change transition, switchOrganization, logout cleanup, and 401/password-change event handling with real Core/PostgreSQL regression; no markup changes required."
     },
@@ -23,7 +23,7 @@
       "path": "apps/admin-web/src/components/ai/AiUsageSummaryCard.tsx",
       "issue": "P9-T002",
       "status": "Done",
-      "baseline_sha256": "6618c960bc695a5afc1c224ef5f2cdbc31cd3a4730a858125f03ca7183a99381",
+      "baseline_sha256": "3445ffd81292de2eadeedbfda101025cdc4b214956ebc02baf7b62e3fc5a96ee",
       "evidence": "docs/issues/evidence/P9-T002.md",
       "p9_t002_note": "Zero-content Organization/Project AI usage summary cards and feature/model breakdown tables built on @docfabric/ui Card/Table/ConsoleIcon and patterns Section/AsyncState/StatusBadge."
     },
@@ -39,7 +39,7 @@
       "path": "apps/admin-web/src/components/ai/FaqAiJobsBanner.tsx",
       "issue": "P9-T014",
       "status": "Done",
-      "baseline_sha256": "8b8c539a87e775286ec83a59fa06b9ec26330c25c45f333e8d7bc9c9899eef4c",
+      "baseline_sha256": "f9fc59df1740ff50e0e4878a493edf7bb720236d1493e5d39ccc3408d00b7580",
       "evidence": "docs/issues/evidence/P9-T014.md",
       "p9_t014_note": "Project generate_faq_drafts async job banner built on @docfabric/ui Alert/Badge/Button/ConsoleIcon and patterns StatusBadge; surfaces running, reopenable (appliedAt===null), and applied jobs."
     },
@@ -47,7 +47,7 @@
       "path": "apps/admin-web/src/components/ai/GenerateApiGuideModal.tsx",
       "issue": "P9-T015",
       "status": "Done",
-      "baseline_sha256": "8c895e97014442e36bbd9597968754868e88b73aaa484e2bb21b950a0c1c12ad",
+      "baseline_sha256": "5cde251566ea32abb4347fde613475c3752fc1d54481a287ef3436ab0f3332bc",
       "evidence": "docs/issues/evidence/P9-T015.md",
       "p9_t015_note": "3-step OpenAPI-to-Getting-Started-Guide wizard and read-only KDoc preview modal (with apiRef endpoint cards, contract_truncated/invalid_api_ref_stripped warnings, slug_taken handling, 409 guard, and Esc focus restoration) built on ModalDialog, FormField, StatusBadge, TranslationProgressCard, KdocEditor preview mode, and @docfabric/ui primitives."
     },
@@ -55,7 +55,7 @@
       "path": "apps/admin-web/src/components/ai/GenerateFaqDraftsModal.tsx",
       "issue": "P9-T014",
       "status": "Done",
-      "baseline_sha256": "08f082e76dc04e473c705a1456caa062a56161ed92752b6a048f7752c4147c71",
+      "baseline_sha256": "adde0eae62da706c29c96bccc5b86e59e2bc9ba5a42eb97dc5fe584963a489ab",
       "evidence": "docs/issues/evidence/P9-T014.md",
       "p9_t014_note": "3-step Document-to-FAQ draft generation wizard and batch preview/edit/commit modal built on ModalDialog, FormField, StatusBadge, TranslationProgressCard, and @docfabric/ui primitives with Esc focus restoration."
     },
@@ -63,7 +63,7 @@
       "path": "apps/admin-web/src/components/ai/ProjectKnowledgeDrawer.tsx",
       "issue": "P9-T009",
       "status": "Done",
-      "baseline_sha256": "65387d093c1a9ff5e043af1b483b19bbd47a4570145781e0a93b92a42cde5098",
+      "baseline_sha256": "5e2524f353ac53defeb94572f6dd996803926a5f94d8ccd9a13fb83da1c1956c",
       "evidence": "docs/issues/evidence/P9-T009.md",
       "p9_t009_note": "Project-scoped right-hand Grounded RAG knowledge assistant drawer integrated in TopBar & ProjectAppShell, consuming POST /projects/{projectId}/ai/ask SSE with 5-turn sessionStorage persistence and citation links to Document editor (#blockId), FAQ, and API views."
     },
@@ -71,21 +71,21 @@
       "path": "apps/admin-web/src/components/analytics/AnalyticsDashboardView.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "9f82f76f46da0b62b1df97496a1aa741f68bc9bd7d57c82863e4500901edc633",
+      "baseline_sha256": "a0bbbcb1487d8e228bbc239cc55c7d65e5cfdee2190a5bdc1e730385e23741df",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/analytics/AnalyticsTrend.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "34eb7e6435b4cdd8dac954e792a2f3109648994e0c9b5a45f96408e8325ad70c",
+      "baseline_sha256": "3c2e1710d7a682b65d7ef9e423e73820b41358b7775ad7ff7138d1cb6dcebca3",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/api/ApiContractOperationsTab.tsx",
       "issue": "P2-T062",
       "status": "Done",
-      "baseline_sha256": "ea699a04f2ac9c7cecd165fc0bd894e49c99454f2e2f69b42456bef1c9bba2fd",
+      "baseline_sha256": "50123a98c0dfeafce1db6b3e01a9088f4d2c7b2f7bf410b5294fe7eb136bab73",
       "evidence": "docs/issues/evidence/P2-T062.md",
       "p2_t062_note": "Migrated to patterns (AsyncState no-results, StatusBadge method/deprecated badges) and @docfabric/ui Input with semantic tokens; tag/search filter semantics, grouped operations list and effective-security explanation unchanged."
     },
@@ -93,7 +93,7 @@
       "path": "apps/admin-web/src/components/api/ApiContractReader.tsx",
       "issue": "P2-T062",
       "status": "Done",
-      "baseline_sha256": "88f70620e58751f1585ab895bae619875445992c6461e078ecaa697d2f519fd7",
+      "baseline_sha256": "38e90b96d1bb9ccf759fe214352a49c20f81d6dcef8d07e122e62aa462f24de2",
       "evidence": "docs/issues/evidence/P2-T062.md",
       "p2_t062_note": "Migrated to patterns (AsyncState/SelectControl/StatusBadge) and @docfabric/ui Alert for unresolved references; exact-revision switch refetch, Cache-Control-agnostic read-only contract and no-TryIt stance unchanged."
     },
@@ -101,7 +101,7 @@
       "path": "apps/admin-web/src/components/api/ApiContractSchemasTab.tsx",
       "issue": "P2-T062",
       "status": "Done",
-      "baseline_sha256": "21e1d6e7b625d844cff2ff425db15b2836202f98ea7fc6e0c67f856b5970756e",
+      "baseline_sha256": "278077ab0d326a4adaddc4bb5c9a4b12f4f12a8066246b5bc05c7197ab788931",
       "evidence": "docs/issues/evidence/P2-T062.md",
       "p2_t062_note": "Migrated to patterns (AsyncState/StatusBadge) and @docfabric/ui Input; category filters, cycle-collapsed property table, ref jump and inbound/outbound reference panels unchanged."
     },
@@ -109,7 +109,7 @@
       "path": "apps/admin-web/src/components/api/ApiContractSecurityTab.tsx",
       "issue": "P2-T062",
       "status": "Done",
-      "baseline_sha256": "e7c574f7c94c5f0be094608529d4e209c608fd4f7accd11415fa72b49ae77583",
+      "baseline_sha256": "5ebff5add65d4e5abd7b73c1ae24ee588bcef0c5eaa977152a5edc030bc08ec0",
       "evidence": "docs/issues/evidence/P2-T062.md",
       "p2_t062_note": "Migrated to patterns StatusBadge; scheme list/detail, OAuth2 flows table, root security OR semantics and combination rules unchanged."
     },
@@ -117,7 +117,7 @@
       "path": "apps/admin-web/src/components/api/ApiDefinitionChips.tsx",
       "issue": "P2-T062",
       "status": "Done",
-      "baseline_sha256": "4a42aa266ae8fb6ce15145f0860f89e065776398ec8d13736512563b9c2fe2a6",
+      "baseline_sha256": "5ba3e3c225550291bd79d347dfb25db13cb96aa8afe7b4910ed3463ac0d69d60",
       "evidence": "docs/issues/evidence/P2-T062.md",
       "p2_t062_note": "Validation/Lifecycle chips rebuilt on patterns StatusBadge (tone mapping valid→success, warning→warning, invalid→danger); StatsLine/StatsDeltaLine keep stored-summary counts only."
     },
@@ -125,7 +125,7 @@
       "path": "apps/admin-web/src/components/api/ApiDefinitionDetailView.tsx",
       "issue": "P2-T062",
       "status": "Done",
-      "baseline_sha256": "c2721b12f514ea43b3a6a7f84a0024718211aaed3e3843c68d338014611bcc5a",
+      "baseline_sha256": "4e27779c7dbdb51bacf10b3c57170505c62a2629813ee8b5b9c1d03476166527",
       "evidence": "docs/issues/evidence/P2-T062.md",
       "p2_t062_note": "Migrated to patterns DetailPage (DetailHeader/DetailTabs) plus Section/FormField/FormActions/ConfirmAction and @docfabric/ui Dialog/Alert/Input/Textarea/Checkbox; exact-revision immutability, ETag conditional save, 412 conflict reload, archive/delete 409 semantics, owner metadata-only and import-not-publish copy unchanged."
     },
@@ -133,7 +133,7 @@
       "path": "apps/admin-web/src/components/api/ApiDefinitionManagementView.tsx",
       "issue": "P2-T062",
       "status": "Done",
-      "baseline_sha256": "7b06af739e351c07720f815ec4d9e3e8d6887353eebe07f9ac8b0e07782fa2bb",
+      "baseline_sha256": "881bcefeab91cae8380b5b01b735d901a33e192203d92cc71079ff099f6fe814",
       "evidence": "docs/issues/evidence/P2-T062.md",
       "p2_t062_note": "Migrated to patterns ListPage/FilterToolbar/DataTable/DropdownMenu/ConfirmAction and @docfabric/ui Dialog form; server cursor list, loaded-only counts, slug validation, delete-blocked reasons and masked 404 handling unchanged; legacy menuId/window listeners replaced by Radix menu."
     },
@@ -141,7 +141,7 @@
       "path": "apps/admin-web/src/components/api/ApiDefinitionRevisionsTab.tsx",
       "issue": "P2-T062",
       "status": "Done",
-      "baseline_sha256": "03bbaf360101e360708dc25941d8e97b601721224572fb36baea6a1f3ab15244",
+      "baseline_sha256": "d75ecb4cb7579bf5be18f0ab35645cb339864622473ddada779500aca1f14474",
       "evidence": "docs/issues/evidence/P2-T062.md",
       "p2_t062_note": "Migrated to patterns Section/AsyncState and @docfabric/ui Select for base revision; stored-summary diffs, summary/detail consistency guard, invalid-revision retention copy and raw document disclosure unchanged."
     },
@@ -149,7 +149,7 @@
       "path": "apps/admin-web/src/components/api/ImportRevisionDialog.tsx",
       "issue": "P2-T062",
       "status": "Done",
-      "baseline_sha256": "dbed2668f9e5acf34a0570384972fdf8e421169cc0c587d88aa6389a0e0919b5",
+      "baseline_sha256": "f94c4d6616a786b01256474a2677648cbd256fb6470f679d26485a2fd5ddcdcf",
       "evidence": "docs/issues/evidence/P2-T062.md",
       "p2_t062_note": "Migrated to @docfabric/ui Dialog + patterns OverlayFocusRestorer; file/paste sources (native file input whitelist), preflight two-step, blocking/invalid three-state messaging, diagnostics table with line/column, idempotent import key and cancel-writes-nothing contract unchanged."
     },
@@ -157,7 +157,7 @@
       "path": "apps/admin-web/src/components/assets/AssetCleanupControl.tsx",
       "issue": "P2-T061",
       "status": "Done",
-      "baseline_sha256": "7b05e68b46259326a2246cdd86fdd0a83d56e0a01ed635dd88dc6fd03f7e0eec",
+      "baseline_sha256": "d85986491427e8e78b7474a2d5c45999999d478d1b88ba324811f7aaa9f897ec",
       "evidence": "docs/issues/evidence/P2-T061.md",
       "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
@@ -165,7 +165,7 @@
       "path": "apps/admin-web/src/components/assets/AssetManagementView.tsx",
       "issue": "P2-T061",
       "status": "Done",
-      "baseline_sha256": "e269f6bd491ad2fcd274ae5d160e6695625ff3e583a96e4d8855e5c2d8e0c970",
+      "baseline_sha256": "f70de23b5c4582348551747d08b7a168b588e35585ed7569436cc5b3cad19613",
       "evidence": "docs/issues/evidence/P2-T061.md",
       "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
@@ -173,7 +173,7 @@
       "path": "apps/admin-web/src/components/assets/AssetPickerModal.tsx",
       "issue": "P2-T061",
       "status": "Done",
-      "baseline_sha256": "8226bd37a9cbea26e3fd25a5d43d58539691eeda4912ffb432ea435eccc6483c",
+      "baseline_sha256": "79fdec7380a84c38262a3b6e9fab53017510214f33d65bf66f335d328cb9cbcb",
       "evidence": "docs/issues/evidence/P2-T061.md",
       "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
@@ -189,7 +189,7 @@
       "path": "apps/admin-web/src/components/assets/AssetPreview.tsx",
       "issue": "P2-T061",
       "status": "Done",
-      "baseline_sha256": "e86e536982bbe0f6323497ba439f154b4ec1a0a1d65f206e56bde6afc17af86f",
+      "baseline_sha256": "f558e2799246238345528917082dd24a35f2bacd52880e58dd901962da8d5151",
       "evidence": "docs/issues/evidence/P2-T061.md",
       "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
@@ -197,7 +197,7 @@
       "path": "apps/admin-web/src/components/assets/AssetViewer.tsx",
       "issue": "P2-T061",
       "status": "Done",
-      "baseline_sha256": "c2875022c2d2202e8ef24d2e6ebffee2ffc2061f3a2e9f63f79f835eff3605a0",
+      "baseline_sha256": "94bedfa75243ea1425253a2966035eb73077c57d52e05052dfb86f80224b2ac0",
       "evidence": "docs/issues/evidence/P2-T061.md",
       "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
@@ -205,7 +205,7 @@
       "path": "apps/admin-web/src/components/auth/ForcePasswordChange.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "59db75c669b64bddb3159d16625c5aae3b71722f6bcfd7628e279e6765a6ab13",
+      "baseline_sha256": "83eca8896d54462a77719854551f9a092fc5fdcb4b924419664f600f6615cdc4",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated to @docfabric/ui Card/Input/Button/Alert/ConsoleIcon and patterns FormField with semantic <main>/<h1> heading hierarchy and preserved temp-password validation/logout behavior."
     },
@@ -213,7 +213,7 @@
       "path": "apps/admin-web/src/components/auth/LoginPage.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "ffc8142b792124ad18c49fe09f72a795c2730e218c8815d9b73411d481212c9b",
+      "baseline_sha256": "405f7d4520cf67b3c89dc164fe7ee221532566713cb842e534533427ac7ff442",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated to @docfabric/ui Card/Input/Button/Alert/Separator/ConsoleIcon and patterns FormField with semantic <main>/<h1> hierarchy, multi-org selection, back-to-login password clear, SSO check, and zero credential persistence."
     },
@@ -221,69 +221,71 @@
       "path": "apps/admin-web/src/components/dev/ShowcasePatternsSection.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "fc41551f574d92d8d88890b900e010a873ffbbc80c90e4adb31be54a680f0370"
     },
     {
       "path": "apps/admin-web/src/components/dev/UiShowcasePage.tsx",
       "issue": "P2-T056",
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T056.md",
-      "p2_t066_note": "Migrated Showcase section 7 from common shims to SelectControl/DatePicker/ModalDialog in P2-T066."
+      "p2_t066_note": "Migrated Showcase section 7 from common shims to SelectControl/DatePicker/ModalDialog in P2-T066.",
+      "baseline_sha256": "34556251ffe9a617800dd883784d32143256c7d4d8ae20b99b3f4a79b2a3ad19"
     },
     {
       "path": "apps/admin-web/src/components/documents/CreateDocumentModal.tsx",
       "issue": "P2-T059",
       "status": "Done",
-      "baseline_sha256": "e81e554b89f56e0c60c4755ae1c683555e26d62e4f609b79009bf9b9823db88a",
+      "baseline_sha256": "c47f39bea908568c1999c22e55f6e9f4e91bd474c91ba79a9792bd2f32a886a2",
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentBulkActionBar.tsx",
       "issue": "P2-T059",
       "status": "Done",
-      "baseline_sha256": "bfe25a799dd38d9a38584ed20897e0a6473de3812352ff2db90ce408036cdc66",
+      "baseline_sha256": "402c09eb282231de0f75a1f4ff03473c7f4ad3d27245a815eb65fb04d2549b8e",
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentEmptyState.tsx",
       "issue": "P2-T059",
       "status": "Done",
-      "baseline_sha256": "9a1b7409f0c2cf8163739fb4f39bbe4753d83f1543bf945ccd156b2c4b8c1504",
+      "baseline_sha256": "427612613ad787dc6d00f87540930bc6b821dcc2c109de61914caa37fba4b785",
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentManagementView.tsx",
       "issue": "P2-T059",
       "status": "Done",
-      "baseline_sha256": "f0dc924e81061417743ed7054f92eeecfa5867860d38c47453b02c04ef1de35d",
+      "baseline_sha256": "a33d10997a09779a718105410ca3a040fea0ae2d4cf17e2fc000a7a95a24b91c",
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentTable.tsx",
       "issue": "P2-T059",
       "status": "Done",
-      "baseline_sha256": "67ff53fc95d6ec9b3b3c57f79d894744489c864e63ec1cd93878c6243faea5ff",
+      "baseline_sha256": "52838605007ef1569281e8531876221df00261c10088c772224142d72121d159",
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentToolbar.tsx",
       "issue": "P2-T059",
       "status": "Done",
-      "baseline_sha256": "76f52bef1732d2eb30cb261c3f9592d650b8c203f426184354230c727c780780",
+      "baseline_sha256": "2bbac1226a396c1714c410389b1315df3c80eacbb47e99b316c0fc351f5eaa9e",
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/editor/AddLocaleVariantModal.tsx",
       "issue": "P2-T078",
       "status": "Done",
-      "baseline_sha256": "f55ff59fcb8d417cc26326d1f3bf7826e60953a03c3a1dc7ab5a72d0c3a6b443",
+      "baseline_sha256": "c74692247c41125d9a1b8d7993aa91c551e98837aca5bbd96d1e7db34b72adea",
       "evidence": "docs/issues/evidence/P2-T079.md"
     },
     {
       "path": "apps/admin-web/src/components/editor/ContentConflictDialog.tsx",
       "issue": "P2-T102",
       "status": "Done",
-      "baseline_sha256": "a9c283cca5ab28c99a5b4924784a37bcfb872c823fd2ed51a6e9b170e3a8e1af",
+      "baseline_sha256": "a6ea5269fe2a4f8a66ffe102b3d3717eeca4bedcc5eb0b1af469fa2aef460661",
       "evidence": "docs/issues/evidence/P2-T102.md",
       "note": "Unified 409/412 WorkingCopy conflict comparison dialog shared across Document, FAQ, and Snippet editors."
     },
@@ -291,7 +293,7 @@
       "path": "apps/admin-web/src/components/editor/ContentEditorActionBar.tsx",
       "issue": "P2-T102",
       "status": "Done",
-      "baseline_sha256": "836d7c083c793a167ca3b93c50c3935bbb0b44a59fe70d8930c820f2960cad59",
+      "baseline_sha256": "780b4cd62ee55227e94962c871a9130f9527d12e2367e5033a7eabe28c568730",
       "evidence": "docs/issues/evidence/P2-T102.md",
       "note": "Unified 40px editor action bar and read-only preview banner shared across Document, FAQ, and Snippet editors."
     },
@@ -299,7 +301,7 @@
       "path": "apps/admin-web/src/components/editor/ContentEditorHeader.tsx",
       "issue": "P2-T102",
       "status": "Done",
-      "baseline_sha256": "190be46051f85f44b682045fef97b278f511d1a4901e3fdeeaacbdc20b4a0709",
+      "baseline_sha256": "7b71d28a1572cc9f32aa6cecf2a426dfd156b00642c91b831645bb08cd673319",
       "evidence": "docs/issues/evidence/P2-T102.md",
       "note": "Unified canvas metadata bar and header container shared across Document, FAQ, and Snippet editors."
     },
@@ -307,7 +309,7 @@
       "path": "apps/admin-web/src/components/editor/ContentReviewWorkbench.tsx",
       "issue": "P2-T102",
       "status": "Done",
-      "baseline_sha256": "7e142e5a216c157729ae1c002ee38b5fadda711192485b1cbbe98acbc223f403",
+      "baseline_sha256": "07e9761c3209d3b5d6ca40336c5d9c0b6a58a9ddbf29e53e410bfd4945e8b71a",
       "evidence": "docs/issues/evidence/P2-T102.md",
       "note": "Unified full-page diff, read-only full text, and revision approval workbench shared across Document, FAQ, and Snippet."
     },
@@ -315,7 +317,7 @@
       "path": "apps/admin-web/src/components/editor/RevisionHistoryModal.tsx",
       "issue": "P2-T102",
       "status": "Done",
-      "baseline_sha256": "15b0f458770601187399cb5846ae0ef0d42af580a37e27611fc1e593fdb06eca",
+      "baseline_sha256": "1a4b8f9ab8ea8147e5c8c59692e417a0643ccc7992830140f667565f64c9fe56",
       "evidence": "docs/issues/evidence/P2-T102.md",
       "note": "Unified immutable revision history modal routing to full-page ContentReviewWorkbench across Document, FAQ, and Snippet."
     },
@@ -324,13 +326,14 @@
       "issue": "user-report-2026-12-08-restore-revision-draft",
       "status": "Done",
       "evidence": "docs/issues/evidence/user-report-2026-12-08-restore-revision-draft.md",
-      "note": "Shared confirmation dialog for restoring an immutable historical revision into the current WorkingCopy draft across Document, FAQ, and Snippet."
+      "note": "Shared confirmation dialog for restoring an immutable historical revision into the current WorkingCopy draft across Document, FAQ, and Snippet.",
+      "baseline_sha256": "9ed00c87072647924b2dd146d0896ce5cc144c5490ae5d03a7301b809d48a165"
     },
     {
       "path": "apps/admin-web/src/components/editor/DocumentEditor.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "bdc6bdf94f0dbd2677e0d5bba29a408f86d85263fbf8898b8eeecc7fa44c317e",
+      "baseline_sha256": "1c8b6ff45fe09a7255a3a4bac1f4f1392aecc1cc54bdfc6d211ad028e2df9be2",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t065_note": "Conflict/recovery banners migrated to Alert + StatusBadge, 4 native confirm/window.confirm prompts replaced with ConfirmAction AlertDialog, history dialog migrated to ModalDialog/AsyncState/StatusBadge, and preview Esc ignores open dialogs.",
@@ -342,20 +345,22 @@
       "issue": "P2-T124",
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T124.md",
-      "p2_t124_note": "Created lazy-loaded @drawing-board/designer modal on ModalDialog/ConfirmAction/OverlayFocusRestorer with dynamic PNG export scale clamping, dirty close confirmation, and Esc focus restoration."
+      "p2_t124_note": "Created lazy-loaded @drawing-board/designer modal on ModalDialog/ConfirmAction/OverlayFocusRestorer with dynamic PNG export scale clamping, dirty close confirmation, and Esc focus restoration.",
+      "baseline_sha256": "aaae5c51208b8ebd0c325287590cdbfd7014ce1a5c72206f3f323663127b9bf5"
     },
     {
       "path": "apps/admin-web/src/components/editor/useDrawingEditorHost.tsx",
       "issue": "P2-T124",
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T124.md",
-      "p2_t124_note": "Created shared drawing editor host hook reused across DocumentEditor, SnippetEditorView, and FaqEditorView."
+      "p2_t124_note": "Created shared drawing editor host hook reused across DocumentEditor, SnippetEditorView, and FaqEditorView.",
+      "baseline_sha256": "e273a33412d7ca4329d352382efd4b11bd057bb7bbd06fc9e575563188a67a79"
     },
     {
       "path": "apps/admin-web/src/components/editor/DocumentReferencePicker.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "f68abbb0bcaf28ed516f626cb83d419b968e0db98b5b028bbfc6e12e1e6f1e99",
+      "baseline_sha256": "0f466194b91d6e0c5a0d28a9f5c325e701c10bd82e75a06d151a9c09206d044c",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
@@ -364,7 +369,7 @@
       "path": "apps/admin-web/src/components/editor/DraftComparison.tsx",
       "issue": "P2-T065",
       "status": "Done",
-      "baseline_sha256": "de2270e9cdcf1781b77a53306c2edcab036d77181c17bb58442ec5e41c7d0060",
+      "baseline_sha256": "3699d45190806064ea8790e8882a7ce01e1798fe7971f27bb3aae2430fdf6352",
       "evidence": "docs/issues/evidence/P2-T065.md",
       "p2_t065_note": "Migrated off EditorDialog to patterns (ModalDialog/StatusBadge) and @docfabric/ui (Alert/Button/ConsoleIcon/Textarea); keeps KdocDiffView import from @docfabric/kdoc-editor/react without duplicating diff logic, enforces same-doc/same-locale/same-approved-basis checks, secondary discard/overwrite confirms and narrow single-column stacking."
     },
@@ -372,14 +377,14 @@
       "path": "apps/admin-web/src/components/editor/DuplicateDocumentModal.tsx",
       "issue": "P2-T078",
       "status": "Done",
-      "baseline_sha256": "42e0a3a6b62bf3975c387c190dd379a17dd74a8b7d4f6ff144c36337d76307a7",
+      "baseline_sha256": "fde82fd4c748a3c7dcbb9bca20d4a8d24d2ab5e94d1ca7371402f2ab7be1ac0c",
       "evidence": "docs/issues/evidence/P2-T078.md"
     },
     {
       "path": "apps/admin-web/src/components/editor/EditorProperties.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "480f08eef3a96fec43e9db0000854d689931306752942165dfd2a1c8cb313432",
+      "baseline_sha256": "11e91625697255d2a912120ad6bd386acca77bf8f473540aa27d0f5872119e64",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
@@ -397,14 +402,16 @@
       "issue": "P2-T094",
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T094.md",
-      "p2_t094_note": "Shared editor column width switcher (standard/wide/full) built on @docfabric/ui DropdownMenu/Button/ConsoleIcon and LayoutPreferenceProvider."
+      "p2_t094_note": "Shared editor column width switcher (standard/wide/full) built on @docfabric/ui DropdownMenu/Button/ConsoleIcon and LayoutPreferenceProvider.",
+      "baseline_sha256": "7bf62f9e5a57065fff554dfa292e378d2b3b14142462f2393c3c546e24909f79"
     },
     {
       "path": "apps/admin-web/src/components/editor/EditorZenControls.tsx",
       "issue": "P2-T094",
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T094.md",
-      "p2_t094_note": "Shared Zen Mode toggle & keyboard lifecycle (Cmd/Ctrl+Shift+F, overlay-safe Esc exit, unmount auto-reset) built on @docfabric/ui Button/ConsoleIcon."
+      "p2_t094_note": "Shared Zen Mode toggle & keyboard lifecycle (Cmd/Ctrl+Shift+F, overlay-safe Esc exit, unmount auto-reset) built on @docfabric/ui Button/ConsoleIcon.",
+      "baseline_sha256": "0c0b3cffd9d595d590287cbf049780b8fd726c63aa48aa87807b290756ef35ce"
     },
     {
       "path": "apps/admin-web/src/components/editor/revisionFullText.ts",
@@ -418,7 +425,7 @@
       "path": "apps/admin-web/src/components/editor/RevisionReview.tsx",
       "issue": "P2-T065",
       "status": "Done",
-      "baseline_sha256": "a1cb3e6a1230068b26fb12cc54218289d83c878cc19466ca8ec75c7d6fe75296",
+      "baseline_sha256": "45280dd4285dfb7ac48e994d9f7543b26aa8c6b4ddfa424a96b98fa632fbbf4c",
       "evidence": "docs/issues/evidence/P2-T065.md",
       "p2_t065_note": "Migrated off common/Icon shim to @docfabric/ui and patterns (AsyncState/FormField/Section/StatusBadge); keeps prepareKdocPreview + .kdoc-body full-text rendering via revisionFullText.ts, target/base revision switching with canApprove pinned to exact reviewRevision, required return reason, 412/409 input retention and no publish on approval."
     },
@@ -426,7 +433,7 @@
       "path": "apps/admin-web/src/components/editor/TranslationProgressCard.tsx",
       "issue": "P9-T005",
       "status": "Done",
-      "baseline_sha256": "pending",
+      "baseline_sha256": "2a12ce420214fb69327abc15c6cd0196604ac00df50663ddc22efb7570d74b4e",
       "evidence": "docs/issues/evidence/P9-T005.md",
       "p9_t005_note": "Shared AI variant translation progress card built on @docfabric/ui Badge/ConsoleIcon/Progress with live elapsed timer, batch step label, and retry notice."
     },
@@ -434,7 +441,7 @@
       "path": "apps/admin-web/src/components/editor/DocumentAiModal.tsx",
       "issue": "P9-T005",
       "status": "Done",
-      "baseline_sha256": "pending",
+      "baseline_sha256": "2041f4d0655139fb742f80ecf5fd686e02fd4de68103dded18754ae5be9957cb",
       "evidence": "docs/issues/evidence/P9-T005.md",
       "p9_t005_note": "Whole-document AI authoring modal (rewrite/polish/expand/shorten/tone/fix_grammar/structurize/draft) built on @docfabric/ui ModalDialog/Tabs/Select/Switch/Textarea with streaming preview, KdocDiffView, and single-step undoable apply."
     },
@@ -442,7 +449,7 @@
       "path": "apps/admin-web/src/components/editor/VariantTranslationModal.tsx",
       "issue": "P9-T005",
       "status": "Done",
-      "baseline_sha256": "pending",
+      "baseline_sha256": "c09a83de7cdf0a6f710150b551ee6e68e855e18523875da0d16cbaafcd8d9249",
       "evidence": "docs/issues/evidence/P9-T005.md",
       "p9_t005_note": "Document multi-language variant AI structured translation modal built on @docfabric/ui ModalDialog/Section/AsyncState/StatusBadge with KdocDiffView diff comparison, read-only KdocEditor preview, ETag If-Match applyAiJob, and 412 conflict reload flow."
     },
@@ -450,7 +457,7 @@
       "path": "apps/admin-web/src/components/editor/useInlineDocumentLinks.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "26b55c25e47e9c41b2fffe8660e48af358db028e4d1ebaa229454fb4dbe0cafc",
+      "baseline_sha256": "97c90778cf2bc8117fbd3a6710d33f9baaf806e13e9c1993a796a89e18f2fcdc",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
@@ -458,14 +465,14 @@
       "path": "apps/admin-web/src/components/faqs/CreateFaqModal.tsx",
       "issue": "P2-T059",
       "status": "Done",
-      "baseline_sha256": "e00e975f4e21165c476528181ec75e2b7bad2659e142ac3d99998dfa185bf111",
+      "baseline_sha256": "6048a9599fdd3dbce9b5e94e2e3607158391244766bb60c6da0f0d9361f2e511",
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/faqs/FaqEditorView.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "a890ce6633a60dedd8b4b70b308d16b4d6a1b24f5ff66d2dfd2882f57cda471a",
+      "baseline_sha256": "107a4d64b4afc44effb1c0b65beedf68f44ca9d0ed37c3381314df7048933890",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t065_note": "Replaced 2 native window.confirm calls with ConfirmAction AlertDialog, separated persistent inline conflict Alert + same-approved-basis guard + KdocDiffView + secondary discard/overwrite confirms + history diff toggle, and added variant='ghost' size='xs' on preview button for AA contrast.",
@@ -483,21 +490,21 @@
       "path": "apps/admin-web/src/components/faqs/FaqManagementView.tsx",
       "issue": "P2-T059",
       "status": "Done",
-      "baseline_sha256": "74af5de536ee451a5fa0c0486660f98ac10f4a0461e2f7bc09d1f58213696159",
+      "baseline_sha256": "d852cc214e42440bc61559e5a240067989c0486d0ef86fd7a8102ac9b04bd646",
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/governance/GovernanceDashboardView.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "4da14e47bc74d4ed4c082504840c21a3a6802fb087196e96f06c82b745bd3941",
+      "baseline_sha256": "6c2012d1eddc4d12c63526af422eeb11be16b1b93868dba6b176652b470650e2",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/hub/CreateProjectModal.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "a85aeba28cc79e00dcb39c848a0bcb988f94725910e3b8088a33b4ed78254b44",
+      "baseline_sha256": "e19494b7aabfd08472cba4218d398a67e261d7d052f3a11467f9b7545907c742",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated to @docfabric/ui Dialog/Select/RadioGroup/Input/Button/Alert and patterns FormField with opener focus restoration, duplicate 409 input retention, and submitting double-click guard."
     },
@@ -505,7 +512,7 @@
       "path": "apps/admin-web/src/components/hub/ProjectCard.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "588a40063edf64b7df8e6333cc4ffceb0457dd76550586baa13f4592d7e34c6b",
+      "baseline_sha256": "b86f73d684e3b5bc64e641e04a549a33f8ff5b701ec93c74d97ffc11e1940818",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated to @docfabric/ui Card/Button/ConsoleIcon and patterns StatusBadge without fabricated metrics when unavailable."
     },
@@ -513,7 +520,7 @@
       "path": "apps/admin-web/src/components/hub/ProjectFilterToolbar.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "f86a02787c677b370283e79c6771fa21c54cd0394a391dce2bce7c9d09c6e794",
+      "baseline_sha256": "92536ae76093da57adf4338df6ca63567299c285bbe5f0769a92d6c6d21bcb84",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated onto patterns FilterToolbar with @docfabric/ui Button group view-mode toggle and metricsAvailable support."
     },
@@ -521,7 +528,7 @@
       "path": "apps/admin-web/src/components/hub/ProjectHub.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "e7710505469bc5de96e636e0048dfebff22a1e548f9fa0da35592581ca2129ce",
+      "baseline_sha256": "3227147a96573a0117f443eae73e3cf40fa2025dc809c28e1e8f73fc8d6db0c8",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated onto patterns PageShell/PageHeader/AsyncState/StatusBadge and @docfabric/ui Card/Button/Alert/Sonner toast; preserves honest 加载中/未就绪 project count states and 403/404 enter-project alerts."
     },
@@ -529,7 +536,7 @@
       "path": "apps/admin-web/src/components/identity/ApiTokensView.tsx",
       "issue": "P2-T058",
       "status": "Done",
-      "baseline_sha256": "71b677f9cd90df3c8e2f43e86182164e3ec2c77c902c8f546996aa2512237e58",
+      "baseline_sha256": "f78f85e7f47ea88eb43b0ebb1bd3dbba8393dd9cf5ddbb9da60ca51c9f68f480",
       "evidence": "docs/issues/evidence/P2-T058.md",
       "p2_t058_note": "Migrated onto ListPage, Section, DataTable, AsyncState, StatusBadge, FormField, ConfirmAction, and @docfabric/ui Dialog/Select/Input/Alert/Button with loadSeqRef guard, org-switch & 401/404 clearing, Esc opener focus return, and dismissible one-time raw token display."
     },
@@ -537,7 +544,7 @@
       "path": "apps/admin-web/src/components/identity/IdentityIntegration.tsx",
       "issue": "P2-T058",
       "status": "Done",
-      "baseline_sha256": "ccd7904795e53a90a0e0f19042c8f6a7611ec84d9d5820253add83488255164d",
+      "baseline_sha256": "bd074fdbd0d190c712c4b6b3028ac2c0368a54662d4a4b55cbdb2c4c16555775",
       "evidence": "docs/issues/evidence/P2-T058.md",
       "p2_t058_note": "Migrated onto SettingsPage, Section, FormField, AsyncState, StatusBadge, ConfirmAction (provider delete & unbind), and @docfabric/ui Checkbox/Label/Input/Textarea/Alert/Button; preserves write-only hasClientSecret semantics, 422/412 input retention, and zero JIT/SCIM."
     },
@@ -545,7 +552,7 @@
       "path": "apps/admin-web/src/components/layout/NavigationDrawer.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "bd6ba971176d003171f7d95d11f54e4f6c539af25059224ef1f22606d1c8362e",
+      "baseline_sha256": "1d8a10fa5ac0f00c266453001348e1d177a2bbcffa7aa96b94e27ef79213c96c",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated to @docfabric/ui Sheet with desktop >=1024px auto-close, Esc focus restoration to opener, and smart guard preserving route-navigated target focus."
     },
@@ -553,7 +560,7 @@
       "path": "apps/admin-web/src/components/layout/OrgSidebar.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "016f96d4f5809e769a45e5ec5e0f63de21970caa6215246d0527ceb304ab1987",
+      "baseline_sha256": "fac980d734917b40c14100c926196f6b60af52711c4d9d33da01be0b5aa9ef59",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated to @docfabric/ui Popover/ConsoleIcon and patterns StatusBadge with bg-accent text-accent-foreground contrast compliance and conditional OrgSwitcherPopover."
     },
@@ -561,7 +568,7 @@
       "path": "apps/admin-web/src/components/layout/OrgSwitcherPopover.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "e898be97c9d8d8d1f0bf019fd3ac4929d08edd5281745e73619126b91fbe14e8",
+      "baseline_sha256": "b9c902436ddf1339eb9156e2fbe8629ae9c4ac2c6a7c2edf0b1ae14b823d2a18",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated inside @docfabric/ui PopoverContent using ScrollArea, Input, ConsoleIcon, and patterns StatusBadge."
     },
@@ -569,7 +576,7 @@
       "path": "apps/admin-web/src/components/layout/ProjectSidebar.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "7a4b5c70a5575920314baab551a150a83a267d5df0fb8792568ccd06da4a06a1",
+      "baseline_sha256": "2d22df084f48509952ec4803428bda2ea5aadf6179e4cf69db60733541ef69be",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t054_note": "Tailwind v4 important suffix (!justify-start -> justify-start!); component migration remains Planned in P2-T057",
       "p2_t057_note": "Migrated to @docfabric/ui Popover/Button/ConsoleIcon and patterns StatusBadge with bg-accent text-accent-foreground contrast compliance and strict absence of OrgSwitcher inside Project scope."
@@ -578,7 +585,7 @@
       "path": "apps/admin-web/src/components/layout/ProjectSwitcherPopover.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "1372846e1af0021d47a7543e67acc3d4c9217ec6c1427f4ab283beeb94b46dfe",
+      "baseline_sha256": "9252a84f111f14d5607109de264dd5f8bfb2428b8f4d432d7e56db3b7801e23d",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated inside @docfabric/ui PopoverContent using ScrollArea, Input, Button, ConsoleIcon, and currentOrg.id-filtered project list."
     },
@@ -586,7 +593,7 @@
       "path": "apps/admin-web/src/components/layout/ThemeSwitcher.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "4d8b20e6c5dd7070255f34a7d2dccef2beb5d77197c6d8b4d3eda41b8a278065",
+      "baseline_sha256": "2a83277bcaafb9ab1030e77a4207bbdd1b1388d11ebee0d6927d993d537acd77",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated directly onto @docfabric/ui useConsoleTheme/CONSOLE_THEMES/CONSOLE_THEME_ORDER, Popover, and Button supporting pine/slate/warm/midnight + system persistence."
     },
@@ -594,7 +601,7 @@
       "path": "apps/admin-web/src/components/layout/TopBar.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "f8ee5fab29938ada475146a1ed660cd0f3becfd9fb36ab08177881c55b681702",
+      "baseline_sha256": "4317ae2aca711087023cb6f714ae3258e03552b6a19d421c0ede63dd1b7e7a11",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated to @docfabric/ui Button/ConsoleIcon/Separator with 40px responsive drawer button and WCAG 2.5.3 compliant DF return-to-hub label."
     },
@@ -602,7 +609,7 @@
       "path": "apps/admin-web/src/components/layout/UserMenu.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "d66f4a6201d92e8b6b4139f5143ff4eae5b9609f68752574a6c17a044e25d58a",
+      "baseline_sha256": "b039a5d555b5392a6f906cb6b5b14d5a9dab602d7912245bd43976743837b7aa",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated to @docfabric/ui Popover + Dialog and patterns FormField with decoupled Popover->Dialog focus transition, onBeforeLogout guard preservation, and Esc trigger focus return."
     },
@@ -611,13 +618,14 @@
       "issue": "P2-T091",
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T091.md",
-      "p2_t091_note": "Added LayoutPreferenceProvider and useLayoutPreferences context for shell layout persistence (docfabric.admin.layout.v1), workspace sidebar auto-collapse session override, and Cmd/Ctrl+\\ shortcut."
+      "p2_t091_note": "Added LayoutPreferenceProvider and useLayoutPreferences context for shell layout persistence (docfabric.admin.layout.v1), workspace sidebar auto-collapse session override, and Cmd/Ctrl+\\ shortcut.",
+      "baseline_sha256": "66f53a95d0a0e55083ff17d46c1537ea9ebc945e19380c3982df784793d5b5dc"
     },
     {
       "path": "apps/admin-web/src/components/members/MembersPermissionsView.tsx",
       "issue": "P2-T058",
       "status": "Done",
-      "baseline_sha256": "22c57261477c8c2fd8d561aabe64dd81fd7a8accff11e34113531a823b1b636d",
+      "baseline_sha256": "4cf50859c48bd11232be2df456aedea61961c1692286c869a9462e903ee2a314",
       "evidence": "docs/issues/evidence/P2-T058.md",
       "p2_t058_note": "Migrated onto PageShell, PageHeader, Section, AsyncState, StatusBadge, FormField, and @docfabric/ui Tabs/RadioGroup/Select/Table/Input/Button/Alert/Badge; keeps server-synthesized roles, explainEffectivePermissions separation, 409 LAST_ADMINISTRATOR guard, break-all userId wrapping at 390px, and WCAG AA badge contrast."
     },
@@ -625,7 +633,7 @@
       "path": "apps/admin-web/src/components/onboarding/OnboardingPanel.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "1db27fd711888310087240b87ec85eaae12f3ec1d1c2e5f6eaf12204300b297a",
+      "baseline_sha256": "a006ab38d10b2e958108a89876ad96166696b78aafe9f756928b26372c289d0a",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated onto patterns PageShell/PageHeader/Section/StatusBadge and @docfabric/ui Progress/Alert/Button/ConsoleIcon with WCAG AA contrast fix for selected unverifiable/secondary items."
     },
@@ -633,7 +641,7 @@
       "path": "apps/admin-web/src/components/organizations/OrganizationMembersView.tsx",
       "issue": "P2-T058",
       "status": "Done",
-      "baseline_sha256": "461f4cc6915e28a8ab9631efaa76a99cec2e90a46bf2d2071810434eb3015f27",
+      "baseline_sha256": "29a28daa111d1644e1510cef295347f620780a01b0f80403f196ea2f9abae532",
       "evidence": "docs/issues/evidence/P2-T058.md",
       "p2_t058_note": "Migrated onto ListPage, Section, DataTable (with PaginationBar cursor pagination), AsyncState, StatusBadge, FormField, ConfirmAction (disable/remove), and @docfabric/ui Dialog/DropdownMenu/Select/Input/Alert/Button; decouples DropdownMenu->Dialog/ConfirmAction focus return, preserves last-admin protection, one-time temp passwords, and 401/404 clearing."
     },
@@ -641,7 +649,7 @@
       "path": "apps/admin-web/src/components/organizations/OrganizationSettings.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "baseline_sha256": "71c0639cd4d7965d8467b10d5ec872e49949f63571c6e8d38cf9e34e176dfa82",
+      "baseline_sha256": "9694c2254d5928125dcd92d5a703eec0e860aa076762c47d197a38999b1ba5b2",
       "evidence": "docs/issues/evidence/P2-T056.md",
       "p2_t056_note": "Migrated to SettingsPage, Section, FormField, FormActions, AsyncState, StatusBadge, ConfirmAction, and @docfabric/ui Input/Textarea/Button/Alert with zero OverlayDialog/.console-* shims; preserves strong If-Match, 412/428/422 local input retention, dirty leave protection, confirmed reload, and Core/DB O01-O03/U01-U02."
     },
@@ -649,7 +657,7 @@
       "path": "apps/admin-web/src/components/organizations/OrganizationSiteRuntimesView.tsx",
       "issue": "P3-T023",
       "status": "Done",
-      "baseline_sha256": "1e0e6c3073810e5f89c5a6d4a312a577b0bb47ac3e96e7526a3bcf507d58905e",
+      "baseline_sha256": "5c297a1f54444f21ce9104ca60c244f9446470ba641df5297bafe750aa3e5082",
       "evidence": "docs/issues/phase-3/P3-T023.md",
       "p3_t023_note": "New Organization SiteRuntimes view built on ListPage/Section/AsyncState/StatusBadge/CopyableId/OverlayFocusRestorer/ConfirmAction and @docfabric/ui Dialog/Field/Input/Switch; admin-only writes, defensive internalUrl mask, strong-If-Match editor with 412 draft preservation, Core-only health probes and the deployment env guide."
     },
@@ -657,7 +665,7 @@
       "path": "apps/admin-web/src/components/organizations/OrganizationAiSettingsTab.tsx",
       "issue": "P9-T002",
       "status": "Done",
-      "baseline_sha256": "63670b92ead110a5a530bef4120d3bf0b8e8b8c275f5ff81316ff837a3085ae3",
+      "baseline_sha256": "eb41a4c0a655d6cae7894535f624f433d718290b44d56f57d49153f57aa8f033",
       "evidence": "docs/issues/evidence/P9-T002.md",
       "p9_t002_note": "Organization AI provider & model configuration tab built on @docfabric/ui Switch/Input/Button/Alert and patterns Section/FormField/FormActions/AsyncState/ConfirmAction/StatusBadge; write-only apiKey, test-connection probe, read-only member masking, and 412 conflict preservation."
     },
@@ -665,74 +673,84 @@
       "path": "apps/admin-web/src/components/overview/ProjectOverviewView.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "4a9aad5b9e691b989d9ca2c27b762aed4208e5d9f0acc7e122d8353ab4dc518a",
+      "baseline_sha256": "c62de15324e67b0425ed5ff49537d162beb6dd2596992f398c5b5b37fe08350d",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/patterns/AsyncState.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "ee2db925f8c31de6d55c05f8b8f1ca3d01534f903849df806d80fb3ba281b6e6"
     },
     {
       "path": "apps/admin-web/src/components/patterns/ConfirmAction.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "e65575d810c0817f2e3db9fa1741f7fc76a3915de9327cb3054b422f4b75dc72"
     },
     {
       "path": "apps/admin-web/src/components/patterns/ContextBanner.tsx",
       "issue": "P2-T138",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T138.md"
+      "evidence": "docs/issues/evidence/P2-T138.md",
+      "baseline_sha256": "31bde15713dff8afa6e20dcabd2cbbfe11224038ba9a45e69f1b2ddcce3c5927"
     },
     {
       "path": "apps/admin-web/src/components/patterns/CopyableId.tsx",
       "issue": "P2-T068",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T068.md"
+      "evidence": "docs/issues/evidence/P2-T068.md",
+      "baseline_sha256": "0c10f6a3eb9d0f07e59f1f74a8ce187790f603f9ab52b7b8e9dbf68426448d16"
     },
     {
       "path": "apps/admin-web/src/components/patterns/DataTable.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "21cf36465a6360cd8778f404b17c17b0d54518d8d87a7e846e3aaff121e72f9e"
     },
     {
       "path": "apps/admin-web/src/components/patterns/DialogTitleWithHelp.tsx",
       "issue": "user-report-2026-12-07-dialog-help-tips",
       "status": "Done",
-      "evidence": "docs/issues/evidence/user-report-2026-12-07-dialog-help-tips.md"
+      "evidence": "docs/issues/evidence/user-report-2026-12-07-dialog-help-tips.md",
+      "baseline_sha256": "73cc3201de0a1af9ef3798f5233eae4549f154c216ac3e32351b33a5ecf5fc16"
     },
     {
       "path": "apps/admin-web/src/components/patterns/FilterToolbar.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "2e89b6211af33a60476d127a306580fa00511a051f624d3e55763638443dcb4c"
     },
     {
       "path": "apps/admin-web/src/components/patterns/FormActions.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "b9c198f969ff3df0aa1877e2c0f909e1d79afd4ea23fe0f7450d1d6322f0060d"
     },
     {
       "path": "apps/admin-web/src/components/patterns/FormField.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "37440b9c73a8442ef7a412f0407e4e3850123895380f89f884a74b62533d393c"
     },
     {
       "path": "apps/admin-web/src/components/patterns/HelpTip.tsx",
       "issue": "user-report-2026-12-01",
       "status": "Done",
-      "evidence": "docs/issues/evidence/user-report-2026-12-01.md"
+      "evidence": "docs/issues/evidence/user-report-2026-12-01.md",
+      "baseline_sha256": "42735255906a2977a4884dcb2a97fbe3497ad56ecd5023c8053b1582dea8bcce"
     },
     {
       "path": "apps/admin-web/src/components/patterns/ModalDialog.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "14644542a39915e13a34eb2d9a2fe7d6d36cb5f1532c2f9fb55419fd5e9b0fbd",
+      "baseline_sha256": "767eea6cec38786fb004171f09170ba2f011c0912a07e8ff76bab7b04cdcf33a",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Replacement for the legacy common/OverlayDialog shim in the FAQ/Snippet editor surfaces (shared Radix Dialog + opener focus restoration)."
     },
@@ -740,74 +758,84 @@
       "path": "apps/admin-web/src/components/patterns/OverlayFocusRestorer.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "378cdc1b96d2e060884a71bab7adb49afbc59d965991ceb3715d6f064cafac20"
     },
     {
       "path": "apps/admin-web/src/components/patterns/PageHeader.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "ef35949c260f18484b120d9eac6e158024545ade294fbbdf911f2e85ab7b0de7"
     },
     {
       "path": "apps/admin-web/src/components/patterns/PasswordStrengthHint.tsx",
       "issue": "ADR-043-amendment-2026-11-19",
       "status": "Done",
-      "evidence": "docs/adr/ADR-043-local-accounts-console-sessions.md"
+      "evidence": "docs/adr/ADR-043-local-accounts-console-sessions.md",
+      "baseline_sha256": "96322e6113b5311e3739850018fd4923b6354b4317c8665b6b379a15f5bbfb32"
     },
     {
       "path": "apps/admin-web/src/components/patterns/PaginationBar.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "a3b2251fabb12dd0ddf7934e108af5889dcae32b0f09a7e8485e1f6625e888a5"
     },
     {
       "path": "apps/admin-web/src/components/patterns/Section.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "884327af13d84a62accb36204b9d57fdcdf59c10309e7a6c7c422b8d2df5ca99"
     },
     {
       "path": "apps/admin-web/src/components/patterns/SelectControl.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": null,
+      "baseline_sha256": "1f6df5d36b5749e33c3ee5b5ea42ca081979f85f913af81c290a7b47b20479d5",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/patterns/StatusBadge.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "26f6caabd26361ddda8fd643e69da43faa42ad53931d0b45dd6059d165c36707"
     },
     {
       "path": "apps/admin-web/src/components/patterns/SummaryBar.tsx",
       "issue": "P2-T138",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T138.md"
+      "evidence": "docs/issues/evidence/P2-T138.md",
+      "baseline_sha256": "d9167200005ece0be8705788a891bfe0250e3b15926f5c368f2bd6c7cd3d560c"
     },
     {
       "path": "apps/admin-web/src/components/patterns/TableRowActions.tsx",
       "issue": "admin-ui-system-spec-5.2",
       "status": "Done",
-      "evidence": "docs/design/admin-ui-system-spec.md"
+      "evidence": "docs/design/admin-ui-system-spec.md",
+      "baseline_sha256": "306aa59bc454aae6d80afa0532e9e994af2a90afffb6e18e8871512abe9a911e"
     },
     {
       "path": "apps/admin-web/src/components/patterns/TanStackDataTable.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T056.md"
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "baseline_sha256": "c0bc098ce5215f886bd0a95e2c4e07493e85099f33ea853cb1cc1860305cf2de"
     },
     {
       "path": "apps/admin-web/src/components/patterns/ViewTabs.tsx",
       "issue": "P2-T138",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T138.md"
+      "evidence": "docs/issues/evidence/P2-T138.md",
+      "baseline_sha256": "53c75d5ff40c81d548adb701fa1b9ed0fbb2ac6ebe5f2749749e9f684283adf0"
     },
     {
       "path": "apps/admin-web/src/components/search/HighlightText.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "3eb877ddc930462d6bf08efb5f150bd547ae942fbcc0a86c910b1063411c42c2",
+      "baseline_sha256": "a333c9cbc6d77a645586fb88b09fd089d63c097edb76911ab5fd01494e3cfa30",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated <mark> snippet highlight styling to semantic bg-warning-surface text-warning-surface-foreground tokens for light/dark theme contrast."
     },
@@ -815,7 +843,7 @@
       "path": "apps/admin-web/src/components/search/ProjectQuickSearch.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "8500522b5cda7ce6c04eef0b097fdcab6295b7270beed5a337a182de2817ce79",
+      "baseline_sha256": "bb6b17a335e36a24954bd767895e27e74795f211d306888b07a8d97e42bc8eaf",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated desktop inline search + anchored region popover and mobile <sm Dialog trigger onto @docfabric/ui and patterns StatusBadge; removed invalid aria-expanded from textbox, preserving editor mount and filter/input state across open/close/navigation."
     },
@@ -823,7 +851,7 @@
       "path": "apps/admin-web/src/components/search/ProjectSearchView.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "69c545a01dc448b11a1d31012f77d376debaba0caaffa0c3911719aeaeb1f41b",
+      "baseline_sha256": "501dbf79aa53e4d4ffcc74451ba03d11640cde6436e991e89debf1e9ed2a4e77",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated onto patterns ListPage, FilterToolbar, AsyncState, StatusBadge, PaginationBar, and @docfabric/ui Card/Button/ConsoleIcon with AbortController + sequence guard against stale responses."
     },
@@ -831,14 +859,14 @@
       "path": "apps/admin-web/src/components/settings/ProjectSettingsView.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "613b32d2693cb5ec2c1977dd56743ffb6522c58bb4ff1a0348675e1e8feb4844",
+      "baseline_sha256": "ebaa9bf12658e7efe9b3fad6d0b6ec79c5a6cdcde887b8eae6db433b47ee9124",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/settings/ProjectAiSettingsSection.tsx",
       "issue": "P9-T002",
       "status": "Done",
-      "baseline_sha256": "dd32d4ff7a6a1fe9ea0a5563002df0df689e8492ba1e0c3c97a772cbb0da78c8",
+      "baseline_sha256": "2ce189704b0ea24f5c396065e4ba145341876d195029079ee4ae8b88ace0436d",
       "evidence": "docs/issues/evidence/P9-T002.md",
       "p9_t002_note": "Project AI capability switches (authoringEnabled, knowledgeAssistantEnabled) and Project AI usage card built on @docfabric/ui and patterns with archive freeze and 412 preservation."
     },
@@ -846,14 +874,14 @@
       "path": "apps/admin-web/src/components/shell/DocumentDeepLinkResolver.tsx",
       "issue": "P2-T078",
       "status": "Done",
-      "baseline_sha256": "f5731121da95d9cb41d510dd83805b5eed8d027f0ccc69b3000920a42cacd2b4",
+      "baseline_sha256": "815bb83794448525e39532cbc479ed0d56ddc467fe353099941ec837c582355c",
       "evidence": "docs/issues/evidence/P2-T078.md"
     },
     {
       "path": "apps/admin-web/src/components/shell/ProjectAppShell.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "55c526affcb49dd332a2dfd49f93792b8a77f9a3d63ec948ba7467f5cdc5a2d4",
+      "baseline_sha256": "ff31c399add6ab3f39561e2ea42bd3792c22fae74c589354c0e560ad10754bd0",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated shell layout surface tokens and NavigationDrawer Sheet integration while preserving Project-scoped switcher separation."
     },
@@ -861,7 +889,7 @@
       "path": "apps/admin-web/src/components/shell/WorkspaceSlot.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "aab5f6a3f13d0ec8d1fcdcbc6e312d2b7b070f74b134656250a933b2f62477eb",
+      "baseline_sha256": "8feedd51611aa4f166ad9e92db1c7e1a1df3175427435fbfe53a661e881002c7",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated onto patterns AsyncState (loading), PageShell, StatusBadge, and @docfabric/ui Card/ConsoleIcon."
     },
@@ -869,7 +897,7 @@
       "path": "apps/admin-web/src/components/sites/PreviewReader.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "f42643339f35809b319501885cc5069d85cda5284db62ca4e0d01666da52bc18",
+      "baseline_sha256": "8465ac7ea577a5ec952590282337690290ae1e2006cc47af21b1dd809b89fd05",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Shell migrated to semantic tokens; KDoc body still renders through @docfabric/kdoc-renderer (no content rewrite); scrollable article exposes tabIndex/focus ring."
     },
@@ -877,7 +905,7 @@
       "path": "apps/admin-web/src/components/sites/PublicationActivationPanel.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "ff71cf6608c3b8cec7fae1c812b7fc5d5ff8b8ea8bc8e5aee75f93d2a26601b7",
+      "baseline_sha256": "af966ee04340ee99c23247762696e11cae54b43fb6f312c2a9fc2121e0683ddc",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Detail/compare cards, StatusBadge, focusable JSON regions and activation Dialog/OverlayFocusRestorer; comparison token, exact build identity and atomic active pointer preserved."
     },
@@ -885,7 +913,7 @@
       "path": "apps/admin-web/src/components/sites/PublicationBuildPanel.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "97c2ce3f6347b506ef366f5c7d6cad863d4146416e92eef5bc5680d36d6f1e84",
+      "baseline_sha256": "18b171d4e14b5e474ba5628801aee8c02b8c72808e9908f657674c25975fb93d",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Section/AsyncState/StatusBadge + accessible auto-activate checkbox; pre-queue intent, retry key and per-build polling preserved."
     },
@@ -893,7 +921,7 @@
       "path": "apps/admin-web/src/components/sites/PublicationHistoryPanel.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "578a71dc7278634ec81d0cdb1af33190999b2a08b2ade0d2589895f6eca94cc9",
+      "baseline_sha256": "94a88d99b30d79218507bc7915bc0da6066b64b2bf2c607219bb6f69603c5e13",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Section/badges/focusable history list + rollback Dialog; retained-artifact reuse, policy confirmation and cursor paging preserved."
     },
@@ -901,7 +929,7 @@
       "path": "apps/admin-web/src/components/sites/PublicationReferenceDiagnostics.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "8af2dfd44ac7a2575474c2b1c74f430c5d4352b361ce746536b29400a654a935",
+      "baseline_sha256": "9aa1e6595fd35e55b4ab5f9e9386535b7e61b946bea606d804eb30f49667365b",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Semantic tokens and formal reference binding links; expiry notice preserved."
     },
@@ -909,7 +937,7 @@
       "path": "apps/admin-web/src/components/sites/SiteAccessTab.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "9612dc20dc4fed6630154d714653e731dc7e637d50607e6dad68280ad5c1dfe2",
+      "baseline_sha256": "7de49fa108640036d7a420fe23ac66fdc698ba7943bdb72d88c5b7f1b1459278",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Section/StatusBadge/Alert surfaces + confirmation Dialog; exact Audience coverage equality and administrator-only confirmation preserved; exposure tables are focusable regions."
     },
@@ -917,7 +945,7 @@
       "path": "apps/admin-web/src/components/sites/SiteAiSettingsSection.tsx",
       "issue": "P9-T002",
       "status": "Done",
-      "baseline_sha256": "ac72304bc5c755e2c2660be1f73a1457ba6f3ad0e4e85d4a8fd9b279e1e14d0c",
+      "baseline_sha256": "9870f95a43bfa8629e662718d934a8c93a0ae1179fa9c4e236dc90a8a7aedb6b",
       "evidence": "docs/issues/evidence/P9-T002.md",
       "p9_t002_note": "Site AI search & reader Q&A settings section (hybridSearchEnabled, readerQaEnabled, rateLimitRpm) built on @docfabric/ui and patterns with archive freeze and 412 preservation."
     },
@@ -925,7 +953,7 @@
       "path": "apps/admin-web/src/components/sites/SiteManagementView.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "f6ffcd4a7e07b08bbe14556632a962e52405e5c97a5388b92633b6f2cd678148",
+      "baseline_sha256": "edbf7b87749ee904071aae1e7aa086229dfa3c6ec12295f90e8c631bba544fa6",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "ListPage/DataTable/FilterToolbar + DetailPage/DetailTabs; create/owner/deactivate dialogs on @docfabric/ui Dialog/ConfirmAction with Esc focus restoration; deep-link tab re-application on hash navigation; settings/lifecycle/owner semantics unchanged."
     },
@@ -933,7 +961,7 @@
       "path": "apps/admin-web/src/components/sites/SiteNavigationTab.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "bfb8db107d9dc460918232f8958611045ac843db427cbdf9c5907771bf7358cf",
+      "baseline_sha256": "58c363dc945880e3eee8b4cc6be60374a5755500f112a03b2b796057e563001a",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Section/SelectControl/Input/StatusBadge; ARIA tree with treeitem/group structure; manual/dynamic node rules, route-conflict blocking and dirty/412 handling preserved."
     },
@@ -941,7 +969,7 @@
       "path": "apps/admin-web/src/components/sites/SitePreviewTab.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "1013f3a9abdd9a3d971db7a0157f7afbcd1c72723444ac4694077037f54be676",
+      "baseline_sha256": "e89e997648bb5e2ec7b158fa5c9c3f0905f8956f0a84bea63c4541b28f453ed4",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Section/SelectControl/AsyncState/StatusBadge; stale/preview-expired guard, exact asset verification and inline site-theme isolation preserved; admin chrome uses semantic tokens only."
     },
@@ -949,7 +977,7 @@
       "path": "apps/admin-web/src/components/sites/SitePublicationTab.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "ad092b380e79da8aed5e0fb4632af401921cc9ecb7b7af5f0509f1369bfb0401",
+      "baseline_sha256": "00967b132d48062cf003746b944f58d5a03c5d69432480d1935320a643301c02",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Section/snapshot list/badges + snapshot Dialog; selected snapshot survives refresh, idempotency key never survives a remounted view, exact build candidates preserved."
     },
@@ -957,7 +985,7 @@
       "path": "apps/admin-web/src/components/sites/SiteSourcesTab.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "afaefd4045bbe930fa417124645a1be62cecfed55989cd796814741095b14172",
+      "baseline_sha256": "69d946f87062cfc497642fe5f5c6f926504ed0f46509e2c76459c3d22b8c2ef8",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Section/DataTable/SelectControl + resolution cards; identity dedup, hide/fallback funnel, archived-source exclusion and retained 412 conflict preserved."
     },
@@ -965,7 +993,7 @@
       "path": "apps/admin-web/src/components/sites/SiteThemeTab.tsx",
       "issue": "P2-T063",
       "status": "Done",
-      "baseline_sha256": "b736c0e1f77edc189a0fe4431f0dcfe751ccf4efb3ab0e4951258dea27e728dd",
+      "baseline_sha256": "95a7acdb86c8a24c7a6790cca87970a4067f41583a30654f29b43ddc38130575",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Section/StatusBadge/Table + isolated inline-token preview; closed token overrides, contrast hints and unpublished diff preserved; preview never consumes console tokens."
     },
@@ -973,21 +1001,21 @@
       "path": "apps/admin-web/src/components/snippets/CreateSnippetModal.tsx",
       "issue": "P2-T059",
       "status": "Done",
-      "baseline_sha256": "152fb4db9acf92cd1fe26b05f67ea44e81e1aadc81e5c21fc04b9e11515c4153",
+      "baseline_sha256": "345596058954af6ff205c66c97727865b57a13b5f8dc2220d6d94df8b8d8ff81",
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/snippets/SnippetBodyPreview.tsx",
       "issue": "P2-T059",
       "status": "Done",
-      "baseline_sha256": "b50744cb6347b0e2ef1ad2c3d7960b7033761e9e0b571ef886f626a8f1dd4eea",
+      "baseline_sha256": "9b703fb045f5a84c5f52c1d94513d1a70fd356a88a16310c543b2b15ffca0001",
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/snippets/SnippetEditorView.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "8224014eebe050b30c39bfbc3b702eaab6b4bba6a9b52db99fdfe1bfdbc60f2c",
+      "baseline_sha256": "b4fc7f38f4b23c5f2748e2fd6ea735c13cc44ff9abf355ba603243a1284b5431",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t065_note": "Added 412/409 'conflict' save state pausing autosave while retaining input, persistent inline conflict Alert, ModalDialog + KdocDiffView + same-approved-basis check, ConfirmAction discard/overwrite/dirty-back/locale confirms, history diff toggle, and variant='ghost' size='xs' on preview button.",
@@ -997,7 +1025,7 @@
       "path": "apps/admin-web/src/components/snippets/SnippetManagementView.tsx",
       "issue": "P2-T059",
       "status": "Done",
-      "baseline_sha256": "5012721c9a660a23909a3b24429254b712f1522865e8d17116ebf4f9dd4e1a96",
+      "baseline_sha256": "086100c6e2afd82e93caa93f6a4736b22578d68dd5cb4ebd9ff3134b01dc269e",
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
@@ -1005,104 +1033,105 @@
       "issue": "P2-T097",
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T097.md",
-      "p2_t097_note": "Shared dual-mode snippet picker modal built on @docfabric/ui and patterns ModalDialog/StatusBadge/AsyncState with default editable copy, explicit approved-only linked ref, draft fallback, archived & self exclusion, and FAQ restricted-block compatibility alert."
+      "p2_t097_note": "Shared dual-mode snippet picker modal built on @docfabric/ui and patterns ModalDialog/StatusBadge/AsyncState with default editable copy, explicit approved-only linked ref, draft fallback, archived & self exclusion, and FAQ restricted-block compatibility alert.",
+      "baseline_sha256": "2658a345defe7d1dfae4270ae5faa68aeb6b7e5748f2ff1bb7020e3addfa5c43"
     },
     {
       "path": "apps/admin-web/src/components/spaces/ArchiveSpaceModal.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "b1c9136c24466b14ab19dbf654b82edb3e99c346935f43fe92bc1dbd56a28d53",
+      "baseline_sha256": "38676802369f892f49f4f887dfe3cad2e971afa71569fe916663eaca1aa98e03",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/CreateSpaceModal.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "8e352f2ed9ae34a74996bf3401d6ee6554a067313e14af1d1b9b1617e2717f8e",
+      "baseline_sha256": "a7ec71f1dca67562eec1dad70bea1c995d748ef9709f49c92e01dd63c8b68fa8",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceFolderView.tsx",
       "issue": "P2-T078",
       "status": "Done",
-      "baseline_sha256": "7113b7cf1e21bbc08849ae217925745ac68ee957987b986f030c83ef9f124cd6",
+      "baseline_sha256": "0686ffab00f94f0518f10f078b8f9f0cec31ebe186f4f066bc3d8590a1414fbf",
       "evidence": "docs/issues/evidence/P2-T078.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceListView.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "7b52b90c0f28cfb1f2b60c8cdb0c5a5bcd9f026940649edbe47efab2b4c01e74",
+      "baseline_sha256": "86dbb02e3802bc2883706a9b250ef8eea8121e36a24c86a2a5c335350fe7c071",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceMetadataFields.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "4de621c8919d34f93405ce23c96b8fe7311020b38cd7ea114aa7a159dcfaadd6",
+      "baseline_sha256": "ef134bccc45efac75191cd379469ecd700a9485185bd42e72a9d4f4c7fc0edff",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceNodeModals.tsx",
       "issue": "P2-T078",
       "status": "Done",
-      "baseline_sha256": "d4bb3b1c8373457129b94bf6a8a4385c3b00f5f10e846b80311d60f0b1452711",
+      "baseline_sha256": "20875d380e272a01fa5c6dfd38923a3e0c82150107a3026fb6f6614056a85169",
       "evidence": "docs/issues/evidence/P2-T078.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceOverviewTab.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "a26b46056eccde290b815dfe36defff41c7722c1bf6ad4ae85bb82c78e3191f2",
+      "baseline_sha256": "4a0874cc1143cad047d73b227b6f6ecb76d0a5ebebebfb2e05efd51e8d4c9cac",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpacePermissionsTab.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "6d4d0b93a77755b8700fd8f82c0341e38a0f97bdb447f8c84debb0ebf2f01d83",
+      "baseline_sha256": "4ec88beef04eccf8a3415f47f4e06c3fb1917d24bf03c437dcb61a23ac1ff469",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceSettingsTab.tsx",
       "issue": "P2-T060",
       "status": "Done",
-      "baseline_sha256": "35169bc94a4dc823e44abf83ba5f1abfa717d571e493f7cf33aef981e4ba8878",
+      "baseline_sha256": "4da64adcd6e664c0d6e1f2132301aeb4097d4b12280a1601fbbdf4b677121bb7",
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceTrashTab.tsx",
       "issue": "P2-T089",
       "status": "Done",
-      "baseline_sha256": "831d748ebf598bb7e691ddac61cd6bc37942097e22d56ce7025eb55bf051ad40",
+      "baseline_sha256": "379bdb6e0ddfa9c6ef0666485710cfb94fc7b33467b5904cb38d616f1568a40a",
       "evidence": "docs/issues/evidence/P2-T089.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceTreePanel.tsx",
       "issue": "P2-T078",
       "status": "Done",
-      "baseline_sha256": "d9ac7f9c6bd1b55c217710bfcbdc45d23372d1871cb74ac43508bb6fc2fc64fc",
+      "baseline_sha256": "62607e40209923b97ccf3050cd0e76c688ad0b155f34e30151bec223cfbb4465",
       "evidence": "docs/issues/evidence/P2-T078.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceWorkspaceView.tsx",
       "issue": "P2-T078",
       "status": "Done",
-      "baseline_sha256": "5d2fc45532cb0fb36037cc902a5ae1083b0eaea41b20b48f8ebc3575e5074f97",
+      "baseline_sha256": "4f3365cc24fe0e58540a4b4f64e7a18992a166f53c6b84329964ec8b644c8d62",
       "evidence": "docs/issues/evidence/P2-T079.md"
     },
     {
       "path": "apps/admin-web/src/components/transfer/DocumentExportMenu.tsx",
       "issue": "P2-T107",
       "status": "Done",
-      "baseline_sha256": "f421cc57c662ed71c40db79cb9597a53858dc9fcd8d2f368adaf64e6f942219b",
+      "baseline_sha256": "aafc788d3225fe53d4a30a69287ae459046116938950c7f4e4da93cc8bdea058",
       "evidence": "docs/issues/evidence/P2-T107.md"
     },
     {
       "path": "apps/admin-web/src/components/transfer/ExportSpaceModal.tsx",
       "issue": "P2-T107",
       "status": "Done",
-      "baseline_sha256": "7ac19ef2a9f951c4fcb4739f74b1fc5de62f4e2763919ebe2702b2a79e54c6ac",
+      "baseline_sha256": "1f8724a57aa2a403e872b96ef0a691ac4333a1fc36c442995a9fd9793172cbcd",
       "evidence": "docs/issues/evidence/P2-T107.md"
     },
     {
@@ -1116,14 +1145,14 @@
       "path": "apps/admin-web/src/components/transfer/ImportOverwriteModal.tsx",
       "issue": "P2-T112",
       "status": "Done",
-      "baseline_sha256": "eea9fd68138b637b3b9aafe04f806514e3ce52ebe0aee223ca34686182055548",
+      "baseline_sha256": "47eba17903cc258e1bc74ea9c517b83a412ab0d2bf2fb41ff3d96aa94c0815ee",
       "evidence": "docs/issues/evidence/P2-T112.md"
     },
     {
       "path": "apps/admin-web/src/components/transfer/ImportSpaceWizardModal.tsx",
       "issue": "P2-T112",
       "status": "Done",
-      "baseline_sha256": "51bb5bdade8f1decaf56d83d18c2ba5b97da911ff8f740488c0862208af45f74",
+      "baseline_sha256": "4223ed48a24fa092578191241a2433babfc7670f7108d844a034535fa2aa1fa1",
       "evidence": "docs/issues/evidence/P2-T112.md"
     },
     {
@@ -1137,35 +1166,35 @@
       "path": "apps/admin-web/src/components/transfer/TransferJobsDrawer.tsx",
       "issue": "P2-T107",
       "status": "Done",
-      "baseline_sha256": "e27c76efa95b2e71f82f97ad926860290210fc4cfe6cc4a5c022c853a2f703a7",
+      "baseline_sha256": "cbb872f10832feded6f739612c5a413c33a47b4be6877b505ffbeacdf3a0fab4",
       "evidence": "docs/issues/evidence/P2-T107.md"
     },
     {
       "path": "apps/admin-web/src/components/trash/DeleteDocumentModal.tsx",
       "issue": "P2-T089",
       "status": "Done",
-      "baseline_sha256": "e53074e69abb888e178c8092bb57f9153c277fd31c6f71cc4ddf2d067561e469",
+      "baseline_sha256": "e983af94f4fc0826c97c5f3d928a1df18902891cd2fc276c9416ebcda8daca0d",
       "evidence": "docs/issues/evidence/P2-T089.md"
     },
     {
       "path": "apps/admin-web/src/components/trash/DeleteVariantModal.tsx",
       "issue": "P2-T089",
       "status": "Done",
-      "baseline_sha256": "30c23ba518c4527540cd83cfc88c90a6f08038ae350096088ca71e799ebf1c73",
+      "baseline_sha256": "76c18023c22cde375695e733b25dd67d172bc74fc76322230d7110f5bb372958",
       "evidence": "docs/issues/evidence/P2-T089.md"
     },
     {
       "path": "apps/admin-web/src/components/trash/TrashConfirmDialogs.tsx",
       "issue": "P2-T089",
       "status": "Done",
-      "baseline_sha256": "e9ff6c2967f436951ea24bb3e7a7e63de864ff50486214ef0188d934abee69fc",
+      "baseline_sha256": "62c5a4223b480410418d84fff0d566820299426785378253fc6d502a0f5d10c8",
       "evidence": "docs/issues/evidence/P2-T089.md"
     },
     {
       "path": "apps/admin-web/src/components/teams/TeamsHub.tsx",
       "issue": "P2-T058",
       "status": "Done",
-      "baseline_sha256": "71ae3231c07d363f36d00517005d90ea0465bc66eda358d58e72fdb99de3cc53",
+      "baseline_sha256": "0a9bd8390feeb05d947a5b2e69896fe1ba42e37457998e68e913504d99ed667b",
       "evidence": "docs/issues/evidence/P2-T058.md",
       "p2_t058_note": "Migrated onto ListPage, Section, AsyncState, StatusBadge, FormField, FormActions, and @docfabric/ui Dialog/Checkbox/Label/Input/Textarea/Alert/Button with loadSeqRef/detailSeqRef guards, midnight accent-foreground contrast compliance, and preserved If-Match/409/412 semantics."
     },
@@ -1173,7 +1202,7 @@
       "path": "apps/admin-web/src/main.tsx",
       "issue": "P2-T057",
       "status": "Done",
-      "baseline_sha256": "e2e489ff625d32ba0a8302e104af18f139d20ecc05893ec780772fc77e597441",
+      "baseline_sha256": "ff87ce0e1278dd95eec08ffc0700ebb8cdcd9e1197f8b41007318bb419d5330c",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Verified entry styling import order (tokens/styles before App/ThemeProvider) across all 4 console themes and system preference; no markup changes required."
     },
@@ -1181,7 +1210,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/AiAuthoringPanel.tsx",
       "issue": "P9-T005",
       "status": "Done",
-      "baseline_sha256": "p9-t005-new",
+      "baseline_sha256": "09d2a6ea249c404f779a39e4d4a090623af6de9c68817a65c01b37fefa94199a",
       "evidence": "docs/issues/evidence/P9-T005.md",
       "p9_t005_note": "Shared inline AI authoring/rewrite streaming preview panel built on @docfabric/ui primitives and KdocDiffView."
     },
@@ -1189,7 +1218,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/LinkPreviewPopover.tsx",
       "issue": "editor-polish-2026-11-26",
       "status": "Done",
-      "baseline_sha256": "editor-polish-2026-11-26-new",
+      "baseline_sha256": "b08c639614227b5684a16f5e9c07eb837984ef9f488d8d456246164128a0a789",
       "evidence": "docs/issues/evidence/editor-polish-2026-11-26.md",
       "editor_polish_note": "编辑态 documentLink 文字链接的目标文档简要预览浮层（查看原文经宿主 documentReferences.open 跳转）；复用共享渲染器弹层定位工具，壳样式在编辑器 chrome styles.css。"
     },
@@ -1197,7 +1226,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/BlockHandleMenu.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "2850aafb97ecc7edd7bdbcb0e8c5d60fced2f7bbdd794e686b9d01dd1a041a78",
+      "baseline_sha256": "12a08249dc4ad804d539a0967e66d669b1c8043fedd01247e1d6aca12c03531d",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
@@ -1205,7 +1234,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/ClassicToolbar.tsx",
       "issue": "P2-T134",
       "status": "Done",
-      "baseline_sha256": "p2-t134-new",
+      "baseline_sha256": "153c222634eb972058d1869197166805207eda2bd8b3263ae279c4baac62960b",
       "evidence": "docs/issues/evidence/P2-T134.md",
       "p2_t134_note": "Classic rich-text toolbar built on @docfabric/ui Button, IconButton, EditorIcon, ColorPickerPanels, BorderPanel, and TableGridPicker with classic-standard / classic-full presets, responsive overflow, and nestingPolicy gates."
     },
@@ -1213,7 +1242,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/BorderPanel.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "4a2547408c23cb6863dc8dbee29ebf040e12814beed963a58333a6f928faa491",
+      "baseline_sha256": "41fdee5a1e431409c6f89639b8f7fd3e27cb5a7b24eb0ec738ad1d09d51190d6",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
@@ -1222,7 +1251,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/ColorPickerPanels.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "6f5c825d09b14466dcadc4f8757a6a7249fd7a27314a2dfb3a61baeef78861e8",
+      "baseline_sha256": "700ce0fb0eb5fc81a8abadfa23f4c556e53f23b86e54d98e32e47e32e66728ca",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
@@ -1231,7 +1260,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/DocumentToc.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "f541868a878b835764a9ced06120a16d6600f617a3de8eefb17c2670aefa1057",
+      "baseline_sha256": "52a9abaa46160416437bb4351651fd8a6406c563edf258d81d4adda44771b946",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
@@ -1239,7 +1268,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/EditorDialog.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "0f270e7d8abcc63aaf102b8f02dc2ac07e53dd0af8883677fa542a406cc97f12",
+      "baseline_sha256": "492d1756131386c0d9badec2cf48365e46613060857943c71db4634f99261e37",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
@@ -1248,7 +1277,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/EditorIcon.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "4a1d6c0e2ef61e065314c0968ad1dc6e5676558d44d1000739f3a11310cf1612",
+      "baseline_sha256": "6f8442e0ee9ca824ba9465928e8ad5422be973d8cfbbaeb2af9f7fa74568abfd",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
@@ -1257,13 +1286,14 @@
       "issue": "P2-T135",
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T135.md",
-      "p2_t135_note": "Self-contained accessible UI primitives for embeddable @docfabric/kdoc-editor (Button, Input, Textarea, Label, Switch, Badge, Alert, Select listbox, Dialog with Shadow DOM Portal support)."
+      "p2_t135_note": "Self-contained accessible UI primitives for embeddable @docfabric/kdoc-editor (Button, Input, Textarea, Label, Switch, Badge, Alert, Select listbox, Dialog with Shadow DOM Portal support).",
+      "baseline_sha256": "ebe2365e40c5aa23ca2b04a744ddc7ad3845c10f470a19970711dfe566868bba"
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/IconButton.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "65733270c19ac5cc1c733c2a1b26ce934d85709e6ba58f6720a06363fa231aa0",
+      "baseline_sha256": "4ba0d7b978e17c6f25656e8195417a2a8f76ac34a96003a17c5966c370d889bb",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
@@ -1271,7 +1301,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/ImageCropModal.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "444a07f548a6a9a903eeff02ec20a80c33bbaa7a909042878625be70a62d9eab",
+      "baseline_sha256": "56121e2e2eb581e31a2e7d09da4b65571599cf79abfd537b8f2935208f46783e",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
@@ -1280,7 +1310,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/ImageLightbox.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "cf55f3f7eb6a915d98ed38bdf025e64a6623c35ef5a4b64d26b637f14e57088a",
+      "baseline_sha256": "6ae7382354c76c3c7905ce011786bc22fedaba14266f3b6b21fa77d099a22385",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
@@ -1288,7 +1318,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/KdocDiffView.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "d595de78866180e703f0d29284961d717bdd8b950b1f3b827fa78af39379743a",
+      "baseline_sha256": "0ce773d2cf89446767cc38bc20264b69f140875e0ad63ee5cb736e3f6dab8d27",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t065_note": "P2-T065 mapped .comparison-* CSS surfaces in styles.css to semantic UI tokens (preserving .kdoc-body) and added tabIndex={0} + aria-label='块级差异明细' on .comparison-changes for keyboard focusability."
@@ -1297,7 +1327,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/NestedBlockHandles.tsx",
       "issue": "P2-T128",
       "status": "Done",
-      "baseline_sha256": "p2-t128-new",
+      "baseline_sha256": "c78ad142142a27f5f9aa18521bdc211d923d46aabbc9f53dd9f334bc12a2d4dc",
       "evidence": "docs/issues/evidence/P2-T128.md",
       "p2_t128_note": "Dual-track outer & nested container sub-block handles built on @docfabric/ui Button and EditorIcon."
     },
@@ -1305,7 +1335,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/TableGridPicker.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "6efd13bec1738c5cc7139c9183f8b80f0e3e41aa9995f6ec975139d12752fda2",
+      "baseline_sha256": "a7d67118868338fc8d7774e91f9c07442bb5bccbab181eef5b712fc790de10c9",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
@@ -1314,7 +1344,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/TableInsertGuide.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "f3fa085296f42a23cd1f3404fcaf0a753c7f4f3ec82e422b31e3468b59e3a778",
+      "baseline_sha256": "b3d54d8e181d723076a8cf9a8a117288362ac5be133a7ac23d9bcefb2c47fa2d",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
@@ -1323,7 +1353,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/TablePopToolbar.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "8aab68673ad5ea840bf2e8024a28fc6ea2dec400a52169194677b307be8a0872",
+      "baseline_sha256": "a07b29a897235bbba6cd9746085dd9d8cc9d6e160ed414959660666bbc2d03e4",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
@@ -1332,7 +1362,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/ColumnPopToolbar.tsx",
       "issue": "P2-T147",
       "status": "Done",
-      "baseline_sha256": null,
+      "baseline_sha256": "a9db11f31b228e65cbb9d9fae0dd5376704e252bab621cd21af1afc75ecd1e8f",
       "evidence": "docs/issues/evidence/P2-T147.md",
       "p2_t147_note": "Created with EditorPrimitives Button and EditorIcon; semantic kdoc-* classes only, zero Tailwind utilities."
     },
@@ -1340,7 +1370,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/ColumnsCountPicker.tsx",
       "issue": "P2-T149",
       "status": "Done",
-      "baseline_sha256": null,
+      "baseline_sha256": "60a90a12be02d7c06cf70dfb0181e4129dba9f6c73432cdb18c66957fe605439",
       "evidence": "docs/issues/evidence/P2-T149.md",
       "note": "Created with semantic kdoc-columns-picker-* classes only, zero Tailwind utilities."
     },
@@ -1348,7 +1378,7 @@
       "path": "packages/kdoc-editor/src/react/BlockEditorShell.tsx",
       "issue": "P2-T134",
       "status": "Done",
-      "baseline_sha256": "p2-t134-new",
+      "baseline_sha256": "ddd3f8d80e4949e7fd55485988362e9e88c67b4932d71897c232765800ae411e",
       "evidence": "docs/issues/evidence/P2-T134.md",
       "p2_t134_note": "Block-mode editor shell extracted from KdocEditor.tsx preserving dual-track handles, drag reorder, slash menu, and selection bubble."
     },
@@ -1356,7 +1386,7 @@
       "path": "packages/kdoc-diff/src/react/KdocDiffView.tsx",
       "issue": "P2-T136",
       "status": "Done",
-      "baseline_sha256": "e596de903d6cf562869e9812baed33c1d8fb58afa287c809ce32aac52e10af95",
+      "baseline_sha256": "fa08960d893cab4d85cbae837ff699dc798ab497fabad50eb47fb55c55b41cd6",
       "evidence": "docs/issues/evidence/P2-T136.md",
       "p2_t136_note": "Self-contained standalone React diff view in @docfabric/kdoc-diff with zero @docfabric/ui, Tailwind, or Tiptap editor runtime dependencies."
     },
@@ -1364,7 +1394,7 @@
       "path": "packages/kdoc-editor/src/react/ClassicEditorShell.tsx",
       "issue": "P2-T134",
       "status": "Done",
-      "baseline_sha256": "p2-t134-new",
+      "baseline_sha256": "cdc7fa6d9e45862b3e07eba6d8ac53ba0ae811564786111b62d2b977dd964ff0",
       "evidence": "docs/issues/evidence/P2-T134.md",
       "p2_t134_note": "Classic rich-text editor shell hosting ClassicToolbar and contextual controls without requiring block-rail left gutter."
     },
@@ -1372,7 +1402,7 @@
       "path": "packages/kdoc-editor/src/react/KdocEditor.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "e6d658d50bde1cb94c2896f6a6c675494debe14a3e45105c07d22fb9832f5f4c",
+      "baseline_sha256": "5c9f9e59fcca57851555643347f25d3b065d6a9ae09b741f3705171db331380c",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
@@ -1381,194 +1411,225 @@
       "path": "packages/ui/src/components/alert-dialog.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "7d5daededbb0799cfa920a0597b280eeceee117edecfc9e7676af8579e6f8137"
     },
     {
       "path": "packages/ui/src/components/alert.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "94df743af06e1907c56460a807c8e2ce28b23980a1ac4902da99002d792dc999"
     },
     {
       "path": "packages/ui/src/components/badge.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "e9bdfa43597c5d0e32e32e8ebf269b98d88945f8c8667a2330b6082e498214d9"
     },
     {
       "path": "packages/ui/src/components/button.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "18afa3c3481a7fe87aa3465ee93b67ba6c264ea4dc65cf1457d1310e528f02c6"
     },
     {
       "path": "packages/ui/src/components/calendar.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "424d9322348432370bf55fc96b61f94dde6af5282bb1f1c6b95e85cac2328242"
     },
     {
       "path": "packages/ui/src/components/card.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "0d263994b6bc2483ee2d1caa40782c24770bcf10b33462b8dd1d157018351b7c"
     },
     {
       "path": "packages/ui/src/components/checkbox.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "de3a7233fdc6204e6a1523062bbd07ac7c9aa78a00b6580a58f8ae58d82bb735"
     },
     {
       "path": "packages/ui/src/components/combobox.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "b8b62d72c99f5bbef8e5c0c41fb88f9abf4d1ad5928058ca087c39bd243333de"
     },
     {
       "path": "packages/ui/src/components/date-picker.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "b3400663001cf563cd1ccba039505bb0835a9f91fa6300da89af39a32dc662e0"
     },
     {
       "path": "packages/ui/src/components/dialog.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "5f7df8803bb7af41c8147673597b62108e14c6d1f23ab8a5d2419f67b5eaab15"
     },
     {
       "path": "packages/ui/src/components/dropdown-menu.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "0c701d865e7ad222ce7d7f02529e2be09eb6b7b786ae34e905973bded8a1bae8"
     },
     {
       "path": "packages/ui/src/components/field.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "3bb13125e460cbdbd7645116ff0b0b7a635dbcd801554229cdd2c3d180e8111a"
     },
     {
       "path": "packages/ui/src/components/icon.tsx",
       "issue": "P2-T055",
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T066.md",
-      "p2_t066_note": "Expanded Lucide ICON_MAP (+9 icons, 137 total) and removed material-symbols span fallback."
+      "p2_t066_note": "Expanded Lucide ICON_MAP (+9 icons, 137 total) and removed material-symbols span fallback.",
+      "baseline_sha256": "c72ef22537d505619b7a60a157978fb52c5c06b670febcffe47a75d5c0e2b036"
     },
     {
       "path": "packages/ui/src/components/input.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "0724c30cccaea2ec101f43ff23c2dacc14b005900c6f9f668d2014ba98ac5261"
     },
     {
       "path": "packages/ui/src/components/label.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "5706a68339bc6354c82c6164faac1ddee11e42051300d21f5e0ca27a9631ec04"
     },
     {
       "path": "packages/ui/src/components/pagination.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "45f7d90a2bf05ea8266be8222f29d406d8bd034412e5340c6eac86b0e8510123"
     },
     {
       "path": "packages/ui/src/components/popover.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "2b5c7a335c4b016d2b32caa7765dcbaffed863704e3d5b909d182684145d1694"
     },
     {
       "path": "packages/ui/src/components/progress.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "63c30979ddb4983030eb855193e46ea7dc7efdf6c7a41ead70cb8ab7bb62a75a"
     },
     {
       "path": "packages/ui/src/components/radio-group.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "b1c9c68cdd74388e6e99323370b294e4eccdb337dcbe036c405a2c142516de55"
     },
     {
       "path": "packages/ui/src/components/scroll-area.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "426de87a3e0585d06d15a47f7dc4038cab70c9edc90ea8af1c94858e584b1978"
     },
     {
       "path": "packages/ui/src/components/select.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "60166eff26024388235c97e8586ec2db2d6c7e7de9fb914f7879efae4c2e67ff"
     },
     {
       "path": "packages/ui/src/components/separator.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "121dc4b87f1922e752ceefc6db9249e05a3fc573974e12c6be423c310eaead7c"
     },
     {
       "path": "packages/ui/src/components/sheet.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "5bcf00aa9c2fe8e315bd1a115a293d397837e21670e7f65dbbb784e4a8cc35b6"
     },
     {
       "path": "packages/ui/src/components/skeleton.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "afbc037bdd74d4d15bc857355270cb5ca149b78ce468d790110a5df68ddf6179"
     },
     {
       "path": "packages/ui/src/components/sonner.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "0661e4e7b6ef22d59b9e5131cae07ae86c1d9fb7c6e88f001d8bd78edaab54a8"
     },
     {
       "path": "packages/ui/src/components/switch.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "85c5f28eaef472b6f6c84fe351e46ef78c69338cedd9d49c08fd3dc5e5fac861"
     },
     {
       "path": "packages/ui/src/components/table.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "0220a4e0a9fefc8964071a1f45768c5ce11f47b0b4d85a7acb999895307fc902"
     },
     {
       "path": "packages/ui/src/components/tabs.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "6ea4613d0861c33f4c3a4ac90cc7729a1ba80431d753f8d5af1f693df6eec35e"
     },
     {
       "path": "packages/ui/src/components/textarea.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "d0e111fc53a7a1fa478226a3e3d329e33add813098fbf5f9b326df7b8b8cc351"
     },
     {
       "path": "packages/ui/src/components/tooltip.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "88edd3472f4eb40a4561527018b6894c7a30df292f7de5b36983034370bc58b4"
     },
     {
       "path": "packages/ui/src/theme/ThemeProvider.tsx",
       "issue": "P2-T055",
       "status": "Done",
-      "evidence": "docs/issues/evidence/P2-T055.md"
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "baseline_sha256": "90a6bcf6e2d40f46b459b17efddc79d320e7e541cfe4645fdb29c1ba35ae1b60"
     },
     {
       "path": "apps/admin-web/src/components/sites/OpenLiveSiteButton.tsx",
       "issue": "P3-T024",
       "status": "Done",
-      "baseline_sha256": "59679d53c7d5eca8f9f17e7ce8a7860be17e745709d8b4715d9831b658b2c602",
+      "baseline_sha256": "9c12c2d8e8bfacb6bbc001c01ef72c21dc4d337e10604d783c9a87c338a28bc1",
       "evidence": "docs/issues/phase-3/P3-T024.md",
       "p3_t024_note": "Shared OpenLiveSiteButton primitive for the four P3-T024 touchpoints: primaryEntrypoint.url only, five read-model states, copy action and a non-blocking runtime-probe warning."
     },
@@ -1576,7 +1637,7 @@
       "path": "apps/admin-web/src/components/sites/SiteEntrypointsTab.tsx",
       "issue": "P3-T024",
       "status": "Done",
-      "baseline_sha256": "d45ec25682241b994c81f2d8e601714303e6aeabf24dbc01a4ce738b311c5af4",
+      "baseline_sha256": "c408e74d4f3bc064d408db8308b54769ea0f2f4e25157f6f59da7f3ff79b61f2",
       "evidence": "docs/issues/phase-3/P3-T024.md",
       "p3_t024_note": "New Site entrypoints/slug tab built on Section/AsyncState/StatusBadge/OverlayFocusRestorer/ConfirmAction plus @docfabric/ui Dialog/Field/Input/Checkbox; strong-If-Match slug editor with 412 draft preservation, runtime switch, verify/set-primary/irreversible revoke, revoked history and external_static export guidance."
     },
@@ -1585,20 +1646,22 @@
       "issue": "P3-T048",
       "status": "Done",
       "evidence": "docs/issues/evidence/P3-T048.md",
-      "p3_t048_note": "Site path redirects CRUD section integrated into SiteEntrypointsTab using Section/FilterToolbar/DataTable/ModalDialog/ConfirmAction/StatusBadge/OverlayFocusRestorer with strong If-Match update/delete, Idempotency-Key create, 409/412/422 exact field mapping, and read-only _redirects/Nginx export modal."
+      "p3_t048_note": "Site path redirects CRUD section integrated into SiteEntrypointsTab using Section/FilterToolbar/DataTable/ModalDialog/ConfirmAction/StatusBadge/OverlayFocusRestorer with strong If-Match update/delete, Idempotency-Key create, 409/412/422 exact field mapping, and read-only _redirects/Nginx export modal.",
+      "baseline_sha256": "f43e0f6e5ce55ff45a1438576bc669687db9ce62e1c51de552eff77bbea0a622"
     },
     {
       "path": "apps/admin-web/src/components/sites/SiteSettingsDistributionSection.tsx",
       "issue": "P3-T048",
       "status": "Done",
       "evidence": "docs/issues/evidence/P3-T048.md",
-      "p3_t048_note": "Site settings SEO & AI distribution sub-tab section using @docfabric/ui Switch/Textarea/Input/Alert and patterns Section/FormField/FormActions/AsyncState/ConfirmAction/StatusBadge with robots.txt Sitemap: pre-validation, 64 KiB..10 MiB limit readout, read-only/archived guards, and 412 draft preservation."
+      "p3_t048_note": "Site settings SEO & AI distribution sub-tab section using @docfabric/ui Switch/Textarea/Input/Alert and patterns Section/FormField/FormActions/AsyncState/ConfirmAction/StatusBadge with robots.txt Sitemap: pre-validation, 64 KiB..10 MiB limit readout, read-only/archived guards, and 412 draft preservation.",
+      "baseline_sha256": "de3592979df3653f49f1d7d53678c6c978a86fc3f913e78bf77a3171c093ce95"
     },
     {
       "path": "apps/admin-web/src/components/common/localeControls.tsx",
       "issue": "user-report-2026-11-25",
       "status": "Done",
-      "baseline_sha256": null,
+      "baseline_sha256": "30876f0f4f0ee166835141c06ebea16fcc0004199879d26c8299734a243c898c",
       "evidence": "docs/issues/evidence/user-report-2026-11-25.md",
       "user_report_note": "站点设置语言字段组件化（用户直报）：LocaleSelect 预设词表+自定义输入、LocaleChips 启用语言多选 chips；词表与文档/FAQ 添加语言变体共用 localeCatalog。"
     },
@@ -1606,7 +1669,7 @@
       "path": "apps/admin-web/src/components/annotations/AnnotationBodyText.tsx",
       "issue": "P2-T118",
       "status": "Done",
-      "baseline_sha256": null,
+      "baseline_sha256": "661ce40bfec865589599b443e61a3a244c232f1bd6cfd2e7419400fb1394a84f",
       "evidence": "docs/issues/evidence/P2-T118.md",
       "p2_t118_note": "Pure-text annotation comment renderer with @mention pills; zero dangerouslySetInnerHTML."
     },
@@ -1614,7 +1677,7 @@
       "path": "apps/admin-web/src/components/annotations/AnnotationInboxDrawer.tsx",
       "issue": "P2-T119",
       "status": "Done",
-      "baseline_sha256": null,
+      "baseline_sha256": "bac957aa8a7245b4bbe375e023488ca19cf6ca7ef60159fd765e74fdd343be9a",
       "evidence": "docs/issues/evidence/P2-T119.md",
       "p2_t119_note": "Project-scoped Annotation Inbox Sheet drawer with scope tabs, status/unread filters, cursor pagination, mark-read sync, and deep-link navigation."
     },
@@ -1622,7 +1685,7 @@
       "path": "apps/admin-web/src/components/annotations/AnnotationMentionTextarea.tsx",
       "issue": "P2-T118",
       "status": "Done",
-      "baseline_sha256": null,
+      "baseline_sha256": "9a442b5c1aec033c3eff62f1456ab2b52e97a89c42abc1f190b720f90a538e4e",
       "evidence": "docs/issues/evidence/P2-T118.md",
       "p2_t118_note": "Accessible @mention textarea built on @docfabric/ui Textarea and Button listbox."
     },
@@ -1630,7 +1693,7 @@
       "path": "apps/admin-web/src/components/annotations/AnnotationOverlapPicker.tsx",
       "issue": "P2-T118",
       "status": "Done",
-      "baseline_sha256": null,
+      "baseline_sha256": "a07c7e3e95b16dc9cd83681ce21311becc4fc13278050f36b0db081a8470313f",
       "evidence": "docs/issues/evidence/P2-T118.md",
       "p2_t118_note": "Overlapping annotation selection popover built on @docfabric/ui Badge/Button/ConsoleIcon."
     },
@@ -1638,7 +1701,7 @@
       "path": "apps/admin-web/src/components/annotations/DocumentAnnotationSidebar.tsx",
       "issue": "P2-T118",
       "status": "Done",
-      "baseline_sha256": null,
+      "baseline_sha256": "a038fd268ff44a28ecf8864aa11d912c44a946afcc802fc0d6a39869c7db42a7",
       "evidence": "docs/issues/evidence/P2-T118.md",
       "p2_t118_note": "Responsive document annotation sidebar (inline >=1120px / Sheet drawer <1120px) with P2-E21 focus restoration and role/archive gating."
     },
@@ -1646,7 +1709,7 @@
       "path": "apps/admin-web/src/components/notifications/OrganizationNotificationsView.tsx",
       "issue": "P3-T068",
       "status": "Done",
-      "baseline_sha256": "f8911757b8b32c595c061847f38d9f5aacffb79cab25364109f000b930a5676f",
+      "baseline_sha256": "3ffce23dae2047a62e532fb3cb0cc82c1597a37b0b0c252e5079e4faaecf6037",
       "evidence": "docs/issues/evidence/P3-T068.md",
       "p3_t068_note": "Organization #/org/notifications and Project #/projects/{id}/notifications built on ListPage/Section/DataTable/FilterToolbar/AsyncState/ConfirmAction/OverlayFocusRestorer/CopyableId/FormField/FormActions and @docfabric/ui Dialog/Checkbox/Switch; SMTP hasPassword-only masking, once-only secret in component state, strong-ETag enable/disable, 412 draft preservation, archived read-only, and member 403 without any read."
     },
@@ -1663,14 +1726,200 @@
       "issue": "P8-T021",
       "status": "Done",
       "evidence": "docs/issues/evidence/P8-T021.md",
-      "p8_t021_note": "从 App.tsx 拆出的已认证控制台根：8 个组织级视图、ProjectAppShell 与 CreateProjectModal 全部 React.lazy + Suspense；路由与首屏解耦。"
+      "p8_t021_note": "从 App.tsx 拆出的已认证控制台根：8 个组织级视图、ProjectAppShell 与 CreateProjectModal 全部 React.lazy + Suspense；路由与首屏解耦。",
+      "baseline_sha256": "8412cc29299010c7f83cbb6243f629c0a683f02cebeb8ed1c794f20a0da2e654"
     },
     {
       "path": "apps/admin-web/src/ConsoleRoot.tsx",
       "issue": "P8-T021",
       "status": "Done",
       "evidence": "docs/issues/evidence/P8-T021.md",
-      "p8_t021_note": "控制台专用 TooltipProvider/LayoutPreferenceProvider/Toaster 包装，随 AppRoot 懒加载，避免登录首屏加载控制台 UI 依赖。"
+      "p8_t021_note": "控制台专用 TooltipProvider/LayoutPreferenceProvider/Toaster 包装，随 AppRoot 懒加载，避免登录首屏加载控制台 UI 依赖。",
+      "baseline_sha256": "bd3a59c96f4f7e0e2853539482454a250c627dcde5574ca50f6369691f48cd43"
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/document-editor-parts/DocumentAiMenu.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "19cecdd021c0f6fe2952fb89e10be6ccf15fd484b619d89a687ce5bfc194610d",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from DocumentEditor.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/document-editor-parts/DocumentBasicStatusSection.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "93da38440dc62d6f617fa202b1903496584a712a578c042629def1958c65432f",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from DocumentEditor.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/document-editor-parts/DocumentDependencySection.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "3fd2e23005a15c1311c825907d12e6f5e6e5558430487f2db15fc7a079960411",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from DocumentEditor.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/document-editor-parts/DocumentGovernanceSection.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "9e797527b365351c110446752755c55c8c04d9680d04edefd44261f71ec93a5f",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from DocumentEditor.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/document-editor-parts/DocumentLocationMetadataSection.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "fa22a7d6618a1a54842afee28da652a45d9ab5cb55681f459c44051c1ef5599c",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from DocumentEditor.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/document-editor-parts/DocumentPropertiesPanel.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "111bf166f5a652764aef0ccf1ecd2ee945c844d0a5a9b0f957fcd906aade0009",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from DocumentEditor.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/document-editor-parts/EditReferenceForm.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "990b776ab06423cc33dd9351dcf0771e484631ea2e5fd2dc1f7b35177ac8f7d0",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from DocumentEditor.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/document-editor-parts/EditorLocaleMenu.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "2c304b92d14329aab30e7707e30ed3a25f34d572550f26516c25ddddb4069885",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from DocumentEditor.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/document-editor-parts/EditorOverlays.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "d26cf35f00b57e087070fceb8431da6afc652bd559c3ff83b3a526282b627d40",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from DocumentEditor.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/notifications/notification-parts/NotificationsView.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "9d6de370cc37cba4b7e3c77b0568a5b7d06341857141456fe76a709c21962df4",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from OrganizationNotificationsView.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/notifications/notification-parts/SmtpSettingsSection.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "bccce85f054916a3dc5400876d8de952a5cb0e05fa2101536c87d1c48acb6782",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from OrganizationNotificationsView.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/notifications/notification-parts/SubscriptionEditor.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "c866699db4ee8c18180d02a88b269c8558633ca7b9d6bc66d5dc6cfa9fa525d3",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from OrganizationNotificationsView.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/notifications/notification-parts/useNotificationsData.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "508bb5600a9b1a24f05b60bcb22c237c174ff5896badf05bb02acd0fbf7f1dc2",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from OrganizationNotificationsView.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/site-theme-parts/SiteThemeDialogs.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "deec103a9273a3a956cc2a610071a28f30aee6700b17b67554a8760046221268",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from SiteThemeTab.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/site-theme-parts/SiteThemePreviewColumn.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "6b401def0f646556830452be2812e16d800e08164d1323e2c1e464309b9bbfed",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from SiteThemeTab.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/site-theme-parts/SiteThemeTemplatePicker.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "2058e32c7dfbfd0f8cd1d8a7b5073e25a9ed11f67ffbeee29dd71e86e5c687ba",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from SiteThemeTab.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/site-theme-parts/TemplateMiniSchematic.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "ad4bb35e58dce597f4a3a6af412521afc532139220b3b93ec27e6a23740d40b8",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from SiteThemeTab.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/site-theme-parts/ThemePreview.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "8e9393c192fc46e017b89ff07c7341fecbe54ab50ec7c71a37326445cbf967ac",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from SiteThemeTab.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/members/members-permissions-parts/MembersRosterTab.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "f51b43dca7354e3af43225951a622c2bb972600507897fd21fe5602dfc8d382a",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from MembersPermissionsView.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/members/members-permissions-parts/MembersScopesTab.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "787b7db0dc6e14da36d1bc2bc0c6822e770bdb19910f6cd2ea5859a48a75118e",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from MembersPermissionsView.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/assets/asset-parts/AssetManagementDialogs.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "59284c840e1ce29490e89899a4338bd7800be20a4dc9b5a92899e072a8d211c1",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from AssetManagementView.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/faqs/faq-parts/AddLocaleDialog.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "45c8e3a0043227060eb343bbbf8745ca708391d54df2d5e2f7d876febbdf4e49",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from FaqEditorView.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "apps/admin-web/src/components/faqs/faq-parts/useFaqEditorData.tsx",
+      "issue": "P8-T024",
+      "status": "Done",
+      "baseline_sha256": "d176baf54e43e47496df13377428aee456e51538b99e53689ddf925c220d3c7d",
+      "evidence": "docs/issues/evidence/P8-T024.md",
+      "note": "P8-T024 slice A: extracted from FaqEditorView.tsx without changing exported props or behavior."
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",

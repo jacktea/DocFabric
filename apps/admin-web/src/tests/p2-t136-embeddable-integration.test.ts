@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -21,11 +22,11 @@ const adminRoot = path.resolve(adminSrcRoot, "..");
 const repoRoot = path.resolve(adminRoot, "../..");
 
 function readAdminSrc(relPath: string): string {
-  return fs.readFileSync(path.join(adminSrcRoot, relPath), "utf8");
+  return documentEditorSource(path.join(adminSrcRoot, relPath));
 }
 
 function readRepoFile(relPath: string): string {
-  return fs.readFileSync(path.join(repoRoot, relPath), "utf8");
+  return documentEditorSource(path.join(repoRoot, relPath));
 }
 
 function withMockWindowStorage(

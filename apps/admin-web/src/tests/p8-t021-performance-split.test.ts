@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import {
   computeSpaceTreeWindow,
@@ -13,7 +14,7 @@ const adminRoot = path.resolve(import.meta.dirname, "../..");
 const srcRoot = path.join(adminRoot, "src");
 
 function read(rel: string): string {
-  return fs.readFileSync(path.join(srcRoot, rel), "utf8");
+  return documentEditorSource(path.join(srcRoot, rel));
 }
 
 test("P8-T021: 1,000-node tree window mounts only the visible slice", () => {

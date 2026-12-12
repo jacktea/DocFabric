@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import { resolve } from "node:path";
 
 const adminRoot = resolve(import.meta.dirname, "../..");
 
 function readAdmin(relPath: string): string {
-  return readFileSync(resolve(adminRoot, relPath), "utf8");
+  return documentEditorSource(resolve(adminRoot, relPath));
 }
 
 test("P2-T065: RevisionReview, DraftComparison, and shared workbench/conflict dialogs migrate off legacy shims and preserve KdocDiffView boundary", () => {

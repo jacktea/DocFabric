@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import {
   parseAiAuthoringSseStream,
   parseProjectAiAskSseStream,
@@ -13,7 +14,9 @@ import type { PublicationBuild } from "../services/siteService.ts";
 import type { TransferJob } from "../services/transferService.ts";
 
 function readSrc(relPath: string): string {
-  return readFileSync(new URL(`../${relPath}`, import.meta.url), "utf8");
+  return documentEditorSource(
+    fileURLToPath(new URL(`../${relPath}`, import.meta.url)),
+  );
 }
 
 function sseStream(chunks: readonly string[]): ReadableStream<Uint8Array> {

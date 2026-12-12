@@ -6968,15 +6968,17 @@
       "phase": 8,
       "epic": "P8-E09",
       "title": "前 6 大巨型单体组件拆分、三套 Markdown 序列化器收口、空壳包处置与旧 Hash/硬编码清理",
-      "status": "In Progress",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P8-T018",
         "P8-T021"
       ],
       "owner": "ZCode 子代理 (deepseek-v4.1-flash-eco) ×2",
-      "review": null,
-      "path": "phase-8/P8-T024.md"
+      "review": "self_review_passed",
+      "path": "phase-8/P8-T024.md",
+      "evidence": "evidence/P8-T024.md",
+      "handoff": "handoffs/P8-T026-next-session.md"
     },
     {
       "id": "P8-T025",

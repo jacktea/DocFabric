@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,7 +23,7 @@ const P2_T063_MIGRATED_FILES = [
 ];
 
 function readAdminSrc(relPath: string): string {
-  return fs.readFileSync(path.join(adminSrcRoot, relPath), "utf8");
+  return documentEditorSource(path.join(adminSrcRoot, relPath));
 }
 
 test("P2-T063: migrated site surfaces eliminate legacy UI shims, window.confirm and hardcoded console palette classes", () => {

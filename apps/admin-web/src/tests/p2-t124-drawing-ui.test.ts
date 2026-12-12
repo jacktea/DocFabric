@@ -6,6 +6,7 @@ import test from "node:test";
 import { loadDemoServices } from "../services/demoServices.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderKdocHtml } from "@docfabric/kdoc-renderer";
@@ -35,7 +36,7 @@ const srcRoot = path.resolve(__dirname, "..");
 const repoRoot = path.resolve(srcRoot, "../../..");
 
 function readSrc(relPath: string): string {
-  return fs.readFileSync(path.join(srcRoot, relPath), "utf8");
+  return documentEditorSource(path.join(srcRoot, relPath));
 }
 
 test("drawingModalModel: dynamic PNG scale clamping, SVG dimension parsing, and theme config", () => {

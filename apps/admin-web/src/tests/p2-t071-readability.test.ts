@@ -1,7 +1,7 @@
 import { FixtureSearchService } from "../fixtures/services/searchServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FixtureEditorService } from "../fixtures/editorFixture.ts";
@@ -11,7 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const adminSrcRoot = path.resolve(__dirname, "..");
 
 function readAdminSrc(relPath: string): string {
-  return fs.readFileSync(path.join(adminSrcRoot, relPath), "utf8");
+  return documentEditorSource(path.join(adminSrcRoot, relPath));
 }
 
 test("P2-T071: Core hydrated display fields and removed-member fallback are wired across admin views", () => {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { HttpSnippetService } from "../services/snippetService.ts";
 import { HttpDocumentService } from "../services/documentService.ts";
@@ -11,8 +11,7 @@ import { HttpOrganizationMemberService } from "../services/organizationMemberSer
 import { clearHttpCache, setHttpPrincipal } from "../services/http.ts";
 
 const adminSrc = path.resolve(import.meta.dirname, "..");
-const readSrc = (rel: string) =>
-  fs.readFileSync(path.join(adminSrc, rel), "utf8");
+const readSrc = (rel: string) => documentEditorSource(path.join(adminSrc, rel));
 
 const AUTH = {
   principalId: "user-admin",

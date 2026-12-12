@@ -13,6 +13,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import {
   BUSINESS_EVENT_KINDS,
@@ -49,7 +50,7 @@ const adminSrcRoot = path.resolve(import.meta.dirname, "..");
 const repoRoot = path.resolve(adminSrcRoot, "../../..");
 
 function readAdminSrc(relative: string): string {
-  return fs.readFileSync(path.join(adminSrcRoot, relative), "utf8");
+  return documentEditorSource(path.join(adminSrcRoot, relative));
 }
 
 interface RecordedCall {
@@ -1166,8 +1167,12 @@ test("P3-T068 navigation: both nav entries, App branch, project lazy branch, tit
   assert.equal(entry!.evidence, "docs/issues/evidence/P3-T068.md");
   const actualHash = createHash("sha256")
     .update(
-      readAdminSrc(
-        "components/notifications/OrganizationNotificationsView.tsx",
+      fs.readFileSync(
+        path.join(
+          adminSrcRoot,
+          "components/notifications/OrganizationNotificationsView.tsx",
+        ),
+        "utf8",
       ),
     )
     .digest("hex");

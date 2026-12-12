@@ -1,23 +1,22 @@
-import {
-  contentSlugHint,
-  isContentSlug,
-  maxContentSlugLength,
-} from "../../services/contentSlug.ts";
 import { EditorProperties, useEditorProperties } from "./EditorProperties.tsx";
+import { DocumentPropertiesPanel } from "./document-editor-parts/DocumentPropertiesPanel.tsx";
+import { EditorOverlays } from "./document-editor-parts/EditorOverlays.tsx";
+import { EditorLocaleMenu } from "./document-editor-parts/EditorLocaleMenu.tsx";
+import { useDocumentMembers } from "./document-editor-parts/useDocumentMembers.ts";
+import { useDocumentGovernance } from "./document-editor-parts/useDocumentGovernance.ts";
+import { useDocumentHealth } from "./document-editor-parts/useDocumentHealth.ts";
+import { DocumentAiMenu } from "./document-editor-parts/DocumentAiMenu.tsx";
+import { stateNames } from "./document-editor-parts/documentEditorConstants.ts";
 import {
   ContentEditorActionBar,
   ContentEditorPreviewBanner,
 } from "./ContentEditorActionBar.tsx";
 import { ContentEditorHeader } from "./ContentEditorHeader.tsx";
-import { RevisionHistoryModal } from "./RevisionHistoryModal.tsx";
-import { RestoreRevisionDialog } from "./RestoreRevisionDialog.tsx";
-import { formatRestoreRevisionError } from "../../editor/restoreRevision.ts";
+
 import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 import { DocumentExportMenu } from "../transfer/DocumentExportMenu.tsx";
-import { ImportOverwriteModal } from "../transfer/ImportOverwriteModal.tsx";
+
 import { canImportFromEditorActions } from "../transfer/importWizardModel.ts";
-import { createTransferService } from "../../services/transferService.ts";
-import { syncMermaidCacheForKdocBody } from "../../services/mermaidExportCache.ts";
 import {
   getEditorPageWidthClass,
   loadEditorVariantPreference,
@@ -35,54 +34,17 @@ import {
   Badge,
   Card,
   ConsoleIcon,
-  DialogBody,
-  DialogFooter,
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
   toast,
 } from "@docfabric/ui";
-import { DatePicker } from "@docfabric/ui/components/date-picker";
 import { Button } from "@docfabric/ui/components/button";
 import { Input } from "@docfabric/ui/components/input";
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@docfabric/ui/components/radio-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@docfabric/ui/components/select";
-import {
-  ConfirmAction,
-  CopyableId,
-  copyTextToClipboard,
-  ModalDialog,
-  StatusBadge,
-} from "../patterns/index.ts";
-import { buildDisambiguatedLabels } from "../patterns/patternHelpers.ts";
+import { ConfirmAction, copyTextToClipboard } from "../patterns/index.ts";
 import {
   useCallback,
   useDeferredValue,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -124,12 +86,10 @@ import {
   type DocumentAnnotationThreadStatusFilter,
 } from "../../services/annotationService.ts";
 import {
-  AnnotationOverlapPicker,
   DocumentAnnotationSidebar,
   parseAnnotationThreadIdFromHash,
   type AnnotationDraftRequest,
 } from "../annotations/index.ts";
-import { EditorIcon, type EditorIconName } from "@docfabric/kdoc-editor/react";
 import { EditorSession } from "../../editor/editorSession.ts";
 import {
   createPreviewHost,
@@ -152,10 +112,6 @@ import {
   buildCurrentDraftPanelData,
   buildTargetResourceHash,
   extractDraftReferences,
-  healthContextLabel,
-  healthReasonLabel,
-  healthReferenceLabel,
-  safeExternalHref,
   type CurrentDraftPanelEntry,
 } from "../../editor/documentReferencesPanel.ts";
 
@@ -167,7 +123,6 @@ import {
   type EditorService,
   type ReferenceDocument,
   type Revision,
-  type SaveDraft,
 } from "../../services/editorService.ts";
 import {
   HttpSpaceService,
@@ -176,9 +131,7 @@ import {
 import type { SpaceItem } from "../../types.ts";
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import { AddLocaleVariantModal } from "./AddLocaleVariantModal.tsx";
-import { DuplicateDocumentModal } from "./DuplicateDocumentModal.tsx";
 
-import { DraftComparison } from "./DraftComparison.tsx";
 import {
   aiService as defaultAiService,
   isAiVariantTranslationPreview,
@@ -197,22 +150,19 @@ import {
   type DocumentService,
 } from "../../services/documentService.ts";
 import { HttpFaqService, type FaqService } from "../../services/faqService.ts";
-import { GenerateFaqDraftsModal } from "../ai/GenerateFaqDraftsModal.tsx";
+
 import { buildKdocAiAssistant } from "./createKdocAiAssistant.ts";
-import { DocumentAiModal, DOCUMENT_AI_ACTIONS } from "./DocumentAiModal.tsx";
+
 import {
   consumePendingLiveTranslation,
   type PendingLiveVariantTranslation,
 } from "./pendingVariantTranslation.ts";
-import { VariantTranslationModal } from "./VariantTranslationModal.tsx";
+
 import { useInlineDocumentLinks } from "./useInlineDocumentLinks.tsx";
-import { DocumentReferencePicker } from "./DocumentReferencePicker.tsx";
+
 import { RevisionReview } from "./RevisionReview.tsx";
 import { reviewViewFromHash, type ReviewViewMode } from "./revisionFullText.ts";
-import {
-  AssetPickerModal,
-  type AssetPickerResult,
-} from "../assets/AssetPickerModal.tsx";
+import type { AssetPickerResult } from "../assets/AssetPickerModal.tsx";
 import {
   HttpAssetService,
   type AssetService,
@@ -221,14 +171,13 @@ import {
   HttpSnippetService,
   type SnippetService,
 } from "../../services/snippetService.ts";
-import { SnippetPickerModal } from "../snippets/SnippetPickerModal.tsx";
+
 import {
   HttpApiDefinitionService,
   type ApiDefinitionService,
 } from "../../services/apiDefinitionService.ts";
 import {
   HttpTeamService,
-  type CoreProjectMember,
   type TeamService,
 } from "../../services/teamService.ts";
 import {
@@ -248,45 +197,16 @@ import {
   type DeletedDocumentVariantSummary,
   type TrashService,
 } from "../../services/trashService.ts";
-import { DeleteDocumentModal } from "../trash/DeleteDocumentModal.tsx";
-import { DeleteVariantModal } from "../trash/DeleteVariantModal.tsx";
-import { PurgeConfirmDialog } from "../trash/TrashConfirmDialogs.tsx";
-import {
-  formatTrashDateTime,
-  pickFallbackLocaleAfterDelete,
-} from "../trash/trashFormatters.ts";
+
 import "@docfabric/kdoc-editor/styles.css";
 import { demoServices } from "../../services/demoServices.ts";
 
-const stateNames = {
-  draft: "草稿",
-  in_review: "审核中",
-  approved: "已批准",
-  archived: "已归档",
-};
 const documentInsertKinds = [
   ...insertKinds,
   ["documentRef", "文档引用"],
 ] as const;
 /** Stable identity: inline `{{ toc: true }}` churned KdocEditor props. */
 const documentEditorChrome = { toc: true };
-
-/** 文档引用面板的类型图标映射（图标来自编辑器图标库，标签来自 documentReferencesPanel）。 */
-const referenceKindIcon: Record<string, EditorIconName> = {
-  image: "image",
-  attachment: "paperclip",
-  asset_reference: "image",
-  snippetRef: "snippet",
-  snippet_reference: "snippet",
-  documentRef: "file-text",
-  documentLink: "file-text",
-  document_reference: "file-text",
-  apiRef: "code",
-  api_reference: "code",
-  block_link: "link",
-  external_link: "external-link",
-  embed: "external-link",
-};
 
 export interface LocaleSwitchLocate {
   blockId?: string;
@@ -848,152 +768,33 @@ function EditorWorkspace({
     },
     [],
   );
-  // P8-T001: Document-level governance. The roster powers the owner picker;
-  // every control writes only this metadata and never the editorial state,
-  // a Revision or the active Publication.
-  const [members, setMembers] = useState<CoreProjectMember[]>([]);
-  const [membersState, setMembersState] = useState<
-    "loading" | "ready" | "error"
-  >("loading");
-  const [membersAttempt, setMembersAttempt] = useState(0);
-  const [govOwner, setGovOwner] = useState<string | null>(null);
-  const [govReviewDate, setGovReviewDate] = useState("");
-  const [govExpirationDate, setGovExpirationDate] = useState("");
-  const [govSlug, setGovSlug] = useState("");
-  const [govBusy, setGovBusy] = useState(false);
-  const [govError, setGovError] = useState("");
-  const [govSaved, setGovSaved] = useState("");
-  // P8-T002: dependency health is a separate read. Its failure must not block
-  // editing or saving, so it has an independent loading/error/retry state.
-  const [health, setHealth] = useState<DocumentHealth | null>(null);
-  const healthRef = useRef<DocumentHealth | null>(null);
-  const [healthState, setHealthState] = useState<"loading" | "ready" | "error">(
-    "loading",
-  );
-  const [healthRefreshing, setHealthRefreshing] = useState(false);
-  const [healthAttempt, setHealthAttempt] = useState(0);
-  const healthSnapshotVersion = s.snapshot.draft.value.workingCopyVersion;
-  const healthEditorialState = s.snapshot.editorial.value.editorialState;
-  const editorTransferService = useMemo(
-    () => createTransferService(s.service.demo),
-    [s.service.demo],
-  );
-  useEffect(() => {
-    if (s.service.demo || !s.writable || s.offline) return;
-    const controller = new AbortController();
-    void syncMermaidCacheForKdocBody(
-      editorTransferService,
-      s.snapshot.document.projectId,
-      s.snapshot.draft.value.body,
-      controller.signal,
-    );
-    return () => {
-      controller.abort();
-    };
-  }, [
-    editorTransferService,
-    s.service.demo,
-    s.writable,
-    s.offline,
-    s.snapshot.document.projectId,
-    healthSnapshotVersion,
-    s.snapshot.draft.value.body,
-  ]);
-  useEffect(() => {
-    let live = true;
-    if (healthRef.current) {
-      setHealthRefreshing(true);
-    } else {
-      setHealthState("loading");
-    }
-    s.service
-      .getHealth(s.snapshot.document.documentId)
-      .then((result) => {
-        if (!live) return;
-        healthRef.current = result;
-        setHealth(result);
-        setHealthState("ready");
-        setHealthRefreshing(false);
-      })
-      .catch(() => {
-        if (!live) return;
-        healthRef.current = null;
-        setHealth(null);
-        setHealthState("error");
-        setHealthRefreshing(false);
-      });
-    return () => {
-      live = false;
-    };
-  }, [s, healthAttempt, healthSnapshotVersion, healthEditorialState]);
-  useEffect(() => {
-    let live = true;
-    setMembersState("loading");
-    void (async () => {
-      try {
-        const items = [];
-        let cursor: string | undefined;
-        do {
-          const result = await teamService.listProjectMembers(
-            s.snapshot.document.projectId,
-            { limit: 100, cursor },
-          );
-          items.push(...result.items);
-          if (!result.nextCursor || result.nextCursor === cursor) break;
-          cursor = result.nextCursor;
-        } while (cursor);
-        if (!live) return;
-        setMembers(items);
-        setMembersState("ready");
-      } catch {
-        if (live) setMembersState("error");
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [teamService, s, membersAttempt]);
-  useEffect(() => {
-    const governance = s.governance.value;
-    setGovOwner(governance.ownerUserId);
-    setGovReviewDate(governance.reviewDate ?? "");
-    setGovExpirationDate(governance.expirationDate ?? "");
-    setGovSlug(governance.slug ?? "");
-    setGovError("");
-    setGovSaved("");
-  }, [s]);
-  const governance = s.governance.value;
-  const governanceFieldsId = useId();
-  const governanceDirty =
-    govSlug !== (governance.slug ?? "") ||
-    govOwner !== governance.ownerUserId ||
-    govReviewDate !== (governance.reviewDate ?? "") ||
-    govExpirationDate !== (governance.expirationDate ?? "");
-  const saveGovernance = async () => {
-    if (govSlug !== (governance.slug ?? "") && !isContentSlug(govSlug)) {
-      setGovError(contentSlugHint);
-      return;
-    }
-    setGovBusy(true);
-    setGovError("");
-    setGovSaved("");
-    try {
-      await s.updateGovernance({
-        ownerUserId: govOwner,
-        reviewDate: govReviewDate || null,
-        expirationDate: govExpirationDate || null,
-        slug: govSlug !== (governance.slug ?? "") ? govSlug : undefined,
-      });
-      setGovSaved("治理设置已保存");
-      onDocumentMutated?.();
-      refresh();
-    } catch (error) {
-      setGovError((error as Error).message);
-      refresh();
-    } finally {
-      setGovBusy(false);
-    }
-  };
+  // P8-T001 / P8-T002 panel state lives in dedicated hooks so the editor
+  // shell does not own governance/health/member lifecycle details.
+  const { members, membersState, setMembersAttempt } = useDocumentMembers({
+    s,
+    teamService,
+  });
+  const {
+    governance,
+    governanceFieldsId,
+    governanceDirty,
+    govOwner,
+    setGovOwner,
+    govReviewDate,
+    setGovReviewDate,
+    govExpirationDate,
+    setGovExpirationDate,
+    govSlug,
+    setGovSlug,
+    govBusy,
+    govError,
+    setGovError,
+    govSaved,
+    setGovSaved,
+    saveGovernance,
+  } = useDocumentGovernance({ s, onDocumentMutated, refresh });
+  const { health, healthState, healthRefreshing, setHealthAttempt } =
+    useDocumentHealth({ s });
 
   // P2-T017 显示期解析上下文：record 随本工作区会话存活（EditorWorkspace
   // 按文档/语言重挂即重置，保存→重开回到"最新版本"口径），assetService
@@ -2407,94 +2208,19 @@ function EditorWorkspace({
     [d.documentId, d.locale],
   );
 
-  const renderDocumentAiMenu = (placement: "bar" | "properties") => {
-    if (!canDocumentAi) return null;
-    const inProperties = placement === "properties";
-    return (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            ref={inProperties ? undefined : aiMenuTriggerRef}
-            type="button"
-            size="xs"
-            variant={inProperties ? "outline" : "ghost"}
-            className={
-              inProperties
-                ? "w-full text-primary hover:bg-accent"
-                : "border border-border text-primary hover:bg-accent"
-            }
-            title="对整篇文档执行 AI 重写、改写、润色、扩写或翻译"
-            data-testid={
-              inProperties
-                ? "properties-ai-translate-btn"
-                : "ai-doc-actions-btn"
-            }
-          >
-            <ConsoleIcon name="snippet" size={13} />
-            AI 文档助手
-            <ConsoleIcon name="expand_more" size={13} />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
-            整篇文档 AI 操作
-          </DropdownMenuLabel>
-          {DOCUMENT_AI_ACTIONS.map((item) => (
-            <DropdownMenuItem
-              key={item.action}
-              data-testid={
-                inProperties ? undefined : `ai-doc-menu-${item.action}`
-              }
-              onSelect={() => {
-                setDocumentAiAction(item.action);
-                setModal("document_ai");
-              }}
-            >
-              <ConsoleIcon name="snippet" size={13} />
-              <span>全文{item.label}</span>
-            </DropdownMenuItem>
-          ))}
-          {canTranslateVariant && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs text-muted-foreground">
-                多语言对照翻译
-              </DropdownMenuLabel>
-              <DropdownMenuItem
-                data-testid={
-                  inProperties ? undefined : "ai-translate-variant-btn"
-                }
-                onSelect={() => setModal("translate_variant")}
-              >
-                <ConsoleIcon name="translate" size={13} />
-                <span>从其他语言 AI 译入 {d.locale}</span>
-              </DropdownMenuItem>
-            </>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
-            跨实体知识生成
-          </DropdownMenuLabel>
-          <DropdownMenuItem
-            disabled={s.offline}
-            data-testid={
-              inProperties
-                ? "properties-ai-generate-faq-btn"
-                : "ai-generate-faq-btn"
-            }
-            onSelect={() => {
-              setFaqModalOrigin("ai_menu");
-              setModal("generate_faq");
-            }}
-          >
-            <ConsoleIcon name="quiz" size={13} />
-            <span>从本文档 AI 生成 FAQ 草稿</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    );
-  };
-
+  const renderDocumentAiMenu = (placement: "bar" | "properties") => (
+    <DocumentAiMenu
+      placement={placement}
+      canDocumentAi={canDocumentAi}
+      canTranslateVariant={canTranslateVariant}
+      locale={d.locale}
+      offline={s.offline}
+      aiMenuTriggerRef={aiMenuTriggerRef}
+      setDocumentAiAction={setDocumentAiAction}
+      setModal={setModal}
+      setFaqModalOrigin={setFaqModalOrigin}
+    />
+  );
   const liveTransDepsRef = useRef({
     aiService,
     onDocumentMutated,
@@ -4019,172 +3745,18 @@ function EditorWorkspace({
               return (
                 <ContentEditorHeader
                   barTestId="editor-locale-bar"
-                  localeSlot={(() => {
-                    const activeVariant = orderedVariants.find(
-                      (v) => v.locale === d.locale,
-                    );
-                    const activeState =
-                      activeVariant?.editorialState ?? editorialState;
-                    const activePending =
-                      activeState === "approved" && s.hasUnapprovedChanges;
-                    const localeSummaryLabel = `${d.locale} · ${stateNames[activeState]}${
-                      activeVariant?.approvedRevision
-                        ? ` #${activeVariant.approvedRevision}`
-                        : ""
-                    }`;
-                    return (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            className="h-7 shrink-0 gap-1.5 font-medium text-foreground"
-                            title={
-                              activePending
-                                ? `切换文档语言（当前 ${d.locale} 草稿有未提审修改）`
-                                : `切换文档语言（当前 ${d.locale}）`
-                            }
-                            aria-label={`${localeSummaryLabel}${activePending ? " · 有新修改" : ""} · 切换文档语言`}
-                            data-testid="locale-dropdown-trigger"
-                          >
-                            <ConsoleIcon name="translate" size={13} />
-                            <span>{localeSummaryLabel}</span>
-                            {activePending && (
-                              <span
-                                aria-hidden="true"
-                                className="size-1.5 shrink-0 rounded-full bg-warning"
-                              />
-                            )}
-                            <ConsoleIcon name="expand_more" size={13} />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" className="w-72">
-                          <DropdownMenuLabel className="text-xs text-muted-foreground">
-                            文档语言变体（{orderedVariants.length}）
-                          </DropdownMenuLabel>
-                          <TooltipProvider delayDuration={150}>
-                            {orderedVariants.map((v) => {
-                              const active = v.locale === d.locale;
-                              const canDeleteLocale =
-                                s.writable &&
-                                !previewMode &&
-                                !s.offline &&
-                                orderedVariants.length > 1;
-                              const deleteLocaleReason =
-                                orderedVariants.length <= 1
-                                  ? "至少保留 1 个活跃语种，如需移除整篇请使用「删除文档」"
-                                  : !s.writable
-                                    ? "只读或已归档状态不可删除语种"
-                                    : `删除语言 ${v.locale}`;
-                              return (
-                                <div
-                                  key={v.locale}
-                                  className="flex items-center gap-1"
-                                >
-                                  <DropdownMenuItem
-                                    className={
-                                      active
-                                        ? "min-w-0 flex-1 font-semibold text-foreground"
-                                        : "min-w-0 flex-1"
-                                    }
-                                    aria-current={active ? "page" : undefined}
-                                    data-testid={`locale-tab-${v.locale}`}
-                                    onSelect={() => {
-                                      if (!active) onSwitchLocale?.(v.locale);
-                                    }}
-                                  >
-                                    <ConsoleIcon
-                                      name="check"
-                                      size={13}
-                                      className={
-                                        active
-                                          ? "text-primary opacity-100"
-                                          : "opacity-0"
-                                      }
-                                    />
-                                    <span className="truncate">
-                                      {v.locale} ·{" "}
-                                      {stateNames[v.editorialState]}
-                                      {v.approvedRevision
-                                        ? ` #${v.approvedRevision}`
-                                        : ""}
-                                      {v.editorialState === "approved" &&
-                                      (active
-                                        ? s.hasUnapprovedChanges
-                                        : v.hasUnapprovedChanges)
-                                        ? " · 有新修改"
-                                        : ""}
-                                    </span>
-                                  </DropdownMenuItem>
-                                  {s.snapshot.actions.includes("edit") &&
-                                    !previewMode && (
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <span className="inline-flex shrink-0">
-                                            <DropdownMenuItem
-                                              disabled={!canDeleteLocale}
-                                              aria-label={`删除语言 ${v.locale}`}
-                                              title={deleteLocaleReason}
-                                              data-testid={`bar-delete-locale-${v.locale}`}
-                                              className="px-1.5 text-muted-foreground focus:bg-destructive-surface focus:text-destructive-surface-foreground"
-                                              onSelect={() =>
-                                                setDeleteVariantTarget({
-                                                  locale: v.locale,
-                                                  title: v.title,
-                                                  editorialState:
-                                                    v.editorialState,
-                                                  approvedRevision:
-                                                    v.approvedRevision,
-                                                  reviewRevision:
-                                                    v.reviewRevision,
-                                                })
-                                              }
-                                            >
-                                              <ConsoleIcon
-                                                name="delete"
-                                                size={13}
-                                              />
-                                            </DropdownMenuItem>
-                                          </span>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                          {deleteLocaleReason}
-                                        </TooltipContent>
-                                      </Tooltip>
-                                    )}
-                                </div>
-                              );
-                            })}
-                          </TooltipProvider>
-                          {orderedVariants.length <= 1 &&
-                            s.snapshot.actions.includes("edit") &&
-                            !previewMode && (
-                              <p
-                                className="px-2 py-1 text-xs text-muted-foreground"
-                                data-testid="locale-last-variant-hint"
-                              >
-                                至少保留 1
-                                个活跃语种，如需移除整篇请使用「删除文档」
-                              </p>
-                            )}
-                          {s.writable && !previewMode && (
-                            <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className="text-primary focus:text-primary"
-                                onSelect={() => setModal("add_variant")}
-                                data-testid="header-add-locale-btn"
-                              >
-                                <ConsoleIcon name="add" size={13} />
-                                <span>添加语言</span>
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    );
-                  })()}
+                  localeSlot={
+                    <EditorLocaleMenu
+                      s={s}
+                      d={d}
+                      orderedVariants={orderedVariants}
+                      editorialState={s.snapshot.editorial.value.editorialState}
+                      previewMode={previewMode}
+                      onSwitchLocale={onSwitchLocale}
+                      setDeleteVariantTarget={setDeleteVariantTarget}
+                      setModal={setModal}
+                    />
+                  }
                   rightSlot={renderDocumentAiMenu("bar")}
                   editorialBadge={{
                     label: stateNames[editorialState],
@@ -4388,1461 +3960,79 @@ function EditorWorkspace({
           </div>
         </section>
         <EditorProperties panel={properties} title="文档属性">
-          {/* SECTION 1: 基础状态 */}
-          <div className="space-y-4 mb-6">
-            <div className="editor-properties-label">基础状态</div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">编校状态</span>
-              <span
-                data-testid="editorial-badge"
-                className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${
-                  s.snapshot.frozen ||
-                  s.snapshot.editorial.value.editorialState === "archived"
-                    ? "bg-muted text-muted-foreground border-border"
-                    : s.snapshot.editorial.value.editorialState === "in_review"
-                      ? "bg-info-surface text-info-surface-foreground border-info-border"
-                      : s.snapshot.editorial.value.editorialState === "approved"
-                        ? "bg-success-surface text-success-surface-foreground border-success-border"
-                        : "bg-warning-surface text-warning-surface-foreground border-warning-border"
-                }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                    s.snapshot.frozen ||
-                    s.snapshot.editorial.value.editorialState === "archived"
-                      ? "bg-muted-foreground"
-                      : s.snapshot.editorial.value.editorialState ===
-                          "in_review"
-                        ? "bg-info"
-                        : s.snapshot.editorial.value.editorialState ===
-                            "approved"
-                          ? "bg-success"
-                          : "bg-warning"
-                  }`}
-                />
-                {stateNames[s.snapshot.editorial.value.editorialState] ??
-                  "草稿"}
-              </span>
-            </div>
-            <div className="space-y-1.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">当前生效修订</span>
-                <span className="font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border text-xs">
-                  {s.snapshot.draft.value.approvedRevision
-                    ? `修订 #${s.snapshot.draft.value.approvedRevision}`
-                    : "无 (尚未批准)"}
-                </span>
-              </div>
-              {s.approvedRevision !== null && s.hasUnapprovedChanges && (
-                <div className="flex items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-surface px-2 py-1 text-xs text-warning-surface-foreground">
-                  <span>草稿相对修订 #{s.approvedRevision} 有未提审修改</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    className="h-auto shrink-0 px-1 py-0 text-xs font-semibold underline hover:opacity-80"
-                    onClick={() => {
-                      setSelectedReviewKind("draft");
-                      setSelectedReviewRev(undefined);
-                      setSelectedBaseRev(s.approvedRevision ?? undefined);
-                      setSelectedReviewView("diff");
-                      setViewMode("review");
-                    }}
-                  >
-                    对比
-                  </Button>
-                </div>
-              )}
-            </div>
-            <div className="space-y-1.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">语言变体</span>
-                <span className="font-semibold text-foreground">
-                  {d.locale}
-                </span>
-              </div>
-              <div
-                className="space-y-1.5 mt-1"
-                data-testid="properties-locale-list"
-              >
-                <TooltipProvider delayDuration={150}>
-                  {orderedVariants.map((v) => {
-                    const active = v.locale === d.locale;
-                    const canDeleteVariant =
-                      s.writable &&
-                      !previewMode &&
-                      !s.offline &&
-                      orderedVariants.length > 1;
-                    const deleteReason =
-                      orderedVariants.length <= 1
-                        ? "至少保留 1 个活跃语种，如需移除整篇请使用「删除文档」"
-                        : !s.writable
-                          ? "只读或已归档状态不可删除语种"
-                          : `删除该语言 (${v.locale})`;
-                    return (
-                      <div
-                        key={v.locale}
-                        className="flex items-center justify-between gap-1"
-                      >
-                        <Button
-                          variant={active ? "default" : "outline"}
-                          size="xs"
-                          type="button"
-                          aria-current={active ? "page" : undefined}
-                          className={
-                            active
-                              ? "min-w-0 flex-1 justify-start text-xs font-semibold cursor-default shadow-xs hover:bg-primary"
-                              : "min-w-0 flex-1 justify-start text-xs"
-                          }
-                          onClick={() => {
-                            if (!active) onSwitchLocale?.(v.locale);
-                          }}
-                        >
-                          <span className="truncate">
-                            {v.locale}
-                            {active && " (当前)"}
-                          </span>
-                        </Button>
-                        {s.snapshot.actions.includes("edit") &&
-                          !previewMode && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="inline-flex shrink-0">
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon-xs"
-                                    disabled={!canDeleteVariant}
-                                    aria-label={`删除该语言 ${v.locale}`}
-                                    data-testid={`prop-delete-locale-${v.locale}`}
-                                    className="text-muted-foreground hover:text-destructive"
-                                    onClick={() =>
-                                      setDeleteVariantTarget({
-                                        locale: v.locale,
-                                        title: v.title,
-                                        editorialState: v.editorialState,
-                                        approvedRevision: v.approvedRevision,
-                                        reviewRevision: v.reviewRevision,
-                                      })
-                                    }
-                                  >
-                                    <ConsoleIcon name="delete" size={12} />
-                                  </Button>
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent>{deleteReason}</TooltipContent>
-                            </Tooltip>
-                          )}
-                      </div>
-                    );
-                  })}
-                </TooltipProvider>
-              </div>
-              {s.writable && (
-                <div className="mt-2 space-y-1.5">
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    type="button"
-                    className="w-full border-dashed text-primary hover:bg-accent"
-                    onClick={() => setModal("add_variant")}
-                  >
-                    + 添加语言变体
-                  </Button>
-                  {renderDocumentAiMenu("properties")}
-                </div>
-              )}
-              {(s.snapshot.document.deletedVariants?.length ?? 0) > 0 && (
-                <div
-                  className="mt-3 rounded-lg border border-border bg-muted/40 p-2"
-                  data-testid="deleted-variants-section"
-                >
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    aria-expanded={deletedVariantsExpanded}
-                    onClick={() => setDeletedVariantsExpanded((prev) => !prev)}
-                    className="w-full justify-between px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                    data-testid="toggle-deleted-variants-btn"
-                  >
-                    <span>
-                      已删除语言（
-                      {s.snapshot.document.deletedVariants?.length ?? 0}）
-                    </span>
-                    <ConsoleIcon
-                      name={
-                        deletedVariantsExpanded ? "expand_less" : "expand_more"
-                      }
-                      size={14}
-                    />
-                  </Button>
-                  {deletedVariantsExpanded && (
-                    <ul className="mt-2 space-y-2">
-                      {(s.snapshot.document.deletedVariants ?? []).map((dv) => {
-                        const restoring =
-                          restoreVariantBusyLocale === dv.locale;
-                        return (
-                          <li
-                            key={dv.locale}
-                            className="rounded-md border border-border bg-background p-2 space-y-1.5"
-                            data-testid={`deleted-variant-item-${dv.locale}`}
-                          >
-                            <div className="flex items-center justify-between gap-1">
-                              <StatusBadge tone="neutral">
-                                {dv.locale}
-                              </StatusBadge>
-                              <span className="text-xs text-muted-foreground">
-                                {formatTrashDateTime(dv.deletedAt)}
-                              </span>
-                            </div>
-                            <div className="truncate text-xs font-medium text-foreground">
-                              {dv.title}
-                            </div>
-                            {s.writable && !previewMode && (
-                              <div className="flex items-center gap-1.5 pt-0.5">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="xs"
-                                  loading={restoring}
-                                  disabled={
-                                    Boolean(restoreVariantBusyLocale) ||
-                                    purgeVariantBusy
-                                  }
-                                  data-testid={`restore-deleted-variant-${dv.locale}`}
-                                  onClick={() => {
-                                    setRestoreVariantBusyLocale(dv.locale);
-                                    void (async () => {
-                                      try {
-                                        const restored =
-                                          await trashService.restoreDocumentVariant(
-                                            d.documentId,
-                                            dv.locale,
-                                            s.snapshot.documentEtag,
-                                          );
-                                        s.snapshot.document = restored.value;
-                                        if (restored.etag) {
-                                          s.snapshot.documentEtag =
-                                            restored.etag;
-                                        }
-                                        refresh();
-                                        onDocumentMutated?.();
-                                        const msg = `已恢复语言变体 ${dv.locale}（状态已回落为草稿）`;
-                                        setNotice(msg);
-                                        toast.success(msg);
-                                      } catch (err) {
-                                        setNotice(
-                                          err instanceof Error
-                                            ? err.message
-                                            : "恢复语言变体失败",
-                                        );
-                                      } finally {
-                                        setRestoreVariantBusyLocale(null);
-                                      }
-                                    })();
-                                  }}
-                                >
-                                  恢复
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="xs"
-                                  disabled={
-                                    Boolean(restoreVariantBusyLocale) ||
-                                    purgeVariantBusy
-                                  }
-                                  data-testid={`purge-deleted-variant-${dv.locale}`}
-                                  className="border-destructive-border/60 text-destructive-surface-foreground hover:bg-destructive-surface"
-                                  onClick={() => {
-                                    setPurgeVariantError(null);
-                                    setPurgeDeletedVariantTarget(dv);
-                                  }}
-                                >
-                                  彻底删除
-                                </Button>
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* SECTION 2: 空间与位置 */}
-          <div className="h-px bg-border mb-6" />
-          <div
-            className="space-y-3 mb-6"
-            data-testid="editor-properties-location"
-          >
-            <div className="flex items-center justify-between">
-              <span className="editor-properties-label">空间与位置</span>
-            </div>
-            <div className="p-2.5 rounded-lg bg-muted/50 border border-border space-y-2 text-xs">
-              <div className="space-y-0.5">
-                <div className="text-xs text-muted-foreground">
-                  所属知识空间
-                </div>
-                <div className="font-semibold text-foreground flex items-center gap-1.5">
-                  <ConsoleIcon
-                    name="folder_shared"
-                    size={14}
-                    className="text-primary"
-                  />
-                  <span>{s.snapshot.spaceName}</span>
-                </div>
-              </div>
-              <div className="space-y-0.5 pt-1 border-t border-border/60">
-                <div className="text-xs text-muted-foreground">目录树路径</div>
-                <div className="text-foreground leading-relaxed">
-                  {s.snapshot.document.ancestorPath?.length
-                    ? s.snapshot.document.ancestorPath
-                        .map((a) => a.title)
-                        .join(" / ")
-                    : "空间根目录"}
-                </div>
-              </div>
-            </div>
-            {onOpenMoveModal && s.writable && !previewMode && (
-              <Button
-                variant="outline"
-                size="xs"
-                type="button"
-                disabled={s.busy}
-                className="w-full"
-                onClick={onOpenMoveModal}
-              >
-                <ConsoleIcon name="drive_file_move" size={14} />
-                移动位置
-              </Button>
-            )}
-            <p className="text-xs text-muted-foreground leading-tight">
-              每篇文档唯一归属于一个知识空间及单一树节点位置；结构不形成独立
-              ACL。
-            </p>
-          </div>
-
-          {/* SECTION 3: 元数据与分类 */}
-          <div className="h-px bg-border mb-6" />
-          <div className="space-y-4 mb-6 text-xs">
-            <div className="editor-properties-label">元数据与分类</div>
-            <div className="space-y-1">
-              <label className="text-muted-foreground block font-medium">
-                目标受众
-              </label>
-              <Select
-                value={s.draft.audience}
-                disabled={!s.writable || s.busy || previewMode}
-                onValueChange={(value) => {
-                  s.setAudience(value as SaveDraft["audience"]);
-                  refresh();
-                }}
-              >
-                <SelectTrigger
-                  aria-label="目标受众"
-                  className="w-full bg-surface text-xs"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Customer">Customer (产品客户)</SelectItem>
-                  <SelectItem value="Public">Public (对外公开)</SelectItem>
-                  <SelectItem value="Partner">Partner (合作伙伴)</SelectItem>
-                  <SelectItem value="Internal">Internal (内部全员)</SelectItem>
-                  <SelectItem value="Private">Private (仅限私密)</SelectItem>
-                </SelectContent>
-              </Select>
-              <div className="text-xs text-muted-foreground">
-                受众为内容分类，非 RBAC 访问权限
-              </div>
-            </div>
-          </div>
-
-          {/* SECTION 4: 治理与复审（P8-T001） */}
-          <div className="h-px bg-border mb-6" />
-          <div className="space-y-3 mb-6 text-xs" aria-label="治理与复审">
-            <div className="flex items-start justify-between gap-2">
-              <span className="editor-properties-label">治理与复审</span>
-              <div className="flex flex-wrap justify-end gap-1">
-                {governance.needsReview && (
-                  <span className="inline-flex items-center rounded-full border border-warning-border bg-warning-surface px-2 py-0.5 text-[11px] font-medium text-warning-surface-foreground">
-                    需复核
-                  </span>
-                )}
-                {governance.expired && (
-                  <span className="inline-flex items-center rounded-full border border-destructive-border bg-destructive-surface px-2 py-0.5 text-[11px] font-medium text-destructive-surface-foreground">
-                    已过期
-                  </span>
-                )}
-                {governance.ownerUserId === null && (
-                  <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    未指派负责人
-                  </span>
-                )}
-                {!governance.needsReview &&
-                  !governance.expired &&
-                  governance.ownerUserId !== null && (
-                    <span className="inline-flex items-center rounded-full border border-success-border bg-success-surface px-2 py-0.5 text-[11px] font-medium text-success-surface-foreground">
-                      无需复审
-                    </span>
-                  )}
-              </div>
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              健康标记只描述潜在风险，不改变编校状态、Revision 或当前线上
-              Publication，也不会自动下线。判定使用服务端 UTC 日历日
-              {governance.evaluatedOn}。
-            </p>
-            <div className="space-y-1">
-              <label
-                className="block font-medium text-muted-foreground"
-                htmlFor={`${governanceFieldsId}-owner`}
-              >
-                文档负责人
-              </label>
-              <Select
-                value={govOwner ?? "__none"}
-                disabled={!s.writable || govBusy || previewMode}
-                onValueChange={(value) => {
-                  setGovOwner(value === "__none" ? null : value);
-                  setGovSaved("");
-                }}
-              >
-                <SelectTrigger
-                  id={`${governanceFieldsId}-owner`}
-                  aria-label="文档负责人"
-                  className="w-full bg-surface text-xs"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none">未指派负责人</SelectItem>
-                  {(() => {
-                    const labels = buildDisambiguatedLabels(
-                      members.map((m) => ({
-                        id: m.userId,
-                        label: m.displayName,
-                      })),
-                    );
-                    return members.map((member) => (
-                      <SelectItem key={member.userId} value={member.userId}>
-                        {labels.get(member.userId) ?? member.displayName}
-                      </SelectItem>
-                    ));
-                  })()}
-                  {govOwner !== null &&
-                    !members.some((member) => member.userId === govOwner) && (
-                      <SelectItem value={govOwner}>
-                        已移除成员（不在当前成员名册）
-                      </SelectItem>
-                    )}
-                </SelectContent>
-              </Select>
-              {membersState === "loading" && (
-                <div role="status" className="text-xs text-muted-foreground">
-                  正在加载成员名册…
-                </div>
-              )}
-              {membersState === "error" && (
-                <div
-                  role="alert"
-                  className="flex items-center gap-2 text-xs text-destructive-surface-foreground"
-                >
-                  成员名册加载失败，负责人选择不可用。
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    type="button"
-                    className="text-primary underline"
-                    onClick={() => setMembersAttempt((value) => value + 1)}
-                  >
-                    重试
-                  </Button>
-                </div>
-              )}
-              {membersState === "ready" && members.length === 0 && (
-                <div className="text-xs text-muted-foreground">
-                  当前项目暂无成员名册，仅可设为未指派。
-                </div>
-              )}
-              <div className="text-xs text-muted-foreground">
-                负责人元数据不授予任何权限
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label
-                  htmlFor={`${governanceFieldsId}-review-date`}
-                  className="block font-medium text-muted-foreground"
-                >
-                  复审日期
-                </label>
-                <DatePicker
-                  id={`${governanceFieldsId}-review-date`}
-                  aria-label="复审日期"
-                  size="sm"
-                  allowClear
-                  useUtcToday
-                  disabled={!s.writable || govBusy || previewMode}
-                  value={govReviewDate}
-                  placeholder="选择日期"
-                  onChange={(value) => {
-                    setGovReviewDate(value);
-                    setGovSaved("");
-                  }}
-                />
-              </div>
-              <div className="space-y-1">
-                <label
-                  htmlFor={`${governanceFieldsId}-expiration-date`}
-                  className="block font-medium text-muted-foreground"
-                >
-                  过期日期
-                </label>
-                <DatePicker
-                  id={`${governanceFieldsId}-expiration-date`}
-                  aria-label="过期日期"
-                  size="sm"
-                  allowClear
-                  useUtcToday
-                  disabled={!s.writable || govBusy || previewMode}
-                  value={govExpirationDate}
-                  placeholder="选择日期"
-                  onChange={(value) => {
-                    setGovExpirationDate(value);
-                    setGovSaved("");
-                  }}
-                />
-              </div>
-            </div>
-            <div className="text-xs text-muted-foreground">
-              复审日当天起标记为需复核；过期日当天仍有效，次日起标记为已过期。
-            </div>
-            <div className="space-y-1">
-              <label
-                htmlFor={`${governanceFieldsId}-slug`}
-                className="block font-medium text-muted-foreground"
-              >
-                文档 Slug
-              </label>
-              <Input
-                id={`${governanceFieldsId}-slug`}
-                aria-describedby={`${governanceFieldsId}-slug-hint`}
-                value={govSlug}
-                onChange={(event) => {
-                  setGovSlug(event.target.value);
-                  setGovSaved("");
-                }}
-                maxLength={maxContentSlugLength}
-                disabled={!s.writable || govBusy || previewMode}
-                placeholder="尚未设置"
-                className="h-8"
-              />
-              <p
-                id={`${governanceFieldsId}-slug-hint`}
-                className="text-xs text-muted-foreground"
-              >
-                {contentSlugHint} 修改后用于新生成的站点路由。
-              </p>
-            </div>
-            {govError && (
-              <div
-                role="alert"
-                className="text-xs text-destructive-surface-foreground"
-              >
-                {govError}
-              </div>
-            )}
-            {govSaved && (
-              <div
-                role="status"
-                className="text-xs text-success-surface-foreground"
-              >
-                {govSaved}
-              </div>
-            )}
-            {!s.writable && (
-              <div className="text-xs text-muted-foreground">
-                {s.snapshot.frozen
-                  ? "归档上下文下治理设置只读"
-                  : "当前账号没有编辑权限，治理设置只读"}
-              </div>
-            )}
-            <div className="flex items-center gap-2">
-              <Button
-                variant="default"
-                size="xs"
-                type="button"
-                disabled={
-                  !s.writable || !governanceDirty || govBusy || previewMode
-                }
-                onClick={() => void saveGovernance()}
-              >
-                {govBusy ? "保存中…" : "保存治理设置"}
-              </Button>
-              <Button
-                variant="outline"
-                size="xs"
-                type="button"
-                disabled={
-                  !s.writable || !governanceDirty || govBusy || previewMode
-                }
-                onClick={() => {
-                  setGovOwner(governance.ownerUserId);
-                  setGovReviewDate(governance.reviewDate ?? "");
-                  setGovExpirationDate(governance.expirationDate ?? "");
-                  setGovSlug(governance.slug ?? "");
-                  setGovError("");
-                  setGovSaved("");
-                }}
-              >
-                撤销更改
-              </Button>
-            </div>
-          </div>
-
-          {/* SECTION 4: 正文引用与健康（合并依赖健康与当前草稿引用清单） */}
-          <div className="h-px bg-border mb-6" />
-          <div
-            className="space-y-3 mb-6 text-xs min-w-0"
-            aria-label="正文引用与健康"
-            data-testid="editor-references-health"
-          >
-            <div className="flex items-start justify-between gap-2 min-w-0">
-              <div className="flex items-center gap-1 min-w-0">
-                <span className="editor-properties-label">正文引用与健康</span>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label="引用与依赖检测说明"
-                      title="引用与依赖检测说明"
-                      className="size-5 text-muted-foreground hover:text-foreground"
-                    >
-                      <ConsoleIcon name="help_outline" size={13} />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    align="end"
-                    className="w-72 space-y-2 p-3 text-xs leading-relaxed text-muted-foreground"
-                  >
-                    <p className="font-medium text-foreground">
-                      检测范围与产品规则
-                    </p>
-                    <p>
-                      仅只读检测当前各语言草稿与当前审核中/已批准
-                      Revision；不改变编校状态，也不会自动修复引用。
-                    </p>
-                    <p>
-                      线上站点（Publication）使用发布时固定的不可变快照，当前引用变化不会影响已发布站点。外链不做联网探测。
-                    </p>
-                    <p>
-                      复用片段（Snippet）固定在精确已批准修订；显式升级只修改当前草稿并需重新提审。
-                    </p>
-                  </PopoverContent>
-                </Popover>
-              </div>
-              <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
-                {healthState === "ready" && health && (
-                  <>
-                    {health.summary.broken > 0 ? (
-                      <span className="inline-flex items-center rounded-full border border-destructive-border bg-destructive-surface px-2 py-0.5 text-[11px] font-medium text-destructive-surface-foreground">
-                        {health.summary.broken} 处坏链
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center rounded-full border border-success-border bg-success-surface px-2 py-0.5 text-[11px] font-medium text-success-surface-foreground">
-                        引用健康
-                      </span>
-                    )}
-                    {health.summary.unverified > 0 && (
-                      <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                        {health.summary.unverified} 条外链未校验
-                      </span>
-                    )}
-                  </>
-                )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="重新检测依赖健康"
-                  title="重新检测"
-                  disabled={healthState === "loading" || healthRefreshing}
-                  className="size-5 text-muted-foreground hover:text-foreground"
-                  onClick={() => setHealthAttempt((value) => value + 1)}
-                >
-                  <ConsoleIcon name="refresh" size={13} />
-                </Button>
-              </div>
-            </div>
-
-            {healthState === "loading" && (
-              <div role="status" className="text-xs text-muted-foreground">
-                正在检测依赖健康…
-              </div>
-            )}
-            {healthState === "error" && (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-surface/40 px-2.5 py-2 text-xs text-destructive-surface-foreground"
-              >
-                <span>依赖健康检测暂不可用。</span>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  type="button"
-                  className="text-primary underline"
-                  onClick={() => setHealthAttempt((value) => value + 1)}
-                >
-                  重试检测
-                </Button>
-              </div>
-            )}
-
-            {healthState === "ready" &&
-              otherBrokenCount > 0 &&
-              refPanelTab === "current" && (
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-surface/40 px-2.5 py-1.5 text-xs text-destructive-surface-foreground">
-                  <span className="min-w-0 break-words">
-                    其他语言或修订有 {otherBrokenCount} 处坏链
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    className="shrink-0 text-primary underline"
-                    onClick={() => setRefPanelTab("other")}
-                  >
-                    查看详情 →
-                  </Button>
-                </div>
-              )}
-
-            <Tabs
-              value={refPanelTab}
-              onValueChange={(value) =>
-                setRefPanelTab(value === "other" ? "other" : "current")
-              }
-              className="gap-2.5 min-w-0"
-            >
-              <TabsList
-                aria-label="引用查看范围"
-                className="grid h-auto w-full grid-cols-2 p-0.5"
-              >
-                <TabsTrigger
-                  value="current"
-                  className="h-auto px-2 py-1 text-xs min-w-0"
-                >
-                  <span className="truncate">草稿 · {d.locale}</span>
-                  {currentDraftPanel.brokenCount > 0 ? (
-                    <span className="shrink-0 rounded-full bg-destructive-surface px-1.5 text-[10px] text-destructive-surface-foreground">
-                      {currentDraftPanel.brokenCount}
-                    </span>
-                  ) : (
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      ({currentDraftPanel.entries.length})
-                    </span>
-                  )}
-                </TabsTrigger>
-                <TabsTrigger
-                  value="other"
-                  className="h-auto px-2 py-1 text-xs min-w-0"
-                >
-                  <span className="truncate">其他版本</span>
-                  {otherBrokenCount > 0 ? (
-                    <span className="shrink-0 rounded-full bg-destructive-surface px-1.5 text-[10px] text-destructive-surface-foreground">
-                      {otherBrokenCount} 异常
-                    </span>
-                  ) : (
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      ({otherHealthContexts.length})
-                    </span>
-                  )}
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="current" className="space-y-2 min-w-0 mt-0">
-                {currentDraftPanel.entries.length === 0 &&
-                currentDraftPanel.externalLinks.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                    当前草稿中暂无引用，也未发现异常引用
-                  </div>
-                ) : (
-                  <>
-                    {currentDraftPanel.entries.map((entry) => {
-                      const issue = entry.issue;
-                      const ref = entry.draftRef;
-                      const masked = issue?.reason === "target_unavailable";
-                      const broken = entry.status === "broken";
-                      const title = resolveEntryTitle(entry);
-                      const excerpt = !masked
-                        ? issue?.blockExcerpt?.trim() ||
-                          ref?.blockExcerpt?.trim() ||
-                          ""
-                        : "";
-                      const iconName =
-                        referenceKindIcon[entry.kind] ?? "file-text";
-                      const typeLabel = healthReferenceLabel(entry.kind);
-                      const targetHref =
-                        !masked && entry.targetId
-                          ? buildTargetResourceHash({
-                              projectId,
-                              referenceType: entry.kind,
-                              targetId: entry.targetId,
-                              locale: d.locale,
-                              demo: s.service.demo,
-                            })
-                          : null;
-                      const canOpenDocument =
-                        !masked &&
-                        Boolean(entry.targetId) &&
-                        (entry.kind === "documentRef" ||
-                          entry.kind === "documentLink" ||
-                          entry.kind === "document_reference");
-                      const externalHref =
-                        entry.kind === "external_link"
-                          ? safeExternalHref(entry.targetId)
-                          : null;
-                      const showIdToggle =
-                        !masked &&
-                        (Boolean(entry.targetId) || Boolean(entry.blockId));
-                      const idExpanded = Boolean(expandedRefIds[entry.key]);
-
-                      const snippetApprovedRevs =
-                        ref?.kind === "snippetRef" && ref.targetId
-                          ? snippetApproved[ref.targetId]
-                          : undefined;
-                      const snippetPinned = ref?.snippetRevision ?? 1;
-                      const snippetLatest =
-                        snippetApprovedRevs && snippetApprovedRevs.length > 0
-                          ? Math.max(...snippetApprovedRevs)
-                          : null;
-                      const snippetUpgradeable =
-                        snippetLatest !== null && snippetLatest > snippetPinned;
-
-                      return (
-                        <div
-                          key={entry.key}
-                          data-block-id={entry.blockId || undefined}
-                          className={`min-w-0 rounded-lg border p-2.5 space-y-1.5 text-xs ${
-                            broken
-                              ? "border-destructive-border bg-destructive-surface/30"
-                              : "border-border bg-muted/40"
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2 min-w-0">
-                            <span className="inline-flex items-center gap-1 font-medium text-muted-foreground min-w-0">
-                              <EditorIcon
-                                name={iconName}
-                                size={13}
-                                className="shrink-0"
-                              />
-                              <span className="truncate">{typeLabel}</span>
-                            </span>
-                            {broken && issue ? (
-                              <span className="shrink-0 rounded-full bg-destructive-surface px-1.5 py-0.5 text-[10px] font-medium text-destructive-surface-foreground border border-destructive-border">
-                                {healthReasonLabel(issue.reason, d.locale)}
-                              </span>
-                            ) : snippetUpgradeable ? (
-                              <span className="shrink-0 rounded-full bg-warning-surface px-1.5 py-0.5 text-[10px] font-medium text-warning-surface-foreground border border-warning-border">
-                                有新修订 #{snippetLatest}
-                              </span>
-                            ) : healthState === "ready" ? (
-                              <span className="shrink-0 rounded-full bg-success-surface px-1.5 py-0.5 text-[10px] font-medium text-success-surface-foreground border border-success-border">
-                                正常
-                              </span>
-                            ) : null}
-                          </div>
-
-                          <div className="font-medium text-foreground break-words line-clamp-2">
-                            {title}
-                          </div>
-
-                          {ref?.kind === "image" && (
-                            <div className="text-xs text-muted-foreground break-words">
-                              AltText：
-                              {ref.altText === undefined
-                                ? "继承素材默认"
-                                : ref.altText === ""
-                                  ? "装饰图片 (留空)"
-                                  : `「${ref.altText}」`}
-                            </div>
-                          )}
-
-                          {ref?.kind === "snippetRef" && (
-                            <div className="text-xs text-muted-foreground">
-                              固定已批准修订 #{snippetPinned}
-                              {snippetLatest !== null &&
-                                !snippetUpgradeable &&
-                                "（已是最新）"}
-                            </div>
-                          )}
-
-                          {excerpt && (
-                            <div className="text-xs text-muted-foreground break-words line-clamp-2">
-                              位于：「{excerpt}」
-                            </div>
-                          )}
-
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
-                            {entry.blockId && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
-                                onClick={() =>
-                                  locateInCurrentDraft(entry.blockId)
-                                }
-                              >
-                                <ConsoleIcon name="search" size={12} />
-                                定位正文
-                              </Button>
-                            )}
-                            {canOpenDocument && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
-                                onClick={() =>
-                                  openTargetResource(
-                                    entry.kind,
-                                    entry.targetId,
-                                    entry.anchor,
-                                    d.locale,
-                                  )
-                                }
-                              >
-                                <ConsoleIcon name="open_in_new" size={12} />
-                                打开目标
-                              </Button>
-                            )}
-                            {!masked &&
-                              ref?.kind === "snippetRef" &&
-                              ref.targetId && (
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="xs"
-                                  data-testid={`snippet-open-${ref.blockId}`}
-                                  className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
-                                  onClick={() =>
-                                    openSnippetInNewTab({
-                                      projectId,
-                                      snippetId: ref.targetId,
-                                      locale: d.locale,
-                                      demo: s.service.demo,
-                                    })
-                                  }
-                                >
-                                  <ConsoleIcon name="open_in_new" size={12} />
-                                  查看源片段
-                                </Button>
-                              )}
-                            {targetHref && ref?.kind !== "snippetRef" && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
-                                onClick={() =>
-                                  openTargetResource(
-                                    entry.kind,
-                                    entry.targetId,
-                                    entry.anchor,
-                                    d.locale,
-                                  )
-                                }
-                              >
-                                <ConsoleIcon name="open_in_new" size={12} />
-                                {entry.kind === "snippet_reference"
-                                  ? "查看片段"
-                                  : entry.kind === "apiRef" ||
-                                      entry.kind === "api_reference"
-                                    ? "查看接口"
-                                    : "打开素材库"}
-                              </Button>
-                            )}
-                            {externalHref && (
-                              <a
-                                href={externalHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-1 py-0.5 text-xs text-primary hover:underline"
-                              >
-                                <ConsoleIcon name="open_in_new" size={12} />
-                                访问外链
-                              </a>
-                            )}
-                            {s.writable &&
-                              !previewMode &&
-                              ref?.kind === "image" && (
-                                <>
-                                  <Button
-                                    variant="ghost"
-                                    size="xs"
-                                    type="button"
-                                    disabled={s.busy}
-                                    className="h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
-                                    onClick={() => {
-                                      setSelectedRef(ref.rawNode);
-                                      setAssetPickerMode("replace");
-                                    }}
-                                  >
-                                    更换素材
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="xs"
-                                    type="button"
-                                    disabled={s.busy}
-                                    className="h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
-                                    onClick={() => {
-                                      setSelectedRef(ref.rawNode);
-                                      setModal("edit_reference");
-                                    }}
-                                  >
-                                    编辑 AltText
-                                  </Button>
-                                </>
-                              )}
-                            {s.writable &&
-                              !previewMode &&
-                              ref?.kind === "snippetRef" && (
-                                <>
-                                  {snippetUpgradeable &&
-                                    snippetLatest !== null && (
-                                      <Button
-                                        variant="ghost"
-                                        size="xs"
-                                        type="button"
-                                        disabled={s.busy}
-                                        data-testid={`snippet-upgrade-${ref.blockId}`}
-                                        className="h-auto px-1 py-0.5 text-xs text-primary hover:underline disabled:opacity-40"
-                                        onClick={() =>
-                                          updateSnippetRefRevision(
-                                            ref.blockId,
-                                            snippetLatest,
-                                          )
-                                        }
-                                      >
-                                        升级到 #{snippetLatest}
-                                      </Button>
-                                    )}
-                                  <Button
-                                    variant="ghost"
-                                    size="xs"
-                                    type="button"
-                                    disabled={s.busy}
-                                    className="h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
-                                    onClick={() => {
-                                      setSelectedRef(ref.rawNode);
-                                      setModal("edit_reference");
-                                    }}
-                                  >
-                                    切换修订
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="xs"
-                                    type="button"
-                                    disabled={
-                                      s.busy ||
-                                      detachingBlockId === ref.blockId ||
-                                      !ref.targetId
-                                    }
-                                    data-testid={`snippet-detach-${ref.blockId}`}
-                                    className="h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
-                                    onClick={() =>
-                                      handleDetachSnippetRefFromPanel(
-                                        ref.blockId,
-                                        ref.targetId,
-                                        snippetPinned,
-                                      )
-                                    }
-                                  >
-                                    {detachingBlockId === ref.blockId
-                                      ? "正在转换…"
-                                      : "转为可编辑内容"}
-                                  </Button>
-                                </>
-                              )}
-                            {showIdToggle && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                aria-expanded={idExpanded}
-                                onClick={() => toggleRefIdDetails(entry.key)}
-                                className="ml-auto h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
-                              >
-                                {idExpanded ? "收起 ID" : "ID"}
-                              </Button>
-                            )}
-                          </div>
-
-                          {showIdToggle && idExpanded && (
-                            <div className="space-y-1 border-t border-border/60 pt-1.5 text-xs text-muted-foreground">
-                              {entry.targetId &&
-                                entry.kind !== "external_link" && (
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="shrink-0">目标 ID</span>
-                                    <CopyableId
-                                      value={entry.targetId}
-                                      label="目标 ID"
-                                      truncate={{ head: 6, tail: 4 }}
-                                    />
-                                  </div>
-                                )}
-                              {entry.blockId && (
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="shrink-0">所在块 ID</span>
-                                  <CopyableId
-                                    value={entry.blockId}
-                                    label="块 ID"
-                                    truncate={{ head: 6, tail: 4 }}
-                                  />
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-
-                    {currentDraftPanel.externalLinks.length > 0 && (
-                      <div className="rounded-lg border border-border bg-muted/20 p-2 text-xs">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          aria-expanded={externalLinksExpanded}
-                          onClick={() =>
-                            setExternalLinksExpanded((prev) => !prev)
-                          }
-                          className="flex h-auto w-full items-center justify-between gap-2 px-0 py-0.5 text-left text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
-                        >
-                          <span>
-                            外部链接（未联网校验 ·{" "}
-                            {currentDraftPanel.externalLinks.length} 条）
-                          </span>
-                          <ConsoleIcon
-                            name={
-                              externalLinksExpanded
-                                ? "expand_less"
-                                : "expand_more"
-                            }
-                            size={14}
-                          />
-                        </Button>
-                        {externalLinksExpanded && (
-                          <ul className="mt-2 space-y-1.5">
-                            {currentDraftPanel.externalLinks.map((ext) => {
-                              const href = safeExternalHref(ext.targetId);
-                              return (
-                                <li
-                                  key={ext.key}
-                                  className="min-w-0 rounded border border-border/60 bg-background p-2 space-y-1"
-                                >
-                                  <div className="break-all line-clamp-2 font-medium text-foreground">
-                                    {ext.targetId}
-                                  </div>
-                                  {ext.issue?.blockExcerpt && (
-                                    <div className="break-words line-clamp-2 text-xs text-muted-foreground">
-                                      位于：「{ext.issue.blockExcerpt}」
-                                    </div>
-                                  )}
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    {ext.blockId && (
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="xs"
-                                        className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
-                                        onClick={() =>
-                                          locateInCurrentDraft(ext.blockId)
-                                        }
-                                      >
-                                        定位正文
-                                      </Button>
-                                    )}
-                                    {href && (
-                                      <a
-                                        href={href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 px-1 py-0.5 text-xs text-primary hover:underline"
-                                      >
-                                        <ConsoleIcon
-                                          name="open_in_new"
-                                          size={11}
-                                        />
-                                        访问外链
-                                      </a>
-                                    )}
-                                  </div>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-              </TabsContent>
-              <TabsContent value="other" className="space-y-2.5 min-w-0 mt-0">
-                {healthState !== "ready" ? (
-                  <div className="text-xs text-muted-foreground">
-                    {healthState === "loading"
-                      ? "正在加载其他语言及修订的检测结果…"
-                      : "依赖健康检测失败，请重试后查看其他版本。"}
-                  </div>
-                ) : otherHealthContexts.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                    暂无其他语言变体或已提交修订
-                  </div>
-                ) : (
-                  otherHealthContexts.map((context) => {
-                    const contextKey = `${context.kind}-${context.locale}-${context.revision ?? ""}`;
-                    return (
-                      <div key={contextKey} className="space-y-1.5 min-w-0">
-                        <div className="flex items-center justify-between gap-2 text-xs font-medium text-foreground">
-                          <span className="truncate">
-                            {healthContextLabel(context)}
-                          </span>
-                          <span
-                            className={
-                              context.summary.broken > 0
-                                ? "shrink-0 text-destructive-surface-foreground"
-                                : "shrink-0 text-muted-foreground"
-                            }
-                          >
-                            {context.summary.broken > 0
-                              ? `${context.summary.broken} 处坏链`
-                              : `共 ${context.summary.references} 处 · 正常`}
-                            {context.summary.unverified > 0
-                              ? ` · ${context.summary.unverified} 未校验`
-                              : ""}
-                          </span>
-                        </div>
-                        {context.issues.length === 0 ? (
-                          <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5 text-xs text-muted-foreground">
-                            该版本引用均可解析
-                          </div>
-                        ) : (
-                          <ul className="space-y-1.5">
-                            {context.issues.map((issue) => {
-                              const masked =
-                                issue.reason === "target_unavailable";
-                              const targetLabel = masked
-                                ? "不可用或无权访问的目标"
-                                : issue.targetTitle?.trim() ||
-                                  refTargetNames[
-                                    `doc:${context.locale}:${issue.targetId}`
-                                  ] ||
-                                  refTargetNames[
-                                    `doc:${d.locale}:${issue.targetId}`
-                                  ] ||
-                                  (issue.referenceType === "external_link"
-                                    ? issue.targetId
-                                    : "未命名目标");
-                              const excerpt = !masked
-                                ? issue.blockExcerpt?.trim() || ""
-                                : "";
-                              const issueKey = `${contextKey}:${issue.pointer}`;
-                              const idExpanded = Boolean(
-                                expandedRefIds[issueKey],
-                              );
-                              const canOpenTarget =
-                                !masked &&
-                                Boolean(issue.targetId) &&
-                                (issue.referenceType === "document_reference" ||
-                                  buildTargetResourceHash({
-                                    projectId,
-                                    referenceType: issue.referenceType,
-                                    targetId: issue.targetId,
-                                    locale: context.locale,
-                                    demo: s.service.demo,
-                                  }) !== null);
-                              const showIdToggle =
-                                !masked &&
-                                (Boolean(issue.targetId) ||
-                                  Boolean(issue.blockId));
-
-                              return (
-                                <li
-                                  key={issue.pointer}
-                                  data-block-id={issue.blockId}
-                                  className={`min-w-0 rounded-lg border p-2.5 space-y-1.5 text-xs ${
-                                    issue.status === "broken"
-                                      ? "border-destructive-border bg-destructive-surface/30"
-                                      : "border-border bg-muted/40"
-                                  }`}
-                                >
-                                  <div className="flex items-start justify-between gap-2 min-w-0">
-                                    <span className="inline-flex items-center gap-1 text-muted-foreground min-w-0">
-                                      <EditorIcon
-                                        name={
-                                          referenceKindIcon[
-                                            issue.referenceType
-                                          ] ?? "file-text"
-                                        }
-                                        size={12}
-                                        className="shrink-0"
-                                      />
-                                      <span className="truncate">
-                                        {healthReferenceLabel(
-                                          issue.referenceType,
-                                        )}
-                                      </span>
-                                    </span>
-                                    <span
-                                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium border ${
-                                        issue.status === "broken"
-                                          ? "border-destructive-border bg-destructive-surface text-destructive-surface-foreground"
-                                          : "border-border bg-muted text-muted-foreground"
-                                      }`}
-                                    >
-                                      {healthReasonLabel(
-                                        issue.reason,
-                                        context.locale,
-                                      )}
-                                    </span>
-                                  </div>
-
-                                  <div className="font-medium text-foreground break-words line-clamp-2">
-                                    {targetLabel}
-                                  </div>
-
-                                  {excerpt && (
-                                    <div className="text-xs text-muted-foreground break-words line-clamp-2">
-                                      位于：「{excerpt}」
-                                    </div>
-                                  )}
-
-                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="xs"
-                                      className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
-                                      onClick={() =>
-                                        locateInOtherContext(context, issue)
-                                      }
-                                    >
-                                      <ConsoleIcon name="search" size={12} />
-                                      {context.kind === "revision"
-                                        ? `查看修订 #${context.revision}`
-                                        : issue.blockId
-                                          ? `切到 ${context.locale} 并定位`
-                                          : `切到 ${context.locale}`}
-                                    </Button>
-                                    {canOpenTarget && (
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="xs"
-                                        className="h-auto px-1 py-0.5 text-xs text-primary hover:underline"
-                                        onClick={() =>
-                                          openTargetResource(
-                                            issue.referenceType,
-                                            issue.targetId,
-                                            issue.anchor,
-                                            context.locale,
-                                          )
-                                        }
-                                      >
-                                        <ConsoleIcon
-                                          name="open_in_new"
-                                          size={12}
-                                        />
-                                        打开目标
-                                      </Button>
-                                    )}
-                                    {showIdToggle && (
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="xs"
-                                        aria-expanded={idExpanded}
-                                        onClick={() =>
-                                          toggleRefIdDetails(issueKey)
-                                        }
-                                        className="ml-auto h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
-                                      >
-                                        {idExpanded ? "收起 ID" : "ID"}
-                                      </Button>
-                                    )}
-                                  </div>
-
-                                  {showIdToggle && idExpanded && (
-                                    <div className="space-y-1 border-t border-border/60 pt-1.5 text-xs text-muted-foreground">
-                                      {issue.targetId &&
-                                        issue.referenceType !==
-                                          "external_link" && (
-                                          <div className="flex items-center justify-between gap-2">
-                                            <span className="shrink-0">
-                                              目标 ID
-                                            </span>
-                                            <CopyableId
-                                              value={issue.targetId}
-                                              label="目标 ID"
-                                              truncate={{ head: 6, tail: 4 }}
-                                            />
-                                          </div>
-                                        )}
-                                      {issue.blockId && (
-                                        <div className="flex items-center justify-between gap-2">
-                                          <span className="shrink-0">
-                                            所在块 ID
-                                          </span>
-                                          <CopyableId
-                                            value={issue.blockId}
-                                            label="块 ID"
-                                            truncate={{ head: 6, tail: 4 }}
-                                          />
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                        {context.issuesTruncated && (
-                          <div className="text-xs text-warning-surface-foreground">
-                            仅显示前 200 条，计数仍为完整结果。
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </TabsContent>
-            </Tabs>
-
-            <div className="pt-2 border-t border-border">
-              <Button
-                variant="ghost"
-                size="xs"
-                type="button"
-                className="text-xs text-primary hover:underline"
-                onClick={() => void historyOpen()}
-              >
-                查看修订历史 →
-              </Button>
-            </div>
-          </div>
+          <DocumentPropertiesPanel
+            s={s}
+            d={d}
+            projectId={projectId}
+            previewMode={previewMode}
+            orderedVariants={orderedVariants}
+            deletedVariantsExpanded={deletedVariantsExpanded}
+            setDeletedVariantsExpanded={setDeletedVariantsExpanded}
+            restoreVariantBusyLocale={restoreVariantBusyLocale}
+            setRestoreVariantBusyLocale={setRestoreVariantBusyLocale}
+            purgeVariantBusy={purgeVariantBusy}
+            setPurgeDeletedVariantTarget={setPurgeDeletedVariantTarget}
+            setPurgeVariantError={setPurgeVariantError}
+            setDeleteVariantTarget={setDeleteVariantTarget}
+            members={members}
+            membersState={membersState}
+            setMembersAttempt={setMembersAttempt}
+            governance={governance}
+            governanceDirty={governanceDirty}
+            governanceFieldsId={governanceFieldsId}
+            govOwner={govOwner}
+            setGovOwner={setGovOwner}
+            govReviewDate={govReviewDate}
+            setGovReviewDate={setGovReviewDate}
+            govExpirationDate={govExpirationDate}
+            setGovExpirationDate={setGovExpirationDate}
+            govSlug={govSlug}
+            setGovSlug={setGovSlug}
+            govBusy={govBusy}
+            govError={govError}
+            setGovError={setGovError}
+            govSaved={govSaved}
+            setGovSaved={setGovSaved}
+            saveGovernance={saveGovernance}
+            health={health}
+            healthState={healthState}
+            healthRefreshing={healthRefreshing}
+            setHealthAttempt={setHealthAttempt}
+            refPanelTab={refPanelTab}
+            setRefPanelTab={setRefPanelTab}
+            currentDraftPanel={currentDraftPanel}
+            otherHealthContexts={otherHealthContexts}
+            otherBrokenCount={otherBrokenCount}
+            expandedRefIds={expandedRefIds}
+            externalLinksExpanded={externalLinksExpanded}
+            setExternalLinksExpanded={setExternalLinksExpanded}
+            refTargetNames={refTargetNames}
+            snippetApproved={snippetApproved}
+            detachingBlockId={detachingBlockId}
+            toggleRefIdDetails={toggleRefIdDetails}
+            locateInCurrentDraft={locateInCurrentDraft}
+            locateInOtherContext={locateInOtherContext}
+            resolveEntryTitle={resolveEntryTitle}
+            openTargetResource={openTargetResource}
+            updateSnippetRefRevision={updateSnippetRefRevision}
+            handleDetachSnippetRefFromPanel={handleDetachSnippetRefFromPanel}
+            historyOpen={historyOpen}
+            refresh={refresh}
+            renderDocumentAiMenu={renderDocumentAiMenu}
+            trashService={trashService}
+            setModal={setModal}
+            setNotice={setNotice}
+            setAssetPickerMode={setAssetPickerMode}
+            setSelectedRef={setSelectedRef}
+            setSelectedReviewKind={setSelectedReviewKind}
+            setSelectedReviewRev={setSelectedReviewRev}
+            setSelectedBaseRev={setSelectedBaseRev}
+            setSelectedReviewView={setSelectedReviewView}
+            setViewMode={setViewMode}
+            onSwitchLocale={onSwitchLocale}
+            onOpenMoveModal={onOpenMoveModal}
+            onDocumentMutated={onDocumentMutated}
+          />
         </EditorProperties>
         <DocumentAnnotationSidebar
           open={!focus && annotationSidebarOpen}
@@ -5877,989 +4067,102 @@ function EditorWorkspace({
           onDeleteThread={handleDeleteAnnotationThread}
         />
       </div>
-      {overlapSelection && (
-        <AnnotationOverlapPicker
-          hits={overlapSelection.hits}
-          context={overlapSelection.context}
-          threads={annotationThreads}
-          onSelectThread={(threadId) => {
-            const found = annotationThreads.find(
-              (t) => t.threadId === threadId,
-            );
-            focusAnnotationThread(threadId, found?.status);
-          }}
-          onClose={() => setOverlapSelection(null)}
-        />
-      )}
-      {modal === "submit" && (
-        <ModalDialog
-          label="提交精确修订审核"
-          title="提交精确修订审核"
-          layout="panel"
-          size="md"
-          onClose={() => setModal(null)}
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setModal(null)}
-              >
-                取消
-              </Button>
-              <Button
-                type="button"
-                variant="default"
-                onClick={() => {
-                  setModal(null);
-                  void run(async () => {
-                    await s.submit();
-                    onDocumentMutated?.();
-                  });
-                }}
-              >
-                确认提交审核
-              </Button>
-            </>
-          }
-        >
-          <p className="text-[13px] leading-relaxed text-foreground">
-            确认后保存当前草稿，创建不可变修订，并以该精确修订作为审核目标。批准后由站点单独发布。
-          </p>
-          {reviewIntent && (
-            <Alert variant="warning">
-              <ConsoleIcon name="warning" size={16} />
-              <AlertDescription data-testid="governance-review-intent">
-                本次复核发起自内容治理清单：确认后会保存当前草稿、冻结精确修订并提交审核；不创建工单，也不会自动下线或改变当前线上
-                Publication。
-              </AlertDescription>
-            </Alert>
-          )}
-          <div className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-sm font-semibold text-foreground">
-            {s.draft.title} · {d.locale}
-          </div>
-        </ModalDialog>
-      )}
-      {modal === "archive" && (
-        <ModalDialog
-          label="归档当前语言文档"
-          title="归档当前语言文档"
-          layout="panel"
-          size="md"
-          onClose={() => setModal(null)}
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setModal(null)}
-              >
-                取消
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={() => {
-                  setModal(null);
-                  void run(async () => {
-                    await s.archive();
-                    onDocumentMutated?.();
-                  });
-                }}
-              >
-                确认归档
-              </Button>
-            </>
-          }
-        >
-          <p className="text-[13px] leading-relaxed text-foreground">
-            归档 {d.locale}{" "}
-            后冻结编辑与提审，历史修订保留。文档在空间树中的节点结构保持不变。
-          </p>
-        </ModalDialog>
-      )}
-      <RevisionHistoryModal
-        open={modal === "history"}
-        title={`修订历史（${d.locale}）`}
-        error={historyError}
-        onRetry={() => void historyOpen()}
-        items={revisions.map((r) => ({
-          revision: r.revision,
-          title: r.title,
-          subtitle: `来源草稿: ${r.sourceWorkingCopyVersion}`,
-          badges: [
-            ...(s.approvedRevision === r.revision
-              ? [{ label: "当前批准指针", tone: "success" as const }]
-              : []),
-            ...(s.reviewRevision === r.revision
-              ? [{ label: "待审目标", tone: "warning" as const, dot: true }]
-              : []),
-          ],
-        }))}
-        emptyDescription="暂无加载的不可变修订。保存草稿不会生成修订。"
-        onSelectDiff={(revision) => {
-          setSelectedReviewKind("revision");
-          setSelectedReviewRev(revision);
-          setSelectedBaseRev(undefined);
-          // Explicit diff: the 审阅差异 entry always opens the
-          // diff view, even right after a 查看全文 click.
-          setSelectedReviewView("diff");
-          setModal(null);
-          setViewMode("review");
-        }}
-        onSelectFull={(revision) => {
-          setSelectedReviewKind("revision");
-          setSelectedReviewRev(revision);
-          setSelectedBaseRev(undefined);
-          setSelectedReviewView("full");
-          setModal(null);
-          setViewMode("review");
-        }}
-        renderItemActions={(item) => (
-          <DocumentExportMenu
-            projectId={s.snapshot.document.projectId}
-            documentId={d.documentId}
-            documentTitle={item.title || s.draft.title || d.title}
-            locale={d.locale}
-            source="revision"
-            revision={item.revision}
-            disabled={s.offline}
-            demo={s.service.demo}
-            variant="outline"
-            size="xs"
-            label="导出"
-            testId={`revision-export-menu-${item.revision}`}
-            ariaLabel={`导出修订 #${item.revision}`}
-          />
-        )}
-        canRestore={s.canRestoreRevision}
-        restoreDisabledReason={
-          s.snapshot.frozen
-            ? "当前文档、空间或项目已归档冻结，无法还原草稿。"
-            : !s.snapshot.actions.includes("edit")
-              ? "当前账号只有只读权限，无法修改草稿。"
-              : s.offline
-                ? "当前处于离线状态，联网后才可还原草稿。"
-                : s.recoveryPending
-                  ? "请先处理本地未保存缓存，再还原历史修订。"
-                  : s.conflict || s.blocked
-                    ? "请先比较并解决当前草稿冲突，再还原历史修订。"
-                    : s.busy || s.pendingOperation
-                      ? "当前有操作正在进行，请稍候。"
-                      : undefined
-        }
-        restoringRevision={
-          restoreBusy ? (restoreTarget?.revision ?? null) : null
-        }
-        onRestoreRevision={(revNum) => {
-          const found = revisions.find((r) => r.revision === revNum) ?? null;
-          if (!found) return;
-          setRestoreError("");
-          setRestoreTarget(found);
-        }}
-        onClose={() => setModal(null)}
+      <EditorOverlays
+        s={s}
+        d={d}
+        projectId={projectId}
+        previewMode={previewMode}
+        disabled={disabled}
+        reviewIntent={reviewIntent}
+        writableSpaces={writableSpaces}
+        modal={modal}
+        setModal={setModal}
+        overlapSelection={overlapSelection}
+        setOverlapSelection={setOverlapSelection}
+        annotationThreads={annotationThreads}
+        focusAnnotationThread={focusAnnotationThread}
+        restoreTarget={restoreTarget}
+        setRestoreTarget={setRestoreTarget}
+        restoreBusy={restoreBusy}
+        setRestoreBusy={setRestoreBusy}
+        restoreError={restoreError}
+        setRestoreError={setRestoreError}
+        revisions={revisions}
+        historyError={historyError}
+        historyOpen={historyOpen}
+        comparison={comparison}
+        setSelectedReviewKind={setSelectedReviewKind}
+        setSelectedReviewRev={setSelectedReviewRev}
+        setSelectedBaseRev={setSelectedBaseRev}
+        setSelectedReviewView={setSelectedReviewView}
+        setViewMode={setViewMode}
+        deleteVariantTarget={deleteVariantTarget}
+        setDeleteVariantTarget={setDeleteVariantTarget}
+        purgeDeletedVariantTarget={purgeDeletedVariantTarget}
+        setPurgeDeletedVariantTarget={setPurgeDeletedVariantTarget}
+        purgeVariantBusy={purgeVariantBusy}
+        setPurgeVariantBusy={setPurgeVariantBusy}
+        purgeVariantError={purgeVariantError}
+        setPurgeVariantError={setPurgeVariantError}
+        refresh={refresh}
+        onForceSwitchLocale={onForceSwitchLocale}
+        onSwitchLocale={onSwitchLocale}
+        onDocumentMutated={onDocumentMutated}
+        onDocumentDeleted={onDocumentDeleted}
+        onDuplicated={onDuplicated}
+        onReload={onReload}
+        trashService={trashService}
+        snippetService={snippetService}
+        spaceService={spaceService}
+        faqService={faqService}
+        documentService={documentService}
+        assetService={assetService}
+        aiService={aiService}
+        aiCrossEntityService={aiCrossEntityService}
+        projectAiSettings={projectAiSettings}
+        orgAiSettings={orgAiSettings}
+        aiAuthoringEnabled={aiAuthoringEnabled}
+        canDocumentAi={canDocumentAi}
+        documentAiAction={documentAiAction}
+        setTranslationJob={setTranslationJob}
+        translationJob={translationJob}
+        dismissedFailedJobId={dismissedFailedJobId}
+        setDismissedFailedJobId={setDismissedFailedJobId}
+        faqModalOrigin={faqModalOrigin}
+        setSnippetPickerOpen={setSnippetPickerOpen}
+        snippetPickerOpen={snippetPickerOpen}
+        snippetNotice={snippetNotice}
+        setReferencePicker={setReferencePicker}
+        referencePicker={referencePicker}
+        setReferenceLocales={setReferenceLocales}
+        referenceLocales={referenceLocales}
+        assetPickerMode={assetPickerMode}
+        setAssetPickerMode={setAssetPickerMode}
+        selectedRef={selectedRef}
+        setSelectedRef={setSelectedRef}
+        snippetApproved={snippetApproved}
+        handleAssetPicked={handleAssetPicked}
+        openReference={openReference}
+        inlineLinks={inlineLinks}
+        drawingHost={drawingHost}
+        kdocRef={kdocRef}
+        latestValueRef={latestValueRef}
+        allowLeaveRef={allowLeaveRef}
+        aiMenuTriggerRef={aiMenuTriggerRef}
+        moreMenuTriggerRef={moreMenuTriggerRef}
+        previewHost={previewHost}
+        setResetGeneration={setResetGeneration}
+        setSnippetNotice={setSnippetNotice}
+        discardConfirmOpen={discardConfirmOpen}
+        setDiscardConfirmOpen={setDiscardConfirmOpen}
+        replaceServerConfirmOpen={replaceServerConfirmOpen}
+        setReplaceServerConfirmOpen={setReplaceServerConfirmOpen}
+        pendingLeaveHash={pendingLeaveHash}
+        setPendingLeaveHash={setPendingLeaveHash}
+        discard={discard}
+        confirmDiscard={confirmDiscard}
+        run={run}
       />
-      <RestoreRevisionDialog
-        open={restoreTarget !== null}
-        revision={restoreTarget?.revision ?? null}
-        revisionTitle={restoreTarget?.title ?? null}
-        dirty={s.dirty}
-        busy={restoreBusy}
-        error={restoreError}
-        extraNote="仅恢复标题、受众与正文内容，不影响 Slug、负责人或目录位置。"
-        onConfirm={async () => {
-          if (!restoreTarget || restoreBusy) return;
-          const target = restoreTarget;
-          setRestoreBusy(true);
-          setRestoreError("");
-          try {
-            await s.restoreFromRevision(target);
-            latestValueRef.current = s.content();
-            setResetGeneration((g) => g + 1);
-            setRestoreTarget(null);
-            setModal(null);
-            onDocumentMutated?.();
-            refresh();
-            toast.success(
-              `已将修订 #${target.revision} 还原为当前草稿（未生成新修订）。`,
-            );
-          } catch (err) {
-            setRestoreError(formatRestoreRevisionError(err));
-            refresh();
-          } finally {
-            setRestoreBusy(false);
-          }
-        }}
-        onClose={() => {
-          if (!restoreBusy) {
-            setRestoreTarget(null);
-            setRestoreError("");
-          }
-        }}
-      />
-      {modal === "compare" && (
-        <DraftComparison
-          session={s}
-          status={comparison}
-          previewHost={previewHost}
-          onClose={() => setModal(null)}
-          onDiscard={discard}
-          onSave={() => setReplaceServerConfirmOpen(true)}
-        />
-      )}
-      {modal === "add_variant" && (
-        <AddLocaleVariantModal
-          document={s.snapshot.document}
-          currentLocale={d.locale}
-          editorService={s.service}
-          aiAuthoringEnabled={aiAuthoringEnabled}
-          frozen={s.snapshot.frozen}
-          onClose={() => setModal(null)}
-          onCreated={(newLocale) => {
-            setModal(null);
-            onDocumentMutated?.();
-            onSwitchLocale?.(newLocale);
-          }}
-        />
-      )}
-      {modal === "document_ai" && (
-        <DocumentAiModal
-          projectId={projectId}
-          documentId={d.documentId}
-          locale={d.locale}
-          title={s.draft.title}
-          currentContent={kdocRef.current?.getJSON() ?? s.content()}
-          initialAction={documentAiAction}
-          frozen={s.snapshot.frozen}
-          offline={s.offline}
-          blocked={s.blocked}
-          aiService={aiService}
-          projectAiSettings={projectAiSettings}
-          orgAiSettings={orgAiSettings}
-          assetService={assetService}
-          previewHost={previewHost}
-          onApply={(kdocPreview, mode) => {
-            const applied =
-              mode === "replace"
-                ? (kdocRef.current?.replaceKdocDocument(kdocPreview) ?? false)
-                : (kdocRef.current?.appendKdocDocument(kdocPreview) ?? false);
-            if (!applied) {
-              const converted = kdocToTiptap(kdocPreview);
-              if (converted.ok) {
-                const nextContent =
-                  mode === "append"
-                    ? {
-                        type: "doc",
-                        content: [
-                          ...(latestValueRef.current.content ?? []),
-                          ...(converted.value.content ?? []),
-                        ],
-                      }
-                    : converted.value;
-                latestValueRef.current = nextContent;
-                try {
-                  s.change(s.draft.title, nextContent);
-                } catch {
-                  /* report inline */
-                }
-                setResetGeneration((g) => g + 1);
-              }
-            }
-            setModal(null);
-            refresh();
-          }}
-          onClose={() => setModal(null)}
-        />
-      )}
-      {modal === "generate_faq" && canDocumentAi && (
-        <GenerateFaqDraftsModal
-          projectId={projectId}
-          defaultLocale={d.locale}
-          initialSourceDocuments={[
-            {
-              id: d.documentId,
-              title: s.draft.title || d.title || d.documentId,
-              locales: s.snapshot.document.variants
-                .filter((v) => v.editorialState !== "archived")
-                .map((v) => v.locale),
-              hasApprovedRevision: s.approvedRevision !== null,
-            },
-          ]}
-          allowDocumentPicker={false}
-          aiCrossEntityService={aiCrossEntityService}
-          faqService={faqService}
-          documentService={documentService}
-          fallbackFocusElement={
-            faqModalOrigin === "more_menu"
-              ? moreMenuTriggerRef.current
-              : aiMenuTriggerRef.current
-          }
-          onClose={() => setModal(null)}
-          onNavigateFaqList={() => {
-            window.location.hash = `/projects/${encodeURIComponent(projectId)}/faq${s.service.demo ? "?demo=fixture" : ""}`;
-          }}
-          onNavigateFaqEditor={(faqId, faqLocale) => {
-            window.location.hash = `/projects/${encodeURIComponent(projectId)}/faq?faqId=${encodeURIComponent(faqId)}&locale=${encodeURIComponent(faqLocale)}${s.service.demo ? "&demo=fixture" : ""}`;
-          }}
-        />
-      )}
-      {modal === "translate_variant" && (
-        <VariantTranslationModal
-          document={s.snapshot.document}
-          currentLocale={d.locale}
-          currentDraft={{
-            title: s.draft.title,
-            audience: s.draft.audience,
-            body: s.draft.body,
-            expectedApprovedRevision: s.draft.expectedApprovedRevision ?? null,
-          }}
-          currentDraftEtag={s.snapshot.draft.etag}
-          dirty={s.dirty}
-          frozen={s.snapshot.frozen}
-          aiService={aiService}
-          assetService={assetService}
-          previewHost={previewHost}
-          initialJob={translationJob}
-          onClose={() => setModal(null)}
-          onJobUpdated={(nextJob) => {
-            if (nextJob && nextJob.jobId !== dismissedFailedJobId) {
-              setDismissedFailedJobId(null);
-            }
-            setTranslationJob(nextJob);
-          }}
-          onRefreshDraftBasis={async () => {
-            const fresh = await s.service.load(
-              d.documentId,
-              d.locale,
-              projectId,
-            );
-            return {
-              draft: {
-                title: fresh.draft.value.title,
-                audience: fresh.draft.value.audience,
-                body: fresh.draft.value.body,
-                expectedApprovedRevision:
-                  fresh.draft.value.approvedRevision ?? null,
-              },
-              etag: fresh.draft.etag,
-              frozen: fresh.frozen,
-            };
-          }}
-          onApplied={() => {
-            setModal(null);
-            setTranslationJob(null);
-            s.discardLocalCache();
-            onDocumentMutated?.();
-            onReload();
-          }}
-        />
-      )}
-      {modal === "import_overwrite" &&
-        canImportFromEditorActions(s.snapshot.actions) &&
-        !s.snapshot.frozen && (
-          <ImportOverwriteModal
-            projectId={s.snapshot.document.projectId}
-            documentId={d.documentId}
-            documentTitle={s.draft.title || d.title || d.locale}
-            locale={d.locale}
-            currentDraft={s.draft}
-            dirty={s.dirty}
-            demo={s.service.demo}
-            assetService={assetService}
-            previewHost={previewHost}
-            fallbackFocusElement={moreMenuTriggerRef.current}
-            onClose={() => setModal(null)}
-            onApplied={() => {
-              setModal(null);
-              s.dirty = false;
-              try {
-                s.discardLocalCache();
-              } catch {
-                /* ignore */
-              }
-              onDocumentMutated?.();
-              onReload();
-            }}
-            onReloadServerDraft={() => {
-              setModal(null);
-              s.dirty = false;
-              try {
-                s.discardLocalCache();
-              } catch {
-                /* ignore */
-              }
-              onReload();
-            }}
-          />
-        )}
-      {modal === "duplicate" && (
-        <DuplicateDocumentModal
-          projectId={s.snapshot.document.projectId}
-          documentId={s.snapshot.document.documentId}
-          sourceTitle={s.draft.title || d.locale}
-          sourceSpaceId={s.snapshot.document.spaceId}
-          sourceParentNodeId={s.snapshot.document.parentNodeId}
-          currentLocale={d.locale}
-          variantLocales={s.snapshot.document.variants.map((v) => v.locale)}
-          editorService={s.service}
-          spaceService={spaceService}
-          writableSpaces={writableSpaces}
-          onClose={() => setModal(null)}
-          onDuplicated={(created) => {
-            setModal(null);
-            onDocumentMutated?.();
-            if (onDuplicated) {
-              onDuplicated(created);
-              return;
-            }
-            const nextLocale =
-              created.variants.find((v) => v.locale === d.locale)?.locale ??
-              created.variants[0]?.locale ??
-              d.locale;
-            window.location.hash = buildSpaceDocHash({
-              projectId: created.projectId,
-              spaceId: created.spaceId,
-              documentId: created.documentId,
-              locale: nextLocale,
-              demo: s.service.demo ? "editor" : false,
-            });
-          }}
-        />
-      )}
-      {modal === "delete_document" && (
-        <DeleteDocumentModal
-          open
-          documentId={d.documentId}
-          documentTitle={s.draft.title || d.locale}
-          slug={s.snapshot.document.slug}
-          locales={s.snapshot.document.variants.map((v) => v.locale)}
-          hasHistory={s.snapshot.document.variants.some(
-            (v) => v.approvedRevision !== null || v.reviewRevision !== null,
-          )}
-          etag={s.snapshot.documentEtag}
-          loadLatestEtag={async () => {
-            const latest = await s.service.getDocument(d.documentId);
-            s.snapshot.document = latest.value;
-            s.snapshot.documentEtag = latest.etag;
-            return latest.etag;
-          }}
-          trashService={trashService}
-          fallbackFocusElement={moreMenuTriggerRef.current}
-          onClose={() => setModal(null)}
-          onDeleted={(result, strategy) => {
-            setModal(null);
-            s.dirty = false;
-            try {
-              s.discardLocalCache();
-            } catch {
-              /* ignore */
-            }
-            toast.success(`已将文档「${s.draft.title || d.locale}」移入回收站`);
-            onDocumentMutated?.();
-            if (onDocumentDeleted) {
-              onDocumentDeleted(d.documentId, result, strategy);
-            } else {
-              window.location.hash = `/projects/${encodeURIComponent(s.snapshot.document.projectId)}/spaces/${encodeURIComponent(s.snapshot.document.spaceId)}`;
-            }
-          }}
-        />
-      )}
-      {deleteVariantTarget && (
-        <DeleteVariantModal
-          open
-          entityKind="document"
-          entityTitle={deleteVariantTarget.title || s.draft.title}
-          locale={deleteVariantTarget.locale}
-          editorialState={deleteVariantTarget.editorialState}
-          approvedRevision={deleteVariantTarget.approvedRevision}
-          reviewRevision={deleteVariantTarget.reviewRevision}
-          isDefaultLocale={
-            Boolean(s.snapshot.projectDefaultLocale) &&
-            deleteVariantTarget.locale === s.snapshot.projectDefaultLocale
-          }
-          onClose={() => setDeleteVariantTarget(null)}
-          onConfirm={async () => {
-            const targetLoc = deleteVariantTarget.locale;
-            const updated = await trashService.deleteDocumentVariant(
-              d.documentId,
-              targetLoc,
-              s.snapshot.documentEtag,
-            );
-            s.snapshot.document = updated.value;
-            if (updated.etag) {
-              s.snapshot.documentEtag = updated.etag;
-            }
-            setDeleteVariantTarget(null);
-            onDocumentMutated?.();
-            toast.success(`已将语言变体 ${targetLoc} 移入回收站`);
-            if (targetLoc === d.locale) {
-              const fallback = pickFallbackLocaleAfterDelete(
-                updated.value.variants.map((v) => v.locale),
-                s.snapshot.projectDefaultLocale,
-              );
-              if (fallback) {
-                s.dirty = false;
-                try {
-                  s.discardLocalCache();
-                } catch {
-                  /* ignore */
-                }
-                onForceSwitchLocale?.(fallback);
-              }
-            } else {
-              refresh();
-            }
-          }}
-        />
-      )}
-      <PurgeConfirmDialog
-        open={purgeDeletedVariantTarget !== null}
-        itemName={
-          purgeDeletedVariantTarget
-            ? `${purgeDeletedVariantTarget.title} (${purgeDeletedVariantTarget.locale})`
-            : ""
-        }
-        itemTypeLabel="语言变体"
-        busy={purgeVariantBusy}
-        error={purgeVariantError}
-        onCancel={() => {
-          if (!purgeVariantBusy) setPurgeDeletedVariantTarget(null);
-        }}
-        onConfirm={async () => {
-          if (!purgeDeletedVariantTarget || purgeVariantBusy) return;
-          setPurgeVariantBusy(true);
-          setPurgeVariantError(null);
-          try {
-            await trashService.purgeDocumentVariant(
-              d.documentId,
-              purgeDeletedVariantTarget.locale,
-              s.snapshot.documentEtag,
-            );
-            const refreshed = await s.service.getDocument(d.documentId);
-            s.snapshot.document = refreshed.value;
-            s.snapshot.documentEtag = refreshed.etag;
-            const loc = purgeDeletedVariantTarget.locale;
-            setPurgeDeletedVariantTarget(null);
-            refresh();
-            onDocumentMutated?.();
-            toast.success(`已彻底删除语言变体 ${loc}`);
-          } catch (err) {
-            setPurgeVariantError(
-              err instanceof Error ? err.message : "彻底删除语言变体失败",
-            );
-          } finally {
-            setPurgeVariantBusy(false);
-          }
-        }}
-      />
-      {modal === "edit_reference" &&
-        selectedRef &&
-        (() => {
-          const title = `编辑引用 · ${
-            selectedRef.type === "image"
-              ? "图片 Asset"
-              : selectedRef.type === "snippetRef"
-                ? "复用片段"
-                : selectedRef.type
-          }`;
-          return (
-            <ModalDialog
-              label={title}
-              title={title}
-              layout="panel"
-              size="md"
-              flushBody
-              onClose={() => {
-                setModal(null);
-                setSelectedRef(null);
-              }}
-            >
-              <EditReferenceForm
-                key={
-                  selectedRef.id ??
-                  selectedRef.assetId ??
-                  selectedRef.snippetId ??
-                  "ref"
-                }
-                selectedRef={selectedRef}
-                snippetApproved={snippetApproved}
-                onReplaceAsset={() => {
-                  setModal(null);
-                  setAssetPickerMode("replace");
-                }}
-                onCancel={() => {
-                  setModal(null);
-                  setSelectedRef(null);
-                }}
-                onSubmitImage={(altText) => {
-                  if (typeof selectedRef.id === "string") {
-                    kdocRef.current?.replaceAsset(
-                      selectedRef.id,
-                      selectedRef.assetId ?? "",
-                      altText,
-                    );
-                  }
-                  setModal(null);
-                  setSelectedRef(null);
-                }}
-                onSubmitSnippet={(revision) => {
-                  kdocRef.current?.updateSnippetRevision(
-                    selectedRef.id,
-                    revision,
-                  );
-                  setModal(null);
-                  setSelectedRef(null);
-                }}
-              />
-            </ModalDialog>
-          );
-        })()}
-      {inlineLinks.picker}
-      {referencePicker && !disabled && (
-        <DocumentReferencePicker
-          service={s.service}
-          projectId={projectId}
-          locale={d.locale}
-          source={s.snapshot.document}
-          sourceSpaceName={s.snapshot.spaceName}
-          currentDocument={{
-            documentId: s.snapshot.document.documentId,
-            title: s.draft.title,
-            locale: d.locale,
-            spaceName: s.snapshot.spaceName,
-            body: latestValueRef.current,
-          }}
-          previewHost={previewHost}
-          replacing={Boolean(referencePicker.referenceId)}
-          onClose={() => setReferencePicker(null)}
-          onPick={(documentId, blockId) => {
-            // Block references always name an excerpt block; only inline links
-            // accept the whole-document target and never reach this picker.
-            if (!blockId) return;
-            if (referencePicker.referenceId)
-              kdocRef.current?.changeDocumentRef(referencePicker.referenceId, {
-                documentId,
-                blockId,
-              });
-            else kdocRef.current?.insertDocumentRef(documentId, blockId);
-            setReferencePicker(null);
-          }}
-        />
-      )}
-      {snippetPickerOpen && !disabled && !previewMode && (
-        <SnippetPickerModal
-          projectId={s.snapshot.document.projectId}
-          locale={d.locale}
-          snippetService={snippetService}
-          assetService={assetService}
-          allowLinkedRef
-          onInsertCopy={(body, meta) => {
-            const res = kdocRef.current?.insertSnippetCopy(body);
-            setSnippetPickerOpen(false);
-            if (res?.inserted) {
-              setSnippetNotice(
-                `已将「${meta.snippetName}」作为可编辑内容插入，可按 Cmd/Ctrl+Z 撤销。`,
-              );
-              toast.success(`已插入可编辑内容「${meta.snippetName}」`);
-            } else if (res?.error) {
-              setSnippetNotice(res.error);
-            }
-          }}
-          onInsertRef={(snippetId, revision, meta) => {
-            kdocRef.current?.insertSnippetRef(snippetId, revision);
-            setSnippetPickerOpen(false);
-            toast.success(`已关联引用「${meta.snippetName}」修订 #${revision}`);
-          }}
-          onClose={() => setSnippetPickerOpen(false)}
-        />
-      )}
-      {referenceLocales && (
-        <ModalDialog
-          label="选择目标文档语言"
-          title="选择目标文档语言"
-          layout="panel"
-          size="md"
-          onClose={() => setReferenceLocales(null)}
-          footer={
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => setReferenceLocales(null)}
-            >
-              取消
-            </Button>
-          }
-        >
-          <p className="text-[13px] leading-relaxed text-foreground">
-            目标文档缺少 {referenceLocales.requestedLocale}{" "}
-            语言版本。请选择要打开的已有语言版本：
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {referenceLocales.locales.map((locale) => (
-              <Button
-                variant="outline"
-                size="sm"
-                key={locale}
-                type="button"
-                onClick={() => {
-                  setReferenceLocales(null);
-                  void openReference(
-                    referenceLocales.documentId,
-                    undefined,
-                    locale,
-                  );
-                }}
-              >
-                {locale}
-              </Button>
-            ))}
-          </div>
-        </ModalDialog>
-      )}
-      {assetPickerMode && (
-        <AssetPickerModal
-          projectId={s.snapshot.document.projectId}
-          assetService={assetService}
-          mode={assetPickerMode.includes("attachment") ? "attachment" : "image"}
-          initialAssetId={
-            assetPickerMode === "replace" ||
-            assetPickerMode === "replace-attachment"
-              ? selectedRef?.assetId
-              : undefined
-          }
-          initialAltText={
-            assetPickerMode === "replace" ? selectedRef?.altText : undefined
-          }
-          onSelect={handleAssetPicked}
-          onClose={() => setAssetPickerMode(null)}
-        />
-      )}
-      <ConfirmAction
-        open={discardConfirmOpen}
-        onOpenChange={setDiscardConfirmOpen}
-        title="丢弃本地修改并重新加载？"
-        description="确认丢弃本地未保存输入和所选恢复缓存？此操作不可撤销。建议先复制需要保留的内容。"
-        confirmLabel="丢弃并重新加载"
-        cancelLabel="取消"
-        confirmVariant="destructive"
-        onConfirm={confirmDiscard}
-      />
-      <ConfirmAction
-        open={replaceServerConfirmOpen}
-        onOpenChange={setReplaceServerConfirmOpen}
-        title="用本地内容替换服务器草稿？"
-        description="已核对差异，确认使用本地完整内容替换所比较的服务器草稿？保存 WorkingCopy 不会生成修订（Revision）。"
-        confirmLabel="确认替换服务器草稿"
-        cancelLabel="取消"
-        confirmVariant="default"
-        onConfirm={() => {
-          setReplaceServerConfirmOpen(false);
-          void run(async () => {
-            await s.saveCompared();
-            setModal(null);
-          });
-        }}
-      />
-      <ConfirmAction
-        open={pendingLeaveHash !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingLeaveHash(null);
-        }}
-        title="离开当前编辑页面？"
-        description="草稿尚未保存或操作结果待确认，离开后未保存更改可能丢失。建议先保存或复制本地内容。"
-        confirmLabel="确定离开"
-        cancelLabel="留在当前页"
-        confirmVariant="destructive"
-        onConfirm={() => {
-          const target = pendingLeaveHash;
-          setPendingLeaveHash(null);
-          if (target) {
-            allowLeaveRef.current = true;
-            window.location.hash = target;
-          }
-        }}
-      />
-      {drawingHost.drawingModal}
     </div>
-  );
-}
-
-function EditReferenceForm({
-  selectedRef,
-  snippetApproved,
-  onReplaceAsset,
-  onCancel,
-  onSubmitImage,
-  onSubmitSnippet,
-}: {
-  selectedRef: {
-    type: string;
-    id?: string;
-    assetId?: string;
-    altText?: string;
-    snippetId?: string;
-    revision?: number;
-    documentId?: string;
-    apiDefinitionId?: string;
-    operationId?: string;
-    provider?: string;
-    resourceId?: string;
-  };
-  snippetApproved: Record<string, number[] | null>;
-  onReplaceAsset: () => void;
-  onCancel: () => void;
-  onSubmitImage: (altText: string | undefined) => void;
-  onSubmitSnippet: (revision: number) => void;
-}) {
-  const [altChoice, setAltChoice] = useState<"omit" | "empty" | "custom">(() =>
-    selectedRef.altText === undefined
-      ? "omit"
-      : selectedRef.altText === ""
-        ? "empty"
-        : "custom",
-  );
-  const [altCustom, setAltCustom] = useState(selectedRef.altText ?? "");
-  const approved = selectedRef.snippetId
-    ? snippetApproved[selectedRef.snippetId]
-    : undefined;
-  const pinned = selectedRef.revision ?? 1;
-  const [revisionValue, setRevisionValue] = useState<string>(() =>
-    approved && approved.length > 0
-      ? approved.includes(pinned)
-        ? String(pinned)
-        : "__unapproved"
-      : String(pinned),
-  );
-
-  return (
-    <form
-      className="flex min-h-0 flex-1 flex-col overflow-hidden"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (selectedRef.type === "image") {
-          const altText =
-            altChoice === "omit"
-              ? undefined
-              : altChoice === "empty"
-                ? ""
-                : altCustom;
-          onSubmitImage(altText);
-        } else if (selectedRef.type === "snippetRef") {
-          const parsed = parseInt(revisionValue, 10);
-          const rev = Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1;
-          onSubmitSnippet(rev);
-        }
-      }}
-    >
-      <DialogBody className="text-[13px]">
-        <div className="font-mono text-xs p-2.5 bg-muted rounded-lg border border-border text-foreground">
-          ID:{" "}
-          {selectedRef.assetId ??
-            selectedRef.snippetId ??
-            selectedRef.documentId ??
-            (selectedRef.apiDefinitionId
-              ? `${selectedRef.apiDefinitionId}/${selectedRef.operationId}`
-              : selectedRef.provider
-                ? `${selectedRef.provider}:${selectedRef.resourceId}`
-                : selectedRef.id)}
-        </div>
-        {selectedRef.type === "image" && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="font-medium block text-foreground">
-                AltText 语义
-              </label>
-              <Button
-                variant="ghost"
-                size="xs"
-                type="button"
-                onClick={onReplaceAsset}
-                className="text-xs text-primary hover:underline"
-              >
-                从素材库更换图片…
-              </Button>
-            </div>
-            <RadioGroup
-              value={altChoice}
-              onValueChange={(value) =>
-                setAltChoice(value as "omit" | "empty" | "custom")
-              }
-              className="gap-1.5"
-            >
-              <label className="flex items-center space-x-2 text-foreground">
-                <RadioGroupItem value="omit" id="edit-ref-alt-omit" />
-                <span>继承素材默认值 (省略 altText)</span>
-              </label>
-              <label className="flex items-center space-x-2 text-foreground">
-                <RadioGroupItem value="empty" id="edit-ref-alt-empty" />
-                <span>显式空字符串 (装饰性图片，屏幕阅读器忽略)</span>
-              </label>
-              <label className="flex items-center space-x-2 text-foreground">
-                <RadioGroupItem value="custom" id="edit-ref-alt-custom" />
-                <span>当前上下文覆写</span>
-              </label>
-            </RadioGroup>
-            <Input
-              value={altCustom}
-              onChange={(e) => setAltCustom(e.target.value)}
-              placeholder="输入覆写的 AltText"
-              className="mt-1"
-            />
-          </div>
-        )}
-        {selectedRef.type === "snippetRef" && (
-          <div className="space-y-2">
-            <label className="font-medium block text-foreground">
-              固定已批准修订（仅允许精确已批准修订）
-            </label>
-            {approved && approved.length > 0 ? (
-              <Select value={revisionValue} onValueChange={setRevisionValue}>
-                <SelectTrigger
-                  aria-label="固定已批准修订号"
-                  className="w-full bg-surface text-[13px]"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {!approved.includes(pinned) && (
-                    <SelectItem value="__unapproved" disabled>
-                      #{pinned} (未批准或不存在，须重新选择)
-                    </SelectItem>
-                  )}
-                  {approved.map((rev) => (
-                    <SelectItem key={rev} value={String(rev)}>
-                      修订 #{rev}
-                      {rev === Math.max(...approved) ? " (最新已批准)" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <Input
-                type="number"
-                min="1"
-                step="1"
-                required
-                value={revisionValue}
-                onChange={(e) => setRevisionValue(e.target.value)}
-                aria-label="固定已批准修订号"
-              />
-            )}
-            <p className="text-xs text-muted-foreground">
-              显式升级只改消费者草稿并重新提审，不改写源 Snippet；无 latest
-              浮动引用。
-            </p>
-          </div>
-        )}
-      </DialogBody>
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          取消
-        </Button>
-        <Button type="submit" variant="default">
-          保存引用
-        </Button>
-      </DialogFooter>
-    </form>
   );
 }

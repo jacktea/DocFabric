@@ -1,7 +1,7 @@
 import test, { after, before } from "node:test";
 import { loadDemoServices } from "../services/demoServices.ts";
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as React from "react";
@@ -30,7 +30,7 @@ const adminRoot = path.resolve(__dirname, "../..");
 const repoRoot = path.resolve(adminRoot, "../..");
 
 function readRepoFile(relPath: string): string {
-  return fs.readFileSync(path.join(repoRoot, relPath), "utf8");
+  return documentEditorSource(path.join(repoRoot, relPath));
 }
 
 const DEMO_ORG: Organization = {

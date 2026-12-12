@@ -2,6 +2,7 @@ import { FixtureAiService } from "../fixtures/services/aiServiceFixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { KdocAiContextMeta } from "@docfabric/kdoc-editor/core";
@@ -528,12 +529,11 @@ test("P9-T005 helpers & UI contracts: isAiVariantTranslationPreview, describeAiP
   assert.doesNotMatch(modalSrc, /flushBody/);
   assert.doesNotMatch(modalSrc, /submitForReview|approveRevision|publish/);
 
-  const docEditorSrc = fs.readFileSync(
+  const docEditorSrc = documentEditorSource(
     path.join(
       repoRoot,
       "apps/admin-web/src/components/editor/DocumentEditor.tsx",
     ),
-    "utf8",
   );
   assert.match(docEditorSrc, /orderedVariants/);
   assert.match(docEditorSrc, /从其他语言 AI 译入/);
@@ -697,12 +697,11 @@ test("parseVariantTranslationSseStream, pending live translation queue, whole-do
   assert.match(docAiModalSrc, /KdocDiffView/);
   assert.doesNotMatch(docAiModalSrc, /flushBody/);
 
-  const docEditorSrc = fs.readFileSync(
+  const docEditorSrc = documentEditorSource(
     path.join(
       repoRoot,
       "apps/admin-web/src/components/editor/DocumentEditor.tsx",
     ),
-    "utf8",
   );
   assert.match(docEditorSrc, /ai-doc-actions-btn/);
   assert.match(docEditorSrc, /DocumentAiModal/);

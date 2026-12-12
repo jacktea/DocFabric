@@ -1,7 +1,7 @@
 // P2-T101：全站 6 大对比入口全面接入 KdocDiffView 与 RevisionReview 真·专注全屏对比回归测试。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import { documentEditorSource } from "./documentEditorSource.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { JSONContent } from "@tiptap/core";
@@ -16,7 +16,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const adminSrcRoot = path.resolve(__dirname, "..");
 
 function readAdminSrc(relPath: string): string {
-  return fs.readFileSync(path.join(adminSrcRoot, relPath), "utf8");
+  return documentEditorSource(path.join(adminSrcRoot, relPath));
 }
 
 test("P2-T101 entry 1 (RevisionReview + ContentReviewWorkbench): unified KdocDiffView, title/audience diff, zenMode Sheet drawer, and read-only invariants", () => {
