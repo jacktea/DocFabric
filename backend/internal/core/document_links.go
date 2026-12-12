@@ -2,9 +2,7 @@ package core
 
 import (
 	"encoding/json"
-	"errors"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 )
 
@@ -34,22 +32,43 @@ func (s *projectSession) validKDocForWrite(body any) bool {
 func (s *projectSession) validateInlineDocumentTargets(project string, body any, pointer string) (*projectResponse, error) {
 	body = normalizeKDoc(body)
 	links, _ := kdoc.InspectDocumentLinks(body)
-	seen := map[string]bool{}
+	if len(links) == 0 {
+		return nil, nil
+	}
+	seen := make(map[string]struct{}, len(links))
+	ids := make([]string, 0, len(links))
 	for _, link := range links {
-		if seen[link.DocumentID] {
-			continue
-		}
-		row, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3 AND d.deleted_at IS NULL", link.DocumentID, s.principal, project))
-		if errors.Is(err, pgx.ErrNoRows) {
+		if !idPattern.MatchString(link.DocumentID) {
 			return invalid(pointer), nil
 		}
-		if err != nil {
-			return nil, err
+		if _, dup := seen[link.DocumentID]; !dup {
+			seen[link.DocumentID] = struct{}{}
+			ids = append(ids, link.DocumentID)
 		}
+	}
+	rows, err := s.tx.Query(s.ctx, selectDocument+" WHERE d.id = ANY($1) AND d.project_id=$3 AND d.deleted_at IS NULL", ids, s.principal, project)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	found := make(map[string]struct{}, len(ids))
+	for rows.Next() {
+		row, scanErr := scanDocument(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		found[row.id] = struct{}{}
 		if row.role() == "" {
 			return invalid(pointer), nil
 		}
-		seen[link.DocumentID] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		if _, ok := found[id]; !ok {
+			return invalid(pointer), nil
+		}
 	}
 	return nil, nil
 }

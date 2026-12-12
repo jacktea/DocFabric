@@ -390,8 +390,8 @@ func (s *projectSession) listRevisions(id, locale, org string, q url.Values) (*p
 		}
 		filter = strconv.FormatInt(n, 10)
 	}
-	var generation int64
-	if err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", org).Scan(&generation); err != nil {
+	generation, err := s.permissionGeneration(org)
+	if err != nil {
 		return nil, err
 	}
 	items := []coreapi.Revision{}

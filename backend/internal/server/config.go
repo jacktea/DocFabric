@@ -7,6 +7,7 @@ package server
 import (
 	"fmt"
 	"net"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -19,14 +20,23 @@ import (
 // Defaults for optional settings. The database target has no default on
 // purpose: a server must name its database explicitly.
 const (
-	DefaultAddr              = "127.0.0.1:8080"
-	DefaultReadHeaderTimeout = 10 * time.Second
-	DefaultShutdownTimeout   = 10 * time.Second
-	DefaultLogLevel          = "info"
-	DefaultDatabasePort      = "5432"
-	DefaultConnectTimeout    = 5 * time.Second
-	DefaultSessionTTL        = 8 * time.Hour
-	DefaultOIDCHTTPTimeout   = 10 * time.Second
+	DefaultAddr               = "127.0.0.1:8080"
+	DefaultReadHeaderTimeout  = 10 * time.Second
+	DefaultIdleTimeout        = 120 * time.Second
+	DefaultMaxHeaderBytes     = 1 << 20
+	DefaultShutdownTimeout    = 10 * time.Second
+	DefaultLogLevel           = "info"
+	DefaultDatabasePort       = "5432"
+	DefaultConnectTimeout     = 5 * time.Second
+	DefaultDBMaxConns         = int32(25)
+	DefaultDBMinConns         = int32(2)
+	DefaultDBMaxConnLifetime  = 30 * time.Minute
+	DefaultDBMaxConnIdleTime  = 5 * time.Minute
+	DefaultDBStatementTimeout = 30 * time.Second
+	DefaultDBLockTimeout      = 10 * time.Second
+	DefaultDBIdleInTxTimeout  = 30 * time.Second
+	DefaultSessionTTL         = 8 * time.Hour
+	DefaultOIDCHTTPTimeout    = 10 * time.Second
 )
 
 // Config is the validated server configuration. It deliberately stores no
@@ -38,10 +48,19 @@ type Config struct {
 	// Addr is the TCP listen address; port 0 picks an ephemeral port.
 	Addr              string
 	ReadHeaderTimeout time.Duration
+	IdleTimeout       time.Duration
+	MaxHeaderBytes    int
 	ShutdownTimeout   time.Duration
 	LogLevel          string
 	// ConnectTimeout bounds each database connection attempt.
-	ConnectTimeout time.Duration
+	ConnectTimeout     time.Duration
+	DBMaxConns         int32
+	DBMinConns         int32
+	DBMaxConnLifetime  time.Duration
+	DBMaxConnIdleTime  time.Duration
+	DBStatementTimeout time.Duration
+	DBLockTimeout      time.Duration
+	DBIdleInTxTimeout  time.Duration
 	// DatabaseHost/Port/User/Name mirror the libpq variables for startup
 	// diagnostics; the pool re-reads the environment itself.
 	DatabaseHost string
@@ -101,6 +120,9 @@ type Config struct {
 	// AutoMigrate optionally applies embedded SQL migrations on server startup
 	// when DOCFABRIC_AUTO_MIGRATE=true (defaults to false: read-only schema check).
 	AutoMigrate bool
+	// TrustedProxies holds CIDR prefixes of reverse proxies whose
+	// X-Forwarded-For / X-Real-IP headers may be trusted.
+	TrustedProxies []netip.Prefix
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -168,6 +190,69 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		}
 		cfg.ConnectTimeout = time.Duration(seconds) * time.Second
 	}
+
+	cfg.DBMaxConns = DefaultDBMaxConns
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_MAX_CONNS"); ok {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > 1000 {
+			return cfg, fmt.Errorf("DOCFABRIC_DB_MAX_CONNS %q must be between 1 and 1000", raw)
+		}
+		cfg.DBMaxConns = int32(n)
+	}
+	cfg.DBMinConns = DefaultDBMinConns
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_MIN_CONNS"); ok {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 || n > int(cfg.DBMaxConns) {
+			return cfg, fmt.Errorf("DOCFABRIC_DB_MIN_CONNS %q must be between 0 and DOCFABRIC_DB_MAX_CONNS (%d)", raw, cfg.DBMaxConns)
+		}
+		cfg.DBMinConns = int32(n)
+	}
+	if cfg.DBMinConns > cfg.DBMaxConns {
+		cfg.DBMinConns = cfg.DBMaxConns
+	}
+	cfg.DBMaxConnLifetime = DefaultDBMaxConnLifetime
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_MAX_CONN_LIFETIME"); ok {
+		d, err := parsePositiveDuration("DOCFABRIC_DB_MAX_CONN_LIFETIME", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.DBMaxConnLifetime = d
+	}
+	cfg.DBMaxConnIdleTime = DefaultDBMaxConnIdleTime
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_MAX_CONN_IDLE_TIME"); ok {
+		d, err := parsePositiveDuration("DOCFABRIC_DB_MAX_CONN_IDLE_TIME", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.DBMaxConnIdleTime = d
+	}
+	cfg.DBStatementTimeout = DefaultDBStatementTimeout
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_STATEMENT_TIMEOUT"); ok {
+		d, err := parsePositiveDuration("DOCFABRIC_DB_STATEMENT_TIMEOUT", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.DBStatementTimeout = d
+	}
+	cfg.DBLockTimeout = DefaultDBLockTimeout
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_LOCK_TIMEOUT"); ok {
+		d, err := parsePositiveDuration("DOCFABRIC_DB_LOCK_TIMEOUT", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.DBLockTimeout = d
+	}
+	cfg.DBIdleInTxTimeout = DefaultDBIdleInTxTimeout
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_DB_IDLE_IN_TX_TIMEOUT"); ok {
+		d, err := parsePositiveDuration("DOCFABRIC_DB_IDLE_IN_TX_TIMEOUT", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.DBIdleInTxTimeout = d
+	}
+
+	cfg.IdleTimeout = DefaultIdleTimeout
+	cfg.MaxHeaderBytes = DefaultMaxHeaderBytes
 
 	cfg.Addr = DefaultAddr
 	if raw, ok := optionalEnv(getenv, "DOCFABRIC_SERVER_ADDR"); ok {
@@ -361,6 +446,13 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		}
 		cfg.WebhookAllowLoopback = allow
 	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_TRUSTED_PROXIES"); ok {
+		prefixes, err := parseTrustedProxies(raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.TrustedProxies = prefixes
+	}
 
 	return cfg, nil
 }
@@ -446,6 +538,31 @@ func validateAddr(addr string) error {
 		return fmt.Errorf("port %d is outside 0..65535", number)
 	}
 	return nil
+}
+
+func parseTrustedProxies(raw string) ([]netip.Prefix, error) {
+	var prefixes []netip.Prefix
+	for _, item := range strings.Split(raw, ",") {
+		entry := strings.TrimSpace(item)
+		if entry == "" {
+			continue
+		}
+		if strings.Contains(entry, "/") {
+			prefix, err := netip.ParsePrefix(entry)
+			if err != nil {
+				return nil, fmt.Errorf("DOCFABRIC_TRUSTED_PROXIES entry %q is invalid: %w", entry, err)
+			}
+			prefixes = append(prefixes, netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()))
+			continue
+		}
+		addr, err := netip.ParseAddr(entry)
+		if err != nil {
+			return nil, fmt.Errorf("DOCFABRIC_TRUSTED_PROXIES entry %q is invalid: %w", entry, err)
+		}
+		addr = addr.Unmap()
+		prefixes = append(prefixes, netip.PrefixFrom(addr, addr.BitLen()))
+	}
+	return prefixes, nil
 }
 
 func parsePositiveDuration(name, raw string) (time.Duration, error) {

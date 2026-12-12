@@ -1,4 +1,5 @@
 import { randomId } from "../../utils/randomId.ts";
+import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 import React, {
   useCallback,
   useEffect,
@@ -186,34 +187,22 @@ export const VariantTranslationModal: React.FC<
   useEffect(() => {
     if (!activeJobId) return;
     let live = true;
-    let inFlight = false;
-    let timer = 0;
-    let delay = 500;
     const controller = new AbortController();
-    const poll = () => {
-      if (inFlight) return;
-      inFlight = true;
-      void aiService
-        .getAiJob(activeJobId, controller.signal)
-        .then((latest) => {
-          if (!live) return;
-          setJob(latest);
-          onJobUpdatedRef.current?.(latest);
-        })
-        .catch(() => {
-          /* 轮询瞬态失败不中断，等待下次周期 */
-        })
-        .finally(() => {
-          inFlight = false;
-        });
-      // 指数退避：翻译任务常跑数分钟，500ms 固定轮询产生请求风暴。
-      timer = window.setTimeout(poll, delay);
-      delay = Math.min(delay * 2, 5000);
-    };
-    poll();
+    const stop = startAdaptivePoll({
+      signal: controller.signal,
+      initialDelayMs: 500,
+      maxDelayMs: 5000,
+      poll: async () => {
+        const latest = await aiService.getAiJob(activeJobId, controller.signal);
+        if (!live) return false;
+        setJob(latest);
+        onJobUpdatedRef.current?.(latest);
+        return latest.status === "queued" || latest.status === "running";
+      },
+    });
     return () => {
       live = false;
-      window.clearTimeout(timer);
+      stop();
       controller.abort();
     };
   }, [activeJobId, aiService]);

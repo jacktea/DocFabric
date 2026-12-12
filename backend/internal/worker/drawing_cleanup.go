@@ -146,34 +146,54 @@ func ProcessDrawingCleanup(ctx context.Context, pool Pool, store DrawingCleanupS
 	}
 
 	cleaned := 0
-	var lastDeleteErr error
+	var lastErr error
+	var keysToDelete []string
 	for _, cand := range candidates {
-		ok, err := cleanSingleOrphanDrawingRevision(ctx, tx, store, logger, cand)
+		keys, ok, err := cleanSingleOrphanDrawingRevision(ctx, tx, cand)
 		if err != nil {
-			lastDeleteErr = err
+			lastErr = err
 			continue
 		}
 		if ok {
 			cleaned++
+			keysToDelete = append(keysToDelete, keys...)
 		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return false, err
 	}
-	return cleaned > 0, lastDeleteErr
+	// Delete S3 artifacts strictly AFTER DB deletion commits so DB transactions
+	// never hold locks across external storage I/O and failed DB commits never
+	// leave live DB rows pointing at missing S3 objects.
+	if store != nil {
+		for _, key := range keysToDelete {
+			if key == "" {
+				continue
+			}
+			delCtx, cancel := context.WithTimeout(ctx, drawingCleanupStorageTimeout)
+			delErr := store.Delete(delCtx, key)
+			cancel()
+			if delErr != nil {
+				logger.Warn("orphan drawing object delete failed after db commit",
+					"key", key,
+					"error", delErr.Error(),
+				)
+				lastErr = fmt.Errorf("delete drawing artifact %s: %w", key, delErr)
+			}
+		}
+	}
+	return cleaned > 0, lastErr
 }
 
 func cleanSingleOrphanDrawingRevision(
 	ctx context.Context,
 	tx pgx.Tx,
-	store DrawingCleanupStorage,
-	logger *slog.Logger,
 	cand orphanDrawingCandidate,
-) (bool, error) {
+) ([]string, bool, error) {
 	sp, err := tx.Begin(ctx)
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
 	rollback := func() {
 		_ = sp.Rollback(ctx)
@@ -190,13 +210,13 @@ func cleanSingleOrphanDrawingRevision(
 	`, cand.drawingID).Scan(&currentVersion); err != nil {
 		rollback()
 		if errors.Is(err, pgx.ErrNoRows) {
-			return false, nil
+			return nil, false, nil
 		}
 		var pgerr *pgconn.PgError
 		if errors.As(err, &pgerr) && pgerr.Code == "55P03" {
-			return false, nil
+			return nil, false, nil
 		}
-		return false, err
+		return nil, false, err
 	}
 
 	// Re-check reference ledger inside the locked snapshot so a just-committed
@@ -210,11 +230,11 @@ func cleanSingleOrphanDrawingRevision(
 		)
 	`, cand.drawingID, cand.version).Scan(&referenced); err != nil {
 		rollback()
-		return false, err
+		return nil, false, err
 	}
 	if referenced {
 		rollback()
-		return false, nil
+		return nil, false, nil
 	}
 
 	tag, err := sp.Exec(ctx, `
@@ -223,11 +243,11 @@ func cleanSingleOrphanDrawingRevision(
 	`, cand.drawingID, cand.version)
 	if err != nil {
 		rollback()
-		return false, fmt.Errorf("delete drawing revision %s v%d: %w", cand.drawingID, cand.version, err)
+		return nil, false, fmt.Errorf("delete drawing revision %s v%d: %w", cand.drawingID, cand.version, err)
 	}
 	if tag.RowsAffected() == 0 {
 		rollback()
-		return false, nil
+		return nil, false, nil
 	}
 
 	var maxRemaining *int64
@@ -237,13 +257,13 @@ func cleanSingleOrphanDrawingRevision(
 		WHERE drawing_id = $1
 	`, cand.drawingID).Scan(&maxRemaining); err != nil {
 		rollback()
-		return false, err
+		return nil, false, err
 	}
 
 	if maxRemaining == nil {
 		if _, err := sp.Exec(ctx, `DELETE FROM public.drawings WHERE id = $1`, cand.drawingID); err != nil {
 			rollback()
-			return false, fmt.Errorf("delete empty drawing %s: %w", cand.drawingID, err)
+			return nil, false, fmt.Errorf("delete empty drawing %s: %w", cand.drawingID, err)
 		}
 	} else if *maxRemaining != currentVersion {
 		if _, err := sp.Exec(ctx, `
@@ -252,37 +272,16 @@ func cleanSingleOrphanDrawingRevision(
 			WHERE id = $1
 		`, cand.drawingID, *maxRemaining); err != nil {
 			rollback()
-			return false, fmt.Errorf("sync drawing %s current_version to %d: %w", cand.drawingID, *maxRemaining, err)
-		}
-	}
-
-	if store != nil {
-		keys := []string{cand.schemaKey, cand.svgKey}
-		if cand.pngKey != nil && *cand.pngKey != "" {
-			keys = append(keys, *cand.pngKey)
-		}
-		for _, key := range keys {
-			if key == "" {
-				continue
-			}
-			delCtx, cancel := context.WithTimeout(ctx, drawingCleanupStorageTimeout)
-			delErr := store.Delete(delCtx, key)
-			cancel()
-			if delErr != nil {
-				logger.Warn("orphan drawing object delete failed; rolling back savepoint",
-					"drawingId", cand.drawingID,
-					"version", cand.version,
-					"key", key,
-					"error", delErr.Error(),
-				)
-				rollback()
-				return false, fmt.Errorf("delete drawing artifact %s: %w", key, delErr)
-			}
+			return nil, false, fmt.Errorf("sync drawing %s current_version to %d: %w", cand.drawingID, *maxRemaining, err)
 		}
 	}
 
 	if err := sp.Commit(ctx); err != nil {
-		return false, err
+		return nil, false, err
 	}
-	return true, nil
+	keys := []string{cand.schemaKey, cand.svgKey}
+	if cand.pngKey != nil && *cand.pngKey != "" {
+		keys = append(keys, *cand.pngKey)
+	}
+	return keys, true, nil
 }

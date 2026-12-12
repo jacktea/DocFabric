@@ -64,10 +64,21 @@ func (l *Loader) ResolveDocumentRef(ctx context.Context, documentID, blockID str
 	}
 	var title string
 	var raw []byte
-	err := l.Q.QueryRow(ctx, `SELECT dr.title,dr.body
+	var err error
+	locale := strings.TrimSpace(l.Locale)
+	if locale != "" {
+		err = l.Q.QueryRow(ctx, `SELECT dr.title,dr.body
  FROM document_variants v
  JOIN document_revisions dr ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
- WHERE v.document_id=$1 AND v.deleted_at IS NULL`, documentID).Scan(&title, &raw)
+ WHERE v.document_id=$1 AND v.locale=$2 AND v.deleted_at IS NULL`, documentID, locale).Scan(&title, &raw)
+	} else {
+		err = l.Q.QueryRow(ctx, `SELECT dr.title,dr.body
+ FROM document_variants v
+ JOIN document_revisions dr ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
+ WHERE v.document_id=$1 AND v.deleted_at IS NULL
+ ORDER BY v.locale COLLATE "C" ASC
+ LIMIT 1`, documentID).Scan(&title, &raw)
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoApproved
 	}

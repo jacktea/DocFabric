@@ -126,6 +126,14 @@ function withPrivateHeaders(response: Response): Response {
   return response;
 }
 
+function safeClientAddress(context: APIContext): string | null {
+  try {
+    return context.clientAddress ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** P3-T022 reader gateway context shared by the legacy private runtime and the
  * multi-site runtime. `requestUrl` still carries the mount prefix. */
 function readerGatewayContext(
@@ -140,6 +148,7 @@ function readerGatewayContext(
     accessMode,
     mountPrefix,
     organizationId: config.organizationId,
+    clientAddress: safeClientAddress(context),
     request: context.request,
     requestUrl: context.url,
   };
@@ -159,13 +168,16 @@ function privateDenialResponse(
       status,
     );
   }
-  return new Response(denialHtml(status, config, context.url.toString()), {
-    status,
-    headers: {
-      ...privateResponseHeaders(),
-      "content-type": "text/html; charset=utf-8",
+  return new Response(
+    denialHtml(status, config, context.url.toString(), mountPrefix),
+    {
+      status,
+      headers: {
+        ...privateResponseHeaders(),
+        "content-type": "text/html; charset=utf-8",
+      },
     },
-  });
+  );
 }
 
 function buildAiDistributionResponse(
@@ -257,13 +269,16 @@ async function handlePrivateRequest(
   if (isAstroAssetPath(context.url.pathname)) return genericStatusResponse(404);
   const innerPath = stripMountPrefix(mountPrefix, context.url.pathname);
   if (innerPath === null) {
-    return new Response(denialHtml(404, config, context.url.toString()), {
-      status: 404,
-      headers: {
-        ...privateResponseHeaders(),
-        "content-type": "text/html; charset=utf-8",
+    return new Response(
+      denialHtml(404, config, context.url.toString(), mountPrefix),
+      {
+        status: 404,
+        headers: {
+          ...privateResponseHeaders(),
+          "content-type": "text/html; charset=utf-8",
+        },
       },
-    });
+    );
   }
   const credentials = readerCredentialHeaders(context.request);
   const gateway = readerGatewayContext(
@@ -355,7 +370,12 @@ async function handlePrivateRequest(
     );
     if (resource.status !== 200) {
       return new Response(
-        denialHtml(resource.status, config, context.url.toString()),
+        denialHtml(
+          resource.status,
+          config,
+          context.url.toString(),
+          mountPrefix,
+        ),
         {
           status: resource.status,
           headers: {
@@ -395,7 +415,7 @@ async function handlePrivateRequest(
     return new Response(
       context.request.method === "HEAD"
         ? null
-        : denialHtml(404, config, context.url.toString()),
+        : denialHtml(404, config, context.url.toString(), mountPrefix),
       {
         status: 404,
         headers: {
@@ -569,7 +589,7 @@ async function handlePrivateRequest(
         return new Response(
           context.request.method === "HEAD"
             ? null
-            : denialHtml(404, config, context.url.toString()),
+            : denialHtml(404, config, context.url.toString(), mountPrefix),
           {
             status: 404,
             headers: {
@@ -688,6 +708,7 @@ async function multiSiteRequest(
     accessMode: entrypoint.accessMode,
     mountPrefix: entrypoint.mountPrefix,
     organizationId: entrypoint.organizationId,
+    clientAddress: safeClientAddress(context),
     request: context.request,
     requestUrl: context.url,
   };
@@ -823,7 +844,12 @@ async function multiSiteRequest(
       );
       if (resource.status !== 200) {
         return new Response(
-          denialHtml(resource.status, config, context.url.toString()),
+          denialHtml(
+            resource.status,
+            config,
+            context.url.toString(),
+            entrypoint.mountPrefix,
+          ),
           {
             status: resource.status,
             headers: {

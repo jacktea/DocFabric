@@ -1,12 +1,15 @@
 package search
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // TestReaderClassificationMatchesManifest pins the embedded reader
@@ -356,5 +359,60 @@ func TestValidateReaderRejectsInconsistentFallback(t *testing.T) {
 	verdict, issues, err := ValidateReaderDocument(broken)
 	if err != nil || verdict != VerdictInvalid || len(issues) != 1 || issues[0].Path != "/localeFallback" {
 		t.Fatalf("fallback mismatch must fail exactly once: %v %v %v", verdict, issues, err)
+	}
+}
+
+type stubMetaRow struct {
+	fn func(dest ...any) error
+}
+
+func (r stubMetaRow) Scan(dest ...any) error { return r.fn(dest...) }
+
+type stubMetaQueryer struct {
+	queries []string
+}
+
+func (q *stubMetaQueryer) Query(_ context.Context, _ string, _ ...any) (pgx.Rows, error) {
+	return nil, nil
+}
+
+func (q *stubMetaQueryer) QueryRow(_ context.Context, sql string, _ ...any) pgx.Row {
+	q.queries = append(q.queries, sql)
+	switch {
+	case strings.Contains(sql, "FROM sites"):
+		return stubMetaRow{fn: func(dest ...any) error {
+			*(dest[0].(*string)) = "prj_1"
+			pub := "pub_1"
+			*(dest[1].(**string)) = &pub
+			*(dest[2].(*string)) = "serving"
+			return nil
+		}}
+	case strings.Contains(sql, "FROM site_activation_heads"):
+		return stubMetaRow{fn: func(dest ...any) error {
+			head := "bld_1"
+			*(dest[0].(**string)) = &head
+			return nil
+		}}
+	default:
+		return stubMetaRow{fn: func(dest ...any) error {
+			*(dest[0].(*string)) = "prj_1"
+			*(dest[1].(*string)) = "restricted"
+			return nil
+		}}
+	}
+}
+
+func TestLoadServingPublicationMeta_ProjectsAccessModeWithoutFullManifest(t *testing.T) {
+	q := &stubMetaQueryer{}
+	meta, err := LoadServingPublicationMeta(context.Background(), q, "site_1")
+	if err != nil {
+		t.Fatalf("LoadServingPublicationMeta error: %v", err)
+	}
+	if meta == nil || meta.AccessMode != "restricted" || meta.PublicationID != "pub_1" || meta.BuildID != "bld_1" {
+		t.Fatalf("unexpected meta: %+v", meta)
+	}
+	pubQuery := q.queries[len(q.queries)-1]
+	if !strings.Contains(pubQuery, "manifest->'site'->'access'->>'mode'") || strings.Contains(pubQuery, "p.manifest\n") {
+		t.Fatalf("expected SQL JSONB projection without full p.manifest column, got %q", pubQuery)
 	}
 }

@@ -11,6 +11,10 @@ import {
   type CoreStreamResponse,
   type CoreTransportResponse,
 } from "./coreTransport.ts";
+import {
+  readRequestBodyWithinLimit,
+  resolveForwardedClientIp,
+} from "./requestBody.ts";
 import { withMountPrefix } from "./routes.ts";
 
 export type ReaderAccessMode = "public" | "restricted";
@@ -19,12 +23,16 @@ export const GATEWAY_SEARCH_PATH = "/_gateway/search";
 export const GATEWAY_ANALYTICS_PATH = "/_gateway/analytics";
 export const GATEWAY_AI_ASK_PATH = "/_gateway/ai/ask";
 
+const MAX_ANALYTICS_BODY_BYTES = 16 * 1024;
+const MAX_AI_ASK_BODY_BYTES = 64 * 1024;
+
 export interface ReaderGatewayContext {
   coreBaseUrl: string;
   siteId: string;
   accessMode: ReaderAccessMode;
   mountPrefix: string;
   organizationId?: string | null;
+  clientAddress?: string | null;
   request: Request;
   /** The public request URL, still carrying the mount prefix. */
   requestUrl: URL;
@@ -150,6 +158,24 @@ export async function proxyReaderSearch(
   });
 }
 
+function gatewayPayloadTooLargeResponse(
+  context: ReaderGatewayContext,
+): Response {
+  const headers = gatewayHeaders(context, "application/problem+json");
+  if (context.accessMode === "restricted") {
+    headers.set("cache-control", "no-store, private");
+  }
+  return new Response(
+    JSON.stringify({
+      type: "urn:docfabric:problem:payload-too-large",
+      title: "Request body too large",
+      status: 413,
+      code: "PAYLOAD_TOO_LARGE",
+    }),
+    { status: 413, headers },
+  );
+}
+
 /** Forward one reader page-view POST or feedback GET/POST, preserving the
  * method, JSON body and query. A 204 stays an empty 204. */
 export async function proxyReaderAnalytics(
@@ -169,8 +195,14 @@ export async function proxyReaderAnalytics(
     ...forwardedCredentialHeaders(context),
   };
   if (method !== "GET" && method !== "HEAD") {
-    const bytes = Buffer.from(await context.request.arrayBuffer());
-    body = bytes;
+    const readResult = await readRequestBodyWithinLimit(
+      context.request,
+      MAX_ANALYTICS_BODY_BYTES,
+    );
+    if (readResult.tooLarge) {
+      return gatewayPayloadTooLargeResponse(context);
+    }
+    body = readResult.bytes;
     const contentType = context.request.headers.get("content-type");
     if (contentType) requestHeaders["content-type"] = contentType;
     requestHeaders = { ...requestHeaders };
@@ -205,8 +237,6 @@ function streamHeaderValue(
   return value ?? null;
 }
 
-const MAX_AI_ASK_BODY_BYTES = 64 * 1024;
-
 /** Forward one reader RAG Q&A POST (`/_gateway/ai/ask`) as a streaming SSE
  * response. Public mode strips credentials; restricted mode forwards Cookie /
  * Authorization and forces `Cache-Control: no-store, private` + `Vary`.
@@ -229,63 +259,14 @@ export async function proxyReaderAiAsk(
     );
   }
 
-  const declaredLength = Number.parseInt(
-    context.request.headers.get("content-length") ?? "0",
-    10,
+  const readResult = await readRequestBodyWithinLimit(
+    context.request,
+    MAX_AI_ASK_BODY_BYTES,
   );
-  if (
-    Number.isFinite(declaredLength) &&
-    declaredLength > MAX_AI_ASK_BODY_BYTES
-  ) {
-    return new Response(
-      JSON.stringify({
-        type: "urn:docfabric:problem:invalid",
-        title: "Request body too large",
-        status: 422,
-        code: "VALIDATION_FAILED",
-      }),
-      {
-        status: 422,
-        headers: {
-          "content-type": "application/problem+json",
-          "cache-control":
-            context.accessMode === "restricted"
-              ? "no-store, private"
-              : "no-store",
-          ...(context.accessMode === "restricted"
-            ? { vary: "Cookie, Authorization" }
-            : {}),
-          "x-content-type-options": "nosniff",
-        },
-      },
-    );
+  if (readResult.tooLarge) {
+    return gatewayPayloadTooLargeResponse(context);
   }
-
-  const bytes = Buffer.from(await context.request.arrayBuffer());
-  if (bytes.length > MAX_AI_ASK_BODY_BYTES) {
-    return new Response(
-      JSON.stringify({
-        type: "urn:docfabric:problem:invalid",
-        title: "Request body too large",
-        status: 422,
-        code: "VALIDATION_FAILED",
-      }),
-      {
-        status: 422,
-        headers: {
-          "content-type": "application/problem+json",
-          "cache-control":
-            context.accessMode === "restricted"
-              ? "no-store, private"
-              : "no-store",
-          ...(context.accessMode === "restricted"
-            ? { vary: "Cookie, Authorization" }
-            : {}),
-          "x-content-type-options": "nosniff",
-        },
-      },
-    );
-  }
+  const bytes = readResult.bytes;
 
   const requestHeaders: Record<string, string> = {
     accept: "text/event-stream, application/json, application/problem+json",
@@ -299,9 +280,12 @@ export async function proxyReaderAiAsk(
   if (anonSession) {
     requestHeaders["x-docfabric-anonymous-session"] = anonSession;
   }
-  const forwardedFor = context.request.headers.get("x-forwarded-for");
-  if (forwardedFor) {
-    requestHeaders["x-forwarded-for"] = forwardedFor;
+  const clientIp = resolveForwardedClientIp(
+    context.request,
+    context.clientAddress,
+  );
+  if (clientIp) {
+    requestHeaders["x-forwarded-for"] = clientIp;
   }
 
   let response: CoreStreamResponse;

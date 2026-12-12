@@ -461,6 +461,38 @@ func TestDocumentExportIntegration(t *testing.T) {
 		t.Fatalf("expected two jobs in the drawer, got %d", len(items))
 	}
 	capture("listProjectTransferJobs", 200, list)
+	// Verify multi-page cursor iteration returns every item cleanly without off-by-one skip (P8-T010).
+	page1 := request("GET", "/projects/xp/transfer-jobs?limit=1", "xv", "", nil)
+	if page1.status != 200 {
+		t.Fatalf("job list page 1 = %d %s", page1.status, page1.body)
+	}
+	var p1 struct {
+		Items      []map[string]any `json:"items"`
+		NextCursor *string          `json:"nextCursor"`
+	}
+	if err := json.Unmarshal(page1.body, &p1); err != nil {
+		t.Fatal(err)
+	}
+	if len(p1.Items) != 1 || p1.NextCursor == nil || *p1.NextCursor == "" {
+		t.Fatalf("expected 1 item + nextCursor on page 1, got %s", page1.body)
+	}
+	page2 := request("GET", "/projects/xp/transfer-jobs?limit=1&cursor="+*p1.NextCursor, "xv", "", nil)
+	if page2.status != 200 {
+		t.Fatalf("job list page 2 = %d %s", page2.status, page2.body)
+	}
+	var p2 struct {
+		Items      []map[string]any `json:"items"`
+		NextCursor *string          `json:"nextCursor"`
+	}
+	if err := json.Unmarshal(page2.body, &p2); err != nil {
+		t.Fatal(err)
+	}
+	if len(p2.Items) != 1 || p2.NextCursor != nil {
+		t.Fatalf("expected 1 item + nil nextCursor on page 2, got %s", page2.body)
+	}
+	if p1.Items[0]["jobId"] == p2.Items[0]["jobId"] {
+		t.Fatalf("cursor pagination repeated jobId %v across pages", p1.Items[0]["jobId"])
+	}
 	if r := request("GET", "/projects/xp/transfer-jobs?limit=10&direction=both", "xv", "", nil); r.status != 422 {
 		t.Fatalf("invalid direction filter = %d", r.status)
 	}

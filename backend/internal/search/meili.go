@@ -41,6 +41,8 @@ type Meili struct {
 	endpoint            *url.URL
 	apiKey              string
 	http                *http.Client
+	ensureMu            sync.Mutex
+	ensuredIndexes      map[string]bool
 	chunkEnsureMu       sync.Mutex
 	ensuredChunkIndexes map[string]bool
 }
@@ -187,6 +189,11 @@ func (m *Meili) EnsureReaderIndex(ctx context.Context) error {
 }
 
 func (m *Meili) ensureIndex(ctx context.Context, uid, primaryKey string, filterable, searchable []string) error {
+	m.ensureMu.Lock()
+	defer m.ensureMu.Unlock()
+	if m.ensuredIndexes != nil && m.ensuredIndexes[uid] {
+		return nil
+	}
 	var created struct {
 		UID string `json:"uid"`
 	}
@@ -211,7 +218,14 @@ func (m *Meili) ensureIndex(ctx context.Context, uid, primaryKey string, filtera
 	if err := m.request(ctx, "searchable attributes", http.MethodPut, "/indexes/"+uid+"/settings/searchable-attributes", nil, searchable, &searchableTask); err != nil {
 		return err
 	}
-	return m.awaitTask(ctx, searchableTask)
+	if err := m.awaitTask(ctx, searchableTask); err != nil {
+		return err
+	}
+	if m.ensuredIndexes == nil {
+		m.ensuredIndexes = make(map[string]bool)
+	}
+	m.ensuredIndexes[uid] = true
+	return nil
 }
 
 // AddAdminDocuments validates, writes and awaits one batch. Documents are

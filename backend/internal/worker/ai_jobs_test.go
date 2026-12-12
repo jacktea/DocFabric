@@ -633,16 +633,21 @@ func TestAIJobLiveCancelAndRecoverStaleAIJobs(t *testing.T) {
 		t.Fatal("expected ProcessOne to finish promptly after live cancel")
 	}
 
-	// Part B: RecoverStaleAIJobs marks orphaned stale jobs failed while keeping active outbox jobs untouched.
+	// Part B: RecoverStaleAIJobs marks orphaned running jobs (past available_at) failed while
+	// keeping active outbox jobs, queued jobs, and future available_at jobs untouched.
 	staleJob := "aij_w_stale_1"
 	activeJob := "aij_w_active_1"
+	queuedOrphanJob := "aij_w_queued_1"
+	backedOffJob := "aij_w_backoff_1"
 	inputJSON, _ := json.Marshal(map[string]any{"sourceLocale": "en", "targetLocale": "ko", "basis": "working_copy"})
 	if _, err := pool.Exec(context.Background(), `
-		INSERT INTO ai_jobs (id, organization_id, project_id, created_by_user_id, job_type, status, target_kind, target_id, input_payload, updated_at)
+		INSERT INTO ai_jobs (id, organization_id, project_id, created_by_user_id, job_type, status, target_kind, target_id, input_payload, available_at, updated_at)
 		VALUES
-			($1, $3, $4, $5, 'translate_variant', 'running', 'document_variant', $6, $7::jsonb, clock_timestamp() - interval '10 minutes'),
-			($2, $3, $4, $5, 'translate_variant', 'queued', 'document_variant', $6, $7::jsonb, clock_timestamp() - interval '10 minutes')`,
-		staleJob, activeJob, orgID, projID, orgID[:len(orgID)-4]+"-usr", docID, string(inputJSON)); err != nil {
+			($1, $5, $6, $7, 'translate_variant', 'running', 'document_variant', $8, $9::jsonb, clock_timestamp() - interval '10 minutes', clock_timestamp() - interval '10 minutes'),
+			($2, $5, $6, $7, 'translate_variant', 'queued', 'document_variant', $8, $9::jsonb, clock_timestamp() - interval '10 minutes', clock_timestamp() - interval '10 minutes'),
+			($3, $5, $6, $7, 'translate_variant', 'queued', 'document_variant', $8, $9::jsonb, clock_timestamp() - interval '10 minutes', clock_timestamp() - interval '10 minutes'),
+			($4, $5, $6, $7, 'translate_variant', 'running', 'document_variant', $8, $9::jsonb, clock_timestamp() + interval '10 minutes', clock_timestamp() - interval '10 minutes')`,
+		staleJob, activeJob, queuedOrphanJob, backedOffJob, orgID, projID, orgID[:len(orgID)-4]+"-usr", docID, string(inputJSON)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(context.Background(), `
@@ -658,14 +663,16 @@ func TestAIJobLiveCancelAndRecoverStaleAIJobs(t *testing.T) {
 	if recovered < 1 {
 		t.Fatalf("expected at least 1 recovered stale job, got %d", recovered)
 	}
-	var staleStatus, staleCode, activeStatus string
+	var staleStatus, staleCode, activeStatus, queuedStatus, backoffStatus string
 	_ = pool.QueryRow(context.Background(), `SELECT status, COALESCE(error_code, '') FROM ai_jobs WHERE id = $1`, staleJob).Scan(&staleStatus, &staleCode)
 	_ = pool.QueryRow(context.Background(), `SELECT status FROM ai_jobs WHERE id = $1`, activeJob).Scan(&activeStatus)
+	_ = pool.QueryRow(context.Background(), `SELECT status FROM ai_jobs WHERE id = $1`, queuedOrphanJob).Scan(&queuedStatus)
+	_ = pool.QueryRow(context.Background(), `SELECT status FROM ai_jobs WHERE id = $1`, backedOffJob).Scan(&backoffStatus)
 	if staleStatus != "failed" || staleCode != "JOB_STALLED" {
 		t.Fatalf("stale job = (%s, %s), want (failed, JOB_STALLED)", staleStatus, staleCode)
 	}
-	if activeStatus != "queued" {
-		t.Fatalf("active job with pending outbox event was modified: %s", activeStatus)
+	if activeStatus != "queued" || queuedStatus != "queued" || backoffStatus != "running" {
+		t.Fatalf("non-stalled jobs were touched: active=%s queued=%s backoff=%s", activeStatus, queuedStatus, backoffStatus)
 	}
 }
 

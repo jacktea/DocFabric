@@ -27,6 +27,54 @@ Analytics & V1 Evidence
 
 - [P8-T008 — 治理「定位」行内高亮链接文本](P8-T008.md)
 
+## P8-E04
+
+Wave 0：致命止血（安全红线、排他锁、Worker 死锁、OOM 与未提交改动收敛，Phase 8 退出后全系统整改，2026-12-12 完成并自审收口，不重开 `P8-EXIT` 本地退出判定，于 `P8-T026` 复判 V1 发布就绪；见 [全系统整改计划](../../plans/system-audit-remediation-plan.md)）。
+
+- [P8-T009 — Wave 0 安全红线：受限站 OIDC 防泄露越权、Mermaid SVG 净化、RAG 限流防绕过与 CLI 防注入](P8-T009.md)（Done / [证据](../evidence/P8-T009.md)）
+- [P8-T010 — Wave 0 后端止血：组织锁降 FOR SHARE、连接池/Server 加固、Transfer 翻页/导出修补与工作区 backend/ diff 吸收](P8-T010.md)（Done / [证据](../evidence/P8-T010.md)）
+- [P8-T011 — Wave 0 Worker 止血：消除自死锁、Webhook 锁泄露、AI Watchdog 误杀、Meili Settings 缓存与清理顺序](P8-T011.md)（Done / [证据](../evidence/P8-T011.md)）
+- [P8-T012 — Wave 0 读者与前端止血：site-renderer 双缓存 OOM、publication_public 读盘与 admin-web 未提交 diff 纠偏吸收](P8-T012.md)（Done / [证据](../evidence/P8-T012.md)）
+
+## P8-E05
+
+Wave 1：OpenAPI 0.99.0 契约演进、核心索引与 17 张快照表重构（2026-12-12 立项）。
+
+- [P8-T013 — 契约与迁移演进：数据库 0007 缺失索引/投影列与 OpenAPI 0.99.0 计数/筛选/摘要增强](P8-T013.md)
+- [P8-T014 — 废除 17 张 *_list_snapshots 全量快照复制表，迁为 SQL 权限下推与无状态 Keyset 分页](P8-T014.md)
+- [P8-T015 — 消除后端高频 N+1 SQL、将全部 S3 I/O 移出 DB 事务并支持 GET 304 与不可变缓存](P8-T015.md)
+
+## P8-E06
+
+Wave 2：`admin-web` 数据层重构、消灭全量拉取/N+1/截断与轮询/SSE/泄漏修复（2026-12-12 立项）。
+
+- [P8-T016 — admin-web http.ts 共享缓存/去重、14 Service 全量 AbortSignal 与侧栏/总览 counts 接入](P8-T016.md)
+- [P8-T017 — 列表/选择器真服务端分页与 300ms 防抖、消灭 listAll/4N 风暴与 18+ 处 limit=100 静默截断](P8-T017.md)
+- [P8-T018 — 8 处轮询统一收口、SSE 异常断流修复、AssetViewer Blob URL 泄漏与 20+ 处静默吞错治理](P8-T018.md)
+
+## P8-E07
+
+Wave 3：编辑器/Diff/`site-renderer` 热路径优化与首屏打包瘦身（2026-12-12 立项）。
+
+- [P8-T019 — 编辑器、kdoc-editor、kdoc-diff 与 kdoc-renderer 击键/对齐/解析热路径优化](P8-T019.md)
+- [P8-T020 — site-renderer ManifestIndex 预索引、前置 304、单导航树、按需 .md/payload 与 apiRef 对称修复](P8-T020.md)
+- [P8-T021 — admin-web 路由懒加载拆包、Fixture 动态剥离、18/18 DataTable memo 生效与树/表虚拟滚动](P8-T021.md)
+
+## P8-E08
+
+Wave 4：Worker、Analytics、Storage、Search 与 AI 规模化加固（2026-12-12 立项）。
+
+- [P8-T022 — Analytics 增量重算/分批写入与 30+ 幂等/会话/Outbox/Tombstone 历史表定期清理](P8-T022.md)
+- [P8-T023 — 流式 Storage/Transfer、Meili 批写入与 Hybrid 召回修复、AI 翻译合批、Fencing Token 与 SSRF Transport 复用](P8-T023.md)
+
+## P8-E09
+
+Wave 5：巨型组件拆分、工程/基线收口与大规模压力验收复判（2026-12-12 立项）。
+
+- [P8-T024 — 前 6 大巨型单体组件拆分、三套 Markdown 序列化器收口、空壳包处置与旧 Hash/硬编码清理](P8-T024.md)
+- [P8-T025 — CLI/MCP 工具名与版本对齐、tx.Exec/JSON 吞错清理、site-entrypoint 事务化与基线文档同步](P8-T025.md)
+- [P8-T026 — 大数据集（1,000+ 文档 / 50 空间 / 高并发）真实隔离全栈压力验收、10/10 根级门禁与 V1 发布就绪复判](P8-T026.md)
+
 ## Exit
 
 [P8-EXIT](../GATES.md#p8-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。

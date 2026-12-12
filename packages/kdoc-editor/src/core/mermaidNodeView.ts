@@ -8,6 +8,7 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import {
   detectMermaidDiagramType,
+  mountSanitizedMermaidSvg,
   renderMermaidInBrowser,
   renderMermaidToHtml,
   type MermaidRenderResult,
@@ -366,7 +367,10 @@ export class MermaidBlockNodeView {
   private applyRenderResult(code: string, result: MermaidRenderResult) {
     this.typeBadge.textContent = result.diagramType.labelZh;
     if (!code.trim()) {
-      this.previewHost.innerHTML = `<span class="kdoc-mermaid-empty">点击输入 Mermaid 图表源码…</span>`;
+      const empty = document.createElement("span");
+      empty.className = "kdoc-mermaid-empty";
+      empty.textContent = "点击输入 Mermaid 图表源码…";
+      this.previewHost.replaceChildren(empty);
       this.dom.removeAttribute("data-mermaid-error");
       this.dom.removeAttribute("data-mermaid-pending");
       this.errorBanner.hidden = true;
@@ -374,8 +378,11 @@ export class MermaidBlockNodeView {
       return;
     }
 
-    if (result.ok && result.svg) {
-      this.previewHost.innerHTML = result.svg;
+    if (
+      result.ok &&
+      result.svg &&
+      mountSanitizedMermaidSvg(this.previewHost, result.svg)
+    ) {
       this.dom.removeAttribute("data-mermaid-error");
       this.dom.removeAttribute("data-mermaid-pending");
       this.errorBanner.hidden = true;
@@ -386,11 +393,18 @@ export class MermaidBlockNodeView {
     if (result.pendingBrowser) {
       this.dom.setAttribute("data-mermaid-pending", "true");
       this.dom.removeAttribute("data-mermaid-error");
-      const rawEscaped = code
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-      this.previewHost.innerHTML = `<div class="kdoc-mermaid-pending-placeholder"><span class="kdoc-mermaid-type-pill">${result.diagramType.labelZh}</span><pre class="kdoc-mermaid-fallback-code"><code>${rawEscaped}</code></pre></div>`;
+      const wrapper = document.createElement("div");
+      wrapper.className = "kdoc-mermaid-pending-placeholder";
+      const pill = document.createElement("span");
+      pill.className = "kdoc-mermaid-type-pill";
+      pill.textContent = result.diagramType.labelZh;
+      const pre = document.createElement("pre");
+      pre.className = "kdoc-mermaid-fallback-code";
+      const codeEl = document.createElement("code");
+      codeEl.textContent = code;
+      pre.appendChild(codeEl);
+      wrapper.append(pill, pre);
+      this.previewHost.replaceChildren(wrapper);
       if (result.error) {
         this.errorBanner.textContent = `语法提示：${result.error}`;
         this.errorBanner.hidden = false;
@@ -403,11 +417,12 @@ export class MermaidBlockNodeView {
 
     this.dom.setAttribute("data-mermaid-error", "true");
     this.dom.removeAttribute("data-mermaid-pending");
-    const rawEscaped = code
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-    this.previewHost.innerHTML = `<pre class="kdoc-mermaid-fallback-code"><code>${rawEscaped}</code></pre>`;
+    const pre = document.createElement("pre");
+    pre.className = "kdoc-mermaid-fallback-code";
+    const codeEl = document.createElement("code");
+    codeEl.textContent = code;
+    pre.appendChild(codeEl);
+    this.previewHost.replaceChildren(pre);
     const msg = result.error || "Mermaid 语法解析失败，请检查源码。";
     this.errorBanner.textContent = `语法提示：${msg}`;
     this.errorBanner.hidden = false;

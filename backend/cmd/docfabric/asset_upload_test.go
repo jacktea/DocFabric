@@ -424,3 +424,72 @@ func TestAVIFMagicAndDefaultNameHelpers(t *testing.T) {
 		t.Fatalf("defaultAssetName(no ext) = %q", got)
 	}
 }
+
+func TestValidateLocalAssetPathAndTranscodeInjectionGuards(t *testing.T) {
+	badPaths := []string{
+		"-rf",
+		"-output.avif",
+		"/tmp/-evil.avif",
+		"concat:/etc/passwd|/etc/hosts",
+		"http://evil.example/a.avif",
+		"https://evil.example/a.avif",
+		"file:///etc/passwd",
+		"pipe:0",
+		"mvg:/tmp/a.mvg",
+		"  ",
+		"/tmp/bad\x00.avif",
+	}
+	for _, p := range badPaths {
+		if _, err := validateLocalAssetPath(p); err == nil {
+			t.Fatalf("expected validateLocalAssetPath(%q) to fail", p)
+		}
+		if _, err := prepareLocalAsset(context.Background(), p, "", nil); err == nil {
+			t.Fatalf("expected prepareLocalAsset(%q) to fail", p)
+		}
+		tr := &hostAVIFTranscoder{
+			findConverters: func() []avifConverter {
+				return []avifConverter{{name: "avifdec", path: "/usr/bin/avifdec", args: func(in, out string) []string { return []string{"--", in, out} }}}
+			},
+		}
+		if _, err := tr.TranscodeToPNG(context.Background(), p, []byte("dummy")); err == nil {
+			t.Fatalf("expected TranscodeToPNG(%q) to fail", p)
+		}
+	}
+
+	// Verify TranscodeToPNG stages into a safe temp input.avif when bytes are provided
+	// and never passes the original user filePath to converters, plus CLI arg separators.
+	validPNG := makeTestPNG(t, 8, 8, png.DefaultCompression)
+	var seenArgs [][]string
+	tr := &hostAVIFTranscoder{
+		findConverters: func() []avifConverter {
+			return []avifConverter{
+				{name: "avifdec", path: "/usr/local/bin/avifdec", args: func(in, out string) []string { return []string{"--", in, out} }},
+				{name: "ffmpeg", path: "/usr/local/bin/ffmpeg", args: func(in, out string) []string {
+					return []string{"-y", "-protocol_whitelist", "file", "-i", in, "-frames:v", "1", out}
+				}},
+			}
+		},
+		runCommand: func(_ context.Context, bin string, args []string) ([]byte, error) {
+			seenArgs = append(seenArgs, append([]string{bin}, args...))
+			if strings.HasSuffix(bin, "avifdec") {
+				return []byte("fail"), os.ErrInvalid
+			}
+			outPath := args[len(args)-1]
+			return nil, os.WriteFile(outPath, validPNG, 0o600)
+		},
+	}
+	avifFile := writeBinaryFile(t, "safe.avif", makeTestAVIF())
+	pngOut, err := tr.TranscodeToPNG(context.Background(), avifFile, makeTestAVIF())
+	if err != nil {
+		t.Fatalf("unexpected TranscodeToPNG error: %v", err)
+	}
+	if len(pngOut) == 0 || len(seenArgs) != 2 {
+		t.Fatalf("unexpected output or converter invocation count: %d", len(seenArgs))
+	}
+	if seenArgs[0][1] != "--" || strings.HasPrefix(seenArgs[0][2], "-") || filepath.Base(seenArgs[0][2]) != "input.avif" {
+		t.Fatalf("avifdec args must use '--' and staged input.avif, got %v", seenArgs[0])
+	}
+	if seenArgs[1][2] != "-protocol_whitelist" || seenArgs[1][3] != "file" {
+		t.Fatalf("ffmpeg args must restrict -protocol_whitelist file, got %v", seenArgs[1])
+	}
+}

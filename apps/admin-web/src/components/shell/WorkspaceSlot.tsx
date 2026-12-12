@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Card, CardContent, ConsoleIcon } from "@docfabric/ui";
 import type { Project, SpaceItem } from "../../types.ts";
 import type { ProjectAiSettings } from "../../services/aiService.ts";
@@ -139,6 +139,20 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     return () => window.removeEventListener("hashchange", update);
   }, []);
   const editorParams = new URLSearchParams(editorHash.split("?")[1] ?? "");
+  const spacesDemo = editorParams.get("demo") === "fixture";
+  const handleSelectSpace = useCallback(
+    (spaceId: string, tab: SpaceWorkspaceTab = "workspace") => {
+      window.location.hash = buildSpaceWorkspaceHash(
+        currentProject.id,
+        spaceId,
+        {
+          tab,
+          demo: spacesDemo,
+        },
+      );
+    },
+    [currentProject.id, spacesDemo],
+  );
 
   // P2-T014 Project Overview 真实聚合（对应原型 48767a8c08654052b7a7f1d3e6bee3e4 本地语义修正版）。
   // 原 P0-T016 锁定工作区占位的设计来源声明已移入 docs/issues/evidence/P2-T014.md；
@@ -379,16 +393,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         autoOpenCreate={
           initialCreateOpen || editorParams.get("create") === "open"
         }
-        onSelectSpace={(spaceId, tab = "workspace") => {
-          window.location.hash = buildSpaceWorkspaceHash(
-            currentProject.id,
-            spaceId,
-            {
-              tab,
-              demo: spacesDemo,
-            },
-          );
-        }}
+        onSelectSpace={handleSelectSpace}
       />
     );
   }

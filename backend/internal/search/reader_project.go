@@ -21,6 +21,16 @@ type ReaderServing struct {
 	Manifest      []byte
 }
 
+// ReaderServingMeta carries the serving head identifiers plus the SQL-projected
+// access mode without loading or decoding the multi-megabyte manifest JSON.
+type ReaderServingMeta struct {
+	SiteID        string
+	ProjectID     string
+	PublicationID string
+	BuildID       string
+	AccessMode    string
+}
+
 // ResolveReaderSite locates the Site of one admitted reader trigger. The
 // core.change.v1 target id is the activation/rollback/deactivation record id,
 // never the Site id; the three record tables are immutable, so a redelivery
@@ -62,6 +72,63 @@ func ResolveReaderSite(ctx context.Context, q Queryer, envelope ChangeEnvelope) 
 // reader family"; a half-set gate is an honest error (the old family is kept
 // and the event retries), because silently deleting cannot be distinguished
 // from a corrupted pointer.
+// LoadServingPublicationMeta resolves the Site's current servable head along
+// with its access mode via SQL JSONB projection so query-time gates avoid
+// fetching and unmarshaling multi-megabyte publication manifests.
+func LoadServingPublicationMeta(ctx context.Context, q Queryer, siteID string) (*ReaderServingMeta, error) {
+	var projectID string
+	var publication *string
+	var serving string
+	err := q.QueryRow(ctx, `SELECT project_id,current_publication_id,serving_state FROM sites WHERE id=$1`, siteID).
+		Scan(&projectID, &publication, &serving)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("load reader serving gate: %w", err)
+	}
+	if serving != "serving" {
+		return nil, nil
+	}
+	var head *string
+	err = q.QueryRow(ctx, `SELECT build_id FROM site_activation_heads WHERE site_id=$1`, siteID).Scan(&head)
+	if errors.Is(err, pgx.ErrNoRows) {
+		head = nil
+	} else if err != nil {
+		return nil, fmt.Errorf("load reader activation head: %w", err)
+	}
+	if publication == nil {
+		if head != nil {
+			return nil, fmt.Errorf("site %s has an activation head without a current publication", siteID)
+		}
+		return nil, nil
+	}
+	if head == nil {
+		return nil, fmt.Errorf("site %s has current publication %s without an activation head", siteID, *publication)
+	}
+	var publicationProject, accessMode string
+	err = q.QueryRow(ctx, `SELECT p.project_id, COALESCE(p.manifest->'site'->'access'->>'mode', '')
+ FROM publications p
+ JOIN publication_builds b ON b.id=$2 AND b.site_id=$1 AND b.publication_id=p.id AND b.state='succeeded'
+ WHERE p.id=$3 AND p.site_id=$1`, siteID, *head, *publication).Scan(&publicationProject, &accessMode)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("site %s serving head %s is not a succeeded build of publication %s", siteID, *head, *publication)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("load reader serving publication meta: %w", err)
+	}
+	if publicationProject != projectID {
+		return nil, fmt.Errorf("site %s publication %s belongs to project %s, site project is %s", siteID, *publication, publicationProject, projectID)
+	}
+	return &ReaderServingMeta{
+		SiteID:        siteID,
+		ProjectID:     projectID,
+		PublicationID: *publication,
+		BuildID:       *head,
+		AccessMode:    accessMode,
+	}, nil
+}
+
 func LoadServingPublication(ctx context.Context, q Queryer, siteID string) (*ReaderServing, error) {
 	var projectID string
 	var publication *string

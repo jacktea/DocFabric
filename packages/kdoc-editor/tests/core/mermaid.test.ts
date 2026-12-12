@@ -303,6 +303,31 @@ test("MermaidBlockNodeView supports synchronous SVG preview, templates, error ba
     preview.click();
     assert.equal(panel.hidden, true);
 
+    // Malicious SVG injected through applyRenderResult must be stripped via DOMParser mounting
+    const mv = host.querySelector(".kdoc-mermaid-render") as HTMLElement | null;
+    assert.ok(mv);
+    (
+      new MermaidBlockNodeView({
+        node: view.state.doc.firstChild!,
+        view,
+        getPos: () => 0,
+      }) as unknown as {
+        applyRenderResult: (c: string, r: unknown) => void;
+        previewHost: HTMLElement;
+      }
+    ).applyRenderResult("flowchart LR\nA-->B", {
+      ok: true,
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><foreignObject><div>xss</div></foreignObject><script>alert(1)</script><rect width="10" height="10" onclick="alert(1)"/></svg>`,
+      diagramType: {
+        kind: "flowchart",
+        labelZh: "流程图",
+        labelEn: "Flowchart",
+        coreSupported: true,
+      },
+    });
+    assert.equal(host.querySelector("foreignObject"), null);
+    assert.equal(host.querySelector("script"), null);
+
     view.destroy();
   });
 });

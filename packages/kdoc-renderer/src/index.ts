@@ -110,9 +110,11 @@ export {
   canonicalMermaidCode,
   detectMermaidDiagramType,
   hashMermaidCodeSha256,
+  mountSanitizedMermaidSvg,
   renderMermaidInBrowser,
   renderMermaidToHtml,
   renderMermaidToPng,
+  sanitizeMermaidSvg,
 } from "./mermaid.ts";
 export type {
   MermaidDiagramTypeInfo,

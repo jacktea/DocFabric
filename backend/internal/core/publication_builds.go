@@ -244,8 +244,7 @@ func (s *projectSession) listBuilds(site, publication string, q url.Values) (*pr
 			return invalid("/limit"), nil
 		}
 	}
-	var generation int64
-	err = s.tx.QueryRow(s.ctx, `SELECT o.permission_generation FROM organizations o JOIN projects p ON p.organization_id=o.id WHERE p.id=$1`, row.project).Scan(&generation)
+	generation, err := s.projectPermissionGeneration(row.project)
 	if err != nil {
 		return nil, err
 	}

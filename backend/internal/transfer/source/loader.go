@@ -455,8 +455,8 @@ func (l *Loader) SpaceBundle(ctx context.Context, spaceID, rootNodeID string) (*
 	for _, node := range selected {
 		inScope[parentKey(node.parent)] = append(inScope[parentKey(node.parent)], node)
 	}
-	var build func(parent *string) []*transfer.TreeNodeInput
-	build = func(parent *string) []*transfer.TreeNodeInput {
+	var build func(parent *string) ([]*transfer.TreeNodeInput, error)
+	build = func(parent *string) ([]*transfer.TreeNodeInput, error) {
 		var out []*transfer.TreeNodeInput
 		for _, node := range inScope[parentKey(parent)] {
 			input := &transfer.TreeNodeInput{ID: node.id, Kind: transfer.NodeKind(node.kind), Position: node.position}
@@ -467,7 +467,11 @@ func (l *Loader) SpaceBundle(ctx context.Context, spaceID, rootNodeID string) (*
 				input.Slug = *node.slug
 			}
 			if node.kind == string(transfer.NodeKindFolder) {
-				input.Children = build(&node.id)
+				children, err := build(&node.id)
+				if err != nil {
+					return nil, err
+				}
+				input.Children = children
 				if len(input.Children) == 0 {
 					continue
 				}
@@ -483,11 +487,15 @@ func (l *Loader) SpaceBundle(ctx context.Context, spaceID, rootNodeID string) (*
 				if errors.Is(err, ErrNotReadable) {
 					// Unreadable documents are dropped without warnings or counts,
 					// while readable descendants lift to the nearest visible parent.
-					input.Children = build(&node.id)
+					children, childErr := build(&node.id)
+					if childErr != nil {
+						return nil, childErr
+					}
+					input.Children = children
 					out = append(out, input.Children...)
 					continue
 				}
-				return nil
+				return nil, err
 			}
 			input.Readable = true
 			input.Slug = meta.Slug
@@ -514,14 +522,21 @@ func (l *Loader) SpaceBundle(ctx context.Context, spaceID, rootNodeID string) (*
 			case errors.Is(snapErr, ErrNoVariant):
 				input.HasLocale = false
 			default:
-				return nil
+				return nil, snapErr
 			}
-			input.Children = build(&node.id)
+			children, err := build(&node.id)
+			if err != nil {
+				return nil, err
+			}
+			input.Children = children
 			out = append(out, input)
 		}
-		return out
+		return out, nil
 	}
-	roots := build(nil)
+	roots, err := build(nil)
+	if err != nil {
+		return nil, err
+	}
 	sort.SliceStable(roots, func(i, j int) bool {
 		if roots[i].Position != roots[j].Position {
 			return roots[i].Position < roots[j].Position

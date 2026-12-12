@@ -63,6 +63,38 @@ FOR UPDATE SKIP LOCKED`, maxAttempts).
 	return event, nil
 }
 
+// ClaimNextWithLease selects the oldest eligible event and extends its
+// available_at by lease so the claim transaction can commit before executing
+// long-running handlers without exposing the row to duplicate concurrent claims.
+func (s *OutboxStore) ClaimNextWithLease(ctx context.Context, tx pgx.Tx, maxAttempts int, lease time.Duration) (*Event, error) {
+	event, err := s.ClaimNext(ctx, tx, maxAttempts)
+	if err != nil || event == nil {
+		return event, err
+	}
+	if lease <= 0 {
+		lease = 5 * time.Minute
+	}
+	if _, err := tx.Exec(ctx, `
+UPDATE outbox_events
+SET available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond')
+WHERE id = $1 AND processed_at IS NULL`, event.ID, lease.Microseconds()); err != nil {
+		return nil, fmt.Errorf("lease claimed outbox event: %w", err)
+	}
+	return event, nil
+}
+
+// ReleaseLease resets available_at on an uncompleted leased event (e.g. graceful
+// shutdown) so another worker can pick it up immediately without burning attempts.
+func (s *OutboxStore) ReleaseLease(ctx context.Context, tx pgx.Tx, id string) error {
+	if _, err := tx.Exec(ctx, `
+UPDATE outbox_events
+SET available_at = clock_timestamp()
+WHERE id = $1 AND processed_at IS NULL`, id); err != nil {
+		return fmt.Errorf("release outbox event lease: %w", err)
+	}
+	return nil
+}
+
 // MarkProcessed records success: processed_at is set and a previous
 // last_error is cleared. It must affect exactly the still-unprocessed row
 // this transaction locked.

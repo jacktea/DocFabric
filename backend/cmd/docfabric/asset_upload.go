@@ -37,9 +37,68 @@ const (
 )
 
 var (
-	assetIDPattern  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
-	assetKeyPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
+	assetIDPattern        = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
+	assetKeyPattern       = regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
+	dangerousSchemePrefix = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]+:`)
 )
+
+func validateLocalAssetPath(filePath string) (string, error) {
+	trimmed := strings.TrimSpace(filePath)
+	if trimmed == "" || !utf8.ValidString(trimmed) || strings.ContainsRune(trimmed, 0) {
+		return "", &localAssetError{
+			code:     "VALIDATION_FAILED",
+			message:  "filePath must not be empty",
+			exitCode: exitUsage,
+			details:  map[string]any{"errors": []map[string]string{{"pointer": "/filePath", "code": "invalid"}}},
+		}
+	}
+	for _, r := range trimmed {
+		if r < 0x20 || r == 0x7f {
+			return "", &localAssetError{
+				code:     "VALIDATION_FAILED",
+				message:  "filePath must not contain control characters",
+				exitCode: exitUsage,
+				details:  map[string]any{"errors": []map[string]string{{"pointer": "/filePath", "code": "invalid"}}},
+			}
+		}
+	}
+	base := filepath.Base(trimmed)
+	if strings.HasPrefix(trimmed, "-") || strings.HasPrefix(base, "-") {
+		return "", &localAssetError{
+			code:     "VALIDATION_FAILED",
+			message:  "filePath must not start with '-'",
+			exitCode: exitUsage,
+			details:  map[string]any{"errors": []map[string]string{{"pointer": "/filePath", "code": "invalid"}}},
+		}
+	}
+	if dangerousSchemePrefix.MatchString(trimmed) || dangerousSchemePrefix.MatchString(base) {
+		return "", &localAssetError{
+			code:     "VALIDATION_FAILED",
+			message:  "filePath must be a local filesystem path, not a URI/protocol specification",
+			exitCode: exitUsage,
+			details:  map[string]any{"errors": []map[string]string{{"pointer": "/filePath", "code": "invalid"}}},
+		}
+	}
+	absPath, err := filepath.Abs(trimmed)
+	if err != nil {
+		return "", &localAssetError{
+			code:     "VALIDATION_FAILED",
+			message:  fmt.Sprintf("resolve filePath %s: %v", trimmed, err),
+			exitCode: exitUsage,
+			details:  map[string]any{"errors": []map[string]string{{"pointer": "/filePath", "code": "invalid"}}},
+		}
+	}
+	cleanAbs := filepath.Clean(absPath)
+	if strings.HasPrefix(cleanAbs, "-") || strings.HasPrefix(filepath.Base(cleanAbs), "-") {
+		return "", &localAssetError{
+			code:     "VALIDATION_FAILED",
+			message:  "resolved filePath must not start with '-'",
+			exitCode: exitUsage,
+			details:  map[string]any{"errors": []map[string]string{{"pointer": "/filePath", "code": "invalid"}}},
+		}
+	}
+	return cleanAbs, nil
+}
 
 type localAssetError struct {
 	code      string
@@ -123,19 +182,19 @@ func defaultAVIFConverters() []avifConverter {
 		{
 			name: "avifdec",
 			args: func(in, out string) []string {
-				return []string{in, out}
+				return []string{"--", in, out}
 			},
 		},
 		{
 			name: "magick",
 			args: func(in, out string) []string {
-				return []string{in, out}
+				return []string{"--", in, out}
 			},
 		},
 		{
 			name: "ffmpeg",
 			args: func(in, out string) []string {
-				return []string{"-y", "-i", in, "-frames:v", "1", out}
+				return []string{"-y", "-protocol_whitelist", "file", "-i", in, "-frames:v", "1", out}
 			},
 		},
 	}
@@ -176,6 +235,10 @@ func runConverterCommand(ctx context.Context, bin string, args []string) ([]byte
 }
 
 func (t *hostAVIFTranscoder) TranscodeToPNG(ctx context.Context, inputPath string, data []byte) ([]byte, error) {
+	safeInput, pathErr := validateLocalAssetPath(inputPath)
+	if pathErr != nil {
+		return nil, pathErr
+	}
 	find := t.findConverters
 	if find == nil {
 		find = defaultAVIFConverters
@@ -207,8 +270,10 @@ func (t *hostAVIFTranscoder) TranscodeToPNG(ctx context.Context, inputPath strin
 	}
 	defer os.RemoveAll(tmpDir)
 
-	inPath := inputPath
-	if !strings.EqualFold(filepath.Ext(inputPath), ".avif") {
+	// Whenever raw bytes were already read, always stage into a safe controlled
+	// temp filename so user-supplied paths never reach external image tools.
+	inPath := safeInput
+	if len(data) > 0 {
 		inPath = filepath.Join(tmpDir, "input.avif")
 		if writeErr := os.WriteFile(inPath, data, 0o600); writeErr != nil {
 			return nil, &localAssetError{
@@ -217,6 +282,12 @@ func (t *hostAVIFTranscoder) TranscodeToPNG(ctx context.Context, inputPath strin
 				exitCode: exitRuntime,
 			}
 		}
+	} else if resolved, symErr := filepath.EvalSymlinks(safeInput); symErr == nil {
+		validatedResolved, valErr := validateLocalAssetPath(resolved)
+		if valErr != nil {
+			return nil, valErr
+		}
+		inPath = validatedResolved
 	}
 
 	var failures []string
@@ -403,14 +474,9 @@ func toCLIError(err error) error {
 }
 
 func prepareLocalAsset(ctx context.Context, filePath, overrideName string, transcoder avifTranscoder) (preparedAsset, error) {
-	trimmedPath := strings.TrimSpace(filePath)
-	if trimmedPath == "" || !utf8.ValidString(trimmedPath) || strings.ContainsRune(trimmedPath, 0) {
-		return preparedAsset{}, &localAssetError{
-			code:     "VALIDATION_FAILED",
-			message:  "filePath must not be empty",
-			exitCode: exitUsage,
-			details:  map[string]any{"errors": []map[string]string{{"pointer": "/filePath", "code": "invalid"}}},
-		}
+	trimmedPath, pathErr := validateLocalAssetPath(filePath)
+	if pathErr != nil {
+		return preparedAsset{}, pathErr
 	}
 
 	info, err := os.Stat(trimmedPath)

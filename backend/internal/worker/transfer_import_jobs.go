@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -449,9 +450,15 @@ func countImportSiblings(ctx context.Context, tx pgx.Tx, space string, parent *s
 // while the transaction is still open. The counter is written through the pool
 // (not the open transaction) and clamped so it never exceeds the total.
 func (s *TransferScheduler) progressImport(ctx context.Context, jobID string, created int, output *importJobOutput) (bool, error) {
-	if _, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
+	progCtx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+	if _, err := s.pool.Exec(progCtx, `UPDATE document_transfer_jobs
  SET progress_current=LEAST(progress_total,GREATEST(progress_current,$2)),updated_at=clock_timestamp()
  WHERE id=$1 AND status='running'`, jobID, created); err != nil {
+		if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+			s.logger.Debug("skipping import progress update under pool contention", "job_id", jobID, "created", created)
+			return false, nil
+		}
 		return false, err
 	}
 	return true, nil

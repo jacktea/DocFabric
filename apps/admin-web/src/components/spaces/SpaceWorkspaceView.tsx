@@ -45,6 +45,7 @@ import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   DefaultSpaceService,
   HttpSpaceService,
+  computeSpaceStatsFromTree,
   type SpaceService,
 } from "../../services/spaceService.ts";
 import {
@@ -54,6 +55,7 @@ import {
 } from "../../services/documentService.ts";
 import {
   HttpPermissionService,
+  type CorePermissionView,
   type PermissionService,
 } from "../../services/permissionService.ts";
 import {
@@ -276,6 +278,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
   const [docExceptionsCount, setDocExceptionsCount] = useState<number | null>(
     null,
   );
+  const [permView, setPermView] = useState<CorePermissionView | null>(null);
 
   // 桌面端左侧栏折叠与宽度（接入 LayoutPreferenceProvider 持久化，无 Provider 时安全降级为局部状态）
   const layoutPrefs = useLayoutPreferencesOptional();
@@ -407,14 +410,33 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     currentProject.defaultLocale ||
     treeLocale;
 
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const treeNodesRef = useRef<SpaceTreeNodeItem[]>(treeNodes);
+  treeNodesRef.current = treeNodes;
+  const workspaceLoadSeqRef = useRef(0);
+  const permsLoadedSpaceRef = useRef<string | null>(null);
+  const docsLoadedSpaceRef = useRef<string | null>(null);
+
   const loadWorkspaceData = useCallback(
     async (silent = false) => {
+      const seq = ++workspaceLoadSeqRef.current;
       try {
         if (!silent) setLoading(true);
         setError(null);
         setSpaceAccessMasked(false);
+        setPermView(null);
+        permsLoadedSpaceRef.current = null;
+        docsLoadedSpaceRef.current = null;
 
-        const loadedSpace = await spaceService.getSpace(spaceId);
+        const initialLocale = selectedLocaleRef.current || undefined;
+        // 并行读取空间元数据与目录树；统计指标直接从目录树推导，避免重复请求
+        // getSpaceStats（其内部会再次拉取全量目录树与空间文档）。
+        const [loadedSpace, treeRes] = await Promise.all([
+          spaceService.getSpace(spaceId),
+          spaceService.getSpaceTree(spaceId, initialLocale),
+        ]);
+        if (seq !== workspaceLoadSeqRef.current) return;
         if (!loadedSpace) {
           throw new Error("404: 知识空间未找到或您无权访问");
         }
@@ -427,30 +449,33 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           "zh-CN";
         setTreeLocale(preferredLocale);
 
-        const [treeRes, st, docsRes, perms, trashList] = await Promise.all([
-          spaceService.getSpaceTree(spaceId, preferredLocale),
-          spaceService.getSpaceStats(spaceId),
-          documentService
-            .listDocuments(currentProject.id, { spaceId })
-            .catch(() => ({
-              documents: [] as DocumentItem[],
-            })),
-          spaceService.getSpacePermissions(currentProject.id, spaceId),
-          trashService.listSpaceTrash(spaceId).catch(() => null),
-        ]);
+        // 若未传 locale 时目录树使用了与 space.defaultLocale 不同的默认语种，
+        // 仅在必要时补一次请求（正常情况下后端已按 space.defaultLocale 投影）。
+        const effectiveTree =
+          !initialLocale &&
+          treeRes.defaultLocale &&
+          treeRes.defaultLocale !== preferredLocale
+            ? await spaceService.getSpaceTree(spaceId, preferredLocale)
+            : treeRes;
+        if (seq !== workspaceLoadSeqRef.current) return;
 
-        setTreeNodes(treeRes.nodes);
+        setTreeNodes(effectiveTree.nodes);
         setAvailableLocales(
-          collectTreeLocales(treeRes.nodes, treeRes.defaultLocale),
+          collectTreeLocales(effectiveTree.nodes, effectiveTree.defaultLocale),
         );
-        setStats(st);
-        setDocuments(docsRes.documents);
-        setPermMode(perms.mode);
-        setPermGrants(perms.grants);
-        setPermEtag(perms.etag);
-        setDocExceptionsCount(perms.documentExceptionsCount);
-        setTrashCount(spaceTrashCount(trashList));
+        setStats(computeSpaceStatsFromTree(effectiveTree.nodes));
+
+        // 回收站计数与非当前 Tab 数据不阻塞首屏渲染；权限与文档列表按 Tab 按需加载。
+        void trashService
+          .listSpaceTrash(spaceId)
+          .then((trashList) => {
+            if (seq === workspaceLoadSeqRef.current) {
+              setTrashCount(spaceTrashCount(trashList));
+            }
+          })
+          .catch(() => {});
       } catch (err) {
+        if (seq !== workspaceLoadSeqRef.current) return;
         if (selectedDocumentIdRef.current && isSpaceMissingError(err)) {
           setSpaceAccessMasked(true);
           setError(null);
@@ -458,42 +483,123 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           setError(viewErrorFrom(err));
         }
       } finally {
-        if (!silent) setLoading(false);
+        if (seq === workspaceLoadSeqRef.current && !silent) setLoading(false);
       }
     },
-    [
-      spaceService,
-      documentService,
-      trashService,
-      spaceId,
-      currentProject.id,
-      currentProject.defaultLocale,
-    ],
+    [spaceService, trashService, spaceId, currentProject.defaultLocale],
   );
 
   useEffect(() => {
     void loadWorkspaceData();
+    return () => {
+      workspaceLoadSeqRef.current += 1;
+    };
   }, [loadWorkspaceData]);
+
+  // 概览 Tab 按需加载文档列表（用于最近更新列表与统计口径补全）
+  useEffect(() => {
+    if (
+      loading ||
+      !space ||
+      spaceAccessMasked ||
+      activeTab !== "overview" ||
+      docsLoadedSpaceRef.current === spaceId
+    ) {
+      return;
+    }
+    let live = true;
+    void documentService
+      .listDocuments(currentProject.id, { spaceId })
+      .then((docsRes) => {
+        if (!live) return;
+        docsLoadedSpaceRef.current = spaceId;
+        setDocuments(docsRes.documents);
+        setStats(
+          computeSpaceStatsFromTree(treeNodesRef.current, docsRes.documents),
+        );
+      })
+      .catch(() => {
+        if (live) {
+          docsLoadedSpaceRef.current = null;
+          setDocuments([]);
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [
+    loading,
+    space,
+    spaceAccessMasked,
+    activeTab,
+    spaceId,
+    currentProject.id,
+    documentService,
+  ]);
+
+  // 权限 Tab 按需加载权限策略与直接授权列表
+  useEffect(() => {
+    if (
+      loading ||
+      !space ||
+      spaceAccessMasked ||
+      activeTab !== "permissions" ||
+      permsLoadedSpaceRef.current === spaceId
+    ) {
+      return;
+    }
+    let live = true;
+    void spaceService
+      .getSpacePermissions(currentProject.id, spaceId)
+      .then((perms) => {
+        if (!live) return;
+        permsLoadedSpaceRef.current = spaceId;
+        setPermMode(perms.mode);
+        setPermGrants(perms.grants);
+        setPermEtag(perms.etag);
+        setDocExceptionsCount(perms.documentExceptionsCount);
+        setPermView(perms.raw ?? null);
+      })
+      .catch(() => {
+        if (live) permsLoadedSpaceRef.current = null;
+      });
+    return () => {
+      live = false;
+    };
+  }, [
+    loading,
+    space,
+    spaceAccessMasked,
+    activeTab,
+    spaceId,
+    currentProject.id,
+    spaceService,
+  ]);
 
   const refreshTreeOnly = useCallback(
     async (overrideLocale?: string) => {
       try {
         const targetLocale = overrideLocale ?? effectiveTreeLocale;
-        const [treeRes, st, docsRes, trashList] = await Promise.all([
+        const needDocs = activeTabRef.current === "overview";
+        const [treeRes, docsRes, trashList] = await Promise.all([
           spaceService.getSpaceTree(spaceId, targetLocale),
-          spaceService.getSpaceStats(spaceId),
-          documentService
-            .listDocuments(currentProject.id, { spaceId })
-            .catch(() => null),
+          needDocs
+            ? documentService
+                .listDocuments(currentProject.id, { spaceId })
+                .catch(() => null)
+            : Promise.resolve(null),
           trashService.listSpaceTrash(spaceId).catch(() => null),
         ]);
         setTreeNodes(treeRes.nodes);
         setAvailableLocales(
           collectTreeLocales(treeRes.nodes, treeRes.defaultLocale),
         );
-        setStats(st);
+        setStats(computeSpaceStatsFromTree(treeRes.nodes, docsRes?.documents));
         if (docsRes) {
           setDocuments(docsRes.documents);
+          docsLoadedSpaceRef.current = spaceId;
+        } else {
+          docsLoadedSpaceRef.current = null;
         }
         if (trashList) {
           setTrashCount(spaceTrashCount(trashList));
@@ -1523,6 +1629,10 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 documents={documents}
                 contractMode={contractMode}
                 onNavigateTab={(tab) => onSelectTab(tab)}
+                onOpenDocument={(docId) => {
+                  onSelectTab("workspace");
+                  onSelectDocument(docId, { locale: effectiveEditorLocale });
+                }}
                 onCreateDocument={
                   canAuthor ? () => setCreateDocParentId(null) : undefined
                 }
@@ -1540,6 +1650,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 onRemoveGrant={handleRemoveDirectGrant}
                 projectId={currentProject.id}
                 permissionService={permissionService}
+                initialPermissionView={permView}
               />
             )}
             {activeTab === "settings" && (

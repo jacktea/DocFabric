@@ -112,11 +112,11 @@ type WebhookStore struct{}
 
 func NewWebhookStore() *WebhookStore { return &WebhookStore{} }
 
+const webhookDeliveryLease = 2 * time.Minute
+
 // Claim selects one due delivery whose subscription has no earlier pending
-// delivery and whose subscription advisory lock is free. The oldest pending
-// row per subscription is the only eligible one, so a subscription is strictly
-// serial while distinct subscriptions proceed concurrently. A locked
-// subscription is skipped without blocking the claim.
+// delivery and extends its available_at by a short lease inside Tx1 so the
+// transaction can commit immediately before dispatching the remote webhook/SMTP request.
 func (s *WebhookStore) Claim(ctx context.Context, tx pgx.Tx, maxAttempts int) (*webhookDelivery, error) {
 	if maxAttempts < 1 {
 		maxAttempts = DefaultWebhookMaxAttempts
@@ -125,26 +125,25 @@ func (s *WebhookStore) Claim(ctx context.Context, tx pgx.Tx, maxAttempts int) (*
 	err := tx.QueryRow(ctx, `
 SELECT d.id, d.subscription_id, d.organization_id, COALESCE(d.project_id, ''),
        COALESCE(d.event_id, ''), d.event_type, COALESCE(d.event_kind, ''), d.payload,
-       d.attempts, LEAST(d.max_attempts, $2), d.is_test, d.created_at,
+       d.attempts, LEAST(d.max_attempts, $1), d.is_test, d.created_at,
        s.name, s.channel, COALESCE(s.target_url, ''),
        COALESCE(s.recipients, ARRAY[]::text[]), COALESCE(s.secret_encrypted, ''), s.enabled
 FROM webhook_deliveries d
 JOIN webhook_subscriptions s ON s.id = d.subscription_id
 WHERE d.state = 'pending'
   AND d.available_at <= clock_timestamp()
-  AND d.attempts < LEAST(d.max_attempts, $2)
-  AND pg_try_advisory_xact_lock(hashtextextended($1 || d.subscription_id, 0))
+  AND d.attempts < LEAST(d.max_attempts, $1)
   AND NOT EXISTS (
     SELECT 1 FROM webhook_deliveries older
     WHERE older.subscription_id = d.subscription_id
       AND older.state = 'pending'
-      AND older.available_at <= clock_timestamp()
-      AND older.attempts < older.max_attempts
-      AND (older.available_at, older.id) < (d.available_at, d.id)
+      AND older.attempts < LEAST(older.max_attempts, $1)
+      AND older.id <> d.id
+      AND (older.created_at, older.id) < (d.created_at, d.id)
   )
 ORDER BY d.available_at, d.id
 LIMIT 1
-FOR UPDATE OF d SKIP LOCKED`, webhookDeliveryLockPrefix, maxAttempts).
+FOR UPDATE OF d SKIP LOCKED`, maxAttempts).
 		Scan(&delivery.ID, &delivery.SubscriptionID, &delivery.OrganizationID,
 			&delivery.ProjectID, &delivery.EventID, &delivery.EventType, &delivery.EventKind,
 			&delivery.Payload, &delivery.Attempts, &delivery.MaxAttempts, &delivery.IsTest,
@@ -156,6 +155,12 @@ FOR UPDATE OF d SKIP LOCKED`, webhookDeliveryLockPrefix, maxAttempts).
 	}
 	if err != nil {
 		return nil, fmt.Errorf("claim next webhook delivery: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+UPDATE webhook_deliveries
+SET available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond')
+WHERE id = $1 AND state = 'pending'`, delivery.ID, webhookDeliveryLease.Microseconds()); err != nil {
+		return nil, fmt.Errorf("lease claimed webhook delivery: %w", err)
 	}
 	delivery.Subscription.ID = delivery.SubscriptionID
 	delivery.Subscription.OrganizationID = delivery.OrganizationID
@@ -337,59 +342,77 @@ func webhookSleep(ctx context.Context, delay time.Duration) bool {
 	}
 }
 
-// ProcessOne claims at most one delivery, performs the attempt and commits the
-// recorded outcome in one transaction. A nil backoff uses the frozen schedule.
+// ProcessOne claims at most one delivery (and reads SMTP settings if needed)
+// in Tx1, performs the network attempt outside any transaction, and records the
+// outcome (or releases the lease on cancellation) in Tx2.
 func (r *WebhookRuntime) ProcessOne(ctx context.Context) (bool, error) {
 	if r.pool == nil {
 		return false, errors.New("webhook delivery pool is not configured")
 	}
-	tx, err := r.pool.Begin(ctx)
+	claimTx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return false, fmt.Errorf("begin webhook claim transaction: %w", err)
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	delivery, err := r.store.Claim(ctx, tx, r.maxAttempts)
+	delivery, err := r.store.Claim(ctx, claimTx, r.maxAttempts)
 	if err != nil {
+		_ = claimTx.Rollback(ctx)
 		return false, err
 	}
 	if delivery == nil {
+		_ = claimTx.Rollback(ctx)
 		return false, nil
 	}
-	started := time.Now()
-	var outcome webhookOutcome
+	var smtpReadErr error
 	if delivery.Subscription.Channel == "smtp" {
-		// Read the organization SMTP settings on the claim transaction's
-		// connection. Taking a second pool connection here would deadlock the
-		// pool once every claim slot holds one.
-		settings, readErr := readNotificationSMTPSettings(ctx, tx, delivery.OrganizationID)
+		settings, readErr := readNotificationSMTPSettings(ctx, claimTx, delivery.OrganizationID)
 		if readErr != nil {
-			outcome = webhookFailure(0, errorCodeChannelUnavailable,
-				"smtp settings could not be read: "+sanitizeErrorMessage(readErr.Error(), 300))
+			smtpReadErr = readErr
 		} else {
 			delivery.SMTP = &settings
-			outcome = r.dispatcher.Send(ctx, delivery.Subscription, *delivery)
 		}
+	}
+	if err := claimTx.Commit(ctx); err != nil {
+		_ = claimTx.Rollback(ctx)
+		return false, fmt.Errorf("commit webhook claim transaction: %w", err)
+	}
+
+	started := time.Now()
+	var outcome webhookOutcome
+	if smtpReadErr != nil {
+		outcome = webhookFailure(0, errorCodeChannelUnavailable,
+			"smtp settings could not be read: "+sanitizeErrorMessage(smtpReadErr.Error(), 300))
 	} else {
 		outcome = r.dispatcher.Send(ctx, delivery.Subscription, *delivery)
 	}
 	duration := time.Since(started)
 
-	// A shutdown can cancel the in-flight attempt (HTTP or SMTP). That is not a
-	// channel failure: roll back the claim so the row stays pending without an
-	// extra attempt or a last_error, and let the next worker pick it up.
+	recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	recordTx, err := r.pool.Begin(recordCtx)
+	if err != nil {
+		return false, fmt.Errorf("begin webhook outcome transaction: %w", err)
+	}
+	defer func() { _ = recordTx.Rollback(recordCtx) }()
+
+	// A shutdown can cancel the in-flight attempt (HTTP or SMTP). Release the
+	// claim lease cleanly without counting an attempt or writing last_error.
 	if ctx.Err() != nil && !outcome.Succeeded {
+		if _, err := recordTx.Exec(recordCtx, `
+UPDATE webhook_deliveries
+SET available_at = clock_timestamp()
+WHERE id = $1 AND state = 'pending'`, delivery.ID); err != nil {
+			return false, fmt.Errorf("release webhook delivery lease: %w", err)
+		}
+		if err := recordTx.Commit(recordCtx); err != nil {
+			return false, fmt.Errorf("commit webhook lease release: %w", err)
+		}
 		return false, nil
 	}
 
-	// The attempt result must be persisted even when shutdown cancelled the
-	// loop context; otherwise a delivered message would be retried.
-	recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
-	defer cancel()
-	if err := r.store.Record(recordCtx, tx, *delivery, outcome, duration, r.backoff); err != nil {
+	if err := r.store.Record(recordCtx, recordTx, *delivery, outcome, duration, r.backoff); err != nil {
 		return false, err
 	}
-	if err := tx.Commit(recordCtx); err != nil {
+	if err := recordTx.Commit(recordCtx); err != nil {
 		return false, fmt.Errorf("commit webhook delivery outcome: %w", err)
 	}
 

@@ -732,7 +732,7 @@ export class HttpDocumentService implements DocumentService {
   private readonly baseUrl: string;
   private readonly getHeaders: () => Record<string, string>;
   private principalId: string | null = null;
-  private spacesPromise: Promise<CoreSpace[]> | null = null;
+  private readonly spacesPromises = new Map<string, Promise<CoreSpace[]>>();
 
   constructor(
     baseUrl = "/api/v1",
@@ -774,11 +774,12 @@ export class HttpDocumentService implements DocumentService {
     endpoint: string,
     pick: (page: { items: T[]; nextCursor: string | null }) => T[],
     signal?: AbortSignal,
+    extraParams?: Record<string, string>,
   ): Promise<T[]> {
     const items: T[] = [];
     let cursor: string | null = null;
     do {
-      const query = new URLSearchParams({ limit: "100" });
+      const query = new URLSearchParams({ limit: "100", ...extraParams });
       if (cursor) query.set("cursor", cursor);
       const page = await this.request<{
         items: T[];
@@ -846,12 +847,18 @@ export class HttpDocumentService implements DocumentService {
   }
 
   private loadSpacesFor(projectId: string): Promise<CoreSpace[]> {
+    const existing = this.spacesPromises.get(projectId);
+    if (existing) return existing;
     const id = encodeURIComponent(projectId);
-    this.spacesPromise ??= this.listAll<CoreSpace>(
+    const pending = this.listAll<CoreSpace>(
       `/projects/${id}/spaces`,
       (p) => p.items,
-    );
-    return this.spacesPromise;
+    ).catch((err) => {
+      this.spacesPromises.delete(projectId);
+      throw err;
+    });
+    this.spacesPromises.set(projectId, pending);
+    return pending;
   }
 
   private async adaptationContext(projectId: string): Promise<{
@@ -892,14 +899,20 @@ export class HttpDocumentService implements DocumentService {
     }
 
     const id = encodeURIComponent(projectId);
-    const project = await this.request<CoreProject>(`/projects/${id}`, {
-      signal,
-    });
-    const [documents, spaces] = await Promise.all([
+    const serverParams: Record<string, string> = {};
+    if (params?.spaceId && params.spaceId !== "all") {
+      serverParams.spaceId = params.spaceId;
+      if (params.subtreeRootNodeId && params.subtreeRootNodeId !== "all") {
+        serverParams.subtreeRootNodeId = params.subtreeRootNodeId;
+      }
+    }
+    const [project, documents, spaces] = await Promise.all([
+      this.request<CoreProject>(`/projects/${id}`, { signal }),
       this.listAll<CoreDocument>(
         `/projects/${id}/documents`,
         (p) => p.items,
         signal,
+        serverParams,
       ),
       this.loadSpacesFor(projectId),
     ]);

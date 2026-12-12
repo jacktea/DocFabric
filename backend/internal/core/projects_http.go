@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"mime"
 	"net/http"
 	"net/url"
@@ -1576,6 +1577,11 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			}
 		}
 		if err != nil {
+			slog.Error("core project handler failed",
+				"method", r.Method,
+				"path", r.URL.Path,
+				"error", err.Error(),
+			)
 			_ = problem("INTERNAL_ERROR").write(w)
 		}
 	})

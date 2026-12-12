@@ -245,3 +245,43 @@ func TestSlidingWindowLimiter(t *testing.T) {
 		t.Fatalf("expected window reset after 61s, got %+v", after)
 	}
 }
+
+func TestSlidingWindowLimiter_BoundedLRUEvictionAndScale(t *testing.T) {
+	now := time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)
+	limiter := NewSlidingWindowLimiter().WithClock(func() time.Time { return now }).WithMaxEntries(4)
+
+	for _, k := range []string{"k1", "k2", "k3", "k4"} {
+		if d := limiter.Allow(k, 2); !d.Allowed {
+			t.Fatalf("expected %s allowed", k)
+		}
+	}
+	// Touch k1 so k2 becomes the LRU tail.
+	if d := limiter.Allow("k1", 2); !d.Allowed {
+		t.Fatalf("expected k1 second call allowed")
+	}
+	// Inserting k5 must evict k2 (not k1).
+	if d := limiter.Allow("k5", 2); !d.Allowed {
+		t.Fatalf("expected k5 allowed")
+	}
+	if limiter.Len() != 4 {
+		t.Fatalf("expected bounded Len()=4, got %d", limiter.Len())
+	}
+	// k1 still has 1 request consumed in window, so a 3rd call hits limit=2.
+	if d := limiter.Allow("k1", 2); d.Allowed {
+		t.Fatalf("expected k1 to retain its window count and be limited")
+	}
+
+	// Default 8192 cap under 50,000 distinct random keys stays bounded and O(1).
+	big := NewSlidingWindowLimiter().WithClock(func() time.Time { return now })
+	start := time.Now()
+	for i := 0; i < 50_000; i++ {
+		big.Allow(fmt.Sprintf("flood-%d", i), 5)
+	}
+	elapsed := time.Since(start)
+	if big.Len() > maxBucketEntries {
+		t.Fatalf("limiter exceeded maxBucketEntries=%d: got %d", maxBucketEntries, big.Len())
+	}
+	if elapsed > 2*time.Second {
+		t.Fatalf("expected O(1) 50k Allow calls under 2s, took %s", elapsed)
+	}
+}

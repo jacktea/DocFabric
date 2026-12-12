@@ -238,27 +238,641 @@ function shortCodeHash(text: string): string {
 
 let svgCounter = 0;
 
+const SVG_TAG_CANONICAL: Record<string, string> = {
+  svg: "svg",
+  g: "g",
+  defs: "defs",
+  symbol: "symbol",
+  switch: "switch",
+  title: "title",
+  desc: "desc",
+  path: "path",
+  rect: "rect",
+  circle: "circle",
+  ellipse: "ellipse",
+  line: "line",
+  polyline: "polyline",
+  polygon: "polygon",
+  text: "text",
+  tspan: "tspan",
+  textpath: "textPath",
+  marker: "marker",
+  clippath: "clipPath",
+  mask: "mask",
+  pattern: "pattern",
+  lineargradient: "linearGradient",
+  radialgradient: "radialGradient",
+  stop: "stop",
+  filter: "filter",
+  fegaussianblur: "feGaussianBlur",
+  fedropshadow: "feDropShadow",
+  feoffset: "feOffset",
+  femerge: "feMerge",
+  femergenode: "feMergeNode",
+  feblend: "feBlend",
+  fecolormatrix: "feColorMatrix",
+  fecomposite: "feComposite",
+  feflood: "feFlood",
+  use: "use",
+  style: "style",
+  a: "a",
+};
+
+const SVG_ATTR_CANONICAL: Record<string, string> = {
+  id: "id",
+  class: "class",
+  style: "style",
+  role: "role",
+  tabindex: "tabindex",
+  lang: "lang",
+  xmlns: "xmlns",
+  "xmlns:xlink": "xmlns:xlink",
+  viewbox: "viewBox",
+  preserveaspectratio: "preserveAspectRatio",
+  width: "width",
+  height: "height",
+  x: "x",
+  y: "y",
+  x1: "x1",
+  y1: "y1",
+  x2: "x2",
+  y2: "y2",
+  cx: "cx",
+  cy: "cy",
+  r: "r",
+  rx: "rx",
+  ry: "ry",
+  dx: "dx",
+  dy: "dy",
+  d: "d",
+  points: "points",
+  transform: "transform",
+  "transform-origin": "transform-origin",
+  fill: "fill",
+  "fill-opacity": "fill-opacity",
+  "fill-rule": "fill-rule",
+  stroke: "stroke",
+  "stroke-width": "stroke-width",
+  "stroke-opacity": "stroke-opacity",
+  "stroke-linecap": "stroke-linecap",
+  "stroke-linejoin": "stroke-linejoin",
+  "stroke-dasharray": "stroke-dasharray",
+  "stroke-dashoffset": "stroke-dashoffset",
+  "stroke-miterlimit": "stroke-miterlimit",
+  opacity: "opacity",
+  color: "color",
+  display: "display",
+  visibility: "visibility",
+  "pointer-events": "pointer-events",
+  "shape-rendering": "shape-rendering",
+  "vector-effect": "vector-effect",
+  "paint-order": "paint-order",
+  "font-family": "font-family",
+  "font-size": "font-size",
+  "font-weight": "font-weight",
+  "font-style": "font-style",
+  "text-anchor": "text-anchor",
+  "dominant-baseline": "dominant-baseline",
+  "alignment-baseline": "alignment-baseline",
+  "letter-spacing": "letter-spacing",
+  textlength: "textLength",
+  lengthadjust: "lengthAdjust",
+  startoffset: "startOffset",
+  "clip-path": "clip-path",
+  "clip-rule": "clip-rule",
+  mask: "mask",
+  filter: "filter",
+  "marker-start": "marker-start",
+  "marker-mid": "marker-mid",
+  "marker-end": "marker-end",
+  markerwidth: "markerWidth",
+  markerheight: "markerHeight",
+  markerunits: "markerUnits",
+  refx: "refX",
+  refy: "refY",
+  orient: "orient",
+  patternunits: "patternUnits",
+  patterntransform: "patternTransform",
+  gradientunits: "gradientUnits",
+  gradienttransform: "gradientTransform",
+  spreadmethod: "spreadMethod",
+  offset: "offset",
+  "stop-color": "stop-color",
+  "stop-opacity": "stop-opacity",
+  stddeviation: "stdDeviation",
+  in: "in",
+  in2: "in2",
+  result: "result",
+  mode: "mode",
+  type: "type",
+  values: "values",
+  operator: "operator",
+  "flood-color": "flood-color",
+  "flood-opacity": "flood-opacity",
+  clippathunits: "clipPathUnits",
+  maskunits: "maskUnits",
+  maskcontentunits: "maskContentUnits",
+  filterunits: "filterUnits",
+  primitiveunits: "primitiveUnits",
+  href: "href",
+  "xlink:href": "xlink:href",
+  target: "target",
+  rel: "rel",
+};
+
+const LOCAL_FRAGMENT_RE = /^#[A-Za-z_][A-Za-z0-9_.:-]*$/;
+const SAFE_DATA_ATTR_RE = /^data-[a-z0-9_-]{1,64}$/;
+const SAFE_ARIA_ATTR_RE = /^aria-[a-z0-9_-]{1,64}$/;
+const URL_FUNC_ATTRS = new Set([
+  "fill",
+  "stroke",
+  "clip-path",
+  "mask",
+  "filter",
+  "marker-start",
+  "marker-mid",
+  "marker-end",
+]);
+
+function decodeXmlEntities(raw: string): string {
+  return raw.replace(
+    /&(#x[0-9a-f]+|#[0-9]+|amp|lt|gt|quot|apos);/gi,
+    (full, entity: string) => {
+      const lower = entity.toLowerCase();
+      if (lower === "amp") return "&";
+      if (lower === "lt") return "<";
+      if (lower === "gt") return ">";
+      if (lower === "quot") return '"';
+      if (lower === "apos") return "'";
+      if (lower.startsWith("#x")) {
+        const cp = Number.parseInt(lower.slice(2), 16);
+        return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff
+          ? String.fromCodePoint(cp)
+          : "";
+      }
+      if (lower.startsWith("#")) {
+        const cp = Number.parseInt(lower.slice(1), 10);
+        return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff
+          ? String.fromCodePoint(cp)
+          : "";
+      }
+      return full;
+    },
+  );
+}
+
+function escapeXmlAttr(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function compactLowerValue(value: string): string {
+  return decodeXmlEntities(value)
+    .replace(/[\u0000-\u0020\u007f]+/g, "")
+    .toLowerCase();
+}
+
+function containsDangerousProtocol(value: string): boolean {
+  const compact = compactLowerValue(value);
+  return (
+    compact.includes("javascript:") ||
+    compact.includes("vbscript:") ||
+    compact.includes("data:text/html") ||
+    compact.includes("data:image/svg+xml")
+  );
+}
+
+function isSafeLinkHref(raw: string): boolean {
+  const decoded = decodeXmlEntities(raw).trim();
+  if (!decoded || containsDangerousProtocol(decoded)) return false;
+  if (LOCAL_FRAGMENT_RE.test(decoded)) return true;
+  if (decoded.startsWith("/") && !decoded.startsWith("//")) return true;
+  return /^(?:https?:|mailto:)/i.test(decoded);
+}
+
+function sanitizeSvgStyleText(raw: string): string {
+  // Strip CSS comments and CSS hex escapes before rule inspection.
+  const withoutComments = raw.replace(/\/\*[\s\S]*?\*\//g, "");
+  const deescaped = withoutComments.replace(
+    /\\([0-9a-fA-F]{1,6})\s?/g,
+    (_, hex: string) => {
+      const cp = Number.parseInt(hex, 16);
+      return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff
+        ? String.fromCodePoint(cp)
+        : "";
+    },
+  );
+  const compactLower = deescaped
+    .replace(/[\u0000-\u0020\u007f]+/g, "")
+    .toLowerCase();
+  if (
+    compactLower.includes("@import") ||
+    compactLower.includes("expression(") ||
+    compactLower.includes("-moz-binding") ||
+    compactLower.includes("behavior:") ||
+    compactLower.includes("javascript:") ||
+    compactLower.includes("vbscript:") ||
+    compactLower.includes("data:text/html") ||
+    compactLower.includes("data:image/svg+xml")
+  ) {
+    // Strip dangerous rules/declarations line/statement-wise.
+    return withoutComments
+      .replace(/@import[^;\n]*;?/gi, "")
+      .replace(/url\s*\(\s*(['"]?)(?!#)[^)]*\)/gi, "none")
+      .replace(
+        /[a-z-]+\s*:\s*[^;{}]*(?:expression\s*\(|-moz-binding|behavior\s*:|javascript:|vbscript:|data\s*:\s*text\/html|data\s*:\s*image\/svg\+xml)[^;{}]*/gi,
+        "",
+      );
+  }
+  return withoutComments.replace(
+    /url\s*\(\s*(['"]?)([^)'"]*)\1\s*\)/gi,
+    (_full, _q: string, target: string) => {
+      const trimmed = target.trim();
+      return LOCAL_FRAGMENT_RE.test(trimmed)
+        ? `url(#${trimmed.slice(1)})`
+        : "none";
+    },
+  );
+}
+
+function hasUnsafeUrlFunction(value: string): boolean {
+  const decoded = decodeXmlEntities(value);
+  let unsafe = false;
+  decoded.replace(
+    /url\s*\(\s*(['"]?)([^)'"]*)\1\s*\)/gi,
+    (_full, _q: string, target: string) => {
+      if (!LOCAL_FRAGMENT_RE.test(target.trim())) {
+        unsafe = true;
+      }
+      return "";
+    },
+  );
+  if (unsafe) return true;
+  // Also catch unclosed/malformed url( attempts.
+  if (/url\s*\(/i.test(decoded)) {
+    const matches = decoded.match(
+      /url\s*\(\s*(['"]?)#[A-Za-z_][A-Za-z0-9_.:-]*\1\s*\)/gi,
+    );
+    const totalCalls = decoded.match(/url\s*\(/gi);
+    if (!matches || !totalCalls || matches.length !== totalCalls.length) {
+      return true;
+    }
+  }
+  return false;
+}
+
+interface ParsedSvgAttr {
+  name: string;
+  value: string;
+}
+
+function parseTagAttributes(rawAttrs: string): ParsedSvgAttr[] {
+  const attrs: ParsedSvgAttr[] = [];
+  const attrRe =
+    /([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  for (const match of rawAttrs.matchAll(attrRe)) {
+    const rawName = match[1];
+    if (!rawName || rawName === "/") continue;
+    const rawValue = match[2] ?? match[3] ?? match[4] ?? "";
+    attrs.push({ name: rawName, value: rawValue });
+  }
+  return attrs;
+}
+
+const HTML_VOID_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
+
 /**
- * Strip remote font `@import`s (offline/air-gap guarantee) and scope SVG `<defs>`
- * marker IDs per diagram instance so multiple charts on one page never collide.
+ * 严格白名单净化 Mermaid 生成的 SVG：
+ * - 拒绝 `on*=`、`javascript:`/`vbscript:`/`data:text/html`、`<script>`、
+ *   `<foreignObject>`、`<animate*>`/`<set>`、`<iframe>`/`<object>`、外部 `<use>`；
+ * - 剥离远程 `@import` 与非本地 `url(...)`（离线/内网红线）；
+ * - 当提供 `scopePrefix` 时，单次 $O(N)$ 回调重写定义 ID 及全部 `url(#id)` / `href="#id"`。
  */
-function sanitizeAndScopeSvg(rawSvg: string, scopePrefix: string): string {
-  let svg = rawSvg
-    .replace(/^\s*@import[^;\n]*;\r?\n?/gim, "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "");
-  const ids: string[] = [];
-  svg = svg.replace(/\bid="([^"]+)"/g, (_match, id: string) => {
-    ids.push(id);
-    return `id="${scopePrefix}-${id}"`;
-  });
-  for (const id of ids) {
-    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    svg = svg.replace(
-      new RegExp(`url\\(#${escaped}\\)`, "g"),
-      `url(#${scopePrefix}-${id})`,
+export function sanitizeMermaidSvg(
+  rawSvg: string,
+  scopePrefix?: string,
+): string {
+  if (typeof rawSvg !== "string" || !rawSvg.trim()) return "";
+  const cleanedInput = rawSvg
+    .replace(/^\uFEFF/, "")
+    .replace(/<\?[\s\S]*?\?>/g, "")
+    .replace(/<!DOCTYPE[\s\S]*?(?:\[[\s\S]*?\]\s*)?>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+
+  const tokenRe =
+    /<!\[CDATA\[([\s\S]*?)\]\]>|<(\/?)\s*([A-Za-z_][A-Za-z0-9_.:-]*)([\s\S]*?)(\/?)\s*>|([^<]+)/g;
+
+  const output: string[] = [];
+  const openStack: string[] = [];
+  const dropStack: string[] = [];
+  const collectedIds = new Set<string>();
+  let seenRootSvg = false;
+  let rootClosed = false;
+
+  const pushDropTag = (tagLower: string, selfClosing: boolean) => {
+    if (!selfClosing && !HTML_VOID_TAGS.has(tagLower)) {
+      dropStack.push(tagLower);
+    }
+  };
+
+  for (const match of cleanedInput.matchAll(tokenRe)) {
+    const cdata = match[1];
+    const isClose = match[2] === "/";
+    const rawTag = match[3];
+    const rawAttrs = match[4] ?? "";
+    const selfClosing = match[5] === "/";
+    const textChunk = match[6];
+
+    if (cdata !== undefined) {
+      if (dropStack.length > 0 || !seenRootSvg || rootClosed) continue;
+      const inStyle = openStack[openStack.length - 1] === "style";
+      output.push(inStyle ? sanitizeSvgStyleText(cdata) : escapeXmlAttr(cdata));
+      continue;
+    }
+
+    if (textChunk !== undefined) {
+      if (dropStack.length > 0 || !seenRootSvg || rootClosed) continue;
+      const inStyle = openStack[openStack.length - 1] === "style";
+      output.push(inStyle ? sanitizeSvgStyleText(textChunk) : textChunk);
+      continue;
+    }
+
+    if (!rawTag) continue;
+    const rawTagLower = rawTag.toLowerCase();
+    let normalizedTag = rawTagLower;
+    let hasForeignPrefix = false;
+    if (normalizedTag.includes(":")) {
+      if (normalizedTag.startsWith("svg:")) {
+        normalizedTag = normalizedTag.slice(4);
+      } else {
+        hasForeignPrefix = true;
+      }
+    }
+
+    const canonicalTag = hasForeignPrefix
+      ? undefined
+      : SVG_TAG_CANONICAL[normalizedTag];
+
+    if (isClose) {
+      if (dropStack.length > 0) {
+        const dropIdx = dropStack.lastIndexOf(rawTagLower);
+        if (dropIdx !== -1) {
+          dropStack.length = dropIdx;
+          continue;
+        }
+      }
+      if (!canonicalTag) continue;
+      const idx = openStack.lastIndexOf(canonicalTag);
+      if (idx === -1) continue;
+      while (openStack.length > idx) {
+        const popped = openStack.pop()!;
+        output.push(`</${popped}>`);
+        if (popped === "svg" && openStack.length === 0) {
+          rootClosed = true;
+        }
+      }
+      continue;
+    }
+
+    if (dropStack.length > 0 || rootClosed) {
+      pushDropTag(rawTagLower, selfClosing);
+      continue;
+    }
+
+    if (!canonicalTag) {
+      pushDropTag(rawTagLower, selfClosing);
+      continue;
+    }
+
+    if (!seenRootSvg) {
+      if (canonicalTag !== "svg") {
+        pushDropTag(rawTagLower, selfClosing);
+        continue;
+      }
+      seenRootSvg = true;
+    }
+
+    const parsedAttrs = parseTagAttributes(rawAttrs);
+    const safeAttrs: string[] = [];
+    let hasSafeUseHref = false;
+    let sawUseHrefAttr = false;
+
+    for (const attr of parsedAttrs) {
+      const lowerName = attr.name.toLowerCase();
+      if (/^on[a-z0-9_:-]*$/i.test(lowerName)) continue;
+
+      let canonicalAttr = SVG_ATTR_CANONICAL[lowerName];
+      if (
+        !canonicalAttr &&
+        (SAFE_DATA_ATTR_RE.test(lowerName) || SAFE_ARIA_ATTR_RE.test(lowerName))
+      ) {
+        canonicalAttr = lowerName;
+      }
+      if (!canonicalAttr) continue;
+
+      const decoded = decodeXmlEntities(attr.value);
+      if (containsDangerousProtocol(decoded)) continue;
+
+      if (canonicalAttr === "xmlns") {
+        if (
+          canonicalTag !== "svg" ||
+          decoded.trim() !== "http://www.w3.org/2000/svg"
+        ) {
+          continue;
+        }
+      }
+      if (canonicalAttr === "xmlns:xlink") {
+        if (
+          canonicalTag !== "svg" ||
+          decoded.trim() !== "http://www.w3.org/1999/xlink"
+        ) {
+          continue;
+        }
+      }
+
+      if (canonicalAttr === "href" || canonicalAttr === "xlink:href") {
+        if (canonicalTag === "use") {
+          sawUseHrefAttr = true;
+          const trimmed = decoded.trim();
+          if (!LOCAL_FRAGMENT_RE.test(trimmed)) {
+            hasSafeUseHref = false;
+            continue;
+          }
+          hasSafeUseHref = true;
+          safeAttrs.push(`${canonicalAttr}="${escapeXmlAttr(trimmed)}"`);
+          continue;
+        }
+        if (canonicalTag === "a") {
+          if (!isSafeLinkHref(decoded)) continue;
+          safeAttrs.push(`${canonicalAttr}="${escapeXmlAttr(decoded.trim())}"`);
+          continue;
+        }
+        continue;
+      }
+
+      if (canonicalAttr === "target" && canonicalTag === "a") {
+        const trimmedTarget = decoded.trim();
+        if (
+          trimmedTarget !== "_blank" &&
+          trimmedTarget !== "_self" &&
+          trimmedTarget !== "_parent" &&
+          trimmedTarget !== "_top"
+        ) {
+          continue;
+        }
+      }
+
+      if (canonicalAttr === "style") {
+        const sanitizedStyle = sanitizeSvgStyleText(decoded).trim();
+        if (!sanitizedStyle) continue;
+        safeAttrs.push(`style="${escapeXmlAttr(sanitizedStyle)}"`);
+        continue;
+      }
+
+      if (URL_FUNC_ATTRS.has(canonicalAttr) && hasUnsafeUrlFunction(decoded)) {
+        continue;
+      }
+
+      if (canonicalAttr === "id") {
+        const trimmedId = decoded.trim();
+        if (!trimmedId) continue;
+        collectedIds.add(trimmedId);
+        const scopedId = scopePrefix
+          ? `${scopePrefix}-${trimmedId}`
+          : trimmedId;
+        safeAttrs.push(`id="${escapeXmlAttr(scopedId)}"`);
+        continue;
+      }
+
+      safeAttrs.push(`${canonicalAttr}="${escapeXmlAttr(decoded)}"`);
+    }
+
+    if (canonicalTag === "use" && (!sawUseHrefAttr || !hasSafeUseHref)) {
+      pushDropTag(rawTagLower, selfClosing);
+      continue;
+    }
+
+    const attrText = safeAttrs.length > 0 ? ` ${safeAttrs.join(" ")}` : "";
+    if (selfClosing) {
+      output.push(`<${canonicalTag}${attrText}/>`);
+      if (canonicalTag === "svg" && openStack.length === 0) {
+        rootClosed = true;
+      }
+    } else {
+      output.push(`<${canonicalTag}${attrText}>`);
+      openStack.push(canonicalTag);
+    }
+  }
+
+  while (openStack.length > 0) {
+    output.push(`</${openStack.pop()!}>`);
+  }
+
+  let sanitized = output.join("");
+  if (!sanitized) return "";
+
+  if (scopePrefix && collectedIds.size > 0) {
+    // 单次 O(N) 扫描替换全部 url(#id)、href="#id" 与 <style> 中的 #id。
+    sanitized = sanitized.replace(
+      /(url\(\s*['"]?#)([A-Za-z_][A-Za-z0-9_.:-]*)(['"]?\s*\))|((?:xlink:)?href=["']#)([A-Za-z_][A-Za-z0-9_.:-]*)(["'])/g,
+      (
+        full,
+        urlPrefix: string | undefined,
+        urlId: string | undefined,
+        urlSuffix: string | undefined,
+        hrefPrefix: string | undefined,
+        hrefId: string | undefined,
+        hrefSuffix: string | undefined,
+      ) => {
+        if (urlPrefix && urlId && urlSuffix) {
+          return collectedIds.has(urlId)
+            ? `${urlPrefix}${scopePrefix}-${urlId}${urlSuffix}`
+            : full;
+        }
+        if (hrefPrefix && hrefId && hrefSuffix) {
+          return collectedIds.has(hrefId)
+            ? `${hrefPrefix}${scopePrefix}-${hrefId}${hrefSuffix}`
+            : full;
+        }
+        return full;
+      },
+    );
+    sanitized = sanitized.replace(
+      /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
+      (_full, open: string, css: string, close: string) => {
+        const scopedCss = css.replace(
+          /#([A-Za-z_][A-Za-z0-9_.:-]*)/g,
+          (sel, id: string) =>
+            collectedIds.has(id) ? `#${scopePrefix}-${id}` : sel,
+        );
+        return `${open}${scopedCss}${close}`;
+      },
     );
   }
-  return svg;
+
+  return sanitized;
+}
+
+/**
+ * Strip remote font `@import`s, sanitize SVG strictly by allowlist, and scope
+ * SVG `<defs>` marker IDs per diagram instance in O(N) time.
+ */
+function sanitizeAndScopeSvg(rawSvg: string, scopePrefix: string): string {
+  return sanitizeMermaidSvg(rawSvg, scopePrefix);
+}
+
+/**
+ * 将已净化的 Mermaid SVG 通过 XML DOMParser + importNode 安全挂载到 DOM 容器，
+ * 避免对不可信或扩展渲染 SVG 直接赋值 `.innerHTML`。
+ */
+export function mountSanitizedMermaidSvg(
+  container: HTMLElement,
+  rawSvg: string,
+  scopePrefix?: string,
+): boolean {
+  const safeSvg = sanitizeMermaidSvg(rawSvg, scopePrefix);
+  if (!safeSvg) {
+    container.replaceChildren();
+    return false;
+  }
+  const ownerDoc = container.ownerDocument ?? document;
+  if (typeof DOMParser === "function") {
+    try {
+      const parsed = new DOMParser().parseFromString(safeSvg, "image/svg+xml");
+      const root = parsed.documentElement;
+      if (
+        root &&
+        root.tagName.toLowerCase() === "svg" &&
+        !parsed.querySelector("parsererror")
+      ) {
+        const imported = ownerDoc.importNode(root, true);
+        container.replaceChildren(imported);
+        return true;
+      }
+    } catch {
+      // Fall through to fail-closed cleanup.
+    }
+  }
+  container.replaceChildren();
+  return false;
 }
 
 /**
@@ -329,6 +943,8 @@ async function getBrowserMermaid(dark: boolean) {
     api.initialize({
       startOnLoad: false,
       securityLevel: "strict",
+      htmlLabels: false,
+      flowchart: { htmlLabels: false },
       theme,
       fontFamily: "var(--kdoc-font, system-ui, -apple-system, sans-serif)",
     });
@@ -362,9 +978,22 @@ export async function renderMermaidInBrowser(
     svgCounter += 1;
     const renderId = `kdoc-mermaid-svg-${shortCodeHash(source)}-${svgCounter}`;
     const result = await api.render(renderId, source);
+    const safeSvg = sanitizeAndScopeSvg(
+      result.svg,
+      `km-br-${shortCodeHash(source)}-${svgCounter}`,
+    );
+    if (!safeSvg) {
+      return {
+        ok: false,
+        svg: "",
+        diagramType: sync.diagramType,
+        pendingBrowser: false,
+        error: "Mermaid rendered SVG failed security sanitization",
+      };
+    }
     return {
       ok: true,
-      svg: result.svg,
+      svg: safeSvg,
       diagramType: sync.diagramType,
       pendingBrowser: false,
     };
@@ -551,7 +1180,10 @@ export async function renderMermaidToPng(
       svgCounter += 1;
       const renderId = `kdoc-mermaid-export-${shortCodeHash(source)}-${svgCounter}`;
       const rendered = await api.render(renderId, source);
-      svg = rendered.svg;
+      svg = sanitizeAndScopeSvg(
+        rendered.svg,
+        `km-exp-${shortCodeHash(source)}-${svgCounter}`,
+      );
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       return {
@@ -620,8 +1252,7 @@ export function attachKdocMermaid(
       if (cancelled || !el.isConnected) return;
       const renderHost = el.querySelector<HTMLElement>(".kdoc-mermaid-render");
       if (!renderHost) continue;
-      if (res.ok && res.svg) {
-        renderHost.innerHTML = res.svg;
+      if (res.ok && res.svg && mountSanitizedMermaidSvg(renderHost, res.svg)) {
         el.removeAttribute("data-mermaid-pending");
         el.removeAttribute("data-mermaid-error");
       } else {

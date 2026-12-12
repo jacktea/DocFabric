@@ -453,8 +453,8 @@ func (s *projectSession) listSites(project string, q url.Values) (*projectRespon
 			return invalid("/limit"), nil
 		}
 	}
-	var generation int64
-	if err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", p.OrganizationId).Scan(&generation); err != nil {
+	generation, err := s.permissionGeneration(p.OrganizationId)
+	if err != nil {
 		return nil, err
 	}
 	items := []coreapi.Site{}

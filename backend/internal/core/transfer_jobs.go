@@ -745,13 +745,15 @@ func (s *projectSession) listProjectTransferJobs(project string, query map[strin
 	}
 	defer rows.Close()
 	items := []coreapi.TransferJob{}
-	var last transferJobRow
+	var cursorRow transferJobRow
 	for rows.Next() {
 		row, err := scanTransferJob(rows)
 		if err != nil {
 			return nil, err
 		}
-		last = row
+		if len(items) < limit {
+			cursorRow = row
+		}
 		if row.direction == "import" {
 			items = append(items, importJobView(row, s.principal))
 		} else {
@@ -765,8 +767,8 @@ func (s *projectSession) listProjectTransferJobs(project string, query map[strin
 	if len(items) > limit {
 		items = items[:limit]
 		next = nullable.NewNullableWithValue(coreapi.CursorToken(encodeTransferCursor(transferJobCursor{
-			CreatedAt: last.createdAt.UTC(),
-			ID:        last.id,
+			CreatedAt: cursorRow.createdAt.UTC(),
+			ID:        cursorRow.id,
 			ProjectID: project,
 			Limit:     limit,
 			FilterKey: filterKey,

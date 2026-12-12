@@ -11,6 +11,8 @@ import (
 	"reflect"
 	"runtime"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -587,5 +589,70 @@ func TestPlainTextWithDrawingsAndProjectors(t *testing.T) {
 	}
 	if !strings.Contains(joinedChunks, "Kafka Broker") || !strings.Contains(joinedChunks, "Edge Topology") {
 		t.Fatalf("chunks missing drawing text: %q", joinedChunks)
+	}
+}
+
+func TestMeiliEnsureIndexCachesPerProcessAndRetriesOnFailure(t *testing.T) {
+	var createAdmin atomic.Int32
+	var createReader atomic.Int32
+	var failFirst atomic.Bool
+	failFirst.Store(true)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/indexes":
+			var body struct {
+				UID string `json:"uid"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			if body.UID == AdminIndexUID && failFirst.CompareAndSwap(true, false) {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				_, _ = w.Write([]byte(`{"code":"internal"}`))
+				return
+			}
+			if body.UID == AdminIndexUID {
+				createAdmin.Add(1)
+			} else if body.UID == ReaderIndexUID {
+				createReader.Add(1)
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"uid": body.UID})
+		case r.Method == http.MethodPut && strings.Contains(r.URL.Path, "/settings/"):
+			_ = json.NewEncoder(w).Encode(map[string]any{"taskUid": 1})
+		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/tasks/"):
+			_ = json.NewEncoder(w).Encode(map[string]any{"status": "succeeded"})
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	client, err := NewMeili(MeiliConfig{Endpoint: srv.URL, Timeout: 2 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.EnsureAdminIndex(context.Background()); err == nil {
+		t.Fatal("expected initial EnsureAdminIndex failure to propagate without poisoning cache")
+	}
+
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := client.EnsureAdminIndex(context.Background()); err != nil {
+				t.Errorf("EnsureAdminIndex failed: %v", err)
+			}
+			if err := client.EnsureReaderIndex(context.Background()); err != nil {
+				t.Errorf("EnsureReaderIndex failed: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+
+	if got := createAdmin.Load(); got != 1 {
+		t.Fatalf("EnsureAdminIndex hit Meili %d times after recovery, want 1", got)
+	}
+	if got := createReader.Load(); got != 1 {
+		t.Fatalf("EnsureReaderIndex hit Meili %d times, want 1", got)
 	}
 }

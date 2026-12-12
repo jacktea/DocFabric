@@ -604,6 +604,63 @@ test("429 forwards Retry-After and GET /_gateway/ai/ask returns 405", async () =
   assert.equal(getRes.headers.allow, "POST");
 });
 
+test("chunked /_gateway/ai/ask exceeding 64 KiB returns 413 and strips spoofed X-Forwarded-For", async () => {
+  captured.length = 0;
+  const smallRes = await httpRequest(rendererPort, "/s/help/_gateway/ai/ask", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": "203.0.113.99",
+    },
+    body: JSON.stringify({ query: "hello", locale: "en" }),
+  });
+  assert.equal(smallRes.status, 200);
+  const upstream = captured.find((c) => c.path.includes("/ai/ask"));
+  assert.ok(upstream);
+  assert.notEqual(
+    upstream.headers["x-forwarded-for"],
+    "203.0.113.99",
+    "spoofed x-forwarded-for must not be forwarded",
+  );
+
+  const chunkedOversize = await new Promise<{ status: number; body: string }>(
+    (resolve, reject) => {
+      const req = http.request(
+        {
+          host: "127.0.0.1",
+          port: rendererPort,
+          path: "/s/help/_gateway/ai/ask",
+          method: "POST",
+          headers: {
+            host: "qa.example.test",
+            "content-type": "application/json",
+            "transfer-encoding": "chunked",
+          },
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on("data", (c: Buffer) => chunks.push(c));
+          res.on("end", () =>
+            resolve({
+              status: res.statusCode ?? 0,
+              body: Buffer.concat(chunks).toString("utf8"),
+            }),
+          );
+          res.on("error", reject);
+        },
+      );
+      req.on("error", reject);
+      const piece = Buffer.alloc(8192, "x");
+      for (let i = 0; i < 9; i += 1) {
+        req.write(piece);
+      }
+      req.end();
+    },
+  );
+  assert.equal(chunkedOversize.status, 413);
+  assert.equal(JSON.parse(chunkedOversize.body).code, "PAYLOAD_TOO_LARGE");
+});
+
 test("HTML omits all AI hooks when readerQaEnabled=false or in external static / fixture mode", async () => {
   const noAiHtml = await httpRequest(rendererPort, "/s/noai/en/v1/guide");
   assert.equal(noAiHtml.status, 200);

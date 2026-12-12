@@ -123,11 +123,29 @@ func (s *projectSession) loadAsset(id string, write bool) (assetRow, *projectRes
 	if !idPattern.MatchString(id) {
 		return zero, invalid("/assetId"), nil
 	}
-	lock := " FOR SHARE OF a"
 	if write {
-		lock = " FOR UPDATE OF a"
+		var r assetRow
+		err := s.tx.QueryRow(s.ctx, `SELECT a.id,a.project_id,a.name,a.default_alt_text,a.metadata_version FROM assets a WHERE a.id=$1 FOR UPDATE OF a`, id).
+			Scan(&r.id, &r.project, &r.name, &r.altText, &r.version)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return zero, problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return zero, nil, err
+		}
+		// Read max(version) in a fresh statement AFTER acquiring FOR UPDATE OF a so
+		// concurrent replacements wait for the lock and then observe committed versions.
+		var current *int
+		if err := s.tx.QueryRow(s.ctx, `SELECT max(version) FROM asset_versions WHERE asset_id=$1`, id).Scan(&current); err != nil {
+			return zero, nil, err
+		}
+		if current == nil {
+			return zero, nil, errors.New("asset " + r.id + " has no stored version")
+		}
+		r.current = *current
+		return r, nil, nil
 	}
-	r, err := scanAsset(s.tx.QueryRow(s.ctx, selectAsset+" WHERE a.id=$1"+lock, id))
+	r, err := scanAsset(s.tx.QueryRow(s.ctx, selectAsset+" WHERE a.id=$1 FOR SHARE OF a", id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return zero, problem("NOT_FOUND"), nil
 	}
@@ -364,8 +382,8 @@ func (s *projectSession) listAssets(project string, q url.Values) (*projectRespo
 // assetPage applies the shared 15-minute permission-generation snapshot
 // cursor protocol to a fully authorized, ordered item set.
 func (s *projectSession) assetPage(items any, table, scopeColumn, scope, organization string, q url.Values, limit int) (*projectResponse, error) {
-	var generation int64
-	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", organization).Scan(&generation); err != nil {
+	generation, err := s.permissionGeneration(organization)
+	if err != nil {
 		return nil, err
 	}
 	all := reflect.ValueOf(items)
@@ -427,7 +445,7 @@ func (s *projectSession) assetPage(items any, table, scopeColumn, scope, organiz
 		body = coreapi.ApiDefinitionRevisionList{Items: typed, NextCursor: next}
 	}
 	// Lazy bounded-lifetime cleanup; operational sweeps can also remove rows.
-	_, err := s.tx.Exec(s.ctx, "DELETE FROM "+table+" WHERE expires_at<clock_timestamp()")
+	_, err = s.tx.Exec(s.ctx, "DELETE FROM "+table+" WHERE expires_at<clock_timestamp()")
 	return &projectResponse{status: 200, body: body}, err
 }
 

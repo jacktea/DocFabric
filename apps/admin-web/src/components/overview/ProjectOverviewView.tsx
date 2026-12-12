@@ -290,8 +290,12 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   }, [load]);
 
   useEffect(() => {
-    if (aggregate) void loadOnboarding();
-  }, [aggregate, loadOnboarding]);
+    if (!aggregate || (paused && !panelOpenRequested)) return;
+    const timer = window.setTimeout(() => {
+      void loadOnboarding();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [aggregate, paused, panelOpenRequested, loadOnboarding]);
 
   // 跳过只改本地偏好并按同一线索重推导（纯函数，不重新读取）。
   const steps = useMemo(
@@ -333,8 +337,8 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
     prefs.resume();
     setPaused(false);
     setPanelOpenRequested(true);
-    if (onboardingFailed) void loadOnboarding();
-  }, [demoMode, prefs, onboardingFailed, loadOnboarding]);
+    if (!onboarding || onboardingFailed) void loadOnboarding();
+  }, [demoMode, prefs, onboarding, onboardingFailed, loadOnboarding]);
   const handleSkip = useCallback(
     (id: OnboardingStepId) => {
       prefs.skip(id);

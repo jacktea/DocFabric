@@ -56,8 +56,9 @@ type projectSession struct {
 	afterCommit []func()
 	// afterAbort runs non-blocking hooks (such as out-of-tx AI rate-limit metering)
 	// strictly after the database transaction rolls back on 4xx/5xx responses.
-	afterAbort  []func()
-	invalidated map[string]bool
+	afterAbort     []func()
+	invalidated    map[string]bool
+	orgGenerations map[string]int64
 }
 
 func (a *API) projectOperation(ctx context.Context, operation, id string, request any) (*projectResponse, error) {
@@ -766,9 +767,10 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	return response, nil
 }
 
-// The Organization generation row serializes API authorization transactions.
-// ACL mutation triggers must acquire that row before committing, so an external
-// revoke/role change cannot commit between this decision and its write.
+// The Organization generation row synchronizes API authorization transactions
+// with ACL mutations: readers/writers take FOR SHARE so concurrent API calls on
+// the same Organization do not serialize behind one another, while ACL triggers
+// take an exclusive row UPDATE lock and bump permission_generation before commit.
 func (s *projectSession) organization(id string) (string, *projectResponse, error) {
 	if !idPattern.MatchString(id) {
 		return "", invalid("/organizationId"), nil
@@ -779,18 +781,53 @@ func (s *projectSession) organization(id string) (string, *projectResponse, erro
 		return "", problem("NOT_FOUND"), nil
 	}
 	var generation int64
-	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1 FOR UPDATE", id).Scan(&generation); err != nil {
+	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1 FOR SHARE", id).Scan(&generation); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return "", problem("NOT_FOUND"), nil
 		}
 		return "", nil, err
 	}
+	if s.orgGenerations == nil {
+		s.orgGenerations = make(map[string]int64, 1)
+	}
+	s.orgGenerations[id] = generation
 	var role string
 	err := s.tx.QueryRow(s.ctx, `SELECT role FROM organization_memberships WHERE organization_id=$1 AND user_id=$2 `, id, s.principal).Scan(&role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", problem("NOT_FOUND"), nil
 	}
 	return role, nil, err
+}
+
+func (s *projectSession) invalidatePermissionGeneration(organizationID string) {
+	if s.orgGenerations != nil {
+		delete(s.orgGenerations, organizationID)
+	}
+}
+
+func (s *projectSession) permissionGeneration(organizationID string) (int64, error) {
+	if s.orgGenerations != nil {
+		if gen, ok := s.orgGenerations[organizationID]; ok {
+			return gen, nil
+		}
+	}
+	var generation int64
+	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", organizationID).Scan(&generation); err != nil {
+		return 0, err
+	}
+	if s.orgGenerations == nil {
+		s.orgGenerations = make(map[string]int64, 1)
+	}
+	s.orgGenerations[organizationID] = generation
+	return generation, nil
+}
+
+func (s *projectSession) projectPermissionGeneration(projectID string) (int64, error) {
+	var orgID string
+	if err := s.tx.QueryRow(s.ctx, "SELECT organization_id FROM projects WHERE id=$1", projectID).Scan(&orgID); err != nil {
+		return 0, err
+	}
+	return s.permissionGeneration(orgID)
 }
 
 const selectProject = `SELECT p.id,p.organization_id,p.name,p.lifecycle,p.default_locale,p.metadata_version,core_project_role(p.id,$2)
@@ -1066,8 +1103,7 @@ func (s *projectSession) list(q url.Values) (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	var generation int64
-	err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", org).Scan(&generation)
+	generation, err := s.permissionGeneration(org)
 	if err != nil {
 		return nil, err
 	}

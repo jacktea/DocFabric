@@ -19,6 +19,22 @@ import (
 )
 
 type publicReaderPrincipalKey struct{}
+type publicReaderIfNoneMatchKey struct{}
+
+// WithIfNoneMatch stores the incoming If-None-Match header value on ctx so
+// strict server handlers can return 304 Not Modified without changing signatures.
+func WithIfNoneMatch(ctx context.Context, value string) context.Context {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, publicReaderIfNoneMatchKey{}, value)
+}
+
+func ifNoneMatchFrom(ctx context.Context) string {
+	v, _ := ctx.Value(publicReaderIfNoneMatchKey{}).(string)
+	return v
+}
 
 type publicReaderPrincipal struct {
 	auth *authPrincipal
@@ -69,6 +85,9 @@ func (a *API) PublicReaderHandler(next http.Handler) http.Handler {
 		// keeps the variation explicit for credentialed requests.
 		if len(r.Header.Values("Authorization")) > 0 || hasSessionCookie(r) {
 			w.Header().Add("Vary", "Cookie, Authorization")
+		}
+		if inm := strings.TrimSpace(r.Header.Get("If-None-Match")); inm != "" {
+			r = r.WithContext(WithIfNoneMatch(r.Context(), inm))
 		}
 		if auth, reject, err := authenticateRequest(r.Context(), a.db, r); err == nil && reject == nil && auth != nil {
 			if forbidden := readOnlyBearerWriteReject(auth, r.Method); forbidden != nil {

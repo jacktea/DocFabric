@@ -751,17 +751,25 @@ export const DeleteFaqModal: React.FC<DeleteFaqModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    let live = true;
     setError(null);
     setEtagConflict(false);
     if (!initialEtag && loadLatestEtag) {
       void loadLatestEtag()
-        .then((next) => setCurrentEtag(next))
+        .then((next) => {
+          if (live) setCurrentEtag(next);
+        })
         .catch(() => {
-          setError(
-            "未能预先获取最新版本标识；提交时如提示内容已更新，请按提示刷新后重试。",
-          );
+          if (live) {
+            setError(
+              "未能预先获取最新版本标识；提交时如提示内容已更新，请按提示刷新后重试。",
+            );
+          }
         });
     }
+    return () => {
+      live = false;
+    };
   }, [open, initialEtag, loadLatestEtag]);
 
   if (!open) return null;

@@ -13,6 +13,22 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/search"
 )
 
+// truncateSnippetRunes truncates search snippets on UTF-8 rune boundaries so
+// multibyte characters (e.g. Chinese) are never split into invalid sequences.
+func truncateSnippetRunes(text string, maxRunes int) string {
+	if maxRunes <= 0 {
+		return ""
+	}
+	if len(text) <= maxRunes {
+		return text
+	}
+	runes := []rune(text)
+	if len(runes) <= maxRunes {
+		return text
+	}
+	return string(runes[:maxRunes]) + "..."
+}
+
 type adminSearchScope struct {
 	allowedSpaces     []string
 	targetSingleSpace string
@@ -453,10 +469,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	for _, hit := range searchResult.Hits {
 		highTitle := hit.Title
 		highBody := ""
-		bodySnippet := hit.BodyText
-		if len(bodySnippet) > 160 {
-			bodySnippet = bodySnippet[:160] + "..."
-		}
+		bodySnippet := truncateSnippetRunes(hit.BodyText, 160)
 
 		if hit.Formatted != nil {
 			if hit.Formatted.Title != "" {
@@ -915,10 +928,7 @@ func (a *API) tryHybridSearchProject(
 	for _, h := range dedupHits {
 		highTitle := h.Title
 		highBody := ""
-		bodySnippet := h.BodyText
-		if len(bodySnippet) > 160 {
-			bodySnippet = bodySnippet[:160] + "..."
-		}
+		bodySnippet := truncateSnippetRunes(h.BodyText, 160)
 		if h.Formatted != nil {
 			if h.Formatted.Title != "" {
 				highTitle = h.Formatted.Title

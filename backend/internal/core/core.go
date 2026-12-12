@@ -17,6 +17,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -89,6 +90,17 @@ type API struct {
 	// webhook holds the outbound notification target policy (ADR-071/P3-T064).
 	webhook           WebhookConfig
 	webhookHTTPClient *http.Client
+	// trustedProxies lists reverse-proxy IP/CIDR ranges whose X-Forwarded-For /
+	// X-Real-IP headers may be trusted when extracting public client IP.
+	trustedProxies  []netip.Prefix
+	publicHeadCache *publicHeadLRU
+}
+
+// WithTrustedProxies configures the trusted reverse-proxy CIDR/IP prefixes
+// used when resolving client IP addresses for rate limiting.
+func (a *API) WithTrustedProxies(prefixes []netip.Prefix) *API {
+	a.trustedProxies = append([]netip.Prefix(nil), prefixes...)
+	return a
 }
 
 // RendererConfig configures default managed SiteRuntime provisioning and the

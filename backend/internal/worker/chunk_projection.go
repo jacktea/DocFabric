@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -20,7 +21,43 @@ import (
 const (
 	chunkEmbeddingBatchSize = 32
 	chunkMeiliBatchSize     = 256
+	chunkRetryLease         = 5 * time.Minute
 )
+
+type chunkKeyLockEntry struct {
+	mu   sync.Mutex
+	refs int
+}
+
+type chunkKeyLocker struct {
+	mu      sync.Mutex
+	entries map[string]*chunkKeyLockEntry
+}
+
+func (l *chunkKeyLocker) lock(key string) func() {
+	l.mu.Lock()
+	if l.entries == nil {
+		l.entries = make(map[string]*chunkKeyLockEntry)
+	}
+	entry := l.entries[key]
+	if entry == nil {
+		entry = &chunkKeyLockEntry{}
+		l.entries[key] = entry
+	}
+	entry.refs++
+	l.mu.Unlock()
+
+	entry.mu.Lock()
+	return func() {
+		entry.mu.Unlock()
+		l.mu.Lock()
+		entry.refs--
+		if entry.refs <= 0 {
+			delete(l.entries, key)
+		}
+		l.mu.Unlock()
+	}
+}
 
 // ChunkProjectionConfig configures chunk vector projection and retry behavior.
 type ChunkProjectionConfig struct {
@@ -387,6 +424,7 @@ func upsertReaderChunksInBatches(ctx context.Context, engine *search.Meili, chun
 // contacting Embedding or Meilisearch so P4 keyword search and editing stay unblocked.
 func AdminChunkProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, cfg ChunkProjectionConfig) Handler {
 	client, usageWriter, logger, _, _, _ := resolveChunkRuntime(pool, cfg)
+	var locker chunkKeyLocker
 	return func(ctx context.Context, event Event) error {
 		envelope, err := search.ParseChange(event.ID, event.Type, event.ProjectID, event.AggregateID, event.Payload)
 		if err != nil {
@@ -399,6 +437,8 @@ func AdminChunkProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, cfg C
 		if rule.Role != search.RoleTrigger || !search.AdmittedTrigger(envelope.Target.Kind, envelope.Operation) {
 			return nil
 		}
+		unlock := locker.lock(fmt.Sprintf("admin:%s:%s:%s", envelope.ProjectID, envelope.Target.Kind, envelope.Target.ID))
+		defer unlock()
 
 		var done bool
 		if err := pool.QueryRow(ctx,
@@ -503,6 +543,7 @@ func AdminChunkProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, cfg C
 // When Embedding is unconfigured for the owning organization, it returns nil gracefully.
 func ReaderChunkProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, cfg ChunkProjectionConfig) Handler {
 	client, usageWriter, logger, _, _, _ := resolveChunkRuntime(pool, cfg)
+	var locker chunkKeyLocker
 	return func(ctx context.Context, event Event) error {
 		envelope, err := search.ParseChange(event.ID, event.Type, event.ProjectID, event.AggregateID, event.Payload)
 		if err != nil {
@@ -515,6 +556,8 @@ func ReaderChunkProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, cfg 
 		if rule.Role != search.RoleTrigger || !search.AdmittedReaderTrigger(envelope.Target.Kind, envelope.Operation) {
 			return nil
 		}
+		unlock := locker.lock("reader:" + envelope.ProjectID)
+		defer unlock()
 
 		var done bool
 		if err := pool.QueryRow(ctx,
@@ -634,7 +677,7 @@ func NonBlockingChunkConsumer(pool *pgxpool.Pool, consumer string, cfg ChunkProj
 			if dbErr != nil {
 				logger.Error("failed to record deferred chunk projection retry",
 					"consumer", consumer, "event_id", event.ID, "error", dbErr.Error(), "cause", err.Error())
-				return nil
+				return fmt.Errorf("record deferred chunk projection retry: %w", dbErr)
 			}
 			logger.Warn("chunk projection deferred for retry without blocking outbox",
 				"consumer", consumer, "event_id", event.ID, "attempt", prevAttempts+1, "error", err.Error())
@@ -667,7 +710,9 @@ func RunChunkProjectionRetry(ctx context.Context, pool *pgxpool.Pool, engine *se
 	}
 }
 
-// ProcessDueChunkRetries claims and replays due deferred chunk inbox entries.
+// ProcessDueChunkRetries claims due deferred chunk inbox entries inside a short
+// FOR UPDATE SKIP LOCKED transaction (bumping lease available_at + attempts),
+// commits, and runs each handler outside any open database transaction.
 func ProcessDueChunkRetries(
 	ctx context.Context,
 	pool *pgxpool.Pool,
@@ -679,7 +724,12 @@ func ProcessDueChunkRetries(
 	if pool == nil {
 		return 0
 	}
-	rows, err := pool.Query(ctx, `
+	claimTx, err := pool.Begin(ctx)
+	if err != nil {
+		logger.Warn("chunk projection retry claim begin failed", "error", err.Error())
+		return 0
+	}
+	rows, err := claimTx.Query(ctx, `
 		SELECT i.consumer, i.event_id, i.attempts,
 		       o.project_id, o.event_type, o.aggregate_id, o.payload
 		FROM ai_chunk_projection_inbox i
@@ -688,8 +738,10 @@ func ProcessDueChunkRetries(
 		  AND i.available_at <= clock_timestamp()
 		  AND i.attempts < $1
 		ORDER BY i.available_at ASC, i.event_id ASC
-		LIMIT 16`, maxAttempts)
+		LIMIT 16
+		FOR UPDATE OF i SKIP LOCKED`, maxAttempts)
 	if err != nil {
+		_ = claimTx.Rollback(ctx)
 		logger.Warn("chunk projection retry query failed", "error", err.Error())
 		return 0
 	}
@@ -705,11 +757,37 @@ func ProcessDueChunkRetries(
 			&it.event.ProjectID, &it.event.Type, &it.event.AggregateID, &it.event.Payload); scanErr != nil {
 			logger.Warn("chunk projection retry row scan failed", "error", scanErr.Error())
 			rows.Close()
+			_ = claimTx.Rollback(ctx)
 			return 0
 		}
 		items = append(items, it)
 	}
+	rowsErr := rows.Err()
 	rows.Close()
+	if rowsErr != nil {
+		_ = claimTx.Rollback(ctx)
+		logger.Warn("chunk projection retry rows iteration failed", "error", rowsErr.Error())
+		return 0
+	}
+	for i := range items {
+		items[i].attempts++
+		if _, err := claimTx.Exec(ctx, `
+			UPDATE ai_chunk_projection_inbox
+			SET available_at = clock_timestamp() + ($3::bigint * interval '1 microsecond'),
+			    attempts = attempts + 1
+			WHERE consumer = $1 AND event_id = $2 AND processed_at IS NULL`,
+			items[i].consumer, items[i].event.ID, chunkRetryLease.Microseconds(),
+		); err != nil {
+			_ = claimTx.Rollback(ctx)
+			logger.Warn("chunk projection retry lease update failed", "error", err.Error())
+			return 0
+		}
+	}
+	if err := claimTx.Commit(ctx); err != nil {
+		_ = claimTx.Rollback(ctx)
+		logger.Warn("chunk projection retry claim commit failed", "error", err.Error())
+		return 0
+	}
 
 	processed := 0
 	for _, it := range items {
@@ -726,23 +804,28 @@ func ProcessDueChunkRetries(
 			continue
 		}
 		if err := handler(ctx, it.event); err != nil {
-			nextAttempt := it.attempts + 1
-			backoff := NextBackoff(retryBase, nextAttempt)
-			if _, dbErr := pool.Exec(ctx, `
+			backoff := NextBackoff(retryBase, it.attempts)
+			if _, dbErr := pool.Exec(context.WithoutCancel(ctx), `
 				UPDATE ai_chunk_projection_inbox
-				SET attempts = $3,
-				    last_error = $4,
-				    available_at = clock_timestamp() + ($5::bigint * interval '1 microsecond')
+				SET last_error = $3,
+				    available_at = clock_timestamp() + ($4::bigint * interval '1 microsecond')
 				WHERE consumer = $1 AND event_id = $2 AND processed_at IS NULL`,
-				it.consumer, it.event.ID, nextAttempt, errorMessage(err), backoff.Microseconds(),
+				it.consumer, it.event.ID, errorMessage(err), backoff.Microseconds(),
 			); dbErr != nil {
-				// Losing this bookkeeping write means the entry keeps its old backoff
-				// and may be re-claimed quickly; surface it instead of retrying blind.
 				logger.Error("chunk projection retry bookkeeping failed",
 					"consumer", it.consumer, "event_id", it.event.ID,
-					"attempt", nextAttempt, "error", dbErr.Error(), "cause", err.Error())
+					"attempt", it.attempts, "error", dbErr.Error(), "cause", err.Error())
 			}
 			continue
+		}
+		if _, dbErr := pool.Exec(context.WithoutCancel(ctx), `
+			UPDATE ai_chunk_projection_inbox
+			SET processed_at = clock_timestamp(), last_error = NULL
+			WHERE consumer = $1 AND event_id = $2 AND processed_at IS NULL`,
+			it.consumer, it.event.ID,
+		); dbErr != nil {
+			logger.Warn("chunk projection mark processed failed",
+				"consumer", it.consumer, "event_id", it.event.ID, "error", dbErr.Error())
 		}
 		processed++
 	}

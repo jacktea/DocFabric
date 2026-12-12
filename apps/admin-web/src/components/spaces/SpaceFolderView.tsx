@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import {
   Alert,
   AlertDescription,
@@ -79,85 +79,92 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
     [allNodes],
   );
 
-  const columns: DataTableColumn<SpaceTreeNodeItem>[] = [
-    {
-      id: "title",
-      header: "名称 / 标题",
-      cell: (item) => (
-        <div className="flex min-w-52 items-center gap-2">
-          <ConsoleIcon
-            name={item.kind === "folder" ? "folder" : "article"}
-            size={16}
-            className="shrink-0 text-muted-foreground"
-          />
-          <Button
-            type="button"
-            variant="link"
-            className="h-auto justify-start px-0 py-0.5 text-left font-medium"
-            onClick={() => onSelectNode(item)}
-          >
-            {nodeLabel(item)}
-          </Button>
-          {item.missingRequestedLocale && (
-            <StatusBadge tone="neutral">未译</StatusBadge>
-          )}
-        </div>
-      ),
-    },
-    {
-      id: "kind",
-      header: "类型",
-      cell: (item) => (
-        <StatusBadge tone="neutral" variant="outline">
-          {item.kind === "folder" ? "文件夹" : "文档"}
-        </StatusBadge>
-      ),
-    },
-    {
-      id: "locales",
-      header: "语言覆盖",
-      cell: (item) =>
-        item.kind === "folder" ? (
-          <span className="text-xs text-muted-foreground">—</span>
-        ) : (
-          <span className="text-xs text-muted-foreground">
-            {item.variants.map((v) => v.locale).join(" · ") || "—"}
-          </span>
+  const columns = useMemo<DataTableColumn<SpaceTreeNodeItem>[]>(
+    () => [
+      {
+        id: "title",
+        header: "名称 / 标题",
+        cell: (item) => (
+          <div className="flex min-w-52 items-center gap-2">
+            <ConsoleIcon
+              name={item.kind === "folder" ? "folder" : "article"}
+              size={16}
+              className="shrink-0 text-muted-foreground"
+            />
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto justify-start px-0 py-0.5 text-left font-medium"
+              onClick={() => onSelectNode(item)}
+            >
+              {nodeLabel(item)}
+            </Button>
+            {item.missingRequestedLocale && (
+              <StatusBadge tone="neutral">未译</StatusBadge>
+            )}
+          </div>
         ),
-    },
-    {
-      id: "state",
-      header: "编校状态",
-      cell: (item) => {
-        if (item.kind === "folder") {
-          return <span className="text-xs text-muted-foreground">纯容器</span>;
-        }
-        const state = item.editorialState ?? "draft";
-        const meta = EDITORIAL_META[state] ?? EDITORIAL_META.draft;
-        return (
-          <StatusBadge tone={meta.tone} dot>
-            {meta.label}
-          </StatusBadge>
-        );
       },
-    },
-    {
-      id: "actions",
-      header: "操作",
-      align: "right",
-      cell: (item) => (
-        <TableRowActions
-          inlineActions={[
-            {
-              id: "open",
-              label: item.kind === "folder" ? "进入目录" : "打开编辑",
-              onClick: () => onSelectNode(item),
-            },
-          ]}
-        />
-      ),
-    },
-  ];
+      {
+        id: "kind",
+        header: "类型",
+        cell: (item) => (
+          <StatusBadge tone="neutral" variant="outline">
+            {item.kind === "folder" ? "文件夹" : "文档"}
+          </StatusBadge>
+        ),
+      },
+      {
+        id: "locales",
+        header: "语言覆盖",
+        cell: (item) =>
+          item.kind === "folder" ? (
+            <span className="text-xs text-muted-foreground">—</span>
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              {item.variants.map((v) => v.locale).join(" · ") || "—"}
+            </span>
+          ),
+      },
+      {
+        id: "state",
+        header: "编校状态",
+        cell: (item) => {
+          if (item.kind === "folder") {
+            return (
+              <span className="text-xs text-muted-foreground">纯容器</span>
+            );
+          }
+          const state = item.editorialState ?? "draft";
+          const meta = EDITORIAL_META[state] ?? EDITORIAL_META.draft;
+          return (
+            <StatusBadge tone={meta.tone} dot>
+              {meta.label}
+            </StatusBadge>
+          );
+        },
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cell: (item) => (
+          <TableRowActions
+            inlineActions={[
+              {
+                id: "open",
+                label: item.kind === "folder" ? "进入目录" : "打开编辑",
+                onClick: () => onSelectNode(item),
+              },
+            ]}
+          />
+        ),
+      },
+    ],
+    [onSelectNode],
+  );
+
+  const getRowKey = useCallback((item: SpaceTreeNodeItem) => item.nodeId, []);
 
   return (
     <div
@@ -349,7 +356,7 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
                 <DataTable
                   columns={columns}
                   rows={children}
-                  getRowKey={(item) => item.nodeId}
+                  getRowKey={getRowKey}
                   ariaLabel="文件夹子项列表"
                 />
               </Card>

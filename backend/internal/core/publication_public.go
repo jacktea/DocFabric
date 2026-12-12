@@ -9,12 +9,16 @@ package core
 import (
 	"archive/zip"
 	"bytes"
+	"container/list"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
 	"regexp"
+	"strings"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -22,10 +26,127 @@ import (
 
 var publicResourcePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\.[A-Za-z0-9]+$`)
 
+const maxPublicHeadCacheEntries = 8
+
 type publicHead struct {
 	site, publication, build string
+	restricted               bool
 	manifest, theme          []byte
 	files                    map[string][]byte
+}
+
+type cachedPublicHead struct {
+	key        string
+	objectETag string
+	objectSize int64
+	head       *publicHead
+}
+
+type publicHeadLRU struct {
+	mu         sync.Mutex
+	maxEntries int
+	order      *list.List
+	entries    map[string]*list.Element
+}
+
+func newPublicHeadLRU(maxEntries int) *publicHeadLRU {
+	if maxEntries < 1 {
+		maxEntries = maxPublicHeadCacheEntries
+	}
+	return &publicHeadLRU{
+		maxEntries: maxEntries,
+		order:      list.New(),
+		entries:    make(map[string]*list.Element, maxEntries),
+	}
+}
+
+func (c *publicHeadLRU) get(key string) (cachedPublicHead, bool) {
+	if c == nil {
+		return cachedPublicHead{}, false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	elem, ok := c.entries[key]
+	if !ok {
+		return cachedPublicHead{}, false
+	}
+	c.order.MoveToFront(elem)
+	return elem.Value.(cachedPublicHead), true
+}
+
+func (c *publicHeadLRU) evict(key string) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if elem, ok := c.entries[key]; ok {
+		c.order.Remove(elem)
+		delete(c.entries, key)
+	}
+}
+
+func (c *publicHeadLRU) put(item cachedPublicHead) {
+	if c == nil || item.head == nil || item.key == "" {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if elem, ok := c.entries[item.key]; ok {
+		elem.Value = item
+		c.order.MoveToFront(elem)
+		return
+	}
+	for c.order.Len() >= c.maxEntries {
+		oldest := c.order.Back()
+		if oldest == nil {
+			break
+		}
+		evicted := oldest.Value.(cachedPublicHead)
+		delete(c.entries, evicted.key)
+		c.order.Remove(oldest)
+	}
+	c.entries[item.key] = c.order.PushFront(item)
+}
+
+func (a *API) ensurePublicHeadCache() *publicHeadLRU {
+	if a.publicHeadCache == nil {
+		a.publicHeadCache = newPublicHeadLRU(maxPublicHeadCacheEntries)
+	}
+	return a.publicHeadCache
+}
+
+type objectStatMetaStore interface {
+	StatMeta(ctx context.Context, key string) (string, int64, error)
+}
+
+func ifNoneMatchMatchesPublic(headerVal, etag string) bool {
+	if strings.TrimSpace(headerVal) == "" || etag == "" {
+		return false
+	}
+	for _, part := range strings.Split(headerVal, ",") {
+		tag := strings.TrimSpace(part)
+		if tag == "*" || tag == etag || tag == "W/"+etag {
+			return true
+		}
+	}
+	return false
+}
+
+type publicResource304Response struct {
+	ETag         string
+	CacheControl string
+}
+
+func (r publicResource304Response) VisitGetPublicSitePublicationResourceResponse(w http.ResponseWriter) error {
+	if r.ETag != "" {
+		w.Header().Set("ETag", r.ETag)
+	}
+	if r.CacheControl != "" {
+		w.Header().Set("Cache-Control", r.CacheControl)
+	}
+	w.WriteHeader(http.StatusNotModified)
+	return nil
 }
 
 func publicNotFoundProblem() *coreapi.NotFoundProblem {
@@ -134,9 +255,11 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 	}
 	// P7-T004: public mode is unchanged; a restricted-mode publication serves
 	// the same frozen artifact only to a live authorized Project principal.
+	restricted := false
 	switch m.Site.Access.Mode {
 	case "public":
 	case "restricted":
+		restricted = true
 		if err := a.authorizePublicReader(ctx, project); err != nil {
 			return nil, err
 		}
@@ -152,11 +275,33 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 	if err != nil {
 		return nil, err
 	}
+	// Release DB connection immediately before any object storage network I/O or
+	// ZIP decompression so slow S3 reads never hold PostgreSQL transactions open.
+	_ = tx.Rollback(ctx)
 	if a.storage == nil || size < 1 || size > 128<<20 || media != "application/zip" {
 		return nil, publicStorageProblem()
 	}
+	cacheKey := *build + ":" + sha
+	cache := a.ensurePublicHeadCache()
+	statStore, hasStat := a.storage.(objectStatMetaStore)
+	if hasStat {
+		if cached, ok := cache.get(cacheKey); ok {
+			etag, objSize, statErr := statStore.StatMeta(ctx, key)
+			if statErr != nil {
+				cache.evict(cacheKey)
+				return nil, publicStorageProblem()
+			}
+			if etag != "" && cached.objectETag != "" && etag == cached.objectETag && objSize == cached.objectSize {
+				hit := *cached.head
+				hit.restricted = restricted
+				return &hit, nil
+			}
+			cache.evict(cacheKey)
+		}
+	}
 	body, err := a.storage.Get(ctx, key)
 	if err != nil || int64(len(body)) != size || digest(string(body)) != sha {
+		cache.evict(cacheKey)
 		return nil, publicStorageProblem()
 	}
 	z, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
@@ -194,7 +339,18 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 	if !archiveMatchesManifest(resources, manifest, theme, files) {
 		return nil, publicStorageProblem()
 	}
-	return &publicHead{site: site, publication: *publication, build: *build, manifest: manifest, theme: theme, files: files}, nil
+	head := &publicHead{site: site, publication: *publication, build: *build, restricted: restricted, manifest: manifest, theme: theme, files: files}
+	if hasStat {
+		if etag, objSize, statErr := statStore.StatMeta(ctx, key); statErr == nil && etag != "" {
+			cache.put(cachedPublicHead{
+				key:        cacheKey,
+				objectETag: etag,
+				objectSize: objSize,
+				head:       head,
+			})
+		}
+	}
+	return head, nil
 }
 
 func (a *API) GetPublicSitePublication(ctx context.Context, r coreapi.GetPublicSitePublicationRequestObject) (coreapi.GetPublicSitePublicationResponseObject, error) {
@@ -322,6 +478,17 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 	for _, pin := range published {
 		if pin.Path != r.Params.Path {
 			continue
+		}
+		etag := `"` + pin.SHA + `"`
+		if ifNoneMatchMatchesPublic(ifNoneMatchFrom(ctx), etag) {
+			cacheControl := "public, max-age=60"
+			if head.restricted {
+				cacheControl = "no-store"
+			}
+			return publicResource304Response{
+				ETag:         etag,
+				CacheControl: cacheControl,
+			}, nil
 		}
 		body := head.files[pin.Path]
 		return coreapi.GetPublicSitePublicationResource200JSONResponse{

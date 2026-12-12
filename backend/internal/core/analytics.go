@@ -10,7 +10,6 @@ package core
 // markers, and it never writes a Core change event.
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"strings"
 	"time"
@@ -42,11 +41,11 @@ const (
 
 // analyticsGate resolves the current serving head and applies the same access
 // rules as the public reader. It returns no content from the Site on denial.
-func (a *API) analyticsGate(ctx context.Context, site string) (*search.ReaderServing, analyticsDenial, error) {
+func (a *API) analyticsGate(ctx context.Context, site string) (*search.ReaderServingMeta, analyticsDenial, error) {
 	if !idPattern.MatchString(site) {
 		return nil, analyticsNotFound, nil
 	}
-	serving, err := search.LoadServingPublication(ctx, a.db, site)
+	serving, err := search.LoadServingPublicationMeta(ctx, a.db, site)
 	if err != nil {
 		slog.Default().Warn("analytics serving gate failed", "site", site, "error", err.Error())
 		return nil, analyticsUnavailable, nil
@@ -54,17 +53,7 @@ func (a *API) analyticsGate(ctx context.Context, site string) (*search.ReaderSer
 	if serving == nil {
 		return nil, analyticsNotFound, nil
 	}
-	var manifest struct {
-		Site struct {
-			Access struct {
-				Mode string `json:"mode"`
-			} `json:"access"`
-		} `json:"site"`
-	}
-	if json.Unmarshal(serving.Manifest, &manifest) != nil {
-		return nil, analyticsNotFound, nil
-	}
-	switch manifest.Site.Access.Mode {
+	switch serving.AccessMode {
 	case "public":
 		// Anonymous public mode ignores credentials, exactly like the reader.
 	case "restricted":

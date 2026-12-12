@@ -107,17 +107,22 @@ interface ProjectAppShellProps {
   onOpenCreateProject?: () => void;
 }
 
-/** 列表全量分页（limit=100 + cursor），徽标必须覆盖授权可见全集。 */
+/** 列表全量分页（limit=100 + cursor），带页数上限防异常游标死循环。 */
 async function countAllPages<T>(
   fetchPage: (
     cursor: string | null,
   ) => Promise<{ items: T[]; nextCursor: string | null }>,
+  maxPages = 100,
 ): Promise<number> {
   let cursor: string | null = null;
   let total = 0;
+  let pages = 0;
   do {
+    if (pages >= maxPages) break;
+    pages += 1;
     const page = await fetchPage(cursor);
     total += page.items.length;
+    if (page.nextCursor === cursor) break;
     cursor = page.nextCursor;
   } while (cursor);
   return total;
@@ -279,7 +284,12 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             value: await countAllMembers(services.teams, projectId),
           };
         case "spaces": {
-          const result = await services.spaces.listSpaces(projectId);
+          // 侧栏只需空间总数与名称列表，跳过全项目文档统计与全空间目录树拉取。
+          const result = await services.spaces.listSpaces(
+            projectId,
+            undefined,
+            { includeCounts: false },
+          );
           return {
             key,
             value: result.summary.totalSpaces,

@@ -142,11 +142,25 @@ test("denial pages are generic and only 401 may offer an SSO entry", () => {
   assert.match(login, /需要登录/);
   assert.match(
     login,
-    /https:\/\/core\.example\/auth\/oidc\/org-1\/authorize\?returnTo=/,
+    /href="\/_auth\/oidc\/authorize\?returnTo=%2Fsecret%2Fguide"/,
+  );
+  assert.equal(
+    login.includes("org-1"),
+    false,
+    "401 HTML must not leak organizationId",
+  );
+  assert.equal(
+    login.includes("core.example"),
+    false,
+    "401 HTML must not leak coreBaseUrl",
   );
   assert.equal(
     loginUrl(config, "https://reader.example/secret/guide"),
-    "https://core.example/auth/oidc/org-1/authorize?returnTo=https%3A%2F%2Freader.example%2Fsecret%2Fguide",
+    "/_auth/oidc/authorize?returnTo=%2Fsecret%2Fguide",
+  );
+  assert.equal(
+    loginUrl(config, "/s/secret/guide", "/s/secret"),
+    "/s/secret/_auth/oidc/authorize?returnTo=%2Fs%2Fsecret%2Fguide",
   );
   const anonymous = denialHtml(401, { ...config, organizationId: null }, "/x");
   assert.equal(anonymous.includes("<a href="), false);

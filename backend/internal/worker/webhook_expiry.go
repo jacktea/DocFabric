@@ -93,6 +93,14 @@ func EmitDocumentExpiryEvents(ctx context.Context, pool *pgxpool.Pool, windowDay
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	var locked bool
+	if err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended('docfabric:webhook_expiry_scan', 0))`).Scan(&locked); err != nil {
+		return 0, fmt.Errorf("acquire webhook expiry scan lock: %w", err)
+	}
+	if !locked {
+		return 0, nil
+	}
+
 	rows, err := tx.Query(ctx, `
 WITH due AS (
   SELECT d.id, d.project_id, p.organization_id, COALESCE(d.owner_user_id, '') AS owner_user_id,
@@ -174,7 +182,8 @@ ORDER BY due.id`, today, windowDays)
 		if candidate.Kind == documentExpiredKind {
 			suffix = "expired"
 		}
-		eventID := "expiry_" + candidate.DocumentID + "_" + suffix
+		triggerDate := expiryTriggerDate(candidate, windowEnd, today)
+		eventID := "expiry_" + candidate.DocumentID + "_" + suffix + "_" + triggerDate
 		tag, err := tx.Exec(ctx, `
 INSERT INTO outbox_events (id, project_id, event_type, aggregate_id, payload, occurred_at)
 VALUES ($1, $2, $3, $4, $5::jsonb, $6)
@@ -211,4 +220,20 @@ func expirySummary(candidate expiryCandidate, windowEnd time.Time) string {
 		return fmt.Sprintf("文档即将过期（expiration_date %s）", candidate.ExpirationDate.Format(time.DateOnly))
 	}
 	return "文档即将过期"
+}
+
+func expiryTriggerDate(candidate expiryCandidate, windowEnd, today time.Time) string {
+	if candidate.Kind == documentExpiredKind {
+		if candidate.ExpirationDate != nil {
+			return candidate.ExpirationDate.Format(time.DateOnly)
+		}
+		return today.Format(time.DateOnly)
+	}
+	if candidate.ReviewDate != nil && !candidate.ReviewDate.After(windowEnd) {
+		return candidate.ReviewDate.Format(time.DateOnly)
+	}
+	if candidate.ExpirationDate != nil {
+		return candidate.ExpirationDate.Format(time.DateOnly)
+	}
+	return today.Format(time.DateOnly)
 }

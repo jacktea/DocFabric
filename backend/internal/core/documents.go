@@ -152,55 +152,37 @@ func (s *projectSession) loadDocumentFiltered(id string, write, activeOnly bool)
 // documentRepresentation assembles the identity view with permission-masked
 // Space tree coordinates and Locale variants with their working-copy titles.
 func (s *projectSession) documentRepresentation(r documentRow, organization string) (coreapi.Document, error) {
-	return s.documentRepresentationWithPlacements(r, organization, nil)
-}
-
-func (s *projectSession) documentRepresentationWithPlacements(r documentRow, organization string, cache map[string]map[string]projectedTreePlacement) (coreapi.Document, error) {
-	var placements map[string]projectedTreePlacement
-	if cache != nil {
-		placements = cache[r.space]
-	}
-	if placements == nil {
-		defaultLocale, err := s.spaceDefaultLocale(r.space)
-		if err != nil {
-			return coreapi.Document{}, err
-		}
-		placements, err = s.loadSpaceTreePlacements(r.space, organization, defaultLocale)
-		if err != nil {
-			return coreapi.Document{}, err
-		}
-		if cache != nil {
-			cache[r.space] = placements
-		}
-	}
-	parentNodeID := nullable.NewNullNullable[coreapi.NullableId]()
-	position := 1
-	ancestors := []coreapi.SpaceNodeAncestor{}
-	if placement, ok := placements[r.id]; ok {
-		parentNodeID = nullableIDOf(placement.visibleParent)
-		position = placement.position
-		if placement.ancestors != nil {
-			ancestors = placement.ancestors
-		}
-	}
-
-	variants := []coreapi.VariantSummary{}
-	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,
- CASE WHEN v.approved_revision IS NULL THEN TRUE ELSE (w.title IS DISTINCT FROM dr.title OR w.audience IS DISTINCT FROM dr.audience OR w.body IS DISTINCT FROM dr.body) END
- FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
- LEFT JOIN document_revisions dr ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
- WHERE v.document_id=$1 AND v.deleted_at IS NULL ORDER BY v.locale`, r.id)
+	items, err := s.documentRepresentations([]documentRow{r}, organization)
 	if err != nil {
 		return coreapi.Document{}, err
 	}
+	return items[0], nil
+}
+
+func (s *projectSession) loadDocumentVariantMaps(docIDs []string, organization string) (map[string][]coreapi.VariantSummary, map[string][]coreapi.DeletedDocumentVariantSummary, error) {
+	variantsByDoc := make(map[string][]coreapi.VariantSummary, len(docIDs))
+	deletedByDoc := make(map[string][]coreapi.DeletedDocumentVariantSummary)
+	if len(docIDs) == 0 {
+		return variantsByDoc, deletedByDoc, nil
+	}
+
+	vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,
+ CASE WHEN v.approved_revision IS NULL THEN TRUE ELSE (w.title IS DISTINCT FROM dr.title OR w.audience IS DISTINCT FROM dr.audience OR w.body IS DISTINCT FROM dr.body) END
+ FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
+ LEFT JOIN document_revisions dr ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
+ WHERE v.document_id = ANY($1) AND v.deleted_at IS NULL ORDER BY v.document_id COLLATE "C", v.locale`, docIDs)
+	if err != nil {
+		return nil, nil, err
+	}
 	for vrows.Next() {
+		var docID string
 		var v coreapi.VariantSummary
 		var approved, review *int
 		var audience coreapi.Audience
 		var hasUnapproved bool
-		if err = vrows.Scan(&v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience, &hasUnapproved); err != nil {
+		if err = vrows.Scan(&docID, &v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience, &hasUnapproved); err != nil {
 			vrows.Close()
-			return coreapi.Document{}, err
+			return nil, nil, err
 		}
 		v.Audience = &audience
 		v.HasUnapprovedChanges = &hasUnapproved
@@ -212,50 +194,103 @@ func (s *projectSession) documentRepresentationWithPlacements(r documentRow, org
 		if review != nil {
 			v.ReviewRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*review))
 		}
-		variants = append(variants, v)
+		variantsByDoc[docID] = append(variantsByDoc[docID], v)
 	}
 	err = vrows.Err()
 	vrows.Close()
 	if err != nil {
-		return coreapi.Document{}, err
+		return nil, nil, err
 	}
-	doc := documentOf(r, organization, s.principal, parentNodeID, position, ancestors, variants)
 
-	drows, err := s.tx.Query(s.ctx, `SELECT v.locale,w.title,v.deleted_at,v.deleted_by,
+	drows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,w.title,v.deleted_at,v.deleted_by,
  (SELECT NULLIF(btrim(u.display_name),'')
     FROM organization_memberships om
     JOIN users u ON u.id=om.user_id
    WHERE om.organization_id=$2 AND om.user_id=v.deleted_by)
  FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
- WHERE v.document_id=$1 AND v.deleted_at IS NOT NULL
- ORDER BY v.deleted_at DESC,v.locale COLLATE "C" ASC`, r.id, organization)
+ WHERE v.document_id = ANY($1) AND v.deleted_at IS NOT NULL
+ ORDER BY v.document_id COLLATE "C", v.deleted_at DESC, v.locale COLLATE "C" ASC`, docIDs, organization)
 	if err != nil {
-		return coreapi.Document{}, err
+		return nil, nil, err
 	}
-	var deletedVariants []coreapi.DeletedDocumentVariantSummary
 	for drows.Next() {
+		var docID string
 		var dv coreapi.DeletedDocumentVariantSummary
 		var deletedByName *string
-		if err = drows.Scan(&dv.Locale, &dv.Title, &dv.DeletedAt, &dv.DeletedBy, &deletedByName); err != nil {
+		if err = drows.Scan(&docID, &dv.Locale, &dv.Title, &dv.DeletedAt, &dv.DeletedBy, &deletedByName); err != nil {
 			drows.Close()
-			return coreapi.Document{}, err
+			return nil, nil, err
 		}
 		if deletedByName != nil {
 			dv.DeletedByName = nullable.NewNullableWithValue(*deletedByName)
 		} else {
 			dv.DeletedByName = nullable.NewNullNullable[string]()
 		}
-		deletedVariants = append(deletedVariants, dv)
+		deletedByDoc[docID] = append(deletedByDoc[docID], dv)
 	}
 	err = drows.Err()
 	drows.Close()
 	if err != nil {
-		return coreapi.Document{}, err
+		return nil, nil, err
 	}
-	if len(deletedVariants) > 0 {
-		doc.DeletedVariants = &deletedVariants
+	return variantsByDoc, deletedByDoc, nil
+}
+
+func (s *projectSession) documentRepresentations(rows []documentRow, organization string) ([]coreapi.Document, error) {
+	return s.documentRepresentationsWithPlacements(rows, organization, nil)
+}
+
+func (s *projectSession) documentRepresentationsWithPlacements(rows []documentRow, organization string, placementCache map[string]map[string]projectedTreePlacement) ([]coreapi.Document, error) {
+	if len(rows) == 0 {
+		return []coreapi.Document{}, nil
 	}
-	return doc, nil
+	docIDs := make([]string, len(rows))
+	for i, r := range rows {
+		docIDs[i] = r.id
+	}
+	variantsByDoc, deletedByDoc, err := s.loadDocumentVariantMaps(docIDs, organization)
+	if err != nil {
+		return nil, err
+	}
+	if placementCache == nil {
+		placementCache = make(map[string]map[string]projectedTreePlacement)
+	}
+	items := make([]coreapi.Document, 0, len(rows))
+	for _, r := range rows {
+		placements := placementCache[r.space]
+		if placements == nil {
+			defaultLocale, err := s.spaceDefaultLocale(r.space)
+			if err != nil {
+				return nil, err
+			}
+			placements, err = s.loadSpaceTreePlacements(r.space, organization, defaultLocale)
+			if err != nil {
+				return nil, err
+			}
+			placementCache[r.space] = placements
+		}
+		parentNodeID := nullable.NewNullNullable[coreapi.NullableId]()
+		position := 1
+		ancestors := []coreapi.SpaceNodeAncestor{}
+		if placement, ok := placements[r.id]; ok {
+			parentNodeID = nullableIDOf(placement.visibleParent)
+			position = placement.position
+			if placement.ancestors != nil {
+				ancestors = placement.ancestors
+			}
+		}
+		variants := variantsByDoc[r.id]
+		if variants == nil {
+			variants = []coreapi.VariantSummary{}
+		}
+		doc := documentOf(r, organization, s.principal, parentNodeID, position, ancestors, variants)
+		if deleted := deletedByDoc[r.id]; len(deleted) > 0 {
+			deletedCopy := append([]coreapi.DeletedDocumentVariantSummary(nil), deleted...)
+			doc.DeletedVariants = &deletedCopy
+		}
+		items = append(items, doc)
+	}
+	return items, nil
 }
 
 // document serves getDocument (read). Owner Project/Space are resolved
@@ -544,8 +579,8 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 	}
 	// loadProject holds the Organization generation lock through commit. ACL
 	// and mode changes cannot race a page or a new snapshot in this transaction.
-	var generation int64
-	if err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", p.OrganizationId).Scan(&generation); err != nil {
+	generation, err := s.permissionGeneration(p.OrganizationId)
+	if err != nil {
 		return nil, err
 	}
 	filters := url.Values{}
@@ -583,7 +618,7 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 		rows, e := s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
 		  SELECT id,document_id FROM space_nodes WHERE $4<>'' AND space_id=$3 AND id=$4
 		  UNION ALL
-		  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.parent_node_id=sub.id
+		  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.parent_node_id=sub.id WHERE n.space_id=$3
 		) `+selectDocument+` WHERE d.project_id=$1 AND d.deleted_at IS NULL
 		  AND ($3='' OR d.space_id=$3)
 		  AND ($4='' OR d.id IN (SELECT document_id FROM sub WHERE document_id IS NOT NULL))
@@ -612,13 +647,9 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 		if err != nil {
 			return nil, err
 		}
-		placementCache := map[string]map[string]projectedTreePlacement{}
-		for _, r := range visible {
-			view, e := s.documentRepresentationWithPlacements(r, p.OrganizationId, placementCache)
-			if e != nil {
-				return nil, e
-			}
-			items = append(items, view)
+		items, err = s.documentRepresentations(visible, p.OrganizationId)
+		if err != nil {
+			return nil, err
 		}
 	}
 	if offset < 0 || offset > len(items) {

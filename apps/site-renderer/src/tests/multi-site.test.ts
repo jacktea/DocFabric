@@ -437,8 +437,9 @@ test("Public materialization is single-flight and verified on disk", async () =>
       ASSET_BYTES,
     );
     assert.equal(
-      results[0].payloads.get("assets/ast_1/v1.png")?.length,
-      ASSET_BYTES.length,
+      results[0].payloads.has("assets/ast_1/v1.png"),
+      false,
+      "binary assets stay off-heap on disk rather than inside memory payloads",
     );
 
     // A fresh process reads the verified cache without any Core call.
@@ -536,7 +537,15 @@ test("a corrupted cache is discarded and re-materialized", async () => {
     const callsBefore = core.calls.length;
     const loaded = await fresh.load("site_1", "pub_1", "bld_1");
     assert.equal(core.calls.length, callsBefore + 2);
-    assert.deepEqual(loaded.payloads.get("assets/ast_1/v1.png"), ASSET_BYTES);
+    assert.equal(
+      loaded.payloads.has("assets/ast_1/v1.png"),
+      false,
+      "binary assets stay off-heap on disk after re-materialization",
+    );
+    assert.deepEqual(
+      fs.readFileSync(path.join(cacheRoot, "bld_1", "assets/ast_1/v1.png")),
+      ASSET_BYTES,
+    );
   } finally {
     fs.rmSync(cacheRoot, { recursive: true, force: true });
   }
@@ -759,4 +768,70 @@ test("page/resource validators and immutable cache headers", () => {
   const revised = publicPageHeaders("bld_1", "/en/v1/guide", "rev-2");
   assert.equal(revised.etag, '"rev-2:bld_1:/en/v1/guide"');
   assert.equal(ifNoneMatchMatches(headers.etag, revised.etag), false);
+});
+
+test("RuntimeResolver bounds 10,000 missing paths via separate negative LRU", async () => {
+  const resolver = new RuntimeResolver({
+    coreBaseUrl: "http://core.example/api/v1",
+    rendererSecret: "0123456789abcdef",
+    ttlMs: 5_000,
+    maxEntries: 16,
+    maxNegativeEntries: 64,
+    fetchImpl: (async () => new Response("", { status: 404 })) as typeof fetch,
+  });
+  for (let i = 0; i < 10_000; i += 1) {
+    const res = await resolver.resolve("docs.example", `/missing-${i}`);
+    assert.equal(res.available, false);
+  }
+  assert.equal(
+    resolver.size <= 64,
+    true,
+    `unexpected resolver size=${resolver.size}`,
+  );
+});
+
+test("PublicationMaterializer enforces memory LRU, disk GC, and zero-read 304", async () => {
+  const cacheRoot = temporaryCacheRoot();
+  let currentBuild = "bld_1";
+  const core = stubCore({
+    envelope: () => envelopeFor("site_1", "pub_1", currentBuild),
+  });
+  const materializer = new PublicationMaterializer({
+    coreBaseUrl: "http://core.example/api/v1",
+    cacheRoot,
+    fetchImpl: core.fetchImpl,
+    maxMemoryBuilds: 2,
+    maxDiskBuilds: 2,
+  });
+  try {
+    for (const id of ["bld_1", "bld_2", "bld_3"]) {
+      currentBuild = id;
+      await materializer.load("site_1", "pub_1", id);
+    }
+    assert.equal(materializer.memorySize, 2);
+    await materializer.gcDisk("bld_3");
+    const dirs = fs.readdirSync(cacheRoot);
+    assert.equal(
+      dirs.length <= 2,
+      true,
+      `expected <= 2 builds on disk, got ${dirs.join(",")}`,
+    );
+
+    const etag = `"${ASSET_SHA}"`;
+    // Remove disk file after load to prove 304 skips fs.readFileSync completely.
+    fs.rmSync(path.join(cacheRoot, "bld_3", "assets/ast_1/v1.png"), {
+      force: true,
+    });
+    const notModified = await servePublicResource({
+      materializer,
+      entrypoint: resolutionFor({ activeBuildId: "bld_3" }),
+      requestedBuildId: "bld_3",
+      resourcePath: "assets/ast_1/v1.png",
+      ifNoneMatch: etag,
+    });
+    assert.equal(notModified.status, 304);
+    assert.equal(notModified.headers.get("etag"), etag);
+  } finally {
+    fs.rmSync(cacheRoot, { recursive: true, force: true });
+  }
 });

@@ -7,12 +7,14 @@
 // mention the Site name, a route, a count or a restricted group.
 import type { CoreTransportResponse } from "./coreTransport.ts";
 import { coreApiUrl, coreRequest } from "./coreTransport.ts";
+import { readRequestBodyWithinLimit } from "./requestBody.ts";
 import { withMountPrefix } from "./routes.ts";
 import type { ReaderGatewayContext } from "./sameOriginGateway.ts";
 
 export const AUTH_LOGIN_PATH = "/_auth/login";
 export const AUTH_LOGIN_ORGANIZATION_PATH = "/_auth/login/organization";
 export const AUTH_LOGOUT_PATH = "/_auth/logout";
+export const AUTH_OIDC_AUTHORIZE_PATH = "/_auth/oidc/authorize";
 export const AUTH_OIDC_CALLBACK_PATH = "/_auth/oidc/callback";
 
 const ORGANIZATION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
@@ -25,7 +27,7 @@ export type AuthGatewayRoute =
   | { kind: "login-organization" }
   | { kind: "logout" }
   | { kind: "oidc-callback" }
-  | { kind: "oidc-authorize"; organizationId: string };
+  | { kind: "oidc-authorize" };
 
 export function authGatewayRoute(innerPath: string): AuthGatewayRoute | null {
   if (innerPath === AUTH_LOGIN_PATH) return { kind: "login" };
@@ -34,11 +36,7 @@ export function authGatewayRoute(innerPath: string): AuthGatewayRoute | null {
   }
   if (innerPath === AUTH_LOGOUT_PATH) return { kind: "logout" };
   if (innerPath === AUTH_OIDC_CALLBACK_PATH) return { kind: "oidc-callback" };
-  const match =
-    /^\/_auth\/oidc\/([A-Za-z0-9][A-Za-z0-9_-]{0,127})\/authorize$/.exec(
-      innerPath,
-    );
-  if (match) return { kind: "oidc-authorize", organizationId: match[1] };
+  if (innerPath === AUTH_OIDC_AUTHORIZE_PATH) return { kind: "oidc-authorize" };
   return null;
 }
 
@@ -151,35 +149,36 @@ interface AuthFormValues {
   [key: string]: string;
 }
 
-async function readAuthForm(request: Request): Promise<AuthFormValues | null> {
-  const declared = Number.parseInt(
-    request.headers.get("content-length") ?? "0",
-    10,
-  );
-  if (Number.isFinite(declared) && declared > MAX_FORM_BYTES) return null;
-  const text = await request.text();
-  if (text.length > MAX_FORM_BYTES) return null;
+type AuthFormReadResult =
+  { ok: true; values: AuthFormValues } | { ok: false; status: 400 | 413 };
+
+async function readAuthForm(request: Request): Promise<AuthFormReadResult> {
+  const limited = await readRequestBodyWithinLimit(request, MAX_FORM_BYTES);
+  if (limited.tooLarge) return { ok: false, status: 413 };
+  const text = limited.bytes.toString("utf8");
   const contentType = request.headers.get("content-type") ?? "";
   if (contentType.includes("application/json")) {
     let parsed: unknown;
     try {
       parsed = JSON.parse(text);
     } catch {
-      return null;
+      return { ok: false, status: 400 };
     }
-    if (!parsed || typeof parsed !== "object") return null;
+    if (!parsed || typeof parsed !== "object") {
+      return { ok: false, status: 400 };
+    }
     const values: AuthFormValues = {};
     for (const [key, value] of Object.entries(
       parsed as Record<string, unknown>,
     )) {
       if (typeof value === "string") values[key] = value;
     }
-    return values;
+    return { ok: true, values };
   }
   const params = new URLSearchParams(text);
   const values: AuthFormValues = {};
   for (const [key, value] of params) values[key] = value;
-  return values;
+  return { ok: true, values };
 }
 
 export interface LoginPageOptions {
@@ -221,8 +220,7 @@ button:hover{background:#124836}
 
 function oidcHref(options: LoginPageOptions): string | null {
   if (!options.organizationId) return null;
-  const absolute = new URL(options.returnTo, options.requestUrl).toString();
-  const inner = `/_auth/oidc/${options.organizationId}/authorize?returnTo=${encodeURIComponent(absolute)}`;
+  const inner = `${AUTH_OIDC_AUTHORIZE_PATH}?returnTo=${encodeURIComponent(options.returnTo)}`;
   return withMountPrefix(options.mountPrefix, inner);
 }
 
@@ -443,8 +441,15 @@ async function handlePasswordLogin(
   if (!sameOriginAuthRequest(context)) {
     return authBadRequest(context, "请求来源不受信任。", 403);
   }
-  const form = await readAuthForm(context.request);
-  if (!form) return authBadRequest(context, "登录请求格式无效。");
+  const formResult = await readAuthForm(context.request);
+  if (!formResult.ok) {
+    return authBadRequest(
+      context,
+      formResult.status === 413 ? "登录请求体过大。" : "登录请求格式无效。",
+      formResult.status,
+    );
+  }
+  const form = formResult.values;
   const returnTo = safeReaderReturnTo(form.returnTo, context.mountPrefix);
   if (!returnTo) return authBadRequest(context, "登录返回地址无效。");
   const identifier = (
@@ -469,11 +474,20 @@ async function handlePasswordLogin(
   const body: Record<string, unknown> = { password };
   if (identifier.includes("@")) body.email = identifier.toLowerCase();
   else body.username = identifier.toLowerCase();
+  const siteOrganizationId = context.organizationId ?? null;
   if (form.organizationId) {
     if (!ORGANIZATION_ID_PATTERN.test(form.organizationId)) {
       return authBadRequest(context, "组织参数无效。");
     }
-    body.organizationId = form.organizationId;
+    if (!siteOrganizationId || form.organizationId !== siteOrganizationId) {
+      return authBadRequest(context, "该账号无权访问此组织。", 403);
+    }
+    body.organizationId = siteOrganizationId;
+  } else if (
+    siteOrganizationId &&
+    ORGANIZATION_ID_PATTERN.test(siteOrganizationId)
+  ) {
+    body.organizationId = siteOrganizationId;
   }
 
   let response: CoreTransportResponse;
@@ -503,6 +517,23 @@ async function handlePasswordLogin(
       result.organizations &&
       result.organizations.length > 0
     ) {
+      const organizations = siteOrganizationId
+        ? result.organizations.filter(
+            (item) => item.organizationId === siteOrganizationId,
+          )
+        : result.organizations;
+      if (organizations.length === 0) {
+        return htmlResponse(
+          loginPageHtml({
+            mountPrefix: context.mountPrefix,
+            returnTo,
+            requestUrl: context.requestUrl,
+            organizationId: context.organizationId,
+            error: "该账号无权访问此组织。",
+          }),
+          403,
+        );
+      }
       return htmlResponse(
         loginPageHtml({
           mountPrefix: context.mountPrefix,
@@ -511,7 +542,7 @@ async function handlePasswordLogin(
           organizationId: context.organizationId,
           selection: {
             token: result.selectionToken,
-            organizations: result.organizations,
+            organizations,
           },
         }),
         200,
@@ -550,8 +581,15 @@ async function handleOrganizationSelection(
   if (!sameOriginAuthRequest(context)) {
     return authBadRequest(context, "请求来源不受信任。", 403);
   }
-  const form = await readAuthForm(context.request);
-  if (!form) return authBadRequest(context, "登录请求格式无效。");
+  const formResult = await readAuthForm(context.request);
+  if (!formResult.ok) {
+    return authBadRequest(
+      context,
+      formResult.status === 413 ? "登录请求体过大。" : "登录请求格式无效。",
+      formResult.status,
+    );
+  }
+  const form = formResult.values;
   const returnTo = safeReaderReturnTo(form.returnTo, context.mountPrefix);
   if (!returnTo) return authBadRequest(context, "登录返回地址无效。");
   const token = form.selectionToken ?? "";
@@ -561,6 +599,9 @@ async function handleOrganizationSelection(
     !ORGANIZATION_ID_PATTERN.test(organizationId)
   ) {
     return authBadRequest(context, "组织选择参数无效。");
+  }
+  if (!context.organizationId || organizationId !== context.organizationId) {
+    return authBadRequest(context, "该账号无权访问此组织。", 403);
   }
   let response: CoreTransportResponse;
   try {
@@ -597,9 +638,12 @@ async function handleOrganizationSelection(
 
 async function handleOidcAuthorize(
   context: ReaderGatewayContext,
-  organizationId: string,
 ): Promise<Response> {
   if (context.request.method !== "GET") return authNotFound();
+  if (context.requestUrl.searchParams.has("organizationId")) {
+    return authBadRequest(context, "组织参数无效。");
+  }
+  const organizationId = context.organizationId ?? "";
   if (!ORGANIZATION_ID_PATTERN.test(organizationId)) return authNotFound();
   const returnTo = safeReaderReturnTo(
     context.requestUrl.searchParams.get("returnTo"),
@@ -744,7 +788,7 @@ export async function handleAuthGateway(
     case "oidc-callback":
       return handleOidcCallback(context);
     case "oidc-authorize":
-      return handleOidcAuthorize(context, route.organizationId);
+      return handleOidcAuthorize(context);
   }
 }
 

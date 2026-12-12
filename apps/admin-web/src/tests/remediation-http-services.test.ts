@@ -310,7 +310,10 @@ test("S2 HttpSpaceService: honest list/summary, If-Match 412 and archived 409", 
     const service = new HttpSpaceService("/api/v1", () => ({
       Authorization: "Bearer token",
     }));
-    const listed = await service.listSpaces("project-airplm");
+    const listed = await service.listSpaces("project-airplm", undefined, {
+      includeCounts: true,
+      includeFolderCounts: true,
+    });
     assert.equal(listed.spaces.length, 1);
     assert.equal(listed.summary.totalDocs, 1);
     assert.equal(listed.summary.totalFolders, 1);

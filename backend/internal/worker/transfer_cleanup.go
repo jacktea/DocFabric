@@ -110,38 +110,55 @@ func ProcessTransferCleanup(ctx context.Context, pool Pool, store TransferStorag
 	if len(jobs) == 0 {
 		return false, nil
 	}
+	committed := make([]expiredJob, 0, len(jobs))
 	for _, job := range jobs {
-		if store != nil && job.key != "" {
-			request, cancel := context.WithTimeout(ctx, transferCleanupStorageTimeout)
-			deleteErr := store.Delete(request, job.key)
-			cancel()
-			if deleteErr != nil {
-				// Leave the row untouched so the next sweep retries the object.
-				logger.Warn("transfer object deletion failed", "job_id", job.id, "error", deleteErr.Error())
-				continue
-			}
-		}
 		if job.direction == "import" {
 			// 0066 forbids `expired` without an artifact tuple (that tuple is
 			// reserved for produced export bytes), so an unconfirmed staging
 			// package is finalized as `failed` with the closed preview code: the
 			// commit answers IMPORT_PREVIEW_EXPIRED either way.
-			if _, err := tx.Exec(ctx, `UPDATE document_transfer_jobs
+			tag, err := tx.Exec(ctx, `UPDATE document_transfer_jobs
  SET status='failed',error_code='IMPORT_PREVIEW_EXPIRED',
      error_message='the staged import preview expired before it was confirmed',
      updated_at=clock_timestamp()
- WHERE id=$1 AND status IN ('pending_confirm','queued')`, job.id); err != nil {
-				return true, err
+ WHERE id=$1 AND status IN ('pending_confirm','queued')`, job.id)
+			if err != nil {
+				return false, err
 			}
-		} else if _, err := tx.Exec(ctx, `UPDATE document_transfer_jobs
+			if tag.RowsAffected() > 0 {
+				committed = append(committed, job)
+			}
+		} else {
+			tag, err := tx.Exec(ctx, `UPDATE document_transfer_jobs
  SET status='expired',updated_at=clock_timestamp()
- WHERE id=$1 AND status='succeeded'`, job.id); err != nil {
-			// `expired` must still reference the object, so the export key stays
-			// recorded after the bytes are gone: the metadata is the historical
-			// record and the download answers 410.
-			return true, err
+ WHERE id=$1 AND status='succeeded'`, job.id)
+			if err != nil {
+				return false, err
+			}
+			if tag.RowsAffected() > 0 {
+				committed = append(committed, job)
+			}
+		}
+	}
+	if len(committed) == 0 {
+		return false, nil
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, err
+	}
+	// Delete S3 artifacts strictly AFTER DB commit so S3 failures never roll back
+	// DB updates or leave DB locks pinned across object storage calls.
+	for _, job := range committed {
+		if store != nil && job.key != "" {
+			request, cancel := context.WithTimeout(ctx, transferCleanupStorageTimeout)
+			deleteErr := store.Delete(request, job.key)
+			cancel()
+			if deleteErr != nil {
+				logger.Warn("transfer object deletion failed after db commit", "job_id", job.id, "error", deleteErr.Error())
+				continue
+			}
 		}
 		logger.Info("transfer object reclaimed", "job_id", job.id, "direction", job.direction)
 	}
-	return true, tx.Commit(ctx)
+	return true, nil
 }

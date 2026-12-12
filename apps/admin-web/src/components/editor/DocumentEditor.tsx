@@ -12,6 +12,7 @@ import { ContentEditorHeader } from "./ContentEditorHeader.tsx";
 import { RevisionHistoryModal } from "./RevisionHistoryModal.tsx";
 import { RestoreRevisionDialog } from "./RestoreRevisionDialog.tsx";
 import { formatRestoreRevisionError } from "../../editor/restoreRevision.ts";
+import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 import { DocumentExportMenu } from "../transfer/DocumentExportMenu.tsx";
 import { ImportOverwriteModal } from "../transfer/ImportOverwriteModal.tsx";
 import { canImportFromEditorActions } from "../transfer/importWizardModel.ts";
@@ -827,18 +828,25 @@ function EditorWorkspace({
   onDuplicated?: (created: ReferenceDocument) => void;
 }) {
   const [, render] = useState(0);
-  const refresh = useCallback(() => render((x) => x + 1), []);
   // Body keystrokes only drive visual indicators (dirty badge, counters), so a
   // trailing 300ms refresh keeps the 6.7k-line tree from re-rendering per key.
-  // The session itself (s.change) stays synchronous — data is never delayed.
+  // Direct refresh() cancels any pending trailing timer so saves/flushes never
+  // cause a redundant extra render.
   const refreshTimerRef = useRef<number>(0);
+  const refresh = useCallback(() => {
+    if (refreshTimerRef.current) {
+      window.clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = 0;
+    }
+    render((x) => x + 1);
+  }, []);
   const refreshSoon = useCallback(() => {
     if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
     refreshTimerRef.current = window.setTimeout(() => {
       refreshTimerRef.current = 0;
-      refresh();
+      render((x) => x + 1);
     }, 300);
-  }, [refresh]);
+  }, []);
   useEffect(
     () => () => {
       if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
@@ -2250,30 +2258,27 @@ function EditorWorkspace({
       ? translationJob.jobId
       : null;
   useEffect(() => {
-    // VariantTranslationModal 已自带 800ms 轮询并在更新时回调 onJobUpdated，避免重复请求。
+    // VariantTranslationModal 已自带轮询并在更新时回调 onJobUpdated，避免重复请求。
     if (!activeTranslationJobId || modal === "translate_variant") return;
     let live = true;
-    let inFlight = false;
     const controller = new AbortController();
-    const poll = () => {
-      if (inFlight) return;
-      inFlight = true;
-      void aiService
-        .getAiJob(activeTranslationJobId, controller.signal)
-        .then((latest) => {
-          if (live) setTranslationJob(latest);
-        })
-        .catch(() => {
-          /* 瞬态轮询错误等待下次周期 */
-        })
-        .finally(() => {
-          inFlight = false;
-        });
-    };
-    const timer = window.setInterval(poll, 800);
+    const stop = startAdaptivePoll({
+      signal: controller.signal,
+      initialDelayMs: 800,
+      maxDelayMs: 5000,
+      poll: async () => {
+        const latest = await aiService.getAiJob(
+          activeTranslationJobId,
+          controller.signal,
+        );
+        if (!live) return false;
+        setTranslationJob(latest);
+        return latest.status === "queued" || latest.status === "running";
+      },
+    });
     return () => {
       live = false;
-      window.clearInterval(timer);
+      stop();
       controller.abort();
     };
   }, [activeTranslationJobId, aiService, modal]);
@@ -4241,12 +4246,26 @@ function EditorWorkspace({
               value={s.content()}
               onChange={(value) => {
                 latestValueRef.current = value;
+                const prevDirty = s.dirty;
+                const prevBlocked = s.blocked;
+                const prevError = s.error;
+                let threw = false;
                 try {
                   s.change(s.draft.title, value);
                 } catch {
+                  threw = true;
                   /* report inline */
                 }
-                refreshSoon();
+                if (
+                  threw ||
+                  prevDirty !== s.dirty ||
+                  prevBlocked !== s.blocked ||
+                  prevError !== s.error
+                ) {
+                  refresh();
+                } else {
+                  refreshSoon();
+                }
               }}
               editable={!disabled}
               mode={previewMode ? "preview" : "edit"}

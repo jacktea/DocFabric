@@ -1758,8 +1758,8 @@ func (s *projectSession) listPublications(id string, q url.Values) (*projectResp
 			return invalid("/limit"), nil
 		}
 	}
-	var generation int64
-	if err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", p.OrganizationId).Scan(&generation); err != nil {
+	generation, err := s.permissionGeneration(p.OrganizationId)
+	if err != nil {
 		return nil, err
 	}
 	items := []coreapi.PublicationSnapshot{}

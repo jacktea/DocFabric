@@ -3,6 +3,8 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"net/netip"
 	"strings"
 	"testing"
 
@@ -98,5 +100,46 @@ func TestCoreAuthoringContextProvider_NilDBGracefulDegradation(t *testing.T) {
 	}
 	if out.TargetTitle != "Guide" || !out.Meta.KnowledgeRequested || out.Meta.KnowledgeAvailable {
 		t.Fatalf("expected base context + graceful degradation, got %+v", out)
+	}
+}
+
+func TestExtractTrustedClientIP_IgnoresSpoofedHeadersWithoutTrustedProxy(t *testing.T) {
+	req, err := http.NewRequest(http.MethodPost, "http://core.internal/api/v1/public/sites/s1/ai/ask", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.RemoteAddr = "198.51.100.42:54321"
+	req.Header.Set("X-Forwarded-For", "203.0.113.1, 203.0.113.2")
+	req.Header.Set("X-Real-IP", "203.0.113.3")
+
+	// Without trusted proxies, spoofed XFF and X-Real-IP are ignored.
+	if got := extractTrustedClientIP(req, nil); got != "198.51.100.42" {
+		t.Fatalf("expected peer IP 198.51.100.42 when no trusted proxies configured, got %q", got)
+	}
+
+	// Non-matching trusted proxy also ignores spoofed headers.
+	otherProxy := []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}
+	if got := extractTrustedClientIP(req, otherProxy); got != "198.51.100.42" {
+		t.Fatalf("expected peer IP when peer not in trusted proxies, got %q", got)
+	}
+
+	// Matching trusted proxy resolves right-most non-proxy hop from X-Forwarded-For.
+	reqFromProxy, _ := http.NewRequest(http.MethodPost, "http://core.internal/api/v1/public/sites/s1/ai/ask", nil)
+	reqFromProxy.RemoteAddr = "10.1.2.3:41234"
+	reqFromProxy.Header.Set("X-Forwarded-For", "192.0.2.9, 198.51.100.77, 10.1.2.4")
+	if got := extractTrustedClientIP(reqFromProxy, otherProxy); got != "198.51.100.77" {
+		t.Fatalf("expected right-most non-proxy hop 198.51.100.77, got %q", got)
+	}
+
+	// Rate limiter key by clientIP + siteID ignores anonymousSessionId rotation.
+	limiter := ai.NewSlidingWindowLimiter()
+	for i := 0; i < 2; i++ {
+		d := limiter.Allow("ask-site:s1:198.51.100.42", 2)
+		if !d.Allowed {
+			t.Fatalf("call %d should be allowed", i)
+		}
+	}
+	if d := limiter.Allow("ask-site:s1:198.51.100.42", 2); d.Allowed {
+		t.Fatal("expected 3rd call from same IP to be rate limited regardless of session")
 	}
 }

@@ -327,8 +327,8 @@ func (s *projectSession) listSiteRedirects(siteID string, q url.Values) (*projec
 		}
 	}
 
-	var permGen int64
-	if err := s.tx.QueryRow(s.ctx, `SELECT permission_generation FROM organizations WHERE id = $1`, p.OrganizationId).Scan(&permGen); err != nil {
+	permGen, err := s.permissionGeneration(p.OrganizationId)
+	if err != nil {
 		return nil, err
 	}
 

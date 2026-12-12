@@ -171,8 +171,8 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 			return invalid("/limit"), nil
 		}
 	}
-	var generation int64
-	if err = s.tx.QueryRow(s.ctx, `SELECT o.permission_generation FROM organizations o JOIN projects p ON p.organization_id=o.id WHERE p.id=$1`, r.site.ProjectId).Scan(&generation); err != nil {
+	generation, err := s.projectPermissionGeneration(r.site.ProjectId)
+	if err != nil {
 		return nil, err
 	}
 	ids := []string{}

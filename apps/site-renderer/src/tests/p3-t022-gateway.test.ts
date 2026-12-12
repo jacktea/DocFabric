@@ -17,12 +17,15 @@ import {
   AUTH_LOGIN_ORGANIZATION_PATH,
   AUTH_LOGIN_PATH,
   AUTH_LOGOUT_PATH,
+  AUTH_OIDC_AUTHORIZE_PATH,
   AUTH_OIDC_CALLBACK_PATH,
   authGatewayRoute,
+  handleAuthGateway,
   rewriteSessionSetCookie,
   safeReaderReturnTo,
   sameOriginAuthRequest,
 } from "../lib/authGateway.ts";
+import { resolveForwardedClientIp } from "../lib/requestBody.ts";
 import { getFixtureDirectory, getRepositoryRoot } from "../lib/loader.ts";
 import {
   analyticsGatewaySuffix,
@@ -639,10 +642,10 @@ test("gateway prefixes and auth routes are exact", () => {
   assert.deepEqual(authGatewayRoute(AUTH_OIDC_CALLBACK_PATH), {
     kind: "oidc-callback",
   });
-  assert.deepEqual(authGatewayRoute("/_auth/oidc/org_1/authorize"), {
+  assert.deepEqual(authGatewayRoute(AUTH_OIDC_AUTHORIZE_PATH), {
     kind: "oidc-authorize",
-    organizationId: "org_1",
   });
+  assert.equal(authGatewayRoute("/_auth/oidc/org_1/authorize"), null);
   assert.equal(authGatewayRoute("/_auth/oidc/../authorize"), null);
 });
 
@@ -763,7 +766,13 @@ test("restricted 401 page has dual login and leaks no Site content", async () =>
   assert.equal(result.status, 401);
   const html = result.body.toString("utf8");
   assert.ok(html.includes("/s/secret/_auth/login"));
-  assert.ok(html.includes("/s/secret/_auth/oidc/org_1/authorize"));
+  assert.ok(
+    html.includes(
+      "/s/secret/_auth/oidc/authorize?returnTo=%2Fs%2Fsecret%2Fen%2Fv1%2Fguide",
+    ),
+  );
+  assert.ok(!html.includes("org_1"), "401 HTML must not leak organizationId");
+  assert.ok(!html.includes("/_auth/oidc/org_1/authorize"));
   assert.ok(html.includes("用户名或邮箱"));
   assert.ok(!html.includes("Secret Site"));
   assert.ok(!html.includes(RESTRICTED_SITE_ID));
@@ -825,6 +834,7 @@ test("local login returns a Site cookie and the original restricted page", async
   assert.deepEqual(JSON.parse(authRequest?.body ?? "{}"), {
     username: "alice",
     password: "correct",
+    organizationId: "org_1",
   });
 
   const token = cookie.split(";")[0];
@@ -908,7 +918,7 @@ test("cross-site login attempts are refused before Core", async () => {
   assert.equal(capturedTo("/api/v1/auth/login").length, before);
 });
 
-test("multi-Organization login only echoes selectable Organization names", async () => {
+test("multi-Organization login scopes selection to current Site organization and rejects cross-org attempts", async () => {
   const first = await httpRequest(rendererPort, "/s/secret/_auth/login", {
     host: "secret.example.test",
     method: "POST",
@@ -925,11 +935,63 @@ test("multi-Organization login only echoes selectable Organization names", async
   assert.equal(first.status, 200);
   const html = first.body.toString("utf8");
   assert.ok(html.includes("Alpha Org"));
-  assert.ok(html.includes("Beta Org"));
+  assert.ok(
+    !html.includes("Beta Org"),
+    "cross-organization name must not leak",
+  );
   assert.ok(!html.includes("Secret Site"));
   assert.ok(!html.includes(RESTRICTED_SITE_ID));
   assert.ok(html.includes("/s/secret/_auth/login/organization"));
   assert.ok(html.includes('name="selectionToken"'));
+
+  // Cross-organization login/selection must be refused before reaching Core.
+  const beforeLoginCalls = capturedTo("/api/v1/auth/login").length;
+  const crossPassword = await httpRequest(
+    rendererPort,
+    "/s/secret/_auth/login",
+    {
+      host: "secret.example.test",
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: "http://secret.example.test",
+      },
+      body: new URLSearchParams({
+        identifier: "alice",
+        password: "correct",
+        organizationId: "org_2",
+        returnTo: "/s/secret/en/v1/guide",
+      }).toString(),
+    },
+  );
+  assert.equal(crossPassword.status, 403);
+  assert.equal(capturedTo("/api/v1/auth/login").length, beforeLoginCalls);
+
+  const beforeSelectCalls = capturedTo(
+    "/api/v1/auth/login/organization",
+  ).length;
+  const crossSelect = await httpRequest(
+    rendererPort,
+    "/s/secret/_auth/login/organization",
+    {
+      host: "secret.example.test",
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: "http://secret.example.test",
+      },
+      body: new URLSearchParams({
+        selectionToken: "sel_" + "b".repeat(20),
+        organizationId: "org_2",
+        returnTo: "/s/secret/en/v1/guide",
+      }).toString(),
+    },
+  );
+  assert.equal(crossSelect.status, 403);
+  assert.equal(
+    capturedTo("/api/v1/auth/login/organization").length,
+    beforeSelectCalls,
+  );
 
   const second = await httpRequest(
     rendererPort,
@@ -953,10 +1015,33 @@ test("multi-Organization login only echoes selectable Organization names", async
   assert.match(headerOf(second, "set-cookie")[0], /Path=\/s\/secret/);
 });
 
-test("OIDC authorize and callback stay on the Site origin", async () => {
-  const authorize = await httpRequest(
+test("OIDC authorize and callback stay on the Site origin and block cross-org probing", async () => {
+  // Legacy /_auth/oidc/<orgId>/authorize path must be 404.
+  const legacyAuthorize = await httpRequest(
     rendererPort,
     "/s/secret/_auth/oidc/org_1/authorize?returnTo=%2Fs%2Fsecret%2Fen%2Fv1%2Fguide",
+    { host: "secret.example.test" },
+  );
+  assert.equal(legacyAuthorize.status, 404);
+
+  // Supplying organizationId query parameter must be rejected.
+  const beforeOidcCalls = capturedTo(
+    "/api/v1/auth/oidc/org_1/authorize",
+  ).length;
+  const probeAuthorize = await httpRequest(
+    rendererPort,
+    "/s/secret/_auth/oidc/authorize?organizationId=org_2&returnTo=%2Fs%2Fsecret%2Fen%2Fv1%2Fguide",
+    { host: "secret.example.test" },
+  );
+  assert.equal(probeAuthorize.status, 400);
+  assert.equal(
+    capturedTo("/api/v1/auth/oidc/org_1/authorize").length,
+    beforeOidcCalls,
+  );
+
+  const authorize = await httpRequest(
+    rendererPort,
+    "/s/secret/_auth/oidc/authorize?returnTo=%2Fs%2Fsecret%2Fen%2Fv1%2Fguide",
     { host: "secret.example.test" },
   );
   assert.equal(authorize.status, 303);
@@ -986,6 +1071,102 @@ test("OIDC authorize and callback stay on the Site origin", async () => {
     "http://secret.example.test/s/secret/en/v1/guide",
   );
   assert.match(headerOf(callback, "set-cookie")[0], /Path=\/s\/secret/);
+});
+
+test("chunked oversized auth and analytics bodies return 413 without full buffering, and XFF is sanitized", async () => {
+  const sendChunked = (requestPath: string, totalBytes: number, host: string) =>
+    new Promise<{ status: number; body: string }>((resolve, reject) => {
+      const req = http.request(
+        {
+          host: "127.0.0.1",
+          port: rendererPort,
+          path: requestPath,
+          method: "POST",
+          headers: {
+            host,
+            origin: `http://${host}`,
+            "content-type": "application/x-www-form-urlencoded",
+            "transfer-encoding": "chunked",
+          },
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on("data", (c: Buffer) => chunks.push(c));
+          res.on("end", () =>
+            resolve({
+              status: res.statusCode ?? 0,
+              body: Buffer.concat(chunks).toString("utf8"),
+            }),
+          );
+          res.on("error", reject);
+        },
+      );
+      req.on("error", reject);
+      const chunk = Buffer.alloc(4096, "a");
+      let sent = 0;
+      while (sent < totalBytes) {
+        req.write(chunk);
+        sent += chunk.length;
+      }
+      req.end();
+    });
+
+  const oversizedAuth = await sendChunked(
+    "/s/secret/_auth/login",
+    20 * 1024,
+    "secret.example.test",
+  );
+  assert.equal(oversizedAuth.status, 413);
+
+  const oversizedAnalytics = await sendChunked(
+    "/s/help/_gateway/analytics/page-views",
+    20 * 1024,
+    "help.example.test",
+  );
+  assert.equal(oversizedAnalytics.status, 413);
+
+  // Unconfigured DOCFABRIC_TRUSTED_PROXIES strips spoofed x-forwarded-for completely
+  // (preventing Astro Node adapter's clientAddress XFF poisoning from propagating).
+  const spoofReq = new Request("https://docs.example.test/_gateway/ai/ask", {
+    method: "POST",
+    headers: { "x-forwarded-for": "1.2.3.4, 5.6.7.8" },
+  });
+  assert.equal(resolveForwardedClientIp(spoofReq, "1.2.3.4", {}), null);
+  assert.equal(resolveForwardedClientIp(spoofReq, null, {}), null);
+  const directReq = new Request("https://docs.example.test/_gateway/ai/ask", {
+    method: "POST",
+  });
+  assert.equal(
+    resolveForwardedClientIp(directReq, "198.51.100.9", {}),
+    "198.51.100.9",
+  );
+
+  // Trusted proxy parses right-most non-proxy hop.
+  assert.equal(
+    resolveForwardedClientIp(spoofReq, "10.0.0.5", {
+      DOCFABRIC_TRUSTED_PROXIES: "10.0.0.0/8",
+    }),
+    "5.6.7.8",
+  );
+
+  // Direct handler rejects cross-org loginPageHtml leakage even on missing org.
+  const resp = await handleAuthGateway(
+    {
+      coreBaseUrl: "http://core.example.test/api/v1",
+      siteId: RESTRICTED_SITE_ID,
+      accessMode: "restricted",
+      mountPrefix: "/s/secret",
+      organizationId: "org_1",
+      requestUrl: new URL(
+        "http://secret.example.test/s/secret/_auth/oidc/authorize?returnTo=%2Fs%2Fsecret%2Fen%2Fv1%2Fguide",
+      ),
+      request: new Request(
+        "http://secret.example.test/s/secret/_auth/oidc/authorize?returnTo=%2Fs%2Fsecret%2Fen%2Fv1%2Fguide",
+      ),
+    },
+    AUTH_OIDC_AUTHORIZE_PATH,
+  );
+  assert.equal(resp.status, 503);
 });
 
 test("logout clears the Site-scoped session cookie", async () => {

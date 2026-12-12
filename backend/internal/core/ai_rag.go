@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -540,7 +541,7 @@ func (a *API) streamPublicSiteAiAskHTTP(ctx context.Context, w http.ResponseWrit
 		return
 	}
 
-	serving, err := search.LoadServingPublication(ctx, a.db, siteID)
+	serving, err := search.LoadServingPublicationMeta(ctx, a.db, siteID)
 	if err != nil {
 		writePublicProblem(http.StatusServiceUnavailable, coreapi.AiUnavailableProblem{
 			Code: "AI_UNAVAILABLE", Status: 503, Title: "AI provider unavailable", TraceId: newTraceID(), Type: "urn:docfabric:problem:ai-unavailable",
@@ -551,20 +552,9 @@ func (a *API) streamPublicSiteAiAskHTTP(ctx context.Context, w http.ResponseWrit
 		writePublicProblem(http.StatusNotFound, publicNotFoundProblem(), nil)
 		return
 	}
-	var manifest struct {
-		Site struct {
-			Access struct {
-				Mode string `json:"mode"`
-			} `json:"access"`
-		} `json:"site"`
-	}
-	if json.Unmarshal(serving.Manifest, &manifest) != nil {
-		writePublicProblem(http.StatusNotFound, publicNotFoundProblem(), nil)
-		return
-	}
 
 	var restrictedActorID *string
-	switch manifest.Site.Access.Mode {
+	switch serving.AccessMode {
 	case "public":
 		// Public mode ignores any supplied credential.
 	case "restricted":
@@ -667,7 +657,7 @@ func (a *API) streamPublicSiteAiAskHTTP(ctx context.Context, w http.ResponseWrit
 	if rpmLimit > maxRPM {
 		rpmLimit = maxRPM
 	}
-	clientIP := extractClientIP(r)
+	clientIP := a.extractClientIP(r)
 	anonSession := parsed.anonymousSessionId
 	if anonSession == "" {
 		anonSession = strings.TrimSpace(r.Header.Get("X-DocFabric-Anonymous-Session"))
@@ -679,7 +669,12 @@ func (a *API) streamPublicSiteAiAskHTTP(ctx context.Context, w http.ResponseWrit
 	}
 	sessionSum := sha256.Sum256([]byte("site:" + siteID + ":" + clientIP + ":" + anonSession))
 	sessionHash := hex.EncodeToString(sessionSum[:])
-	limiterKey := "ask-site:" + siteID + ":" + clientIP + ":" + anonSession
+	// Rate-limit key never trusts client-controlled anonymousSessionId: public
+	// asks are keyed by verified clientIP, restricted asks by authenticated user.
+	limiterKey := "ask-site:" + siteID + ":" + clientIP
+	if restrictedActorID != nil && *restrictedActorID != "" {
+		limiterKey = "ask-site:" + siteID + ":user:" + *restrictedActorID
+	}
 	decision := a.aiLimiter.Allow(limiterKey, rpmLimit)
 	if !decision.Allowed {
 		modelName := chatEp.Model
@@ -1085,18 +1080,48 @@ func (a *API) recordRAGUsage(params ragStreamParams, latencyMs int, usage ai.Tok
 	})
 }
 
-func extractClientIP(r *http.Request) string {
+func (a *API) extractClientIP(r *http.Request) string {
+	var trusted []netip.Prefix
+	if a != nil {
+		trusted = a.trustedProxies
+	}
+	return extractTrustedClientIP(r, trusted)
+}
+
+func extractTrustedClientIP(r *http.Request, trustedProxies []netip.Prefix) string {
 	if r == nil {
 		return "unknown"
 	}
-	if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
-		first := strings.TrimSpace(strings.Split(xff, ",")[0])
-		if first != "" {
-			return first
+	peerAddr, hasPeer := parseIPToken(r.RemoteAddr)
+	if hasPeer && isTrustedProxyAddr(peerAddr, trustedProxies) {
+		if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+			parts := strings.Split(xff, ",")
+			var lastValid *netip.Addr
+			for i := len(parts) - 1; i >= 0; i-- {
+				addr, ok := parseIPToken(parts[i])
+				if !ok {
+					continue
+				}
+				if lastValid == nil {
+					copyAddr := addr
+					lastValid = &copyAddr
+				}
+				if !isTrustedProxyAddr(addr, trustedProxies) {
+					return addr.String()
+				}
+			}
+			if lastValid != nil {
+				return lastValid.String()
+			}
+		}
+		if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
+			if addr, ok := parseIPToken(xri); ok {
+				return addr.String()
+			}
 		}
 	}
-	if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
-		return xri
+	if hasPeer {
+		return peerAddr.String()
 	}
 	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
 	if err == nil && host != "" {
@@ -1106,6 +1131,36 @@ func extractClientIP(r *http.Request) string {
 		return strings.TrimSpace(r.RemoteAddr)
 	}
 	return "unknown"
+}
+
+func parseIPToken(raw string) (netip.Addr, bool) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return netip.Addr{}, false
+	}
+	if host, _, err := net.SplitHostPort(s); err == nil && host != "" {
+		s = host
+	}
+	if zoneIdx := strings.IndexByte(s, '%'); zoneIdx != -1 {
+		s = s[:zoneIdx]
+	}
+	addr, err := netip.ParseAddr(s)
+	if err != nil {
+		return netip.Addr{}, false
+	}
+	return addr.Unmap(), true
+}
+
+func isTrustedProxyAddr(addr netip.Addr, trustedProxies []netip.Prefix) bool {
+	if !addr.IsValid() || len(trustedProxies) == 0 {
+		return false
+	}
+	for _, prefix := range trustedProxies {
+		if prefix.Contains(addr) {
+			return true
+		}
+	}
+	return false
 }
 
 func isMeiliConnectionErr(err error) bool {

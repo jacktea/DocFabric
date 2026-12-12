@@ -583,7 +583,7 @@ ORDER BY id`, prefix)
 	if len(seen) != 2 {
 		t.Fatalf("notification events = %d, want 2: %v", len(seen), seen)
 	}
-	expiring, ok := seen["expiry_"+prefix+"-expiring_expiring"]
+	expiring, ok := seen["expiry_"+prefix+"-expiring_expiring_2026-12-21"]
 	if !ok {
 		t.Fatalf("deterministic expiring id missing: %v", seen)
 	}
@@ -593,12 +593,22 @@ ORDER BY id`, prefix)
 		expiring.DeepLink != "/projects/"+prefix+"/documents/"+prefix+"-expiring" {
 		t.Fatalf("unexpected expiring payload: %+v", expiring)
 	}
-	expired, ok := seen["expiry_"+prefix+"-expired_expired"]
+	expired, ok := seen["expiry_"+prefix+"-expired_expired_2026-12-10"]
 	if !ok {
 		t.Fatalf("deterministic expired id missing: %v", seen)
 	}
 	if expired.Kind != "document.expired" || !strings.Contains(expired.Summary, "expiration_date 2026-12-10") {
 		t.Fatalf("unexpected expired payload: %+v", expired)
+	}
+
+	// Extending the review date generates a distinct date-scoped eventID instead of being silently suppressed.
+	if _, err := pool.Exec(ctx, `UPDATE documents SET review_date = $2 WHERE id = $1`,
+		prefix+"-expiring", now.AddDate(0, 0, 14).Format(time.DateOnly)); err != nil {
+		t.Fatalf("reschedule review_date: %v", err)
+	}
+	rescheduled, err := EmitDocumentExpiryEvents(ctx, pool, 30, now)
+	if err != nil || rescheduled != 1 {
+		t.Fatalf("expected 1 new event after extending review_date, got %d err=%v", rescheduled, err)
 	}
 }
 

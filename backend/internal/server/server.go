@@ -1,14 +1,18 @@
 package server
 
 import (
+	"compress/gzip"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -33,8 +37,29 @@ func newPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("parse libpq database configuration: %w", err)
 	}
 	poolConfig.ConnConfig.ConnectTimeout = cfg.ConnectTimeout
+	if cfg.DBMaxConns > 0 {
+		poolConfig.MaxConns = cfg.DBMaxConns
+	}
+	if cfg.DBMinConns >= 0 && cfg.DBMinConns <= poolConfig.MaxConns {
+		poolConfig.MinConns = cfg.DBMinConns
+	}
+	if cfg.DBMaxConnLifetime > 0 {
+		poolConfig.MaxConnLifetime = cfg.DBMaxConnLifetime
+	}
+	if cfg.DBMaxConnIdleTime > 0 {
+		poolConfig.MaxConnIdleTime = cfg.DBMaxConnIdleTime
+	}
 	if _, ok := poolConfig.ConnConfig.RuntimeParams["application_name"]; !ok {
 		poolConfig.ConnConfig.RuntimeParams["application_name"] = "docfabric-server"
+	}
+	if _, ok := poolConfig.ConnConfig.RuntimeParams["statement_timeout"]; !ok && cfg.DBStatementTimeout > 0 {
+		poolConfig.ConnConfig.RuntimeParams["statement_timeout"] = strconv.FormatInt(cfg.DBStatementTimeout.Milliseconds(), 10)
+	}
+	if _, ok := poolConfig.ConnConfig.RuntimeParams["lock_timeout"]; !ok && cfg.DBLockTimeout > 0 {
+		poolConfig.ConnConfig.RuntimeParams["lock_timeout"] = strconv.FormatInt(cfg.DBLockTimeout.Milliseconds(), 10)
+	}
+	if _, ok := poolConfig.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"]; !ok && cfg.DBIdleInTxTimeout > 0 {
+		poolConfig.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"] = strconv.FormatInt(cfg.DBIdleInTxTimeout.Milliseconds(), 10)
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
@@ -61,14 +86,27 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 			// Only the business-gap sentinel is mapped here. Binding failures
 			// keep the generated text/plain 400 defaults; the problem+json
 			// protocol, 428 and permission masking belong to later tasks.
-			ResponseErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
+			ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 				if errors.Is(err, core.ErrNotImplemented) {
 					http.Error(w,
 						"DocFabric Core business operations are not implemented yet (P0-T014 skeleton)",
 						http.StatusNotImplemented)
 					return
 				}
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				slog.Error("core strict handler failed",
+					"method", r.Method,
+					"path", r.URL.Path,
+					"error", err.Error(),
+				)
+				w.Header().Set("Content-Type", "application/problem+json")
+				w.Header().Set("Cache-Control", "no-store")
+				w.WriteHeader(http.StatusInternalServerError)
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"type":   "urn:docfabric:problem:internal-error",
+					"title":  "Internal error",
+					"status": http.StatusInternalServerError,
+					"code":   "INTERNAL_ERROR",
+				})
 			},
 		}),
 		coreapi.StdHTTPServerOptions{BaseURL: "/api/v1"},
@@ -102,7 +140,102 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 	// of the routes above without changing any of them.
 	mux.Handle("GET /admin", http.RedirectHandler(console.Prefix, http.StatusSeeOther))
 	mux.Handle("GET /admin/", console.Handler())
-	return mux
+	return gzipMiddleware(mux)
+}
+
+func acceptsGzipEncoding(r *http.Request) bool {
+	header := r.Header.Get("Accept-Encoding")
+	if header == "" {
+		return false
+	}
+	for _, part := range strings.Split(header, ",") {
+		token := strings.TrimSpace(strings.ToLower(part))
+		if token == "gzip" || (strings.HasPrefix(token, "gzip;") && !strings.Contains(token, "q=0")) {
+			return true
+		}
+	}
+	return false
+}
+
+func isPrecompressedMediaType(contentType string) bool {
+	ct := strings.ToLower(strings.TrimSpace(strings.SplitN(contentType, ";", 2)[0]))
+	switch ct {
+	case "text/event-stream",
+		"image/png", "image/jpeg", "image/webp", "image/avif", "image/gif",
+		"application/zip", "application/gzip", "application/pdf",
+		"application/octet-stream", "font/woff2", "font/woff":
+		return true
+	default:
+		return false
+	}
+}
+
+type gzipResponseWriter struct {
+	http.ResponseWriter
+	writer      io.Writer
+	gz          *gzip.Writer
+	wroteHeader bool
+	bypass      bool
+}
+
+func (g *gzipResponseWriter) WriteHeader(status int) {
+	if g.wroteHeader {
+		return
+	}
+	g.wroteHeader = true
+	if status == http.StatusNoContent || status == http.StatusNotModified ||
+		status < 200 ||
+		g.Header().Get("Content-Encoding") != "" ||
+		isPrecompressedMediaType(g.Header().Get("Content-Type")) {
+		g.bypass = true
+		g.ResponseWriter.WriteHeader(status)
+		return
+	}
+	g.Header().Del("Content-Length")
+	g.Header().Set("Content-Encoding", "gzip")
+	g.Header().Add("Vary", "Accept-Encoding")
+	g.gz = gzip.NewWriter(g.ResponseWriter)
+	g.writer = g.gz
+	g.ResponseWriter.WriteHeader(status)
+}
+
+func (g *gzipResponseWriter) Write(p []byte) (int, error) {
+	if !g.wroteHeader {
+		g.WriteHeader(http.StatusOK)
+	}
+	if g.bypass {
+		return g.ResponseWriter.Write(p)
+	}
+	return g.writer.Write(p)
+}
+
+func (g *gzipResponseWriter) Flush() {
+	if g.gz != nil {
+		_ = g.gz.Flush()
+	}
+	if flusher, ok := g.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+func gzipMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodHead ||
+			r.Header.Get("Upgrade") != "" ||
+			strings.HasSuffix(r.URL.Path, "/stream") ||
+			strings.HasSuffix(r.URL.Path, "/ai/ask") ||
+			!acceptsGzipEncoding(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		gw := &gzipResponseWriter{ResponseWriter: w}
+		defer func() {
+			if gw.gz != nil {
+				_ = gw.gz.Close()
+			}
+		}()
+		next.ServeHTTP(gw, r)
+	})
 }
 
 // publicReaderCORS marks the anonymous /public/sites reads and the P8-T004
@@ -238,7 +371,8 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		}
 	}
 	coreInstance := core.NewWithStorage(pool, store).
-		WithInlineDocumentLinks(cfg.InlineDocumentLinks)
+		WithInlineDocumentLinks(cfg.InlineDocumentLinks).
+		WithTrustedProxies(cfg.TrustedProxies)
 	if searchClient != nil {
 		coreInstance = coreInstance.WithSearch(searchClient)
 	}
@@ -273,6 +407,8 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	httpServer := &http.Server{
 		Handler:           NewRouter(pool, coreInstance, store),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
+		IdleTimeout:       cfg.IdleTimeout,
+		MaxHeaderBytes:    cfg.MaxHeaderBytes,
 	}
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- httpServer.Serve(listener) }()

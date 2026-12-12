@@ -2,14 +2,17 @@ package server
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -650,5 +653,79 @@ func TestAdminMCPRouteMountingAndSecurityHeaders(t *testing.T) {
 	}
 	if got := recCookie.Header().Get("Access-Control-Allow-Origin"); got != "" {
 		t.Fatalf("POST /mcp/v1 exposed unexpected CORS header %q", got)
+	}
+}
+
+type failingStrictServer struct {
+	coreapi.StrictServerInterface
+}
+
+func (failingStrictServer) ListProjects(context.Context, coreapi.ListProjectsRequestObject) (coreapi.ListProjectsResponseObject, error) {
+	return nil, errors.New("secret-db-dsn=postgres://user:pass@internal:5432")
+}
+
+func TestGzipMiddlewareAndSanitized500(t *testing.T) {
+	// 1. Gzip compresses JSON when Accept-Encoding includes gzip, and preserves Vary.
+	handler := gzipMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/sse/stream" {
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = w.Write([]byte("event: delta\ndata: {}\n\n"))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"items":["` + strings.Repeat("abc", 40) + `"]}`))
+	}))
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/projects", nil)
+	req.Header.Set("Accept-Encoding", "gzip, deflate")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Header().Get("Content-Encoding") != "gzip" {
+		t.Fatalf("expected gzip encoding, got %q", rec.Header().Get("Content-Encoding"))
+	}
+	if !strings.Contains(rec.Header().Get("Vary"), "Accept-Encoding") {
+		t.Fatalf("expected Vary: Accept-Encoding, got %q", rec.Header().Get("Vary"))
+	}
+	gr, err := gzip.NewReader(bytes.NewReader(rec.Body.Bytes()))
+	if err != nil {
+		t.Fatalf("gzip reader: %v", err)
+	}
+	decoded, err := io.ReadAll(gr)
+	_ = gr.Close()
+	if err != nil || !strings.Contains(string(decoded), "abc") {
+		t.Fatalf("decoded gzip mismatch: err=%v body=%q", err, string(decoded))
+	}
+
+	// SSE stream endpoints must bypass gzip.
+	sseReq := httptest.NewRequest(http.MethodGet, "/sse/stream", nil)
+	sseReq.Header.Set("Accept-Encoding", "gzip")
+	sseRec := httptest.NewRecorder()
+	handler.ServeHTTP(sseRec, sseReq)
+	if sseRec.Header().Get("Content-Encoding") != "" {
+		t.Fatalf("SSE stream must not be gzipped, got %q", sseRec.Header().Get("Content-Encoding"))
+	}
+
+	// 2. 500 error from NewRouter must never expose internal error details.
+	router := NewRouter(stubPinger{}, failingStrictServer{core.New()})
+	errRec := httptest.NewRecorder()
+	router.ServeHTTP(errRec, httptest.NewRequest(http.MethodGet, "/api/v1/projects?organizationId=org_1", nil))
+	if errRec.Code != http.StatusInternalServerError {
+		t.Fatalf("expected 500, got %d", errRec.Code)
+	}
+	if strings.Contains(errRec.Body.String(), "secret-db-dsn") || strings.Contains(errRec.Body.String(), "pass@") {
+		t.Fatalf("500 response leaked internal error: %q", errRec.Body.String())
+	}
+
+	// 3. LoadConfig pool & PG timeouts defaults and overrides.
+	e := validEnv()
+	e["DOCFABRIC_DB_MAX_CONNS"] = "40"
+	e["DOCFABRIC_DB_MIN_CONNS"] = "5"
+	e["DOCFABRIC_DB_STATEMENT_TIMEOUT"] = "15s"
+	cfg, err := LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("LoadConfig failed: %v", err)
+	}
+	if cfg.DBMaxConns != 40 || cfg.DBMinConns != 5 || cfg.DBStatementTimeout != 15*time.Second {
+		t.Fatalf("unexpected DB config: %+v", cfg)
 	}
 }

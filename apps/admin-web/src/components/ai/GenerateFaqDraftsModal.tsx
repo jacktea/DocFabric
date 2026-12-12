@@ -32,6 +32,7 @@ import {
   parseFaqDraftsResultPayload,
 } from "../../services/aiCrossEntityService.ts";
 import type { AiJob } from "../../services/aiService.ts";
+import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 import type { DocumentService } from "../../services/documentService.ts";
 import type { CoreFaqCategory, FaqService } from "../../services/faqService.ts";
 import type { DocumentItem } from "../../types.ts";
@@ -284,34 +285,25 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
   useEffect(() => {
     if (!pollingJobId) return;
     let live = true;
-    let inFlight = false;
-    let timer = 0;
-    let delay = 500;
     const controller = new AbortController();
-    const poll = () => {
-      if (inFlight) return;
-      inFlight = true;
-      void aiCrossEntityService
-        .getAiJob(pollingJobId, controller.signal)
-        .then((latest) => {
-          if (!live) return;
-          setJob(latest);
-          onJobUpdatedRef.current?.(latest);
-        })
-        .catch(() => {
-          /* 瞬态轮询错误等待下次周期 */
-        })
-        .finally(() => {
-          inFlight = false;
-        });
-      // 指数退避：任务常跑数分钟，500ms 固定轮询在长任务期间产生请求风暴。
-      timer = window.setTimeout(poll, delay);
-      delay = Math.min(delay * 2, 5000);
-    };
-    poll();
+    const stop = startAdaptivePoll({
+      signal: controller.signal,
+      initialDelayMs: 500,
+      maxDelayMs: 5000,
+      poll: async () => {
+        const latest = await aiCrossEntityService.getAiJob(
+          pollingJobId,
+          controller.signal,
+        );
+        if (!live) return false;
+        setJob(latest);
+        onJobUpdatedRef.current?.(latest);
+        return latest.status === "queued" || latest.status === "running";
+      },
+    });
     return () => {
       live = false;
-      window.clearTimeout(timer);
+      stop();
       controller.abort();
     };
   }, [aiCrossEntityService, pollingJobId]);

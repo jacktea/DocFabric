@@ -6,11 +6,14 @@ import {
   collectBlockRefs,
   hashMermaidCodeSha256,
   kdocUiLabels,
+  mountSanitizedMermaidSvg,
   renderKdocHtml,
   renderMermaidToPng,
+  sanitizeMermaidSvg,
   type KDocNode,
   type KdocRenderContext,
 } from "../src/index.ts";
+import { Window } from "happy-dom";
 
 const text = (value: string, marks?: KDocNode["marks"]): KDocNode => ({
   type: "text",
@@ -752,6 +755,86 @@ test("canonicalMermaidCode, hashMermaidCodeSha256 and renderMermaidToPng guards 
   const nodePng = await renderMermaidToPng(a);
   assert.equal(nodePng.ok, false);
   assert.match(nodePng.error ?? "", /Browser DOM/);
+});
+
+test("sanitizeMermaidSvg enforces strict allowlist, strips XSS vectors, and scopes IDs in O(N)", () => {
+  const malicious = [
+    `<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)" viewBox="0 0 100 100">`,
+    `<defs><marker id="arrow"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>`,
+    `<style>@import url("https://evil.test/font.css"); #arrow { fill: red; } .x { background: url(https://evil.test/track); }</style>`,
+    `<script>alert(1)</script>`,
+    `<foreignObject width="50" height="50"><body xmlns="http://www.w3.org/1999/xhtml"><img src="x" onerror="alert(1)"></body></foreignObject>`,
+    `<animate attributeName="href" values="javascript:alert(1)"/>`,
+    `<set attributeName="onmouseover" to="alert(1)"/>`,
+    `<iframe src="https://evil.test"></iframe>`,
+    `<use href="https://evil.test/sprite.svg#x"/>`,
+    `<use href="#arrow"/>`,
+    `<a href="&#106;avascript:alert(1)" onclick="alert(2)"><rect width="10" height="10"/></a>`,
+    `<a href="https://docs.example.com/guide"><text x="10" y="20">Safe</text></a>`,
+    `<path d="M0 0 L20 20" marker-end="url(#arrow)" onclick="alert(3)" fill="url(https://evil.test/#x)"/>`,
+    `</svg>`,
+  ].join("");
+
+  const safe = sanitizeMermaidSvg(malicious, "km-test");
+  assert.doesNotMatch(safe, /onload=|onclick=|onerror=/i);
+  assert.doesNotMatch(safe, /<script/i);
+  assert.doesNotMatch(safe, /<foreignObject/i);
+  assert.doesNotMatch(safe, /<animate|<set|<iframe/i);
+  assert.doesNotMatch(safe, /javascript:/i);
+  assert.doesNotMatch(safe, /evil\.test/i);
+  assert.doesNotMatch(safe, /@import/i);
+  assert.match(safe, /id="km-test-arrow"/);
+  assert.match(safe, /marker-end="url\(#km-test-arrow\)"/);
+  assert.match(safe, /<use href="#km-test-arrow"\/>/);
+  assert.match(safe, /#km-test-arrow\s*\{/);
+  assert.match(safe, /<a href="https:\/\/docs\.example\.com\/guide">/);
+
+  // O(N) performance smoke with 2,500 distinct IDs
+  const manyDefs = Array.from(
+    { length: 2500 },
+    (_, i) =>
+      `<linearGradient id="g_${i}"><stop offset="0%"/></linearGradient>`,
+  ).join("");
+  const manyRects = Array.from(
+    { length: 2500 },
+    (_, i) => `<rect width="1" height="1" fill="url(#g_${i})"/>`,
+  ).join("");
+  const start = performance.now();
+  const largeSafe = sanitizeMermaidSvg(
+    `<svg xmlns="http://www.w3.org/2000/svg"><defs>${manyDefs}</defs>${manyRects}</svg>`,
+    "km-perf",
+  );
+  const elapsedMs = performance.now() - start;
+  assert.match(largeSafe, /id="km-perf-g_2499"/);
+  assert.match(largeSafe, /fill="url\(#km-perf-g_2499\)"/);
+  assert.ok(
+    elapsedMs < 2000,
+    `expected fast O(N) sanitization, took ${elapsedMs}ms`,
+  );
+
+  // Safe DOM mounting via DOMParser + importNode
+  const win = new Window({ url: "https://example.test/" });
+  const prevDomParser = globalThis.DOMParser;
+  const prevDocument = globalThis.document;
+  Object.assign(globalThis, {
+    DOMParser: win.DOMParser,
+    document: win.document,
+  });
+  try {
+    const host = win.document.createElement("div") as unknown as HTMLElement;
+    const mounted = mountSanitizedMermaidSvg(host, malicious, "km-dom");
+    assert.equal(mounted, true);
+    assert.equal(Boolean(host.querySelector("svg")), true);
+    assert.equal(host.querySelector("foreignObject"), null);
+    assert.equal(host.querySelector("script"), null);
+    assert.equal(host.querySelector("animate"), null);
+  } finally {
+    Object.assign(globalThis, {
+      DOMParser: prevDomParser,
+      document: prevDocument,
+    });
+    win.close();
+  }
 });
 
 test("fully sized tables emit explicit table width and data-table-sized while legacy tables stay auto-width", () => {

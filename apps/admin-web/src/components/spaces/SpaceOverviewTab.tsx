@@ -1,5 +1,5 @@
 import { Card, ConsoleIcon as Icon, Button } from "@docfabric/ui";
-import React from "react";
+import React, { useMemo } from "react";
 import type {
   SpaceItem,
   DocumentItem,
@@ -7,6 +7,9 @@ import type {
   SpaceTreeNodeItem,
 } from "../../types.ts";
 import { buildSpaceTree, nodeLabel } from "./spaceTreeModel.ts";
+
+const MAX_OVERVIEW_ROOT_BRANCHES = 20;
+const MAX_OVERVIEW_CHILD_NODES = 12;
 
 interface SpaceOverviewTabProps {
   space: SpaceItem;
@@ -16,6 +19,7 @@ interface SpaceOverviewTabProps {
   /** false: contract-backed view; fields without a caliber render 未提供. */
   contractMode?: boolean;
   onNavigateTab: (tab: "workspace" | "permissions" | "settings") => void;
+  onOpenDocument?: (documentId: string) => void;
   onCreateDocument?: () => void;
 }
 
@@ -26,11 +30,19 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
   documents,
   contractMode = false,
   onNavigateTab,
+  onOpenDocument,
   onCreateDocument,
 }) => {
-  const treeBranches = buildSpaceTree(treeNodes);
-  const folderNodes = treeNodes.filter((n) => n.kind === "folder");
-  const folderCount = stats.folderCount ?? folderNodes.length;
+  const treeBranches = useMemo(() => buildSpaceTree(treeNodes), [treeNodes]);
+  const previewBranches = useMemo(
+    () => treeBranches.slice(0, MAX_OVERVIEW_ROOT_BRANCHES),
+    [treeBranches],
+  );
+  const folderCount = useMemo(
+    () =>
+      stats.folderCount ?? treeNodes.filter((n) => n.kind === "folder").length,
+    [stats.folderCount, treeNodes],
+  );
 
   // 最近更新文档（前 5 篇；契约无时间戳时按契约顺序）
   const recentDocs = documents.slice(0, 5);
@@ -278,69 +290,104 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
 
             {/* 顶级节点列表预览 */}
             <div className="pl-6 space-y-2 border-l-2 border-border ml-3">
-              {treeBranches.length === 0 ? (
+              {previewBranches.length === 0 ? (
                 <div className="p-3 rounded bg-muted/50 text-muted-foreground text-xs">
                   暂无目录或文档，请前往文档工作区创建内容。
                 </div>
               ) : (
-                treeBranches.map((branch) => (
-                  <div key={branch.node.nodeId} className="space-y-1.5">
-                    <div className="flex items-center justify-between p-2 rounded bg-surface hover:bg-secondary border border-border transition-colors">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Icon
-                          name={
-                            branch.node.kind === "folder" ? "folder" : "article"
-                          }
-                          size={16}
-                          className="text-muted-foreground shrink-0"
-                        />
-                        <span className="font-medium text-foreground truncate">
-                          {nodeLabel(branch.node)}
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-muted-foreground shrink-0">
-                        {branch.children.length > 0
-                          ? `${branch.children.length} 个直接子项`
-                          : branch.node.kind === "folder"
-                            ? "空文件夹"
-                            : "文档节点"}
-                      </span>
-                    </div>
-
-                    {branch.children.length > 0 && (
-                      <div className="pl-6 space-y-1 border-l border-border ml-2">
-                        {branch.children.map((sub) => (
-                          <div
-                            key={sub.node.nodeId}
-                            className="flex items-center justify-between p-1.5 rounded bg-muted text-[11px] text-muted-foreground"
-                          >
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <Icon
-                                name={
-                                  sub.node.kind === "folder"
-                                    ? "folder"
-                                    : "article"
-                                }
-                                size={14}
-                                className="text-muted-foreground shrink-0"
-                              />
-                              <span className="truncate">
-                                {nodeLabel(sub.node)}
-                              </span>
-                            </div>
-                            <span className="text-muted-foreground shrink-0">
-                              {sub.children.length > 0
-                                ? `${sub.children.length} 子项`
-                                : sub.node.kind === "folder"
-                                  ? "文件夹"
-                                  : "文档"}
+                <>
+                  {previewBranches.map((branch) => {
+                    const visibleChildren = branch.children.slice(
+                      0,
+                      MAX_OVERVIEW_CHILD_NODES,
+                    );
+                    const hiddenChildrenCount =
+                      branch.children.length - visibleChildren.length;
+                    return (
+                      <div key={branch.node.nodeId} className="space-y-1.5">
+                        <div className="flex items-center justify-between p-2 rounded bg-surface hover:bg-secondary border border-border transition-colors">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Icon
+                              name={
+                                branch.node.kind === "folder"
+                                  ? "folder"
+                                  : "article"
+                              }
+                              size={16}
+                              className="text-muted-foreground shrink-0"
+                            />
+                            <span className="font-medium text-foreground truncate">
+                              {nodeLabel(branch.node)}
                             </span>
                           </div>
-                        ))}
+                          <span className="text-[11px] text-muted-foreground shrink-0">
+                            {branch.children.length > 0
+                              ? `${branch.children.length} 个直接子项`
+                              : branch.node.kind === "folder"
+                                ? "空文件夹"
+                                : "文档节点"}
+                          </span>
+                        </div>
+
+                        {visibleChildren.length > 0 && (
+                          <div className="pl-6 space-y-1 border-l border-border ml-2">
+                            {visibleChildren.map((sub) => (
+                              <div
+                                key={sub.node.nodeId}
+                                className="flex items-center justify-between p-1.5 rounded bg-muted text-[11px] text-muted-foreground"
+                              >
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <Icon
+                                    name={
+                                      sub.node.kind === "folder"
+                                        ? "folder"
+                                        : "article"
+                                    }
+                                    size={14}
+                                    className="text-muted-foreground shrink-0"
+                                  />
+                                  <span className="truncate">
+                                    {nodeLabel(sub.node)}
+                                  </span>
+                                </div>
+                                <span className="text-muted-foreground shrink-0">
+                                  {sub.children.length > 0
+                                    ? `${sub.children.length} 子项`
+                                    : sub.node.kind === "folder"
+                                      ? "文件夹"
+                                      : "文档"}
+                                </span>
+                              </div>
+                            ))}
+                            {hiddenChildrenCount > 0 && (
+                              <div className="px-2 py-1 text-[11px] text-muted-foreground">
+                                还有 {hiddenChildrenCount}{" "}
+                                个子项未展开，请前往文档工作区查看…
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                ))
+                    );
+                  })}
+                  {treeBranches.length > previewBranches.length && (
+                    <div className="flex items-center justify-between rounded bg-muted/60 px-3 py-2 text-[11px] text-muted-foreground">
+                      <span>
+                        已截断展示前 {previewBranches.length} 个顶层节点（共{" "}
+                        {treeBranches.length} 个）
+                      </span>
+                      <Button
+                        variant="link"
+                        size="xs"
+                        type="button"
+                        onClick={() => onNavigateTab("workspace")}
+                        className="h-auto p-0 text-[11px]"
+                      >
+                        在工作区查看完整目录
+                      </Button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -519,7 +566,11 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                     variant="outline"
                     size="sm"
                     type="button"
-                    onClick={() => onNavigateTab("workspace")}
+                    onClick={() =>
+                      onOpenDocument
+                        ? onOpenDocument(doc.id)
+                        : onNavigateTab("workspace")
+                    }
                   >
                     在工作区打开
                   </Button>

@@ -1206,9 +1206,10 @@ func translateBatchWithCancelAndHeartbeat(
 	return res, err
 }
 
-// RecoverStaleAIJobs marks orphaned queued/running ai_jobs rows whose outbox
-// event is no longer pending/eligible and whose updated_at is older than staleAfter
-// as failed (JOB_STALLED) so abandoned jobs never keep the UI blocked.
+// RecoverStaleAIJobs marks orphaned running ai_jobs rows whose outbox event is
+// no longer pending/eligible, whose updated_at is older than staleAfter, and whose
+// retry/lease available_at is not in the future as failed (JOB_STALLED). Queued jobs
+// or jobs waiting for retry backoff (available_at > clock_timestamp()) are never killed.
 func RecoverStaleAIJobs(ctx context.Context, pool *pgxpool.Pool, staleAfter time.Duration, maxOutboxAttempts int, logger *slog.Logger) (int, error) {
 	if pool == nil || staleAfter <= 0 {
 		return 0, nil
@@ -1222,7 +1223,8 @@ func RecoverStaleAIJobs(ctx context.Context, pool *pgxpool.Pool, staleAfter time
 		    error_code = COALESCE(j.error_code, 'JOB_STALLED'),
 		    error_message = COALESCE(j.error_message, 'translation job stalled without an active worker event; please retry'),
 		    updated_at = clock_timestamp()
-		WHERE j.status IN ('queued', 'running')
+		WHERE j.status = 'running'
+		  AND j.available_at <= clock_timestamp()
 		  AND j.updated_at < clock_timestamp() - ($1::bigint * interval '1 microsecond')
 		  AND NOT EXISTS (
 			SELECT 1

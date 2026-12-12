@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
+	"os"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -125,22 +128,28 @@ func jitteredPollInterval(base time.Duration) time.Duration {
 	return base + time.Duration(offset)
 }
 
-// ProcessOne claims at most one eligible event, processes it and commits the
-// outcome in the same transaction. It reports whether an event was claimed;
-// storage errors abort the attempt and leave the row exactly as it was.
+const defaultOutboxLease = 5 * time.Minute
+
+// ProcessOne claims at most one eligible event in a short transaction, runs its
+// handler outside any open database transaction, and persists the outcome in a
+// second short transaction so slow S3/LLM/ZIP/Meili work never pins DB locks.
 func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
-	tx, err := w.pool.Begin(ctx)
+	claimTx, err := w.pool.Begin(ctx)
 	if err != nil {
 		return false, fmt.Errorf("begin claim transaction: %w", err)
 	}
-	defer tx.Rollback(ctx)
-
-	event, err := w.store.ClaimNext(ctx, tx, w.cfg.MaxAttempts)
+	event, err := w.store.ClaimNextWithLease(ctx, claimTx, w.cfg.MaxAttempts, defaultOutboxLease)
 	if err != nil {
+		_ = claimTx.Rollback(ctx)
 		return false, err
 	}
 	if event == nil {
+		_ = claimTx.Rollback(ctx)
 		return false, nil
+	}
+	if err := claimTx.Commit(ctx); err != nil {
+		_ = claimTx.Rollback(ctx)
+		return false, fmt.Errorf("commit claim transaction: %w", err)
 	}
 	w.logger.Info("event claimed",
 		"id", event.ID, "type", event.Type, "project_id", event.ProjectID,
@@ -154,32 +163,61 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 		handleErr = handler(ctx, *event)
 	}
 
+	recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	recordTx, err := w.pool.Begin(recordCtx)
+	if err != nil {
+		return false, fmt.Errorf("begin record transaction: %w", err)
+	}
+	defer func() { _ = recordTx.Rollback(recordCtx) }()
+
 	if handleErr == nil {
-		if err := w.store.MarkProcessed(ctx, tx, event.ID); err != nil {
+		if err := w.store.MarkProcessed(recordCtx, recordTx, event.ID); err != nil {
+			_ = recordTx.Rollback(recordCtx)
+			w.releaseLeaseBestEffort(recordCtx, event.ID)
 			return false, err
 		}
-		if err := tx.Commit(ctx); err != nil {
+		if err := recordTx.Commit(recordCtx); err != nil {
+			w.releaseLeaseBestEffort(recordCtx, event.ID)
 			return false, fmt.Errorf("commit processed event: %w", err)
 		}
 		w.logger.Info("event processed", "id", event.ID, "type", event.Type)
 		return true, nil
 	}
 
+	if ctx.Err() != nil {
+		if err := w.store.ReleaseLease(recordCtx, recordTx, event.ID); err != nil {
+			_ = recordTx.Rollback(recordCtx)
+			return false, err
+		}
+		if err := recordTx.Commit(recordCtx); err != nil {
+			return false, fmt.Errorf("commit released lease: %w", err)
+		}
+		return false, nil
+	}
+
 	attempts := event.Attempts + 1
 	backoff := NextBackoff(w.cfg.RetryBackoff, attempts)
 	retryAt := time.Now().Add(backoff)
-	if err := w.store.MarkFailedAfter(ctx, tx, event.ID, errorMessage(handleErr), backoff); err != nil {
+	if err := w.store.MarkFailedAfter(recordCtx, recordTx, event.ID, errorMessage(handleErr), backoff); err != nil {
+		_ = recordTx.Rollback(recordCtx)
+		w.releaseLeaseBestEffort(recordCtx, event.ID)
 		return false, err
 	}
 	if attempts >= w.cfg.MaxAttempts {
-		if err := finishDeadBuild(ctx, tx, *event); err != nil {
+		if err := finishDeadBuild(recordCtx, recordTx, *event); err != nil {
+			_ = recordTx.Rollback(recordCtx)
+			w.releaseLeaseBestEffort(recordCtx, event.ID)
 			return false, fmt.Errorf("finalize dead build: %w", err)
 		}
-		if err := finishDeadAIJob(ctx, tx, *event, w.logger); err != nil {
+		if err := finishDeadAIJob(recordCtx, recordTx, *event, w.logger); err != nil {
+			_ = recordTx.Rollback(recordCtx)
+			w.releaseLeaseBestEffort(recordCtx, event.ID)
 			return false, fmt.Errorf("finalize dead ai job: %w", err)
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
+	if err := recordTx.Commit(recordCtx); err != nil {
+		w.releaseLeaseBestEffort(recordCtx, event.ID)
 		return false, fmt.Errorf("commit failed event: %w", err)
 	}
 	w.logger.Warn("event failed",
@@ -188,6 +226,18 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 		"dead_lettered", attempts >= w.cfg.MaxAttempts,
 		"error", handleErr.Error())
 	return true, nil
+}
+
+func (w *Worker) releaseLeaseBestEffort(ctx context.Context, id string) {
+	tx, err := w.pool.Begin(ctx)
+	if err != nil {
+		return
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := w.store.ReleaseLease(ctx, tx, id); err != nil {
+		return
+	}
+	_ = tx.Commit(ctx)
 }
 
 func (w *Worker) stopping() bool {
@@ -260,13 +310,20 @@ func NewPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("parse libpq database configuration: %w", err)
 	}
 	poolConfig.ConnConfig.ConnectTimeout = cfg.ConnectTimeout
-	// Every webhook claim slot holds one connection for the whole remote
-	// attempt, so its concurrency must be part of the pool floor even though
-	// the loop reads SMTP settings on that same connection.
 	minConns := int32(max(cfg.Concurrency+cfg.AIConcurrency+cfg.WebhookConcurrency+6, 12))
-	if poolConfig.MaxConns < minConns {
+	if raw := strings.TrimSpace(os.Getenv("DOCFABRIC_DB_MAX_CONNS")); raw != "" {
+		if parsed, err := strconv.ParseInt(raw, 10, 32); err == nil && parsed > 0 {
+			poolConfig.MaxConns = int32(parsed)
+		}
+	} else if raw := strings.TrimSpace(os.Getenv("PGPOOL_MAX_CONNS")); raw != "" {
+		if parsed, err := strconv.ParseInt(raw, 10, 32); err == nil && parsed > 0 {
+			poolConfig.MaxConns = int32(parsed)
+		}
+	} else if poolConfig.MaxConns < minConns {
 		poolConfig.MaxConns = minConns
 	}
+	poolConfig.MaxConnLifetime = 30 * time.Minute
+	poolConfig.MaxConnIdleTime = 5 * time.Minute
 	if _, ok := poolConfig.ConnConfig.RuntimeParams["application_name"]; !ok {
 		poolConfig.ConnConfig.RuntimeParams["application_name"] = "docfabric-worker"
 	}

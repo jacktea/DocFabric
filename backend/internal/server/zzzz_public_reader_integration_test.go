@@ -298,6 +298,17 @@ func TestPublicReaderIntegration(t *testing.T) {
 	if body["sha256"] != hex.EncodeToString(resourceHash[:]) || body["byteSize"] != float64(len(resource)) {
 		t.Fatal("resource metadata differs from pinned bytes")
 	}
+	// P8-T012: matching If-None-Match answers 304 without re-sending body bytes.
+	req304, _ := http.NewRequest("GET", server.URL+"/api/v1/public/sites/"+site+"/publication/resources?path="+resourcePath, nil)
+	req304.Header.Set("If-None-Match", `"`+hex.EncodeToString(resourceHash[:])+`"`)
+	resp304, err := http.DefaultClient.Do(req304)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp304.Body.Close()
+	if resp304.StatusCode != http.StatusNotModified {
+		t.Fatalf("expected 304 Not Modified on matching If-None-Match, got %d", resp304.StatusCode)
+	}
 	// Malformed and unpinned paths; a missing required query parameter is
 	// rejected by the generated binding layer before any business code runs.
 	status, body = publicRequest("/public/sites/" + site + "/publication/resources?path=..%2Fetc")

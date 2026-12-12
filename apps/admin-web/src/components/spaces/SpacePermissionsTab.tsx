@@ -55,6 +55,8 @@ interface SpacePermissionsTabProps {
   contractMode?: boolean;
   /** Contract-backed panel injected by the detail view (same credentials). */
   permissionService?: PermissionService;
+  /** Preloaded permission view passed from parent to prevent duplicate GET /permissions requests. */
+  initialPermissionView?: CorePermissionView | null;
 }
 
 export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
@@ -68,6 +70,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
   projectId = "project-airplm",
   contractMode = false,
   permissionService,
+  initialPermissionView,
 }) => {
   const isArchived = space.lifecycle === "archived";
 
@@ -98,11 +101,21 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
     space.permissionMode,
     mode,
   ]);
-  const [permView, setPermView] = useState<CorePermissionView | null>(null);
-  const [permLoading, setPermLoading] = useState(true);
+  const [permView, setPermView] = useState<CorePermissionView | null>(
+    initialPermissionView ?? null,
+  );
+  const [permLoading, setPermLoading] = useState(
+    initialPermissionView === undefined,
+  );
   const [permError, setPermError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (initialPermissionView !== undefined) {
+      setPermView(initialPermissionView);
+      setPermLoading(initialPermissionView === null);
+      setPermError(null);
+      if (initialPermissionView !== null) return;
+    }
     let active = true;
     setPermLoading(true);
     setPermError(null);
@@ -123,7 +136,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
     return () => {
       active = false;
     };
-  }, [permService, projectId, space.id, mode]);
+  }, [permService, projectId, space.id, mode, initialPermissionView]);
 
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");

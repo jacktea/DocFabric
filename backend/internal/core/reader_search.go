@@ -15,7 +15,6 @@ package core
 // (searchMode: "keyword_fallback") when Embedding is unconfigured/unavailable.
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -128,24 +127,14 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 	// writer uses, re-read from the database right now. A half-set gate is an
 	// integrity failure and answers 503; a silent Site (deactivated, never
 	// activated, unknown) answers 404.
-	serving, err := search.LoadServingPublication(ctx, a.db, site)
+	serving, err := search.LoadServingPublicationMeta(ctx, a.db, site)
 	if err != nil {
 		return searchSiteUnavailable(), nil
 	}
 	if serving == nil {
 		return searchSiteNotFound(), nil
 	}
-	var manifest struct {
-		Site struct {
-			Access struct {
-				Mode string `json:"mode"`
-			} `json:"access"`
-		} `json:"site"`
-	}
-	if json.Unmarshal(serving.Manifest, &manifest) != nil {
-		return searchSiteNotFound(), nil
-	}
-	switch manifest.Site.Access.Mode {
+	switch serving.AccessMode {
 	case "public":
 		// Public mode ignores any supplied credential, so anonymous behavior and
 		// the existing 400/404/503 set stay untouched.
@@ -212,10 +201,7 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 	for _, hit := range result.Hits {
 		highTitle := hit.Title
 		highBody := ""
-		bodySnippet := hit.BodyText
-		if len(bodySnippet) > searchSiteCropLength {
-			bodySnippet = bodySnippet[:searchSiteCropLength] + "..."
-		}
+		bodySnippet := truncateSnippetRunes(hit.BodyText, searchSiteCropLength)
 		if hit.Formatted != nil {
 			if hit.Formatted.Title != "" {
 				highTitle = hit.Formatted.Title
@@ -316,7 +302,7 @@ func (a *API) tryHybridSearchSite(
 	ctx context.Context,
 	chunkClient ChunkSearchClient,
 	site string,
-	serving *search.ReaderServing,
+	serving *search.ReaderServingMeta,
 	r coreapi.SearchSiteRequestObject,
 	filter, q string,
 	offset, limit int,
@@ -421,10 +407,7 @@ func (a *API) tryHybridSearchSite(
 
 		highTitle := hit.Title
 		highBody := ""
-		bodySnippet := hit.BodyText
-		if len(bodySnippet) > searchSiteCropLength {
-			bodySnippet = bodySnippet[:searchSiteCropLength] + "..."
-		}
+		bodySnippet := truncateSnippetRunes(hit.BodyText, searchSiteCropLength)
 		if hit.Formatted != nil {
 			if hit.Formatted.Title != "" {
 				highTitle = hit.Formatted.Title

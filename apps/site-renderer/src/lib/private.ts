@@ -6,8 +6,9 @@ import type {
   PublicationApi,
   PublicationFaq,
 } from "../types";
+import { AUTH_OIDC_AUTHORIZE_PATH, safeReaderReturnTo } from "./authGateway.ts";
 import { publicationManifestProblem, type ReaderSource } from "./loader.ts";
-import { mountAssetPrefix } from "./routes.ts";
+import { mountAssetPrefix, withMountPrefix } from "./routes.ts";
 
 /** Reader resource proxy prefix inside a Site (legacy + restricted runtime). */
 export const PRIVATE_RESOURCE_PREFIX = "/publication";
@@ -221,15 +222,33 @@ export function privateResponseHeaders(): Record<string, string> {
   };
 }
 
+function relativeReturnToPath(requestUrl: string, mountPrefix: string): string {
+  let candidate = requestUrl;
+  if (/^https?:\/\//i.test(requestUrl)) {
+    try {
+      const parsed = new URL(requestUrl);
+      candidate = `${parsed.pathname}${parsed.search}`;
+    } catch {
+      candidate = "/";
+    }
+  }
+  return (
+    safeReaderReturnTo(candidate, mountPrefix) ??
+    withMountPrefix(mountPrefix, "/")
+  );
+}
+
 export function loginUrl(
   config: PrivateReaderConfig,
   requestUrl: string,
+  mountPrefix = "",
 ): string | null {
   if (!config.organizationId) return null;
-  const returnTo = config.publicUrl
-    ? new URL(requestUrl, config.publicUrl).toString()
-    : requestUrl;
-  return `${config.coreBaseUrl}/auth/oidc/${config.organizationId}/authorize?returnTo=${encodeURIComponent(returnTo)}`;
+  const returnTo = relativeReturnToPath(requestUrl, mountPrefix);
+  return withMountPrefix(
+    mountPrefix,
+    `${AUTH_OIDC_AUTHORIZE_PATH}?returnTo=${encodeURIComponent(returnTo)}`,
+  );
 }
 
 function escapeHtml(value: string): string {
@@ -246,6 +265,7 @@ export function denialHtml(
   status: number,
   config: PrivateReaderConfig | null,
   requestUrl: string,
+  mountPrefix = "",
 ): string {
   const copy: Record<number, { title: string; message: string; hint: string }> =
     {
@@ -271,7 +291,8 @@ export function denialHtml(
       },
     };
   const item = copy[status] ?? copy[503];
-  const login = status === 401 && config ? loginUrl(config, requestUrl) : null;
+  const login =
+    status === 401 && config ? loginUrl(config, requestUrl, mountPrefix) : null;
   const action = login
     ? `<p class="private-action"><a href="${escapeHtml(login)}">使用组织账号登录</a></p>`
     : "";

@@ -15,7 +15,13 @@ import {
   TruncateTip,
 } from "../patterns/index.ts";
 import { TableRowActions } from "../patterns/TableRowActions.tsx";
-import React, { useState, useEffect, useMemo } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Project, SpaceItem } from "../../types.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
@@ -24,6 +30,7 @@ import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   DefaultSpaceService,
   HttpSpaceService,
+  filterAndSortSpaces,
   type SpaceService,
   type SpaceFilterParams,
   type CreateSpaceInput,
@@ -101,165 +108,161 @@ interface SpaceGridCardProps {
   onSelectSpace: SpaceListViewProps["onSelectSpace"];
 }
 
-const SpaceGridCard: React.FC<SpaceGridCardProps> = ({
-  space,
-  index,
-  assetService,
-  demoMode,
-  onSelectSpace,
-}) => {
-  const [hasCoverImage, setHasCoverImage] = useState(false);
+const SpaceGridCard: React.FC<SpaceGridCardProps> = React.memo(
+  ({ space, index, assetService, demoMode, onSelectSpace }) => {
+    const [hasCoverImage, setHasCoverImage] = useState(false);
 
-  useEffect(() => {
-    setHasCoverImage(false);
-  }, [space.coverImageAssetId]);
-
-  const handleResolved = (meta: BoundAssetMeta | null, missing: boolean) => {
-    if (missing || !meta) {
+    useEffect(() => {
       setHasCoverImage(false);
-      return;
-    }
-    const imageReady =
-      meta.mediaType === "image/svg+xml" ||
-      meta.details.image?.previewState === "ready";
-    setHasCoverImage(imageReady);
-  };
+    }, [space.coverImageAssetId]);
 
-  const isArchived = space.lifecycle === "archived";
-  const ribbon = spaceCornerRibbon(space);
-  const surfaceClass = isArchived
-    ? "bg-muted/70"
-    : BOOK_COVER_SURFACES[index % BOOK_COVER_SURFACES.length];
+    const handleResolved = (meta: BoundAssetMeta | null, missing: boolean) => {
+      if (missing || !meta) {
+        setHasCoverImage(false);
+        return;
+      }
+      const imageReady =
+        meta.mediaType === "image/svg+xml" ||
+        meta.details.image?.previewState === "ready";
+      setHasCoverImage(imageReady);
+    };
 
-  return (
-    <div
-      tabIndex={0}
-      data-space-card={space.id}
-      onClick={() => onSelectSpace(space.id, "workspace")}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        if (event.target !== event.currentTarget) return;
-        event.preventDefault();
-        onSelectSpace(space.id, "workspace");
-      }}
-      className="group relative aspect-[210/297] flex flex-col overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs cursor-pointer transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {/* 底层：无封面或加载期间的轻量书封底面 + 左侧书脊线 */}
+    const isArchived = space.lifecycle === "archived";
+    const ribbon = spaceCornerRibbon(space);
+    const surfaceClass = isArchived
+      ? "bg-muted/70"
+      : BOOK_COVER_SURFACES[index % BOOK_COVER_SURFACES.length];
+
+    return (
       <div
-        className={`absolute inset-0 pointer-events-none transition-colors ${surfaceClass}`}
+        tabIndex={0}
+        data-space-card={space.id}
+        onClick={() => onSelectSpace(space.id, "workspace")}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          if (event.target !== event.currentTarget) return;
+          event.preventDefault();
+          onSelectSpace(space.id, "workspace");
+        }}
+        className="group relative aspect-[210/297] flex flex-col overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs cursor-pointer transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {!hasCoverImage && (
-          <div
-            aria-hidden="true"
-            className={`absolute inset-y-0 left-0 w-1 ${
-              isArchived ? "bg-border" : "bg-primary/25"
-            }`}
-          />
-        )}
+        {/* 底层：无封面或加载期间的轻量书封底面 + 左侧书脊线 */}
         <div
-          aria-hidden="true"
-          className="absolute -bottom-2.5 -right-2.5 w-14 h-14 rounded-tl-2xl bg-foreground/[0.035] flex items-center justify-center text-foreground/[0.10]"
+          className={`absolute inset-0 pointer-events-none transition-colors ${surfaceClass}`}
         >
-          <Icon name={spaceGlyph(space.id)} size={24} />
-        </div>
-      </div>
-
-      {/* 封面图片（铺满紧凑书封） */}
-      {space.coverImageAssetId && (
-        <div className="absolute inset-0 pointer-events-none">
-          <BoundAssetPreview
-            assetId={space.coverImageAssetId}
-            assetService={assetService}
-            demo={demoMode}
-            variant="thumbnail"
-            alt={`${space.name} 封面`}
-            imageClassName="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            placeholderClassName="block h-full w-full opacity-0"
-            fallback={null}
-            onResolved={handleResolved}
-          />
-          {hasCoverImage && (
+          {!hasCoverImage && (
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-black/75"
+              className={`absolute inset-y-0 left-0 w-1 ${
+                isArchived ? "bg-border" : "bg-primary/25"
+              }`}
             />
           )}
-        </div>
-      )}
-
-      {/* 左上角紧凑标签（贴角丝带） */}
-      {ribbon && (
-        <span
-          className={`absolute top-0 left-0 z-20 rounded-br-md px-2 py-0.5 text-[11px] font-medium leading-4 pointer-events-none ${ribbon.className}`}
-        >
-          {ribbon.label}
-        </span>
-      )}
-
-      {/* 右上角悬停快捷设置按钮 */}
-      <div className="absolute top-1.5 right-1.5 z-20 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          type="button"
-          aria-label={`设置空间：${space.name}`}
-          title="空间设置"
-          className="h-6 w-6 rounded-md bg-card/85 text-foreground backdrop-blur-xs shadow-xs hover:bg-card"
-          onClick={(event) => {
-            event.stopPropagation();
-            onSelectSpace(space.id, "settings");
-          }}
-        >
-          <Icon name="settings" size={13} />
-        </Button>
-      </div>
-
-      {/* 书封文字区：标题、可选简介与底部轻量元信息 */}
-      <div className="relative z-10 flex flex-1 flex-col px-3 pt-6 pb-2.5 pointer-events-none">
-        <h2
-          className={`text-[13px] font-semibold leading-snug line-clamp-2 ${
-            hasCoverImage
-              ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
-              : "text-foreground group-hover:text-primary transition-colors"
-          }`}
-          title={space.name}
-        >
-          {space.name}
-        </h2>
-        {space.description && (
-          <p
-            className={`mt-1 text-xs leading-relaxed line-clamp-2 ${
-              hasCoverImage
-                ? "text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]"
-                : "text-muted-foreground"
-            }`}
-          >
-            {space.description}
-          </p>
-        )}
-        {(space.docCount !== undefined ||
-          space.defaultLocale !== undefined) && (
           <div
-            className={`mt-auto flex items-center gap-1.5 pt-2 text-[11px] leading-4 tabular-nums ${
-              hasCoverImage ? "text-white/90" : "text-muted-foreground"
-            }`}
+            aria-hidden="true"
+            className="absolute -bottom-2.5 -right-2.5 w-14 h-14 rounded-tl-2xl bg-foreground/[0.035] flex items-center justify-center text-foreground/[0.10]"
           >
-            {space.docCount !== undefined && <span>{space.docCount} 篇</span>}
-            {space.docCount !== undefined &&
-              space.defaultLocale !== undefined && (
-                <span aria-hidden="true">·</span>
-              )}
-            {space.defaultLocale !== undefined && (
-              <span className="truncate font-mono">
-                {space.defaultLocale ?? "跟随项目"}
-              </span>
+            <Icon name={spaceGlyph(space.id)} size={24} />
+          </div>
+        </div>
+
+        {/* 封面图片（铺满紧凑书封） */}
+        {space.coverImageAssetId && (
+          <div className="absolute inset-0 pointer-events-none">
+            <BoundAssetPreview
+              assetId={space.coverImageAssetId}
+              assetService={assetService}
+              demo={demoMode}
+              variant="thumbnail"
+              alt={`${space.name} 封面`}
+              imageClassName="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              placeholderClassName="block h-full w-full opacity-0"
+              fallback={null}
+              onResolved={handleResolved}
+            />
+            {hasCoverImage && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-black/75"
+              />
             )}
           </div>
         )}
+
+        {/* 左上角紧凑标签（贴角丝带） */}
+        {ribbon && (
+          <span
+            className={`absolute top-0 left-0 z-20 rounded-br-md px-2 py-0.5 text-[11px] font-medium leading-4 pointer-events-none ${ribbon.className}`}
+          >
+            {ribbon.label}
+          </span>
+        )}
+
+        {/* 右上角悬停快捷设置按钮 */}
+        <div className="absolute top-1.5 right-1.5 z-20 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            type="button"
+            aria-label={`设置空间：${space.name}`}
+            title="空间设置"
+            className="h-6 w-6 rounded-md bg-card/85 text-foreground backdrop-blur-xs shadow-xs hover:bg-card"
+            onClick={(event) => {
+              event.stopPropagation();
+              onSelectSpace(space.id, "settings");
+            }}
+          >
+            <Icon name="settings" size={13} />
+          </Button>
+        </div>
+
+        {/* 书封文字区：标题、可选简介与底部轻量元信息 */}
+        <div className="relative z-10 flex flex-1 flex-col px-3 pt-6 pb-2.5 pointer-events-none">
+          <h2
+            className={`text-[13px] font-semibold leading-snug line-clamp-2 ${
+              hasCoverImage
+                ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
+                : "text-foreground group-hover:text-primary transition-colors"
+            }`}
+            title={space.name}
+          >
+            {space.name}
+          </h2>
+          {space.description && (
+            <p
+              className={`mt-1 text-xs leading-relaxed line-clamp-2 ${
+                hasCoverImage
+                  ? "text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]"
+                  : "text-muted-foreground"
+              }`}
+            >
+              {space.description}
+            </p>
+          )}
+          {(space.docCount !== undefined ||
+            space.defaultLocale !== undefined) && (
+            <div
+              className={`mt-auto flex items-center gap-1.5 pt-2 text-[11px] leading-4 tabular-nums ${
+                hasCoverImage ? "text-white/90" : "text-muted-foreground"
+              }`}
+            >
+              {space.docCount !== undefined && <span>{space.docCount} 篇</span>}
+              {space.docCount !== undefined &&
+                space.defaultLocale !== undefined && (
+                  <span aria-hidden="true">·</span>
+                )}
+              {space.defaultLocale !== undefined && (
+                <span className="truncate font-mono">
+                  {space.defaultLocale ?? "跟随项目"}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  },
+);
 
 export const SpaceListView: React.FC<SpaceListViewProps> = ({
   currentProject,
@@ -284,7 +287,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
-  const [spaces, setSpaces] = useState<SpaceItem[]>([]);
+  const [allSpaces, setAllSpaces] = useState<SpaceItem[]>([]);
   const [summary, setSummary] = useState<{
     totalSpaces: number;
     activeSpaces: number;
@@ -314,46 +317,103 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     demo ? "updated" : "name",
   );
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const viewModeRef = useRef(viewMode);
+  viewModeRef.current = viewMode;
+  const loadSeqRef = useRef(0);
+  const folderLoadAttemptedRef = useRef<string | null>(null);
 
   // 新建弹窗
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
-  // 刷新加载列表
-  const loadData = async (background = false) => {
-    try {
-      if (!background) setLoading(true);
-      setError(null);
-      const params: SpaceFilterParams = {
-        search,
-        audience: audienceFilter,
-        owner: ownerFilter,
-        status: statusFilter,
-        sort: sortBy,
-      };
-      const res = await service.listSpaces(currentProject.id, params);
-      setSpaces(res.spaces);
-      setSummary({
-        ...res.summary,
-        docsAvailable: res.summary.docsAvailable ?? true,
-        foldersAvailable: res.summary.foldersAvailable ?? true,
-      });
-    } catch (err) {
-      setError(viewErrorFrom(err));
-    } finally {
-      if (!background) setLoading(false);
-    }
-  };
+  // 刷新加载全量空间：默认网格视图不请求每个空间的完整文档树（仅列表视图按需拉取）。
+  const loadData = useCallback(
+    async (background = false, includeFolderCounts?: boolean) => {
+      const seq = ++loadSeqRef.current;
+      try {
+        if (!background) {
+          setLoading(true);
+          folderLoadAttemptedRef.current = includeFolderCounts
+            ? currentProject.id
+            : null;
+        }
+        setError(null);
+        const wantFolders =
+          includeFolderCounts ??
+          (!contractMode || viewModeRef.current === "list");
+        if (wantFolders) {
+          folderLoadAttemptedRef.current = currentProject.id;
+        }
+        const res = await service.listSpaces(currentProject.id, undefined, {
+          includeCounts: true,
+          includeFolderCounts: wantFolders,
+        });
+        if (seq !== loadSeqRef.current) return;
+        setAllSpaces(res.spaces);
+        setSummary({
+          ...res.summary,
+          docsAvailable: res.summary.docsAvailable ?? true,
+          foldersAvailable: res.summary.foldersAvailable ?? true,
+        });
+      } catch (err) {
+        if (seq !== loadSeqRef.current) return;
+        setError(viewErrorFrom(err));
+      } finally {
+        if (seq === loadSeqRef.current && !background) setLoading(false);
+      }
+    },
+    [currentProject.id, service, contractMode],
+  );
 
   useEffect(() => {
-    loadData();
+    folderLoadAttemptedRef.current = null;
+    void loadData();
+    return () => {
+      loadSeqRef.current += 1;
+    };
+  }, [loadData]);
+
+  // 仅当用户主动切换到列表视图且尚未尝试过文件夹计数拉取时，后台补齐一次（失败不死循环）。
+  useEffect(() => {
+    if (
+      contractMode &&
+      viewMode === "list" &&
+      !loading &&
+      !error &&
+      !summary.foldersAvailable &&
+      allSpaces.length > 0 &&
+      folderLoadAttemptedRef.current !== currentProject.id
+    ) {
+      folderLoadAttemptedRef.current = currentProject.id;
+      void loadData(true, true);
+    }
   }, [
+    contractMode,
     currentProject.id,
+    viewMode,
+    loading,
+    error,
+    summary.foldersAvailable,
+    allSpaces.length,
+    loadData,
+  ]);
+
+  const spaces = useMemo(() => {
+    const params: SpaceFilterParams = {
+      search,
+      audience: audienceFilter,
+      owner: ownerFilter,
+      status: statusFilter,
+      sort: sortBy,
+    };
+    return filterAndSortSpaces(allSpaces, params, demo ? "updated" : "name");
+  }, [
+    allSpaces,
     search,
     audienceFilter,
     ownerFilter,
     statusFilter,
     sortBy,
-    service,
+    demo,
   ]);
 
   const canCreate =
@@ -367,8 +427,8 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   }, [autoOpenCreate, canCreate]);
   const metadataSupported = !contractMode
     ? true
-    : spaces.length
-      ? spaces[0].slug !== undefined
+    : allSpaces.length
+      ? allSpaces[0].slug !== undefined
       : undefined;
   const handleCreateSpace = async (input: CreateSpaceInput, key: string) => {
     await service.createSpace(currentProject.id, input, key);
@@ -589,7 +649,10 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
               label: "重新登录",
               onClick: () => (window.location.hash = "#/login"),
             }}
-            primaryAction={{ label: "重试加载", onClick: loadData }}
+            primaryAction={{
+              label: "重试加载",
+              onClick: () => void loadData(),
+            }}
           />
         ) : spaces.length === 0 ? (
           // 空状态机覆盖：筛选无结果与首次空数据互斥

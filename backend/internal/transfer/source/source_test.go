@@ -1,9 +1,12 @@
 package source
 
 import (
+	"context"
 	"errors"
+	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
 )
 
@@ -105,5 +108,143 @@ func TestLookupOperation(t *testing.T) {
 	}
 	if _, _, ok := lookupOperation(jsonDocument, "exportDocument"); ok {
 		t.Fatalf("absent operation must not resolve")
+	}
+}
+
+type mockRow struct {
+	scanFn func(dest ...any) error
+}
+
+func (r mockRow) Scan(dest ...any) error {
+	return r.scanFn(dest...)
+}
+
+type mockRows struct {
+	pgx.Rows
+	items [][]any
+	idx   int
+	err   error
+}
+
+func (r *mockRows) Next() bool {
+	if r.idx >= len(r.items) {
+		return false
+	}
+	r.idx++
+	return true
+}
+
+func (r *mockRows) Scan(dest ...any) error {
+	row := r.items[r.idx-1]
+	for i := range dest {
+		switch ptr := dest[i].(type) {
+		case *string:
+			*ptr = row[i].(string)
+		case *int:
+			*ptr = row[i].(int)
+		case **string:
+			if row[i] == nil {
+				*ptr = nil
+			} else {
+				v := row[i].(string)
+				*ptr = &v
+			}
+		case *bool:
+			*ptr = row[i].(bool)
+		}
+	}
+	return nil
+}
+
+func (r *mockRows) Err() error { return r.err }
+func (r *mockRows) Close()     {}
+
+type mockQuerier struct {
+	onQueryRow func(sql string, args ...any) pgx.Row
+	onQuery    func(sql string, args ...any) (pgx.Rows, error)
+}
+
+func (q *mockQuerier) QueryRow(_ context.Context, sql string, args ...any) pgx.Row {
+	return q.onQueryRow(sql, args...)
+}
+
+func (q *mockQuerier) Query(_ context.Context, sql string, args ...any) (pgx.Rows, error) {
+	return q.onQuery(sql, args...)
+}
+
+func TestSpaceBundlePropagatesUnexpectedDBErrorAndResolveDocumentRefPinsLocale(t *testing.T) {
+	dbBoom := errors.New("db connection reset")
+	var capturedRefSQL string
+	var capturedRefArgs []any
+
+	q := &mockQuerier{
+		onQueryRow: func(sql string, args ...any) pgx.Row {
+			switch {
+			case strings.Contains(sql, "core_project_role($1,$2) IS NOT NULL"):
+				return mockRow{scanFn: func(dest ...any) error {
+					*(dest[0].(*bool)) = true
+					return nil
+				}}
+			case strings.Contains(sql, "FROM spaces s WHERE s.id=$1"):
+				return mockRow{scanFn: func(dest ...any) error {
+					*(dest[0].(*string)) = "prj_1"
+					*(dest[1].(*string)) = "Space Name"
+					*(dest[2].(*string)) = ""
+					*(dest[3].(*string)) = "editor"
+					return nil
+				}}
+			case strings.Contains(sql, "FROM documents d"):
+				return mockRow{scanFn: func(dest ...any) error {
+					if len(args) > 0 && args[0] == "doc_boom" {
+						return dbBoom
+					}
+					*(dest[0].(*string)) = "prj_1"
+					*(dest[1].(*string)) = "spc_1"
+					*(dest[2].(*string)) = "doc-ref"
+					*(dest[3].(*string)) = "inherit"
+					*(dest[4].(*string)) = "inherit"
+					*(dest[5].(*string)) = "editor"
+					*(dest[6].(*string)) = ""
+					*(dest[7].(*string)) = ""
+					return nil
+				}}
+			case strings.Contains(sql, "FROM document_variants v"):
+				capturedRefSQL = sql
+				capturedRefArgs = args
+				return mockRow{scanFn: func(dest ...any) error {
+					*(dest[0].(*string)) = "Target Title"
+					*(dest[1].(*[]byte)) = []byte(`{"type":"document","content":[{"type":"paragraph","id":"blk_1","content":[{"type":"text","text":"Target text"}]}]}`)
+					return nil
+				}}
+			default:
+				return mockRow{scanFn: func(dest ...any) error { return pgx.ErrNoRows }}
+			}
+		},
+		onQuery: func(sql string, _ ...any) (pgx.Rows, error) {
+			if strings.Contains(sql, "FROM space_nodes") {
+				return &mockRows{
+					items: [][]any{
+						{"node_1", "document", nil, 1, nil, nil, "doc_boom"},
+					},
+				}, nil
+			}
+			return &mockRows{}, nil
+		},
+	}
+
+	loader := New(q, nil, "prj_1", "usr_1", "zh-CN", transfer.ContentModeApproved)
+	if _, err := loader.SpaceBundle(context.Background(), "spc_1", ""); !errors.Is(err, dbBoom) {
+		t.Fatalf("expected SpaceBundle to propagate db error, got %v", err)
+	}
+
+	ref, err := loader.ResolveDocumentRef(context.Background(), "doc_ref", "blk_1")
+	if err != nil {
+		t.Fatalf("ResolveDocumentRef failed: %v", err)
+	}
+	if ref == nil || ref.DocumentTitle != "Target Title" {
+		t.Fatalf("unexpected resolved ref: %+v", ref)
+	}
+	if !strings.Contains(capturedRefSQL, "v.locale=$2") || len(capturedRefArgs) != 2 || capturedRefArgs[1] != "zh-CN" {
+		t.Fatalf("expected ResolveDocumentRef to filter by target locale zh-CN, sql=%q args=%v", capturedRefSQL, capturedRefArgs)
 	}
 }

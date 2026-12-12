@@ -74,15 +74,7 @@ func (s *projectSession) userDisplayName(organization, userID string) (nullable.
 	return nullable.NewNullableWithValue(*name), nil
 }
 
-func (s *projectSession) trashedDocumentETag(r documentRow, organization, principal string) (string, error) {
-	rows, err := s.tx.Query(s.ctx, `SELECT locale FROM document_variants WHERE document_id=$1 ORDER BY locale COLLATE "C" ASC`, r.id)
-	if err != nil {
-		return "", err
-	}
-	locales, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return "", err
-	}
+func trashedDocumentETagWithLocales(r documentRow, locales []string, organization, principal string) string {
 	deletedAt := ""
 	if r.deletedAt != nil {
 		deletedAt = r.deletedAt.UTC().Format(time.RFC3339Nano)
@@ -101,7 +93,19 @@ func (s *projectSession) trashedDocumentETag(r documentRow, organization, princi
 		principal,
 		r.role(),
 	}, "|")
-	return `"` + digest(raw) + `"`, nil
+	return `"` + digest(raw) + `"`
+}
+
+func (s *projectSession) trashedDocumentETag(r documentRow, organization, principal string) (string, error) {
+	rows, err := s.tx.Query(s.ctx, `SELECT locale FROM document_variants WHERE document_id=$1 ORDER BY locale COLLATE "C" ASC`, r.id)
+	if err != nil {
+		return "", err
+	}
+	locales, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return "", err
+	}
+	return trashedDocumentETagWithLocales(r, locales, organization, principal), nil
 }
 
 func (s *projectSession) authorizeDocumentMutation(docID string, allowTrashed, write bool) (coreapi.Project, spaceRow, documentRow, *projectResponse, error) {
@@ -1265,45 +1269,88 @@ func (s *projectSession) listSpaceTrash(spaceID string) (*projectResponse, error
 	}
 	drows.Close()
 
+	type locTitle struct{ locale, title string }
+	variantsByDoc := make(map[string][]locTitle, len(trashedDocs))
+	userNames := make(map[string]nullable.Nullable[string])
+	if len(trashedDocs) > 0 {
+		trashedIDs := make([]string, 0, len(trashedDocs))
+		userSeen := make(map[string]struct{}, len(trashedDocs))
+		userIDs := make([]string, 0, len(trashedDocs))
+		for _, r := range trashedDocs {
+			if r.deletedAt == nil || r.deletedBy == nil {
+				continue
+			}
+			trashedIDs = append(trashedIDs, r.id)
+			if _, ok := userSeen[*r.deletedBy]; !ok {
+				userSeen[*r.deletedBy] = struct{}{}
+				userIDs = append(userIDs, *r.deletedBy)
+			}
+		}
+		if len(trashedIDs) > 0 {
+			vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id, v.locale, w.title
+  FROM document_variants v
+  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
+ WHERE v.document_id = ANY($1)
+ ORDER BY v.document_id COLLATE "C", v.locale COLLATE "C" ASC`, trashedIDs)
+			if err != nil {
+				return nil, err
+			}
+			for vrows.Next() {
+				var docID string
+				var lt locTitle
+				if e := vrows.Scan(&docID, &lt.locale, &lt.title); e != nil {
+					vrows.Close()
+					return nil, e
+				}
+				variantsByDoc[docID] = append(variantsByDoc[docID], lt)
+			}
+			if err = vrows.Err(); err != nil {
+				vrows.Close()
+				return nil, err
+			}
+			vrows.Close()
+		}
+		if len(userIDs) > 0 {
+			urows, err := s.tx.Query(s.ctx, `SELECT om.user_id, u.display_name
+  FROM organization_memberships om
+  JOIN users u ON u.id=om.user_id
+ WHERE om.organization_id=$1 AND om.user_id = ANY($2)`, p.OrganizationId, userIDs)
+			if err != nil {
+				return nil, err
+			}
+			for urows.Next() {
+				var uid, name string
+				if e := urows.Scan(&uid, &name); e != nil {
+					urows.Close()
+					return nil, e
+				}
+				userNames[uid] = nullable.NewNullableWithValue(name)
+			}
+			if err = urows.Err(); err != nil {
+				urows.Close()
+				return nil, err
+			}
+			urows.Close()
+		}
+	}
+
 	docItems := make([]coreapi.TrashedDocumentItem, 0, len(trashedDocs))
 	for _, r := range trashedDocs {
 		if r.deletedAt == nil || r.deletedBy == nil {
 			continue
 		}
-		etag, err := s.trashedDocumentETag(r, p.OrganizationId, s.principal)
-		if err != nil {
-			return nil, err
+		pairs := variantsByDoc[r.id]
+		locales := make([]coreapi.Locale, 0, len(pairs))
+		localeStrs := make([]string, 0, len(pairs))
+		for _, pair := range pairs {
+			locales = append(locales, coreapi.Locale(pair.locale))
+			localeStrs = append(localeStrs, pair.locale)
 		}
-		deletedByName, err := s.userDisplayName(p.OrganizationId, *r.deletedBy)
-		if err != nil {
-			return nil, err
+		etag := trashedDocumentETagWithLocales(r, localeStrs, p.OrganizationId, s.principal)
+		deletedByName, ok := userNames[*r.deletedBy]
+		if !ok {
+			deletedByName = nullable.NewNullNullable[string]()
 		}
-
-		vrows, err := s.tx.Query(s.ctx, `SELECT v.locale, w.title
-  FROM document_variants v
-  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
- WHERE v.document_id=$1
- ORDER BY v.locale COLLATE "C" ASC`, r.id)
-		if err != nil {
-			return nil, err
-		}
-		type locTitle struct{ locale, title string }
-		var pairs []locTitle
-		locales := []coreapi.Locale{}
-		for vrows.Next() {
-			var lt locTitle
-			if e := vrows.Scan(&lt.locale, &lt.title); e != nil {
-				vrows.Close()
-				return nil, e
-			}
-			pairs = append(pairs, lt)
-			locales = append(locales, coreapi.Locale(lt.locale))
-		}
-		if err = vrows.Err(); err != nil {
-			vrows.Close()
-			return nil, err
-		}
-		vrows.Close()
 
 		title := r.id
 		if len(pairs) > 0 {
@@ -1372,64 +1419,34 @@ func (s *projectSession) listSpaceTrash(spaceID string) (*projectResponse, error
 		return nil, err
 	}
 	docCache := map[string]map[string]projectedTreePlacement{spaceID: placements}
+	reps, err := s.documentRepresentationsWithPlacements(docsWithDeletedVariants, p.OrganizationId, docCache)
+	if err != nil {
+		return nil, err
+	}
 
 	variantItems := []coreapi.TrashedDocumentVariantItem{}
-	for _, r := range docsWithDeletedVariants {
-		rep, err := s.documentRepresentationWithPlacements(r, p.OrganizationId, docCache)
-		if err != nil {
-			return nil, err
-		}
+	for idx, r := range docsWithDeletedVariants {
+		rep := reps[idx]
 		docETag := documentETag(rep, r.version)
 		docTitle := string(r.id)
 		if len(rep.Variants) > 0 {
 			title, _, _ := selectDocumentDisplayTitle(rep.Variants, defaultLocale, nil)
 			docTitle = string(title)
 		}
-
-		tvrows, err := s.tx.Query(s.ctx, `SELECT v.locale, w.title, v.deleted_at, v.deleted_by
-  FROM document_variants v
-  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
- WHERE v.document_id=$1 AND v.deleted_at IS NOT NULL
- ORDER BY v.deleted_at DESC, v.locale COLLATE "C" ASC`, r.id)
-		if err != nil {
-			return nil, err
+		if rep.DeletedVariants == nil {
+			continue
 		}
-		type trashedVar struct {
-			locale    string
-			title     string
-			deletedAt time.Time
-			deletedBy string
-		}
-		var tvs []trashedVar
-		for tvrows.Next() {
-			var tv trashedVar
-			if e := tvrows.Scan(&tv.locale, &tv.title, &tv.deletedAt, &tv.deletedBy); e != nil {
-				tvrows.Close()
-				return nil, e
-			}
-			tvs = append(tvs, tv)
-		}
-		if err = tvrows.Err(); err != nil {
-			tvrows.Close()
-			return nil, err
-		}
-		tvrows.Close()
-
-		for _, tv := range tvs {
-			deletedByName, err := s.userDisplayName(p.OrganizationId, tv.deletedBy)
-			if err != nil {
-				return nil, err
-			}
+		for _, tv := range *rep.DeletedVariants {
 			variantItems = append(variantItems, coreapi.TrashedDocumentVariantItem{
 				DocumentId:    r.id,
 				SpaceId:       r.space,
 				ProjectId:     r.project,
 				DocumentTitle: coreapi.Name(docTitle),
-				Locale:        coreapi.Locale(tv.locale),
-				Title:         coreapi.Name(tv.title),
-				DeletedAt:     tv.deletedAt,
-				DeletedBy:     tv.deletedBy,
-				DeletedByName: deletedByName,
+				Locale:        tv.Locale,
+				Title:         tv.Title,
+				DeletedAt:     tv.DeletedAt,
+				DeletedBy:     tv.DeletedBy,
+				DeletedByName: tv.DeletedByName,
 				Etag:          docETag,
 			})
 		}

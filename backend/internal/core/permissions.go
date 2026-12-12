@@ -163,8 +163,7 @@ func (s *projectSession) permissionViewFor(scope permissionScope, user string) (
 		}
 	}
 	slices.Sort(v.Actions)
-	var generation int64
-	err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", scope.organization).Scan(&generation)
+	generation, err := s.permissionGeneration(scope.organization)
 	b, _ := json.Marshal(v)
 	return v, `"` + digest(strconv.FormatInt(generation, 10)+string(b)) + `"`, err
 }
@@ -319,6 +318,7 @@ func (s *projectSession) permissions(project string, q url.Values, write bool) (
 			return nil, err
 		}
 	}
+	s.invalidatePermissionGeneration(scope.organization)
 	v, tag, err = s.permissionView(scope)
 	return &projectResponse{status: 200, body: v, etag: tag}, err
 }

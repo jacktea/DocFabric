@@ -380,8 +380,7 @@ func (s *projectSession) listSpaces(project string, q url.Values) (*projectRespo
 	if err != nil {
 		return nil, err
 	}
-	var generation int64
-	err = s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1", p.OrganizationId).Scan(&generation)
+	generation, err := s.permissionGeneration(p.OrganizationId)
 	if err != nil {
 		return nil, err
 	}

@@ -1,10 +1,15 @@
 package worker
 
 import (
+	"context"
 	"errors"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func TestNextBackoffDoublesPerEarlierFailure(t *testing.T) {
@@ -74,5 +79,120 @@ func TestJitteredPollIntervalStaysWithinBounds(t *testing.T) {
 		if got < minWant || got > maxWant {
 			t.Fatalf("jitteredPollInterval(%s) = %s outside [%s, %s]", base, got, minWant, maxWant)
 		}
+	}
+}
+
+type fakeWorkerRow struct {
+	scanFn func(dest ...any) error
+}
+
+func (r fakeWorkerRow) Scan(dest ...any) error { return r.scanFn(dest...) }
+
+type fakeWorkerTx struct {
+	pgx.Tx
+	pool   *fakeWorkerPool
+	id     int
+	closed bool
+}
+
+func (tx *fakeWorkerTx) QueryRow(_ context.Context, sql string, _ ...any) pgx.Row {
+	return fakeWorkerRow{scanFn: func(dest ...any) error {
+		if !strings.Contains(sql, "FROM outbox_events") {
+			return pgx.ErrNoRows
+		}
+		now := time.Now()
+		*(dest[0].(*string)) = "evt_split_1"
+		*(dest[1].(*string)) = "prj_1"
+		*(dest[2].(*string)) = ProbeEventType
+		*(dest[3].(*string)) = "agg_1"
+		*(dest[4].(*[]byte)) = []byte(`{}`)
+		*(dest[5].(*time.Time)) = now
+		*(dest[6].(*time.Time)) = now
+		*(dest[7].(*int)) = 0
+		return nil
+	}}
+}
+
+func (tx *fakeWorkerTx) Exec(_ context.Context, sql string, _ ...any) (pgconn.CommandTag, error) {
+	tx.pool.execSQLs = append(tx.pool.execSQLs, sql)
+	return pgconn.NewCommandTag("UPDATE 1"), nil
+}
+
+func (tx *fakeWorkerTx) Commit(_ context.Context) error {
+	if !tx.closed {
+		tx.closed = true
+		tx.pool.openTxs.Add(-1)
+		tx.pool.commits++
+	}
+	return nil
+}
+
+func (tx *fakeWorkerTx) Rollback(_ context.Context) error {
+	if !tx.closed {
+		tx.closed = true
+		tx.pool.openTxs.Add(-1)
+	}
+	return nil
+}
+
+type fakeWorkerPool struct {
+	openTxs  atomic.Int32
+	txSeq    atomic.Int32
+	commits  int
+	execSQLs []string
+}
+
+func (p *fakeWorkerPool) Begin(_ context.Context) (pgx.Tx, error) {
+	p.openTxs.Add(1)
+	return &fakeWorkerTx{pool: p, id: int(p.txSeq.Add(1))}, nil
+}
+
+func (p *fakeWorkerPool) Close() {}
+
+func TestWorkerProcessOneSplitsClaimAndOutcomeTransactions(t *testing.T) {
+	pool := &fakeWorkerPool{}
+	var openDuringHandler int32 = -1
+	w := New(pool, Config{
+		MaxAttempts:  3,
+		RetryBackoff: time.Second,
+		PollInterval: 10 * time.Millisecond,
+	}, NewLogger("error"), map[string]Handler{
+		ProbeEventType: func(_ context.Context, _ Event) error {
+			openDuringHandler = pool.openTxs.Load()
+			return nil
+		},
+	})
+
+	claimed, err := w.ProcessOne(context.Background())
+	if err != nil || !claimed {
+		t.Fatalf("ProcessOne failed: claimed=%v err=%v", claimed, err)
+	}
+	if openDuringHandler != 0 {
+		t.Fatalf("expected 0 open transactions during handler execution, got %d", openDuringHandler)
+	}
+	if pool.commits != 2 {
+		t.Fatalf("expected 2 separate committed transactions (claim + outcome), got %d", pool.commits)
+	}
+	if len(pool.execSQLs) < 2 || !strings.Contains(pool.execSQLs[0], "available_at = clock_timestamp()") ||
+		!strings.Contains(pool.execSQLs[1], "processed_at = clock_timestamp()") {
+		t.Fatalf("unexpected SQL sequence across split transactions: %v", pool.execSQLs)
+	}
+
+	// Verify shutdown cancellation releases the lease instead of counting an attempt.
+	cancelPool := &fakeWorkerPool{}
+	ctx, cancel := context.WithCancel(context.Background())
+	cw := New(cancelPool, Config{MaxAttempts: 3, RetryBackoff: time.Second}, NewLogger("error"), map[string]Handler{
+		ProbeEventType: func(_ context.Context, _ Event) error {
+			cancel()
+			return ctx.Err()
+		},
+	})
+	claimed, err = cw.ProcessOne(ctx)
+	if err != nil || claimed {
+		t.Fatalf("expected clean cancellation release (claimed=false, err=nil), got claimed=%v err=%v", claimed, err)
+	}
+	if len(cancelPool.execSQLs) < 2 || !strings.Contains(cancelPool.execSQLs[1], "available_at = clock_timestamp()") ||
+		strings.Contains(cancelPool.execSQLs[1], "attempts = attempts + 1") {
+		t.Fatalf("expected cancellation to release lease without burning attempts, SQL=%v", cancelPool.execSQLs)
 	}
 }

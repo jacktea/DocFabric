@@ -74,6 +74,7 @@ export interface SpacePermissionsData {
   etag: string;
   sources?: CorePermissionSource[];
   principalId?: string;
+  raw?: CorePermissionView;
 }
 
 export type CreateSpaceInput = components["schemas"]["CreateSpace"];
@@ -84,11 +85,19 @@ export type SpaceOwnerCandidateQuery =
 
 const MAX_SPACE_TREE_DEPTH = 10;
 
+export interface SpaceListOptions {
+  /** Whether to fetch project-wide documents for `docCount` / `totalDocs`. Defaults to false. */
+  includeCounts?: boolean;
+  /** Whether to fetch every space's full `/tree` for `folderCount` / `totalFolders`. Defaults to false. */
+  includeFolderCounts?: boolean;
+}
+
 export interface SpaceService {
   readonly demo: boolean;
   listSpaces(
     projectId: string,
     params?: SpaceFilterParams,
+    options?: SpaceListOptions,
   ): Promise<SpaceListResult>;
   getSpace(spaceId: string): Promise<SpaceItem | null>;
   supportsMetadata(projectId: string, signal?: AbortSignal): Promise<boolean>;
@@ -154,9 +163,9 @@ export interface SpaceService {
   getSpaceStats(spaceId: string): Promise<SpaceStats>;
 }
 
-function computeTreeStats(
+export function computeSpaceStatsFromTree(
   nodes: SpaceTreeNodeItem[],
-  docs: { editorialState: EditorialState; parentNodeId: string | null }[],
+  docs: { editorialState: EditorialState; parentNodeId: string | null }[] = [],
 ): SpaceStats {
   const folderNodes = nodes.filter((n) => n.kind === "folder");
   const docNodes = nodes.filter((n) => n.kind === "document");
@@ -212,6 +221,46 @@ function computeTreeStats(
     rootDocsCount,
     approvedRate,
   };
+}
+
+export function filterAndSortSpaces(
+  source: SpaceItem[],
+  params: SpaceFilterParams = {},
+  defaultSort: "updated" | "name" | "docs" | "created" = "updated",
+): SpaceItem[] {
+  let result = [...source];
+  if (params.status && params.status !== "all") {
+    result = result.filter((s) => s.lifecycle === params.status);
+  }
+  if (params.audience && params.audience !== "all") {
+    result = result.filter(
+      (s) =>
+        s.defaultAudience?.toLowerCase() === params.audience?.toLowerCase(),
+    );
+  }
+  if (params.owner && params.owner !== "all") {
+    result = result.filter(
+      (s) => s.ownerTeam === params.owner || s.ownerName === params.owner,
+    );
+  }
+  if (params.search?.trim()) {
+    const q = params.search.trim().toLowerCase();
+    result = result.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.description?.toLowerCase().includes(q) ||
+        s.slug?.toLowerCase().includes(q),
+    );
+  }
+
+  const sort = params.sort ?? defaultSort;
+  result.sort((a, b) => {
+    if (sort === "name") return a.name.localeCompare(b.name, "zh-CN");
+    if (sort === "docs") return (b.docCount ?? 0) - (a.docCount ?? 0);
+    if (sort === "created") return a.id.localeCompare(b.id);
+    return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
+  });
+  return result;
 }
 
 function makeProblemError(
@@ -410,42 +459,10 @@ export class DefaultSpaceService implements SpaceService {
   async listSpaces(
     projectId: string,
     params: SpaceFilterParams = {},
+    _options?: SpaceListOptions,
   ): Promise<SpaceListResult> {
-    let result = this.spaces.filter((s) => s.projectId === projectId);
-
-    if (params.status && params.status !== "all") {
-      result = result.filter((s) => s.lifecycle === params.status);
-    }
-    if (params.audience && params.audience !== "all") {
-      result = result.filter(
-        (s) =>
-          s.defaultAudience?.toLowerCase() === params.audience?.toLowerCase(),
-      );
-    }
-    if (params.owner && params.owner !== "all") {
-      result = result.filter(
-        (s) => s.ownerTeam === params.owner || s.ownerName === params.owner,
-      );
-    }
-    if (params.search?.trim()) {
-      const q = params.search.trim().toLowerCase();
-      result = result.filter(
-        (s) =>
-          s.name.toLowerCase().includes(q) ||
-          s.description?.toLowerCase().includes(q) ||
-          s.slug?.toLowerCase().includes(q),
-      );
-    }
-
-    const sort = params.sort ?? "updated";
-    result.sort((a, b) => {
-      if (sort === "name") return a.name.localeCompare(b.name, "zh-CN");
-      if (sort === "docs") return (b.docCount ?? 0) - (a.docCount ?? 0);
-      if (sort === "created") return a.id.localeCompare(b.id);
-      return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
-    });
-
     const projectSpaces = this.spaces.filter((s) => s.projectId === projectId);
+    const result = filterAndSortSpaces(projectSpaces, params, "updated");
     const activeSpaces = projectSpaces.filter(
       (s) => s.lifecycle === "active",
     ).length;
@@ -1080,7 +1097,7 @@ export class DefaultSpaceService implements SpaceService {
     if (!space) throw new Error("404: 知识空间不存在");
     const nodes = this.allRawNodes(spaceId);
     const docs = this.documents.filter((d) => d.spaceId === spaceId);
-    return computeTreeStats(nodes, docs);
+    return computeSpaceStatsFromTree(nodes, docs);
   }
 }
 
@@ -1309,36 +1326,45 @@ export class HttpSpaceService implements SpaceService {
   async listSpaces(
     projectId: string,
     params: SpaceFilterParams = {},
+    options: SpaceListOptions = {},
   ): Promise<SpaceListResult> {
     const cores = await this.listAll<CoreSpace>(
       `/projects/${encodeURIComponent(projectId)}/spaces`,
       "items",
     );
 
-    let docsAvailable = true;
-    let foldersAvailable = true;
+    const includeCounts = options.includeCounts ?? false;
+    const includeFolderCounts =
+      includeCounts && (options.includeFolderCounts ?? false);
+
+    let docsAvailable = includeCounts;
+    let foldersAvailable = includeFolderCounts;
     const [docs, treeSummaries] = await Promise.all([
-      this.listAll<CoreDocument>(
-        `/projects/${encodeURIComponent(projectId)}/documents`,
-        "items",
-      ).catch(() => {
-        docsAvailable = false;
-        return [] as CoreDocument[];
-      }),
-      Promise.all(
-        cores.map((s) =>
-          this.getSpaceTree(s.spaceId)
-            .then((tree) => [s.spaceId, tree.summary.folderCount] as const)
-            .catch(() => {
-              foldersAvailable = false;
-              return [s.spaceId, null] as const;
-            }),
-        ),
-      ),
+      includeCounts
+        ? this.listAll<CoreDocument>(
+            `/projects/${encodeURIComponent(projectId)}/documents`,
+            "items",
+          ).catch(() => {
+            docsAvailable = false;
+            return [] as CoreDocument[];
+          })
+        : Promise.resolve([] as CoreDocument[]),
+      includeFolderCounts
+        ? Promise.all(
+            cores.map((s) =>
+              this.getSpaceTree(s.spaceId)
+                .then((tree) => [s.spaceId, tree.summary.folderCount] as const)
+                .catch(() => {
+                  foldersAvailable = false;
+                  return [s.spaceId, null] as const;
+                }),
+            ),
+          )
+        : Promise.resolve([] as readonly (readonly [string, number | null])[]),
     ]);
     const folderCounts = new Map(treeSummaries);
 
-    let spaces = cores.map((core) => {
+    const mapped = cores.map((core) => {
       const folderCount = folderCounts.get(core.spaceId);
       return adaptCoreSpace(core, {
         docCount: docsAvailable
@@ -1347,19 +1373,11 @@ export class HttpSpaceService implements SpaceService {
         folderCount: folderCount ?? undefined,
       });
     });
-
-    if (params.status && params.status !== "all") {
-      spaces = spaces.filter((s) => s.lifecycle === params.status);
-    }
-    if (params.search?.trim()) {
-      const q = params.search.trim().toLowerCase();
-      spaces = spaces.filter((s) => s.name.toLowerCase().includes(q));
-    }
-    if (params.sort === "name") {
-      spaces = [...spaces].sort((a, b) =>
-        a.name.localeCompare(b.name, "zh-CN"),
-      );
-    }
+    const spaces = filterAndSortSpaces(
+      mapped,
+      params,
+      params.sort ?? "updated",
+    );
 
     return {
       spaces,
@@ -1578,7 +1596,7 @@ export class HttpSpaceService implements SpaceService {
     spaceId: string,
   ): Promise<SpacePermissionsData> {
     const { view, etag } = await this.permissionView(projectId, spaceId);
-    return permissionViewToSpace(view, etag);
+    return { ...permissionViewToSpace(view, etag), raw: view };
   }
 
   async updateSpacePermissionMode(
@@ -1597,7 +1615,10 @@ export class HttpSpaceService implements SpaceService {
         body: JSON.stringify({ mode }),
       },
     );
-    return permissionViewToSpace(data, headers.get("ETag") ?? "");
+    return {
+      ...permissionViewToSpace(data, headers.get("ETag") ?? ""),
+      raw: data,
+    };
   }
 
   async addSpaceDirectGrant(
@@ -1669,6 +1690,6 @@ export class HttpSpaceService implements SpaceService {
       this.getSpaceTree(spaceId),
       this.getSpaceDocuments(spaceId).catch(() => [] as DocumentItem[]),
     ]);
-    return computeTreeStats(tree.nodes, docs);
+    return computeSpaceStatsFromTree(tree.nodes, docs);
   }
 }

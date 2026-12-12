@@ -92,6 +92,8 @@ export interface RuntimeResolverOptions {
   fetchImpl?: typeof fetch;
   now?: () => number;
   requestTimeoutMs?: number;
+  maxEntries?: number;
+  maxNegativeEntries?: number;
 }
 
 /** Normalize and validate the Host header the same way Core does. */
@@ -234,10 +236,17 @@ export class RuntimeResolver {
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
   private readonly requestTimeoutMs: number;
-  private readonly entries = new Map<
+  private readonly maxEntries: number;
+  private readonly maxNegativeEntries: number;
+  private readonly positiveEntries = new Map<
     string,
     { expiresAt: number; value: RuntimeResolution }
   >();
+  private readonly negativeEntries = new Map<
+    string,
+    { expiresAt: number; value: RuntimeResolution }
+  >();
+  private resolveWrites = 0;
 
   constructor(options: RuntimeResolverOptions) {
     this.coreBaseUrl = options.coreBaseUrl.replace(/\/+$/, "");
@@ -246,12 +255,58 @@ export class RuntimeResolver {
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.now = options.now ?? (() => Date.now());
     this.requestTimeoutMs = options.requestTimeoutMs ?? 3_000;
+    this.maxEntries = Math.max(1, options.maxEntries ?? 2048);
+    this.maxNegativeEntries = Math.max(1, options.maxNegativeEntries ?? 512);
+  }
+
+  private getLru(
+    map: Map<string, { expiresAt: number; value: RuntimeResolution }>,
+    key: string,
+    nowMs: number,
+  ): RuntimeResolution | undefined {
+    const entry = map.get(key);
+    if (!entry) return undefined;
+    map.delete(key);
+    if (entry.expiresAt <= nowMs) return undefined;
+    map.set(key, entry);
+    return entry.value;
+  }
+
+  private pruneExpired(
+    map: Map<string, { expiresAt: number; value: RuntimeResolution }>,
+    nowMs: number,
+  ): void {
+    for (const [key, entry] of map) {
+      if (entry.expiresAt <= nowMs) map.delete(key);
+    }
+  }
+
+  private putLru(
+    map: Map<string, { expiresAt: number; value: RuntimeResolution }>,
+    maxSize: number,
+    key: string,
+    value: RuntimeResolution,
+    nowMs: number,
+  ): void {
+    map.delete(key);
+    if (map.size >= maxSize) {
+      this.pruneExpired(map, nowMs);
+      while (map.size >= maxSize) {
+        const oldest = map.keys().next().value;
+        if (oldest === undefined) break;
+        map.delete(oldest);
+      }
+    }
+    map.set(key, { expiresAt: nowMs + this.ttlMs, value });
   }
 
   async resolve(host: string, requestPath: string): Promise<RuntimeResolution> {
     const key = `${host}\u0000${requestPath}`;
-    const cached = this.entries.get(key);
-    if (cached && cached.expiresAt > this.now()) return cached.value;
+    const nowMs = this.now();
+    const cachedPos = this.getLru(this.positiveEntries, key, nowMs);
+    if (cachedPos) return cachedPos;
+    const cachedNeg = this.getLru(this.negativeEntries, key, nowMs);
+    if (cachedNeg) return cachedNeg;
 
     let value: RuntimeResolution = { available: false };
     try {
@@ -275,14 +330,32 @@ export class RuntimeResolver {
       // stale routing. The request answers the same generic 404.
       value = { available: false };
     }
-    this.entries.set(key, { expiresAt: this.now() + this.ttlMs, value });
+    const storeNow = this.now();
+    this.resolveWrites += 1;
+    if (this.resolveWrites % 128 === 0) {
+      this.pruneExpired(this.positiveEntries, storeNow);
+      this.pruneExpired(this.negativeEntries, storeNow);
+    }
+    if (value.available) {
+      this.negativeEntries.delete(key);
+      this.putLru(this.positiveEntries, this.maxEntries, key, value, storeNow);
+    } else {
+      this.positiveEntries.delete(key);
+      this.putLru(
+        this.negativeEntries,
+        this.maxNegativeEntries,
+        key,
+        value,
+        storeNow,
+      );
+    }
     return value;
   }
 
   /** Evict routing entries for one Site and/or one build id. */
   invalidate(options: { siteId?: string; buildId?: string }): number {
     let removed = 0;
-    for (const [key, entry] of this.entries) {
+    for (const [key, entry] of this.positiveEntries) {
       if (!entry.value.available) continue;
       const entrypoint = entry.value.entrypoint;
       const siteMatch = Boolean(
@@ -292,7 +365,7 @@ export class RuntimeResolver {
         options.buildId && entrypoint.activeBuildId === options.buildId,
       );
       if (siteMatch || buildMatch) {
-        this.entries.delete(key);
+        this.positiveEntries.delete(key);
         removed += 1;
       }
     }
@@ -300,11 +373,12 @@ export class RuntimeResolver {
   }
 
   clear(): void {
-    this.entries.clear();
+    this.positiveEntries.clear();
+    this.negativeEntries.clear();
   }
 
   get size(): number {
-    return this.entries.size;
+    return this.positiveEntries.size + this.negativeEntries.size;
   }
 }
 
@@ -459,6 +533,8 @@ export interface PublicationMaterializerOptions {
   cacheRoot: string;
   fetchImpl?: typeof fetch;
   requestTimeoutMs?: number;
+  maxMemoryBuilds?: number;
+  maxDiskBuilds?: number;
 }
 
 export class PublicationMaterializer {
@@ -466,6 +542,8 @@ export class PublicationMaterializer {
   private readonly cacheRoot: string;
   private readonly fetchImpl: typeof fetch;
   private readonly requestTimeoutMs: number;
+  private readonly maxMemoryBuilds: number;
+  private readonly maxDiskBuilds: number;
   private readonly inflight = new Map<
     string,
     Promise<MaterializedPublication>
@@ -477,6 +555,67 @@ export class PublicationMaterializer {
     this.cacheRoot = options.cacheRoot;
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.requestTimeoutMs = options.requestTimeoutMs ?? 10_000;
+    this.maxMemoryBuilds = Math.max(1, options.maxMemoryBuilds ?? 8);
+    this.maxDiskBuilds = Math.max(1, options.maxDiskBuilds ?? 16);
+  }
+
+  private rememberMemory(
+    buildId: string,
+    publication: MaterializedPublication,
+  ): void {
+    this.memory.delete(buildId);
+    while (this.memory.size >= this.maxMemoryBuilds) {
+      const oldest = this.memory.keys().next().value;
+      if (oldest === undefined) break;
+      this.memory.delete(oldest);
+    }
+    this.memory.set(buildId, publication);
+  }
+
+  get memorySize(): number {
+    return this.memory.size;
+  }
+
+  async gcDisk(activeBuildId?: string): Promise<number> {
+    let entries: fs.Dirent[];
+    try {
+      entries = await fs.promises.readdir(this.cacheRoot, {
+        withFileTypes: true,
+      });
+    } catch {
+      return 0;
+    }
+    const builds: Array<{ name: string; fullPath: string; mtimeMs: number }> =
+      [];
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      if (entry.name.startsWith(".tmp-")) continue;
+      if (!BUILD_ID_PATTERN.test(entry.name)) continue;
+      const fullPath = path.join(this.cacheRoot, entry.name);
+      try {
+        const stat = await fs.promises.stat(fullPath);
+        builds.push({ name: entry.name, fullPath, mtimeMs: stat.mtimeMs });
+      } catch {
+        // Ignore concurrent removals.
+      }
+    }
+    if (builds.length <= this.maxDiskBuilds) return 0;
+    builds.sort((a, b) => b.mtimeMs - a.mtimeMs);
+    let removed = 0;
+    for (let i = this.maxDiskBuilds; i < builds.length; i += 1) {
+      const candidate = builds[i];
+      if (!candidate || candidate.name === activeBuildId) continue;
+      try {
+        await fs.promises.rm(candidate.fullPath, {
+          recursive: true,
+          force: true,
+        });
+        removed += 1;
+      } catch {
+        // Best-effort async GC.
+      }
+    }
+    return removed;
   }
 
   directoryFor(buildId: string): string {
@@ -498,6 +637,7 @@ export class PublicationMaterializer {
       memory.siteId === siteId &&
       memory.publicationId === publicationId
     ) {
+      this.rememberMemory(buildId, memory);
       return memory;
     }
     const key = `${siteId}\u0000${publicationId}\u0000${buildId}`;
@@ -518,7 +658,7 @@ export class PublicationMaterializer {
   ): Promise<MaterializedPublication> {
     const verified = this.readVerifiedBuild(siteId, buildId);
     if (verified && verified.publicationId === publicationId) {
-      this.memory.set(buildId, verified);
+      this.rememberMemory(buildId, verified);
       return verified;
     }
     const materialized = await this.materializeFromCore(
@@ -526,7 +666,7 @@ export class PublicationMaterializer {
       publicationId,
       buildId,
     );
-    this.memory.set(buildId, materialized);
+    this.rememberMemory(buildId, materialized);
     return materialized;
   }
 
@@ -540,9 +680,12 @@ export class PublicationMaterializer {
     buildId: string,
   ): MaterializedPublication | null {
     const memory = this.memory.get(buildId);
-    if (memory && memory.siteId === siteId) return memory;
+    if (memory && memory.siteId === siteId) {
+      this.rememberMemory(buildId, memory);
+      return memory;
+    }
     const verified = this.readVerifiedBuild(siteId, buildId);
-    if (verified) this.memory.set(buildId, verified);
+    if (verified) this.rememberMemory(buildId, verified);
     return verified;
   }
 
@@ -608,7 +751,9 @@ export class PublicationMaterializer {
           sha256: entry.sha256,
           mediaType: entry.mediaType,
         });
-        payloads.set(safePath, bytes);
+        if (safePath.endsWith(".json")) {
+          payloads.set(safePath, bytes);
+        }
       }
       if (resources.size !== byPath.size) {
         throw new Error("cache is missing pinned resources");
@@ -783,19 +928,25 @@ export class PublicationMaterializer {
     }
 
     const resources = new Map<string, MaterializedResource>();
+    const payloads = new Map<string, Buffer>();
     for (const pin of pinned) {
       resources.set(pin.path, {
         sha256: pin.sha256,
         mediaType: pin.mediaType,
       });
+      if (pin.path.endsWith(".json")) {
+        const bytes = bytesByPath.get(pin.path);
+        if (bytes) payloads.set(pin.path, bytes);
+      }
     }
+    void this.gcDisk(buildId);
     return {
       siteId,
       publicationId,
       buildId,
       manifest: fetched.manifest,
       effectiveTheme: fetched.effectiveTheme,
-      payloads: bytesByPath,
+      payloads,
       resources,
       directory,
     };
@@ -886,14 +1037,6 @@ export async function servePublicResource(
   if (!publication) return genericStatusResponse(404);
   const resource = publication.resources.get(resourcePath);
   if (!resource) return genericStatusResponse(404);
-  let bytes: Buffer;
-  try {
-    bytes = fs.readFileSync(path.join(publication.directory, resourcePath));
-  } catch {
-    return genericStatusResponse(503);
-  }
-  const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-  if (actual !== resource.sha256) return genericStatusResponse(503);
   const etag = `"${resource.sha256}"`;
   if (ifNoneMatchMatches(request.ifNoneMatch ?? null, etag)) {
     return new Response(null, {
@@ -904,6 +1047,14 @@ export async function servePublicResource(
       },
     });
   }
+  let bytes: Buffer;
+  try {
+    bytes = fs.readFileSync(path.join(publication.directory, resourcePath));
+  } catch {
+    return genericStatusResponse(503);
+  }
+  const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+  if (actual !== resource.sha256) return genericStatusResponse(503);
   return new Response(new Uint8Array(bytes), {
     status: 200,
     headers: {

@@ -714,7 +714,7 @@ func TestSpacesIntegration(t *testing.T) {
 			result <- request("PATCH", "/spaces/spa", "saw", `{"ownerUserId":"smteam"}`, map[string]string{"If-Match": inherit.etag})
 		}()
 		for deadline := time.Now().Add(3 * time.Second); ; {
-			if count(`SELECT count(*) FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE 'SELECT permission_generation FROM organizations WHERE id=$1 FOR UPDATE%'`) > 0 {
+			if count(`SELECT count(*) FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE 'SELECT permission_generation FROM organizations WHERE id=$1 FOR SHARE%'`) > 0 {
 				break
 			}
 			if time.Now().After(deadline) {
@@ -775,6 +775,25 @@ func TestSpacesIntegration(t *testing.T) {
 		want(rename, 200, "")
 		if rename.body["slug"] != legacy.body["slug"] || rename.body["defaultAudience"] != "Customer" {
 			t.Fatal("name-only update changed metadata")
+		}
+
+		// P8-T010: FOR SHARE permits concurrent Space reads without lock timeouts.
+		var wg sync.WaitGroup
+		errs := make(chan string, 10)
+		for range 10 {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				res := request("GET", "/spaces/legacy-permission-space", "historical", "", nil)
+				if res.status != 200 {
+					errs <- fmt.Sprintf("status=%d body=%s", res.status, res.raw)
+				}
+			}()
+		}
+		wg.Wait()
+		close(errs)
+		for errMsg := range errs {
+			t.Fatalf("concurrent space read failed: %s", errMsg)
 		}
 	})
 

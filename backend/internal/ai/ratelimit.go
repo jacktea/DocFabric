@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"container/list"
 	"sync"
 	"time"
 )
@@ -8,6 +9,7 @@ import (
 const (
 	defaultWindowDuration = time.Minute
 	maxBucketEntries      = 8192
+	tailEvictProbeLimit   = 8
 )
 
 // RateLimitDecision describes the outcome of a sliding-window admission check.
@@ -19,22 +21,31 @@ type RateLimitDecision struct {
 	ResetAt    time.Time
 }
 
-// SlidingWindowLimiter enforces per-key requests-per-minute (RPM) quotas using
-// a precise timestamp ring per key. Safe for concurrent use across HTTP handlers.
-type SlidingWindowLimiter struct {
-	mu      sync.Mutex
-	window  time.Duration
-	now     func() time.Time
-	buckets map[string][]time.Time
-	ops     uint64
+type bucketEntry struct {
+	key        string
+	timestamps []time.Time
+	lastSeen   time.Time
 }
 
-// NewSlidingWindowLimiter creates a 1-minute sliding window limiter.
+// SlidingWindowLimiter enforces per-key requests-per-minute (RPM) quotas using
+// a bounded-capacity LRU map with O(1) amortized eviction. Safe for concurrent use.
+type SlidingWindowLimiter struct {
+	mu         sync.Mutex
+	window     time.Duration
+	maxEntries int
+	now        func() time.Time
+	buckets    map[string]*list.Element
+	lru        *list.List
+}
+
+// NewSlidingWindowLimiter creates a 1-minute sliding window limiter with bounded capacity.
 func NewSlidingWindowLimiter() *SlidingWindowLimiter {
 	return &SlidingWindowLimiter{
-		window:  defaultWindowDuration,
-		now:     func() time.Time { return time.Now().UTC() },
-		buckets: make(map[string][]time.Time),
+		window:     defaultWindowDuration,
+		maxEntries: maxBucketEntries,
+		now:        func() time.Time { return time.Now().UTC() },
+		buckets:    make(map[string]*list.Element),
+		lru:        list.New(),
 	}
 }
 
@@ -48,6 +59,27 @@ func (l *SlidingWindowLimiter) WithClock(now func() time.Time) *SlidingWindowLim
 	return l
 }
 
+// WithMaxEntries overrides the hard capacity cap (defaults to 8192).
+func (l *SlidingWindowLimiter) WithMaxEntries(maxEntries int) *SlidingWindowLimiter {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if maxEntries < 1 {
+		maxEntries = 1
+	}
+	l.maxEntries = maxEntries
+	for len(l.buckets) > l.maxEntries {
+		l.evictBackLocked()
+	}
+	return l
+}
+
+// Len returns the current number of tracked buckets.
+func (l *SlidingWindowLimiter) Len() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return len(l.buckets)
+}
+
 // Allow checks and consumes 1 token from key's sliding window under limitRPM.
 // If limitRPM <= 0, the limiter treats it as 1 to fail closed.
 func (l *SlidingWindowLimiter) Allow(key string, limitRPM int) RateLimitDecision {
@@ -57,24 +89,46 @@ func (l *SlidingWindowLimiter) Allow(key string, limitRPM int) RateLimitDecision
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
+	if l.maxEntries < 1 {
+		l.maxEntries = maxBucketEntries
+	}
+	if l.buckets == nil {
+		l.buckets = make(map[string]*list.Element)
+	}
+	if l.lru == nil {
+		l.lru = list.New()
+	}
+
 	now := l.now().UTC()
 	cutoff := now.Add(-l.window)
 
-	l.ops++
-	if l.ops%256 == 0 || len(l.buckets) > maxBucketEntries {
-		l.evictExpiredLocked(cutoff)
-	}
+	l.evictExpiredTailLocked(cutoff)
 
-	entries := l.buckets[key]
-	pruned := entries[:0]
-	for _, ts := range entries {
+	var elem *list.Element
+	var entry *bucketEntry
+	if existing, ok := l.buckets[key]; ok {
+		elem = existing
+		entry = elem.Value.(*bucketEntry)
+		l.lru.MoveToFront(elem)
+	} else {
+		for len(l.buckets) >= l.maxEntries {
+			l.evictBackLocked()
+		}
+		entry = &bucketEntry{key: key}
+		elem = l.lru.PushFront(entry)
+		l.buckets[key] = elem
+	}
+	entry.lastSeen = now
+
+	pruned := entry.timestamps[:0]
+	for _, ts := range entry.timestamps {
 		if ts.After(cutoff) {
 			pruned = append(pruned, ts)
 		}
 	}
 
 	if len(pruned) >= limitRPM {
-		l.buckets[key] = pruned
+		entry.timestamps = pruned
 		oldest := pruned[0]
 		resetAt := oldest.Add(l.window)
 		retryAfter := resetAt.Sub(now)
@@ -91,7 +145,7 @@ func (l *SlidingWindowLimiter) Allow(key string, limitRPM int) RateLimitDecision
 	}
 
 	pruned = append(pruned, now)
-	l.buckets[key] = pruned
+	entry.timestamps = pruned
 	resetAt := pruned[0].Add(l.window)
 	return RateLimitDecision{
 		Allowed:   true,
@@ -101,10 +155,27 @@ func (l *SlidingWindowLimiter) Allow(key string, limitRPM int) RateLimitDecision
 	}
 }
 
-func (l *SlidingWindowLimiter) evictExpiredLocked(cutoff time.Time) {
-	for k, entries := range l.buckets {
-		if len(entries) == 0 || !entries[len(entries)-1].After(cutoff) {
-			delete(l.buckets, k)
+func (l *SlidingWindowLimiter) evictExpiredTailLocked(cutoff time.Time) {
+	for i := 0; i < tailEvictProbeLimit; i++ {
+		back := l.lru.Back()
+		if back == nil {
+			return
 		}
+		entry := back.Value.(*bucketEntry)
+		if entry.lastSeen.After(cutoff) {
+			return
+		}
+		l.lru.Remove(back)
+		delete(l.buckets, entry.key)
 	}
+}
+
+func (l *SlidingWindowLimiter) evictBackLocked() {
+	back := l.lru.Back()
+	if back == nil {
+		return
+	}
+	entry := back.Value.(*bucketEntry)
+	l.lru.Remove(back)
+	delete(l.buckets, entry.key)
 }

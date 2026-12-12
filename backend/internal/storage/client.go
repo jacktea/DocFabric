@@ -104,6 +104,35 @@ func (c *Client) get(ctx context.Context, key string, limit *int) ([]byte, error
 	return body, nil
 }
 
+// ObjectMeta carries minimal integrity metadata from a HEAD request.
+type ObjectMeta struct {
+	ETag          string
+	ContentLength int64
+}
+
+// Stat issues a HEAD request and returns object metadata (ETag and byte length)
+// without fetching the payload body.
+func (c *Client) Stat(ctx context.Context, key string) (ObjectMeta, error) {
+	response, err := c.do(ctx, "HEAD", c.objectPath(key), nil, emptyHash, nil)
+	if err != nil {
+		return ObjectMeta{}, err
+	}
+	defer drain(response)
+	if err := c.status("stat", response, 200); err != nil {
+		return ObjectMeta{}, err
+	}
+	return ObjectMeta{
+		ETag:          strings.TrimSpace(response.Header.Get("ETag")),
+		ContentLength: response.ContentLength,
+	}, nil
+}
+
+// StatMeta returns the raw ETag and content length from a HEAD request.
+func (c *Client) StatMeta(ctx context.Context, key string) (string, int64, error) {
+	meta, err := c.Stat(ctx, key)
+	return meta.ETag, meta.ContentLength, err
+}
+
 // Head reports whether the object exists.
 func (c *Client) Head(ctx context.Context, key string) error {
 	response, err := c.do(ctx, "HEAD", c.objectPath(key), nil, emptyHash, nil)
