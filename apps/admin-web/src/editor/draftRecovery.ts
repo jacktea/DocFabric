@@ -108,7 +108,9 @@ export class DraftRecoveryStore {
         generation,
         savedAt: Date.now(),
         etag,
-        draft: structuredClone(draft),
+        // JSON.stringify below snapshots the draft synchronously; an extra
+        // structuredClone would double every keystroke write for no difference.
+        draft,
       };
       // Each replacement has a unique immutable key. A consuming page can
       // delete the exact old entry without racing a newer write in its owner.

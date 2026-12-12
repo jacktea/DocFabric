@@ -828,6 +828,23 @@ function EditorWorkspace({
 }) {
   const [, render] = useState(0);
   const refresh = useCallback(() => render((x) => x + 1), []);
+  // Body keystrokes only drive visual indicators (dirty badge, counters), so a
+  // trailing 300ms refresh keeps the 6.7k-line tree from re-rendering per key.
+  // The session itself (s.change) stays synchronous — data is never delayed.
+  const refreshTimerRef = useRef<number>(0);
+  const refreshSoon = useCallback(() => {
+    if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = window.setTimeout(() => {
+      refreshTimerRef.current = 0;
+      refresh();
+    }, 300);
+  }, [refresh]);
+  useEffect(
+    () => () => {
+      if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
+    },
+    [],
+  );
   // P8-T001: Document-level governance. The roster powers the owner picker;
   // every control writes only this metadata and never the editorial state,
   // a Revision or the active Publication.
@@ -4229,7 +4246,7 @@ function EditorWorkspace({
                 } catch {
                   /* report inline */
                 }
-                refresh();
+                refreshSoon();
               }}
               editable={!disabled}
               mode={previewMode ? "preview" : "edit"}

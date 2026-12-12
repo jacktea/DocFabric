@@ -62,6 +62,11 @@ export class EditorSession {
     editorialEtag: string;
   } | null = null;
   private archiveKey: string | null = null;
+  /** Reference-keyed cache: draft.body is always replaced immutably on change. */
+  private contentCache: {
+    body: SaveDraft["body"];
+    value: TiptapDocument;
+  } | null = null;
   constructor(
     service: EditorService,
     snapshot: EditorSnapshot,
@@ -281,12 +286,17 @@ export class EditorSession {
     return this.snapshot.governance;
   }
   content(): TiptapDocument {
+    // Called on every DocumentEditor render for the KdocEditor value prop;
+    // skip the full kdocToTiptap pass while the body is unchanged.
+    const cached = this.contentCache;
+    if (cached && cached.body === this.draft.body) return cached.value;
     const r = kdocToTiptap(this.draft.body);
     if (!r.ok)
       throw new Error(
         "KDoc 无法安全加载：" +
           r.issues.map((i) => i.path + " " + i.message).join("; "),
       );
+    this.contentCache = { body: this.draft.body, value: r.value };
     return r.value;
   }
   change(title: string, content: unknown) {
