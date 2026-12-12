@@ -104,6 +104,55 @@ const NAMED_ENTITIES: Record<string, string> = {
 
 const MAX_PARSE_DEPTH = 256;
 
+// Hoisted scope sets: `applyImplicitClosing` runs for every opening tag, so
+// allocating fresh Sets per tag made a 1MB paste allocate tens of thousands of
+// throwaway collections.
+const P_SCOPE_TARGETS = new Set(["p"]);
+const P_SCOPE_STOPS = new Set([
+  "li",
+  "td",
+  "th",
+  "blockquote",
+  "aside",
+  "details",
+  "div",
+]);
+const LI_SCOPE_TARGETS = new Set(["li"]);
+const LI_SCOPE_STOPS = new Set(["ul", "ol"]);
+const DL_SCOPE_TARGETS = new Set(["dt", "dd"]);
+const DL_SCOPE_STOPS = new Set(["dl"]);
+const CELL_SCOPE_TARGETS = new Set(["td", "th"]);
+const CELL_SCOPE_STOPS = new Set(["tr", "tbody", "thead", "tfoot", "table"]);
+const ROW_SCOPE_TARGETS = new Set(["td", "th", "tr"]);
+const ROW_SCOPE_STOPS = new Set(["tbody", "thead", "tfoot", "table"]);
+const SECTION_SCOPE_TARGETS = new Set([
+  "td",
+  "th",
+  "tr",
+  "thead",
+  "tbody",
+  "tfoot",
+  "colgroup",
+]);
+const SECTION_SCOPE_STOPS = new Set(["table"]);
+const OPTION_SCOPE_TARGETS = new Set(["option"]);
+const OPTION_SCOPE_STOPS = new Set(["select", "optgroup"]);
+
+// Sticky regexes read the original string in place instead of copying the
+// entire remaining document (`html.slice(lt)`) for every tag.
+const OPEN_TAG_RE = /<([A-Za-z][A-Za-z0-9:-]*)(?=[\s/>]|$)/y;
+const CLOSE_TAG_NAME_RE = /^\s*([A-Za-z][A-Za-z0-9:-]*)/;
+const RAW_TEXT_CLOSE_RES = new Map<string, RegExp>();
+
+function rawTextCloseRe(tag: string): RegExp {
+  let re = RAW_TEXT_CLOSE_RES.get(tag);
+  if (!re) {
+    re = new RegExp(`</${tag}\\s*>`, "gi");
+    RAW_TEXT_CLOSE_RES.set(tag, re);
+  }
+  return re;
+}
+
 export function decodeHtmlEntities(input: string): string {
   if (!input.includes("&")) return input;
   return input.replace(
@@ -239,40 +288,24 @@ function popIfInScope(
 
 function applyImplicitClosing(stack: HtmlElementNode[], nextTag: string): void {
   if (P_CLOSING_TAGS.has(nextTag)) {
-    popIfInScope(
-      stack,
-      new Set(["p"]),
-      new Set(["li", "td", "th", "blockquote", "aside", "details", "div"]),
-    );
+    popIfInScope(stack, P_SCOPE_TARGETS, P_SCOPE_STOPS);
   }
   if (nextTag === "li") {
-    popIfInScope(stack, new Set(["li"]), new Set(["ul", "ol"]));
+    popIfInScope(stack, LI_SCOPE_TARGETS, LI_SCOPE_STOPS);
   } else if (nextTag === "dt" || nextTag === "dd") {
-    popIfInScope(stack, new Set(["dt", "dd"]), new Set(["dl"]));
+    popIfInScope(stack, DL_SCOPE_TARGETS, DL_SCOPE_STOPS);
   } else if (nextTag === "td" || nextTag === "th") {
-    popIfInScope(
-      stack,
-      new Set(["td", "th"]),
-      new Set(["tr", "tbody", "thead", "tfoot", "table"]),
-    );
+    popIfInScope(stack, CELL_SCOPE_TARGETS, CELL_SCOPE_STOPS);
   } else if (nextTag === "tr") {
-    popIfInScope(
-      stack,
-      new Set(["td", "th", "tr"]),
-      new Set(["tbody", "thead", "tfoot", "table"]),
-    );
+    popIfInScope(stack, ROW_SCOPE_TARGETS, ROW_SCOPE_STOPS);
   } else if (
     nextTag === "thead" ||
     nextTag === "tbody" ||
     nextTag === "tfoot"
   ) {
-    popIfInScope(
-      stack,
-      new Set(["td", "th", "tr", "thead", "tbody", "tfoot", "colgroup"]),
-      new Set(["table"]),
-    );
+    popIfInScope(stack, SECTION_SCOPE_TARGETS, SECTION_SCOPE_STOPS);
   } else if (nextTag === "option") {
-    popIfInScope(stack, new Set(["option"]), new Set(["select", "optgroup"]));
+    popIfInScope(stack, OPTION_SCOPE_TARGETS, OPTION_SCOPE_STOPS);
   }
 }
 
@@ -332,9 +365,7 @@ export function parseHtmlDocument(rawHtml: string): HtmlElementNode {
         appendText(html.slice(lt));
         break;
       }
-      const match = /^([A-Za-z][A-Za-z0-9:-]*)/.exec(
-        html.slice(lt + 2, gt).trim(),
-      );
+      const match = CLOSE_TAG_NAME_RE.exec(html.slice(lt + 2, gt));
       if (match) {
         popToTag(stack, match[1].toLowerCase());
       }
@@ -343,9 +374,8 @@ export function parseHtmlDocument(rawHtml: string): HtmlElementNode {
     }
 
     // Opening tag
-    const tagMatch = /^<([A-Za-z][A-Za-z0-9:-]*)(?=[\s/>]|$)/.exec(
-      html.slice(lt),
-    );
+    OPEN_TAG_RE.lastIndex = lt;
+    const tagMatch = OPEN_TAG_RE.exec(html);
     if (!tagMatch) {
       appendText("<");
       cursor = lt + 1;
@@ -376,18 +406,20 @@ export function parseHtmlDocument(rawHtml: string): HtmlElementNode {
     stack[stack.length - 1].children.push(node);
 
     if (RAW_TEXT_TAGS.has(tag) && !(selfClosing || hasTrailingSlash)) {
-      const closeRe = new RegExp(`</${tag}\\s*>`, "i");
-      const rest = html.slice(cursor);
-      const closeMatch = closeRe.exec(rest);
+      const closeRe = rawTextCloseRe(tag);
+      closeRe.lastIndex = cursor;
+      const closeMatch = closeRe.exec(html);
       if (closeMatch) {
-        const inner = rest.slice(0, closeMatch.index);
-        if (inner) {
-          node.children.push({ kind: "text", text: inner });
+        if (closeMatch.index > cursor) {
+          node.children.push({
+            kind: "text",
+            text: html.slice(cursor, closeMatch.index),
+          });
         }
-        cursor += closeMatch.index + closeMatch[0].length;
+        cursor = closeMatch.index + closeMatch[0].length;
       } else {
-        if (rest) {
-          node.children.push({ kind: "text", text: rest });
+        if (cursor < len) {
+          node.children.push({ kind: "text", text: html.slice(cursor) });
         }
         cursor = len;
       }

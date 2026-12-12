@@ -1490,8 +1490,150 @@ export function parseStreamingMarkdownToKdocNodes(
   return parseStreamingBlocks(normalized.split("\n"));
 }
 
+/**
+ * Incremental block cache for AI live streaming (P8-T019).
+ * Streaming markdown is append-only. Completed blocks before the last blank
+ * line never change, so their parsed nodes and rendered HTML are reused; only
+ * the trailing (possibly incomplete) block is re-parsed each update. This
+ * removes the per-frame O(entire stream) re-parse and render.
+ */
+interface StreamingRenderCache {
+  prefixText: string;
+  prefixLength: number;
+  nodes: KDocNode[];
+  html: string;
+}
+
+let streamingRenderCache: StreamingRenderCache | null = null;
+
 const STREAM_CARET_HTML =
   '<span class="kdoc-ai-stream-caret" aria-hidden="true"></span>';
+
+/** Last blank line that is outside code fences and ::: containers. */
+function findIncrementalBoundary(markdown: string): number {
+  let offset = 0;
+  let fenceDepth = 0;
+  let containerDepth = 0;
+  let lastBoundary = 0;
+  for (const line of markdown.split("\n")) {
+    const trimmed = line.trim();
+    if (/^(```|~~~)/.test(trimmed)) {
+      fenceDepth = fenceDepth === 0 ? 1 : 0;
+    } else if (fenceDepth === 0) {
+      if (/^:::/.test(trimmed)) {
+        if (trimmed === ":::" || trimmed === ":::end") {
+          containerDepth = Math.max(0, containerDepth - 1);
+        } else {
+          containerDepth += 1;
+        }
+      }
+    }
+    offset += line.length + 1;
+    if (
+      fenceDepth === 0 &&
+      containerDepth === 0 &&
+      trimmed === "" &&
+      offset <= markdown.length
+    ) {
+      lastBoundary = offset;
+    }
+  }
+  return lastBoundary;
+}
+
+function renderStreamingNodes(nodes: readonly KDocNode[]): string {
+  if (nodes.length === 0) return "";
+  return renderBlocks([...nodes], { emitIds: false, emitBlockIds: false });
+}
+
+function joinStreamingHtml(left: string, right: string): string {
+  if (!left) return right;
+  if (!right) return left;
+  // renderBlocks joins top-level blocks with "\n"; separate segments must
+  // preserve that separator or incremental output differs from a full render.
+  return `${left}\n${right}`;
+}
+
+function parseAndRenderStreaming(normalized: string): {
+  nodes: KDocNode[];
+  html: string;
+} {
+  if (!normalized.trim()) return { nodes: [], html: "" };
+  const boundary = findIncrementalBoundary(normalized);
+  let cache = streamingRenderCache;
+  if (
+    !cache ||
+    boundary < cache.prefixLength ||
+    !normalized.startsWith(cache.prefixText)
+  ) {
+    cache = { prefixText: "", prefixLength: 0, nodes: [], html: "" };
+  }
+  if (boundary > cache.prefixLength) {
+    const completed = normalized.slice(cache.prefixLength, boundary);
+    const completedNodes =
+      completed.trim().length > 0
+        ? parseStreamingMarkdownToKdocNodes(completed)
+        : [];
+    cache = {
+      prefixText: normalized.slice(0, boundary),
+      prefixLength: boundary,
+      nodes: [...cache.nodes, ...completedNodes],
+      html: joinStreamingHtml(cache.html, renderStreamingNodes(completedNodes)),
+    };
+    streamingRenderCache = cache;
+  }
+  const tail = normalized.slice(cache.prefixLength);
+  const tailNodes =
+    tail.trim().length > 0 ? parseStreamingMarkdownToKdocNodes(tail) : [];
+  return {
+    nodes: [...cache.nodes, ...tailNodes],
+    html: joinStreamingHtml(cache.html, renderStreamingNodes(tailNodes)),
+  };
+}
+
+function renderStreamingMarkdownToHtmlCached(
+  markdown: string,
+  streaming: boolean,
+): string {
+  if (!markdown.trim()) {
+    streamingRenderCache = null;
+    return streaming
+      ? `<p class="kdoc-p kdoc-ai-live-waiting">正在生成内容…${STREAM_CARET_HTML}</p>`
+      : "";
+  }
+  const normalized = markdown.replace(/\r\n?/g, "\n");
+  let html = parseAndRenderStreaming(normalized).html;
+  if (!html) {
+    return streaming
+      ? `<p class="kdoc-p kdoc-ai-live-waiting">正在生成内容…${STREAM_CARET_HTML}</p>`
+      : "";
+  }
+  if (streaming) {
+    html = html.replace(
+      /<details class="kdoc-details"/g,
+      '<details open class="kdoc-details"',
+    );
+    html = injectTypewriterCaret(html);
+  }
+  return html;
+}
+
+/**
+ * 将实时流式文本渲染为与 KDoc 编辑器/读者端同源的 HTML 片段，
+ * 并在末尾附带打字机光标指示器。
+ */
+export function renderStreamingMarkdownToHtml(
+  markdown: string,
+  streaming: boolean,
+): string {
+  const result = renderStreamingMarkdownToHtmlCached(markdown, streaming);
+  return result;
+}
+
+/** Reset the incremental cache (stream start/new request/tests). */
+export function resetStreamingRenderCache(): void {
+  streamingRenderCache = null;
+}
 
 function injectTypewriterCaret(html: string): string {
   const closingTags = [
@@ -1518,36 +1660,6 @@ function injectTypewriterCaret(html: string): string {
     return `${html.slice(0, bestIdx)}${STREAM_CARET_HTML}${html.slice(bestIdx)}`;
   }
   return `${html}${STREAM_CARET_HTML}`;
-}
-
-/**
- * 将实时流式文本渲染为与 KDoc 编辑器/读者端同源的 HTML 片段，
- * 并在末尾附带打字机光标指示器。
- */
-export function renderStreamingMarkdownToHtml(
-  markdown: string,
-  streaming: boolean,
-): string {
-  if (!markdown.trim()) {
-    return streaming
-      ? `<p class="kdoc-p kdoc-ai-live-waiting">正在生成内容…${STREAM_CARET_HTML}</p>`
-      : "";
-  }
-  const nodes = parseStreamingMarkdownToKdocNodes(markdown);
-  if (nodes.length === 0) {
-    return streaming
-      ? `<p class="kdoc-p kdoc-ai-live-waiting">正在生成内容…${STREAM_CARET_HTML}</p>`
-      : "";
-  }
-  let html = renderBlocks(nodes, { emitIds: false, emitBlockIds: false });
-  if (streaming) {
-    html = html.replace(
-      /<details class="kdoc-details"/g,
-      '<details open class="kdoc-details"',
-    );
-    html = injectTypewriterCaret(html);
-  }
-  return html;
 }
 
 /**

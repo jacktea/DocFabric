@@ -15,7 +15,9 @@ import { openNumberingPopover } from "./numberingPopover.ts";
 
 export const MAX_HEADING_NUMBER_START = 9_007_199_254_740_991;
 
-export const headingNumberingKey = new PluginKey("kdocHeadingNumbering");
+export const headingNumberingKey = new PluginKey<DecorationSet>(
+  "kdocHeadingNumbering",
+);
 
 export function isValidHeadingNumberStart(value: unknown): value is number {
   return (
@@ -367,11 +369,19 @@ export function buildHeadingNumberingDecorations(
  * non-persisted `contenteditable="false"` Widget Decorations.
  */
 export function headingNumberingPlugin(): Plugin {
-  return new Plugin({
+  return new Plugin<DecorationSet>({
     key: headingNumberingKey,
+    // P8-T019: cached per document version; cursor-only transactions are free.
+    state: {
+      init: (_config, state) => buildHeadingNumberingDecorations(state),
+      apply(tr, value, _oldState, newState) {
+        if (!tr.docChanged) return value;
+        return buildHeadingNumberingDecorations(newState);
+      },
+    },
     props: {
       decorations(state) {
-        return buildHeadingNumberingDecorations(state);
+        return headingNumberingKey.getState(state) ?? DecorationSet.empty;
       },
     },
   });

@@ -56,7 +56,7 @@ Wave 2：`admin-web` 数据层重构、消灭全量拉取/N+1/截断与轮询/SS
 
 Wave 3：编辑器/Diff/`site-renderer` 热路径优化与首屏打包瘦身（2026-12-12 立项）。
 
-- [P8-T019 — 编辑器、kdoc-editor、kdoc-diff 与 kdoc-renderer 击键/对齐/解析热路径优化](P8-T019.md)
+- [P8-T019 — 编辑器、kdoc-editor、kdoc-diff 与 kdoc-renderer 击键/对齐/解析热路径优化](P8-T019.md)（Done / [证据](../evidence/P8-T019.md)；浏览器帧耗由 `P8-T026` 复核）
 - [P8-T020 — site-renderer ManifestIndex 预索引、前置 304、单导航树、按需 .md/payload 与 apiRef 对称修复](P8-T020.md)（Done / [证据](../evidence/P8-T020.md)）
 - [P8-T021 — admin-web 路由懒加载拆包、Fixture 动态剥离、18/18 DataTable memo 生效与树/表虚拟滚动](P8-T021.md)
 

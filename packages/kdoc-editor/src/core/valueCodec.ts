@@ -207,9 +207,13 @@ function tiptapNodeToEmbedKdocNode(node: JSONContent): KDocNode {
 
 export function tiptapJsonToKdocDocument(
   tiptap: JSONContent,
-  options: { imageSourceMode?: KdocImageSourceMode } = {},
+  options: {
+    imageSourceMode?: KdocImageSourceMode;
+    /** Caller already ran toKdocInput (for example `editorJSON`). */
+    normalized?: boolean;
+  } = {},
 ): KDocDocument {
-  const normalized = toKdocInput(tiptap);
+  const normalized = options.normalized ? tiptap : toKdocInput(tiptap);
   const converted = tiptapToKdoc(normalized);
   if (converted.ok) {
     return converted.value;
@@ -242,9 +246,22 @@ export function tiptapJsonToHtml(
     resourceAdapter?: KdocResourceAdapter | null;
     imageSourceMode?: KdocImageSourceMode;
     locale?: string;
+    normalized?: boolean;
   } = {},
 ): string {
   const kdoc = tiptapJsonToKdocDocument(tiptap, options);
+  return kdocDocumentToHtml(kdoc, options);
+}
+
+/** Render an already-converted KDoc document without re-normalizing Tiptap. */
+export function kdocDocumentToHtml(
+  kdoc: KDocDocument,
+  options: {
+    resourceAdapter?: KdocResourceAdapter | null;
+    imageSourceMode?: KdocImageSourceMode;
+    locale?: string;
+  } = {},
+): string {
   const labels = options.locale ? kdocUiLabels(options.locale) : KDOC_ZH_LABELS;
   return kdocToHtml(kdoc as unknown as RendererKDocDocument, {
     resourceAdapter: options.resourceAdapter,

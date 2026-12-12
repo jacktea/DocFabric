@@ -122,6 +122,7 @@ import {
   tiptapJsonToHtml,
   tiptapJsonToHtmlAsync,
   tiptapJsonToKdocDocument,
+  kdocDocumentToHtml,
   tocItemsEqual,
   toggleTableHeaderColumn,
   toggleTableHeaderRow,
@@ -885,6 +886,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       text: string;
       streaming: boolean;
     } | null>(null);
+    // P8-T019: coalesce AI token updates to one decoration dispatch per frame.
+    const aiLiveStreamRafRef = useRef(0);
+    const aiLiveStreamPendingRef = useRef<{
+      text: string;
+      streaming: boolean;
+    } | null>(null);
     const aiRestoreFocusRef = useRef<HTMLElement | null>(null);
 
     const suppressUpdateEmitRef = useRef(false);
@@ -1113,12 +1120,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           } = callbacksRef.current;
           if (cbValue || cbKdoc || cbHtml) {
             const mode = imageSourceModeRef.current;
+            // `nextJson` already passed editorJSON's single normalization pass.
             const kdoc = tiptapJsonToKdocDocument(nextJson, {
               imageSourceMode: mode,
+              normalized: true,
             });
             cbKdoc?.(kdoc);
             if (cbValue || cbHtml) {
-              const html = tiptapJsonToHtml(nextJson, {
+              const html = kdocDocumentToHtml(kdoc, {
                 resourceAdapter: resourceAdapterRef.current,
                 imageSourceMode: mode,
                 locale: localeRef.current,
@@ -4191,31 +4200,56 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                 initialAction={aiSession.initialAction}
                 styleAnchor={aiSession.styleAnchor}
                 onLiveStreamChange={(live) => {
-                  setAiLiveStream(
-                    editor,
-                    live
-                      ? {
-                          anchor: aiSession.anchor,
-                          text: live.text,
-                          streaming: live.streaming,
-                        }
-                      : null,
-                  );
-                  if (live?.streaming && !editor.isDestroyed && editor.view) {
-                    const caret = editor.view.dom.querySelector<HTMLElement>(
-                      '[data-testid="kdoc-ai-live-stream"] .kdoc-ai-stream-caret',
+                  const applyLiveStream = (
+                    next: { text: string; streaming: boolean } | null,
+                  ) => {
+                    setAiLiveStream(
+                      editor,
+                      next
+                        ? {
+                            anchor: aiSession.anchor,
+                            text: next.text,
+                            streaming: next.streaming,
+                          }
+                        : null,
                     );
-                    if (caret) {
-                      const rect = caret.getBoundingClientRect();
-                      const container = findScrollParent(rootRef.current);
-                      const viewBottom = container
-                        ? container.getBoundingClientRect().bottom
-                        : window.innerHeight;
-                      if (rect.bottom > viewBottom - 24) {
-                        caret.scrollIntoView({ block: "nearest" });
+                    if (next?.streaming && !editor.isDestroyed && editor.view) {
+                      const caret = editor.view.dom.querySelector<HTMLElement>(
+                        '[data-testid="kdoc-ai-live-stream"] .kdoc-ai-stream-caret',
+                      );
+                      if (caret) {
+                        const rect = caret.getBoundingClientRect();
+                        const container = findScrollParent(rootRef.current);
+                        const viewBottom = container
+                          ? container.getBoundingClientRect().bottom
+                          : window.innerHeight;
+                        if (rect.bottom > viewBottom - 24) {
+                          caret.scrollIntoView({ block: "nearest" });
+                        }
                       }
                     }
+                  };
+                  if (!live) {
+                    // Final clear is never delayed; pending frames are dropped.
+                    aiLiveStreamPendingRef.current = null;
+                    if (aiLiveStreamRafRef.current) {
+                      window.cancelAnimationFrame(aiLiveStreamRafRef.current);
+                      aiLiveStreamRafRef.current = 0;
+                    }
+                    applyLiveStream(null);
+                    return;
                   }
+                  aiLiveStreamPendingRef.current = live;
+                  if (aiLiveStreamRafRef.current) return;
+                  aiLiveStreamRafRef.current = window.requestAnimationFrame(
+                    () => {
+                      aiLiveStreamRafRef.current = 0;
+                      const pending = aiLiveStreamPendingRef.current;
+                      aiLiveStreamPendingRef.current = null;
+                      if (!pending || editor.isDestroyed) return;
+                      applyLiveStream(pending);
+                    },
+                  );
                 }}
                 onApply={(kdocPreview, applyMode: AiApplyMode, meta) => {
                   const applied = applyAiPreviewToEditor(

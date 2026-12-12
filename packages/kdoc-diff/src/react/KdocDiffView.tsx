@@ -3,6 +3,7 @@
 // 支持融合对比、并排对齐网格、规范 Markdown 源码对比、章节大纲、变更步进、
 // 内置/受控全屏、KdocResourceAdapter 与 zh/en 双语。
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -19,6 +20,7 @@ import {
 } from "@docfabric/kdoc-renderer";
 import {
   buildKdocDocumentDiff,
+  type KdocBlockDiff,
   type KdocDiffOutlineItem,
 } from "../core/diff.ts";
 import {
@@ -1169,7 +1171,7 @@ export function KdocDiffView({
                     const blocksToRender =
                       seg.kind === "collapsed" ? seg.blocks : [seg.block];
                     return blocksToRender.map((block) => (
-                      <UnifiedBlockSlot
+                      <MemoUnifiedBlockSlot
                         key={block.anchorId}
                         block={block}
                         isFocused={focusedAnchorId === block.anchorId}
@@ -1218,7 +1220,7 @@ export function KdocDiffView({
                       const blocksToRender =
                         seg.kind === "collapsed" ? seg.blocks : [seg.block];
                       return blocksToRender.map((block) => (
-                        <SplitBlockRow
+                        <MemoSplitBlockRow
                           key={block.anchorId}
                           block={block}
                           isFocused={focusedAnchorId === block.anchorId}
@@ -1243,7 +1245,7 @@ function UnifiedBlockSlot({
   isFocused,
   options,
 }: {
-  block: ReturnType<typeof buildKdocDocumentDiff>["blocks"][number];
+  block: KdocBlockDiff;
   isFocused: boolean;
   options: KdocDiffRenderOptions;
 }) {
@@ -1268,7 +1270,7 @@ function SplitBlockRow({
   options,
   missingInSideLabel,
 }: {
-  block: ReturnType<typeof buildKdocDocumentDiff>["blocks"][number];
+  block: KdocBlockDiff;
   isFocused: boolean;
   options: KdocDiffRenderOptions;
   missingInSideLabel: string;
@@ -1320,3 +1322,126 @@ function SplitBlockRow({
     </div>
   );
 }
+
+interface BlockExpansionIds {
+  tableRows: string[];
+  codeLines: string[];
+}
+
+function collectBlockExpansionIds(
+  block: KdocBlockDiff,
+  out: BlockExpansionIds = { tableRows: [], codeLines: [] },
+): BlockExpansionIds {
+  const detail = block.detail as unknown as {
+    kind?: string;
+    rowSegments?: { kind: string; id?: string }[];
+    segments?: { kind: string; id?: string }[];
+    children?: KdocBlockDiff[];
+    items?: { blocks?: KdocBlockDiff[] }[];
+    tabs?: { children?: KdocBlockDiff[] }[];
+    columns?: { children?: KdocBlockDiff[] }[];
+  };
+  if (detail.kind === "table" && detail.rowSegments) {
+    for (const seg of detail.rowSegments) {
+      if (seg.kind === "collapsed_rows" && seg.id) out.tableRows.push(seg.id);
+    }
+  }
+  if (
+    (detail.kind === "codeBlock" || detail.kind === "mermaidBlock") &&
+    detail.segments
+  ) {
+    for (const seg of detail.segments) {
+      if (seg.kind === "collapsed_lines" && seg.id) out.codeLines.push(seg.id);
+    }
+  }
+  const visit = (children: readonly KdocBlockDiff[] | undefined) => {
+    for (const child of children ?? []) collectBlockExpansionIds(child, out);
+  };
+  visit(detail.children);
+  for (const item of detail.items ?? []) visit(item.blocks);
+  for (const tab of detail.tabs ?? []) visit(tab.children);
+  for (const column of detail.columns ?? []) visit(column.children);
+  return out;
+}
+
+function lookupSelectedTab(
+  options: KdocDiffRenderOptions,
+  anchorId: string,
+): number | undefined {
+  const selected = options.selectedTabs;
+  if (!selected) return undefined;
+  if (typeof (selected as ReadonlyMap<string, number>).get === "function") {
+    return (selected as ReadonlyMap<string, number>).get(anchorId);
+  }
+  return Object.prototype.hasOwnProperty.call(selected, anchorId)
+    ? (selected as Record<string, number>)[anchorId]
+    : undefined;
+}
+
+function setHas(set: ReadonlySet<string> | undefined, id: string): boolean {
+  return set?.has(id) ?? false;
+}
+
+/** True when a render-options change cannot affect this specific block. */
+function blockOptionsEqual(
+  a: KdocDiffRenderOptions,
+  b: KdocDiffRenderOptions,
+  block: KdocBlockDiff,
+): boolean {
+  if (a === b) return true;
+  if (
+    a.resourceAdapter !== b.resourceAdapter ||
+    a.imageSourceMode !== b.imageSourceMode ||
+    a.locale !== b.locale ||
+    a.nested !== b.nested ||
+    a.includeMetaBar !== b.includeMetaBar ||
+    a.resolvedAssets !== b.resolvedAssets
+  ) {
+    return false;
+  }
+  const anchorId = block.anchorId;
+  if (
+    setHas(a.expandedAllTabs, anchorId) !==
+      setHas(b.expandedAllTabs, anchorId) ||
+    setHas(a.expandedSnippets, anchorId) !==
+      setHas(b.expandedSnippets, anchorId) ||
+    lookupSelectedTab(a, anchorId) !== lookupSelectedTab(b, anchorId)
+  ) {
+    return false;
+  }
+  const ids = collectBlockExpansionIds(block);
+  for (const id of ids.tableRows) {
+    if (
+      setHas(a.expandedTableRowGroups, id) !==
+      setHas(b.expandedTableRowGroups, id)
+    ) {
+      return false;
+    }
+  }
+  for (const id of ids.codeLines) {
+    if (
+      setHas(a.expandedCodeLineGroups, id) !==
+      setHas(b.expandedCodeLineGroups, id)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const MemoUnifiedBlockSlot = memo(UnifiedBlockSlot, (prev, next) => {
+  return (
+    prev.block === next.block &&
+    prev.isFocused === next.isFocused &&
+    blockOptionsEqual(prev.options, next.options, next.block)
+  );
+});
+
+const MemoSplitBlockRow = memo(SplitBlockRow, (prev, next) => {
+  return (
+    prev.block === next.block &&
+    prev.isFocused === next.isFocused &&
+    prev.missingInSideLabel === next.missingInSideLabel &&
+    blockOptionsEqual(prev.options, next.options, next.block)
+  );
+});

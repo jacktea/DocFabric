@@ -19,6 +19,10 @@ import {
 } from "@docfabric/kdoc-renderer";
 import type { KdocPreviewHostRef } from "./kdocPreview.ts";
 import { prepareKdocPreview } from "./kdocPreview.ts";
+import type {
+  KdocDocumentReferenceResolution,
+  KdocPreviewHost,
+} from "./services.ts";
 import { getActiveElementInRoot, isEventInsideNode } from "./domRoot.ts";
 
 const attrString = (attrs: Record<string, unknown>, key: string) =>
@@ -326,6 +330,156 @@ const sourceLabel = (source: "live" | "draft" | "approved" | undefined) =>
 /** Only one reference popover may be open at a time. */
 let closeActiveRefPopover: (() => void) | null = null;
 
+interface DocumentRefSchedulerMember {
+  refreshMs: number;
+  refresh(): void;
+  scroll(event: Event): void;
+  resize(): void;
+}
+
+/**
+ * P8-T019: one process-wide timer + five listeners for every documentRef
+ * NodeView. Previously each of the N nodes installed its own interval and six
+ * global listeners (30 refs = 30 intervals + 180 listeners).
+ */
+class DocumentRefScheduler {
+  private members = new Set<DocumentRefSchedulerMember>();
+  private timer: number | undefined;
+  private listening = false;
+  private intervalMs = 0;
+
+  get membersCount(): number {
+    return this.members.size;
+  }
+
+  get isListening(): boolean {
+    return this.listening;
+  }
+
+  get interval(): number {
+    return this.intervalMs;
+  }
+
+  add(member: DocumentRefSchedulerMember) {
+    this.members.add(member);
+    this.install();
+    this.reschedule();
+  }
+
+  remove(member: DocumentRefSchedulerMember) {
+    this.members.delete(member);
+    if (this.members.size === 0) this.teardown();
+    else this.reschedule();
+  }
+
+  private install() {
+    if (this.listening) return;
+    this.listening = true;
+    window.addEventListener("focus", this.refreshAll);
+    window.addEventListener("offline", this.refreshAll);
+    window.addEventListener("online", this.refreshAll);
+    window.addEventListener("resize", this.resizeAll);
+    document.addEventListener("visibilitychange", this.visibility);
+    document.addEventListener("scroll", this.scrollAll, true);
+  }
+
+  private teardown() {
+    if (!this.listening) return;
+    this.listening = false;
+    window.clearInterval(this.timer);
+    this.timer = undefined;
+    this.intervalMs = 0;
+    window.removeEventListener("focus", this.refreshAll);
+    window.removeEventListener("offline", this.refreshAll);
+    window.removeEventListener("online", this.refreshAll);
+    window.removeEventListener("resize", this.resizeAll);
+    document.removeEventListener("visibilitychange", this.visibility);
+    document.removeEventListener("scroll", this.scrollAll, true);
+  }
+
+  private reschedule() {
+    let min = Number.POSITIVE_INFINITY;
+    for (const member of this.members) {
+      if (member.refreshMs > 0) min = Math.min(min, member.refreshMs);
+    }
+    if (!Number.isFinite(min)) min = 60_000;
+    if (this.intervalMs === min) return;
+    window.clearInterval(this.timer);
+    this.intervalMs = min;
+    // Background tabs stay paused; visibilitychange refreshes once on return.
+    this.timer = window.setInterval(() => {
+      if (!document.hidden) this.refreshAll();
+    }, min);
+  }
+
+  private refreshAll = () => {
+    for (const member of this.members) member.refresh();
+  };
+
+  private resizeAll = () => {
+    for (const member of this.members) member.resize();
+  };
+
+  private scrollAll = (event: Event) => {
+    for (const member of this.members) member.scroll(event);
+  };
+
+  private visibility = () => {
+    if (!document.hidden) this.refreshAll();
+  };
+}
+
+const documentRefScheduler = new DocumentRefScheduler();
+
+/** Test/diagnostic snapshot: one scheduler total, regardless of ref count. */
+export function documentRefSchedulerStats(): {
+  members: number;
+  listening: boolean;
+  intervalMs: number;
+} {
+  return {
+    members: documentRefScheduler.membersCount,
+    listening: documentRefScheduler.isListening,
+    intervalMs: documentRefScheduler.interval,
+  };
+}
+
+/**
+ * Coalesce concurrent resolutions of the same document/block. Results are
+ * cached only while in flight, so a later refresh can retry a failure.
+ */
+const inFlightDocumentRefResolves = new Map<
+  string,
+  Promise<KdocDocumentReferenceResolution>
+>();
+
+function resolveDocumentRefShared(
+  host: KdocPreviewHost,
+  documentId: string,
+  blockId: string | undefined,
+  locale: string,
+): Promise<KdocDocumentReferenceResolution> {
+  const references = host.documentReferences;
+  if (!references) {
+    return Promise.reject(new Error("documentReferences unavailable"));
+  }
+  const key = `${locale}|${documentId}|${blockId ?? ""}`;
+  const existing = inFlightDocumentRefResolves.get(key);
+  if (existing) return existing;
+  const pending = references.resolve(
+    documentId,
+    blockId,
+    new AbortController().signal,
+  );
+  const tracked = pending.finally(() => {
+    if (inFlightDocumentRefResolves.get(key) === tracked) {
+      inFlightDocumentRefResolves.delete(key);
+    }
+  });
+  inFlightDocumentRefResolves.set(key, tracked);
+  return tracked;
+}
+
 /**
  * KDoc documentRef: one referenced-block marker. Click, keyboard focus and tap
  * open the frozen (or live/draft) target block in a floating layer; hover is
@@ -348,8 +502,9 @@ export class DocumentRefNodeView {
   private popoverBody: HTMLElement | null = null;
   private openButton?: HTMLButtonElement;
   private retryButton?: HTMLButtonElement;
-  private request?: AbortController;
-  private interval?: number;
+  private requestGeneration = 0;
+  private destroyed = false;
+  private schedulerMember: DocumentRefSchedulerMember | null = null;
   private pointerActive = false;
   private pointerReset?: number;
   private openReason: "focus" | "click" | null = null;
@@ -420,15 +575,13 @@ export class DocumentRefNodeView {
         }
       });
       document.addEventListener("pointerdown", this.outsidePointer, true);
-      this.interval = window.setInterval(() => {
-        if (!document.hidden) void this.resolve(false);
-      }, managed.refreshMs);
-      window.addEventListener("focus", this.revalidate);
-      window.addEventListener("offline", this.revalidate);
-      window.addEventListener("online", this.revalidate);
-      document.addEventListener("visibilitychange", this.revalidate);
-      document.addEventListener("scroll", this.onScroll, true);
-      window.addEventListener("resize", this.onResize);
+      this.schedulerMember = {
+        refreshMs: managed.refreshMs,
+        refresh: this.revalidate,
+        scroll: this.onScroll,
+        resize: this.onResize,
+      };
+      documentRefScheduler.add(this.schedulerMember);
     } else {
       const marker = document.createElement("div");
       marker.className = "kdoc-ref-marker kdoc-ref-static";
@@ -592,8 +745,10 @@ export class DocumentRefNodeView {
   };
 
   private async resolve(clear: boolean) {
-    this.request?.abort();
-    const { signal } = (this.request = new AbortController());
+    if (this.destroyed) return;
+    const generation = ++this.requestGeneration;
+    const isStale = () =>
+      this.destroyed || generation !== this.requestGeneration;
     const documentId = attrString(this.node.attrs, "documentId");
     const blockId = attrString(this.node.attrs, "blockId") || undefined;
     const host = this.hostRef.current;
@@ -626,12 +781,13 @@ export class DocumentRefNodeView {
     }
     try {
       if (host.documentReferences) {
-        const result = await host.documentReferences.resolve(
+        const result = await resolveDocumentRefShared(
+          host,
           documentId,
           blockId,
-          signal,
+          host.locale,
         );
-        if (signal.aborted) return;
+        if (isStale()) return;
         if (result.issue) {
           this.title.textContent = result.title || unavailable;
           this.preview.textContent = result.issue;
@@ -701,10 +857,10 @@ export class DocumentRefNodeView {
           documentId,
           host.locale,
         );
-        if (!signal.aborted && result) this.title.textContent = result.title;
+        if (!isStale() && result) this.title.textContent = result.title;
       }
     } catch {
-      if (signal.aborted || !host.documentReferences) return;
+      if (isStale() || !host.documentReferences) return;
       this.title.textContent = unavailable;
       this.preview.textContent = "目标不可用或不可见";
       if (this.badge) this.badge.textContent = "引用不可用";
@@ -730,15 +886,10 @@ export class DocumentRefNodeView {
   }
 
   destroy() {
-    this.request?.abort();
+    this.destroyed = true;
     this.clearPointer();
-    window.clearInterval(this.interval);
-    window.removeEventListener("focus", this.revalidate);
-    window.removeEventListener("offline", this.revalidate);
-    window.removeEventListener("online", this.revalidate);
-    document.removeEventListener("visibilitychange", this.revalidate);
-    document.removeEventListener("scroll", this.onScroll, true);
-    window.removeEventListener("resize", this.onResize);
+    if (this.schedulerMember) documentRefScheduler.remove(this.schedulerMember);
+    this.schedulerMember = null;
     document.removeEventListener("pointerdown", this.outsidePointer, true);
     if (closeActiveRefPopover === this.closePopover)
       closeActiveRefPopover = null;

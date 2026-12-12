@@ -619,14 +619,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         draftTagged.value.answer,
       ]);
       setReloadToken((t) => t + 1);
-      previewHost.current = createPreviewHost({
-        locale,
-        projectId,
-        assetService,
-        drawings: drawingHost.kdocDrawingService,
-        editorService,
-        snippetService,
-      });
+      // previewHost is a memoized stable host; reload must not rebuild it.
       void refreshDerived(locale);
     } catch (e) {
       setLoadErrorStatus(errorStatus(e));

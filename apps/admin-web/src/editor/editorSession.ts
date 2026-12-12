@@ -49,7 +49,14 @@ export class EditorSession {
   private cacheDiscarded = false;
   private invalidContent = false;
   private listeners = new Set<() => void>();
+  /** Body-keystroke subscribers (throttled visual indicators only). */
+  private contentListeners = new Set<() => void>();
   private generation = 0;
+  private unapprovedCache: {
+    draft: SaveDraft;
+    approved: Revision | null;
+    value: boolean;
+  } | null = null;
   private saving: Promise<void> | null = null;
   private pending: {
     freezeKey: string;
@@ -96,20 +103,39 @@ export class EditorSession {
       this.listeners.delete(listener);
     };
   }
+  /**
+   * P8-T019: body keystrokes only feed counters/badges. Subscribers here are
+   * refreshed with the caller's own throttle and never re-render the whole
+   * 6.8k-line DocumentEditor tree synchronously.
+   */
+  subscribeContent(listener: () => void) {
+    this.contentListeners.add(listener);
+    return () => {
+      this.contentListeners.delete(listener);
+    };
+  }
   private notify() {
     for (const listener of this.listeners) listener();
+  }
+  private notifyContent() {
+    for (const listener of this.contentListeners) listener();
   }
   get cacheWarning() {
     return this.recovery?.warning ?? "";
   }
-  private cache() {
+  /** Flush the recovery debounce on unmount/locale switch (P8-T019). */
+  flushRecovery() {
+    this.recovery?.flush();
+  }
+  private cache(contentChanged = false) {
     if (this.dirty && !this.cacheDiscarded)
       this.recovery?.write(
         this.draft,
         this.snapshot.draft.etag,
         this.generation,
       );
-    this.notify();
+    if (contentChanged) this.notifyContent();
+    else this.notify();
   }
   setOffline(offline: boolean) {
     if (this.offline === offline) return;
@@ -133,6 +159,7 @@ export class EditorSession {
     )
       throw new Error("当前不能恢复此缓存；本地输入已保留");
     this.draft = structuredClone(record.draft);
+    this.unapprovedCache = null;
     this.invalidContent = false;
     this.snapshot.draft.etag = record.etag;
     this.generation = Math.max(this.generation + 1, record.generation);
@@ -224,6 +251,7 @@ export class EditorSession {
     this.conflict = false;
     this.blocked = false;
     this.error = "";
+    this.unapprovedCache = null;
     await this.save();
   }
   get writable() {
@@ -265,16 +293,34 @@ export class EditorSession {
     return this.approvedRevisionSnapshot;
   }
   get hasUnapprovedChanges(): boolean {
-    const approvedRev = this.approvedRevision;
-    if (approvedRev === null) return true;
-    if (this.approvedRevisionSnapshot) {
-      return !draftMatchesRevision(this.draft, this.approvedRevisionSnapshot);
+    const approvedSnapshot = this.approvedRevisionSnapshot;
+    const cached = this.unapprovedCache;
+    if (
+      cached &&
+      cached.draft === this.draft &&
+      cached.approved === approvedSnapshot
+    ) {
+      return cached.value;
     }
-    if (this.dirty) return true;
-    const currentVariant = this.snapshot.document.variants.find(
-      (v) => v.locale === this.snapshot.draft.value.locale,
-    );
-    return currentVariant?.hasUnapprovedChanges ?? true;
+    const approvedRev = this.approvedRevision;
+    let value: boolean;
+    if (approvedRev === null) value = true;
+    else if (approvedSnapshot) {
+      value = !draftMatchesRevision(this.draft, approvedSnapshot);
+    } else if (this.dirty) {
+      value = true;
+    } else {
+      const currentVariant = this.snapshot.document.variants.find(
+        (v) => v.locale === this.snapshot.draft.value.locale,
+      );
+      value = currentVariant?.hasUnapprovedChanges ?? true;
+    }
+    this.unapprovedCache = {
+      draft: this.draft,
+      approved: approvedSnapshot,
+      value,
+    };
+    return value;
   }
   get submitReady(): boolean {
     return this.canSubmit && this.hasUnapprovedChanges;
@@ -317,16 +363,21 @@ export class EditorSession {
       this.blocked = true;
       throw new Error(this.error);
     }
+    const wasDirty = this.dirty;
     this.draft = {
       ...this.draft,
       title,
       body: result.value as SaveDraft["body"],
     };
+    this.unapprovedCache = null;
     this.invalidContent = false;
     this.dirty = true;
     this.generation++;
     this.error = "";
-    this.cache();
+    this.cache(true);
+    // The first edit changes dirty/indicator state; later keystrokes only
+    // refresh the throttled content listeners.
+    if (!wasDirty) this.notify();
   }
   setAudience(audience: SaveDraft["audience"]) {
     if (
@@ -427,6 +478,9 @@ export class EditorSession {
           this.snapshot.draft.etag,
         );
         this.snapshot.draft = saved;
+        // Clean draft without an approved snapshot falls back to the server
+        // variant flag; a successful save may have changed it.
+        this.unapprovedCache = null;
         // Core API rotates documents.metadata_version on draft save (ADR-015).
         // Refresh document representation and documentEtag to maintain If-Match concurrency basis.
         try {
@@ -523,6 +577,7 @@ export class EditorSession {
         body: structuredClone(saved.value.body),
         expectedApprovedRevision: saved.value.approvedRevision,
       };
+      this.unapprovedCache = null;
       this.invalidContent = false;
       this.dirty = false;
       this.error = "";
@@ -671,6 +726,7 @@ export class EditorSession {
         this.snapshot.editorial.etag,
         key,
       );
+      this.unapprovedCache = null;
       this.draft.expectedApprovedRevision =
         this.snapshot.editorial.value.approvedRevision;
       const newApproved = this.snapshot.editorial.value.approvedRevision;

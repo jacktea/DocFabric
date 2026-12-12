@@ -23,10 +23,12 @@ const documentTocSource = readFileSync(
 );
 
 test("DocumentEditor enables the floating collapsible TOC in both edit and preview modes", () => {
+  // P8-T019: chrome is a stable module constant instead of an inline object.
   assert.match(
     docEditorSource,
-    /<KdocEditor[\s\S]*?mode=\{previewMode \? "preview" : "edit"\}[\s\S]*?chrome=\{\{\s*toc:\s*true\s*\}\}/,
+    /<KdocEditor[\s\S]*?mode=\{previewMode \? "preview" : "edit"\}[\s\S]*?chrome=\{documentEditorChrome\}/,
   );
+  assert.match(docEditorSource, /documentEditorChrome = \{ toc: true \};/);
 });
 
 test("FaqEditorView and SnippetEditorView keep the floating TOC switch disabled in edit and preview modes", () => {

@@ -27,6 +27,7 @@ import {
 } from "@docfabric/kdoc-renderer";
 import {
   buildKdocDocumentDiff,
+  buildStaticBlockDiff,
   type InlineDiffSpan,
   type KdocBlockDiff,
   type KdocBlockDiffStatus,
@@ -562,16 +563,13 @@ function renderCellPlainOrNested(
     return renderInlineRunsHtml(extractRunsFromNode(content[0])) || "&nbsp;";
   }
   const rendered: string[] = [];
+  let index = 0;
   for (const child of content) {
-    const computed = buildKdocDocumentDiff([child], [child], {
-      collapseUnchanged: false,
-    });
-    const sub = computed.blocks[0];
-    if (sub) {
-      rendered.push(
-        renderBlockContentHtml(sub, side, { ...options, nested: true }),
-      );
-    }
+    const sub = buildStaticBlockDiff(child, index);
+    index += 1;
+    rendered.push(
+      renderBlockContentHtml(sub, side, { ...options, nested: true }),
+    );
   }
   const html = rendered.join("");
   return html ? `<div class="kdoc-diff-cell-blocks">${html}</div>` : "&nbsp;";

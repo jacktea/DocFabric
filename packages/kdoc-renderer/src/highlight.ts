@@ -74,6 +74,22 @@ import type { PrismToken, PrismTokenStream } from "prismjs";
 
 export type CodeTokenKind = "kw" | "str" | "num" | "com" | "fn" | "key" | "pun";
 
+/** Hard cap: blocks above this size render escaped plain text, never Prism. */
+export const MAX_HIGHLIGHT_CHARS = 200_000;
+/** Hard cap: a single line above this size aborts lexical tokenization. */
+export const MAX_HIGHLIGHT_LINE_CHARS = 20_000;
+
+function hasOverlongLine(text: string): boolean {
+  let lineStart = 0;
+  for (;;) {
+    const next = text.indexOf("\n", lineStart);
+    const lineEnd = next === -1 ? text.length : next;
+    if (lineEnd - lineStart > MAX_HIGHLIGHT_LINE_CHARS) return true;
+    if (next === -1) return false;
+    lineStart = next + 1;
+  }
+}
+
 export interface CodeToken {
   from: number;
   to: number;
@@ -487,6 +503,10 @@ function collectTokens(
 /**
  * Tokenize a code string into flat, non-overlapping semantic intervals.
  * Unknown or empty languages return an empty array (plain text fallback).
+ *
+ * Extremely large blocks or pathological single lines fall back to plain
+ * escaped text instead of letting Prism's synchronous regex engine freeze the
+ * editor/SSR thread.
  */
 export function tokenizeCode(
   code: string,
@@ -494,10 +514,12 @@ export function tokenizeCode(
 ): CodeToken[] {
   const text = String(code ?? "");
   if (text.length === 0) return [];
+  if (text.length > MAX_HIGHLIGHT_CHARS) return [];
   const lang = normalizeCodeLanguage(language);
   if (!lang) return [];
   const grammar = Prism.languages[lang];
   if (!grammar) return [];
+  if (hasOverlongLine(text)) return [];
 
   const tokens = Prism.tokenize(text, grammar);
   const out: CodeToken[] = [];

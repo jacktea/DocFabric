@@ -521,36 +521,51 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     (saveState !== "error" || retiredAsset) &&
     !busy;
 
-  previewHost.current = createPreviewHost({
-    locale,
-    projectId,
-    assetService,
-    drawings: drawingHost.kdocDrawingService,
-    editorService,
-    snippetService: service,
-    onOpenSnippet: (targetSnippetId, targetLocale) => {
-      openSnippetInNewTab({
+  previewHost.current = useMemo(
+    () =>
+      createPreviewHost({
+        locale,
         projectId,
-        snippetId: targetSnippetId,
-        locale: targetLocale,
-        demo: service.demo,
-      });
-    },
-    onDetachSnippetRef:
-      writable && !previewMode
-        ? (blockId, _targetId, _revision, resolvedBody) => {
-            const res = kdocRef.current?.detachSnippetRef(
-              blockId,
-              resolvedBody,
-            );
-            if (res?.inserted) {
-              setNotice("已将关联引用转为可编辑内容，可按 Cmd/Ctrl+Z 撤销。");
-            } else if (res?.error) {
-              setNotice(res.error);
-            }
-          }
-        : undefined,
-  });
+        assetService,
+        drawings: drawingHost.kdocDrawingService,
+        editorService,
+        snippetService: service,
+        onOpenSnippet: (targetSnippetId, targetLocale) => {
+          openSnippetInNewTab({
+            projectId,
+            snippetId: targetSnippetId,
+            locale: targetLocale,
+            demo: service.demo,
+          });
+        },
+        onDetachSnippetRef:
+          writable && !previewMode
+            ? (blockId, _targetId, _revision, resolvedBody) => {
+                const res = kdocRef.current?.detachSnippetRef(
+                  blockId,
+                  resolvedBody,
+                );
+                if (res?.inserted) {
+                  setNotice(
+                    "已将关联引用转为可编辑内容，可按 Cmd/Ctrl+Z 撤销。",
+                  );
+                } else if (res?.error) {
+                  setNotice(res.error);
+                }
+              }
+            : undefined,
+      }),
+    [
+      assetService,
+      drawingHost.kdocDrawingService,
+      editorService,
+      locale,
+      previewMode,
+      projectId,
+      service,
+      writable,
+    ],
+  );
 
   const handleBodyChange = useCallback(
     (nextBody: SnippetBody | null, invalid: string) => {

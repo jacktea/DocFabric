@@ -42,6 +42,39 @@ export function validDraft(value: unknown): value is SaveDraft {
   );
 }
 
+/**
+ * Cheap structural check for listing caches. Full KDoc conversion (the
+ * expensive part) only runs in `restore`, so opening a document never
+ * re-serializes every zombie draft found in localStorage.
+ */
+function isCachedDraftShape(value: unknown): value is SaveDraft {
+  if (!value || typeof value !== "object") return false;
+  const d = value as SaveDraft;
+  const body = d.body as {
+    schema?: unknown;
+    version?: unknown;
+    content?: unknown;
+  };
+  return (
+    typeof d.title === "string" &&
+    ["Public", "Customer", "Partner", "Internal", "Private"].includes(
+      d.audience,
+    ) &&
+    (d.expectedApprovedRevision === null ||
+      (Number.isInteger(d.expectedApprovedRevision) &&
+        d.expectedApprovedRevision! > 0)) &&
+    Boolean(body) &&
+    body.schema === "kdoc" &&
+    body.version === 1 &&
+    Array.isArray(body.content)
+  );
+}
+
+/** Cross-session zombie drafts older than this are purged on read/write. */
+export const DRAFT_RECOVERY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** Upper bound of recoverable entries per document scope. */
+export const DRAFT_RECOVERY_MAX_ENTRIES = 20;
+
 /** Separate writer keys prevent tabs from erasing each other's unsaved inputs. */
 export class DraftRecoveryStore {
   readonly scope: string;
@@ -50,6 +83,13 @@ export class DraftRecoveryStore {
   warning = "";
   private storage: Storage | null;
   private lastKey?: string;
+  private pending: {
+    draft: SaveDraft;
+    etag: string;
+    generation: number;
+  } | null = null;
+  private flushTimer?: ReturnType<typeof setTimeout>;
+  private unloadHooked = false;
   constructor(scope: string, storage?: Storage) {
     this.scope = scope;
     this.prefix = "docfabric:draft:v1:" + encodeURIComponent(scope) + ":";
@@ -62,9 +102,14 @@ export class DraftRecoveryStore {
     }
   }
   list(): CachedDraft[] {
+    // Reading flush makes recovery visible to callers/tests without waiting
+    // for the debounce window.
+    this.flush();
     try {
       const result: CachedDraft[] = [];
       if (!this.storage) return result;
+      const now = Date.now();
+      const staleKeys: string[] = [];
       for (let i = 0; i < this.storage.length; i++) {
         const key = this.storage.key(i);
         if (!key?.startsWith(this.prefix)) continue;
@@ -83,52 +128,158 @@ export class DraftRecoveryStore {
             Number.isFinite(r.savedAt) &&
             typeof r.etag === "string" &&
             /^"[^"\r\n]+"$/.test(r.etag) &&
-            validDraft(r.draft)
-          )
-            result.push(r);
-          else throw new Error("invalid cache");
+            isCachedDraftShape(r.draft)
+          ) {
+            if (now - r.savedAt > DRAFT_RECOVERY_TTL_MS) staleKeys.push(key);
+            else result.push(r);
+          } else throw new Error("invalid cache");
         } catch {
           this.warning = "发现损坏的本地缓存，已忽略；未覆盖当前输入。";
         }
       }
-      return result.sort((a, b) => b.savedAt - a.savedAt);
+      for (const key of staleKeys) {
+        try {
+          this.storage.removeItem(key);
+        } catch {
+          // Best-effort cleanup; never fail the listing.
+        }
+      }
+      result.sort((a, b) => b.savedAt - a.savedAt);
+      const kept = result.slice(0, DRAFT_RECOVERY_MAX_ENTRIES);
+      for (const old of result.slice(DRAFT_RECOVERY_MAX_ENTRIES)) {
+        try {
+          this.storage.removeItem(this.prefix + old.writer + ":" + old.entryId);
+        } catch {
+          // ignore
+        }
+      }
+      return kept;
     } catch {
       this.warning = "无法读取本地缓存，请保留页面并复制草稿。";
       return [];
     }
   }
+  /** 800–1000ms debounce: keystrokes no longer block on synchronous storage. */
   write(draft: SaveDraft, etag: string, generation: number) {
+    if (!this.storage) {
+      this.warning =
+        "本地缓存写入失败（容量或浏览器限制）；输入仍在页面中，请复制草稿。";
+      return;
+    }
+    this.pending = { draft, etag, generation };
+    this.hookUnload();
+    if (this.flushTimer) return;
+    this.flushTimer = setTimeout(() => {
+      this.flushTimer = undefined;
+      this.writePending();
+    }, 900);
+  }
+  /** Flush any debounced write immediately (unmount, locale switch, page hide). */
+  flush() {
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer);
+      this.flushTimer = undefined;
+    }
+    this.writePending();
+  }
+  private writePending() {
+    const pending = this.pending;
+    if (!pending || !this.storage) return;
+    this.pending = null;
     try {
-      if (!this.storage) throw new Error("unavailable");
+      this.purgeStale();
       const value: CachedDraft = {
         schema: 1,
         scope: this.scope,
         writer: this.writer,
         entryId: randomId(),
-        generation,
+        generation: pending.generation,
         savedAt: Date.now(),
-        etag,
-        // JSON.stringify below snapshots the draft synchronously; an extra
-        // structuredClone would double every keystroke write for no difference.
-        draft,
+        etag: pending.etag,
+        // JSON.stringify below snapshots the draft synchronously.
+        draft: pending.draft,
       };
-      // Each replacement has a unique immutable key. A consuming page can
-      // delete the exact old entry without racing a newer write in its owner.
       const key = this.prefix + this.writer + ":" + value.entryId;
       const previous = this.lastKey;
-      this.storage.setItem(key, JSON.stringify(value));
+      try {
+        this.storage.setItem(key, JSON.stringify(value));
+      } catch (error) {
+        // Quota: delete the previous generation (and any stale scope entries)
+        // before retrying the newest complete snapshot.
+        try {
+          if (previous) this.storage.removeItem(previous);
+          this.purgeStale(true);
+        } catch {
+          // fall through to the retry below
+        }
+        try {
+          this.storage.setItem(key, JSON.stringify(value));
+        } catch {
+          throw error;
+        }
+      }
       this.lastKey = key;
-      if (previous) this.storage.removeItem(previous);
+      if (previous && previous !== key) this.storage.removeItem(previous);
       this.warning = "";
     } catch {
       this.warning =
         "本地缓存写入失败（容量或浏览器限制）；输入仍在页面中，请复制草稿。";
     }
   }
+  /** Delete expired entries, and optionally half of the newest ones on quota. */
+  private purgeStale(aggressive = false) {
+    if (!this.storage) return;
+    const now = Date.now();
+    const entries: { key: string; savedAt: number }[] = [];
+    for (let i = 0; i < this.storage.length; i++) {
+      const key = this.storage.key(i);
+      if (!key?.startsWith(this.prefix)) continue;
+      try {
+        const r = JSON.parse(
+          this.storage.getItem(key) ?? "null",
+        ) as CachedDraft;
+        if (Number.isFinite(r?.savedAt)) {
+          if (now - r.savedAt > DRAFT_RECOVERY_TTL_MS) {
+            this.storage.removeItem(key);
+            continue;
+          }
+          entries.push({ key, savedAt: r.savedAt });
+        }
+      } catch {
+        // Corrupt entries are ignored and left untouched.
+      }
+    }
+    if (!aggressive) return;
+    entries.sort((a, b) => b.savedAt - a.savedAt);
+    for (const entry of entries.slice(Math.floor(entries.length / 2))) {
+      try {
+        this.storage.removeItem(entry.key);
+      } catch {
+        // ignore
+      }
+    }
+  }
+  private hookUnload() {
+    if (this.unloadHooked || typeof window === "undefined") return;
+    this.unloadHooked = true;
+    const flush = () => this.flush();
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", flush);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.flush();
+    });
+  }
   remove(record?: CachedDraft) {
     try {
       if (!this.storage) return;
       if (record && record.scope !== this.scope) return;
+      if (!record) {
+        if (this.flushTimer) {
+          clearTimeout(this.flushTimer);
+          this.flushTimer = undefined;
+        }
+        this.pending = null;
+      }
       const key = record
         ? this.prefix + record.writer + ":" + record.entryId
         : this.lastKey;

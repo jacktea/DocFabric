@@ -11,6 +11,8 @@ import {
   PluginKey,
   Selection,
   TextSelection,
+  type EditorState,
+  type Transaction,
 } from "@tiptap/pm/state";
 import * as transformModule from "@tiptap/pm/transform";
 import { shortId } from "./shortId.ts";
@@ -589,37 +591,92 @@ export interface EditorBlockRestriction {
   allowTables?: boolean;
 }
 
-export const tableScrollTabIndexKey = new PluginKey<boolean>(
-  "kdocTableScrollTabIndex",
-);
+export const tableScrollTabIndexKey = new PluginKey<{
+  enabled: boolean;
+  decorations: DecorationSet | null;
+}>("kdocTableScrollTabIndex");
+
+function buildTableScrollTabIndexDecorations(
+  state: EditorState,
+): DecorationSet | null {
+  const decos: Decoration[] = [];
+  state.doc.descendants((node, pos) => {
+    if (node.type.name === "table") {
+      decos.push(Decoration.node(pos, pos + node.nodeSize, { tabindex: "0" }));
+      return false;
+    }
+    return true;
+  });
+  return decos.length > 0 ? DecorationSet.create(state.doc, decos) : null;
+}
 
 function tableScrollTabIndexPlugin() {
-  return new Plugin({
+  return new Plugin<{
+    enabled: boolean;
+    decorations: DecorationSet | null;
+  }>({
     key: tableScrollTabIndexKey,
     state: {
-      init: () => false,
-      apply(tr, value) {
+      init: () => ({
+        enabled: false,
+        decorations: null,
+      }),
+      apply(tr, value, _oldState, newState) {
         const next = tr.getMeta(tableScrollTabIndexKey);
-        return typeof next === "boolean" ? next : value;
+        if (typeof next === "boolean") {
+          return {
+            enabled: next,
+            decorations: next
+              ? buildTableScrollTabIndexDecorations(newState)
+              : null,
+          };
+        }
+        if (!tr.docChanged || !value.enabled) return value;
+        return {
+          enabled: value.enabled,
+          decorations: buildTableScrollTabIndexDecorations(newState),
+        };
       },
     },
     props: {
       decorations(state) {
-        if (!tableScrollTabIndexKey.getState(state)) return null;
-        const decos: Decoration[] = [];
-        state.doc.descendants((node, pos) => {
-          if (node.type.name === "table") {
-            decos.push(
-              Decoration.node(pos, pos + node.nodeSize, { tabindex: "0" }),
-            );
-            return false;
-          }
-          return true;
-        });
-        return decos.length > 0 ? DecorationSet.create(state.doc, decos) : null;
+        return tableScrollTabIndexKey.getState(state)?.decorations ?? null;
       },
     },
   });
+}
+
+/**
+ * Structural edits that can introduce a missing/duplicate block ID:
+ * split (non-zero open depths), block paste/insert (block children),
+ * replace-around (node markup changes) and explicit `id` attribute steps.
+ * Plain text insertion/deletion and mark changes are excluded.
+ */
+function transactionTouchesBlockStructure(transaction: Transaction): boolean {
+  for (const step of transaction.steps) {
+    const slice = (
+      step as {
+        slice?: {
+          openStart?: number;
+          openEnd?: number;
+          content?: {
+            childCount: number;
+            child(index: number): { isBlock: boolean };
+          };
+        };
+      }
+    ).slice;
+    if (slice) {
+      if ((slice.openStart ?? 0) > 0 || (slice.openEnd ?? 0) > 0) return true;
+      const content = slice.content;
+      if (content && content.childCount > 0) {
+        if (content.child(0).isBlock) return true;
+      }
+      continue;
+    }
+    if ((step as { attr?: unknown }).attr === "id") return true;
+  }
+  return false;
 }
 
 export const editorStatePlugins = (
@@ -685,13 +742,17 @@ export const editorStatePlugins = (
   trailingLinePlugin(newBlockId, Boolean(hooks.ensureTrailingBlock)),
   new Plugin({
     appendTransaction(transactions, _oldState, state) {
-      if (!transactions.some((t) => t.docChanged)) return;
-      const seen = new Set<string>(),
-        reserved = new Set<string>();
-      state.doc.descendants((node) => {
-        if (typeof node.attrs.id === "string" && KDOC_ID.test(node.attrs.id))
-          reserved.add(node.attrs.id);
-      });
+      // Typing inside a textblock cannot add, remove or duplicate block IDs.
+      // Only structural edits pay the document scan, and that scan is one pass.
+      if (
+        !transactions.some(
+          (transaction) =>
+            transaction.docChanged &&
+            transactionTouchesBlockStructure(transaction),
+        )
+      )
+        return;
+      const seen = new Set<string>();
       const tr = state.tr;
       state.doc.descendants((node, pos) => {
         if (!node.isBlock) return;
@@ -699,8 +760,7 @@ export const editorStatePlugins = (
         if (typeof id !== "string" || !KDOC_ID.test(id) || seen.has(id)) {
           do {
             id = newBlockId();
-          } while (reserved.has(id));
-          reserved.add(id);
+          } while (seen.has(id));
           tr.setNodeMarkup(pos, undefined, { ...node.attrs, id });
         }
         seen.add(id);
@@ -2567,6 +2627,180 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
   }
   return value;
 };
+/**
+ * P8-T019: single-pass form of the four save-boundary normalizers.
+ * `editor.getJSON()` shares node `attrs` objects with the live ProseMirror
+ * document, so every modified `attrs` is copied (never mutated in place) while
+ * content arrays are replaced on the fresh output object.
+ */
+function normalizeKdocInputInPlace(value: JSONContent): JSONContent {
+  if (Array.isArray(value.content)) {
+    value.content = value.content.map(normalizeKdocInputInPlace);
+  }
+  const type = value.type;
+  if ((type === "tableCell" || type === "tableHeader") && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.colspan === displayOnlyCellAttrs.colspan) delete attrs.colspan;
+    if (attrs.rowspan === displayOnlyCellAttrs.rowspan) delete attrs.rowspan;
+    if (
+      attrs.colwidth === displayOnlyCellAttrs.colwidth ||
+      isUnsetOrPartialColwidth(attrs.colwidth)
+    )
+      delete attrs.colwidth;
+    if (attrs.backgroundColor === null || attrs.backgroundColor === undefined)
+      delete attrs.backgroundColor;
+    if (
+      attrs.backgroundOpacity === null ||
+      attrs.backgroundOpacity === undefined ||
+      attrs.backgroundOpacity === 100
+    )
+      delete attrs.backgroundOpacity;
+    for (const key of [
+      "borderStyle",
+      "borderWidth",
+      "borderColor",
+      "borderOpacity",
+    ] as const) {
+      if (
+        attrs[key] === null ||
+        attrs[key] === undefined ||
+        (key === "borderOpacity" && attrs[key] === 100)
+      )
+        delete attrs[key];
+    }
+    value.attrs = attrs;
+  }
+  if (type === "table" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    for (const key of [
+      "borderStyle",
+      "borderWidth",
+      "borderColor",
+      "borderOpacity",
+    ] as const) {
+      if (
+        attrs[key] === null ||
+        attrs[key] === undefined ||
+        (key === "borderOpacity" && attrs[key] === 100)
+      )
+        delete attrs[key];
+    }
+    if (Object.keys(attrs).length) value.attrs = attrs;
+    else delete value.attrs;
+  }
+  if (Array.isArray(value.marks)) {
+    const marks: JSONContent["marks"] = [];
+    for (const mark of value.marks) {
+      if (!mark) continue;
+      if (mark.type === "textStyle") {
+        const attrs = Object.fromEntries(
+          Object.entries(mark.attrs ?? {}).filter(
+            ([, v]) => v !== null && v !== undefined,
+          ),
+        );
+        if (Object.keys(attrs).length) marks.push({ ...mark, attrs });
+        continue;
+      }
+      if (mark.type === "documentLink" && mark.attrs?.blockId === null) {
+        const attrs = { ...mark.attrs };
+        delete attrs.blockId;
+        marks.push({ ...mark, attrs });
+        continue;
+      }
+      if (mark.type === "highlight" && mark.attrs) {
+        const attrs = Object.fromEntries(
+          Object.entries(mark.attrs).filter(
+            ([key, v]) =>
+              v !== null &&
+              v !== undefined &&
+              !(key === "opacity" && v === 100),
+          ),
+        );
+        marks.push(
+          Object.keys(attrs).length
+            ? { ...mark, attrs }
+            : ({ type: "highlight" } as NonNullable<
+                JSONContent["marks"]
+              >[number]),
+        );
+        continue;
+      }
+      marks.push(mark);
+    }
+    value.marks = marks;
+  }
+
+  if ((type === "paragraph" || type === "heading") && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (
+      attrs.indent === null ||
+      attrs.indent === undefined ||
+      attrs.indent === 0
+    )
+      delete attrs.indent;
+    if (type === "heading") {
+      if (attrs.numbering !== true) delete attrs.numbering;
+      if (
+        attrs.numberingStart === null ||
+        attrs.numberingStart === undefined ||
+        attrs.numbering !== true
+      )
+        delete attrs.numberingStart;
+    }
+    value.attrs = attrs;
+  }
+  if (type === "image" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    for (const key of ["width", "height", "align", "src", "assetId"] as const)
+      if (attrs[key] === null || attrs[key] === undefined) delete attrs[key];
+    value.attrs = attrs;
+  }
+  if (type === "mathBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (typeof attrs.latex !== "string") attrs.latex = "";
+    value.attrs = attrs;
+  }
+  if (type === "mermaidBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (typeof attrs.code !== "string") attrs.code = "";
+    value.attrs = attrs;
+  }
+  if (type === "drawingBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    for (const key of ["title", "width", "align"] as const) {
+      if (attrs[key] === null || attrs[key] === undefined) delete attrs[key];
+    }
+    if (attrs.title === "") delete attrs.title;
+    value.attrs = attrs;
+  }
+  if (type === "codeBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (
+      attrs.language === null ||
+      attrs.language === undefined ||
+      attrs.language === ""
+    )
+      delete attrs.language;
+    if (attrs.wrap === false || attrs.wrap === null || attrs.wrap === undefined)
+      delete attrs.wrap;
+    value.attrs = attrs;
+  }
+  if (type === "columns" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.gap === null || attrs.gap === undefined) delete attrs.gap;
+    value.attrs = attrs;
+  }
+  if (type === "column" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.width === null || attrs.width === undefined) delete attrs.width;
+    value.attrs = attrs;
+  }
+  return value;
+}
+
 /** 保存边界：任意编辑器形态 JSON（state.doc.toJSON() 等）→ KDoc 送检 JSON。 */
 export const toKdocInput = (json: JSONContent) =>
   normalizeOptionalMarkAttrs(
@@ -2577,7 +2811,7 @@ export const toKdocInput = (json: JSONContent) =>
     ),
   );
 export const editorJSON = (editor: Editor) =>
-  toKdocInput(editor.getJSON() as JSONContent);
+  normalizeKdocInputInPlace(editor.getJSON() as JSONContent);
 export function contentForEditor(content: JSONContent): JSONContent {
   return content.content?.length
     ? content

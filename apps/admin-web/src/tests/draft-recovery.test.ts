@@ -118,6 +118,8 @@ test("Recovery: independent tab generations survive another tab save/discard and
     session.snapshot.draft.etag,
     4,
   );
+  // P8-T019: writes are debounced; flush to make the newer generation visible.
+  second.flush();
   store.remove(old);
   assert.equal(store.list().length, 2);
   await session.save();
@@ -154,6 +156,8 @@ test("Recovery: quota or disabled storage keeps in-memory input and reports pers
   const { session, store } = await setup(storage);
   session.change("quota input", session.content());
   assert.equal(session.draft.title, "quota input");
+  // P8-T019: storage writes are debounced; flush before asserting the failure.
+  store.flush();
   assert.match(session.cacheWarning, /写入失败/);
   assert.equal(store.list().length, 0);
   await session.save();

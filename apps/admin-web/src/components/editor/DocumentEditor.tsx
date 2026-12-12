@@ -80,6 +80,7 @@ import {
 import { buildDisambiguatedLabels } from "../patterns/patternHelpers.ts";
 import {
   useCallback,
+  useDeferredValue,
   useEffect,
   useId,
   useMemo,
@@ -245,6 +246,10 @@ import {
   DraftRecoveryStore,
   recoveryScope,
 } from "../../editor/draftRecovery.ts";
+import {
+  createConcurrencyQueue,
+  REFERENCE_LOOKUP_RETRY_MS,
+} from "../../editor/referenceLookups.ts";
 import { exitPreviewHash, parsePreviewMode } from "../../editor/previewMode.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
@@ -274,6 +279,8 @@ const documentInsertKinds = [
   ...insertKinds,
   ["documentRef", "文档引用"],
 ] as const;
+/** Stable identity: inline `{{ toc: true }}` churned KdocEditor props. */
+const documentEditorChrome = { toc: true };
 
 /** 文档引用面板的类型图标映射（图标来自编辑器图标库，标签来自 documentReferencesPanel）。 */
 const referenceKindIcon: Record<string, EditorIconName> = {
@@ -1298,9 +1305,10 @@ function EditorWorkspace({
   const kdocRef = useRef<KdocEditorHandle>(null);
   const latestValueRef = useRef<JSONContent>(s.content());
   const [resetGeneration, setResetGeneration] = useState(0);
+  const deferredBody = useDeferredValue(s.draft.body);
   const documentReferences = useMemo(
-    () => extractDraftReferences(s.draft.body),
-    [s.draft.body],
+    () => extractDraftReferences(deferredBody),
+    [deferredBody],
   );
   // P2-T010 explicit upgrade: resolve per-Snippet approved revisions for every
   // snippetRef in this draft. Only approved revisions are ever offered; there
@@ -1310,8 +1318,9 @@ function EditorWorkspace({
   >({});
   // One in-flight/settled lookup per Locale+Snippet; the editor's own initial
   // content update re-runs this effect, so the cache must not live in state
-  // nor be cancelled by effect cleanup.
+  // nor be cancelled by effect cleanup. Failures release the key for retry.
   const snippetLookups = useRef(new Map<string, Promise<number[]>>());
+  const snippetLookupQueue = useMemo(() => createConcurrencyQueue(4), []);
   useEffect(() => {
     const locale = s.snapshot.draft.value.locale;
     const snippetIds = [
@@ -1325,21 +1334,31 @@ function EditorWorkspace({
       const key = `${locale}|${id}`;
       if (snippetLookups.current.has(key)) continue;
       // Each Locale owns an independent approved pointer (ADR-018).
-      const lookup = snippetService
-        .listSnippetRevisions(id, locale)
-        .then((revisions) =>
-          revisions
-            .filter((rev) => rev.approvedAt !== null)
-            .map((rev) => rev.revision)
-            .sort((a, b) => a - b),
-        )
-        .catch(() => [] as number[]);
-      snippetLookups.current.set(key, lookup);
-      void lookup.then((approved) =>
+      const lookup = snippetLookupQueue.enqueue(() =>
+        snippetService.listSnippetRevisions(id, locale).then(
+          (revisions) =>
+            revisions
+              .filter((rev) => rev.approvedAt !== null)
+              .map((rev) => rev.revision)
+              .sort((a, b) => a - b),
+          (error) => {
+            snippetLookups.current.delete(key);
+            throw error;
+          },
+        ),
+      );
+      const tracked = lookup.catch(() => [] as number[]);
+      snippetLookups.current.set(key, tracked);
+      void tracked.then((approved) =>
         setSnippetApproved((prev) => ({ ...prev, [id]: approved })),
       );
     }
-  }, [documentReferences, s.snapshot.draft.value.locale, snippetService]);
+  }, [
+    documentReferences,
+    s.snapshot.draft.value.locale,
+    snippetLookupQueue,
+    snippetService,
+  ]);
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -1354,6 +1373,9 @@ function EditorWorkspace({
     Record<string, "loading" | "ready" | "unavailable">
   >({});
   const refNameLookups = useRef(new Set<string>());
+  const refNameRetries = useRef(new Map<string, number>());
+  const referenceLookupQueue = useMemo(() => createConcurrencyQueue(4), []);
+  const [lookupRetryTick, setLookupRetryTick] = useState(0);
   useEffect(() => {
     const locale = s.snapshot.draft.value.locale;
     const projectId = s.snapshot.document.projectId;
@@ -1371,66 +1393,72 @@ function EditorWorkspace({
       if (!mountedRef.current) return;
       setRefTargetStatus((prev) => ({ ...prev, [key]: "unavailable" }));
     };
+    /**
+     * Bounded-concurrency lookup with a released key + delayed effect re-run
+     * on failure, so transient 5xx/network errors are retried instead of
+     * permanently rendering "不可用".
+     */
+    const scheduleLookup = (
+      key: string,
+      load: () => Promise<string | null>,
+    ) => {
+      if (refNameLookups.current.has(key)) return;
+      refNameLookups.current.add(key);
+      markLoading(key);
+      void referenceLookupQueue
+        .enqueue(load)
+        .then((name) => {
+          refNameRetries.current.delete(key);
+          if (name) markReady(key, name);
+          else markUnavailable(key);
+        })
+        .catch(() => {
+          markUnavailable(key);
+          refNameLookups.current.delete(key);
+          const attempts = refNameRetries.current.get(key) ?? 0;
+          if (attempts >= 2) return;
+          refNameRetries.current.set(key, attempts + 1);
+          setTimeout(() => {
+            if (mountedRef.current) setLookupRetryTick((tick) => tick + 1);
+          }, REFERENCE_LOOKUP_RETRY_MS);
+        });
+    };
 
     for (const ref of documentReferences) {
       if ((ref.kind === "image" || ref.kind === "attachment") && ref.targetId) {
         const key = `asset:${ref.targetId}`;
-        if (!refNameLookups.current.has(key)) {
-          refNameLookups.current.add(key);
-          markLoading(key);
-          void assetService
-            .getAsset(ref.targetId)
-            .then((res) => {
-              if (res.value.name) markReady(key, res.value.name);
-              else markUnavailable(key);
-            })
-            .catch(() => markUnavailable(key));
-        }
+        scheduleLookup(key, async () => {
+          const res = await assetService.getAsset(ref.targetId!);
+          return res.value.name || null;
+        });
       } else if (ref.kind === "snippetRef" && ref.targetId) {
         const key = `snippet:${ref.targetId}`;
-        if (!refNameLookups.current.has(key)) {
-          refNameLookups.current.add(key);
-          markLoading(key);
-          void snippetService
-            .getSnippet(ref.targetId)
-            .then((res) => {
-              if (res.value.name) markReady(key, res.value.name);
-              else markUnavailable(key);
-            })
-            .catch(() => markUnavailable(key));
-        }
+        scheduleLookup(key, async () => {
+          const res = await snippetService.getSnippet(ref.targetId!);
+          return res.value.name || null;
+        });
       } else if (
         (ref.kind === "documentRef" || ref.kind === "documentLink") &&
         ref.targetId
       ) {
         const key = `doc:${locale}:${ref.targetId}`;
-        if (!refNameLookups.current.has(key)) {
-          refNameLookups.current.add(key);
-          markLoading(key);
-          void s.service
-            .getDocument(ref.targetId, { projectId })
-            .then((res) => {
-              const title =
-                res.value.variants.find((variant) => variant.locale === locale)
-                  ?.title || res.value.variants[0]?.title;
-              if (title) markReady(key, title);
-              else markUnavailable(key);
-            })
-            .catch(() => markUnavailable(key));
-        }
+        scheduleLookup(key, async () => {
+          const res = await s.service.getDocument(ref.targetId!, { projectId });
+          return (
+            res.value.variants.find((variant) => variant.locale === locale)
+              ?.title ||
+            res.value.variants[0]?.title ||
+            null
+          );
+        });
       } else if (ref.kind === "apiRef" && ref.targetId) {
         const key = `api:${ref.targetId}`;
-        if (!refNameLookups.current.has(key)) {
-          refNameLookups.current.add(key);
-          markLoading(key);
-          void apiDefinitionService
-            .getApiDefinition(ref.targetId)
-            .then((res) => {
-              if (res.value.name) markReady(key, res.value.name);
-              else markUnavailable(key);
-            })
-            .catch(() => markUnavailable(key));
-        }
+        scheduleLookup(key, async () => {
+          const res = await apiDefinitionService.getApiDefinition(
+            ref.targetId!,
+          );
+          return res.value.name || null;
+        });
       }
     }
   }, [
@@ -1438,6 +1466,8 @@ function EditorWorkspace({
     assetService,
     snippetService,
     apiDefinitionService,
+    referenceLookupQueue,
+    lookupRetryTick,
     s,
   ]);
   const run = useCallback(
@@ -1487,8 +1517,21 @@ function EditorWorkspace({
     };
   }, [dirtyBridgeRef, s, refresh, onDocumentMutated]);
   useEffect(() => {
-    return s.subscribe(refresh);
-  }, [s, refresh]);
+    return () => {
+      // Locale/document switch or unmount must not lose the debounced cache.
+      s.flushRecovery();
+    };
+  }, [s]);
+  useEffect(() => {
+    // Structural/save-state changes re-render once; body keystrokes only
+    // schedule the 300ms indicator refresh (P8-T019).
+    const unsubscribe = s.subscribe(refresh);
+    const unsubscribeContent = s.subscribeContent(refreshSoon);
+    return () => {
+      unsubscribe();
+      unsubscribeContent();
+    };
+  }, [s, refresh, refreshSoon]);
   useEffect(() => {
     const online = () => {
       s.setOffline(false);
@@ -1526,7 +1569,21 @@ function EditorWorkspace({
       });
     }, 1200);
     return () => clearTimeout(timer);
-  });
+  }, [
+    liveTranslation?.status,
+    onDocumentMutated,
+    previewMode,
+    run,
+    s,
+    s.blocked,
+    s.busy,
+    s.dirty,
+    s.offline,
+    s.recoveryPending,
+    s.savingDraft,
+    s.writable,
+    suspendAutoSave,
+  ]);
   useEffect(() => {
     let acceptedHash = window.location.hash;
     const pending = () => s.dirty || s.busy || s.pendingOperation;
@@ -4272,7 +4329,7 @@ function EditorWorkspace({
               variant={editorVariant}
               preset="classic-full"
               imageSourceMode="asset-only"
-              chrome={{ toc: true }}
+              chrome={documentEditorChrome}
               resetKey={resetGeneration}
               imageDisplay={imageDisplay}
               attachmentDisplay={attachmentDisplay}

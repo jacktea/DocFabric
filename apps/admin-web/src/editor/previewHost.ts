@@ -74,6 +74,9 @@ export function createPreviewHost(input: {
     onOpenSnippet,
   } = input;
   const snippetNameCache = new Map<string, Promise<string | null>>();
+  // P8-T019: documentRef cards ask for the same target title repeatedly; cache
+  // resolved titles and coalesce concurrent lookups by document+locale.
+  const documentTitleCache = new Map<string, Promise<string | null>>();
   const resolvedDrawings =
     drawings ??
     (input.projectId
@@ -89,19 +92,30 @@ export function createPreviewHost(input: {
     documentTitles: {
       async getDocumentTitle(documentId, targetLocale) {
         if (!editorService) return null;
-        try {
-          const { value } = await editorService.getDocument(documentId, {
-            projectId: input.projectId,
-          });
-          if (input.projectId && value.projectId !== input.projectId)
-            return null;
-          const variant =
-            value.variants.find((entry) => entry.locale === targetLocale) ??
-            value.variants[0];
-          return variant ? { title: variant.title } : null;
-        } catch {
-          return null;
+        const key = `${input.projectId ?? ""}|${targetLocale}|${documentId}`;
+        let pending = documentTitleCache.get(key);
+        if (!pending) {
+          pending = editorService
+            .getDocument(documentId, { projectId: input.projectId })
+            .then(({ value }) => {
+              if (input.projectId && value.projectId !== input.projectId)
+                return null;
+              const variant =
+                value.variants.find((entry) => entry.locale === targetLocale) ??
+                value.variants[0];
+              return variant ? { title: variant.title } : null;
+            })
+            .then((result) => result?.title ?? null)
+            .catch(() => {
+              // Failures are not cached, so a later refresh can retry.
+              documentTitleCache.delete(key);
+              return null;
+            });
+          documentTitleCache.set(key, pending);
         }
+        const title = await pending;
+        if (!title) return null;
+        return { title };
       },
     },
     snippets: {

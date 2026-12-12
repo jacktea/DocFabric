@@ -15,7 +15,7 @@ import { shortId } from "./shortId.ts";
 
 export const MAX_ORDERED_LIST_START = 9_007_199_254_740_991;
 
-export const orderedListNumberingKey = new PluginKey(
+export const orderedListNumberingKey = new PluginKey<DecorationSet>(
   "kdocOrderedListNumbering",
 );
 
@@ -422,11 +422,20 @@ export function buildOrderedListDecorations(
 export function orderedListNumberingPlugin(
   generateId: () => string = defaultIdGenerator,
 ): Plugin {
-  return new Plugin({
+  return new Plugin<DecorationSet>({
     key: orderedListNumberingKey,
+    // P8-T019: decorations depend only on the doc. Selection/cursor movement
+    // must reuse the cached set instead of walking every list on each key.
+    state: {
+      init: (_config, state) => buildOrderedListDecorations(state, generateId),
+      apply(tr, value, _oldState, newState) {
+        if (!tr.docChanged) return value;
+        return buildOrderedListDecorations(newState, generateId);
+      },
+    },
     props: {
       decorations(state) {
-        return buildOrderedListDecorations(state, generateId);
+        return orderedListNumberingKey.getState(state) ?? DecorationSet.empty;
       },
     },
   });

@@ -750,30 +750,50 @@ export function bigramDiceSimilarity(a: string, b: string): number {
   if (!normA || !normB) return 0;
   if (normA === normB) return 1;
 
-  const charsA = Array.from(normA);
-  const charsB = Array.from(normB);
-  if (charsA.length < 2 || charsB.length < 2) {
-    return normA === normB ? 1 : 0;
-  }
+  const profileA = buildTextBigramProfile(normA);
+  const profileB = buildTextBigramProfile(normB);
+  return bigramDiceProfiles(profileA, profileB);
+}
 
-  const bigramsA = new Map<string, number>();
-  for (let i = 0; i < charsA.length - 1; i += 1) {
-    const gram = charsA[i] + charsA[i + 1];
-    bigramsA.set(gram, (bigramsA.get(gram) ?? 0) + 1);
-  }
+interface TextBigramProfile {
+  normalizedText: string;
+  charCount: number;
+  bigrams: Map<string, number> | null;
+}
 
-  let intersection = 0;
-  const countB = charsB.length - 1;
-  for (let i = 0; i < countB; i += 1) {
-    const gram = charsB[i] + charsB[i + 1];
-    const remaining = bigramsA.get(gram) ?? 0;
-    if (remaining > 0) {
-      intersection += 1;
-      bigramsA.set(gram, remaining - 1);
+function buildTextBigramProfile(normalized: string): TextBigramProfile {
+  const chars = Array.from(normalized);
+  let bigrams: Map<string, number> | null = null;
+  if (chars.length >= 2) {
+    bigrams = new Map<string, number>();
+    for (let i = 0; i < chars.length - 1; i += 1) {
+      const gram = chars[i] + chars[i + 1];
+      bigrams.set(gram, (bigrams.get(gram) ?? 0) + 1);
     }
   }
+  return { normalizedText: normalized, charCount: chars.length, bigrams };
+}
 
-  const total = charsA.length - 1 + countB;
+function bigramDiceProfiles(
+  left: TextBigramProfile,
+  right: TextBigramProfile,
+): number {
+  if (!left.normalizedText || !right.normalizedText) return 0;
+  if (left.normalizedText === right.normalizedText) return 1;
+  if (left.charCount < 2 || right.charCount < 2) return 0;
+  const leftBigrams = left.bigrams;
+  const rightBigrams = right.bigrams;
+  if (!leftBigrams || !rightBigrams) return 0;
+  let intersection = 0;
+  const [smaller, larger] =
+    leftBigrams.size <= rightBigrams.size
+      ? [leftBigrams, rightBigrams]
+      : [rightBigrams, leftBigrams];
+  for (const [gram, count] of smaller) {
+    const other = larger.get(gram);
+    if (other) intersection += Math.min(count, other);
+  }
+  const total = left.charCount - 1 + right.charCount - 1;
   return total === 0 ? 0 : (2 * intersection) / total;
 }
 
@@ -925,22 +945,57 @@ function lcsIncreasingPairs(pairs: readonly AlignedPair[]): AlignedPair[] {
   if (pairs.length === 0) return [];
   const sorted = [...pairs].sort((a, b) => a.leftIndex - b.leftIndex);
   const n = sorted.length;
-  const dp = new Array<number>(n).fill(1);
-  const prev = new Array<number>(n).fill(-1);
+  if (n === 1) return sorted;
 
+  // O(N log N) longest strictly increasing subsequence over rightIndex.
+  // The previous O(N^2) double loop made large keyless documents quadratic.
+  const rightValues = sorted.map((pair) => pair.rightIndex);
+  const uniqueValues = [...new Set(rightValues)].sort((a, b) => a - b);
+  const rankOf = new Map<number, number>();
+  for (let i = 0; i < uniqueValues.length; i += 1) {
+    rankOf.set(uniqueValues[i], i + 1);
+  }
+
+  // Fenwick tree storing (bestLength, earliestIndex) for ranks <= r.
+  const size = uniqueValues.length;
+  const treeLen = new Int32Array(size + 1);
+  const treePos = new Int32Array(size + 1).fill(-1);
+  const query = (rank: number): { len: number; pos: number } => {
+    let len = 0;
+    let pos = -1;
+    for (let i = rank; i > 0; i -= i & -i) {
+      if (treeLen[i] > len || (treeLen[i] === len && treePos[i] < pos)) {
+        len = treeLen[i];
+        pos = treePos[i];
+      } else if (pos === -1 && treeLen[i] === 0) {
+        pos = treePos[i];
+      }
+    }
+    return { len, pos };
+  };
+  const update = (rank: number, len: number, pos: number) => {
+    for (let i = rank; i <= size; i += i & -i) {
+      if (len > treeLen[i] || (len === treeLen[i] && pos < treePos[i])) {
+        treeLen[i] = len;
+        treePos[i] = pos;
+      }
+    }
+  };
+
+  const dp = new Int32Array(n);
+  const prev = new Int32Array(n).fill(-1);
   let bestLen = 0;
   let bestEnd = -1;
   for (let i = 0; i < n; i += 1) {
-    for (let j = 0; j < i; j += 1) {
-      if (sorted[j].rightIndex < sorted[i].rightIndex && dp[j] + 1 > dp[i]) {
-        dp[i] = dp[j] + 1;
-        prev[i] = j;
-      }
-    }
+    const rank = rankOf.get(sorted[i].rightIndex)!;
+    const before = query(rank - 1);
+    dp[i] = before.len + 1;
+    prev[i] = before.pos;
     if (dp[i] > bestLen) {
       bestLen = dp[i];
       bestEnd = i;
     }
+    update(rank, dp[i], i);
   }
 
   const out: AlignedPair[] = [];
@@ -1144,6 +1199,40 @@ function alignSequence(
       for (const item of unmatchedRight) {
         rightTexts.set(item.index, nodeReadableText(item.node));
       }
+      // Pre-normalize and pre-tokenize each candidate text once. Stage 2 used
+      // to rebuild the left bigram map for every (left, right) pair.
+      const leftProfiles = new Map<number, TextBigramProfile>();
+      const rightProfiles = new Map<number, TextBigramProfile>();
+      for (const item of unmatchedLeft) {
+        leftProfiles.set(
+          item.index,
+          buildTextBigramProfile(
+            (leftTexts.get(item.index) ?? "").replace(/\s+/g, " ").trim(),
+          ),
+        );
+      }
+      for (const item of unmatchedRight) {
+        rightProfiles.set(
+          item.index,
+          buildTextBigramProfile(
+            (rightTexts.get(item.index) ?? "").replace(/\s+/g, " ").trim(),
+          ),
+        );
+      }
+      // unmatchedRight preserves ascending block-index order; binary search
+      // restricts each left block to its similarity window instead of
+      // scanning every unmatched right block.
+      const rightIndexes = unmatchedRight.map((item) => item.index);
+      const lowerBound = (value: number) => {
+        let lo = 0;
+        let hi = rightIndexes.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (rightIndexes[mid] < value) lo = mid + 1;
+          else hi = mid;
+        }
+        return lo;
+      };
 
       const projectExpectedRightIndex = (lIdx: number): number => {
         if (stage1Skeleton.length === 0) {
@@ -1154,15 +1243,21 @@ function alignSequence(
         let prevR = -1;
         let nextL = left.length;
         let nextR = right.length;
-        for (const anchor of stage1Skeleton) {
-          if (anchor.leftIndex < lIdx) {
-            prevL = anchor.leftIndex;
-            prevR = anchor.rightIndex;
-          } else if (anchor.leftIndex > lIdx) {
-            nextL = anchor.leftIndex;
-            nextR = anchor.rightIndex;
-            break;
-          }
+        // Skeleton is ascending by leftIndex; binary search the neighbours.
+        let lo = 0;
+        let hi = stage1Skeleton.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (stage1Skeleton[mid].leftIndex < lIdx) lo = mid + 1;
+          else hi = mid;
+        }
+        if (lo > 0) {
+          prevL = stage1Skeleton[lo - 1].leftIndex;
+          prevR = stage1Skeleton[lo - 1].rightIndex;
+        }
+        if (lo < stage1Skeleton.length) {
+          nextL = stage1Skeleton[lo].leftIndex;
+          nextR = stage1Skeleton[lo].rightIndex;
         }
         const spanL = Math.max(1, nextL - prevL);
         const spanR = Math.max(1, nextR - prevR);
@@ -1177,17 +1272,19 @@ function alignSequence(
       }> = [];
 
       for (const lItem of unmatchedLeft) {
-        const lText = leftTexts.get(lItem.index) ?? "";
-        if (!lText.trim()) continue;
+        const lProfile = leftProfiles.get(lItem.index);
+        if (!lProfile || !lProfile.normalizedText.trim()) continue;
         const expectedR = projectExpectedRightIndex(lItem.index);
-
-        for (const rItem of unmatchedRight) {
+        const window = options.similarityWindow;
+        const start = lowerBound(expectedR - window);
+        for (let k = start; k < rightIndexes.length; k += 1) {
+          const rItem = unmatchedRight[k];
           const dist = Math.abs(rItem.index - expectedR);
-          if (dist > options.similarityWindow) continue;
+          if (dist > window) break;
           if (!areBlockTypesCompatible(lItem.type, rItem.type)) continue;
-          const rText = rightTexts.get(rItem.index) ?? "";
-          if (!rText.trim()) continue;
-          const score = bigramDiceSimilarity(lText, rText);
+          const rProfile = rightProfiles.get(rItem.index);
+          if (!rProfile || !rProfile.normalizedText.trim()) continue;
+          const score = bigramDiceProfiles(lProfile, rProfile);
           if (score >= options.similarityThreshold) {
             candidates.push({
               leftIndex: lItem.index,
@@ -1665,11 +1762,53 @@ function logicalRowWidths(grid: readonly KdocTableCellInfo[][]): number[] {
   });
 }
 
+interface RowSimilarityProfile {
+  /** Space-normalized joined cell text (same input as bigramDiceSimilarity). */
+  normalizedText: string;
+  cellTexts: readonly string[];
+  allHeader: boolean;
+  charCount: number;
+  bigrams: Map<string, number> | null;
+}
+
+function buildRowProfile(
+  row: readonly KdocTableCellInfo[],
+): RowSimilarityProfile {
+  const text = row.map((c) => c.plainText).join(" | ");
+  const normalizedText = text.replace(/\s+/g, " ").trim();
+  const chars = Array.from(normalizedText);
+  let bigrams: Map<string, number> | null = null;
+  if (chars.length >= 2) {
+    bigrams = new Map<string, number>();
+    for (let i = 0; i < chars.length - 1; i += 1) {
+      const gram = chars[i] + chars[i + 1];
+      bigrams.set(gram, (bigrams.get(gram) ?? 0) + 1);
+    }
+  }
+  return {
+    normalizedText,
+    cellTexts: row.map((c) => c.plainText),
+    allHeader: row.every((c) => c.type === "tableHeader"),
+    charCount: chars.length,
+    bigrams,
+  };
+}
+
+/** Same result as bigramDiceSimilarity, reusing precomputed bigram maps. */
+function profileDiceSimilarity(
+  left: RowSimilarityProfile,
+  right: RowSimilarityProfile,
+): number {
+  return bigramDiceProfiles(left, right);
+}
+
 function rowSimilarity(
   leftRow: readonly KdocTableCellInfo[],
   rightRow: readonly KdocTableCellInfo[],
   leftRowNode?: JSONContent,
   rightRowNode?: JSONContent,
+  leftProfile?: RowSimilarityProfile,
+  rightProfile?: RowSimilarityProfile,
 ): number {
   const leftId = extractBlockId(leftRowNode);
   const rightId = extractBlockId(rightRowNode);
@@ -1679,7 +1818,9 @@ function rowSimilarity(
   const rightText = rightRow.map((c) => c.plainText).join(" | ");
   if (leftText === rightText && leftText.length > 0) return 1;
 
-  const textSim = bigramDiceSimilarity(leftText, rightText);
+  const lp = leftProfile ?? buildRowProfile(leftRow);
+  const rp = rightProfile ?? buildRowProfile(rightRow);
+  const textSim = profileDiceSimilarity(lp, rp);
   const maxLen = Math.max(leftRow.length, rightRow.length, 1);
   let exactCells = 0;
   const minLen = Math.min(leftRow.length, rightRow.length);
@@ -1689,9 +1830,7 @@ function rowSimilarity(
     }
   }
   const cellRatio = exactCells / maxLen;
-  const leftHeader = leftRow.every((c) => c.type === "tableHeader");
-  const rightHeader = rightRow.every((c) => c.type === "tableHeader");
-  const headerBonus = leftHeader === rightHeader ? 0.1 : -0.2;
+  const headerBonus = lp.allHeader === rp.allHeader ? 0.1 : -0.2;
   return Math.max(
     0,
     Math.min(1, textSim * 0.65 + cellRatio * 0.35 + headerBonus),
@@ -1703,14 +1842,78 @@ interface AlignedRowPair {
   rightRowIndex: number | null;
 }
 
+/** Row-similarity matrix cells above this budget use the linear fallback. */
+const MAX_TABLE_ROW_ALIGN_CELLS = 250_000;
+
+function buildRowProfiles(
+  grid: readonly KdocTableCellInfo[][],
+): RowSimilarityProfile[] {
+  return grid.map(buildRowProfile);
+}
+
+/**
+ * Linear-time fallback for pathological tables (for example 1,000 x 1,000):
+ * rows that share an explicit ID or identical text stay aligned by index,
+ * additions/removals are appended instead of running the quadratic
+ * weighted alignment.
+ */
+function alignTableRowsLinear(
+  leftGrid: readonly KdocTableCellInfo[][],
+  rightGrid: readonly KdocTableCellInfo[][],
+  leftRowNodes: readonly JSONContent[],
+  rightRowNodes: readonly JSONContent[],
+  leftProfiles: readonly RowSimilarityProfile[],
+  rightProfiles: readonly RowSimilarityProfile[],
+): AlignedRowPair[] {
+  const aligned: AlignedRowPair[] = [];
+  const m = leftGrid.length;
+  const n = rightGrid.length;
+  const min = Math.min(m, n);
+  for (let i = 0; i < min; i += 1) {
+    const leftId = extractBlockId(leftRowNodes[i]);
+    const rightId = extractBlockId(rightRowNodes[i]);
+    const sameIdentity =
+      (leftId && rightId && leftId === rightId) ||
+      (leftProfiles[i].normalizedText.length > 0 &&
+        leftProfiles[i].normalizedText === rightProfiles[i].normalizedText);
+    if (sameIdentity) {
+      aligned.push({ leftRowIndex: i, rightRowIndex: i });
+    } else {
+      aligned.push({ leftRowIndex: i, rightRowIndex: null });
+      aligned.push({ leftRowIndex: null, rightRowIndex: i });
+    }
+  }
+  for (let i = min; i < m; i += 1) {
+    aligned.push({ leftRowIndex: i, rightRowIndex: null });
+  }
+  for (let j = min; j < n; j += 1) {
+    aligned.push({ leftRowIndex: null, rightRowIndex: j });
+  }
+  return aligned;
+}
+
 function alignTableRows(
   leftGrid: readonly KdocTableCellInfo[][],
   rightGrid: readonly KdocTableCellInfo[][],
   leftRowNodes: readonly JSONContent[],
   rightRowNodes: readonly JSONContent[],
+  precomputedLeftProfiles?: readonly RowSimilarityProfile[],
+  precomputedRightProfiles?: readonly RowSimilarityProfile[],
 ): AlignedRowPair[] {
   const m = leftGrid.length;
   const n = rightGrid.length;
+  const leftProfiles = precomputedLeftProfiles ?? buildRowProfiles(leftGrid);
+  const rightProfiles = precomputedRightProfiles ?? buildRowProfiles(rightGrid);
+  if (m * n > MAX_TABLE_ROW_ALIGN_CELLS) {
+    return alignTableRowsLinear(
+      leftGrid,
+      rightGrid,
+      leftRowNodes,
+      rightRowNodes,
+      leftProfiles,
+      rightProfiles,
+    );
+  }
   const scores: number[][] = Array.from({ length: m }, () =>
     new Array<number>(n).fill(0),
   );
@@ -1721,6 +1924,8 @@ function alignTableRows(
         rightGrid[j],
         leftRowNodes[i],
         rightRowNodes[j],
+        leftProfiles[i],
+        rightProfiles[j],
       );
     }
   }
@@ -1972,6 +2177,15 @@ function buildTableDiffDetail(
   const rightGrid = normalizeTableGrid(rightNode);
   const leftRowNodes = leftNode?.content ?? [];
   const rightRowNodes = rightNode?.content ?? [];
+  // Build once here: the topology check and the final row alignment need the
+  // same per-row text/bigram profiles, avoiding a duplicate O(rows^2) pass.
+  let leftRowProfiles: RowSimilarityProfile[] | null = null;
+  let rightRowProfiles: RowSimilarityProfile[] | null = null;
+  const ensureRowProfiles = () => {
+    leftRowProfiles ??= buildRowProfiles(leftGrid);
+    rightRowProfiles ??= buildRowProfiles(rightGrid);
+    return { left: leftRowProfiles!, right: rightRowProfiles! };
+  };
 
   const badges: KdocSemanticBadge[] = [];
   const leftFrame = formatBorderSummary(
@@ -2026,9 +2240,20 @@ function buildTableDiffDetail(
           );
           const sharedHeaders = [...lHeaders].filter((h) => rHeaders.has(h));
           let maxRowSim = 0;
-          for (const lr of leftGrid) {
-            for (const rr of rightGrid) {
-              maxRowSim = Math.max(maxRowSim, rowSimilarity(lr, rr));
+          const profiles = ensureRowProfiles();
+          for (let i = 0; i < leftGrid.length; i += 1) {
+            for (let j = 0; j < rightGrid.length; j += 1) {
+              maxRowSim = Math.max(
+                maxRowSim,
+                rowSimilarity(
+                  leftGrid[i],
+                  rightGrid[j],
+                  undefined,
+                  undefined,
+                  profiles.left[i],
+                  profiles.right[j],
+                ),
+              );
             }
           }
           if (sharedHeaders.length === 0 && maxRowSim < 0.25) {
@@ -2070,11 +2295,17 @@ function buildTableDiffDetail(
   }
 
   const columns = alignTableColumns(leftGrid, rightGrid);
+  const rowProfiles =
+    leftRowProfiles && rightRowProfiles
+      ? { left: leftRowProfiles, right: rightRowProfiles }
+      : ensureRowProfiles();
   const alignedRows = alignTableRows(
     leftGrid,
     rightGrid,
     leftRowNodes,
     rightRowNodes,
+    rowProfiles.left,
+    rowProfiles.right,
   );
 
   let rowsAdded = 0;
@@ -2133,9 +2364,13 @@ function buildTableDiffDetail(
       }
 
       const cellBadges = collectCellAttrBadges(leftCell, rightCell);
+      // Text differences already imply content change; only identical text
+      // needs the structural JSON comparison (marks/child attrs).
+      const textDiffers = leftCell.plainText !== rightCell.plainText;
       const contentSame =
+        !textDiffers &&
         stableWithoutId(leftCell.content) ===
-        stableWithoutId(rightCell.content);
+          stableWithoutId(rightCell.content);
       if (contentSame && cellBadges.length === 0) {
         return {
           status: "unchanged",
@@ -2150,6 +2385,23 @@ function buildTableDiffDetail(
       }
 
       cellsModified += 1;
+      const isSingleParagraphCell =
+        leftCell.content.length === 1 &&
+        rightCell.content.length === 1 &&
+        leftCell.content[0]?.type === "paragraph" &&
+        rightCell.content[0]?.type === "paragraph";
+      if (isSingleParagraphCell) {
+        // The renderer falls back to inline spans for a lone paragraph; the
+        // nested block diff would only rebuild the same paragraph detail.
+        return {
+          status: "modified",
+          columnStatus: col.status,
+          left: leftCell,
+          right: rightCell,
+          spans: safeInlineTextDiff(leftCell.plainText, rightCell.plainText),
+          badges: cellBadges,
+        };
+      }
       const childBlocks = diffBlockList(
         leftCell.content,
         rightCell.content,
@@ -4313,5 +4565,40 @@ export function buildKdocDocumentDiff(
       similarityMatched,
       collapsedBlocks: collapsedCount,
     },
+  };
+}
+
+const STATIC_BLOCK_OPTIONS = resolveOptions({ collapseUnchanged: false });
+
+/**
+ * Build an "unchanged" block diff directly from one node, without running the
+ * document-level alignment pipeline. Table-cell nested blocks are identical on
+ * both sides by construction; routing them through `buildKdocDocumentDiff`
+ * for every cell made 200×200 table diffs quadratic for no semantic gain.
+ */
+export function buildStaticBlockDiff(
+  node: JSONContent,
+  index = 0,
+): KdocBlockDiff {
+  const options = STATIC_BLOCK_OPTIONS;
+  const { detail, badges } = buildBlockDetail(node, node, options);
+  const id = typeof node.attrs?.id === "string" ? node.attrs.id : "";
+  return {
+    anchorId: id
+      ? `blk-${id}`
+      : `slot-${index}-${String(node.type ?? "block")}`,
+    blockId: id || null,
+    key: blockKey(node, index),
+    type: String(node.type ?? "unknown"),
+    status: "unchanged",
+    matchedBy: id ? "id" : "similarity",
+    leftIndex: index,
+    rightIndex: index,
+    visibilityReason: "context",
+    collapsedByDefault: false,
+    badges,
+    detail,
+    left: node,
+    right: node,
   };
 }
