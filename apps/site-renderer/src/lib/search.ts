@@ -119,6 +119,36 @@ export function pageCount(total: number, limit: number): number {
   return Math.max(1, Math.ceil(total / limit));
 }
 
+/** Visible page indices of the pagination rail with one ellipsis slot between
+ * non-adjacent runs. A long result set never renders one link per page. */
+export type PaginationPageItem = number | "gap";
+
+export function paginationPageItems(
+  totalPages: number,
+  currentPage: number,
+  radius = 1,
+): PaginationPageItem[] {
+  if (totalPages <= 0) return [];
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index);
+  }
+  const first = Math.max(0, currentPage - radius);
+  const last = Math.min(totalPages - 1, currentPage + radius);
+  const visible = new Set<number>([0, totalPages - 1]);
+  for (let page = first; page <= last; page += 1) visible.add(page);
+  if (first <= 1) visible.add(1);
+  if (last >= totalPages - 2) visible.add(totalPages - 2);
+  const pages = [...visible].sort((a, b) => a - b);
+  const items: PaginationPageItem[] = [];
+  let previous: number | null = null;
+  for (const page of pages) {
+    if (previous !== null && page - previous > 1) items.push("gap");
+    items.push(page);
+    previous = page;
+  }
+  return items;
+}
+
 export interface SearchFacets {
   kinds: Record<string, number>;
   locales: Record<string, number>;

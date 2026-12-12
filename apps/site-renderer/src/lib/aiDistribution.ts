@@ -54,7 +54,8 @@ import {
   buildSitemapXml,
   normalizeCanonicalBaseUrl,
 } from "./seo.ts";
-import { navSections, orderedPages, resolveSiteAppearance } from "./site.ts";
+import { manifestIndexFor, bindingsIndex } from "./manifestIndex.ts";
+import { navSections, resolveSiteAppearance } from "./site.ts";
 
 export interface StaticRedirectRule {
   sourcePath: string;
@@ -68,6 +69,8 @@ export interface LlmsFullResult {
   includedPages: number;
   totalPages: number;
   byteLength: number;
+  /** Pages actually rendered for this request (stops at the budget boundary). */
+  renderedPages: number;
   headers: {
     "x-docfabric-truncated": "true" | "false";
     "x-docfabric-included-pages": string;
@@ -78,6 +81,8 @@ export interface LlmsFullResult {
 export interface BuildLlmsFullOptions {
   /** Optional UTF-8 byte budget override (defaults to distribution.llmsFullMaxBytes). */
   maxBytes?: number;
+  /** Test/diagnostic probe fired once per page actually rendered. */
+  onPageRender?: (pageIndex: number) => void;
 }
 
 export function isMarkdownPagePath(innerPath: string): boolean {
@@ -162,6 +167,8 @@ function buildKdocMarkdownContext(
 ): KdocRenderContext {
   const manifest = source.manifest;
   const mountPrefix = source.mountPrefix ?? "";
+  const lookup = bindingsIndex(bindings);
+  const index = manifestIndexFor(manifest);
 
   const loadApiEntry = (apiEntry: PublicationApi): ApiPayload | null => {
     const key = `${apiEntry.apiDefinitionId}:${apiEntry.definitionRevision}:${apiEntry.locale.target}`;
@@ -180,7 +187,7 @@ function buildKdocMarkdownContext(
 
   return {
     resolveImage(blockId) {
-      const binding = bindings.assets.find((b) => b.blockId === blockId);
+      const binding = lookup.assets.get(blockId);
       if (!binding) return null;
       try {
         const { asset } = resolveAsset(manifest, binding);
@@ -193,7 +200,7 @@ function buildKdocMarkdownContext(
       }
     },
     resolveAttachment(blockId) {
-      const binding = bindings.assets.find((b) => b.blockId === blockId);
+      const binding = lookup.assets.get(blockId);
       if (!binding) return null;
       try {
         const { asset } = resolveAsset(manifest, binding);
@@ -206,7 +213,7 @@ function buildKdocMarkdownContext(
       }
     },
     resolveDrawing(blockId) {
-      const binding = bindings.drawings?.find((b) => b.blockId === blockId);
+      const binding = lookup.drawings.get(blockId);
       if (!binding) return null;
       try {
         const resolved = resolveDrawing(manifest, binding);
@@ -220,7 +227,7 @@ function buildKdocMarkdownContext(
       }
     },
     resolveSnippet(blockId) {
-      const binding = bindings.snippets.find((b) => b.blockId === blockId);
+      const binding = lookup.snippets.get(blockId);
       if (!binding) return null;
       try {
         const snippet = resolveSnippet(manifest, binding);
@@ -238,11 +245,9 @@ function buildKdocMarkdownContext(
       }
     },
     resolveDocument(blockId, attrs, occurrenceId) {
-      const binding = bindings.documents.find(
+      const binding = (lookup.documents.get(blockId) ?? []).find(
         (b) =>
-          b.blockId === blockId &&
-          b.occurrenceId === occurrenceId &&
-          b.documentId === attrs.documentId,
+          b.occurrenceId === occurrenceId && b.documentId === attrs.documentId,
       );
       if (!binding) return null;
       const target = resolveDocumentRef(
@@ -262,8 +267,8 @@ function buildKdocMarkdownContext(
       if (!excerpt) return null;
       if (!excerpt.available || !excerpt.target) return { available: false };
       const target = excerpt.target;
-      const binding = bindings.documents.find(
-        (b) => b.blockId === blockId && !b.occurrenceId,
+      const binding = (lookup.documents.get(blockId) ?? []).find(
+        (b) => !b.occurrenceId,
       );
       const resolved = binding
         ? resolveDocumentRef(manifest, binding, target.blockId)
@@ -284,13 +289,12 @@ function buildKdocMarkdownContext(
       };
     },
     resolveApiRef(blockId, attrs) {
-      const binding = bindings.apis.find((b) => b.blockId === blockId);
+      const binding = lookup.apis.get(blockId);
       if (!binding) return null;
-      const apiEntry = manifest.apis.find(
-        (a) =>
-          a.apiDefinitionId === binding.apiDefinitionId &&
-          a.definitionRevision === binding.definitionRevision &&
-          a.locale.target === binding.targetLocale,
+      const apiEntry = index.apiByIdentityKey(
+        binding.apiDefinitionId,
+        binding.definitionRevision,
+        binding.targetLocale,
       );
       if (!apiEntry) return null;
       const payload = loadApiEntry(apiEntry);
@@ -853,25 +857,21 @@ function orderedLocales(manifest: PublicationManifest): string[] {
 
 function orderedDocumentsForDistribution(
   manifest: PublicationManifest,
+  index = manifestIndexFor(manifest),
 ): PublicationDocument[] {
   const seenRoutes = new Set<string>();
   const ordered: PublicationDocument[] = [];
   for (const locale of orderedLocales(manifest)) {
-    const navDocs = orderedPages(manifest, locale);
+    const navDocs = index.orderedPages(locale);
     for (const page of navDocs) {
-      const doc = manifest.documents.find(
-        (d) =>
-          d.documentId === page.documentId &&
-          d.locale.target === locale &&
-          d.route === page.route,
-      );
-      if (doc && !seenRoutes.has(doc.route)) {
+      const doc = index.document(page.documentId, locale);
+      if (doc && doc.route === page.route && !seenRoutes.has(doc.route)) {
         seenRoutes.add(doc.route);
         ordered.push(doc);
       }
     }
-    for (const doc of manifest.documents) {
-      if (doc.locale.target === locale && !seenRoutes.has(doc.route)) {
+    for (const doc of index.docsByLocale.get(locale) ?? []) {
+      if (!seenRoutes.has(doc.route)) {
         seenRoutes.add(doc.route);
         ordered.push(doc);
       }
@@ -882,12 +882,13 @@ function orderedDocumentsForDistribution(
 
 function orderedFaqsForDistribution(
   manifest: PublicationManifest,
+  index = manifestIndexFor(manifest),
 ): PublicationFaq[] {
   const seenRoutes = new Set<string>();
   const ordered: PublicationFaq[] = [];
   for (const locale of orderedLocales(manifest)) {
-    for (const faq of manifest.faqs) {
-      if (faq.locale.target === locale && !seenRoutes.has(faq.route)) {
+    for (const faq of index.faqsByLocale.get(locale) ?? []) {
+      if (!seenRoutes.has(faq.route)) {
         seenRoutes.add(faq.route);
         ordered.push(faq);
       }
@@ -898,12 +899,13 @@ function orderedFaqsForDistribution(
 
 function orderedApisForDistribution(
   manifest: PublicationManifest,
+  index = manifestIndexFor(manifest),
 ): PublicationApi[] {
   const seenRoutes = new Set<string>();
   const ordered: PublicationApi[] = [];
   for (const locale of orderedLocales(manifest)) {
-    for (const api of manifest.apis) {
-      if (api.locale.target === locale && !seenRoutes.has(api.route)) {
+    for (const api of index.apisByLocale.get(locale) ?? []) {
+      if (!seenRoutes.has(api.route)) {
         seenRoutes.add(api.route);
         ordered.push(api);
       }
@@ -987,6 +989,11 @@ export function buildLlmsTxt(source: ReaderSource): string {
  * Generate `/llms-full.txt` by concatenating full page Markdown in
  * `defaultLocale-first -> nav tree -> documents -> FAQs -> APIs` order,
  * checking UTF-8 byte length strictly at document boundaries (spec §5.2).
+ *
+ * P8-T020: pages are rendered lazily and the byte budget is tracked with one
+ * linear counter per appended segment. Once the next complete page (plus the
+ * truncation footer) would leave the budget, generation stops: pages after the
+ * boundary are never rendered or traversed.
  */
 export function buildLlmsFullTxt(
   source: ReaderSource,
@@ -1002,36 +1009,43 @@ export function buildLlmsFullTxt(
       : dist.llmsFullMaxBytes;
 
   const apiPayloadCache = new Map<string, ApiPayload | null>();
-  const pages: Array<{ title: string; mdHref: string; body: string }> = [];
+  const index = manifestIndexFor(manifest);
+  const entries: Array<{
+    title: string;
+    mdHref: string;
+    render: () => string;
+  }> = [];
 
-  for (const doc of orderedDocumentsForDistribution(manifest)) {
-    pages.push({
+  for (const doc of orderedDocumentsForDistribution(manifest, index)) {
+    entries.push({
       title: doc.title,
       mdHref: markdownHrefForRoute(source, doc.route),
-      body: renderDocumentMarkdown(source, doc, apiPayloadCache).trimEnd(),
+      render: () =>
+        renderDocumentMarkdown(source, doc, apiPayloadCache).trimEnd(),
     });
   }
-  for (const faq of orderedFaqsForDistribution(manifest)) {
-    pages.push({
+  for (const faq of orderedFaqsForDistribution(manifest, index)) {
+    entries.push({
       title: faq.title,
       mdHref: markdownHrefForRoute(source, faq.route),
-      body: renderFaqMarkdown(source, faq, apiPayloadCache).trimEnd(),
+      render: () => renderFaqMarkdown(source, faq, apiPayloadCache).trimEnd(),
     });
   }
-  for (const api of orderedApisForDistribution(manifest)) {
-    pages.push({
+  for (const api of orderedApisForDistribution(manifest, index)) {
+    entries.push({
       title: api.title,
       mdHref: markdownHrefForRoute(source, api.route),
-      body: renderApiMarkdown(source, api).trimEnd(),
+      render: () => renderApiMarkdown(source, api).trimEnd(),
     });
   }
 
-  const totalPages = pages.length;
+  const totalPages = entries.length;
   const header = llmsHeader(source);
   const base = normalizeCanonicalBaseUrl(source.canonicalBaseUrl);
   const llmsTxtHref = base
     ? `${base}/llms.txt`
     : withMountPrefix(source.mountPrefix ?? "", "/llms.txt");
+  let renderedPages = 0;
 
   if (totalPages === 0) {
     const body = `${header}\n`;
@@ -1042,6 +1056,7 @@ export function buildLlmsFullTxt(
       includedPages: 0,
       totalPages: 0,
       byteLength,
+      renderedPages: 0,
       headers: {
         "x-docfabric-truncated": "false",
         "x-docfabric-included-pages": "0",
@@ -1051,15 +1066,54 @@ export function buildLlmsFullTxt(
   }
 
   const separator = "\n\n---\n\n";
-  const allCombined = `${header}${separator}${pages.map((p) => p.body).join(separator)}\n`;
-  const fullBytes = Buffer.byteLength(allCombined, "utf8");
-  if (fullBytes <= maxBytes) {
+  const separatorBytes = Buffer.byteLength(separator, "utf8");
+  const newlineBytes = Buffer.byteLength("\n", "utf8");
+  const truncationHead = (included: number): string =>
+    `${separator}## Truncated\n\nOutput truncated at document boundary (${included} of ${totalPages} pages included; limit ${maxBytes} bytes). Remaining pages:\n`;
+  const moreLine = (count: number): string =>
+    `- ... and ${count} more pages (see ${llmsTxtHref})\n`;
+
+  let current = header;
+  let currentBytes = Buffer.byteLength(current, "utf8");
+  let includedPages = 0;
+
+  for (let i = 0; i < totalPages; i += 1) {
+    const body = entries[i].render();
+    renderedPages += 1;
+    options.onPageRender?.(i);
+    const bodyBytes = Buffer.byteLength(body, "utf8");
+    const remainingCount = totalPages - (i + 1);
+    const bodyStart = currentBytes + separatorBytes + bodyBytes;
+    if (remainingCount === 0) {
+      if (bodyStart + newlineBytes <= maxBytes) {
+        current += `${separator}${body}`;
+        currentBytes = bodyStart;
+        includedPages = i + 1;
+      }
+      break;
+    }
+    const minFooterBytes =
+      Buffer.byteLength(truncationHead(i + 1), "utf8") +
+      Buffer.byteLength(moreLine(remainingCount), "utf8");
+    if (bodyStart + minFooterBytes <= maxBytes) {
+      current += `${separator}${body}`;
+      currentBytes = bodyStart;
+      includedPages = i + 1;
+    } else {
+      break;
+    }
+  }
+
+  if (includedPages === totalPages) {
+    const body = `${current}\n`;
+    const byteLength = currentBytes + newlineBytes;
     return {
-      body: allCombined,
+      body,
       truncated: false,
       includedPages: totalPages,
       totalPages,
-      byteLength: fullBytes,
+      byteLength,
+      renderedPages,
       headers: {
         "x-docfabric-truncated": "false",
         "x-docfabric-included-pages": String(totalPages),
@@ -1068,59 +1122,33 @@ export function buildLlmsFullTxt(
     };
   }
 
-  const truncationHead = (included: number): string =>
-    `${separator}## Truncated\n\nOutput truncated at document boundary (${included} of ${totalPages} pages included; limit ${maxBytes} bytes). Remaining pages:\n`;
-  const moreLine = (count: number): string =>
-    `- ... and ${count} more pages (see ${llmsTxtHref})\n`;
-
-  let current = header;
-  let includedPages = 0;
-
-  for (let i = 0; i < totalPages; i += 1) {
-    const nextContent = `${current}${separator}${pages[i].body}`;
-    const remainingCount = totalPages - (i + 1);
-    if (remainingCount === 0) {
-      if (Buffer.byteLength(`${nextContent}\n`, "utf8") <= maxBytes) {
-        current = nextContent;
-        includedPages = i + 1;
-      }
-      break;
-    }
-    const minFooter = `${truncationHead(i + 1)}${moreLine(remainingCount)}`;
-    if (Buffer.byteLength(nextContent + minFooter, "utf8") <= maxBytes) {
-      current = nextContent;
-      includedPages = i + 1;
-    } else {
-      break;
-    }
-  }
-
-  const remaining = pages.slice(includedPages);
   let footer = truncationHead(includedPages);
+  let footerBytes = Buffer.byteLength(footer, "utf8");
   let remainingAppended = 0;
 
-  for (let idx = 0; idx < remaining.length; idx += 1) {
-    const entry = remaining[idx];
+  for (let idx = includedPages; idx < totalPages; idx += 1) {
+    const entry = entries[idx];
     const line = `- [${entry.title}](${entry.mdHref})\n`;
-    const leftAfter = remaining.length - (idx + 1);
-    const reserve = leftAfter > 0 ? moreLine(leftAfter) : "";
-    if (
-      Buffer.byteLength(current + footer + line + reserve, "utf8") <= maxBytes
-    ) {
+    const lineBytes = Buffer.byteLength(line, "utf8");
+    const leftAfter = totalPages - (idx + 1);
+    const reserveBytes =
+      leftAfter > 0 ? Buffer.byteLength(moreLine(leftAfter), "utf8") : 0;
+    if (currentBytes + footerBytes + lineBytes + reserveBytes <= maxBytes) {
       footer += line;
+      footerBytes += lineBytes;
       remainingAppended += 1;
     } else {
       break;
     }
   }
 
-  const omittedLinks = remaining.length - remainingAppended;
+  const omittedLinks = totalPages - includedPages - remainingAppended;
   if (omittedLinks > 0) {
     const fallbackNote = moreLine(omittedLinks);
-    if (
-      Buffer.byteLength(current + footer + fallbackNote, "utf8") <= maxBytes
-    ) {
+    const fallbackBytes = Buffer.byteLength(fallbackNote, "utf8");
+    if (currentBytes + footerBytes + fallbackBytes <= maxBytes) {
       footer += fallbackNote;
+      footerBytes += fallbackBytes;
     }
   }
 
@@ -1142,12 +1170,131 @@ export function buildLlmsFullTxt(
     includedPages,
     totalPages,
     byteLength,
+    renderedPages,
     headers: {
       "x-docfabric-truncated": "true",
       "x-docfabric-included-pages": String(includedPages),
       "x-docfabric-total-pages": String(totalPages),
     },
   };
+}
+
+export interface AiDistributionResult {
+  status: 200 | 404;
+  body?: string;
+  contentType?: string;
+  extraHeaders?: Record<string, string>;
+}
+
+/**
+ * P8-T020: `/llms.txt` and `/llms-full.txt` are pure functions of an immutable
+ * build id (plus the canonical base, mount prefix and byte budget). A warm
+ * build never re-renders every page for the same text surface again.
+ */
+export interface AiDistributionCacheOptions {
+  /** Test probe: reports whether this call hit the build cache. */
+  onCache?: (hit: boolean) => void;
+}
+
+const AI_DISTRIBUTION_CACHE_MAX = 16;
+const aiDistributionCache = new Map<string, AiDistributionResult>();
+
+function aiCacheKey(source: ReaderSource, innerPath: string): string {
+  const dist = effectiveSiteDistribution(source.distribution);
+  return [
+    source.mode,
+    source.buildId ?? source.publicationId,
+    source.manifest.site?.siteId ?? "",
+    innerPath.toLowerCase(),
+    source.canonicalBaseUrl ?? "",
+    source.mountPrefix ?? "",
+    String(dist.llmsFullMaxBytes),
+  ].join("\u0000");
+}
+
+/**
+ * Route-scoped AI distribution builder with an immutable-build result cache.
+ * `*.md` pages are not cached as a whole site surface; they are already one
+ * page each in the build.
+ */
+export function buildAiDistributionCached(
+  source: ReaderSource,
+  innerPath: string,
+  options: AiDistributionCacheOptions = {},
+): AiDistributionResult {
+  const dist = effectiveSiteDistribution(source.distribution);
+  const lower = innerPath.toLowerCase();
+  const cacheable = lower === "/llms.txt" || lower === "/llms-full.txt";
+  const key = cacheable ? aiCacheKey(source, innerPath) : "";
+  if (cacheable) {
+    const cached = aiDistributionCache.get(key);
+    if (cached) {
+      options.onCache?.(true);
+      return cached;
+    }
+  }
+  let result: AiDistributionResult;
+  if (lower === "/llms.txt") {
+    result = dist.llmsTxtEnabled
+      ? {
+          status: 200,
+          body: buildLlmsTxt(source),
+          contentType: "text/plain; charset=utf-8",
+        }
+      : { status: 404 };
+  } else if (lower === "/llms-full.txt") {
+    if (!dist.llmsFullTxtEnabled) {
+      result = { status: 404 };
+    } else {
+      const full = buildLlmsFullTxt(source);
+      result = {
+        status: 200,
+        body: full.body,
+        contentType: "text/plain; charset=utf-8",
+        extraHeaders: full.headers,
+      };
+    }
+  } else if (isMarkdownPagePath(innerPath)) {
+    result = { status: 404 };
+    if (dist.markdownEndpointsEnabled) {
+      const markdown = renderMarkdownPage(source, innerPath);
+      if (markdown !== null) {
+        result = {
+          status: 200,
+          body: markdown,
+          contentType: "text/markdown; charset=utf-8",
+        };
+      }
+    }
+  } else {
+    result = { status: 404 };
+  }
+  options.onCache?.(false);
+  if (cacheable && result.status === 200) {
+    if (aiDistributionCache.size >= AI_DISTRIBUTION_CACHE_MAX) {
+      const oldest = aiDistributionCache.keys().next().value;
+      if (oldest !== undefined) aiDistributionCache.delete(oldest);
+    }
+    aiDistributionCache.set(key, result);
+  }
+  return result;
+}
+
+/** Drop cached text surfaces for one build (Core invalidation). */
+export function clearAiDistributionCache(buildId?: string): number {
+  if (!buildId) {
+    const count = aiDistributionCache.size;
+    aiDistributionCache.clear();
+    return count;
+  }
+  let removed = 0;
+  for (const key of aiDistributionCache.keys()) {
+    if (key.split("\u0000")[1] === buildId) {
+      aiDistributionCache.delete(key);
+      removed += 1;
+    }
+  }
+  return removed;
 }
 
 /** Format Cloudflare Pages / Netlify `_redirects` lines (spec §3.2). */

@@ -887,15 +887,25 @@ function renderBlock(
           : "";
       const summary = resolved.summary?.trim() ?? "";
       const meta = [opNote, summary].filter(Boolean).join(" — ");
-      return `<div${idAttr(node, options)} class="kdoc-ref-card" data-node="apiRef" data-api-definition-id="${escapeHtml(
-        resolved.apiDefinitionId,
-      )}" data-operation-id="${escapeHtml(
+      // Reader HTML must not carry the internal definition id; editor/preview
+      // surfaces can opt in to keep it on their own ref cards.
+      const apiIdAttr =
+        options.redactApiDefinitionId === true
+          ? ""
+          : ` data-api-definition-id="${escapeHtml(resolved.apiDefinitionId)}"`;
+      const inner =
+        `<span class="kdoc-ref-badge">${escapeHtml(badge)}</span>` +
+        `<span class="kdoc-ref-title"><code>${escapeHtml(pathOrOp)}</code>${meta ? ` · ${escapeHtml(meta)}` : ""}</span>`;
+      if (resolved.href) {
+        return `<a${idAttr(node, options)} class="kdoc-ref-card" href="${escapeHtml(
+          resolved.href,
+        )}" data-node="apiRef"${apiIdAttr} data-operation-id="${escapeHtml(
+          resolved.operationId,
+        )}">${inner}<span class="kdoc-ref-arrow" aria-hidden="true">→</span></a>`;
+      }
+      return `<div${idAttr(node, options)} class="kdoc-ref-card" data-node="apiRef"${apiIdAttr} data-operation-id="${escapeHtml(
         resolved.operationId,
-      )}"><span class="kdoc-ref-badge">${escapeHtml(
-        badge,
-      )}</span><span class="kdoc-ref-title"><code>${escapeHtml(
-        pathOrOp,
-      )}</code>${meta ? ` · ${escapeHtml(meta)}` : ""}</span></div>`;
+      )}">${inner}</div>`;
     }
 
     case "embed": {

@@ -6,37 +6,22 @@
 // subtree); the active page's ancestors are always expanded. The module has no
 // Astro, DOM or Node imports, so NavTree.astro, the no-flash inline restore
 // script, the bundled interaction script and node --test all share it.
-import type { NavNode, PublicationManifest } from "../types.ts";
+import type { PublicationManifest } from "../types.ts";
 import { withMountPrefix } from "./mountPrefix.ts";
 import { readerMessages } from "./readerI18n.ts";
+import { manifestIndexFor } from "./manifestIndex.ts";
 
-export interface NavTreeFolder {
-  kind: "folder";
-  /** Frozen manifest node id; keys the per-session collapsed set. */
-  id: string;
-  label: string;
-  children: NavTreeNode[];
-}
-
-export interface NavTreePage {
-  kind: "page";
-  id: string;
-  label: string;
-  /** Set only when the target is a document published in this Locale. */
-  route: string | null;
-  /** faq/api targets stay visible as an explicit non-link state. */
-  targetKind?: "faq" | "api";
-  children: NavTreeNode[];
-}
-
-export type NavTreeNode = NavTreeFolder | NavTreePage;
-
-export interface NavTreeSection {
-  id: string;
-  /** null for the implicit root section (pages outside any top-level group). */
-  label: string | null;
-  children: NavTreeNode[];
-}
+export type {
+  NavTreeFolder,
+  NavTreePage,
+  NavTreeNode,
+  NavTreeSection,
+} from "./manifestIndex.ts";
+import type {
+  NavTreePage,
+  NavTreeNode,
+  NavTreeSection,
+} from "./manifestIndex.ts";
 
 /** Title of a navigation entry that cannot open anything, in shell Locale. */
 export function unavailableTitle(
@@ -54,64 +39,13 @@ export function unavailableTitle(
  * the Folder toggle; pages outside any group share the implicit root section.
  * Groups keep their nesting (a Folder inside a Folder or a page stays inside
  * it) and a Folder without any child is dropped: it could only fold nothing.
+ * The immutable tree itself is prebuilt once per Manifest build index.
  */
 export function readerNavTree(
   manifest: PublicationManifest,
   targetLocale: string,
 ): NavTreeSection[] {
-  const tree = manifest.navigation.find((n) => n.targetLocale === targetLocale);
-  if (!tree) return [];
-  const toNodes = (nodes: NavNode[] | undefined): NavTreeNode[] => {
-    const out: NavTreeNode[] = [];
-    for (const node of nodes ?? []) {
-      const children = toNodes(node.children);
-      if (node.kind === "group") {
-        if (children.length > 0) {
-          out.push({
-            kind: "folder",
-            id: node.id,
-            label: node.label,
-            children,
-          });
-        }
-        continue;
-      }
-      const documentId = node.target.documentId;
-      const document =
-        node.target.kind === "document" &&
-        typeof documentId === "string" &&
-        manifest.documents.find(
-          (d) =>
-            d.documentId === documentId && d.locale.target === targetLocale,
-        );
-      const targetKind =
-        node.target.kind === "faq" || node.target.kind === "api"
-          ? node.target.kind
-          : undefined;
-      out.push({
-        kind: "page",
-        id: node.id,
-        label: node.label,
-        route: document ? document.route : null,
-        ...(targetKind ? { targetKind } : {}),
-        children,
-      });
-    }
-    return out;
-  };
-  const root: NavTreeSection = { id: "root", label: null, children: [] };
-  const sections: NavTreeSection[] = [];
-  for (const node of tree.items) {
-    if (node.kind === "group") {
-      const children = toNodes(node.children);
-      if (children.length > 0) {
-        sections.push({ id: node.id, label: node.label, children });
-      }
-    } else {
-      root.children.push(...toNodes([node]));
-    }
-  }
-  return root.children.length > 0 ? [root, ...sections] : sections;
+  return manifestIndexFor(manifest).navTree(targetLocale);
 }
 
 /** True for every node that owns a fold control. */

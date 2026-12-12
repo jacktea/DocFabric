@@ -1,7 +1,6 @@
 ---
 import { rewriteRouteToMarkdownHref } from "@docfabric/kdoc-renderer/markdown";
 import type { ReaderSource } from "../lib/loader";
-import { renderPageMarkdownForRoute } from "../lib/aiDistribution";
 import { effectiveSiteDistribution } from "../lib/multiSiteCache";
 import { readerMessages } from "../lib/readerI18n";
 import { withMountPrefix } from "../lib/routes";
@@ -19,14 +18,9 @@ const t = readerMessages(uiLocale);
 const mdHref = enabled
   ? withMountPrefix(source.mountPrefix ?? "", rewriteRouteToMarkdownHref(route))
   : null;
-const markdownText = enabled ? renderPageMarkdownForRoute(source, route) : null;
-const markdownJson =
-  markdownText !== null
-    ? JSON.stringify(markdownText).replace(/</g, "\\u003c")
-    : null;
 ---
 
-{enabled && mdHref && markdownJson && (
+{enabled && mdHref && (
   <div class="copy-md-wrap" data-copy-markdown-root>
     <button
       type="button"
@@ -98,11 +92,6 @@ const markdownJson =
       role="status"
       aria-live="polite"
       data-copy-markdown-status
-    />
-    <script
-      type="application/json"
-      data-copy-markdown-text
-      set:html={markdownJson}
     />
   </div>
 )}

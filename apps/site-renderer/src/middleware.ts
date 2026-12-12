@@ -18,12 +18,14 @@ import {
 } from "./lib/multiSiteCache";
 import {
   PrivateAccessError,
+  allPrivatePayloadPins,
   checkPrivateEnvelope,
   denialHtml,
   fetchPrivateAnalytics,
   fetchPrivatePayloads,
   fetchPrivatePublication,
   fetchPrivateResource,
+  fetchPrivateRoutePayloads,
   fetchPrivateSearch,
   isPrivateAnalyticsPath,
   isPrivateSearchPath,
@@ -51,6 +53,7 @@ import {
   resolveRedirectLocationWithQuery,
 } from "./lib/seo";
 import {
+  buildAiDistributionCached,
   buildLlmsFullTxt,
   buildLlmsTxt,
   isAiDistributionPath,
@@ -94,6 +97,26 @@ function hasReaderCredential(request: Request): boolean {
 const rendererRevision =
   (process.env.DOCFABRIC_RENDERER_REVISION ?? "").trim().slice(0, 32) ||
   randomUUID().slice(0, 12);
+
+// P8-T020: public /sitemap.xml is a pure function of one immutable build and
+// its runtime distribution/canonical base. Cache the generated XML per build
+// instead of rebuilding route lists on every crawler request.
+const SITEMAP_CACHE_MAX = 16;
+const sitemapCache = new Map<string, string | null>();
+
+function sitemapCacheKey(
+  buildId: string,
+  canonicalBaseUrl: string,
+  distribution: RuntimeSiteDistribution | undefined,
+): string {
+  const dist = effectiveSiteDistribution(distribution);
+  return [
+    buildId,
+    canonicalBaseUrl,
+    dist.robotsDisallowAll ? "robots1" : "robots0",
+    dist.robotsExtraRules,
+  ].join("\u0000");
+}
 
 // P3-T021 mode dispatch: the static fixture/export builds have no runtime
 // middleware; legacy `DOCFABRIC_SITE_MODE=private` keeps the P7-T004 single
@@ -493,7 +516,7 @@ async function handlePrivateRequest(
           const payloads = await fetchPrivatePayloads(
             config,
             credentials,
-            envelope.manifest,
+            allPrivatePayloadPins(envelope.manifest),
           );
           cachedSource = privateReaderSource(
             envelope,
@@ -568,10 +591,14 @@ async function handlePrivateRequest(
         },
       });
     }
-    const payloads = await fetchPrivatePayloads(
+    // P8-T020: only the payloads the matched route renders are fetched. A
+    // plain document page normally reads none; FAQ/API pages read their exact
+    // pinned entry (index pages read the set they list).
+    const payloads = await fetchPrivateRoutePayloads(
       config,
       credentials,
       envelope.manifest,
+      innerPath,
     );
     const source = privateReaderSource(
       envelope,
@@ -920,31 +947,46 @@ async function multiSiteRequest(
     if (!activePublicationId || !activeBuildId) {
       return genericStatusResponse(404);
     }
-    let publication: MaterializedPublication;
-    try {
-      publication = await multiSite.materializer.load(
-        entrypoint.siteId,
-        activePublicationId,
-        activeBuildId,
-      );
-    } catch (error) {
-      console.error(
-        "sitemap materialization failed",
-        JSON.stringify({
-          siteId: entrypoint.siteId,
-          publicationId: activePublicationId,
-          buildId: activeBuildId,
-          reason: error instanceof Error ? error.message : String(error),
-        }),
-      );
-      return genericStatusResponse(503);
+    const cacheKey = sitemapCacheKey(
+      activeBuildId,
+      entrypoint.canonicalBaseUrl,
+      entrypoint.distribution,
+    );
+    let xml = sitemapCache.get(cacheKey);
+    if (xml === undefined) {
+      let publication: MaterializedPublication;
+      try {
+        publication = await multiSite.materializer.load(
+          entrypoint.siteId,
+          activePublicationId,
+          activeBuildId,
+        );
+      } catch (error) {
+        console.error(
+          "sitemap materialization failed",
+          JSON.stringify({
+            siteId: entrypoint.siteId,
+            publicationId: activePublicationId,
+            buildId: activeBuildId,
+            reason: error instanceof Error ? error.message : String(error),
+          }),
+        );
+        return genericStatusResponse(503);
+      }
+      xml = buildSitemapXml({
+        manifest: publication.manifest,
+        accessMode: entrypoint.accessMode,
+        distribution: entrypoint.distribution,
+        canonicalBaseUrl: entrypoint.canonicalBaseUrl,
+      });
+      if (xml !== null) {
+        if (sitemapCache.size >= SITEMAP_CACHE_MAX) {
+          const oldest = sitemapCache.keys().next().value;
+          if (oldest !== undefined) sitemapCache.delete(oldest);
+        }
+        sitemapCache.set(cacheKey, xml);
+      }
     }
-    const xml = buildSitemapXml({
-      manifest: publication.manifest,
-      accessMode: entrypoint.accessMode,
-      distribution: entrypoint.distribution,
-      canonicalBaseUrl: entrypoint.canonicalBaseUrl,
-    });
     if (!xml) {
       return genericStatusResponse(404);
     }
@@ -1016,6 +1058,30 @@ async function multiSiteRequest(
     if (!activePublicationId || !activeBuildId) {
       return genericStatusResponse(404);
     }
+    // P8-T020 conditional precheck: the text surfaces are pure functions of
+    // (build id, path, canonical base, mount prefix, byte budget), so a valid
+    // If-None-Match answers 304 before materialization and without reading a
+    // single cached resource from disk.
+    if (lower === "/llms.txt" || lower === "/llms-full.txt") {
+      const etagPath =
+        lower === "/llms-full.txt"
+          ? `${innerPath}:max=${dist.llmsFullMaxBytes}:base=${entrypoint.canonicalBaseUrl ?? ""}`
+          : `${innerPath}:base=${entrypoint.canonicalBaseUrl ?? ""}`;
+      const headers = publicPageHeaders(
+        activeBuildId,
+        etagPath,
+        rendererRevision,
+        entrypoint.readerQaEnabled,
+      );
+      if (
+        ifNoneMatchMatches(
+          context.request.headers.get("if-none-match"),
+          headers.etag,
+        )
+      ) {
+        return new Response(null, { status: 304, headers });
+      }
+    }
     let publication: MaterializedPublication;
     try {
       publication = await multiSite.materializer.load(
@@ -1036,7 +1102,7 @@ async function multiSiteRequest(
       return genericStatusResponse(503);
     }
     const source = materializedReaderSource(publication, entrypoint);
-    const aiResult = buildAiDistributionResponse(source, innerPath);
+    const aiResult = buildAiDistributionCached(source, innerPath);
     if (aiResult.status !== 200 || aiResult.body === undefined) {
       return genericStatusResponse(404);
     }
@@ -1074,6 +1140,25 @@ async function multiSiteRequest(
   const activeBuildId = entrypoint.activeBuildId;
   if (!activePublicationId || !activeBuildId) {
     return genericStatusResponse(404);
+  }
+  // P8-T020 pre-render conditional: the HTML validator binds the immutable
+  // build id, the renderer revision and the Site-internal path. A matching
+  // If-None-Match therefore answers 304 before SSR and before any cache read.
+  {
+    const headers = publicPageHeaders(
+      activeBuildId,
+      innerPath,
+      rendererRevision,
+      entrypoint.readerQaEnabled,
+    );
+    if (
+      ifNoneMatchMatches(
+        context.request.headers.get("if-none-match"),
+        headers.etag,
+      )
+    ) {
+      return new Response(null, { status: 304, headers });
+    }
   }
   let publication: MaterializedPublication;
   try {

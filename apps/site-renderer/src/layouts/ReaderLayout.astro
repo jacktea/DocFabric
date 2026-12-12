@@ -349,7 +349,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       <div
         class:list={["layout-container", isHome && "layout-container-portal"]}
       >
-        {showDesktopNav && (
+        {hasDocTree && (
           <NavTree
             manifest={manifest}
             currentLocale={currentLocale}
@@ -357,6 +357,8 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
             mountPrefix={mountPrefix}
             navId="reader-nav"
             idPrefix="reader-nav"
+            drawerBar
+            mobileOnly={isHome}
           />
         )}
         {showDesktopNav && (
@@ -450,47 +452,6 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
 
         {hasDocTree && (
           <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
-        )}
-        {hasDocTree && (
-          <div
-            class="nav-drawer"
-            id="nav-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t.layout.navDrawerLabel}
-            hidden
-          >
-            <div class="nav-drawer-bar">
-              <span>{t.layout.navDrawerTitle}</span>
-              <button
-                type="button"
-                data-drawer-close
-                aria-label={t.layout.closeNavDrawer}
-              >
-                <svg
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  aria-hidden="true"
-                  width="14"
-                  height="14"
-                >
-                  <path
-                    d="m5 5 10 10M15 5 5 15"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                  ></path>
-                </svg>
-              </button>
-            </div>
-            <NavTree
-              manifest={manifest}
-              currentLocale={currentLocale}
-              currentRoute={currentRoute}
-              mountPrefix={mountPrefix}
-              idPrefix="nav-drawer"
-            />
-          </div>
         )}
         {hasDocTree && <script is:inline set:html={restoreNavScript} />}
 
@@ -982,6 +943,27 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         );
         focusable?.focus();
       }
+      // P8-T020: one navigation tree DOM. On narrow screens the same aside
+      // slides over the page as the drawer; `data-nav-open` drives its CSS and
+      // keeps the desktop column and the mobile layer in sync.
+      const navPanel = document.getElementById("reader-nav");
+      const navBackdrop = document.querySelector("[data-drawer-backdrop]");
+      const navToggle =
+        document.querySelector<HTMLElement>("[data-drawer-open]");
+      function openNav(): void {
+        if (!navPanel) return;
+        rootEl.setAttribute("data-nav-open", "true");
+        navBackdrop?.removeAttribute("hidden");
+        navToggle?.setAttribute("aria-expanded", "true");
+        navPanel.querySelector<HTMLElement>("[data-drawer-close]")?.focus();
+      }
+      function closeNav(): void {
+        if (!navPanel) return;
+        rootEl.removeAttribute("data-nav-open");
+        navBackdrop?.setAttribute("hidden", "");
+        navToggle?.setAttribute("aria-expanded", "false");
+        navToggle?.focus();
+      }
       document.addEventListener("click", (event) => {
         const target = event.target as HTMLElement;
         const modeToggle = target.closest("[data-color-mode-toggle]");
@@ -1035,10 +1017,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         }
         const drawerOpen = target.closest("[data-drawer-open]");
         if (drawerOpen) {
-          openLayer(
-            document.getElementById("nav-drawer"),
-            document.querySelector("[data-drawer-backdrop]"),
-          );
+          openNav();
           return;
         }
         const tocOpen = target.closest("[data-toc-open]");
@@ -1050,10 +1029,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
           return;
         }
         if (target.closest("[data-drawer-close], [data-drawer-backdrop]")) {
-          closeLayer(
-            document.getElementById("nav-drawer"),
-            document.querySelector<HTMLElement>("[data-drawer-open]"),
-          );
+          closeNav();
           return;
         }
         if (target.closest("[data-toc-close], [data-toc-backdrop]")) {
@@ -1108,13 +1084,9 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       });
       document.addEventListener("keydown", (event) => {
         if (event.key !== "Escape") return;
-        const drawer = document.getElementById("nav-drawer");
         const toc = document.getElementById("toc-drawer");
-        if (drawer && drawer.getAttribute("hidden") === null) {
-          closeLayer(
-            drawer,
-            document.querySelector<HTMLElement>("[data-drawer-open]"),
-          );
+        if (rootEl.getAttribute("data-nav-open") === "true") {
+          closeNav();
         } else if (toc && toc.getAttribute("hidden") === null) {
           closeLayer(
             toc,

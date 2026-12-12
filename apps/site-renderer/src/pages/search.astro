@@ -8,7 +8,7 @@
 // results. Internal identities (siteId, publicationId, documentId, revisions)
 // are never rendered; highlight markup is the fixed <mark> pair restored over
 // escaped text.
-import type { PublicationManifest, PublicationFaq } from "../types";
+import type { PublicationManifest } from "../types";
 import {
   loadFaqPayload,
   loadReaderSource,
@@ -39,26 +39,22 @@ const t = readerMessages(targetLocale);
 // FAQ payloads the engine family is built from. The union across Locales is
 // keyed by the opaque cat- hash; internal category ids never enter the HTML.
 const categoryNames: Record<string, string> = {};
+// One pass over the pinned FAQ set feeds both the opaque facet names and the
+// category-total basis (the same basis as the FAQ index page). The validated
+// payload is read from the Manifest index, so a repeated FAQ costs no SHA-256
+// or JSON.parse.
+const faqIndexPayloads: ReturnType<typeof loadFaqPayload>[] = [];
 for (const faq of manifest.faqs) {
-  let payload;
   try {
-    payload = loadFaqPayload(source, faq);
+    const payload = loadFaqPayload(source, faq);
+    faqIndexPayloads.push(payload);
+    for (const category of payload.categories) {
+      categoryNames[faqCategoryFilterKey(category.categoryId)] = category.name;
+    }
   } catch {
     continue;
   }
-  for (const category of payload.categories) {
-    categoryNames[faqCategoryFilterKey(category.categoryId)] = category.name;
-  }
 }
-// The same count basis as the FAQ index page: the pinned entries of every
-// Locale, grouped by the Publication-selected categories inside their payloads.
-const faqIndexPayloads = manifest.faqs.flatMap((faq: PublicationFaq) => {
-  try {
-    return [loadFaqPayload(source, faq)];
-  } catch {
-    return [];
-  }
-});
 const faqCategoryTotals = Object.fromEntries(
   faqCategoryCounts(faqIndexPayloads).map((category) => [
     category.key,
@@ -369,6 +365,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       buildSearchUrl,
       searchApiUrl,
       paginationWindow,
+      paginationPageItems,
       pageCount,
       localeFilterRows,
       kindFilterRows,
@@ -674,18 +671,28 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
         );
         children.push(prev);
       }
-      for (let page = 0; page < pages; page += 1) {
+      // A long result set keeps a stable rail: first/last plus a small window
+      // around the current page, with one non-interactive ellipsis slot.
+      for (const item of paginationPageItems(pages, current)) {
+        if (item === "gap") {
+          const gap = document.createElement("span");
+          gap.className = "search-pagination-gap";
+          gap.setAttribute("aria-hidden", "true");
+          gap.textContent = "…";
+          children.push(gap);
+          continue;
+        }
         const link = document.createElement("a");
-        link.className = `search-pagination-link${page === current ? " active" : ""}`;
-        link.textContent = String(page + 1);
+        link.className = `search-pagination-link${item === current ? " active" : ""}`;
+        link.textContent = String(item + 1);
         link.href = searchUrl(
           state.query,
           state.locale,
-          page,
+          item,
           state.kind,
           state.category,
         );
-        if (page === current) link.setAttribute("aria-current", "page");
+        if (item === current) link.setAttribute("aria-current", "page");
         children.push(link);
       }
       if (current + 1 < pages) {

@@ -23,6 +23,7 @@ import type {
 } from "../types";
 import type { ReaderSource } from "./loader.ts";
 import { publicationManifestProblem } from "./loader.ts";
+import { clearManifestIndexes } from "./manifestIndex.ts";
 import { mountAssetPrefix, normalizeMountPrefix } from "./routes.ts";
 import { RENDERER_VERSION, type RendererMode } from "./runtime.ts";
 
@@ -437,6 +438,29 @@ interface VerifiedMarker {
 const RESOURCE_PATH_PATTERN =
   /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*\.[A-Za-z0-9]+$/;
 const BUILD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+const RESOURCE_FETCH_CONCURRENCY = 6;
+const RESOURCE_READ_CONCURRENCY = 8;
+
+/** Bounded concurrency pool that preserves input order. */
+async function mapConcurrent<T, R>(
+  items: readonly T[],
+  limit: number,
+  task: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const worker = async (): Promise<void> => {
+    while (true) {
+      const index = cursor;
+      cursor += 1;
+      if (index >= items.length) return;
+      results[index] = await task(items[index], index);
+    }
+  };
+  const workers = Math.min(Math.max(1, limit), items.length);
+  await Promise.all(Array.from({ length: workers }, () => worker()));
+  return results;
+}
 const THEME_KEYS = [
   "brandPrimary",
   "pageBackground",
@@ -656,7 +680,7 @@ export class PublicationMaterializer {
     publicationId: string,
     buildId: string,
   ): Promise<MaterializedPublication> {
-    const verified = this.readVerifiedBuild(siteId, buildId);
+    const verified = await this.readVerifiedBuild(siteId, buildId);
     if (verified && verified.publicationId === publicationId) {
       this.rememberMemory(buildId, verified);
       return verified;
@@ -675,18 +699,29 @@ export class PublicationMaterializer {
    * Core for its (now possibly different) active head. Unknown builds answer
    * null so the caller can return the generic 404.
    */
-  loadVerifiedBuild(
+  async loadVerifiedBuild(
     siteId: string,
     buildId: string,
-  ): MaterializedPublication | null {
+  ): Promise<MaterializedPublication | null> {
     const memory = this.memory.get(buildId);
     if (memory && memory.siteId === siteId) {
       this.rememberMemory(buildId, memory);
       return memory;
     }
-    const verified = this.readVerifiedBuild(siteId, buildId);
+    const verified = await this.readVerifiedBuild(siteId, buildId);
     if (verified) this.rememberMemory(buildId, verified);
     return verified;
+  }
+
+  /** In-memory resource metadata only; never touches the disk. */
+  peekResource(
+    siteId: string,
+    buildId: string,
+    resourcePath: string,
+  ): MaterializedResource | null {
+    const memory = this.memory.get(buildId);
+    if (!memory || memory.siteId !== siteId) return null;
+    return memory.resources.get(resourcePath) ?? null;
   }
 
   /** Drop in-process state for one build; the immutable bytes stay on disk. */
@@ -698,20 +733,23 @@ export class PublicationMaterializer {
     this.memory.clear();
   }
 
-  private readVerifiedBuild(
+  private async readVerifiedBuild(
     siteId: string,
     buildId: string,
-  ): MaterializedPublication | null {
+  ): Promise<MaterializedPublication | null> {
     if (!BUILD_ID_PATTERN.test(buildId)) return null;
     const directory = this.directoryFor(buildId);
     const markerPath = path.join(directory, ".verified");
     const envelopePath = path.join(directory, "envelope.json");
-    if (!fs.existsSync(markerPath) || !fs.existsSync(envelopePath)) {
+    try {
+      await fs.promises.access(markerPath);
+      await fs.promises.access(envelopePath);
+    } catch {
       return null;
     }
     try {
       const marker = JSON.parse(
-        fs.readFileSync(markerPath, "utf8"),
+        await fs.promises.readFile(markerPath, "utf8"),
       ) as VerifiedMarker;
       if (
         marker.siteId !== siteId ||
@@ -722,14 +760,14 @@ export class PublicationMaterializer {
         throw new Error("cache marker does not belong to this Site/build");
       }
       const envelope = JSON.parse(
-        fs.readFileSync(envelopePath, "utf8"),
+        await fs.promises.readFile(envelopePath, "utf8"),
       ) as PublicationEnvelope;
       assertPublicEnvelope(siteId, marker.publicationId, buildId, envelope);
       const resources = new Map<string, MaterializedResource>();
       const payloads = new Map<string, Buffer>();
       const pinned = pinnedResources(envelope.manifest);
       const byPath = new Map(pinned.map((entry) => [entry.path, entry]));
-      for (const entry of marker.resources) {
+      const entries = marker.resources.map((entry) => {
         const safePath =
           typeof entry?.path === "string" && entry.path.includes("..")
             ? null
@@ -741,20 +779,31 @@ export class PublicationMaterializer {
         if (!pinnedResource || pinnedResource.sha256 !== entry.sha256) {
           throw new Error("cache marker does not match the frozen manifest");
         }
-        const filePath = path.join(directory, safePath);
-        const bytes = fs.readFileSync(filePath);
+        return {
+          safePath,
+          sha256: entry.sha256,
+          mediaType: entry.mediaType,
+        };
+      });
+      // I/O is bounded-concurrent; each resource is still digest-verified
+      // independently before it can enter the immutable in-memory head.
+      await mapConcurrent(entries, RESOURCE_READ_CONCURRENCY, async (entry) => {
+        const filePath = path.join(directory, entry.safePath);
+        const bytes = await fs.promises.readFile(filePath);
         const actual = crypto.createHash("sha256").update(bytes).digest("hex");
         if (actual !== entry.sha256) {
-          throw new Error(`cached resource digest mismatch for ${safePath}`);
+          throw new Error(
+            `cached resource digest mismatch for ${entry.safePath}`,
+          );
         }
-        resources.set(safePath, {
+        resources.set(entry.safePath, {
           sha256: entry.sha256,
           mediaType: entry.mediaType,
         });
-        if (safePath.endsWith(".json")) {
-          payloads.set(safePath, bytes);
+        if (entry.safePath.endsWith(".json")) {
+          payloads.set(entry.safePath, bytes);
         }
-      }
+      });
       if (resources.size !== byPath.size) {
         throw new Error("cache is missing pinned resources");
       }
@@ -772,7 +821,7 @@ export class PublicationMaterializer {
       // A corrupted/foreign cache is never served: drop it and re-materialize
       // from the live activation head.
       try {
-        fs.rmSync(directory, { recursive: true, force: true });
+        await fs.promises.rm(directory, { recursive: true, force: true });
       } catch {
         // Best effort; the next cold request will retry materialization.
       }
@@ -873,27 +922,35 @@ export class PublicationMaterializer {
     const fetched = await envelope;
     assertPublicEnvelope(siteId, publicationId, buildId, fetched);
     const pinned = pinnedResources(fetched.manifest);
+    // P8-T020: pinned resources are fetched through a bounded pool instead of
+    // one serial round trip after another.
     const bytesByPath = new Map<string, Buffer>();
-    for (const pin of pinned) {
+    await mapConcurrent(pinned, RESOURCE_FETCH_CONCURRENCY, async (pin) => {
       bytesByPath.set(pin.path, await this.fetchPinnedResource(siteId, pin));
-    }
+    });
 
     const directory = this.directoryFor(buildId);
     const temporary = path.join(
       this.cacheRoot,
       `.tmp-${buildId}-${process.pid}-${crypto.randomBytes(6).toString("hex")}`,
     );
-    fs.mkdirSync(temporary, { recursive: true });
+    await fs.promises.mkdir(temporary, { recursive: true });
     try {
-      fs.writeFileSync(
+      await fs.promises.writeFile(
         path.join(temporary, "envelope.json"),
         JSON.stringify(fetched),
       );
-      for (const [resourcePath, bytes] of bytesByPath) {
-        const destination = path.join(temporary, resourcePath);
-        fs.mkdirSync(path.dirname(destination), { recursive: true });
-        fs.writeFileSync(destination, bytes);
-      }
+      await mapConcurrent(
+        [...bytesByPath],
+        RESOURCE_READ_CONCURRENCY,
+        async ([resourcePath, bytes]) => {
+          const destination = path.join(temporary, resourcePath);
+          await fs.promises.mkdir(path.dirname(destination), {
+            recursive: true,
+          });
+          await fs.promises.writeFile(destination, bytes);
+        },
+      );
       const marker: VerifiedMarker = {
         siteId,
         publicationId,
@@ -907,23 +964,30 @@ export class PublicationMaterializer {
       };
       // `.verified` is written last, so a crashed materialization can never be
       // mistaken for a cache hit by another process.
-      fs.writeFileSync(
+      await fs.promises.writeFile(
         path.join(temporary, ".verified"),
         JSON.stringify(marker),
       );
-      fs.mkdirSync(this.cacheRoot, { recursive: true });
-      if (fs.existsSync(directory)) {
-        fs.rmSync(temporary, { recursive: true, force: true });
-        const existing = this.readVerifiedBuild(siteId, buildId);
+      await fs.promises.mkdir(this.cacheRoot, { recursive: true });
+      let existingDirectory = false;
+      try {
+        await fs.promises.access(directory);
+        existingDirectory = true;
+      } catch {
+        existingDirectory = false;
+      }
+      if (existingDirectory) {
+        await fs.promises.rm(temporary, { recursive: true, force: true });
+        const existing = await this.readVerifiedBuild(siteId, buildId);
         if (existing) return existing;
         throw new PublicationMaterializationError(
           "immutable cache directory is not readable",
         );
       } else {
-        fs.renameSync(temporary, directory);
+        await fs.promises.rename(temporary, directory);
       }
     } catch (error) {
-      fs.rmSync(temporary, { recursive: true, force: true });
+      await fs.promises.rm(temporary, { recursive: true, force: true });
       throw error;
     }
 
@@ -999,6 +1063,25 @@ export async function servePublicResource(
   ) {
     return genericStatusResponse(404);
   }
+  // P8-T020: a warm build answers the resource validator from in-memory
+  // metadata; the immutable bytes are never opened for a 304.
+  const peeked = materializer.peekResource(
+    entrypoint.siteId,
+    requestedBuildId,
+    resourcePath,
+  );
+  if (peeked) {
+    const peekEtag = `"${peeked.sha256}"`;
+    if (ifNoneMatchMatches(request.ifNoneMatch ?? null, peekEtag)) {
+      return new Response(null, {
+        status: 304,
+        headers: {
+          etag: peekEtag,
+          "cache-control": "public, max-age=31536000, immutable",
+        },
+      });
+    }
+  }
   let publication: MaterializedPublication | null;
   const activePublicationId = entrypoint.activePublicationId;
   const activeBuildId = entrypoint.activeBuildId;
@@ -1029,7 +1112,7 @@ export async function servePublicResource(
       return genericStatusResponse(503);
     }
   } else {
-    publication = materializer.loadVerifiedBuild(
+    publication = await materializer.loadVerifiedBuild(
       entrypoint.siteId,
       requestedBuildId,
     );
@@ -1049,7 +1132,9 @@ export async function servePublicResource(
   }
   let bytes: Buffer;
   try {
-    bytes = fs.readFileSync(path.join(publication.directory, resourcePath));
+    bytes = await fs.promises.readFile(
+      path.join(publication.directory, resourcePath),
+    );
   } catch {
     return genericStatusResponse(503);
   }
@@ -1190,6 +1275,7 @@ export async function handleRendererControlRequest(
   if (buildId) {
     options.materializer?.invalidateBuild(buildId);
     options.resolver?.invalidate({ buildId });
+    clearManifestIndexes(buildId);
   }
   return new Response(null, {
     status: 204,

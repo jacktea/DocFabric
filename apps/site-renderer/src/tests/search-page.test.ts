@@ -5,6 +5,7 @@ import {
   buildSearchUrl,
   parseSearchUrl,
   paginationWindow,
+  paginationPageItems,
   pageCount,
   localeFilterRows,
   kindFilterRows,
@@ -82,6 +83,22 @@ test("search URL state round-trips and stays shareable", () => {
       offset: 0,
     },
   );
+});
+
+test("pagination rail keeps a window with one ellipsis slot instead of every page", () => {
+  assert.deepEqual(paginationPageItems(0, 0), []);
+  assert.deepEqual(paginationPageItems(7, 0), [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(paginationPageItems(20, 10), [
+    0,
+    "gap",
+    9,
+    10,
+    11,
+    "gap",
+    19,
+  ]);
+  assert.deepEqual(paginationPageItems(20, 0), [0, 1, "gap", 19]);
+  assert.deepEqual(paginationPageItems(20, 19), [0, "gap", 18, 19]);
 });
 
 test("pagination window and page count never invent results", () => {

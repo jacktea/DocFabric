@@ -11,11 +11,14 @@ interface Props {
   /** Landmark id of the desktop sidebar. */
   navId?: string;
   /**
-   * Panel id prefix of this tree instance. The desktop sidebar and the mobile
-   * drawer render the same tree twice, so each needs its own prefix or their
-   * `aria-controls` targets would collide.
+   * Panel id prefix of the single tree instance (P8-T020 merged the desktop
+   * sidebar and the mobile drawer into one DOM; ids never collide).
    */
   idPrefix: string;
+  /** Render the mobile drawer bar (close control) inside the same aside. */
+  drawerBar?: boolean;
+  /** Home portal hides the desktop column but keeps the mobile drawer. */
+  mobileOnly?: boolean;
 }
 
 const {
@@ -25,6 +28,8 @@ const {
   mountPrefix = "",
   navId,
   idPrefix,
+  drawerBar = false,
+  mobileOnly = false,
 } = Astro.props;
 const t = readerMessages(currentLocale);
 const treeHtml = renderNavTreeHtml(readerNavTree(manifest, currentLocale), {
@@ -39,7 +44,33 @@ const treeHtml = renderNavTreeHtml(readerNavTree(manifest, currentLocale), {
   class:list={["sidebar-left", "nav-tree"]}
   id={navId}
   aria-label={t.navTree.title}
+  data-nav-mobile-only={mobileOnly ? "true" : undefined}
 >
+  {drawerBar && (
+    <div class="nav-drawer-bar">
+      <span>{t.layout.navDrawerTitle}</span>
+      <button
+        type="button"
+        data-drawer-close
+        aria-label={t.layout.closeNavDrawer}
+      >
+        <svg
+          viewBox="0 0 20 20"
+          fill="none"
+          aria-hidden="true"
+          width="14"
+          height="14"
+        >
+          <path
+            d="m5 5 10 10M15 5 5 15"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          ></path>
+        </svg>
+      </button>
+    </div>
+  )}
   <div class="sidebar-title">{t.navTree.title}</div>
   <Fragment set:html={treeHtml} />
 </aside>

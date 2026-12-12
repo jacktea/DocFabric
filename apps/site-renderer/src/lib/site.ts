@@ -10,7 +10,6 @@ import type {
   FaqCategoryRef,
   FaqPayload,
   KDocNode,
-  NavNode,
   PublicationFaq,
   PublicationManifest,
   PublicationDocument,
@@ -25,23 +24,20 @@ import type {
 import { readerMessages } from "./readerI18n.ts";
 import { templateDefaults } from "./templateCopy.ts";
 import { withMountPrefix } from "./routes.ts";
+import { manifestIndexFor } from "./manifestIndex.ts";
 
-export interface NavEntry {
-  kind: "document" | "unavailable" | "group";
-  /** faq/api targets are Phase 5/6; the label stays visible with an explicit state */
-  targetKind?: "faq" | "api";
-  documentId?: string;
-  route: string | null;
-  label: string;
-  /** Depth inside its section; 0 is the section's first level. */
-  depth: number;
-}
-
-export interface NavSection {
-  id: string;
-  label: string;
-  entries: NavEntry[];
-}
+export type {
+  NavEntry,
+  NavSection,
+  ReaderPage,
+  ReaderCrumb,
+} from "./manifestIndex.ts";
+import type {
+  NavEntry,
+  NavSection,
+  ReaderPage,
+  ReaderCrumb,
+} from "./manifestIndex.ts";
 
 export interface ReaderHeading {
   id: string;
@@ -50,49 +46,12 @@ export interface ReaderHeading {
   number?: string;
 }
 
-export interface ReaderPage {
-  route: string;
-  documentId: string;
-  label: string;
-}
-
 /** Documents in nav order for one target locale; only document targets. */
 export function orderedPages(
   manifest: PublicationManifest,
   targetLocale: string,
 ): ReaderPage[] {
-  const pages: ReaderPage[] = [];
-  const visit = (nodes: NavNode[]): void => {
-    for (const node of nodes) {
-      if (node.kind === "group") {
-        visit(node.children);
-        continue;
-      }
-      if (
-        node.target.kind === "document" &&
-        typeof node.target.documentId === "string"
-      ) {
-        const document = manifest.documents.find(
-          (d) =>
-            d.documentId === node.target.documentId &&
-            d.locale.target === targetLocale,
-        );
-        if (document) {
-          pages.push({
-            route: document.route,
-            documentId: document.documentId,
-            label: node.label,
-          });
-        }
-      }
-      // Wiki hierarchy: a page's own document precedes its children in
-      // reading order, so prev/next follows the visible tree depth-first.
-      if (node.children?.length) visit(node.children);
-    }
-  };
-  const tree = manifest.navigation.find((n) => n.targetLocale === targetLocale);
-  if (tree) visit(tree.items);
-  return pages;
+  return manifestIndexFor(manifest).orderedPages(targetLocale);
 }
 
 /** Previous/next neighbours in nav order; route-based lookup. */
@@ -113,73 +72,7 @@ export function navSections(
   manifest: PublicationManifest,
   targetLocale: string,
 ): NavSection[] {
-  const sections: NavSection[] = [];
-  const documentFor = (node: NavNode, depth: number): NavEntry[] => {
-    if (node.kind === "group") {
-      // A group nested inside a document page stays inline; top-level groups
-      // become their own sections below.
-      return [
-        { kind: "group", route: null, label: node.label, depth },
-        ...node.children.flatMap((child) => documentFor(child, depth + 1)),
-      ];
-    }
-    let entry: NavEntry;
-    const document =
-      node.target.kind === "document" &&
-      typeof node.target.documentId === "string"
-        ? manifest.documents.find(
-            (d) =>
-              d.documentId === node.target.documentId &&
-              d.locale.target === targetLocale,
-          )
-        : undefined;
-    if (document) {
-      entry = {
-        kind: "document",
-        documentId: document.documentId,
-        route: document.route,
-        label: node.label,
-        depth,
-      };
-    } else if (node.target.kind === "faq" || node.target.kind === "api") {
-      entry = {
-        kind: "unavailable",
-        targetKind: node.target.kind,
-        route: null,
-        label: node.label,
-        depth,
-      };
-    } else {
-      entry = { kind: "unavailable", route: null, label: node.label, depth };
-    }
-    return [
-      entry,
-      ...(node.children ?? []).flatMap((child) =>
-        documentFor(child, depth + 1),
-      ),
-    ];
-  };
-  const walk = (label: string, id: string, nodes: NavNode[]): void => {
-    const section: NavSection = { id, label, entries: [] };
-    const nested: Array<{ id: string; label: string; children: NavNode[] }> =
-      [];
-    for (const node of nodes) {
-      if (node.kind === "group") {
-        nested.push(node);
-        continue;
-      }
-      section.entries.push(...documentFor(node, 0));
-    }
-    if (section.entries.length > 0 || nested.length === 0) {
-      sections.push(section);
-    }
-    for (const child of nested) {
-      walk(child.label, child.id, child.children);
-    }
-  };
-  const tree = manifest.navigation.find((n) => n.targetLocale === targetLocale);
-  if (tree) walk("", "root", tree.items);
-  return sections.filter((section) => section.entries.length > 0);
+  return manifestIndexFor(manifest).navSections(targetLocale);
 }
 
 /** Home cards: one per top-level group with its document entries. */
@@ -233,35 +126,7 @@ export function breadcrumbLabel(
   targetLocale: string,
   documentId: string,
 ): string | null {
-  const tree = manifest.navigation.find((n) => n.targetLocale === targetLocale);
-  if (!tree) return null;
-  const contains = (nodes: NavNode[]): boolean => {
-    for (const node of nodes) {
-      if (node.kind === "group") {
-        if (contains(node.children)) return true;
-        continue;
-      }
-      if (
-        node.target.kind === "document" &&
-        node.target.documentId === documentId
-      ) {
-        return true;
-      }
-      // Wiki children are still part of the outer group's breadcrumb.
-      if (node.children?.length && contains(node.children)) return true;
-    }
-    return false;
-  };
-  for (const group of tree.items) {
-    if (group.kind === "group" && contains(group.children)) return group.label;
-  }
-  return null;
-}
-
-export interface ReaderCrumb {
-  label: string;
-  /** Frozen route for an ancestor document page; groups stay unlinked. */
-  route: string | null;
+  return manifestIndexFor(manifest).breadcrumbLabel(documentId, targetLocale);
 }
 
 /**
@@ -275,52 +140,7 @@ export function documentBreadcrumb(
   targetLocale: string,
   documentId: string,
 ): ReaderCrumb[] {
-  const tree = manifest.navigation.find((n) => n.targetLocale === targetLocale);
-  if (!tree) return [];
-  const routeOf = (node: NavNode): string | null => {
-    if (
-      node.kind !== "page" ||
-      node.target.kind !== "document" ||
-      typeof node.target.documentId !== "string"
-    )
-      return null;
-    return (
-      manifest.documents.find(
-        (d) =>
-          d.documentId === node.target.documentId &&
-          d.locale.target === targetLocale,
-      )?.route ?? null
-    );
-  };
-  const walk = (
-    nodes: NavNode[],
-    trail: ReaderCrumb[],
-  ): ReaderCrumb[] | null => {
-    for (const node of nodes) {
-      if (node.kind === "group") {
-        const nested = walk(node.children, [
-          ...trail,
-          { label: node.label, route: null },
-        ]);
-        if (nested) return nested;
-        continue;
-      }
-      if (
-        node.target.kind === "document" &&
-        node.target.documentId === documentId
-      )
-        return trail;
-      if (node.children?.length) {
-        const nested = walk(node.children, [
-          ...trail,
-          { label: node.label, route: routeOf(node) },
-        ]);
-        if (nested) return nested;
-      }
-    }
-    return null;
-  };
-  return walk(tree.items, []) ?? [];
+  return manifestIndexFor(manifest).documentTrail(documentId, targetLocale);
 }
 
 /** Same-document variants in other enabled locales; missing variants stay null. */
@@ -328,6 +148,7 @@ export function localeAlternatives(
   manifest: PublicationManifest,
   document: PublicationDocument,
 ): Array<{ locale: string; route: string | null; fallback: boolean }> {
+  const index = manifestIndexFor(manifest);
   const alternatives: Array<{
     locale: string;
     route: string | null;
@@ -335,9 +156,7 @@ export function localeAlternatives(
   }> = [];
   for (const locale of manifest.locales.targets) {
     if (locale === document.locale.target) continue;
-    const variant = manifest.documents.find(
-      (d) => d.documentId === document.documentId && d.locale.target === locale,
-    );
+    const variant = index.document(document.documentId, locale);
     alternatives.push({
       locale,
       route: variant ? variant.route : null,
@@ -704,14 +523,12 @@ function resolveAppearanceAssetPath(
   ) {
     return null;
   }
-  const pinned = manifest.assets.find(
-    (asset) =>
-      asset.assetId === ref.assetId &&
-      asset.version === ref.version &&
-      asset.resource.path === ref.resourcePath &&
-      SAFE_IMAGE_MEDIA_TYPES.has(asset.resource.mediaType),
-  );
-  return pinned ? pinned.resource.path : null;
+  const pinned = manifestIndexFor(manifest).asset(ref.assetId, ref.version);
+  return pinned &&
+    pinned.resource.path === ref.resourcePath &&
+    SAFE_IMAGE_MEDIA_TYPES.has(pinned.resource.mediaType)
+    ? pinned.resource.path
+    : null;
 }
 
 export interface ResolvedSiteAppearance {
@@ -1060,19 +877,13 @@ export function firstVisibleDocument(
   manifest: PublicationManifest,
   targetLocale: string,
 ): PublicationDocument | null {
-  const pages = orderedPages(manifest, targetLocale);
-  for (const page of pages) {
-    const doc = manifest.documents.find(
-      (candidate) =>
-        candidate.documentId === page.documentId &&
-        candidate.locale.target === targetLocale,
-    );
+  const index = manifestIndexFor(manifest);
+  for (const page of index.orderedPages(targetLocale)) {
+    const doc = index.document(page.documentId, targetLocale);
     if (doc) return doc;
   }
   return (
-    manifest.documents.find((doc) => doc.locale.target === targetLocale) ??
-    manifest.documents[0] ??
-    null
+    index.docsByLocale.get(targetLocale)?.[0] ?? manifest.documents[0] ?? null
   );
 }
 
@@ -1081,7 +892,7 @@ export function faqEntriesForLocale(
   manifest: PublicationManifest,
   targetLocale: string,
 ): PublicationFaq[] {
-  return manifest.faqs.filter((faq) => faq.locale.target === targetLocale);
+  return manifestIndexFor(manifest).faqsByLocale.get(targetLocale) ?? [];
 }
 
 /** Derived FAQ index route: detail routes are `<base>/<locale>/faq/<faqId>`,

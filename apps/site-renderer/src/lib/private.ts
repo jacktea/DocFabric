@@ -8,7 +8,15 @@ import type {
 } from "../types";
 import { AUTH_OIDC_AUTHORIZE_PATH, safeReaderReturnTo } from "./authGateway.ts";
 import { publicationManifestProblem, type ReaderSource } from "./loader.ts";
+import { manifestIndexFor } from "./manifestIndex.ts";
 import { mountAssetPrefix, withMountPrefix } from "./routes.ts";
+import type { Bindings } from "../types";
+
+/** Every Core call made on the restricted reader path is time-bounded so one
+ * hung upstream can never pin a reader request open. */
+export const PRIVATE_REQUEST_TIMEOUT_MS = 10_000;
+/** Bounded concurrent pinned-payload reads (never a full-site serial storm). */
+export const PRIVATE_PAYLOAD_CONCURRENCY = 6;
 
 /** Reader resource proxy prefix inside a Site (legacy + restricted runtime). */
 export const PRIVATE_RESOURCE_PREFIX = "/publication";
@@ -132,7 +140,11 @@ export async function fetchPrivatePublication(
 ): Promise<PublicationEnvelope> {
   const response = await fetchImpl(
     `${config.coreBaseUrl}/public/sites/${config.siteId}/publication`,
-    { headers, cache: "no-store" },
+    {
+      headers,
+      cache: "no-store",
+      signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
+    },
   );
   if (!response.ok)
     throw new PrivateAccessError(normalizeStatus(response.status));
@@ -148,7 +160,11 @@ export async function fetchPrivatePayload(
 ): Promise<Buffer> {
   const response = await fetchImpl(
     `${config.coreBaseUrl}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(pinned.path)}`,
-    { headers, cache: "no-store" },
+    {
+      headers,
+      cache: "no-store",
+      signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
+    },
   );
   if (!response.ok)
     throw new PrivateAccessError(normalizeStatus(response.status));
@@ -164,20 +180,239 @@ export async function fetchPrivatePayload(
   return bytes;
 }
 
+export interface PinnedPayloadRef {
+  path: string;
+  sha256: string;
+}
+
+export interface PrivatePayloadPlan {
+  faqPins: PinnedPayloadRef[];
+  apiPins: PinnedPayloadRef[];
+  /** FAQ payloads may reference APIs themselves; those pins are collected
+   * after the FAQ bytes arrive (two-phase, still only referenced payloads). */
+  resolveFaqApiRefs: boolean;
+}
+
+/** All FAQ/API payload pins of one head (MCP and AI distribution need the
+ * full frozen text surface). */
+export function allPrivatePayloadPins(
+  manifest: PublicationManifest,
+): PinnedPayloadRef[] {
+  return [
+    ...(manifest.faqs as PublicationFaq[]).map((faq) => ({
+      path: faq.payload.path,
+      sha256: faq.payload.sha256,
+    })),
+    ...(manifest.apis as PublicationApi[]).map((api) => ({
+      path: api.payload.path,
+      sha256: api.payload.sha256,
+    })),
+  ];
+}
+
+function collectApiPins(
+  manifest: PublicationManifest,
+  bindings: Bindings,
+  seen: Set<string>,
+  out: PinnedPayloadRef[],
+  depth = 0,
+): void {
+  const index = manifestIndexFor(manifest);
+  for (const binding of bindings.apis) {
+    const entry = index.apiByIdentityKey(
+      binding.apiDefinitionId,
+      binding.definitionRevision,
+      binding.targetLocale,
+    );
+    if (!entry || seen.has(entry.payload.path)) continue;
+    seen.add(entry.payload.path);
+    out.push({ path: entry.payload.path, sha256: entry.payload.sha256 });
+  }
+  if (depth >= 8) return;
+  for (const binding of bindings.snippets) {
+    const snippet = index.snippet(
+      binding.snippetId,
+      binding.revision,
+      binding.locale,
+    );
+    if (snippet)
+      collectApiPins(manifest, snippet.bindings, seen, out, depth + 1);
+  }
+}
+
+/**
+ * Payloads actually needed by the route that matched, instead of every FAQ and
+ * API payload of the Site. A normal document page reads none unless its body
+ * references an API; FAQ detail reads one FAQ; API detail reads one API; the
+ * FAQ/API index and the full-text surfaces read the set they render.
+ */
+export function privatePayloadPlan(
+  manifest: PublicationManifest,
+  innerPath: string,
+): PrivatePayloadPlan {
+  const plan: PrivatePayloadPlan = {
+    faqPins: [],
+    apiPins: [],
+    resolveFaqApiRefs: false,
+  };
+  const index = manifestIndexFor(manifest);
+  const seeFaq = (pin: PinnedPayloadRef): void => {
+    if (plan.faqPins.some((entry) => entry.path === pin.path)) return;
+    plan.faqPins.push(pin);
+  };
+  const seeApi = (pin: PinnedPayloadRef): void => {
+    if (plan.apiPins.some((entry) => entry.path === pin.path)) return;
+    plan.apiPins.push(pin);
+  };
+  const normalized = innerPath.replace(/^\/+|\/+$/g, "");
+  const lower = `/${normalized}`.toLowerCase();
+  const aiSurface =
+    lower === "/llms.txt" ||
+    lower === "/llms-full.txt" ||
+    (lower.endsWith(".md") && lower.length > 4);
+  if (aiSurface) {
+    const faqPaths = new Set(manifest.faqs.map((faq) => faq.payload.path));
+    for (const pin of allPrivatePayloadPins(manifest)) {
+      if (faqPaths.has(pin.path)) seeFaq(pin);
+      else seeApi(pin);
+    }
+    plan.resolveFaqApiRefs = plan.faqPins.length > 0;
+    return plan;
+  }
+  if (lower === "/search") {
+    for (const faq of manifest.faqs) {
+      seeFaq({ path: faq.payload.path, sha256: faq.payload.sha256 });
+    }
+    return plan;
+  }
+  if (normalized === "") {
+    // Home templates read at most the first four FAQ answers and one API
+    // preview; never every payload of the Site.
+    const defaultLocale = manifest.locales.default;
+    for (const faq of (index.faqsByLocale.get(defaultLocale) ?? []).slice(
+      0,
+      4,
+    )) {
+      seeFaq({ path: faq.payload.path, sha256: faq.payload.sha256 });
+    }
+    const primaryApi =
+      (index.apisByLocale.get(defaultLocale) ?? [])[0] ?? manifest.apis[0];
+    if (primaryApi) {
+      seeApi({
+        path: primaryApi.payload.path,
+        sha256: primaryApi.payload.sha256,
+      });
+    }
+    plan.resolveFaqApiRefs = plan.faqPins.length > 0;
+    return plan;
+  }
+
+  const props = index.routeProps(normalized);
+  if (!props) return plan;
+  if (props.document) {
+    collectApiPins(
+      manifest,
+      props.document.bindings,
+      new Set<string>(),
+      plan.apiPins,
+    );
+  }
+  if (props.faq) {
+    seeFaq({ path: props.faq.payload.path, sha256: props.faq.payload.sha256 });
+    plan.resolveFaqApiRefs = true;
+  }
+  if (props.api) {
+    seeApi({ path: props.api.payload.path, sha256: props.api.payload.sha256 });
+  }
+  if (props.faqIndex) {
+    for (const faq of props.faqIndex.entries) {
+      seeFaq({ path: faq.payload.path, sha256: faq.payload.sha256 });
+    }
+    plan.resolveFaqApiRefs = plan.faqPins.length > 0;
+  }
+  if (props.apiIndex) {
+    for (const api of props.apiIndex.entries) {
+      seeApi({ path: api.payload.path, sha256: api.payload.sha256 });
+    }
+  }
+  return plan;
+}
+
+/** Bounded-concurrency pinned-payload fetch: no serial O(N) Core round trips. */
 export async function fetchPrivatePayloads(
   config: PrivateReaderConfig,
   headers: Record<string, string>,
-  manifest: PublicationManifest,
+  pinned: readonly PinnedPayloadRef[],
   fetchImpl: typeof fetch = fetch,
 ): Promise<Map<string, Buffer>> {
   const payloads = new Map<string, Buffer>();
-  const pinned = [
-    ...(manifest.faqs as PublicationFaq[]).map((faq) => faq.payload),
-    ...(manifest.apis as PublicationApi[]).map((api) => api.payload),
-  ];
-  for (const pin of pinned) {
-    const bytes = await fetchPrivatePayload(config, headers, pin, fetchImpl);
-    payloads.set(pin.path, bytes);
+  const queue = [...pinned];
+  let cursor = 0;
+  const worker = async (): Promise<void> => {
+    while (true) {
+      const position = cursor;
+      cursor += 1;
+      const pin = queue[position];
+      if (!pin) return;
+      const bytes = await fetchPrivatePayload(config, headers, pin, fetchImpl);
+      payloads.set(pin.path, bytes);
+    }
+  };
+  const workers = Math.min(PRIVATE_PAYLOAD_CONCURRENCY, queue.length);
+  await Promise.all(
+    Array.from({ length: Math.max(1, workers) }, () => worker()),
+  );
+  return payloads;
+}
+
+function apiPinsFromFaqPayloads(
+  manifest: PublicationManifest,
+  payloads: Map<string, Buffer>,
+): PinnedPayloadRef[] {
+  const out: PinnedPayloadRef[] = [];
+  const seen = new Set<string>();
+  for (const bytes of payloads.values()) {
+    let bindings: Bindings | undefined;
+    try {
+      const payload = JSON.parse(bytes.toString("utf8")) as {
+        bindings?: Bindings;
+      };
+      bindings = payload.bindings;
+    } catch {
+      continue;
+    }
+    if (bindings) collectApiPins(manifest, bindings, seen, out);
+  }
+  return out;
+}
+
+/** Resolve the route-scoped payload map for one restricted request. */
+export async function fetchPrivateRoutePayloads(
+  config: PrivateReaderConfig,
+  headers: Record<string, string>,
+  manifest: PublicationManifest,
+  innerPath: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Map<string, Buffer>> {
+  const plan = privatePayloadPlan(manifest, innerPath);
+  const payloads = await fetchPrivatePayloads(
+    config,
+    headers,
+    [...plan.faqPins, ...plan.apiPins],
+    fetchImpl,
+  );
+  if (!plan.resolveFaqApiRefs || plan.faqPins.length === 0) {
+    return payloads;
+  }
+  const referencedApis = apiPinsFromFaqPayloads(manifest, payloads);
+  if (referencedApis.length > 0) {
+    const extra = await fetchPrivatePayloads(
+      config,
+      headers,
+      referencedApis,
+      fetchImpl,
+    );
+    for (const [path, bytes] of extra) payloads.set(path, bytes);
   }
   return payloads;
 }
@@ -364,7 +599,11 @@ export async function fetchPrivateSearch(
 ): Promise<PrivateSearchResult> {
   const response = await fetchImpl(
     `${config.coreBaseUrl}/public/sites/${config.siteId}/search${search}`,
-    { headers, cache: "no-store" },
+    {
+      headers,
+      cache: "no-store",
+      signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
+    },
   );
   return {
     status: response.status,
@@ -423,6 +662,7 @@ export async function fetchPrivateAnalytics(
       headers: forwardHeaders,
       body,
       cache: "no-store",
+      signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
     },
   );
   return {
@@ -459,7 +699,11 @@ export async function fetchPrivateResource(
 ): Promise<{ status: number; mediaType: string; bytes: Buffer }> {
   const response = await fetchImpl(
     `${config.coreBaseUrl}/public/sites/${config.siteId}/publication/resources?path=${encodeURIComponent(path)}`,
-    { headers, cache: "no-store" },
+    {
+      headers,
+      cache: "no-store",
+      signal: AbortSignal.timeout(PRIVATE_REQUEST_TIMEOUT_MS),
+    },
   );
   if (!response.ok) {
     return {

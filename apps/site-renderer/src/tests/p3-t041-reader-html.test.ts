@@ -96,42 +96,33 @@ const assertPaletteHooks = (html: string): void => {
   }
 };
 
-test("a document page renders the tree twice with unique panel ids and the scoped restore script", async () => {
+test("a document page renders one merged tree with unique ids and the scoped restore script", async () => {
   const { status, body } = await page("/s/tree/en/guide/advanced/deep-dive");
   assert.equal(status, 200);
   const all = ids(body);
   const duplicates = all.filter((id, index) => all.indexOf(id) !== index);
   assert.deepEqual(duplicates, [], "no id is emitted twice on the page");
 
-  const desktop =
-    /<aside[^>]*id="reader-nav"[\s\S]*?<\/aside>/.exec(body)?.[0] ?? "";
-  const drawer =
-    /<div[^>]*id="nav-drawer"[\s\S]*?<\/div>\s*<script/.exec(body)?.[0] ?? "";
-  assert(desktop && drawer, "both tree copies are rendered");
-  const panelsOf = (html: string, prefix: string): string[] =>
-    [
-      ...html.matchAll(
-        new RegExp(
-          `<ul class="nav-(?:list|children)" id="(${prefix}-[^"]+)"`,
-          "g",
-        ),
-      ),
-    ].map((match) => match[1] ?? "");
-  const desktopPanels = panelsOf(desktop, "reader-nav");
-  const drawerPanels = panelsOf(drawer, "nav-drawer");
-  assert.ok(desktopPanels.length >= 7 && drawerPanels.length >= 7);
+  // P8-T020: the desktop sidebar and the mobile drawer share one tree DOM.
   assert.equal(
-    desktopPanels.some((id) => drawerPanels.includes(id)),
-    false,
-    "desktop and drawer prefixes never collide",
+    (body.match(/class="sidebar-left nav-tree"/g) ?? []).length,
+    1,
+    "exactly one navigation tree is server-rendered",
   );
-  for (const target of [...desktop.matchAll(/aria-controls="([^"]+)"/g)].map(
+  assert.equal(body.includes('id="nav-drawer"'), false);
+  const tree =
+    /<aside[^>]*id="reader-nav"[\s\S]*?<\/aside>/.exec(body)?.[0] ?? "";
+  assert(tree.length > 0, "the merged tree is rendered");
+  const panels = [
+    ...tree.matchAll(
+      /<ul class="nav-(?:list|children)" id="(reader-nav-[^"]+)"/g,
+    ),
+  ].map((match) => match[1] ?? "");
+  assert.ok(panels.length >= 7);
+  for (const target of [...tree.matchAll(/aria-controls="([^"]+)"/g)].map(
     (match) => match[1] ?? "",
   )) {
-    assert(
-      desktopPanels.includes(target),
-      `desktop aria-controls="${target}" resolves in its own tree`,
-    );
+    assert(panels.includes(target), `aria-controls="${target}" resolves`);
   }
 
   assert.match(
@@ -165,6 +156,11 @@ test("a document page renders the tree twice with unique panel ids and the scope
     /<button type="button" class="nav-panel-toggle" data-nav-panel-toggle aria-controls="reader-nav"/,
     "the header offers a sidebar collapse toggle",
   );
+  assert.match(
+    body,
+    /<button[^>]*class="nav-drawer-toggle"[^>]*data-drawer-open[^>]*aria-controls="reader-nav"/,
+    "the narrow-screen toggle controls the same single tree",
+  );
 
   assert.match(
     body,
@@ -172,19 +168,14 @@ test("a document page renders the tree twice with unique panel ids and the scope
     "the active page is marked on its link, inside the mount prefix",
   );
   assert.equal(
-    desktop.split('aria-current="page"').length - 1,
+    tree.split('aria-current="page"').length - 1,
     1,
-    "one active link in the desktop tree",
-  );
-  assert.equal(
-    drawer.split('aria-current="page"').length - 1,
-    1,
-    "one active link in the drawer tree",
+    "one active link in the merged tree",
   );
   const treeLinks = [
-    ...`${desktop}${drawer}`.matchAll(/<a href="([^"]*)" class="nav-link/g),
+    ...tree.matchAll(/<a href="([^"]*)" class="nav-link/g),
   ].map((match) => match[1] ?? "");
-  assert.ok(treeLinks.length >= 9);
+  assert.ok(treeLinks.length >= 8, `merged tree links: ${treeLinks.length}`);
   assert.equal(
     treeLinks.every((href) => /^\/s\/tree(?:\/|$)/.test(href)),
     true,

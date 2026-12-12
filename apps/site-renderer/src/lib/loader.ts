@@ -2,12 +2,18 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
 import { mountAssetPrefix } from "./routes.ts";
 import {
   DEFAULT_SITE_DISTRIBUTION,
   effectiveSiteDistribution,
 } from "./multiSiteCache.ts";
+import {
+  getFixtureDirectory,
+  getPublicDir,
+  getRepositoryRoot,
+  REMOTE_SYNC_DIR,
+} from "./paths.ts";
+import { manifestIndex, manifestIndexFor } from "./manifestIndex.ts";
 import type { StaticRedirectRule } from "./aiDistribution.ts";
 import type {
   PublicationManifest,
@@ -31,35 +37,12 @@ import type {
   ThemeTokens,
 } from "../types";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Find repository root from apps/site-renderer/src/lib/
-export function getRepositoryRoot(): string {
-  let dir = __dirname;
-  while (dir !== path.dirname(dir)) {
-    if (
-      fs.existsSync(path.join(dir, "pnpm-workspace.yaml")) &&
-      fs.existsSync(path.join(dir, "package.json"))
-    ) {
-      return dir;
-    }
-    dir = path.dirname(dir);
-  }
-  return path.resolve(__dirname, "../../../..");
-}
-
-export function getFixtureDirectory(): string {
-  return path.join(
-    getRepositoryRoot(),
-    "packages/publication-schema/fixtures/airplm",
-  );
-}
-
-/** Built site's public directory; published resources are synced under it. */
-export function getPublicDir(): string {
-  return path.join(getRepositoryRoot(), "apps/site-renderer/public");
-}
+export {
+  getFixtureDirectory,
+  getPublicDir,
+  getRepositoryRoot,
+  REMOTE_SYNC_DIR,
+} from "./paths.ts";
 
 export function loadPublicationFixture(
   fixtureName: string = process.env.DOCFABRIC_FIXTURE || "normal",
@@ -307,10 +290,9 @@ export function resolveDrawing(
   if (manifest.version !== 3 || !Array.isArray(manifest.drawings)) {
     return null;
   }
-  const drawing = manifest.drawings.find(
-    (entry) =>
-      entry.drawingId === binding.drawingId &&
-      entry.version === binding.version,
+  const drawing = manifestIndexFor(manifest).drawing(
+    binding.drawingId,
+    binding.version,
   );
   if (!drawing || drawing.resource.mediaType !== "image/svg+xml") {
     return null;
@@ -325,8 +307,9 @@ export function resolveAsset(
   manifest: PublicationManifest,
   binding: AssetBinding,
 ): { asset: PublicationAsset; effectiveAltText: string; src: string } {
-  const asset = manifest.assets.find(
-    (a) => a.assetId === binding.assetId && a.version === binding.version,
+  const asset = manifestIndexFor(manifest).asset(
+    binding.assetId,
+    binding.version,
   );
   if (!asset) {
     throw new Error(
@@ -345,11 +328,10 @@ export function resolveSnippet(
   manifest: PublicationManifest,
   binding: SnippetBinding,
 ): PublicationSnippet {
-  const snippet = manifest.snippets.find(
-    (s) =>
-      s.snippetId === binding.snippetId &&
-      s.revision === binding.revision &&
-      s.locale === binding.locale,
+  const snippet = manifestIndexFor(manifest).snippet(
+    binding.snippetId,
+    binding.revision,
+    binding.locale,
   );
   if (!snippet) {
     throw new Error(
@@ -364,10 +346,9 @@ export function resolveDocumentRef(
   binding: DocumentBinding,
   blockId?: string,
 ): { route: string; title: string } | null {
-  const targetDoc = manifest.documents.find(
-    (d) =>
-      d.documentId === binding.documentId &&
-      d.locale.target === binding.targetLocale,
+  const targetDoc = manifestIndexFor(manifest).document(
+    binding.documentId,
+    binding.targetLocale,
   );
   if (!targetDoc) return null;
   const route = blockId ? `${targetDoc.route}#${blockId}` : targetDoc.route;
@@ -378,11 +359,10 @@ export function resolveApiRef(
   manifest: PublicationManifest,
   binding: ApiBinding,
 ): { route: string; title: string } | null {
-  const targetApi = manifest.apis.find(
-    (a) =>
-      a.apiDefinitionId === binding.apiDefinitionId &&
-      a.definitionRevision === binding.definitionRevision &&
-      a.locale.target === binding.targetLocale,
+  const targetApi = manifestIndexFor(manifest).apiByIdentityKey(
+    binding.apiDefinitionId,
+    binding.definitionRevision,
+    binding.targetLocale,
   );
   if (!targetApi) return null;
   return { route: targetApi.route, title: targetApi.title };
@@ -453,9 +433,6 @@ export function remoteReaderConfig(
   }
   return { siteId, coreBaseUrl };
 }
-
-/** Directory (under public/) receiving digest-verified published assets. */
-export const REMOTE_SYNC_DIR = "publication";
 
 interface PublicationEnvelope {
   siteId: string;
@@ -895,39 +872,65 @@ export function loadReaderSource(
   };
 }
 
-/** Read and digest-verify one frozen payload; never re-resolves Core. */
+function payloadCacheKey(pinned: { path: string; sha256: string }): string {
+  return `${pinned.path}\u0000${pinned.sha256}`;
+}
+
+/** Read and digest-verify one frozen payload once per Manifest index. A warm
+ * entry returns the already-verified bytes without recomputing SHA-256. */
 function readPinnedPayload(
   source: ReaderSource,
   pinned: { path: string; sha256: string },
 ): Buffer {
+  const index = manifestIndex(source);
+  const key = payloadCacheKey(pinned);
+  const cached = index.payloadBytes.get(key);
+  if (cached) return cached;
   const memory = source.payloads?.get(pinned.path);
+  let bytes: Buffer;
   if (memory) {
-    const actual = crypto.createHash("sha256").update(memory).digest("hex");
-    if (actual !== pinned.sha256) {
-      throw new Error(`Payload digest mismatch for ${pinned.path}`);
+    bytes = memory;
+  } else {
+    const root =
+      source.mode === "remote" || source.mode === "private"
+        ? path.join(getPublicDir(), REMOTE_SYNC_DIR)
+        : getFixtureDirectory();
+    const filePath = path.join(root, pinned.path);
+    if (!fs.existsSync(filePath)) {
+      throw new Error(`Payload does not exist: ${filePath}`);
     }
-    return memory;
+    bytes = fs.readFileSync(filePath);
   }
-  const root =
-    source.mode === "remote" || source.mode === "private"
-      ? path.join(getPublicDir(), REMOTE_SYNC_DIR)
-      : getFixtureDirectory();
-  const filePath = path.join(root, pinned.path);
-  if (!fs.existsSync(filePath)) {
-    throw new Error(`Payload does not exist: ${filePath}`);
-  }
-  const bytes = fs.readFileSync(filePath);
   const actual = crypto.createHash("sha256").update(bytes).digest("hex");
   if (actual !== pinned.sha256) {
     throw new Error(`Payload digest mismatch for ${pinned.path}`);
   }
+  if (index.payloadBytes.size >= 512) {
+    const oldest = index.payloadBytes.keys().next().value;
+    if (oldest !== undefined) index.payloadBytes.delete(oldest);
+  }
+  index.payloadBytes.set(key, bytes);
   return bytes;
+}
+
+function faqPayloadCacheKey(faq: PublicationFaq): string {
+  return [
+    payloadCacheKey(faq.payload),
+    faq.projectId,
+    faq.faqId,
+    String(faq.revision),
+    faq.locale.target,
+  ].join("\u0000");
 }
 
 export function loadFaqPayload(
   source: ReaderSource,
   faq: PublicationFaq,
 ): FaqPayload {
+  const index = manifestIndex(source);
+  const key = faqPayloadCacheKey(faq);
+  const cached = index.faqPayloads.get(key);
+  if (cached) return cached;
   const bytes = readPinnedPayload(source, faq.payload);
   const payload = JSON.parse(bytes.toString("utf8")) as FaqPayload;
   const expectedFaqVersion = source.manifest.version === 3 ? 3 : 1;
@@ -947,6 +950,7 @@ export function loadFaqPayload(
   ) {
     throw new Error(`FAQ payload identity mismatch for ${faq.payload.path}`);
   }
+  index.faqPayloads.set(key, payload);
   return payload;
 }
 
@@ -955,6 +959,18 @@ export function loadFaqPayload(
  * Definition. Identity, exact revision metadata and the verbatim document
  * digest/size must all match the manifest entry (P6-T005/T006).
  */
+function apiPayloadCacheKey(api: PublicationApi): string {
+  return [
+    payloadCacheKey(api.payload),
+    api.projectId,
+    api.apiDefinitionId,
+    String(api.definitionRevision),
+    api.apiVersion,
+    api.title,
+    api.locale.target,
+  ].join("\u0000");
+}
+
 export function loadApiPayload(
   source: ReaderSource,
   api: PublicationApi,
@@ -964,6 +980,10 @@ export function loadApiPayload(
       `API payload media type is not application/json: ${api.payload.mediaType}`,
     );
   }
+  const index = manifestIndex(source);
+  const key = apiPayloadCacheKey(api);
+  const cached = index.apiPayloads.get(key);
+  if (cached) return cached;
   const bytes = readPinnedPayload(source, api.payload);
   const payload = JSON.parse(bytes.toString("utf8")) as ApiPayload;
   if (payload.schema !== "api-payload" || payload.version !== 1) {
@@ -1013,6 +1033,7 @@ export function loadApiPayload(
       `API payload validation state is not publishable for ${api.payload.path}`,
     );
   }
+  index.apiPayloads.set(key, payload);
   return payload;
 }
 

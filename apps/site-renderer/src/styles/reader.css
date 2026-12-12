@@ -1685,6 +1685,19 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   z-index: 1;
 }
 
+/* P8-T020 single navigation tree: the drawer bar only participates in the
+ * narrow-screen layer; the desktop sidebar hides it. Home portals hide the
+ * desktop column while keeping the same tree for the mobile drawer. */
+#reader-nav .nav-drawer-bar {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  #reader-nav[data-nav-mobile-only="true"] {
+    display: none;
+  }
+}
+
 /* Main column */
 .main-content {
   flex: 1;
@@ -2659,6 +2672,31 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   }
 
   .sidebar-left {
+    display: none;
+  }
+
+  /* The merged tree becomes the slide-over drawer on narrow screens. */
+  html[data-nav-open="true"] #reader-nav {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(320px, 85vw);
+    height: auto;
+    background: var(--reader-page);
+    z-index: 70;
+    overflow-y: auto;
+    padding-bottom: 2rem;
+    border-right: none;
+    box-shadow: 0 24px 60px -20px rgb(26 40 33 / 0.4);
+  }
+
+  html[data-nav-open="true"] #reader-nav .nav-drawer-bar {
+    display: flex;
+  }
+
+  html[data-nav-open="true"] #reader-nav .sidebar-title {
     display: none;
   }
 

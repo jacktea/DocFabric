@@ -6830,13 +6830,13 @@
       "phase": 8,
       "epic": "P8-E06",
       "title": "admin-web http.ts 共享缓存/去重、14 Service 全量 AbortSignal 与侧栏/总览 counts 接入",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "In Progress",
+      "specification": "execution",
       "depends_on": [
         "P8-T012",
         "P8-T014"
       ],
-      "owner": null,
+      "owner": "ZCode 子代理 (deepseek-v4.1-flash-eco)",
       "review": null,
       "path": "phase-8/P8-T016.md"
     },
@@ -6876,13 +6876,13 @@
       "phase": 8,
       "epic": "P8-E07",
       "title": "编辑器、kdoc-editor、kdoc-diff 与 kdoc-renderer 击键/对齐/解析热路径优化",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "In Progress",
+      "specification": "execution",
       "depends_on": [
         "P8-T009",
         "P8-T012"
       ],
-      "owner": null,
+      "owner": "ZCode 子代理 (deepseek-v4.1-flash-eco)",
       "review": null,
       "path": "phase-8/P8-T019.md"
     },
@@ -6891,15 +6891,17 @@
       "phase": 8,
       "epic": "P8-E07",
       "title": "site-renderer ManifestIndex 预索引、前置 304、单导航树、按需 .md/payload 与 apiRef 对称修复",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P8-T009",
         "P8-T012"
       ],
-      "owner": null,
-      "review": null,
-      "path": "phase-8/P8-T020.md"
+      "owner": "ZCode 子代理 (deepseek-v4.1-flash-eco)",
+      "review": "self_review_passed",
+      "path": "phase-8/P8-T020.md",
+      "evidence": "evidence/P8-T020.md",
+      "handoff": "handoffs/P8-T026-next-session.md"
     },
     {
       "id": "P8-T021",
@@ -6922,13 +6924,13 @@
       "phase": 8,
       "epic": "P8-E08",
       "title": "Analytics 增量重算/分批写入与 30+ 幂等/会话/Outbox/Tombstone 历史表定期清理",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "In Progress",
+      "specification": "execution",
       "depends_on": [
         "P8-T011",
         "P8-T015"
       ],
-      "owner": null,
+      "owner": "ZCode 子代理 (deepseek-v4.1-flash-eco)",
       "review": null,
       "path": "phase-8/P8-T022.md"
     },
@@ -6937,13 +6939,13 @@
       "phase": 8,
       "epic": "P8-E08",
       "title": "流式 Storage/Transfer、Meili 批写入与 Hybrid 召回修复、AI 翻译合批、Fencing Token 与 SSRF Transport 复用",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "In Progress",
+      "specification": "execution",
       "depends_on": [
         "P8-T011",
         "P8-T015"
       ],
-      "owner": null,
+      "owner": "ZCode 子代理 (deepseek-v4.1-flash-eco)",
       "review": null,
       "path": "phase-8/P8-T023.md"
     },

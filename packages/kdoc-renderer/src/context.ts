@@ -90,6 +90,8 @@ export interface KdocApiRefResolution {
   path?: string;
   summary?: string;
   apiName?: string;
+  /** Same-Publication route of the referenced API page (reader hosts only). */
+  href?: string;
 }
 
 export interface KdocRenderContext {
@@ -168,6 +170,12 @@ export interface KdocRenderOptions {
    * "external-allowed" (standalone embeddable mode supporting safe external src).
    */
   imageSourceMode?: KdocImageSourceMode;
+  /**
+   * Reader surfaces set this so the apiRef card never serializes the internal
+   * `apiDefinitionId` into public DOM. Editing/preview hosts keep the id for
+   * their own ref node views.
+   */
+  redactApiDefinitionId?: boolean;
 }
 
 /** The reference blocks a host may need to resolve before rendering. */

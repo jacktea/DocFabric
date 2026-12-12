@@ -799,7 +799,7 @@ async function main(): Promise<void> {
             true,
           );
           assert.equal(
-            await bare.page.locator("#nav-drawer-s1").isHidden(),
+            await bare.page.locator("#reader-nav-s1").isHidden(),
             true,
             "the drawer tree follows",
           );
@@ -1337,16 +1337,16 @@ async function main(): Promise<void> {
       "390px: the drawer tree folds, Escape closes it and returns the focus",
       async () => {
         await mpage.locator("[data-drawer-open]").click();
-        await mpage.locator("#nav-drawer").waitFor({ state: "visible" });
+        await mpage.locator("#reader-nav").waitFor({ state: "visible" });
         assert.equal(await overflow(mpage), 0);
         const drawerToggle =
-          '#nav-drawer [data-nav-node="guides"] > [data-nav-toggle]';
+          '#reader-nav [data-nav-node="guides"] > [data-nav-toggle]';
         await mpage.locator(drawerToggle).click();
         assert.equal(
           await mpage.locator(drawerToggle).getAttribute("aria-expanded"),
           "false",
         );
-        assert.equal(await mpage.locator("#nav-drawer-s2").isHidden(), true);
+        assert.equal(await mpage.locator("#reader-nav-s2").isHidden(), true);
         assert.equal(await focused(mpage, drawerToggle), true);
         assert.equal(
           await mpage.evaluate((key) => sessionStorage.getItem(key), KEY),
@@ -1355,7 +1355,7 @@ async function main(): Promise<void> {
         await mpage.locator(drawerToggle).click();
         const toggleSize = await mpage
           .locator(
-            '#nav-drawer [data-nav-node="guide"] > .nav-parent-row > .nav-branch-toggle',
+            '#reader-nav [data-nav-node="guide"] > .nav-parent-row > .nav-branch-toggle',
           )
           .evaluate((element) => {
             const rect = element.getBoundingClientRect();
@@ -1364,7 +1364,7 @@ async function main(): Promise<void> {
         assert.deepEqual(toggleSize, [30, 30]);
         await shot(mpage, "mobile-light-drawer");
         await mpage.keyboard.press("Escape");
-        await mpage.locator("#nav-drawer").waitFor({ state: "hidden" });
+        await mpage.locator("#reader-nav").waitFor({ state: "hidden" });
         assert.equal(
           await mpage.locator("[data-drawer-backdrop]").isVisible(),
           false,
@@ -1383,10 +1383,10 @@ async function main(): Promise<void> {
       "axe at 390px with the navigation drawer open",
       async () => {
         await mpage.locator("[data-drawer-open]").click();
-        await mpage.locator("#nav-drawer").waitFor({ state: "visible" });
+        await mpage.locator("#reader-nav").waitFor({ state: "visible" });
         const scan = await axe(mpage);
         await mpage.keyboard.press("Escape");
-        await mpage.locator("#nav-drawer").waitFor({ state: "hidden" });
+        await mpage.locator("#reader-nav").waitFor({ state: "hidden" });
         return scan;
       },
     );

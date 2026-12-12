@@ -3,6 +3,7 @@
 // exact pinned DefinitionRevision; no helper re-resolves a live Definition,
 // queries the network or invents contract facts.
 import { readerMessages, type ReaderMessages } from "./readerI18n.ts";
+import { manifestIndexFor } from "./manifestIndex.ts";
 import type {
   ApiContractOperation,
   ApiContractRequestBody,
@@ -52,7 +53,7 @@ export function apiEntriesForLocale(
   manifest: PublicationManifest,
   targetLocale: string,
 ): PublicationApi[] {
-  return manifest.apis.filter((entry) => entry.locale.target === targetLocale);
+  return manifestIndexFor(manifest).apisByLocale.get(targetLocale) ?? [];
 }
 
 /**

@@ -13,13 +13,16 @@ import {
   type KdocUiLabels,
 } from "@docfabric/kdoc-renderer";
 import {
+  loadApiPayload,
   readerAssetUrl,
+  resolveApiRef,
   resolveAsset,
   resolveDocumentRef,
   resolveDrawing,
   resolveSnippet,
 } from "../lib/loader";
 import { findExcerpt, reachableBlockIds } from "../lib/kdoc";
+import { bindingsIndex, manifestIndexFor } from "../lib/manifestIndex";
 import { withMountPrefix } from "../lib/routes";
 
 interface Props {
@@ -48,104 +51,152 @@ const blockIds = reachableBlockIds(nodes, bindings, manifest);
 // bindings, digest-checked resources and frozen routes. Block structure,
 // classes, fallback copy and typography come from the shared renderer, so the
 // same KDoc also renders identically in the editor and admin preview.
-const contextFor = (scope: Bindings, locale: string): KdocRenderContext => ({
-  resolveImage(blockId) {
-    const binding = scope.assets.find((b) => b.blockId === blockId);
-    if (!binding) return null;
-    const { asset } = resolveAsset(manifest, binding);
-    return {
-      src: readerAssetUrl(source, asset.resource.path),
-      alt: asset.defaultAltText,
-    };
-  },
-  resolveAttachment(blockId) {
-    const binding = scope.assets.find((b) => b.blockId === blockId);
-    if (!binding) return null;
-    const { asset } = resolveAsset(manifest, binding);
-    return {
-      href: readerAssetUrl(source, asset.resource.path),
-      mediaType: asset.resource.mediaType,
-    };
-  },
-  resolveDrawing(blockId) {
-    const binding = scope.drawings?.find((b) => b.blockId === blockId);
-    if (!binding) return null;
-    const resolved = resolveDrawing(manifest, binding);
-    if (!resolved) return null;
-    return {
-      src: readerAssetUrl(source, resolved.drawing.resource.path),
-      ...(binding.title ? { title: binding.title } : {}),
-    };
-  },
-  resolveSnippet(blockId) {
-    const binding = scope.snippets.find((b) => b.blockId === blockId);
-    if (!binding) return null;
-    const snippet = resolveSnippet(manifest, binding);
-    const index = manifest.snippets.indexOf(snippet);
-    const prefix = index >= 0 ? `/snippets/${index}/body` : undefined;
-    return {
-      content: snippet.body.content as RenderNode[],
-      context: contextFor(snippet.bindings, snippet.locale),
-      pointerPrefix: prefix,
-    };
-  },
-  resolveDocument(blockId, attrs, occurrenceId) {
-    const binding = scope.documents.find(
-      (b) =>
-        b.blockId === blockId &&
-        b.occurrenceId === occurrenceId &&
-        b.documentId === attrs.documentId,
-    );
-    if (!binding) return null;
-    const target = resolveDocumentRef(
-      manifest,
-      binding,
-      typeof attrs.blockId === "string" ? attrs.blockId : undefined,
-    );
-    return target
-      ? {
-          href: withMountPrefix(mountPrefix, target.route),
+const contextFor = (scope: Bindings, locale: string): KdocRenderContext => {
+  const lookup = bindingsIndex(scope);
+  const manifestIdx = manifestIndexFor(manifest);
+  return {
+    resolveImage(blockId) {
+      const binding = lookup.assets.get(blockId);
+      if (!binding) return null;
+      const { asset } = resolveAsset(manifest, binding);
+      return {
+        src: readerAssetUrl(source, asset.resource.path),
+        alt: asset.defaultAltText,
+      };
+    },
+    resolveAttachment(blockId) {
+      const binding = lookup.assets.get(blockId);
+      if (!binding) return null;
+      const { asset } = resolveAsset(manifest, binding);
+      return {
+        href: readerAssetUrl(source, asset.resource.path),
+        mediaType: asset.resource.mediaType,
+      };
+    },
+    resolveDrawing(blockId) {
+      const binding = lookup.drawings.get(blockId);
+      if (!binding) return null;
+      const resolved = resolveDrawing(manifest, binding);
+      if (!resolved) return null;
+      return {
+        src: readerAssetUrl(source, resolved.drawing.resource.path),
+        ...(binding.title ? { title: binding.title } : {}),
+      };
+    },
+    resolveSnippet(blockId) {
+      const binding = lookup.snippets.get(blockId);
+      if (!binding) return null;
+      const snippet = resolveSnippet(manifest, binding);
+      // The snippet body pointer follows its position in the frozen manifest.
+      const position = manifest.snippets.indexOf(snippet);
+      const pointerPrefix =
+        position >= 0 ? `/snippets/${position}/body` : undefined;
+      return {
+        content: snippet.body.content as RenderNode[],
+        context: contextFor(snippet.bindings, snippet.locale),
+        pointerPrefix,
+      };
+    },
+    resolveDocument(blockId, attrs, occurrenceId) {
+      const binding = (lookup.documents.get(blockId) ?? []).find(
+        (candidate) =>
+          candidate.occurrenceId === occurrenceId &&
+          candidate.documentId === attrs.documentId,
+      );
+      if (!binding) return null;
+      const target = resolveDocumentRef(
+        manifest,
+        binding,
+        typeof attrs.blockId === "string" ? attrs.blockId : undefined,
+      );
+      return target
+        ? {
+            href: withMountPrefix(mountPrefix, target.route),
+            title: target.title,
+          }
+        : null;
+    },
+    // Publication V2: the Worker already froze the exact target block. An
+    // unavailable entry is rendered as a neutral placeholder and never exposes
+    // target identity; V1 manifests have no excerpts and keep the card path.
+    resolveExcerpt(blockId) {
+      const excerpt = findExcerpt(manifest, locale, blockId);
+      if (!excerpt) return null;
+      if (!excerpt.available || !excerpt.target) return { available: false };
+      const target = excerpt.target;
+      // "Open original" exists only when the target is part of this
+      // Publication's visible set (a documentRef binding was frozen for it).
+      const binding = (lookup.documents.get(blockId) ?? []).find(
+        (candidate) => !candidate.occurrenceId,
+      );
+      const resolved = binding
+        ? resolveDocumentRef(manifest, binding, target.blockId)
+        : null;
+      return {
+        available: true,
+        target: {
+          documentId: target.documentId,
+          revision: target.revision,
+          locale: target.locale.target,
           title: target.title,
-        }
-      : null;
-  },
-  // Publication V2: the Worker already froze the exact target block. An
-  // unavailable entry is rendered as a neutral placeholder and never exposes
-  // target identity; V1 manifests have no excerpts and keep the card path.
-  resolveExcerpt(blockId) {
-    const excerpt = findExcerpt(manifest, locale, blockId);
-    if (!excerpt) return null;
-    if (!excerpt.available || !excerpt.target) return { available: false };
-    const target = excerpt.target;
-    // "Open original" exists only when the target is part of this
-    // Publication's visible set (a documentRef binding was frozen for it).
-    const binding = scope.documents.find(
-      (b) => b.blockId === blockId && !b.occurrenceId,
-    );
-    const resolved = binding
-      ? resolveDocumentRef(manifest, binding, target.blockId)
-      : null;
-    return {
-      available: true,
-      target: {
-        documentId: target.documentId,
-        revision: target.revision,
-        locale: target.locale.target,
-        title: target.title,
-        blockId: target.blockId,
-        content: target.content as RenderNode[],
-      },
-      // resolveDocumentRef already appends the exact frozen block anchor.
-      href: resolved ? withMountPrefix(mountPrefix, resolved.route) : undefined,
-    };
-  },
-});
+          blockId: target.blockId,
+          content: target.content as RenderNode[],
+        },
+        // resolveDocumentRef already appends the exact frozen block anchor.
+        href: resolved
+          ? withMountPrefix(mountPrefix, resolved.route)
+          : undefined,
+      };
+    },
+    resolveApiRef(blockId, attrs) {
+      const binding = lookup.apis.get(blockId);
+      if (!binding) return null;
+      const apiEntry = manifestIdx.apiByIdentityKey(
+        binding.apiDefinitionId,
+        binding.definitionRevision,
+        binding.targetLocale,
+      );
+      if (!apiEntry) return null;
+      const target = resolveApiRef(manifest, binding);
+      if (!target) return null;
+      let payload = null;
+      try {
+        payload = loadApiPayload(source, apiEntry);
+      } catch {
+        payload = null;
+      }
+      const opId =
+        typeof attrs.operationId === "string" ? attrs.operationId : "";
+      const method =
+        typeof attrs.method === "string" ? attrs.method.toUpperCase() : "";
+      const opPath = typeof attrs.path === "string" ? attrs.path : "";
+      const operation = payload?.contract.operations.find(
+        (candidate) =>
+          (opId && candidate.operationId === opId) ||
+          (method &&
+            opPath &&
+            candidate.method.toUpperCase() === method &&
+            candidate.path === opPath),
+      );
+      return {
+        apiDefinitionId: binding.apiDefinitionId,
+        operationId: operation?.operationId ?? (opId || "operation"),
+        method: operation?.method ?? (method || undefined),
+        path: operation?.path ?? (opPath || undefined),
+        summary: operation?.summary ?? undefined,
+        apiName: apiEntry.title,
+        href: withMountPrefix(mountPrefix, target.route),
+      };
+    },
+  };
+};
 
 const labels: KdocUiLabels = kdocUiLabels(Astro.props.uiLocale ?? sourceLocale);
 const html = renderKdocHtml(nodes as RenderNode[], {
   context: contextFor(bindings, sourceLocale),
   pointerPrefix,
   labels,
+  redactApiDefinitionId: true,
   blockHref: (blockId) => (blockIds.has(blockId) ? `#${blockId}` : undefined),
 });
 ---
