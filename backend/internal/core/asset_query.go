@@ -1,7 +1,6 @@
 package core
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -148,8 +147,7 @@ func (s *projectSession) queryAssets(project string, q url.Values) (*projectResp
 	if in.canInsertImage != nil {
 		scope = append(scope, *in.canInsertImage)
 	}
-	binding, _ := json.Marshal(scope)
-	fingerprint := digest(string(binding))
+	fingerprint := etagFromJSON("", scope)
 	var folderArg any
 	if in.folder != "" {
 		folderArg = in.folder

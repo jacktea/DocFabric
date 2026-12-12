@@ -120,8 +120,7 @@ func documentOf(r documentRow, organization, principal string, parentNodeID null
 }
 
 func documentETag(d coreapi.Document, version string) string {
-	b, _ := json.Marshal(d)
-	return `"` + digest(version+string(b)) + `"`
+	return `"` + etagFromJSON(version, d) + `"`
 }
 
 // loadDocument resolves one active Document with its full ADR-010/ADR-039 role
@@ -619,7 +618,10 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, id, in.locale); err != nil {
 		return nil, err
 	}
-	body, _ := json.Marshal(in.body)
+	body, err := json.Marshal(in.body)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES($1,$2,$3,$4,$5,$6)`, id, in.locale, randomSecretToken(), in.title, in.audience, body); err != nil {
 		return nil, err
 	}
@@ -640,7 +642,10 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 		return nil, err
 	}
 	response := &projectResponse{status: 201, body: created, etag: documentETag(created, version)}
-	data, _ = json.Marshal(created)
+	data, err = json.Marshal(created)
+	if err != nil {
+		return nil, err
+	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO document_create_requests(principal_id,space_id,request_key,fingerprint,document_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`, s.principal, space, key, fingerprint, id, data, response.etag)
 	return response, err
 }

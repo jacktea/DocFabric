@@ -515,17 +515,17 @@ func (a *API) authHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPost && len(segments) == 2 && segments[0] == "auth" && segments[1] == "logout":
 		response, err = a.logoutSession(r)
 	case r.Method == http.MethodPost && len(segments) == 2 && segments[0] == "auth" && segments[1] == "login":
-		body, ok := readJSONObject(w, r, 64<<10)
-		if !ok {
-			_ = problem("MALFORMED_REQUEST").write(w)
+		body, status := readJSONObject(w, r, 64<<10)
+		if status != readBodyOK {
+			writeReadBodyProblem(w, status, false)
 			return
 		}
 		response, err = a.passwordLogin(r.Context(), body, r)
 	case r.Method == http.MethodPost && len(segments) == 3 && segments[0] == "auth" &&
 		segments[1] == "login" && segments[2] == "organization":
-		body, ok := readJSONObject(w, r, 64<<10)
-		if !ok {
-			_ = problem("MALFORMED_REQUEST").write(w)
+		body, status := readJSONObject(w, r, 64<<10)
+		if status != readBodyOK {
+			writeReadBodyProblem(w, status, false)
 			return
 		}
 		response, err = a.selectLoginOrganization(r.Context(), body, r)

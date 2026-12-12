@@ -102,7 +102,13 @@ export function checkMcpProtocolFixture(
   fixturePath = resolve(repoRoot, "api/fixtures/mcp-protocol.json"),
 ) {
   const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
-  assert.equal(fixture.version, "0.97.0");
+  // The MCP serverInfo.version is the OpenAPI contract version; read it from
+  // the generated codegen manifest so a contract bump cannot leave the shared
+  // MCP fixture advertising a stale version.
+  const contractVersion = JSON.parse(
+    readFileSync(resolve(repoRoot, "tools/codegen/manifest.json"), "utf8"),
+  ).inputVersion;
+  assert.equal(fixture.version, contractVersion);
   assert.deepEqual(fixture.supportedProtocolVersions, [
     "2025-06-18",
     "2025-03-26",
@@ -116,7 +122,7 @@ export function checkMcpProtocolFixture(
     fixture.surfaces?.admin?.serverInfo?.name,
     "docfabric-admin-mcp",
   );
-  assert.equal(fixture.surfaces?.admin?.serverInfo?.version, "0.97.0");
+  assert.equal(fixture.surfaces?.admin?.serverInfo?.version, contractVersion);
   assert.equal(fixture.surfaces?.admin?.supportsResources, false);
 
   assert.equal(fixture.surfaces?.reader?.endpoint, "/_mcp");
@@ -124,7 +130,7 @@ export function checkMcpProtocolFixture(
     fixture.surfaces?.reader?.serverInfo?.name,
     "docfabric-reader-mcp",
   );
-  assert.equal(fixture.surfaces?.reader?.serverInfo?.version, "0.97.0");
+  assert.equal(fixture.surfaces?.reader?.serverInfo?.version, contractVersion);
   assert.equal(fixture.surfaces?.reader?.supportsResources, true);
 
   assert(

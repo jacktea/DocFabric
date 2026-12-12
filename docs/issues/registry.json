@@ -6977,16 +6977,18 @@
       "phase": 8,
       "epic": "P8-E09",
       "title": "CLI/MCP 工具名与版本对齐、tx.Exec/JSON 吞错清理、site-entrypoint 事务化与基线文档同步",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P8-T009",
         "P8-T015",
         "P8-T023"
       ],
-      "owner": null,
-      "review": null,
-      "path": "phase-8/P8-T025.md"
+      "owner": "ZCode 子代理 (deepseek-v4.1-flash-eco)",
+      "review": "self_review_passed",
+      "path": "phase-8/P8-T025.md",
+      "evidence": "evidence/P8-T025.md",
+      "handoff": "handoffs/P8-T026-next-session.md"
     },
     {
       "id": "P8-T026",

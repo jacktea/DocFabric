@@ -116,8 +116,7 @@ func (s *projectSession) faqEditorialRepresentation(id, locale, role string) (co
 		}
 		e.Decisions = append(e.Decisions, d)
 	}
-	b, _ := json.Marshal(e)
-	return e, strconv.Quote(digest(version + "|" + s.principal + "|" + role + "|" + string(b))), rows.Err()
+	return e, strconv.Quote(etagFromJSON(version+"|"+s.principal+"|"+role+"|", e)), rows.Err()
 }
 
 // Called only after current authorization and archive checks. Protocol rows and
@@ -136,10 +135,10 @@ func (s *projectSession) faqRevisionReplay(id, locale, op string) (*projectRespo
 	if !locked {
 		return problem("IDEMPOTENCY_IN_PROGRESS"), "", "", nil
 	}
-	raw, _ := json.Marshal(s.wire.body)
-	var v any
-	_ = json.Unmarshal(raw, &v)
-	canonical, _ := json.Marshal(v)
+	canonical, err := canonicalJSONBytes(s.wire.body)
+	if err != nil {
+		return nil, "", "", err
+	}
 	basis := ""
 	if op == "editorial-action" {
 		basis = s.wire.request.Header.Get("If-Match")
@@ -213,7 +212,10 @@ func (s *projectSession) createFaqRevision(id, locale, role string) (*projectRes
 	if err != nil {
 		return nil, err
 	}
-	body, _ := json.Marshal(w.Answer)
+	body, err := json.Marshal(w.Answer)
+	if err != nil {
+		return nil, err
+	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer)
  VALUES($1,$2,$3,$4,$5,$6,$7)`, id, locale, n, token, w.Question, w.Audience, body)
 	if err != nil {

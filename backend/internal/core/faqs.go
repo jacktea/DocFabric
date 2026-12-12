@@ -60,8 +60,7 @@ func (s *projectSession) faqOperation(id string, q url.Values, op string) (*proj
 	}
 }
 func faqETag(f coreapi.Faq, version string) string {
-	b, _ := json.Marshal(f)
-	return strconv.Quote(digest(version + string(b)))
+	return strconv.Quote(etagFromJSON(version, f))
 }
 
 func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreapi.Faq, error) {
@@ -260,7 +259,10 @@ func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectRe
 	}
 	if replay != nil {
 		if replay.status == 201 {
-			raw, _ := json.Marshal(replay.body)
+			raw, err := json.Marshal(replay.body)
+			if err != nil {
+				return nil, err
+			}
 			var old coreapi.Faq
 			if err = json.Unmarshal(raw, &old); err != nil {
 				return nil, err
@@ -298,7 +300,10 @@ func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectRe
 	if _, err = s.tx.Exec(s.ctx, "INSERT INTO faq_variants(faq_id,locale) VALUES($1,$2)", id, locale); err != nil {
 		return nil, err
 	}
-	answer, _ := json.Marshal(in.Answer)
+	answer, err := json.Marshal(in.Answer)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) VALUES($1,$2,$3,$4,$5,$6)`, id, locale, randomSecretToken(), in.Question, in.Audience, answer); err != nil {
 		return nil, err
 	}
@@ -571,8 +576,11 @@ func (s *projectSession) faqReplay(scope, op string) (*projectResponse, string, 
 	return nil, key, fp, err
 }
 func (s *projectSession) rememberFaq(scope, op, key, fp string, r *projectResponse) (*projectResponse, error) {
-	raw, _ := json.Marshal(r.body)
-	_, err := s.tx.Exec(s.ctx, "INSERT INTO faq_requests(principal_id,scope,operation,request_key,fingerprint,response_body,response_etag,response_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", s.principal, scope, op, key, fp, raw, r.etag, r.status)
+	raw, err := json.Marshal(r.body)
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.tx.Exec(s.ctx, "INSERT INTO faq_requests(principal_id,scope,operation,request_key,fingerprint,response_body,response_etag,response_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", s.principal, scope, op, key, fp, raw, r.etag, r.status)
 	return r, err
 }
 

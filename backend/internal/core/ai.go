@@ -265,8 +265,7 @@ func (a *API) orgAISettingsDTO(orgID string, row orgAISettingsRow) coreapi.Organ
 }
 
 func orgAISettingsETag(dto coreapi.OrganizationAiSettings, version string) string {
-	b, _ := json.Marshal(dto)
-	return `"` + digest(version+string(b)) + `"`
+	return `"` + etagFromJSON(version, dto) + `"`
 }
 
 func (s *projectSession) organizationAiSettings(orgID string, write bool) (*projectResponse, error) {
@@ -320,9 +319,18 @@ func (s *projectSession) organizationAiSettings(orgID string, write bool) (*proj
 		return nil, err
 	}
 
-	chatJSON, _ := json.Marshal(parsed.chat.toJSONMap())
-	embedJSON, _ := json.Marshal(parsed.embedding.toJSONMap())
-	visionJSON, _ := json.Marshal(parsed.vision.toJSONMap())
+	chatJSON, err := json.Marshal(parsed.chat.toJSONMap())
+	if err != nil {
+		return nil, err
+	}
+	embedJSON, err := json.Marshal(parsed.embedding.toJSONMap())
+	if err != nil {
+		return nil, err
+	}
+	visionJSON, err := json.Marshal(parsed.vision.toJSONMap())
+	if err != nil {
+		return nil, err
+	}
 	newVersion := randomSecretToken()
 
 	var updatedAt time.Time
@@ -1076,8 +1084,7 @@ func projectAISettingsDTO(projectID, orgID string, row projectAISettingsRow) cor
 }
 
 func projectAISettingsETag(dto coreapi.ProjectAiSettings, version string) string {
-	b, _ := json.Marshal(dto)
-	return `"` + digest(version+string(b)) + `"`
+	return `"` + etagFromJSON(version, dto) + `"`
 }
 
 func (s *projectSession) projectAiSettings(projectID string, write bool) (*projectResponse, error) {
@@ -1216,8 +1223,7 @@ func siteAISettingsDTO(siteID, projectID string, maxRPM int, row siteAISettingsR
 }
 
 func siteAISettingsETag(dto coreapi.SiteAiSettings, version string) string {
-	b, _ := json.Marshal(dto)
-	return `"` + digest(version+string(b)) + `"`
+	return `"` + etagFromJSON(version, dto) + `"`
 }
 
 func (s *projectSession) siteAiSettings(siteID string, write bool) (*projectResponse, error) {
@@ -1332,8 +1338,7 @@ type aiJobCursor struct {
 }
 
 func encodeAIJobCursor(c aiJobCursor) string {
-	b, _ := json.Marshal(c)
-	return base64.RawURLEncoding.EncodeToString(b)
+	return encodeJSONCursor(c)
 }
 
 func decodeAIJobCursor(token string) (aiJobCursor, bool) {

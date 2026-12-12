@@ -166,7 +166,10 @@ func (s *projectSession) createBuild(site, publication string) (*projectResponse
 	if err != nil {
 		return nil, err
 	}
-	encoded, _ := json.Marshal(warnings)
+	encoded, err := json.Marshal(warnings)
+	if err != nil {
+		return nil, err
+	}
 	id := newEntityID("bld")
 	var buildNo int
 	if err = s.tx.QueryRow(s.ctx, `SELECT COALESCE(MAX(build_no), 0) + 1 FROM publication_builds WHERE site_id=$1`, site).Scan(&buildNo); err != nil {

@@ -79,8 +79,14 @@ func (s *projectSession) rollbackComparison(site, build string) (*projectRespons
 	if err != nil {
 		return nil, err
 	}
-	a, _ := json.Marshal(cp)
-	b, _ := json.Marshal(tp)
+	a, err := json.Marshal(cp)
+	if err != nil {
+		return nil, err
+	}
+	b, err := json.Marshal(tp)
+	if err != nil {
+		return nil, err
+	}
 	return &projectResponse{status: 200, body: map[string]any{"siteId": site, "projectId": target.project, "comparisonToken": s.rollbackToken(site, build, h), "current": activationDetail(current), "currentBuild": cb, "target": activationDetail(target), "targetBuild": tb, "currentPolicy": cp, "targetPolicy": tp, "policyChanged": !jsonEqual(a, b)}}, nil
 }
 func (s *projectSession) rollbackPublication(site, build string) (*projectResponse, error) {

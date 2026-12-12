@@ -2,6 +2,7 @@ package core
 
 import (
 	"encoding/json"
+	"log/slog"
 
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 )
@@ -10,9 +11,16 @@ func normalizeKDoc(body any) any {
 	if body, ok := body.(map[string]any); ok {
 		return body
 	}
-	raw, _ := json.Marshal(body)
+	raw, err := json.Marshal(body)
+	if err != nil {
+		slog.Error("normalize KDoc body", "error", err)
+		return body
+	}
 	var normalized any
-	_ = json.Unmarshal(raw, &normalized)
+	if err := json.Unmarshal(raw, &normalized); err != nil {
+		slog.Error("normalize KDoc body", "error", err)
+		return body
+	}
 	return normalized
 }
 

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -144,7 +145,10 @@ func (s *projectSession) snippetOperation(id string, q url.Values, op string, ta
 		if !sameRevision(expected, draft.ApprovedRevision) {
 			return problem("EDITORIAL_CONFLICT"), nil
 		}
-		raw, _ := json.Marshal(body)
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return nil, err
+		}
 		if _, err = s.tx.Exec(s.ctx, "UPDATE snippet_working_copies SET body=$3,version=$4,updated_at=clock_timestamp() WHERE snippet_id=$1 AND locale=$2", id, locale, raw, randomSecretToken()); err != nil {
 			return nil, err
 		}
@@ -193,7 +197,10 @@ func (s *projectSession) snippetOperation(id string, q url.Values, op string, ta
 			if err = s.tx.QueryRow(s.ctx, "SELECT coalesce(max(revision_no),0)+1 FROM snippet_revisions WHERE snippet_id=$1", id).Scan(&target); err != nil {
 				return nil, err
 			}
-			raw, _ := json.Marshal(draft.Body)
+			raw, err := json.Marshal(draft.Body)
+			if err != nil {
+				return nil, err
+			}
 			if _, err = s.tx.Exec(s.ctx, "INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body) VALUES($1,$2,$3,$4)", id, target, locale, raw); err != nil {
 				return nil, err
 			}
@@ -243,8 +250,7 @@ func (s *projectSession) snippetRepresentation(id string, p coreapi.Project) (co
 	return n, version, err
 }
 func snippetETag(n coreapi.Snippet, version string) string {
-	b, _ := json.Marshal(n)
-	return strconv.Quote(digest(version + string(b)))
+	return strconv.Quote(etagFromJSON(version, n))
 }
 func (s *projectSession) snippetDraft(id, locale, role string) (coreapi.SnippetDraft, error) {
 	var d coreapi.SnippetDraft
@@ -260,8 +266,7 @@ func (s *projectSession) snippetDraft(id, locale, role string) (coreapi.SnippetD
 	if err = json.Unmarshal(raw, &d.Body); err != nil {
 		return d, err
 	}
-	b, _ := json.Marshal(d)
-	d.WorkingCopyVersion = digest(version + "|" + s.principal + "|" + role + "|" + string(b))
+	d.WorkingCopyVersion = etagFromJSON(version+"|"+s.principal+"|"+role+"|", d)
 	return d, nil
 }
 func (s *projectSession) snippetRevision(id, locale string, n int) (coreapi.SnippetRevision, error) {
@@ -351,8 +356,11 @@ func (s *projectSession) snippetReplay(scope, op string) (*projectResponse, stri
 	return nil, key, fp, err
 }
 func (s *projectSession) rememberSnippet(scope, op, key, fp string, r *projectResponse) (*projectResponse, error) {
-	raw, _ := json.Marshal(r.body)
-	_, err := s.tx.Exec(s.ctx, "INSERT INTO snippet_requests(principal_id,scope,operation,request_key,fingerprint,response_body,response_etag,response_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", s.principal, scope, op, key, fp, raw, r.etag, r.status)
+	raw, err := json.Marshal(r.body)
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.tx.Exec(s.ctx, "INSERT INTO snippet_requests(principal_id,scope,operation,request_key,fingerprint,response_body,response_etag,response_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", s.principal, scope, op, key, fp, raw, r.etag, r.status)
 	return r, err
 }
 func (s *projectSession) createSnippet(p coreapi.Project) (*projectResponse, error) {
@@ -377,9 +385,14 @@ func (s *projectSession) createSnippet(p coreapi.Project) (*projectResponse, err
 	if replay != nil {
 		// Creation replay still checks the resulting identity archive boundary.
 		if replay.status == 201 {
-			raw, _ := json.Marshal(replay.body)
+			raw, err := json.Marshal(replay.body)
+			if err != nil {
+				return nil, err
+			}
 			var old coreapi.Snippet
-			_ = json.Unmarshal(raw, &old)
+			if err := json.Unmarshal(raw, &old); err != nil {
+				return nil, err
+			}
 			current, _, e := s.snippetRepresentation(old.SnippetId, p)
 			if e != nil {
 				return nil, e
@@ -390,7 +403,10 @@ func (s *projectSession) createSnippet(p coreapi.Project) (*projectResponse, err
 		}
 		// Refresh only the acknowledgement's authorization after a role change.
 		if replay.status == 201 {
-			raw, _ := json.Marshal(replay.body)
+			raw, err := json.Marshal(replay.body)
+			if err != nil {
+				return nil, err
+			}
 			var n coreapi.Snippet
 			if err = json.Unmarshal(raw, &n); err != nil {
 				return nil, err
@@ -404,7 +420,10 @@ func (s *projectSession) createSnippet(p coreapi.Project) (*projectResponse, err
 		return replay, nil
 	}
 	id := newEntityID("sn")
-	raw, _ := json.Marshal(body)
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, "INSERT INTO snippets(id,project_id,name,metadata_version) VALUES($1,$2,$3,$4)", id, p.ProjectId, name, randomSecretToken()); err != nil {
 		return nil, err
 	}
@@ -753,9 +772,16 @@ type snippetOccurrence struct {
 }
 
 func snippetOccurrences(body any) []snippetOccurrence {
-	raw, _ := json.Marshal(body)
+	raw, err := json.Marshal(body)
+	if err != nil {
+		slog.Error("normalize Snippet body", "error", err)
+		return nil
+	}
 	var value any
-	_ = json.Unmarshal(raw, &value)
+	if err := json.Unmarshal(raw, &value); err != nil {
+		slog.Error("normalize Snippet body", "error", err)
+		return nil
+	}
 	return walkSnippetOccurrences(value)
 }
 

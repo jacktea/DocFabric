@@ -986,8 +986,7 @@ func projectAdminGovernance(p coreapi.Project) *projectResponse {
 	return nil
 }
 func etag(p coreapi.Project, version string) string {
-	b, _ := json.Marshal(p)
-	return `"` + digest(version+string(b)) + `"`
+	return `"` + etagFromJSON(version, p) + `"`
 }
 
 func (s *projectSession) loadProject(id string, write bool) (coreapi.Project, string, *projectResponse, error) {
@@ -1162,11 +1161,10 @@ func (s *projectSession) create() (*projectResponse, error) {
 	if !acquired {
 		return problem("IDEMPOTENCY_IN_PROGRESS"), nil
 	}
-	// encoding/json deterministically sorts object keys; these DTOs contain no nested objects.
-	var canonicalValue any
-	encoded, _ := json.Marshal(body)
-	_ = json.Unmarshal(encoded, &canonicalValue)
-	canonical, _ := json.Marshal(canonicalValue)
+	canonical, err := canonicalJSONBytes(body)
+	if err != nil {
+		return nil, err
+	}
 	fingerprint := digest(string(canonical))
 	var storedFingerprint, projectID, storedETag string
 	var storedBody []byte
@@ -1216,7 +1214,10 @@ func (s *projectSession) create() (*projectResponse, error) {
 		return reject, err
 	}
 	response := &projectResponse{status: 201, body: p, etag: etag(p, version)}
-	b, _ := json.Marshal(p)
+	b, err := json.Marshal(p)
+	if err != nil {
+		return nil, err
+	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO project_create_requests(principal_id,request_key,fingerprint,project_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6)`, s.principal, key, fingerprint, id, b, response.etag)
 	return response, err
 }

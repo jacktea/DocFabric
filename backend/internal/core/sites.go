@@ -110,8 +110,7 @@ func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
 	return r, nil
 }
 func siteETag(r siteRow) string {
-	b, _ := json.Marshal(r.site)
-	return `"` + digest(r.version+string(b)) + `"`
+	return `"` + etagFromJSON(r.version, r.site) + `"`
 }
 func (s *projectSession) siteProject(id string) (string, *projectResponse, error) {
 	if !idPattern.MatchString(id) {
@@ -167,7 +166,10 @@ func (s *projectSession) validateSiteDraft() (coreapi.SiteDraft, *projectRespons
 			return d, invalid("/" + k), nil
 		}
 	}
-	data, _ := json.Marshal(s.wire.body)
+	data, err := json.Marshal(s.wire.body)
+	if err != nil {
+		return d, invalid(""), nil
+	}
 	if json.Unmarshal(data, &d) != nil {
 		return d, invalid(""), nil
 	}
@@ -311,7 +313,10 @@ func (s *projectSession) createSite(project string) (*projectResponse, error) {
 		d.AccessMode = "restricted"
 	}
 	id, version := newEntityID("site"), randomSecretToken()
-	data, _ := json.Marshal(d)
+	data, err := json.Marshal(d)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, "INSERT INTO sites(id,project_id,organization_id,owner_user_id,slug,draft,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7)", id, project, p.OrganizationId, owner, slug, data, version); err != nil {
 		return nil, err
 	}
@@ -335,7 +340,10 @@ func (s *projectSession) createSite(project string) (*projectResponse, error) {
 		return nil, err
 	}
 	response := &projectResponse{status: 201, body: r.site, etag: siteETag(r)}
-	encoded, _ := json.Marshal(r.site)
+	encoded, err := json.Marshal(r.site)
+	if err != nil {
+		return nil, err
+	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO site_create_requests(principal_id,project_id,request_key,fingerprint,site_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(principal_id,project_id,request_key) DO UPDATE SET fingerprint=excluded.fingerprint,site_id=excluded.site_id,response_body=excluded.response_body,response_etag=excluded.response_etag,completed_at=clock_timestamp()`, s.principal, project, key, fingerprint, id, encoded, response.etag)
 	return response, err
 }
@@ -387,7 +395,10 @@ func (s *projectSession) site(id, op string) (*projectResponse, error) {
 		r.site.Draft = d
 	}
 	r.version = randomSecretToken()
-	data, _ := json.Marshal(r.site.Draft)
+	data, err := json.Marshal(r.site.Draft)
+	if err != nil {
+		return nil, err
+	}
 	_, err = s.tx.Exec(s.ctx, "UPDATE sites SET owner_user_id=$2,draft=$3,metadata_version=$4 WHERE id=$1", id, r.site.OwnerUserId, data, r.version)
 	return &projectResponse{status: 200, body: r.site, etag: siteETag(r)}, err
 }
@@ -403,9 +414,10 @@ func (s *projectSession) sitePins(project string, write bool) (*projectResponse,
 		return nil, err
 	}
 	tag := func() string {
-		data, _ := json.Marshal(pins)
-		auth, _ := json.Marshal(p.Authorization)
-		return `"` + digest(version+string(data)+string(auth)) + `"`
+		return `"` + etagFromJSON(version, struct {
+			Pins coreapi.SitePins             `json:"pins"`
+			Auth coreapi.AuthorizationContext `json:"auth"`
+		}{pins, p.Authorization}) + `"`
 	}
 	if !write {
 		return &projectResponse{status: 200, body: pins, etag: tag()}, nil

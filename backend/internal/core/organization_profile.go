@@ -16,8 +16,7 @@ const (
 )
 
 func organizationProfileETag(profile coreapi.OrganizationProfile, version string) string {
-	wire, _ := json.Marshal(profile)
-	return `"` + digest(version+string(wire)) + `"`
+	return `"` + etagFromJSON(version, profile) + `"`
 }
 
 func (s *projectSession) organizationProfile(id string, write bool) (*projectResponse, error) {

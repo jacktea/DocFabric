@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,8 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
 
 // Server implements a stateless Streamable HTTP + JSON-RPC 2.0 MCP server.
@@ -33,7 +36,12 @@ func NewServer(cfg ServerConfig) *Server {
 		}
 	}
 	if cfg.ServerInfo.Version == "" {
-		cfg.ServerInfo.Version = "0.97.0"
+		// The MCP server version follows the OpenAPI contract version generated
+		// by scripts/api-codegen.mjs, so it can never drift from the shipped API.
+		cfg.ServerInfo.Version = coreapi.ContractVersion
+	}
+	if cfg.ToolTimeout <= 0 {
+		cfg.ToolTimeout = DefaultToolTimeout
 	}
 	if cfg.MaxBodyBytes <= 0 {
 		if cfg.Surface == SurfaceReader {
@@ -88,6 +96,19 @@ func (s *Server) ToolsForScope(accessScope string) []ToolDefinition {
 // RegisteredToolNames returns all registered tool names in registration order.
 func (s *Server) RegisteredToolNames() []string {
 	return slices.Clone(s.toolOrder)
+}
+
+// WriteToolNames returns the names of every registered non-read-only tool in
+// registration order. The admin registry test compares this set with
+// AdminMCPWriteToolNames so the CLI bridge and the server cannot drift apart.
+func (s *Server) WriteToolNames() []string {
+	out := make([]string, 0, len(s.toolOrder))
+	for _, name := range s.toolOrder {
+		if !s.tools[name].ReadOnly {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 type jsonRPCResponse struct {
@@ -169,34 +190,33 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Validate general JSON syntax first so malformed arrays return -32700,
-	// while valid batch arrays return -32600.
-	var syntaxCheck any
-	if err := json.Unmarshal(trimmed, &syntaxCheck); err != nil {
+	// A single strict parse both validates the JSON syntax and enforces one
+	// object with unique keys. The previous syntax probe unmarshaled the whole
+	// body a second time before this parse.
+	obj, parseStatus := parseStrictJSONObject(trimmed)
+	switch parseStatus {
+	case jsonObjectMalformed:
 		writeRPCError(w, nil, ErrCodeParseError, "Parse error")
 		return
-	}
-	if trimmed[0] != '{' {
+	case jsonObjectNotObject:
 		writeRPCError(w, nil, ErrCodeInvalidRequest, "Invalid Request")
 		return
 	}
 
-	obj, ok := parseStrictJSONObject(trimmed)
-	if !ok {
-		writeRPCError(w, nil, ErrCodeParseError, "Parse error")
+	rawID, hasID := obj["id"]
+	if !hasID {
+		// A notification never receives a response body, even when its method or
+		// params are unusable: JSON-RPC 2.0 forbids replying to a notification,
+		// and MCP clients treat 202 Accepted as the delivered acknowledgement.
+		w.WriteHeader(http.StatusAccepted)
 		return
 	}
-
-	rawID, hasID := obj["id"]
-	var respID any
-	if hasID {
-		parsedID, validID := parseRequestID(rawID)
-		if !validID {
-			writeRPCError(w, nil, ErrCodeInvalidRequest, "Invalid Request")
-			return
-		}
-		respID = parsedID
+	parsedID, validID := parseRequestID(rawID)
+	if !validID {
+		writeRPCError(w, nil, ErrCodeInvalidRequest, "Invalid Request")
+		return
 	}
+	respID := parsedID
 
 	var version string
 	if rawVer, ok := obj["jsonrpc"]; !ok || json.Unmarshal(rawVer, &version) != nil || version != "2.0" {
@@ -213,19 +233,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rawParams, hasParams := obj["params"]
 	if hasParams && len(bytes.TrimSpace(rawParams)) > 0 && string(bytes.TrimSpace(rawParams)) != "null" {
 		if bytes.TrimSpace(rawParams)[0] != '{' {
-			if !hasID {
-				writeRPCError(w, nil, ErrCodeInvalidParams, "Invalid params")
-				return
-			}
 			writeRPCError(w, respID, ErrCodeInvalidParams, "Invalid params")
 			return
 		}
-	}
-
-	// Notification (no "id" field): validate and return 202 Accepted with empty body.
-	if !hasID {
-		w.WriteHeader(http.StatusAccepted)
-		return
 	}
 
 	switch method {
@@ -282,8 +292,8 @@ func (s *Server) handleToolsCall(w http.ResponseWriter, r *http.Request, caller 
 		writeRPCError(w, id, ErrCodeInvalidParams, "Invalid params")
 		return
 	}
-	paramObj, ok := parseStrictJSONObject(trimmed)
-	if !ok {
+	paramObj, status := parseStrictJSONObject(trimmed)
+	if status != jsonObjectValid {
 		writeRPCError(w, id, ErrCodeInvalidParams, "Invalid params")
 		return
 	}
@@ -321,8 +331,19 @@ func (s *Server) handleToolsCall(w http.ResponseWriter, r *http.Request, caller 
 		return
 	}
 
-	res, err := tool.Handler(r.Context(), caller, args)
+	handlerCtx := r.Context()
+	if s.cfg.ToolTimeout > 0 {
+		var cancel context.CancelFunc
+		handlerCtx, cancel = context.WithTimeout(handlerCtx, s.cfg.ToolTimeout)
+		defer cancel()
+	}
+	res, err := tool.Handler(handlerCtx, caller, args)
 	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) {
+			slog.Error("mcp tool timed out", "tool", toolName, "error", err)
+			writeRPCError(w, id, ErrCodeInternalError, "Tool execution timed out")
+			return
+		}
 		var toolErr *ToolError
 		if errors.As(err, &toolErr) {
 			writeRPCResult(w, id, ToolErrorResult(toolErr))
@@ -391,41 +412,64 @@ func ToolSuccessResult(result any) (ToolCallResult, error) {
 	}, nil
 }
 
-func parseStrictJSONObject(raw []byte) (map[string]json.RawMessage, bool) {
+type jsonObjectStatus int
+
+const (
+	// jsonObjectMalformed means the body is not valid JSON (-32700).
+	jsonObjectMalformed jsonObjectStatus = iota
+	// jsonObjectNotObject means valid JSON whose top-level value is not an
+	// object, which JSON-RPC rejects as Invalid Request (-32600).
+	jsonObjectNotObject
+	jsonObjectValid
+)
+
+// parseStrictJSONObject parses one unique-key JSON object with a single
+// decoder pass. It reports whether the body was malformed JSON, valid JSON of
+// another top-level shape, or a usable object.
+func parseStrictJSONObject(raw []byte) (map[string]json.RawMessage, jsonObjectStatus) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	tok, err := dec.Token()
-	if err != nil || tok != json.Delim('{') {
-		return nil, false
+	if err != nil {
+		return nil, jsonObjectMalformed
+	}
+	if tok != json.Delim('{') {
+		// This is an invalid-request path, never the normal object path; one
+		// full parse distinguishes -32700 (malformed) from -32600 (wrong shape).
+		var discard any
+		if err := json.Unmarshal(raw, &discard); err != nil {
+			return nil, jsonObjectMalformed
+		}
+		return nil, jsonObjectNotObject
 	}
 	out := map[string]json.RawMessage{}
 	for dec.More() {
 		kTok, err := dec.Token()
 		if err != nil {
-			return nil, false
+			return nil, jsonObjectMalformed
 		}
 		key, ok := kTok.(string)
 		if !ok {
-			return nil, false
+			return nil, jsonObjectMalformed
 		}
 		if _, dup := out[key]; dup {
-			return nil, false
+			return nil, jsonObjectMalformed
 		}
 		var val json.RawMessage
 		if err := dec.Decode(&val); err != nil {
-			return nil, false
+			return nil, jsonObjectMalformed
 		}
 		out[key] = val
 	}
 	endTok, err := dec.Token()
 	if err != nil || endTok != json.Delim('}') {
-		return nil, false
+		return nil, jsonObjectMalformed
 	}
 	var extra any
 	if dec.Decode(&extra) != io.EOF {
-		return nil, false
+		return nil, jsonObjectMalformed
 	}
-	return out, true
+	return out, jsonObjectValid
 }
 
 func parseRequestID(raw json.RawMessage) (any, bool) {

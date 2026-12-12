@@ -40,8 +40,7 @@ func faqCategoryRepresentation(p coreapi.Project, row faqCategoryRow) coreapi.Fa
 }
 
 func faqCategoryETag(c coreapi.FaqCategory, version string) string {
-	b, _ := json.Marshal(c)
-	return `"` + digest(version+string(b)) + `"`
+	return `"` + etagFromJSON(version, c) + `"`
 }
 
 // Unknown, cross-Project and invisible categories share one masked 404 because
@@ -252,7 +251,10 @@ func (s *projectSession) createFaqCategory(p coreapi.Project) (*projectResponse,
 			return replay, nil
 		}
 		var old coreapi.FaqCategory
-		payload, _ := json.Marshal(replay.body)
+		payload, err := json.Marshal(replay.body)
+		if err != nil {
+			return nil, err
+		}
 		if err = json.Unmarshal(payload, &old); err != nil {
 			return nil, err
 		}
@@ -405,8 +407,7 @@ func (s *projectSession) faqCategoryAssignments(faqID, project, role string, loc
 	if err = rows.Err(); err != nil {
 		return view, "", err
 	}
-	b, _ := json.Marshal(view)
-	return view, strconv.Quote(digest(version + "|" + s.principal + "|" + role + "|" + string(b))), nil
+	return view, strconv.Quote(etagFromJSON(version+"|"+s.principal+"|"+role+"|", view)), nil
 }
 
 // The Project admission chain masks unknown and cross-Project FAQs identically

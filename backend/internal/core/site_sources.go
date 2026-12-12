@@ -37,8 +37,7 @@ func (s *projectSession) siteSourcesETag(site string, row siteSourceRow, auth co
 	// The stored list is jsonb, whose canonical key order differs from the
 	// wire marshal; the rotating metadata token is the change detector, so the
 	// tag never depends on jsonb reformatting.
-	data, _ := json.Marshal(auth)
-	return `"` + digest(row.version+site+string(data)) + `"`
+	return `"` + etagFromJSON(row.version+site, auth) + `"`
 }
 
 // sourceCategoryID reports an effective FAQ category id. An absent optional
@@ -235,7 +234,10 @@ func (s *projectSession) siteSources(id string, write bool) (*projectResponse, e
 	if reject != nil || e != nil {
 		return reject, e
 	}
-	data, _ := json.Marshal(entries)
+	data, err := json.Marshal(entries)
+	if err != nil {
+		return nil, err
+	}
 	sources = siteSourceRow{body: data, version: randomSecretToken()}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_sources(site_id,sources,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET sources=excluded.sources,metadata_version=excluded.metadata_version`, id, data, sources.version); err != nil {
 		return nil, err

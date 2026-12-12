@@ -13,6 +13,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -20,6 +21,7 @@ import (
 
 type publicReaderPrincipalKey struct{}
 type publicReaderIfNoneMatchKey struct{}
+type publicReaderAuthStateKey struct{}
 
 // WithIfNoneMatch stores the incoming If-None-Match header value on ctx so
 // strict server handlers can return 304 Not Modified without changing signatures.
@@ -40,17 +42,43 @@ type publicReaderPrincipal struct {
 	auth *authPrincipal
 }
 
+// publicReaderAuthState resolves reader credentials lazily. The site's access
+// mode only becomes known after the serving head is loaded, so a public-mode
+// GET carrying an unrelated admin console cookie must not trigger a
+// credential/session query with FOR SHARE. Restricted-mode reads and every
+// reader write still authenticate exactly once, at the point the mode gate runs.
+type publicReaderAuthState struct {
+	api     *API
+	request *http.Request
+	once    sync.Once
+	auth    *authPrincipal
+}
+
+func (s *publicReaderAuthState) principal() *authPrincipal {
+	s.once.Do(func() {
+		auth, reject, err := authenticateRequest(s.request.Context(), s.api.db, s.request)
+		if err == nil && reject == nil {
+			s.auth = auth
+		}
+	})
+	return s.auth
+}
+
 var (
 	errPublicUnauthenticated = errors.New("public reader credential missing or invalid")
 	errPublicForbidden       = errors.New("public reader project access denied")
 )
 
 func publicReaderPrincipalFrom(ctx context.Context) (*authPrincipal, bool) {
-	principal, ok := ctx.Value(publicReaderPrincipalKey{}).(publicReaderPrincipal)
-	if !ok || principal.auth == nil || principal.auth.UserID == "" {
-		return nil, false
+	if principal, ok := ctx.Value(publicReaderPrincipalKey{}).(publicReaderPrincipal); ok && principal.auth != nil && principal.auth.UserID != "" {
+		return principal.auth, true
 	}
-	return principal.auth, true
+	if state, ok := ctx.Value(publicReaderAuthStateKey{}).(*publicReaderAuthState); ok && state != nil {
+		if auth := state.principal(); auth != nil && auth.UserID != "" {
+			return auth, true
+		}
+	}
+	return nil, false
 }
 
 func publicUnauthenticatedProblem() coreapi.UnauthenticatedProblem {
@@ -89,12 +117,22 @@ func (a *API) PublicReaderHandler(next http.Handler) http.Handler {
 		if inm := strings.TrimSpace(r.Header.Get("If-None-Match")); inm != "" {
 			r = r.WithContext(WithIfNoneMatch(r.Context(), inm))
 		}
-		if auth, reject, err := authenticateRequest(r.Context(), a.db, r); err == nil && reject == nil && auth != nil {
-			if forbidden := readOnlyBearerWriteReject(auth, r.Method); forbidden != nil {
-				_ = forbidden.write(w)
-				return
+		if readerPost {
+			// Reader writes (analytics/ask POSTs) need the principal before the
+			// write-scope guard: a read_only Bearer token must stay blocked even
+			// on a public site.
+			if auth, reject, err := authenticateRequest(r.Context(), a.db, r); err == nil && reject == nil && auth != nil {
+				if forbidden := readOnlyBearerWriteReject(auth, r.Method); forbidden != nil {
+					_ = forbidden.write(w)
+					return
+				}
+				r = r.WithContext(context.WithValue(r.Context(), publicReaderPrincipalKey{}, publicReaderPrincipal{auth: auth}))
 			}
-			r = r.WithContext(context.WithValue(r.Context(), publicReaderPrincipalKey{}, publicReaderPrincipal{auth: auth}))
+		} else {
+			// GET/HEAD: defer credential resolution until the serving head's
+			// access mode is known. Public sites then ignore browser cookies
+			// entirely, while restricted sites resolve once inside the gate.
+			r = r.WithContext(context.WithValue(r.Context(), publicReaderAuthStateKey{}, &publicReaderAuthState{api: a, request: r}))
 		}
 		next.ServeHTTP(w, r)
 	})

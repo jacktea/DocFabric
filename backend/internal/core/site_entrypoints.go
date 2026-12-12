@@ -231,8 +231,7 @@ func scanSiteEntrypoint(row pgx.Row, revealToken bool) (siteEntrypointRow, error
 }
 
 func siteEntrypointETag(dto coreapi.SiteEntrypoint, version string) string {
-	b, _ := json.Marshal(dto)
-	return `"` + digest(version+string(b)) + `"`
+	return `"` + etagFromJSON(version, dto) + `"`
 }
 
 func loadPrimaryEntrypointSummary(ctx context.Context, tx pgx.Tx, siteID string) (*coreapi.SiteEntrypointSummary, error) {
@@ -608,7 +607,10 @@ func (s *projectSession) createSiteEntrypoint(siteID string) (*projectResponse, 
 		return nil, err
 	}
 	tag := siteEntrypointETag(created.dto, created.version)
-	encoded, _ := json.Marshal(created.dto)
+	encoded, err := json.Marshal(created.dto)
+	if err != nil {
+		return nil, err
+	}
 	if _, err := s.tx.Exec(s.ctx, `
 		INSERT INTO site_entrypoint_create_requests(
 			principal_id, site_id, request_key, fingerprint, entrypoint_id, response_body, response_etag

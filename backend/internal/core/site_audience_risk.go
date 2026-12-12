@@ -169,8 +169,7 @@ func (s *projectSession) audienceRiskRead(id, project string, draft coreapi.Site
 		})
 	}
 	body.Stale = stale
-	flaggedJSON, _ := json.Marshal(flagged)
-	tag := `"` + digest(row.version+id+string(flaggedJSON)) + `"`
+	tag := `"` + etagFromJSON(row.version+id, flagged) + `"`
 	return &projectResponse{status: 200, body: body, etag: tag}, nil
 }
 
@@ -271,7 +270,10 @@ func (s *projectSession) confirmAudienceRisk(id, project string, draft coreapi.S
 	record := coreapi.SiteAudienceConfirmationRecord{
 		SiteId: coreapi.Id(id), ConfirmedByUserId: coreapi.Id(s.principal), ConfirmedByDisplayName: nullable.NewNullableWithValue(confirmedByName), ConfirmedAt: happened, Covered: submitted,
 	}
-	encoded, _ := json.Marshal(record)
+	encoded, err := json.Marshal(record)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_audience_confirmation_requests(principal_id,site_id,request_key,fingerprint,response_body,completed_at) VALUES($1,$2,$3,$4,$5,clock_timestamp())
 	 ON CONFLICT(principal_id,site_id,request_key) DO UPDATE SET fingerprint=excluded.fingerprint,response_body=excluded.response_body,completed_at=clock_timestamp()`,
 		s.principal, id, key, fingerprint, encoded); err != nil {
@@ -293,6 +295,5 @@ func coveragePair(pair coreapi.SiteAudienceCoverage) (audiencePair, bool) {
 }
 
 func audienceRecordETag(site string, body any) string {
-	b, _ := json.Marshal(body)
-	return `"` + digest(site+string(b)) + `"`
+	return `"` + etagFromJSON(site, body) + `"`
 }

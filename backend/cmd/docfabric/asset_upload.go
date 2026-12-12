@@ -16,6 +16,7 @@ import (
 	_ "image/jpeg"
 	"image/png"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -34,6 +35,10 @@ const (
 	adminMediaMaxSide        = 8192
 	adminMediaMaxPixels      = 16_000_000
 	avifTranscodeTimeout     = 30 * time.Second
+	// maxConverterOutputBytes bounds the combined stdout/stderr diagnostics of
+	// one external converter invocation. Converters can log arbitrarily much;
+	// only the tail is useful for a failure message.
+	maxConverterOutputBytes = 256 << 10
 )
 
 var (
@@ -223,15 +228,50 @@ func defaultAVIFConverters() []avifConverter {
 	return found
 }
 
+// cappedBuffer keeps at most limit bytes and records truncation so converter
+// diagnostics stay bounded even when a tool writes a huge log to stdout or
+// stderr.
+type cappedBuffer struct {
+	buf       bytes.Buffer
+	limit     int
+	truncated bool
+}
+
+func (c *cappedBuffer) Write(p []byte) (int, error) {
+	if c.limit <= 0 || c.buf.Len() >= c.limit {
+		c.truncated = c.truncated || len(p) > 0
+		return len(p), nil
+	}
+	remaining := c.limit - c.buf.Len()
+	if len(p) > remaining {
+		_, _ = c.buf.Write(p[:remaining])
+		c.truncated = true
+		return len(p), nil
+	}
+	_, _ = c.buf.Write(p)
+	return len(p), nil
+}
+
+func (c *cappedBuffer) String() string {
+	if c == nil {
+		return ""
+	}
+	out := c.buf.String()
+	if c.truncated {
+		out += " (output truncated)"
+	}
+	return out
+}
+
 func runConverterCommand(ctx context.Context, bin string, args []string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, bin, args...)
-	var out bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &out
+	out := &cappedBuffer{limit: maxConverterOutputBytes}
+	cmd.Stdout = out
+	cmd.Stderr = out
 	if err := cmd.Run(); err != nil {
-		return out.Bytes(), err
+		return []byte(out.String()), err
 	}
-	return out.Bytes(), nil
+	return []byte(out.String()), nil
 }
 
 func (t *hostAVIFTranscoder) TranscodeToPNG(ctx context.Context, inputPath string, data []byte) ([]byte, error) {
@@ -855,6 +895,13 @@ type mcpListAssetsItem struct {
 	ETag            string `json:"etag"`
 }
 
+// isMCPEndpointMissing lists the transport answers that mean "this host does
+// not mount /mcp/v1", the only statuses for which deduplication silently
+// falls back to the Core REST upload.
+func isMCPEndpointMissing(status int) bool {
+	return status == http.StatusNotFound || status == http.StatusMethodNotAllowed || status == http.StatusNotImplemented
+}
+
 func lookupAssetBySHA256ViaMCP(
 	ctx context.Context,
 	httpClient *http.Client,
@@ -931,18 +978,35 @@ func lookupAssetBySHA256ViaMCP(
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		if allowMissingEndpoint && (resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusMethodNotAllowed || resp.StatusCode == http.StatusNotImplemented) {
+		if allowMissingEndpoint && isMCPEndpointMissing(resp.StatusCode) {
 			return nil, nil
 		}
 		return nil, parseAPIError(resp, body)
 	}
 
-	rpcPayload, err := extractSingleJSONRPCMessage(resp, body)
-	if err != nil {
+	mediaType, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+	switch mediaType {
+	case "application/json", "text/event-stream":
+	default:
+		if strings.HasSuffix(mediaType, "+json") {
+			break
+		}
+		// A 2xx non-JSON answer means the derived URL is not an MCP endpoint at
+		// all (for example a site renderer fallback page); falling back to the
+		// REST upload is the only sensible policy and is reported to the caller
+		// through the returned nil result.
 		if allowMissingEndpoint {
 			return nil, nil
 		}
-		return nil, err
+		return nil, fmt.Errorf("list_assets endpoint returned %q instead of an MCP JSON-RPC response", mediaType)
+	}
+
+	rpcPayload, err := extractSingleJSONRPCMessage(resp, body)
+	if err != nil {
+		// The endpoint did answer as JSON/SSE but not with a JSON-RPC message.
+		// Silently treating that as "endpoint missing" would hide a real
+		// misconfiguration, so report it clearly.
+		return nil, fmt.Errorf("list_assets endpoint did not return JSON-RPC 2.0: %w", err)
 	}
 
 	var rpcResp struct {

@@ -621,7 +621,10 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 		return nil, err
 	}
 	tag := documentETag(created, docVersion)
-	respData, _ := json.Marshal(created)
+	respData, err := json.Marshal(created)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_duplicate_requests(principal_id,document_id,request_key,fingerprint,created_document_id,response_body,response_etag)
  VALUES($1,$2,$3,$4,$5,$6,$7)`, s.principal, docID, key, fingerprint, newDocID, respData, tag); err != nil {
 		return nil, err
@@ -842,7 +845,10 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 		s.principal, docID, key); err != nil {
 		return nil, err
 	}
-	bodyJSON, _ := json.Marshal(docBody)
+	bodyJSON, err := json.Marshal(docBody)
+	if err != nil {
+		return nil, err
+	}
 	if existingDeletedAt != nil {
 		if _, err = s.tx.Exec(s.ctx, `UPDATE document_variants
  SET deleted_at=NULL,deleted_by=NULL,editorial_state='draft',review_revision=NULL,approved_revision=NULL
@@ -879,7 +885,10 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 		return nil, err
 	}
 	tag := documentETag(rep, newMetaVersion)
-	respData, _ := json.Marshal(rep)
+	respData, err := json.Marshal(rep)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_variant_create_requests(principal_id,document_id,request_key,fingerprint,locale,response_body,response_etag)
  VALUES($1,$2,$3,$4,$5,$6,$7)`, s.principal, docID, key, fingerprint, targetLocale, respData, tag); err != nil {
 		return nil, err

@@ -301,8 +301,7 @@ func decodeNotificationCursor(token string, out any) bool {
 }
 
 func encodeNotificationCursor(cursor any) string {
-	raw, _ := json.Marshal(cursor)
-	return base64.RawURLEncoding.EncodeToString(raw)
+	return encodeJSONCursor(cursor)
 }
 
 // webhookSubscriptionCursor continues the subscription list by id. It is bound

@@ -584,8 +584,8 @@ func (a *API) streamPublicSiteAiAskHTTP(ctx context.Context, w http.ResponseWrit
 		writePublicProblem(http.StatusBadRequest, publicMalformedProblem(), nil)
 		return
 	}
-	bodyMap, ok := readJSONObject(w, r, 1<<20)
-	if !ok {
+	bodyMap, status := readJSONObject(w, r, 1<<20)
+	if status != readBodyOK {
 		writePublicProblem(http.StatusBadRequest, publicMalformedProblem(), nil)
 		return
 	}

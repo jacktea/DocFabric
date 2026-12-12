@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 )
 
 const (
@@ -21,6 +22,9 @@ const (
 	DefaultAdminMaxBodyBytes int64 = 1 << 20
 	// DefaultReaderMaxBodyBytes is the 128 KiB body limit for /_mcp.
 	DefaultReaderMaxBodyBytes int64 = 128 << 10
+	// DefaultToolTimeout bounds one tools/call handler independently of the
+	// client connection so a stuck tool cannot hold the request forever.
+	DefaultToolTimeout = 60 * time.Second
 
 	// AccessScopeReadOnly restricts an API token to read-only operations.
 	AccessScopeReadOnly = "read_only"
@@ -162,4 +166,6 @@ type ServerConfig struct {
 	// Authenticate validates the incoming POST request and returns the caller's
 	// server-derived context. Nil disables authentication (unit testing only).
 	Authenticate func(r *http.Request) (CallerContext, *HTTPError)
+	// ToolTimeout bounds each tools/call handler; zero means DefaultToolTimeout.
+	ToolTimeout time.Duration
 }

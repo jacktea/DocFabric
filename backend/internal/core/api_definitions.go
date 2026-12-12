@@ -203,8 +203,7 @@ type apiDefinitionRepresentationRow struct {
 }
 
 func apiDefinitionETag(n coreapi.ApiDefinition, version string) string {
-	b, _ := json.Marshal(n)
-	return strconv.Quote(digest(version + string(b)))
+	return strconv.Quote(etagFromJSON(version, n))
 }
 
 func apiDefinitionLimit(q url.Values) (int, *projectResponse) {
@@ -360,8 +359,11 @@ func (s *projectSession) apiDefinitionReplay(project, scope, op string) (*projec
 }
 
 func (s *projectSession) rememberApiDefinition(project, scope, op, key, fp string, r *projectResponse) (*projectResponse, error) {
-	raw, _ := json.Marshal(r.body)
-	_, err := s.tx.Exec(s.ctx, `INSERT INTO api_definition_requests
+	raw, err := json.Marshal(r.body)
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO api_definition_requests
  (principal_id,project_id,scope,operation,request_key,fingerprint,response_body,response_etag,response_status)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, s.principal, project, scope, op, key, fp, raw, r.etag, r.status)
 	return r, err
@@ -458,7 +460,10 @@ func (s *projectSession) createApiDefinition(p coreapi.Project) (*projectRespons
 	}
 	if replay != nil {
 		if replay.status == 201 {
-			raw, _ := json.Marshal(replay.body)
+			raw, err := json.Marshal(replay.body)
+			if err != nil {
+				return nil, err
+			}
 			var old coreapi.ApiDefinition
 			if e := json.Unmarshal(raw, &old); e != nil {
 				return nil, e
@@ -519,10 +524,14 @@ func (s *projectSession) updateApiDefinition(id string, p coreapi.Project, n cor
 		return nil, err
 	}
 	if raw, ok := s.wire.body["name"]; ok {
-		_ = json.Unmarshal(raw, &name)
+		if err := json.Unmarshal(raw, &name); err != nil {
+			return invalid("/name"), nil
+		}
 	}
 	if raw, ok := s.wire.body["description"]; ok {
-		_ = json.Unmarshal(raw, &description)
+		if err := json.Unmarshal(raw, &description); err != nil {
+			return invalid("/description"), nil
+		}
 	}
 	if raw, ok := s.wire.body["ownerUserId"]; ok {
 		ownerUser = in.ownerUser

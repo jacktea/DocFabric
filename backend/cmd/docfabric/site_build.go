@@ -23,6 +23,71 @@ type publicationSnapshot struct {
 type publicationList struct {
 	Items      []publicationSnapshot `json:"items"`
 	NextCursor *string               `json:"nextCursor"`
+	Total      *int                  `json:"total"`
+}
+
+const (
+	cliListPageSize = 100
+	// cliMaxUnboundedPages is only a runaway guard for servers that omit
+	// `total`; it is far above the previous silent 100-page ceiling and fails
+	// loudly instead of returning a truncated answer.
+	cliMaxUnboundedPages = 10_000
+)
+
+// walkListPages follows every continuation of a keyset-paginated list. The
+// previous 100-page loop silently truncated `site build --publication latest`
+// and could misread an API definition as absent. A repeated cursor, a page
+// count inconsistent with the server-reported total, or an unbounded server is
+// reported as an error; a complete traversal is never cut short.
+func walkListPages[T any](
+	ctx context.Context,
+	client *Client,
+	basePath string,
+	fetch func(body []byte) (items []T, next *string, total *int, err error),
+	visit func(items []T) (stop bool, err error),
+) error {
+	path := basePath
+	seen := map[string]struct{}{}
+	pages := 0
+	totalPages := -1
+	for {
+		_, body, err := client.DoJSON(ctx, http.MethodGet, path, nil, nil)
+		if err != nil {
+			return err
+		}
+		items, next, total, err := fetch(body)
+		if err != nil {
+			return err
+		}
+		if total != nil {
+			totalPages = (*total + cliListPageSize - 1) / cliListPageSize
+		}
+		stop, err := visit(items)
+		if err != nil {
+			return err
+		}
+		if stop {
+			return nil
+		}
+		if next == nil || strings.TrimSpace(*next) == "" {
+			return nil
+		}
+		cursor := strings.TrimSpace(*next)
+		if _, duplicate := seen[cursor]; duplicate {
+			return fmt.Errorf("list pagination repeated cursor %q", cursor)
+		}
+		seen[cursor] = struct{}{}
+		pages++
+		// Live writes can move `total` between pages, so allow one page of slack
+		// before declaring the server's own count inconsistent with its cursors.
+		if totalPages >= 0 && pages > totalPages+1 {
+			return fmt.Errorf("list pagination returned more pages than its total %d implies", totalPages*cliListPageSize)
+		}
+		if totalPages < 0 && pages >= cliMaxUnboundedPages {
+			return fmt.Errorf("list pagination exceeded %d pages without a server total", cliMaxUnboundedPages)
+		}
+		path = basePath + "&cursor=" + url.QueryEscape(cursor)
+	}
 }
 
 type buildArtifact struct {
@@ -159,18 +224,18 @@ func (a *App) reportSiteBuild(build publicationBuild, noWait bool) int {
 }
 
 func resolveLatestPublication(ctx context.Context, client *Client, siteID string) (string, error) {
-	path := fmt.Sprintf("/sites/%s/publications?limit=100", url.PathEscape(siteID))
+	basePath := fmt.Sprintf("/sites/%s/publications?limit=%d", url.PathEscape(siteID), cliListPageSize)
 	var best *publicationSnapshot
 	bestNo := -1
-	for page := 0; page < 100; page++ {
+	err := walkListPages(ctx, client, basePath, func(body []byte) ([]publicationSnapshot, *string, *int, error) {
 		var list publicationList
-		if _, body, err := client.DoJSON(ctx, http.MethodGet, path, nil, nil); err != nil {
-			return "", err
-		} else if err := json.Unmarshal(body, &list); err != nil {
-			return "", fmt.Errorf("decode publication list: %w", err)
+		if err := json.Unmarshal(body, &list); err != nil {
+			return nil, nil, nil, fmt.Errorf("decode publication list: %w", err)
 		}
-		for index := range list.Items {
-			item := &list.Items[index]
+		return list.Items, list.NextCursor, list.Total, nil
+	}, func(items []publicationSnapshot) (bool, error) {
+		for index := range items {
+			item := &items[index]
 			number := 0
 			if item.SnapshotNo != nil {
 				number = *item.SnapshotNo
@@ -180,11 +245,10 @@ func resolveLatestPublication(ctx context.Context, client *Client, siteID string
 				bestNo = number
 			}
 		}
-		if list.NextCursor == nil || strings.TrimSpace(*list.NextCursor) == "" {
-			break
-		}
-		path = fmt.Sprintf("/sites/%s/publications?limit=100&cursor=%s",
-			url.PathEscape(siteID), url.QueryEscape(*list.NextCursor))
+		return false, nil
+	})
+	if err != nil {
+		return "", err
 	}
 	if best == nil {
 		return "", usageErrorf("site %s has no Publication; create one before running site build", siteID)

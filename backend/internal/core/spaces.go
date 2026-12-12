@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/url"
 	"reflect"
 	"strconv"
@@ -78,8 +79,7 @@ func spaceNullable(s *string) nullable.Nullable[string] {
 }
 
 func spaceETag(s coreapi.Space, version string) string {
-	b, _ := json.Marshal(s)
-	return `"` + digest(version+string(b)) + `"`
+	return `"` + etagFromJSON(version, s) + `"`
 }
 
 // spaceProject resolves the owning Project of a Space by identity only; the
@@ -253,11 +253,14 @@ func (s *projectSession) idempotencyKey() (string, *projectResponse, error) {
 }
 
 func canonicalFingerprint(body map[string]json.RawMessage) string {
-	// encoding/json deterministically sorts object keys; this DTO has no nesting.
-	var canonicalValue any
-	encoded, _ := json.Marshal(body)
-	_ = json.Unmarshal(encoded, &canonicalValue)
-	canonical, _ := json.Marshal(canonicalValue)
+	// Re-encode through a decoded value so nested object keys are canonical
+	// regardless of the order the client sent. On an (unreachable) encoding
+	// failure the digest is explicitly marked instead of hashing a nil buffer.
+	canonical, err := canonicalJSONBytes(body)
+	if err != nil {
+		slog.Error("canonicalize idempotency fingerprint", "error", err)
+		return digest("!unencodable")
+	}
 	return digest(string(canonical))
 }
 
@@ -341,7 +344,10 @@ func (s *projectSession) createSpace(project string) (*projectResponse, error) {
 	}
 	created := spaceOf(r, p.OrganizationId, s.principal)
 	response := &projectResponse{status: 201, body: created, etag: spaceETag(created, version)}
-	b, _ := json.Marshal(created)
+	b, err := json.Marshal(created)
+	if err != nil {
+		return nil, err
+	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO space_create_requests(principal_id,project_id,request_key,fingerprint,space_id,response_body,response_etag,response_metadata_version)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, s.principal, project, key, fingerprint, id, b, response.etag, version)
 	return response, err

@@ -40,7 +40,10 @@ export const PREFERRED_MCP_PROTOCOL_VERSION = "2025-06-18";
 
 export const READER_MCP_SERVER_INFO = {
   name: "docfabric-reader-mcp",
-  version: "0.97.0",
+  // Synchronized with the OpenAPI contract version; the reader-mcp fixture test
+  // compares this value with tools/codegen/manifest.json so a contract bump
+  // cannot silently leave the reader surface advertising an old version.
+  version: "0.100.0",
 } as const;
 
 export const READER_MCP_CAPABILITIES = {

@@ -345,7 +345,10 @@ func (s *projectSession) activatePublication(site, build string) (*projectRespon
 	if err != nil {
 		return nil, err
 	}
-	raw, _ = json.Marshal(v)
+	raw, err = json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO publication_activation_requests(principal_id,site_id,request_key,fingerprint,response_body) VALUES($1,$2,$3,$4,$5) ON CONFLICT(principal_id,site_id,request_key) DO UPDATE SET fingerprint=excluded.fingerprint,response_body=excluded.response_body,completed_at=clock_timestamp()`, s.principal, site, key, fingerprint, raw)
 	return &projectResponse{status: 201, body: v}, err
 }
@@ -405,7 +408,10 @@ func (s *projectSession) createActivationBuild(site, publication string) (*proje
 	}
 	v := response.body.(map[string]any)
 	id := v["buildId"].(string)
-	raw, _ = json.Marshal(v)
+	raw, err = json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
 	status := "not_requested"
 	if auto {
 		status = "pending"
@@ -568,7 +574,10 @@ func (s *projectSession) siteThemeResolutionV2(site string) (*projectResponse, e
 	if err != nil || response.status >= 400 {
 		return response, err
 	}
-	b, _ := json.Marshal(response.body)
+	b, err := json.Marshal(response.body)
+	if err != nil {
+		return nil, err
+	}
 	var v map[string]any
 	if err = json.Unmarshal(b, &v); err != nil {
 		return nil, err

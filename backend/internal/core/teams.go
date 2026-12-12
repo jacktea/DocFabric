@@ -21,8 +21,7 @@ type teamRow struct {
 }
 
 func teamETag(team coreapi.Team, version string) string {
-	b, _ := json.Marshal(team)
-	return `"` + digest(version+string(b)) + `"`
+	return `"` + etagFromJSON(version, team) + `"`
 }
 
 func (s *projectSession) loadTeam(id string, write bool) (teamRow, string, *projectResponse, error) {

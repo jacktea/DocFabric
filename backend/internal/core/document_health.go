@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"slices"
 	"sort"
 	"strconv"
@@ -843,9 +844,15 @@ func bodyMap(body any) map[string]any {
 	if value, ok := body.(map[string]any); ok {
 		return value
 	}
-	raw, _ := json.Marshal(body)
+	raw, err := json.Marshal(body)
+	if err != nil {
+		slog.Error("normalize health body", "error", err)
+		return map[string]any{}
+	}
 	value := map[string]any{}
-	_ = json.Unmarshal(raw, &value)
+	if err := json.Unmarshal(raw, &value); err != nil {
+		slog.Error("normalize health body", "error", err)
+	}
 	return value
 }
 

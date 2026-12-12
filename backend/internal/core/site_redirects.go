@@ -78,8 +78,7 @@ type siteRedirectCursor struct {
 }
 
 func encodeSiteRedirectCursor(c siteRedirectCursor) string {
-	raw, _ := json.Marshal(c)
-	return base64.RawURLEncoding.EncodeToString(raw)
+	return encodeJSONCursor(c)
 }
 
 func decodeSiteRedirectCursor(token string) (siteRedirectCursor, bool) {

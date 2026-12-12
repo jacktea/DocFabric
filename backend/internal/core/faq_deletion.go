@@ -179,7 +179,10 @@ func (s *projectSession) createFaqVariant(faqID string) (*projectResponse, error
 	}
 	if replay != nil {
 		if replay.status == http.StatusCreated {
-			raw, _ := json.Marshal(replay.body)
+			raw, err := json.Marshal(replay.body)
+			if err != nil {
+				return nil, err
+			}
 			var old coreapi.Faq
 			if err = json.Unmarshal(raw, &old); err != nil {
 				return nil, err
@@ -357,7 +360,10 @@ func (s *projectSession) createFaqVariant(faqID string) (*projectResponse, error
 		}
 	}
 
-	answerJSON, _ := json.Marshal(answer)
+	answerJSON, err := json.Marshal(answer)
+	if err != nil {
+		return nil, err
+	}
 	if existingDeletedAt != nil {
 		if _, err = s.tx.Exec(s.ctx, `UPDATE faq_variants
  SET deleted_at=NULL, deleted_by=NULL, editorial_state='draft', review_revision=NULL, approved_revision=NULL

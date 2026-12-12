@@ -12,6 +12,22 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/mcp"
 )
 
+func TestAdminMCPRegistryMatchesWriteToolList(t *testing.T) {
+	srv := (&API{}).newAdminMCPServer()
+	if got, want := srv.WriteToolNames(), mcp.AdminMCPWriteToolNames; !slices.Equal(got, want) {
+		t.Fatalf("admin MCP write tools = %v, want shared list %v", got, want)
+	}
+	registered := srv.RegisteredToolNames()
+	for _, stale := range []string{"create_faq_draft", "update_faq_draft"} {
+		if slices.Contains(registered, stale) {
+			t.Fatalf("retired tool %q is still registered", stale)
+		}
+	}
+	if !slices.Contains(registered, "upsert_faq_draft") {
+		t.Fatal("upsert_faq_draft must be registered")
+	}
+}
+
 func TestScanLossyKDocBlocks(t *testing.T) {
 	doc := map[string]any{
 		"schema":  "kdoc",

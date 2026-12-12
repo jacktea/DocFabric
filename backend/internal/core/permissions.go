@@ -2,7 +2,6 @@ package core
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -164,8 +163,7 @@ func (s *projectSession) permissionViewFor(scope permissionScope, user string) (
 	}
 	slices.Sort(v.Actions)
 	generation, err := s.permissionGeneration(scope.organization)
-	b, _ := json.Marshal(v)
-	return v, `"` + digest(strconv.FormatInt(generation, 10)+string(b)) + `"`, err
+	return v, `"` + etagFromJSON(strconv.FormatInt(generation, 10), v) + `"`, err
 }
 
 func (s *projectSession) permissions(project string, q url.Values, write bool) (*projectResponse, error) {

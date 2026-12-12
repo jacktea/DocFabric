@@ -120,7 +120,10 @@ func (s *projectSession) faqWorkingCopy(id, locale string, write bool) (*project
 	if reject, err = s.validateFaqAnswerRefs(project, locale, in.Answer); reject != nil || err != nil {
 		return reject, err
 	}
-	body, _ := json.Marshal(in.Answer)
+	body, err := json.Marshal(in.Answer)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, `UPDATE faq_working_copies SET version=$3,question=$4,audience=$5,
  answer=$6,updated_at=clock_timestamp() WHERE faq_id=$1 AND locale=$2`,
 		id, locale, randomSecretToken(), in.Question, in.Audience, body); err != nil {

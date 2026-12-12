@@ -243,8 +243,7 @@ func siteRuntimeView(dto coreapi.SiteRuntime, isAdmin bool) coreapi.SiteRuntime 
 }
 
 func siteRuntimeETag(dto coreapi.SiteRuntime, version string) string {
-	b, _ := json.Marshal(dto)
-	return `"` + digest(version+string(b)) + `"`
+	return `"` + etagFromJSON(version, dto) + `"`
 }
 
 func (s *projectSession) authorizeOrganizationSiteRuntime(orgID string, requireAdmin bool) (string, *projectResponse, error) {
@@ -437,7 +436,10 @@ func (s *projectSession) createOrganizationSiteRuntime(orgID string) (*projectRe
 		return nil, err
 	}
 	tag := siteRuntimeETag(created.dto, created.version)
-	encoded, _ := json.Marshal(created.dto)
+	encoded, err := json.Marshal(created.dto)
+	if err != nil {
+		return nil, err
+	}
 	if _, err := s.tx.Exec(s.ctx, `
 		INSERT INTO site_runtime_create_requests(
 			principal_id, organization_id, request_key, fingerprint, runtime_id, response_body, response_etag

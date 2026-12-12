@@ -802,8 +802,7 @@ type transferJobCursor struct {
 }
 
 func encodeTransferCursor(cursor transferJobCursor) string {
-	raw, _ := json.Marshal(cursor)
-	return base64.RawURLEncoding.EncodeToString(raw)
+	return encodeJSONCursor(cursor)
 }
 
 func decodeTransferCursor(token string) (transferJobCursor, bool) {

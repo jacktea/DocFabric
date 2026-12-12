@@ -234,7 +234,10 @@ func (s *projectSession) createAssetFolder(project string) (*projectResponse, er
 		return reject, err
 	}
 	response := &projectResponse{status: 201, body: assetFolderOf(created), etag: assetFolderETag(created)}
-	b, _ := json.Marshal(response.body)
+	b, err := json.Marshal(response.body)
+	if err != nil {
+		return nil, err
+	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO asset_folder_create_requests(principal_id,project_id,request_key,fingerprint,folder_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`, s.principal, project, idempotency, fingerprint, id, b, response.etag)
 	return response, err
 }
@@ -460,7 +463,10 @@ func (s *projectSession) moveAssets(project string) (*projectResponse, error) {
 	for _, item := range items {
 		result.AssetIds = append(result.AssetIds, item.AssetId)
 	}
-	b, _ := json.Marshal(result)
+	b, err := json.Marshal(result)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_move_requests(principal_id,project_id,request_key,fingerprint,response_body) VALUES($1,$2,$3,$4,$5)`, s.principal, project, idempotency, fingerprint, b); err != nil {
 		return nil, err
 	}

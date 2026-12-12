@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/mcp"
 )
 
@@ -86,7 +87,7 @@ func newAdminTestServer(t *testing.T) *mcp.Server {
 		Surface: mcp.SurfaceAdmin,
 		ServerInfo: mcp.ServerInfo{
 			Name:    "docfabric-admin-mcp",
-			Version: "0.97.0",
+			Version: coreapi.ContractVersion,
 		},
 		MaxBodyBytes:      mcp.DefaultAdminMaxBodyBytes,
 		SupportsResources: false,

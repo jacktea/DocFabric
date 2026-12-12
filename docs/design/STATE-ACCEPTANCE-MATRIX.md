@@ -2,13 +2,15 @@
 
 本表是设计验收约定，不代表功能已经实现或通过测试。主流程配套截图见最终 REVIEW-INDEX；若原型只用 inset 表达替代状态，实现时不得把互斥状态同时显示。
 
+2026-12-12 同步说明（P8-T025）：多对多 Collection 已由 [ADR-056](../adr/ADR-056-space-unified-tree-and-authoring.md) 退役并收敛为 `space_nodes` 单父级统一树；项目产品版本（ProjectVersion）已由 [ADR-057](../adr/ADR-057-retire-product-versions-and-publication-v3.md) 彻底退役。下表相应行改为追溯说明，其余冻结验收条款不变。
+
 | 场景 | 必要状态/行为 | 人工核对与实现验收 |
 |---|---|---|
 | Organization/Project 切换 | Org项目中心与Project工作区分开；Org切换显示可访问Org；Project切换只列当前Org可访问Project | 不引入Workspace第三层；切换后scope和面包屑一致 |
 | Project列表 | 最近访问、全部、Grid/List、过滤空结果；新建/无权限/空组织 | 初始化模板不成为永久类型；内容单位项 |
 | Project总览 | 最多3个固定Site、查看全部、我的待审、内容治理入口 | 不显示API运行监控、全局Published内容状态 |
 | 内容列表 | 加载/首个空状态/筛选无结果/错误重试/有权限操作 | 全局四种编校状态；FAQ/API不归Space |
-| Space结构 | 根文档、多集合引用、Primary可空；移除membership与归档文档区分 | 同一文档identity不复制；不引入CollectionACL |
+| Space结构 | 根文档、文件夹与子文档混排、移动/排序、空文件夹删除边界；归档文档与树结构解耦 | 单父级唯一位置；`folder` 仅可位于空间根或其他 `folder` 下；树不产生 ACL 继承，也不是发布导航（Collection 已退役，见 ADR-056） |
 | Editor默认 | Editor+Properties；SpaceContext可展开/收起 | 格式菜单上下文出现；无常驻AI/实时协作头像 |
 | 工作副本保存 | 保存中/已保存/离线未保存/失败重试 | 失败保留输入；保存不生成Revision |
 | 并发冲突 | 本地/服务端更改对比、保留/复制本地内容、明确重新载入后果 | 不静默覆盖或丢弃；离开页面未保存提示 |
@@ -20,14 +22,14 @@
 | API契约阅读 | Revision切换、Tag过滤空、已弃用、Schema循环折叠/未解析ref | OpenAPI3.1 null与security语义准确；无TryIt/密钥 |
 | 素材 | 上传进度/失败重试、未引用、引用保留、替换版本、选择器插入 | AltText可编辑；现有Publication资产不变；版本机制待确认 |
 | 复用内容 | 草稿/已批准、被引用位置、更新引用 | 在消费者草稿更新并重新审核；具体固定时机待确认 |
-| 产品版本 | 新建/重名/默认/维护/归档 | 不创建分支、不复制文档；默认变更仅影响将来 |
+| 产品版本 | 已退役（ADR-057，2026-11-23）：不再有新建/重名/默认/维护/归档状态 | 仅保留追溯说明；历史 Publication V1/V2 只读兼容，新构建为无版本字段的 V3 |
 | 管理搜索 | 当前Project/类型/版本/Locale/编校态/授权过滤、无结果/错误 | 不泄露无权限标题或计数；与读者搜索区分 |
 | 项目顶部搜索 | 桌面顶栏原位直接输入与下方结果浮层、窄屏图标弹层、加载/空/错、标题与正文命中摘要高亮、结果直达 | 打开和关闭保留当前页面及编辑状态。结果展示命中上下文片段并受当前 Project 授权约束。「查看全部」带关键词进入完整搜索页。 |
 | 内容治理 | 到期复审、过期、坏链、无负责人 | 健康标记不自动改编校态或当前Publication |
 | Site草稿 | 自动保存/未发布差异/无更改 | 保存不改变当前激活Publication |
-| 内容来源解析 | 候选→实体去重→可用/排除；缺Locale/未批准/版本不符 | 重叠来源不能重复计数；结果固定精确修订 |
+| 内容来源解析 | 候选→实体去重→可用/排除；缺Locale/未批准/归档 | 重叠来源不能重复计数；结果固定精确修订；不再有产品版本过滤（ADR-057） |
 | 公开访问范围 | 展示匿名访客可读取的来源分类 | Customer标签本身不等同登录权限；公开组合需人工核对 |
-| 导航 | 手动/动态Collection引用、只读生成节点、路由冲突、来源丢失 | 动态节点编辑需转手动；不会反向修改Space结构 |
+| 导航 | 手动/动态子树（`subtree`）引用、只读生成节点、路由冲突、来源丢失 | 动态节点编辑需转手动；不会反向修改Space结构 |
 | 主题 | 桌面/移动预览、对比度提示、未发布差异 | 不复制系统技术说明为读者文案；无任意JS |
 | 草稿预览 | 解析有效/阻断错误/内容变化后预览过期 | 预览非发布；身份限制；不可拿旧预览覆盖新草稿 |
 | Publication构建 | 排队/解析/验证/构建/成功待激活/失败 | 失败不影响当前激活；成功也不等于已激活 |
@@ -36,7 +38,7 @@
 | Reader Help Center | 首页/文档/FAQ/站内搜索、版本/Locale切换 | 内容来自当前Publication；无后台Shell |
 | Reader文档 | 长标题/目录/Steps/Callout/Table/Code/PreviousNext/反馈 | 阅读优先；代码横滚；窄屏抽屉 |
 | Reader搜索 | 加载/无结果/错误重试/过滤/分页 | 只查当前Publication与读者授权；无草稿和隐藏结果泄漏 |
-| Developer Portal | API导航/参数/请求响应/Schema/代码语言/复制 | API版本来自Publication固定Revision，与ProductVersion分开 |
+| Developer Portal | API导航/参数/请求响应/Schema/代码语言/复制 | API版本来自Publication固定Revision（OpenAPI `info.version`），不再与已退役的ProductVersion关联 |
 | Internal Site | 未登录/登录过期/已登录有权/已登录无权403 | 拒绝页不泄露文档标题；保留安全返回地址 |
 | 成员权限 | 直接/Org继承/Space补充/Document例外、有效权限解释 | 移除直接授权不移除继承；最后管理员保护 |
 | Project设置 | Dirty/校验/取消/保存、归档确认 | 不篡改不可变Revision或已有SitePublication |

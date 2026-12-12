@@ -127,7 +127,7 @@ func (a *API) newAdminMCPServer() *mcp.Server {
 		Surface: mcp.SurfaceAdmin,
 		ServerInfo: mcp.ServerInfo{
 			Name:    "docfabric-admin-mcp",
-			Version: "0.97.0",
+			Version: coreapi.ContractVersion,
 		},
 		Instructions:      adminMCPInstructions,
 		MaxBodyBytes:      mcp.DefaultAdminMaxBodyBytes,
@@ -2209,7 +2209,10 @@ func (a *API) mcpCreateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, docID, targetLocale); err != nil {
 			return nil, err
 		}
-		bodyJSON, _ := json.Marshal(parsedBody)
+		bodyJSON, err := json.Marshal(parsedBody)
+		if err != nil {
+			return nil, err
+		}
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
  VALUES($1,$2,$3,$4,$5,$6)`, docID, targetLocale, randomSecretToken(), trimmedTitle, targetAudience, bodyJSON); err != nil {
 			return nil, err
@@ -2377,7 +2380,10 @@ func (a *API) mcpUpdateDocumentDraft(ctx context.Context, caller mcp.CallerConte
 			return reject, err
 		}
 
-		bodyJSON, _ := json.Marshal(parsedBody)
+		bodyJSON, err := json.Marshal(parsedBody)
+		if err != nil {
+			return nil, err
+		}
 		if _, err = s.tx.Exec(s.ctx, `UPDATE document_working_copies SET version=$3,title=$4,audience=$5,
  body=$6,updated_at=clock_timestamp() WHERE document_id=$1 AND locale=$2`,
 			args.DocumentID, targetLocale, randomSecretToken(), resolvedTitle, current.Audience, bodyJSON); err != nil {
@@ -2502,7 +2508,10 @@ func (a *API) mcpSubmitDocumentForReview(ctx context.Context, caller mcp.CallerC
 		if err = s.tx.QueryRow(s.ctx, `SELECT coalesce(max(revision_no),0)+1 FROM document_revisions WHERE document_id=$1 AND locale=$2`, args.DocumentID, targetLocale).Scan(&revNo); err != nil {
 			return nil, err
 		}
-		bodyJSON, _ := json.Marshal(w.Body)
+		bodyJSON, err := json.Marshal(w.Body)
+		if err != nil {
+			return nil, err
+		}
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
  VALUES($1,$2,$3,$4,$5,$6,$7)`, args.DocumentID, targetLocale, revNo, w.WorkingCopyVersion, w.Title, w.Audience, bodyJSON); err != nil {
 			return nil, err
@@ -2728,12 +2737,15 @@ func (a *API) mcpAddDocumentAnnotation(ctx context.Context, caller mcp.CallerCon
 		if args.Quote != nil {
 			excerpt = truncateRunes(strings.TrimSpace(*args.Quote), 200)
 		}
-		anchorPayload, _ := json.Marshal(coreapi.DocumentAnnotationBlockAnchor{
+		anchorPayload, mErr := json.Marshal(coreapi.DocumentAnnotationBlockAnchor{
 			Kind:      coreapi.Block,
 			BlockId:   anchorBlockID,
 			BlockType: anchorBlockType,
 			Excerpt:   excerpt,
 		})
+		if mErr != nil {
+			return nil, mErr
+		}
 		anchorContext := `{"source":"working_copy"}`
 
 		threadID := newEntityID("at")
@@ -2886,7 +2898,10 @@ func (a *API) mcpUpsertFaqDraft(ctx context.Context, caller mcp.CallerContext, r
 			if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_variants(faq_id,locale) VALUES($1,$2)`, faqID, targetLocale); err != nil {
 				return nil, err
 			}
-			answerJSON, _ := json.Marshal(parsedBody)
+			answerJSON, err := json.Marshal(parsedBody)
+			if err != nil {
+				return nil, err
+			}
 			if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) VALUES($1,$2,$3,$4,$5,$6)`,
 				faqID, targetLocale, randomSecretToken(), trimmedQuestion, targetAudience, answerJSON); err != nil {
 				return nil, err
@@ -2992,7 +3007,10 @@ func (a *API) mcpUpsertFaqDraft(ctx context.Context, caller mcp.CallerContext, r
 			return reject, err
 		}
 
-		answerJSON, _ := json.Marshal(parsedBody)
+		answerJSON, err := json.Marshal(parsedBody)
+		if err != nil {
+			return nil, err
+		}
 		if _, err = s.tx.Exec(s.ctx, `UPDATE faq_working_copies SET version=$3,question=$4,audience=$5,
  answer=$6,updated_at=clock_timestamp() WHERE faq_id=$1 AND locale=$2`,
 			faqID, targetLocale, randomSecretToken(), trimmedQuestion, targetAudience, answerJSON); err != nil {
@@ -3118,7 +3136,10 @@ func (a *API) mcpSubmitFaqForReview(ctx context.Context, caller mcp.CallerContex
 		if err = s.tx.QueryRow(s.ctx, `SELECT coalesce(max(revision_no),0)+1 FROM faq_revisions WHERE faq_id=$1 AND locale=$2`, args.FaqID, targetLocale).Scan(&revNo); err != nil {
 			return nil, err
 		}
-		answerJSON, _ := json.Marshal(w.Answer)
+		answerJSON, err := json.Marshal(w.Answer)
+		if err != nil {
+			return nil, err
+		}
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer)
  VALUES($1,$2,$3,$4,$5,$6,$7)`, args.FaqID, targetLocale, revNo, w.WorkingCopyVersion, w.Question, w.Audience, answerJSON); err != nil {
 			return nil, err
@@ -3260,7 +3281,8 @@ func (a *API) mcpListAssets(ctx context.Context, caller mcp.CallerContext, raw j
 		q.Set("cursor", *args.Cursor)
 	}
 
-	return a.runMCPReadTx(ctx, caller, "list_assets", q, func(s *projectSession) (*projectResponse, error) {
+	var pendingCursor *mcpAssetCursorWrite
+	result, err := a.runMCPReadTx(ctx, caller, "list_assets", q, func(s *projectSession) (*projectResponse, error) {
 		p, _, reject, err := s.loadProject(args.ProjectID, false)
 		if reject != nil || err != nil {
 			return reject, err
@@ -3268,7 +3290,7 @@ func (a *API) mcpListAssets(ctx context.Context, caller mcp.CallerContext, raw j
 		var folderArg any
 		if args.FolderID != nil {
 			var found string
-			err = s.tx.QueryRow(s.ctx, "SELECT id FROM asset_folders WHERE id=$1 AND project_id=$2 FOR SHARE", *args.FolderID, args.ProjectID).Scan(&found)
+			err = s.tx.QueryRow(s.ctx, "SELECT id FROM asset_folders WHERE id=$1 AND project_id=$2", *args.FolderID, args.ProjectID).Scan(&found)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return problem("NOT_FOUND"), nil
 			}
@@ -3289,8 +3311,7 @@ func (a *API) mcpListAssets(ctx context.Context, caller mcp.CallerContext, raw j
 			return nil, err
 		}
 
-		binding, _ := json.Marshal([]any{"mcp.list_assets", p.Authorization.Role, folderArg, shaArg, limit})
-		fingerprint := digest(string(binding))
+		fingerprint := etagFromJSON("", []any{"mcp.list_assets", p.Authorization.Role, folderArg, shaArg, limit})
 
 		var anchorArg any
 		if args.Cursor != nil {
@@ -3331,8 +3352,7 @@ func (a *API) mcpListAssets(ctx context.Context, caller mcp.CallerContext, raw j
     AND ($3::text IS NULL OR v.sha256 = $3::text)
     AND ($4::text IS NULL OR a.id COLLATE "C" > $4::text)
   ORDER BY a.id COLLATE "C" ASC
-  LIMIT $5
-  FOR SHARE OF a`, args.ProjectID, folderArg, shaArg, anchorArg, limit+1)
+  LIMIT $5`, args.ProjectID, folderArg, shaArg, anchorArg, limit+1)
 		if err != nil {
 			return nil, err
 		}
@@ -3384,17 +3404,21 @@ func (a *API) mcpListAssets(ctx context.Context, caller mcp.CallerContext, raw j
 		if hasNext && len(items) > 0 {
 			handle := randomSecretToken()
 			lastID := items[len(items)-1].AssetID
-			if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_query_cursors
-  (handle, project_id, principal_id, permission_generation, query_fingerprint, sort_value, asset_id, expires_at)
-  VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-				handle, args.ProjectID, s.principal, generation, fingerprint, lastID, lastID, expiry); err != nil {
-				return nil, err
+			// The cursor row is a server-side pagination helper, not part of the
+			// read result. Persist it in its own short write transaction after the
+			// read transaction commits so a read-only MCP tool never writes
+			// business tables inside its read transaction.
+			pendingCursor = &mcpAssetCursorWrite{
+				handle:      handle,
+				projectID:   args.ProjectID,
+				principalID: s.principal,
+				generation:  generation,
+				fingerprint: fingerprint,
+				assetID:     lastID,
+				expiry:      expiry,
 			}
 			nextCursor = &handle
 		}
-		_, _ = s.tx.Exec(s.ctx, `DELETE FROM asset_query_cursors WHERE handle IN (
-  SELECT handle FROM asset_query_cursors WHERE expires_at<=statement_timestamp()
-  ORDER BY expires_at,handle LIMIT 100 FOR UPDATE SKIP LOCKED)`)
 
 		return &projectResponse{
 			status: http.StatusOK,
@@ -3404,6 +3428,50 @@ func (a *API) mcpListAssets(ctx context.Context, caller mcp.CallerContext, raw j
 			},
 		}, nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	if pendingCursor != nil {
+		if err = a.persistMCPAssetCursor(ctx, pendingCursor); err != nil {
+			return nil, err
+		}
+	}
+	return result, nil
+}
+
+// mcpAssetCursorWrite is the pending list_assets continuation persisted after
+// the read transaction commits.
+type mcpAssetCursorWrite struct {
+	handle      string
+	projectID   string
+	principalID string
+	generation  int64
+	fingerprint string
+	assetID     string
+	expiry      time.Time
+}
+
+// persistMCPAssetCursor stores one continuation and prunes expired handles in a
+// single short write transaction. Every Exec error is returned so a failed
+// cursor is reported instead of silently dropping pagination state.
+func (a *API) persistMCPAssetCursor(ctx context.Context, cursor *mcpAssetCursorWrite) error {
+	tx, err := a.db.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err = tx.Exec(ctx, `INSERT INTO asset_query_cursors
+  (handle, project_id, principal_id, permission_generation, query_fingerprint, sort_value, asset_id, expires_at)
+  VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+		cursor.handle, cursor.projectID, cursor.principalID, cursor.generation, cursor.fingerprint, cursor.assetID, cursor.assetID, cursor.expiry); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM asset_query_cursors WHERE handle IN (
+  SELECT handle FROM asset_query_cursors WHERE expires_at<=statement_timestamp()
+  ORDER BY expires_at,handle LIMIT 100 FOR UPDATE SKIP LOCKED)`); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // ---- Tool 20: get_asset (P3-T072, ReadOnly: true) ----
@@ -3811,7 +3879,11 @@ type mcpAssetWriteResult struct {
 }
 
 func mustMarshalRaw(v any) json.RawMessage {
-	b, _ := json.Marshal(v)
+	b, err := json.Marshal(v)
+	if err != nil {
+		slog.Error("marshal raw MCP argument", "error", err)
+		return json.RawMessage("null")
+	}
 	return b
 }
 
@@ -3916,7 +3988,10 @@ func (s *projectSession) commitOrReuseMCPAsset(
 			return reject, err
 		}
 		if idempotencyKey != nil {
-			b, _ := json.Marshal(dto)
+			b, mErr := json.Marshal(dto)
+			if mErr != nil {
+				return nil, mErr
+			}
 			if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_create_requests(principal_id,project_id,request_key,fingerprint,asset_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`,
 				s.principal, projectID, *idempotencyKey, fingerprint, existingID, b, tag); err != nil {
 				return nil, err
@@ -3944,7 +4019,10 @@ func (s *projectSession) commitOrReuseMCPAsset(
 		return reject, err
 	}
 	if idempotencyKey != nil {
-		b, _ := json.Marshal(dto)
+		b, mErr := json.Marshal(dto)
+		if mErr != nil {
+			return nil, mErr
+		}
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_create_requests(principal_id,project_id,request_key,fingerprint,asset_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`,
 			s.principal, projectID, *idempotencyKey, fingerprint, id, b, tag); err != nil {
 			return nil, err
@@ -3995,7 +4073,7 @@ func (a *API) mcpImportAssetFromURL(ctx context.Context, caller mcp.CallerContex
 		return nil, toolValidationError("/idempotencyKey", "idempotencyKey must be 16..128 characters of [A-Za-z0-9_-]")
 	}
 
-	fpRaw, _ := json.Marshal(map[string]any{
+	fingerprint := etagFromJSON("", map[string]any{
 		"op":             "mcp.import_asset_from_url",
 		"projectId":      args.ProjectID,
 		"url":            args.URL,
@@ -4003,7 +4081,6 @@ func (a *API) mcpImportAssetFromURL(ctx context.Context, caller mcp.CallerContex
 		"defaultAltText": args.DefaultAltText,
 		"folderId":       args.FolderID,
 	})
-	fingerprint := digest(string(fpRaw))
 
 	// Phase 1: short read tx for auth, RBAC, archive check, folder validation, and replay short-circuit.
 	var replayResult *mcpAssetWriteResult
@@ -4162,7 +4239,7 @@ func (a *API) mcpUploadAsset(ctx context.Context, caller mcp.CallerContext, raw 
 		validation: adminMediaValidation,
 		body:       decoded,
 	}
-	fpRaw, _ := json.Marshal(map[string]any{
+	fingerprint := etagFromJSON("", map[string]any{
 		"op":             "mcp.upload_asset",
 		"projectId":      args.ProjectID,
 		"name":           trimmedName,
@@ -4171,7 +4248,6 @@ func (a *API) mcpUploadAsset(ctx context.Context, caller mcp.CallerContext, raw 
 		"defaultAltText": args.DefaultAltText,
 		"folderId":       args.FolderID,
 	})
-	fingerprint := digest(string(fpRaw))
 
 	return a.runMCPWriteTx(ctx, caller, "upload_asset", nil, func(s *projectSession) (*projectResponse, error) {
 		p, _, reject, err := s.loadProject(args.ProjectID, false)

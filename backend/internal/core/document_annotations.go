@@ -365,7 +365,7 @@ func parseAnnotationAnchor(raw json.RawMessage) (string, []byte, *projectRespons
 		if r != nil {
 			return "", nil, r
 		}
-		payload, _ := json.Marshal(coreapi.DocumentAnnotationTextRangeAnchor{
+		payload, mErr := json.Marshal(coreapi.DocumentAnnotationTextRangeAnchor{
 			Kind:         coreapi.TextRange,
 			StartBlockId: startBlockID,
 			EndBlockId:   endBlockID,
@@ -375,6 +375,9 @@ func parseAnnotationAnchor(raw json.RawMessage) (string, []byte, *projectRespons
 			StartOffset:  int(startOffset),
 			EndOffset:    int(endOffset),
 		})
+		if mErr != nil {
+			return "", nil, problem("INTERNAL_ERROR")
+		}
 		return "text_range", payload, nil
 	case "block":
 		required := []string{"kind", "blockId", "blockType", "excerpt"}
@@ -398,12 +401,15 @@ func parseAnnotationAnchor(raw json.RawMessage) (string, []byte, *projectRespons
 		if r != nil || utf8.RuneCountInString(excerpt) > 200 {
 			return "", nil, invalid("/anchor/excerpt")
 		}
-		payload, _ := json.Marshal(coreapi.DocumentAnnotationBlockAnchor{
+		payload, mErr := json.Marshal(coreapi.DocumentAnnotationBlockAnchor{
 			Kind:      coreapi.Block,
 			BlockId:   blockID,
 			BlockType: blockType,
 			Excerpt:   excerpt,
 		})
+		if mErr != nil {
+			return "", nil, problem("INTERNAL_ERROR")
+		}
 		return "block", payload, nil
 	default:
 		return "", nil, invalid("/anchor/kind")
@@ -440,7 +446,10 @@ func parseAnnotationAnchorContext(body map[string]json.RawMessage) ([]byte, *pro
 			out["revisionNumber"] = int(rev)
 		}
 	}
-	encoded, _ := json.Marshal(out)
+	encoded, err := json.Marshal(out)
+	if err != nil {
+		return nil, problem("INTERNAL_ERROR")
+	}
 	return encoded, nil
 }
 
@@ -1551,8 +1560,7 @@ type annotationInboxCursor struct {
 }
 
 func encodeAnnotationInboxCursor(c annotationInboxCursor) string {
-	b, _ := json.Marshal(c)
-	return base64.RawURLEncoding.EncodeToString(b)
+	return encodeJSONCursor(c)
 }
 
 func decodeAnnotationInboxCursor(token string) (annotationInboxCursor, bool) {

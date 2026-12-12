@@ -235,8 +235,7 @@ func (s *projectSession) loadSiteNavigation(site string, write bool) (siteNaviga
 func (s *projectSession) siteNavigationETag(site string, row siteNavigationRow, auth coreapi.AuthorizationContext) string {
 	// The stored tree is jsonb, whose canonical key order differs from the
 	// wire marshal; the rotating metadata token is the change detector.
-	data, _ := json.Marshal(auth)
-	return `"` + digest(row.version+site+string(data)) + `"`
+	return `"` + etagFromJSON(row.version+site, auth) + `"`
 }
 
 type navEntry struct {
@@ -433,7 +432,10 @@ func (s *projectSession) siteNavigation(id string, write bool) (*projectResponse
 	if reject != nil || e != nil {
 		return reject, e
 	}
-	data, _ := json.Marshal(nodes)
+	data, err := json.Marshal(nodes)
+	if err != nil {
+		return nil, err
+	}
 	row = siteNavigationRow{body: data, version: randomSecretToken()}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_navigation(site_id,nodes,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET nodes=excluded.nodes,metadata_version=excluded.metadata_version`, id, data, row.version); err != nil {
 		return nil, err

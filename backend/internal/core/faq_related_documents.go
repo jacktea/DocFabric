@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -27,9 +28,16 @@ type faqDocumentRef struct {
 func faqDocumentRefsIn(body any) []faqDocumentRef {
 	// Normalize formal KDoc types (and nested named maps) into plain JSON maps,
 	// exactly as the Snippet reference walker does.
-	raw, _ := json.Marshal(body)
+	raw, err := json.Marshal(body)
+	if err != nil {
+		slog.Error("normalize FAQ document refs", "error", err)
+		return nil
+	}
 	var normalized any
-	_ = json.Unmarshal(raw, &normalized)
+	if err := json.Unmarshal(raw, &normalized); err != nil {
+		slog.Error("normalize FAQ document refs", "error", err)
+		return nil
+	}
 	items := []faqDocumentRef{}
 	var walk func(any)
 	walk = func(value any) {

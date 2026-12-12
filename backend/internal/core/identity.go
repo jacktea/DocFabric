@@ -76,8 +76,7 @@ func identityProviderBody(row identityProviderRow) coreapi.OrganizationIdentityP
 }
 
 func identityProviderETag(row identityProviderRow) string {
-	b, _ := json.Marshal(identityProviderBody(row))
-	return `"` + digest(row.version+string(b)) + `"`
+	return `"` + etagFromJSON(row.version, identityProviderBody(row)) + `"`
 }
 
 func singleHeader(header http.Header, name string) (string, bool, bool) {

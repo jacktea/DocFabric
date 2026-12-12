@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"mime"
@@ -37,18 +38,39 @@ type fetchedImportImage struct {
 	err   error
 }
 
+// readBodyStatus distinguishes a malformed body from one that exceeded the
+// transport ceiling, so callers can answer 413 without re-reading the stream.
+type readBodyStatus int
+
+const (
+	readBodyOK readBodyStatus = iota
+	readBodyMalformed
+	readBodyTooLarge
+)
+
+func maxBytesStatus(err error) readBodyStatus {
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		return readBodyTooLarge
+	}
+	return readBodyMalformed
+}
+
 // readJSONObject enforces the transport contract shared by authenticated and
 // anonymous JSON endpoints: application/json, one object, no duplicate keys,
 // no trailing data and a bounded body.
-func readJSONObject(w http.ResponseWriter, r *http.Request, limit int64) (map[string]json.RawMessage, bool) {
+func readJSONObject(w http.ResponseWriter, r *http.Request, limit int64) (map[string]json.RawMessage, readBodyStatus) {
 	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || media != "application/json" {
-		return nil, false
+		return nil, readBodyMalformed
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	open, err := decoder.Token()
-	if err != nil || open != json.Delim('{') {
-		return nil, false
+	if err != nil {
+		return nil, maxBytesStatus(err)
+	}
+	if open != json.Delim('{') {
+		return nil, readBodyMalformed
 	}
 	body := map[string]json.RawMessage{}
 	for decoder.More() {
@@ -56,37 +78,52 @@ func readJSONObject(w http.ResponseWriter, r *http.Request, limit int64) (map[st
 		name, valid := key.(string)
 		_, duplicate := body[name]
 		var value json.RawMessage
-		if err != nil || !valid || duplicate || decoder.Decode(&value) != nil {
-			return nil, false
+		if err != nil {
+			return nil, maxBytesStatus(err)
+		}
+		if !valid || duplicate {
+			return nil, readBodyMalformed
+		}
+		if err := decoder.Decode(&value); err != nil {
+			return nil, maxBytesStatus(err)
 		}
 		body[name] = value
 	}
 	if closing, err := decoder.Token(); err != nil || closing != json.Delim('}') {
-		return nil, false
+		if err != nil {
+			return nil, maxBytesStatus(err)
+		}
+		return nil, readBodyMalformed
 	}
 	var extra any
-	if decoder.Decode(&extra) != io.EOF {
-		return nil, false
+	if err := decoder.Decode(&extra); err != io.EOF {
+		if err == nil {
+			return nil, readBodyMalformed
+		}
+		return nil, maxBytesStatus(err)
 	}
-	return body, true
+	return body, readBodyOK
 }
 
-func readOptionalJSONObject(w http.ResponseWriter, r *http.Request, limit int64) (map[string]json.RawMessage, bool) {
+func readOptionalJSONObject(w http.ResponseWriter, r *http.Request, limit int64) (map[string]json.RawMessage, readBodyStatus) {
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
-		return nil, false
+		return nil, maxBytesStatus(err)
 	}
 	if len(raw) == 0 {
-		return map[string]json.RawMessage{}, true
+		return map[string]json.RawMessage{}, readBodyOK
 	}
 	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || media != "application/json" {
-		return nil, false
+		return nil, readBodyMalformed
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	open, err := decoder.Token()
-	if err != nil || open != json.Delim('{') {
-		return nil, false
+	if err != nil {
+		return nil, readBodyMalformed
+	}
+	if open != json.Delim('{') {
+		return nil, readBodyMalformed
 	}
 	body := map[string]json.RawMessage{}
 	for decoder.More() {
@@ -95,22 +132,35 @@ func readOptionalJSONObject(w http.ResponseWriter, r *http.Request, limit int64)
 		_, duplicate := body[name]
 		var value json.RawMessage
 		if err != nil || !valid || duplicate || decoder.Decode(&value) != nil {
-			return nil, false
+			return nil, readBodyMalformed
 		}
 		body[name] = value
 	}
 	if closing, err := decoder.Token(); err != nil || closing != json.Delim('}') {
-		return nil, false
+		return nil, readBodyMalformed
 	}
 	var extra any
 	if decoder.Decode(&extra) != io.EOF {
-		return nil, false
+		return nil, readBodyMalformed
 	}
-	return body, true
+	return body, readBodyOK
 }
 
 // ProjectHandler mounts the Project, permission, Space lifecycle, Collection
 // structure, product version, WorkingCopy, exact editorial and Asset operations.
+func writeReadBodyProblem(w http.ResponseWriter, status readBodyStatus, drawingRoute bool) {
+	// OpenAPI declares 413 only for drawing create/revision payloads. Other
+	// generic write endpoints have no 413 response in the published contract,
+	// so their transport overflow stays the existing 400 MALFORMED_REQUEST
+	// rather than inventing an undeclared status. The readBodyTooLarge
+	// classification is retained for the operations that do declare it.
+	if status == readBodyTooLarge && drawingRoute {
+		_ = drawingPayloadTooLargeProblem("body", 24<<20).write(w)
+		return
+	}
+	_ = problem("MALFORMED_REQUEST").write(w)
+}
+
 func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 	if a.db == nil {
 		return fallback
@@ -445,9 +495,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 					return
 				}
 			} else if documentRestore {
-				body, ok := readOptionalJSONObject(w, r, 1<<20)
-				if !ok {
-					_ = problem("MALFORMED_REQUEST").write(w)
+				body, status := readOptionalJSONObject(w, r, 1<<20)
+				if status != readBodyOK {
+					writeReadBodyProblem(w, status, false)
 					return
 				}
 				wire.body = body
@@ -465,9 +515,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				if (projectDrawings || drawingRevisions) && r.Method == "POST" {
 					limit = 24 << 20
 				}
-				body, ok := readJSONObject(w, r, limit)
-				if !ok {
-					_ = problem("MALFORMED_REQUEST").write(w)
+				body, status := readJSONObject(w, r, limit)
+				if status != readBodyOK {
+					writeReadBodyProblem(w, status, projectDrawings || drawingRevisions)
 					return
 				}
 				wire.body = body
@@ -479,16 +529,16 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 					return
 				}
 			} else if documentSingle || (apiDefinitionSingle && r.Method == "DELETE") {
-				body, ok := readOptionalJSONObject(w, r, 1<<20)
-				if !ok {
-					_ = problem("MALFORMED_REQUEST").write(w)
+				body, status := readOptionalJSONObject(w, r, 1<<20)
+				if status != readBodyOK {
+					writeReadBodyProblem(w, status, false)
 					return
 				}
 				wire.body = body
 			} else if documentPurge || documentVariantPurge || faqPurge || faqVariantPurge || apiDefinitionPurge {
-				body, ok := readJSONObject(w, r, 1<<20)
-				if !ok {
-					_ = problem("MALFORMED_REQUEST").write(w)
+				body, status := readJSONObject(w, r, 1<<20)
+				if status != readBodyOK {
+					writeReadBodyProblem(w, status, false)
 					return
 				}
 				wire.body = body

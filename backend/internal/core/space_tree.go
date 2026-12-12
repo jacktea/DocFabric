@@ -69,7 +69,7 @@ func spaceNodeAuth(organization, principal, project, space, role string) coreapi
 // context so GET /spaces/{spaceId}/tree, POST /folders, PATCH and DELETE share
 // one deterministic strong ETag without leaking hidden parent identifiers.
 func spaceNodeETag(r spaceNodeRow, auth coreapi.AuthorizationContext) string {
-	authBytes, _ := json.Marshal(auth)
+	authDigest := etagFromJSON("", auth)
 	raw := strings.Join([]string{
 		r.version,
 		r.id,
@@ -79,7 +79,7 @@ func spaceNodeETag(r spaceNodeRow, auth coreapi.AuthorizationContext) string {
 		strconv.Itoa(r.position),
 		stringOrEmpty(r.name),
 		stringOrEmpty(r.slug),
-		string(authBytes),
+		authDigest,
 	}, "|")
 	return `"` + digest(raw) + `"`
 }
@@ -995,7 +995,10 @@ func (s *projectSession) createSpaceFolder(spaceID string) (*projectResponse, er
 	auth := spaceNodeAuth(p.OrganizationId, s.principal, project, spaceID, owner.role)
 	created := spaceNodeOf(row, row.parent, row.position, auth)
 	tag := spaceNodeETag(row, auth)
-	data, _ := json.Marshal(created)
+	data, err := json.Marshal(created)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO space_folder_create_requests(principal_id,space_id,request_key,fingerprint,node_id,response_body,response_etag)
  VALUES($1,$2,$3,$4,$5,$6,$7)`, s.principal, spaceID, key, fingerprint, id, data, tag); err != nil {
 		return nil, err

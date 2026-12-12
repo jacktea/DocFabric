@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"log/slog"
 	"time"
 )
 
@@ -81,7 +82,11 @@ func (s *projectSession) encodeKeysetCursor(op, scopeID string, generation int64
 		Keys:                 append([]string(nil), keys...),
 		ExpiresAtUnixNano:    time.Now().UTC().Add(s.api.keysetCursorTTL()).UnixNano(),
 	}
-	raw, _ := json.Marshal(payload)
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		slog.Error("marshal keyset cursor", "error", err)
+		return ""
+	}
 	enc := base64.RawURLEncoding.EncodeToString(raw)
 	mac := hmac.New(sha256.New, s.api.keysetCursorSigningKey())
 	_, _ = mac.Write([]byte(enc))

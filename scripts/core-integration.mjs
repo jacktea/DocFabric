@@ -297,7 +297,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Counts|P8T014Keyset|P8T014Final|P8T015|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|SiteDistributionAndRedirects|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|ApiTokenAccessScopeAndGlobalReadOnlyGuard|AdminMCPReadOnlyEndpoint|AdminMCPWriteEndpoint|AdminMCPAuthoringAndAssets|AiFoundation|AiAuthoring|AiVariantTranslation|AiCrossEntity|AiRagAndHybridSearch|DocumentExport|SpaceImport|DocumentImport|DocumentAnnotations|Drawings|WebhooksEmission|Webhooks)Integration",
+      "Test(Projects|Counts|P8T014Keyset|P8T014Final|P8T015|P8T025.*|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|SiteDistributionAndRedirects|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|ApiTokenAccessScopeAndGlobalReadOnlyGuard|AdminMCPReadOnlyEndpoint|AdminMCPWriteEndpoint|AdminMCPAuthoringAndAssets|AiFoundation|AiAuthoring|AiVariantTranslation|AiCrossEntity|AiRagAndHybridSearch|DocumentExport|SpaceImport|DocumentImport|DocumentAnnotations|Drawings|WebhooksEmission|Webhooks)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -313,6 +313,33 @@ try {
       ?.split("\n")
       .filter((line) => !line.includes("LIVE_CONTRACT "))
       .join("\n") || tests.stderr,
+  );
+  // P8-T025 trusted operator surface: the primary entrypoint replacement must
+  // be transactional, so a failed insert preserves the previous primary.
+  const siteEntrypointTests = spawnSync(
+    "go",
+    [
+      "test",
+      "-count=1",
+      "-v",
+      "./cmd/site-entrypoint",
+      "-run",
+      "^TestP8T025PrimaryEntrypointTransactionIntegration$",
+    ],
+    {
+      cwd: new URL("../backend", import.meta.url),
+      env,
+      encoding: "utf8",
+      maxBuffer: 64 << 20,
+    },
+  );
+  assert.equal(
+    siteEntrypointTests.status,
+    0,
+    siteEntrypointTests.stderr || siteEntrypointTests.stdout,
+  );
+  console.log(
+    "PASS: site-entrypoint --primary keeps the previous primary when the new insert fails.",
   );
   query(`CREATE DATABASE "${previewDatabase}";`, "postgres");
   // Apply the baseline schema, seed legacy un-previewed assets, then clear

@@ -1730,7 +1730,10 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	if err = publicationcontract.ValidateV3(manifestJSON, selfFiles); err != nil {
 		return nil, fmt.Errorf("generated publication V3 manifest is invalid: %w", err)
 	}
-	summaryJSON, _ := json.Marshal(summary)
+	summaryJSON, err := json.Marshal(summary)
+	if err != nil {
+		return nil, err
+	}
 	diagnosticsJSON, err := json.Marshal(referenceDiagnostics)
 	if err != nil {
 		return nil, err
@@ -1785,7 +1788,10 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		PublicationId: coreapi.Id(publicationID), SiteId: coreapi.Id(id), ProjectId: coreapi.Id(project),
 		SnapshotNo: &snapshotNo, CreatedByUserId: coreapi.Id(s.principal), CreatedAt: happened, Summary: summary,
 	}
-	encoded, _ := json.Marshal(response)
+	encoded, err := json.Marshal(response)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_create_requests(principal_id,site_id,request_key,fingerprint,publication_id,response_body,completed_at) VALUES($1,$2,$3,$4,$5,$6,clock_timestamp()) ON CONFLICT(principal_id,site_id,request_key) DO UPDATE SET fingerprint=excluded.fingerprint,publication_id=excluded.publication_id,response_body=excluded.response_body,completed_at=clock_timestamp()`,
 		s.principal, id, key, fingerprint, publicationID, encoded); err != nil {
 		return nil, err

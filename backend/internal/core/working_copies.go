@@ -126,7 +126,10 @@ func (s *projectSession) workingCopy(id, locale string, write bool) (*projectRes
 	if reject, err = s.validateSnippetRefs(project, locale, in.Body); reject != nil || err != nil {
 		return reject, err
 	}
-	body, _ := json.Marshal(in.Body)
+	body, err := json.Marshal(in.Body)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, `UPDATE document_working_copies SET version=$3,title=$4,audience=$5,
  body=$6,updated_at=clock_timestamp() WHERE document_id=$1 AND locale=$2`,
 		id, locale, randomSecretToken(), in.Title, in.Audience, body); err != nil {

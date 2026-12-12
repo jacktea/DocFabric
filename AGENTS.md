@@ -24,16 +24,16 @@
 ## 必须保持的产品语义
 
 - Organization / Project、Space / Site 分离；Project 内无组织切换器。
-- Document 只属于一个 Space，Collection membership 同 Space、同 identity、Primary 最多一个且可空；Collection 不形成 ACL 或发布导航。
+- Document 只属于一个 Space；Space 内为单父级统一树（`space_nodes`：`folder` + `document`），每篇 Document 在树中有且仅有一个父级位置，`folder` 仅可位于空间根或其他 `folder` 下；树不产生 ACL 继承，也不构成发布导航。多对多 Collection 已退役（[ADR-056](docs/adr/ADR-056-space-unified-tree-and-authoring.md)）。
 - Document / FAQ 编校与 Site Publication 分离。WorkingCopy 保存不生成 Revision；审核固定精确 Revision，批准不发布；API 不套用文档提审状态机。
 - KDoc 为长期领域格式，Tiptap JSON 只通过 Adapter 转换；块 ID 稳定，禁止任意 HTML。
 - Snippet 固定精确已批准修订；显式升级只改消费者草稿并重新提审。Asset 替换产生新版本，旧 Publication 固定旧版本；引用 AltText 可覆写素材默认值。
 - 四类默认角色；构建/激活/回滚归项目管理员或站点负责人。Audience 只是分类，公开站点非 Public 来源需管理员风险确认。
 - Locale 默认缺失告警并隐藏，可选显式回退。构建与激活分离；可选自动激活仅在事前勾选且无告警时发生；回滚复用历史成功制品。
 - Project / Space 归档冻结新建、编辑、新发布构建；归档 Space 默认从后续解析排除并提示，既有线上站点保留，停用需显式执行。
-- 默认产品版本只影响后续新建文档/FAQ/站点初始值，不改既有适用版本/来源规则。
+- ProjectVersion 与默认产品版本规则已彻底退役（[ADR-057](docs/adr/ADR-057-retire-product-versions-and-publication-v3.md)）；新构建产出不含产品版本字段的 Publication V3 / FAQ Payload V3，历史 V1/V2 仅只读兼容，站点来源不再按产品版本过滤。
 - 管理搜索按 Space 权限检索全部编校状态；读者仅检索当前 Site 的 Active Publication；两套索引和查询物理隔离，禁止无权限标题/计数泄露。
-- Analytics 遵循最终 10 项规则的口径与保留期；Phase 9 前不实现 AI/实时协同。
+- Analytics 遵循最终 10 项规则的口径与保留期；AI 1·2 期（`P9-E02`～`P9-E06`）已落地，仅 Yjs 实时协同（`P9-E01`）维持 `Deferred`。
 
 ## 验证与交付
 

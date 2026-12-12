@@ -12,9 +12,14 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
+
+	"github.com/jacktea/DocFabric/backend/internal/mcp"
 )
 
 const maxMCPLineBytes = 16 << 20
@@ -28,20 +33,16 @@ func (h *headerList) Set(value string) error {
 	return nil
 }
 
-var adminWriteToolNames = map[string]bool{
-	"create_document_draft":      true,
-	"update_document_draft":      true,
-	"submit_document_for_review": true,
-	"add_document_annotation":    true,
-	"create_faq_draft":           true,
-	"update_faq_draft":           true,
-	"submit_faq_for_review":      true,
-	"create_project":             true,
-	"create_space":               true,
-	"create_space_folder":        true,
-	"import_asset_from_url":      true,
-	"upload_asset":               true,
-}
+// adminWriteToolNames mirrors the admin MCP registry. It is derived from the
+// shared list in internal/mcp so the CLI bridge cannot keep stale tool names
+// such as the retired create_faq_draft/update_faq_draft pair.
+var adminWriteToolNames = func() map[string]bool {
+	names := make(map[string]bool, len(mcp.AdminMCPWriteToolNames))
+	for _, name := range mcp.AdminMCPWriteToolNames {
+		names[name] = true
+	}
+	return names
+}()
 
 type mcpBridge struct {
 	endpoint         string
@@ -136,23 +137,61 @@ func (a *App) runMCPBridge(args []string) int {
 	}
 	defer bridge.stdout.Flush()
 
-	scanner := bufio.NewScanner(a.Stdin)
-	scanner.Buffer(make([]byte, 64*1024), maxMCPLineBytes)
-	for scanner.Scan() {
-		line := bytes.TrimSpace(scanner.Bytes())
-		if len(line) == 0 {
-			continue
+	// SIGINT/SIGTERM cancel the in-flight upstream request and end the bridge
+	// with the documented runtime exit code instead of being converted into an
+	// opaque read error. Stdin is read on a goroutine so a blocked Scan does not
+	// swallow the signal while the process is idle.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	type stdinLine struct {
+		payload []byte
+		err     error
+	}
+	lines := make(chan stdinLine)
+	go func() {
+		defer close(lines)
+		scanner := bufio.NewScanner(a.Stdin)
+		scanner.Buffer(make([]byte, 64*1024), maxMCPLineBytes)
+		for scanner.Scan() {
+			line := bytes.TrimSpace(scanner.Bytes())
+			if len(line) == 0 {
+				continue
+			}
+			item := stdinLine{payload: append([]byte(nil), line...)}
+			select {
+			case lines <- item:
+			case <-ctx.Done():
+				return
+			}
 		}
-		if err := bridge.forward(context.Background(), append([]byte(nil), line...)); err != nil {
-			fmt.Fprintf(a.Stderr, "mcp bridge: %s\n", err)
+		if err := scanner.Err(); err != nil {
+			select {
+			case lines <- stdinLine{err: err}:
+			case <-ctx.Done():
+			}
+		}
+	}()
+
+	for {
+		select {
+		case <-ctx.Done():
+			fmt.Fprintf(a.Stderr, "mcp bridge: interrupted\n")
 			return exitRuntime
+		case item, ok := <-lines:
+			if !ok {
+				return exitOK
+			}
+			if item.err != nil {
+				fmt.Fprintf(a.Stderr, "mcp bridge: read stdin: %s\n", item.err)
+				return exitRuntime
+			}
+			if err := bridge.forward(ctx, item.payload); err != nil {
+				fmt.Fprintf(a.Stderr, "mcp bridge: %s\n", err)
+				return exitRuntime
+			}
 		}
 	}
-	if err := scanner.Err(); err != nil {
-		fmt.Fprintf(a.Stderr, "mcp bridge: read stdin: %s\n", err)
-		return exitRuntime
-	}
-	return exitOK
 }
 
 func isReaderMCPEndpoint(u *url.URL) bool {
@@ -223,7 +262,17 @@ func (b *mcpBridge) forward(ctx context.Context, payload []byte) error {
 		}
 	}
 
-	status, respHeaders, events, body, err := b.postToUpstream(ctx, payload)
+	// SSE responses are consumed event by event and written immediately; the
+	// bridge never buffers the whole stream in memory.
+	status, _, body, err := b.postToUpstream(ctx, payload, func(event []byte) error {
+		if !reqInfo.wantsResponse {
+			return nil
+		}
+		if reqInfo.method == "tools/list" {
+			event = b.processToolsListPayload(event)
+		}
+		return b.writeCompactJSON(event)
+	})
 	if err != nil {
 		return err
 	}
@@ -236,22 +285,6 @@ func (b *mcpBridge) forward(ctx context.Context, payload []byte) error {
 		return b.writeHTTPError(status, body, reqInfo.id)
 	}
 	if status == http.StatusAccepted || status == http.StatusNoContent {
-		return nil
-	}
-
-	mediaType, _, _ := mime.ParseMediaType(respHeaders.Get("Content-Type"))
-	if mediaType == "text/event-stream" {
-		for _, event := range events {
-			if !reqInfo.wantsResponse {
-				continue
-			}
-			if reqInfo.method == "tools/list" {
-				event = b.processToolsListPayload(event)
-			}
-			if err := b.writeCompactJSON(event); err != nil {
-				return err
-			}
-		}
 		return nil
 	}
 
@@ -269,10 +302,14 @@ func (b *mcpBridge) forward(ctx context.Context, payload []byte) error {
 	return b.writeCompactJSON(body)
 }
 
-func (b *mcpBridge) postToUpstream(ctx context.Context, payload []byte) (int, http.Header, [][]byte, []byte, error) {
+// postToUpstream sends one JSON-RPC payload. For text/event-stream responses
+// each server event is handed to onEvent as soon as its blank-line terminator
+// arrives; JSON responses are returned in body. Non-2xx bodies stay bounded and
+// are returned for the caller's problem mapping.
+func (b *mcpBridge) postToUpstream(ctx context.Context, payload []byte, onEvent func([]byte) error) (int, http.Header, []byte, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, b.endpoint, bytes.NewReader(payload))
 	if err != nil {
-		return 0, nil, nil, nil, fmt.Errorf("build request: %w", err)
+		return 0, nil, nil, fmt.Errorf("build request: %w", err)
 	}
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Accept", "application/json, text/event-stream")
@@ -292,9 +329,9 @@ func (b *mcpBridge) postToUpstream(ctx context.Context, payload []byte) (int, ht
 	response, err := b.client.Do(request)
 	if err != nil {
 		if ctx.Err() != nil {
-			return 0, nil, nil, nil, ctx.Err()
+			return 0, nil, nil, ctx.Err()
 		}
-		return 0, nil, nil, nil, fmt.Errorf("post %s: %w", b.endpoint, err)
+		return 0, nil, nil, fmt.Errorf("post %s: %w", b.endpoint, err)
 	}
 	defer response.Body.Close()
 	if session := response.Header.Get("Mcp-Session-Id"); session != "" {
@@ -303,32 +340,104 @@ func (b *mcpBridge) postToUpstream(ctx context.Context, payload []byte) (int, ht
 
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(response.Body, 1<<20))
-		return response.StatusCode, response.Header, nil, body, nil
+		return response.StatusCode, response.Header, body, nil
 	}
 	if response.StatusCode == http.StatusAccepted || response.StatusCode == http.StatusNoContent {
-		return response.StatusCode, response.Header, nil, nil, nil
+		return response.StatusCode, response.Header, nil, nil
 	}
 
 	mediaType, _, _ := mime.ParseMediaType(response.Header.Get("Content-Type"))
 	if mediaType == "text/event-stream" {
-		body, err := io.ReadAll(io.LimitReader(response.Body, maxMCPResponseBytes+1))
-		if err != nil {
-			return 0, nil, nil, nil, fmt.Errorf("read SSE response: %w", err)
+		if onEvent == nil {
+			onEvent = func([]byte) error { return nil }
 		}
-		if len(body) > maxMCPResponseBytes {
-			return 0, nil, nil, nil, fmt.Errorf("SSE response exceeds %d bytes", maxMCPResponseBytes)
+		if err := readMCPEventStream(response.Body, onEvent); err != nil {
+			return 0, nil, nil, err
 		}
-		return response.StatusCode, response.Header, parseSSE(body), nil, nil
+		return response.StatusCode, response.Header, nil, nil
 	}
 
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxMCPResponseBytes+1))
 	if err != nil {
-		return 0, nil, nil, nil, fmt.Errorf("read response: %w", err)
+		return 0, nil, nil, fmt.Errorf("read response: %w", err)
 	}
 	if len(body) > maxMCPResponseBytes {
-		return 0, nil, nil, nil, fmt.Errorf("response exceeds %d bytes", maxMCPResponseBytes)
+		return 0, nil, nil, fmt.Errorf("response exceeds %d bytes", maxMCPResponseBytes)
 	}
-	return response.StatusCode, response.Header, nil, body, nil
+	return response.StatusCode, response.Header, body, nil
+}
+
+// readMCPEventStream parses an SSE response incrementally. A complete event is
+// delivered on the blank separator line or at EOF. The total delivered payload
+// stays under maxMCPResponseBytes and one line under maxMCPLineBytes, so a
+// hostile or runaway stream fails instead of exhausting memory.
+func readMCPEventStream(body io.Reader, onEvent func([]byte) error) error {
+	scanner := bufio.NewScanner(body)
+	scanner.Buffer(make([]byte, 64*1024), maxMCPLineBytes)
+	var data bytes.Buffer
+	total := 0
+	flush := func() error {
+		payload := bytes.TrimSpace(data.Bytes())
+		data.Reset()
+		if len(payload) == 0 {
+			return nil
+		}
+		total += len(payload)
+		if total > maxMCPResponseBytes {
+			return fmt.Errorf("SSE response exceeds %d bytes", maxMCPResponseBytes)
+		}
+		return onEvent(payload)
+	}
+	for scanner.Scan() {
+		line := scanner.Text()
+		if line == "" {
+			if err := flush(); err != nil {
+				return err
+			}
+			continue
+		}
+		if strings.HasPrefix(line, ":") {
+			continue
+		}
+		field, value, ok := strings.Cut(line, ":")
+		if !ok {
+			field, value = line, ""
+		}
+		if field != "data" {
+			continue
+		}
+		value = strings.TrimPrefix(value, " ")
+		if data.Len() > 0 {
+			data.WriteByte('\n')
+		}
+		data.WriteString(value)
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("read SSE response: %w", err)
+	}
+	return flush()
+}
+
+func (b *mcpBridge) probeAdminWriteSupport(ctx context.Context) (int, []byte, error) {
+	probePayload := mustJSON(map[string]any{
+		"jsonrpc": "2.0",
+		"id":      "docfabric-cli-probe-" + newUUID(),
+		"method":  "tools/list",
+	})
+	status, _, body, err := b.postToUpstream(ctx, probePayload, func(event []byte) error {
+		b.processToolsListPayload(event)
+		return nil
+	})
+	if err != nil {
+		return 0, nil, err
+	}
+	if status < 200 || status >= 300 {
+		return status, body, nil
+	}
+	if len(bytes.TrimSpace(body)) > 0 {
+		b.processToolsListPayload(bytes.TrimSpace(body))
+	}
+	return status, nil, nil
 }
 
 func (b *mcpBridge) processToolsListPayload(payload []byte) []byte {
@@ -483,30 +592,6 @@ func (b *mcpBridge) maybeHandleLocalToolCall(ctx context.Context, reqInfo parsed
 	}
 
 	return true, b.executeUploadLocalAsset(ctx, reqInfo.id, rawArgs)
-}
-
-func (b *mcpBridge) probeAdminWriteSupport(ctx context.Context) (int, []byte, error) {
-	probePayload := mustJSON(map[string]any{
-		"jsonrpc": "2.0",
-		"id":      "docfabric-cli-probe-" + newUUID(),
-		"method":  "tools/list",
-	})
-	status, headers, events, body, err := b.postToUpstream(ctx, probePayload)
-	if err != nil {
-		return 0, nil, err
-	}
-	if status < 200 || status >= 300 {
-		return status, body, nil
-	}
-	mediaType, _, _ := mime.ParseMediaType(headers.Get("Content-Type"))
-	if mediaType == "text/event-stream" {
-		for _, event := range events {
-			b.processToolsListPayload(event)
-		}
-		return status, nil, nil
-	}
-	b.processToolsListPayload(bytes.TrimSpace(body))
-	return status, nil, nil
 }
 
 func (b *mcpBridge) executeUploadLocalAsset(ctx context.Context, idRaw []byte, rawArgs []byte) error {

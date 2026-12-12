@@ -251,7 +251,9 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 		} `json:"apis"`
 	}
 	if json.Unmarshal(artifactManifest, &m) != nil {
-		return nil, nil
+		// The stored manifest is unreadable: that is an integrity gap in the
+		// activation artifact, not an anonymous "site does not exist" 404.
+		return nil, publicStorageProblem()
 	}
 	// P7-T004: public mode is unchanged; a restricted-mode publication serves
 	// the same frozen artifact only to a live authorized Project principal.
@@ -376,11 +378,11 @@ func (a *API) GetPublicSitePublication(ctx context.Context, r coreapi.GetPublicS
 	}
 	var manifest map[string]any
 	if json.Unmarshal(head.manifest, &manifest) != nil {
-		return nil, errors.New("publication manifest is not a JSON object")
+		return coreapi.GetPublicSitePublication503ApplicationProblemPlusJSONResponse{StorageUnavailableApplicationProblemPlusJSONResponse: coreapi.StorageUnavailableApplicationProblemPlusJSONResponse{Body: publicStorageProblem().Body, Headers: coreapi.StorageUnavailableResponseHeaders{CacheControl: "no-store"}}}, nil
 	}
 	var theme coreapi.ThemeTokenSet
 	if json.Unmarshal(head.theme, &theme) != nil {
-		return nil, errors.New("publication theme is not a ThemeTokenSet")
+		return coreapi.GetPublicSitePublication503ApplicationProblemPlusJSONResponse{StorageUnavailableApplicationProblemPlusJSONResponse: coreapi.StorageUnavailableApplicationProblemPlusJSONResponse{Body: publicStorageProblem().Body, Headers: coreapi.StorageUnavailableResponseHeaders{CacheControl: "no-store"}}}, nil
 	}
 	body := coreapi.PublicSitePublication{
 		SiteId:         head.site,
@@ -457,7 +459,7 @@ func (a *API) GetPublicSitePublicationResource(ctx context.Context, r coreapi.Ge
 		} `json:"apis"`
 	}
 	if json.Unmarshal(head.manifest, &pins) != nil {
-		return nil, errors.New("publication manifest is not a JSON object")
+		return coreapi.GetPublicSitePublicationResource503ApplicationProblemPlusJSONResponse{StorageUnavailableApplicationProblemPlusJSONResponse: coreapi.StorageUnavailableApplicationProblemPlusJSONResponse{Body: publicStorageProblem().Body, Headers: coreapi.StorageUnavailableResponseHeaders{CacheControl: "no-store"}}}, nil
 	}
 	published := []resourcePin{}
 	for _, pin := range pins.Assets {

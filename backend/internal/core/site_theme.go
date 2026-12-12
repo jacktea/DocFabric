@@ -65,8 +65,7 @@ func (s *projectSession) siteThemeETag(site, presetKey string, row siteThemeRow,
 	// The stored overrides/appearance are jsonb, whose canonical key order
 	// differs from the wire marshal; the rotating metadata token plus draft
 	// preset key is the change detector.
-	data, _ := json.Marshal(auth)
-	return `"` + digest(row.version+site+presetKey+string(data)) + `"`
+	return `"` + etagFromJSON(row.version+site+presetKey, auth) + `"`
 }
 
 // themeBaseline is the legacy frozen baseline kept as the fallback palette when
@@ -759,18 +758,27 @@ func (s *projectSession) siteTheme(id string, write bool) (*projectResponse, err
 	if in.hasOverrides {
 		overrides = in.overrides
 	}
-	overridesData, _ := json.Marshal(overrides)
+	overridesData, err := json.Marshal(overrides)
+	if err != nil {
+		return nil, err
+	}
 	appearanceData := row.appearance
 	if len(appearanceData) == 0 {
 		appearanceData = []byte("{}")
 	}
 	if in.hasAppearance {
-		appearanceData, _ = json.Marshal(in.appearance)
+		appearanceData, err = json.Marshal(in.appearance)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if in.hasPreset && in.presetKey != r.site.Draft.ThemePreset {
 		r.site.Draft.ThemePreset = in.presetKey
 		r.version = randomSecretToken()
-		draftData, _ := json.Marshal(r.site.Draft)
+		draftData, mErr := json.Marshal(r.site.Draft)
+		if mErr != nil {
+			return nil, mErr
+		}
 		if _, err = s.tx.Exec(s.ctx, `UPDATE sites SET draft=$2,metadata_version=$3 WHERE id=$1`, id, draftData, r.version); err != nil {
 			return nil, err
 		}

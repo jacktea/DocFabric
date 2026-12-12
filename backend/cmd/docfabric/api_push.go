@@ -27,6 +27,7 @@ type apiDefinition struct {
 type apiDefinitionList struct {
 	Items      []apiDefinition `json:"items"`
 	NextCursor *string         `json:"nextCursor"`
+	Total      *int            `json:"total"`
 }
 
 type validationPayload struct {
@@ -241,26 +242,29 @@ func (a *App) runAPIPush(args []string) int {
 }
 
 func findAPIDefinition(ctx context.Context, client *Client, projectID, slug string) (*apiDefinition, error) {
-	path := fmt.Sprintf("/projects/%s/api-definitions?lifecycle=active&limit=100", url.PathEscape(projectID))
-	for page := 0; page < 100; page++ {
+	basePath := fmt.Sprintf("/projects/%s/api-definitions?lifecycle=active&limit=%d", url.PathEscape(projectID), cliListPageSize)
+	var found *apiDefinition
+	err := walkListPages(ctx, client, basePath, func(body []byte) ([]apiDefinition, *string, *int, error) {
 		var list apiDefinitionList
-		if _, body, err := client.DoJSON(ctx, http.MethodGet, path, nil, nil); err != nil {
-			return nil, err
-		} else if err := json.Unmarshal(body, &list); err != nil {
-			return nil, fmt.Errorf("decode API definition list: %w", err)
+		if err := json.Unmarshal(body, &list); err != nil {
+			return nil, nil, nil, fmt.Errorf("decode API definition list: %w", err)
 		}
-		for index := range list.Items {
-			if list.Items[index].Slug == slug {
-				return &list.Items[index], nil
+		return list.Items, list.NextCursor, list.Total, nil
+	}, func(items []apiDefinition) (bool, error) {
+		for index := range items {
+			if items[index].Slug == slug {
+				found = &items[index]
+				return true, nil
 			}
 		}
-		if list.NextCursor == nil || strings.TrimSpace(*list.NextCursor) == "" {
-			return nil, nil
-		}
-		path = fmt.Sprintf("/projects/%s/api-definitions?lifecycle=active&limit=100&cursor=%s",
-			url.PathEscape(projectID), url.QueryEscape(*list.NextCursor))
+		return false, nil
+	})
+	if err != nil {
+		// A truncated traversal must fail loudly: returning "not found" here
+		// would make --create insert a duplicate identity for an existing slug.
+		return nil, fmt.Errorf("resolve API definition %q: %w", slug, err)
 	}
-	return nil, fmt.Errorf("API definition pagination exceeded 100 pages")
+	return found, nil
 }
 
 func createAPIDefinition(ctx context.Context, client *Client, projectID, slug, name string) (*apiDefinition, error) {

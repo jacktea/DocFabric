@@ -499,7 +499,9 @@ func (s *projectSession) authorizeAuthoringTarget(proj coreapi.Project, parsed p
 		if state == "archived" {
 			return "", nil, problem("ARCHIVED"), nil
 		}
-		_ = json.Unmarshal(rawBody, &bodyMap)
+		if err := json.Unmarshal(rawBody, &bodyMap); err != nil {
+			slog.Error("decode AI authoring body", "error", err)
+		}
 		return title, bodyMap, nil, nil
 
 	case "faq":
@@ -535,7 +537,9 @@ func (s *projectSession) authorizeAuthoringTarget(proj coreapi.Project, parsed p
 		if state == "archived" {
 			return "", nil, problem("ARCHIVED"), nil
 		}
-		_ = json.Unmarshal(rawAnswer, &bodyMap)
+		if err := json.Unmarshal(rawAnswer, &bodyMap); err != nil {
+			slog.Error("decode AI authoring answer", "error", err)
+		}
 		return title, bodyMap, nil, nil
 	}
 	return "", nil, invalid("/targetType"), nil

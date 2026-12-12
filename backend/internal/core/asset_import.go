@@ -472,7 +472,10 @@ func (a *API) importAssetFromURL(ctx context.Context, r coreapi.ImportAssetFromU
 	}
 	created := assetOf(row, wp.OrganizationId, s.principal, string(wp.Authorization.Role))
 	response := &projectResponse{status: 201, body: created, etag: assetETag(created, row.version)}
-	b, _ := json.Marshal(created)
+	b, err := json.Marshal(created)
+	if err != nil {
+		return nil, err
+	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_create_requests(principal_id,project_id,request_key,fingerprint,asset_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`, s.principal, r.ProjectId, idempotency, fingerprint, id, b, response.etag); err != nil {
 		return nil, err
 	}

@@ -103,8 +103,7 @@ func assetOf(r assetRow, organization, principal, role string) coreapi.Asset {
 }
 
 func assetETag(a coreapi.Asset, version string) string {
-	b, _ := json.Marshal(a)
-	return `"` + digest(version+string(b)) + `"`
+	return `"` + etagFromJSON(version, a) + `"`
 }
 
 const selectAssetVersion = `SELECT asset_id,version,media_type,byte_size,sha256,created_at,object_key FROM asset_versions`
@@ -355,7 +354,10 @@ func (s *projectSession) createAsset(project string) (*projectResponse, error) {
 	}
 	created := assetOf(r, p.OrganizationId, s.principal, string(p.Authorization.Role))
 	response := &projectResponse{status: 201, body: created, etag: assetETag(created, r.version)}
-	b, _ := json.Marshal(created)
+	b, err := json.Marshal(created)
+	if err != nil {
+		return nil, err
+	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO asset_create_requests(principal_id,project_id,request_key,fingerprint,asset_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`, s.principal, project, idempotency, fingerprint, id, b, response.etag)
 	return response, err
 }
@@ -635,7 +637,10 @@ func (s *projectSession) replaceAsset(id string) (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	b, _ := json.Marshal(created)
+	b, err := json.Marshal(created)
+	if err != nil {
+		return nil, err
+	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO asset_version_create_requests(principal_id,asset_id,request_key,fingerprint,version,response_body) VALUES($1,$2,$3,$4,$5,$6)`, s.principal, id, idempotency, fingerprint, next, b)
 	return &projectResponse{status: 201, body: created}, err
 }
