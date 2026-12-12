@@ -379,7 +379,10 @@ func (s *projectSession) putMermaidRenderCache(projectID string) (*projectRespon
 			continue
 		}
 		key := s.storage.Key("transfer/mermaid-cache/" + projectID + "/" + item.sha + "-v1.png")
-		if err := s.storage.Put(s.ctx, key, item.raw, "image/png"); err != nil {
+		if err := s.put(key, item.raw, "image/png"); err != nil {
+			if errors.Is(err, errStagedObjectsChanged) {
+				return nil, err
+			}
 			return problem("STORAGE_UNAVAILABLE"), nil
 		}
 		res, err := s.tx.Exec(s.ctx, `INSERT INTO mermaid_render_cache
@@ -388,7 +391,8 @@ func (s *projectSession) putMermaidRenderCache(projectID string) (*projectRespon
  ON CONFLICT (project_id, code_sha256) DO NOTHING`,
 			projectID, item.sha, key, int64(len(item.raw)), item.widthPx, item.heightPx, item.imageSha, s.principal)
 		if err != nil {
-			_ = s.storage.Delete(context.Background(), key)
+			// The object was written before this transaction opened; the
+			// operation framework removes it once the transaction has failed.
 			return nil, err
 		}
 		if res.RowsAffected() > 0 {

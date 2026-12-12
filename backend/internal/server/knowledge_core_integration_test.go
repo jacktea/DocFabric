@@ -120,8 +120,11 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 		if e = json.Unmarshal(raw, &b); e != nil {
 			t.Fatalf("%s %d %s", path, res.StatusCode, raw)
 		}
-		if res.Header.Get("Cache-Control") != "no-store" {
-			t.Fatal("missing no-store")
+		// Everything is no-store except the content-addressed bytes of one
+		// Asset version, which a caller may cache (P8-T015).
+		if cache := res.Header.Get("Cache-Control"); cache != "no-store" &&
+			!(op == "getAssetVersionContent" && res.StatusCode == 200 && cache == "private, max-age=31536000, immutable") {
+			t.Fatalf("unexpected Cache-Control %q on %s %s", cache, method, path)
 		}
 		// Generic 500s are fault/integrity outcomes outside the declared HTTP
 		// responses. They are asserted below, never counted as schema passes.

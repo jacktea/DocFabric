@@ -129,7 +129,32 @@ func LoadServingPublicationMeta(ctx context.Context, q Queryer, siteID string) (
 	}, nil
 }
 
+// manifestIndex is the SQL projection of a Publication manifest down to its
+// envelope and the route, title and projectId of every document, FAQ and API
+// entry: what route listings need, without the bodies and payloads.
+const manifestIndex = `jsonb_build_object(
+ 'schema',p.manifest->'schema','version',p.manifest->'version','publicationId',p.manifest->'publicationId',
+ 'site',jsonb_build_object('siteId',p.manifest->'site'->'siteId','projectId',p.manifest->'site'->'projectId'),
+ 'documents',(SELECT coalesce(jsonb_agg(jsonb_build_object('route',e->'route','title',e->'title')),'[]'::jsonb)
+   FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p.manifest->'documents')='array' THEN p.manifest->'documents' ELSE '[]'::jsonb END) e),
+ 'faqs',(SELECT coalesce(jsonb_agg(jsonb_build_object('projectId',e->'projectId','route',e->'route','title',e->'title')),'[]'::jsonb)
+   FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p.manifest->'faqs')='array' THEN p.manifest->'faqs' ELSE '[]'::jsonb END) e),
+ 'apis',(SELECT coalesce(jsonb_agg(jsonb_build_object('projectId',e->'projectId','route',e->'route','title',e->'title')),'[]'::jsonb)
+   FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p.manifest->'apis')='array' THEN p.manifest->'apis' ELSE '[]'::jsonb END) e))`
+
 func LoadServingPublication(ctx context.Context, q Queryer, siteID string) (*ReaderServing, error) {
+	return loadServingPublication(ctx, q, siteID, "p.manifest")
+}
+
+// LoadServingPublicationIndex is LoadServingPublication for callers that only
+// read routes and titles, such as analytics: the gate is resolved the same way
+// and Manifest carries manifestIndex, so the multi-megabyte bodies and payloads
+// of the stored manifest never leave the database.
+func LoadServingPublicationIndex(ctx context.Context, q Queryer, siteID string) (*ReaderServing, error) {
+	return loadServingPublication(ctx, q, siteID, manifestIndex)
+}
+
+func loadServingPublication(ctx context.Context, q Queryer, siteID, manifest string) (*ReaderServing, error) {
 	var projectID string
 	var publication *string
 	var serving string
@@ -161,11 +186,11 @@ func LoadServingPublication(ctx context.Context, q Queryer, siteID string) (*Rea
 		return nil, fmt.Errorf("site %s has current publication %s without an activation head", siteID, *publication)
 	}
 	var publicationProject string
-	var manifest []byte
-	err = q.QueryRow(ctx, `SELECT p.project_id,p.manifest
+	var raw []byte
+	err = q.QueryRow(ctx, `SELECT p.project_id,`+manifest+`
  FROM publications p
  JOIN publication_builds b ON b.id=$2 AND b.site_id=$1 AND b.publication_id=p.id AND b.state='succeeded'
- WHERE p.id=$3 AND p.site_id=$1`, siteID, *head, *publication).Scan(&publicationProject, &manifest)
+ WHERE p.id=$3 AND p.site_id=$1`, siteID, *head, *publication).Scan(&publicationProject, &raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("site %s serving head %s is not a succeeded build of publication %s", siteID, *head, *publication)
 	}
@@ -180,7 +205,7 @@ func LoadServingPublication(ctx context.Context, q Queryer, siteID string) (*Rea
 		ProjectID:     projectID,
 		PublicationID: *publication,
 		BuildID:       *head,
-		Manifest:      manifest,
+		Manifest:      raw,
 	}, nil
 }
 

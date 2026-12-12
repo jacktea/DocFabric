@@ -108,14 +108,9 @@ func apiDefinitionAction(role, action string) bool {
 	return false
 }
 
-func (s *projectSession) apiDefinitionRepresentation(id string, p coreapi.Project) (coreapi.ApiDefinition, string, error) {
-	var n coreapi.ApiDefinition
-	var version string
-	var latestRevision *int
-	var latestVersion, latestOpenAPI, latestFormat, latestState, latestImported *string
-	var latestAt *time.Time
-	var ownerUser, ownerTeam *string
-	err := s.tx.QueryRow(s.ctx, `SELECT d.id,d.project_id,d.slug,d.name,d.description,
+// apiDefinitionSelect is the one-statement identity view of an API definition:
+// the row, its revision count and the latest Revision through a LATERAL pick.
+const apiDefinitionSelect = `SELECT d.id,d.project_id,d.slug,d.name,d.description,
  d.lifecycle,d.metadata_version,d.created_at,d.updated_at,d.owner_user_id,d.owner_team_id,
  (SELECT count(*) FROM api_definition_revisions r WHERE r.api_definition_id=d.id),
  r.revision_no,r.api_version,r.openapi_version,r.source_format,r.validation->>'state',r.imported_by,r.created_at
@@ -123,35 +118,88 @@ func (s *projectSession) apiDefinitionRepresentation(id string, p coreapi.Projec
    SELECT revision_no,api_version,openapi_version,source_format,validation,imported_by,created_at
    FROM api_definition_revisions WHERE api_definition_id=d.id
    ORDER BY revision_no DESC LIMIT 1
- ) r ON true
- WHERE d.id=$1 AND d.deleted_at IS NULL`, id).Scan(&n.ApiDefinitionId, &n.ProjectId, &n.Slug, &n.Name, &n.Description,
-		&n.Lifecycle, &version, &n.CreatedAt, &n.UpdatedAt, &ownerUser, &ownerTeam, &n.RevisionCount,
-		&latestRevision, &latestVersion, &latestOpenAPI, &latestFormat, &latestState, &latestImported, &latestAt)
+ ) r ON true`
+
+func (s *projectSession) apiDefinitionRepresentation(id string, p coreapi.Project) (coreapi.ApiDefinition, string, error) {
+	items, err := s.apiDefinitionRepresentations([]string{id}, p)
 	if err != nil {
-		return n, "", err
+		return coreapi.ApiDefinition{}, "", err
 	}
-	n.LatestRevision = nullable.NewNullNullable[coreapi.ApiDefinitionLatestRevision]()
-	if latestRevision != nil {
-		n.LatestRevision = nullable.NewNullableWithValue(coreapi.ApiDefinitionLatestRevision{
-			Revision:        *latestRevision,
-			ApiVersion:      *latestVersion,
-			OpenapiVersion:  *latestOpenAPI,
-			SourceFormat:    coreapi.ApiDefinitionSourceFormat(*latestFormat),
-			ValidationState: coreapi.ApiDefinitionLatestRevisionValidationState(*latestState),
-			ImportedBy:      *latestImported,
-			CreatedAt:       *latestAt,
-		})
+	return items[0].Definition, items[0].Version, nil
+}
+
+// apiDefinitionRepresentations is the batch form of apiDefinitionRepresentation:
+// one statement assembles every requested API definition. The result keeps the
+// input order and reports a missing (or trashed) identity as pgx.ErrNoRows.
+func (s *projectSession) apiDefinitionRepresentations(ids []string, p coreapi.Project) ([]apiDefinitionRepresentationRow, error) {
+	type entry struct {
+		definition coreapi.ApiDefinition
+		version    string
 	}
-	n.OwnerUserId = nullable.NewNullNullable[coreapi.NullableId]()
-	n.OwnerTeamId = nullable.NewNullNullable[coreapi.NullableId]()
-	if ownerUser != nil {
-		n.OwnerUserId = nullable.NewNullableWithValue(coreapi.NullableId(*ownerUser))
+	byID := make(map[string]entry, len(ids))
+	if len(ids) == 0 {
+		return nil, nil
 	}
-	if ownerTeam != nil {
-		n.OwnerTeamId = nullable.NewNullableWithValue(coreapi.NullableId(*ownerTeam))
+	rows, err := s.tx.Query(s.ctx, apiDefinitionSelect+`
+ WHERE d.id = ANY($1) AND d.deleted_at IS NULL ORDER BY d.id COLLATE "C"`, ids)
+	if err != nil {
+		return nil, err
 	}
-	n.Authorization = p.Authorization
-	return n, version, nil
+	defer rows.Close()
+	for rows.Next() {
+		var n coreapi.ApiDefinition
+		var version string
+		var latestRevision *int
+		var latestVersion, latestOpenAPI, latestFormat, latestState, latestImported *string
+		var latestAt *time.Time
+		var ownerUser, ownerTeam *string
+		if err = rows.Scan(&n.ApiDefinitionId, &n.ProjectId, &n.Slug, &n.Name, &n.Description,
+			&n.Lifecycle, &version, &n.CreatedAt, &n.UpdatedAt, &ownerUser, &ownerTeam, &n.RevisionCount,
+			&latestRevision, &latestVersion, &latestOpenAPI, &latestFormat, &latestState, &latestImported, &latestAt); err != nil {
+			return nil, err
+		}
+		n.LatestRevision = nullable.NewNullNullable[coreapi.ApiDefinitionLatestRevision]()
+		if latestRevision != nil {
+			n.LatestRevision = nullable.NewNullableWithValue(coreapi.ApiDefinitionLatestRevision{
+				Revision:        *latestRevision,
+				ApiVersion:      *latestVersion,
+				OpenapiVersion:  *latestOpenAPI,
+				SourceFormat:    coreapi.ApiDefinitionSourceFormat(*latestFormat),
+				ValidationState: coreapi.ApiDefinitionLatestRevisionValidationState(*latestState),
+				ImportedBy:      *latestImported,
+				CreatedAt:       *latestAt,
+			})
+		}
+		n.OwnerUserId = nullable.NewNullNullable[coreapi.NullableId]()
+		n.OwnerTeamId = nullable.NewNullNullable[coreapi.NullableId]()
+		if ownerUser != nil {
+			n.OwnerUserId = nullable.NewNullableWithValue(coreapi.NullableId(*ownerUser))
+		}
+		if ownerTeam != nil {
+			n.OwnerTeamId = nullable.NewNullableWithValue(coreapi.NullableId(*ownerTeam))
+		}
+		n.Authorization = p.Authorization
+		byID[n.ApiDefinitionId] = entry{definition: n, version: version}
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]apiDefinitionRepresentationRow, len(ids))
+	for i, id := range ids {
+		item, ok := byID[id]
+		if !ok {
+			return nil, pgx.ErrNoRows
+		}
+		out[i] = apiDefinitionRepresentationRow{Definition: item.definition, Version: item.version}
+	}
+	return out, nil
+}
+
+// apiDefinitionRepresentationRow pairs an API definition identity view with
+// the metadata version its ETag is derived from.
+type apiDefinitionRepresentationRow struct {
+	Definition coreapi.ApiDefinition
+	Version    string
 }
 
 func apiDefinitionETag(n coreapi.ApiDefinition, version string) string {
@@ -252,12 +300,17 @@ func (s *projectSession) listApiDefinitions(p coreapi.Project, q url.Values) (*p
 		picked = picked[:limit]
 	}
 	items := make([]coreapi.ApiDefinition, 0, len(picked))
-	for _, r := range picked {
-		n, _, e := s.apiDefinitionRepresentation(r.id, p)
-		if e != nil {
-			return nil, e
-		}
-		items = append(items, n)
+	// One statement assembles the whole page instead of one per API definition.
+	ids := make([]string, len(picked))
+	for i, r := range picked {
+		ids[i] = r.id
+	}
+	reps, err := s.apiDefinitionRepresentations(ids, p)
+	if err != nil {
+		return nil, err
+	}
+	for i := range picked {
+		items = append(items, reps[i].Definition)
 	}
 	result := coreapi.ApiDefinitionList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
 	if hasMore && len(picked) > 0 {
@@ -538,37 +591,33 @@ func (s *projectSession) listApiDefinitionRevisions(id string, p coreapi.Project
 	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM api_definition_revisions WHERE api_definition_id=$1`, id).Scan(&total); err != nil {
 		return nil, err
 	}
-	rows, err := s.tx.Query(s.ctx, `SELECT revision_no FROM api_definition_revisions
+	// The page query selects the whole summary so a page costs one statement
+	// instead of one per Revision.
+	picked := make([]coreapi.ApiDefinitionRevisionSummary, 0, limit+1)
+	rows, err := s.tx.Query(s.ctx, `SELECT revision_no,api_version,openapi_version,source_format,stats,validation->>'state',
+ byte_size,sha256,imported_by,created_at FROM api_definition_revisions
  WHERE api_definition_id=$1 AND ($2=0 OR revision_no < $2) ORDER BY revision_no DESC LIMIT $3`, id, beforeRev, limit+1)
 	if err != nil {
 		return nil, err
 	}
-	revisions := []int{}
 	for rows.Next() {
-		var n int
-		if err = rows.Scan(&n); err != nil {
+		revision, e := scanApiDefinitionRevisionSummary(rows, id)
+		if e != nil {
 			rows.Close()
-			return nil, err
+			return nil, e
 		}
-		revisions = append(revisions, n)
+		picked = append(picked, revision)
 	}
 	if err = rows.Err(); err != nil {
 		rows.Close()
 		return nil, err
 	}
 	rows.Close()
-	hasMore := len(revisions) > limit
+	hasMore := len(picked) > limit
 	if hasMore {
-		revisions = revisions[:limit]
+		picked = picked[:limit]
 	}
-	items := make([]coreapi.ApiDefinitionRevisionSummary, 0, len(revisions))
-	for _, n := range revisions {
-		revision, e := s.apiDefinitionRevisionSummary(id, n)
-		if e != nil {
-			return nil, e
-		}
-		items = append(items, revision)
-	}
+	items := picked
 	result := coreapi.ApiDefinitionRevisionList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
 	if hasMore && len(items) > 0 {
 		last := items[len(items)-1]
@@ -588,21 +637,20 @@ type apiDefinitionRevisionRow struct {
 	createdAt                                time.Time
 }
 
-func (s *projectSession) apiDefinitionRevisionSummary(id string, revision int) (coreapi.ApiDefinitionRevisionSummary, error) {
+// scanApiDefinitionRevisionSummary reads one ApiDefinitionRevisionSummary row
+// of the summary projection the list read selects for the whole page.
+func scanApiDefinitionRevisionSummary(row pgx.Row, id string) (coreapi.ApiDefinitionRevisionSummary, error) {
 	var r coreapi.ApiDefinitionRevisionSummary
 	var rawStats []byte
 	var state string
-	err := s.tx.QueryRow(s.ctx, `SELECT revision_no,api_version,openapi_version,source_format,stats,validation->>'state',
- byte_size,sha256,imported_by,created_at FROM api_definition_revisions
- WHERE api_definition_id=$1 AND revision_no=$2`, id, revision).Scan(
+	if err := row.Scan(
 		&r.Revision, &r.ApiVersion, &r.OpenapiVersion, &r.SourceFormat, &rawStats, &state,
-		&r.ByteSize, &r.Sha256, &r.ImportedBy, &r.CreatedAt)
-	if err != nil {
+		&r.ByteSize, &r.Sha256, &r.ImportedBy, &r.CreatedAt); err != nil {
 		return r, err
 	}
 	r.ApiDefinitionId = id
 	r.ValidationState = coreapi.ApiDefinitionRevisionSummaryValidationState(state)
-	if err = json.Unmarshal(rawStats, &r.Stats); err != nil {
+	if err := json.Unmarshal(rawStats, &r.Stats); err != nil {
 		return r, err
 	}
 	return r, nil

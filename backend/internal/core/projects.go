@@ -58,12 +58,94 @@ type projectSession struct {
 	afterAbort     []func()
 	invalidated    map[string]bool
 	orgGenerations map[string]int64
+	// objects carries the staged object writes between the validation and the
+	// authoritative pass of the operation; nil keeps the in-transaction
+	// behavior for callers that run their own transaction.
+	objects *objectWriteState
 }
 
+// projectOperation runs every HTTP operation in one transaction, except when
+// the handler writes objects: that operation runs twice. The validation pass
+// authorizes and decides the object writes and is rolled back; the objects
+// are written with no transaction open; the authoritative pass then runs the
+// whole handler again under the usual locks and commits the metadata. An
+// object is therefore always written before its metadata, and no connection
+// is held while object storage is busy.
 func (a *API) projectOperation(ctx context.Context, operation, id string, request any) (*projectResponse, error) {
 	if a.db == nil {
 		return nil, ErrNotImplemented
 	}
+	state := &objectWriteState{planned: map[string]string{}}
+	for attempt := 1; ; attempt++ {
+		response, err := a.runProjectOperation(ctx, operation, id, request, state)
+		switch {
+		case errors.Is(err, errObjectsStaged):
+			// The validation transaction is closed and its connection is back
+			// in the pool.
+			reject, unstored, writeErr := a.writeObjects(ctx, state.staged, state.removals, state.verifications)
+			if writeErr != nil {
+				// Nothing was committed and every object written so far was
+				// removed again: the store is unavailable, as the handlers
+				// report an in-transaction write failure.
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+			if reject != nil {
+				return reject, nil
+			}
+			state.uploaded, state.used = map[string]bool{}, map[string]bool{}
+			state.verified = map[string]bool{}
+			// The best-effort objects the store declined are reported to the
+			// handler instead of being retried.
+			state.failed = map[string]bool{}
+			for _, key := range unstored {
+				state.failed[key] = true
+			}
+			for _, pending := range state.verifications {
+				state.verified[pending.identity] = true
+			}
+			state.verifications = nil
+			for _, object := range state.staged {
+				state.uploaded[object.key] = true
+			}
+			state.removed = map[string]bool{}
+			for _, key := range state.removals {
+				state.removed[key] = true
+			}
+			state.staged, state.removals = nil, nil
+		case errors.Is(err, errStagedObjectsChanged):
+			// The authoritative pass computed other keys: a concurrent write
+			// moved what the validation pass planned around. The unused
+			// objects are dropped and the operation starts over.
+			a.discardObjects(ctx, unconfirmedObjects(state), true)
+			if attempt >= maxObjectWriteAttempts {
+				return problem("RESOURCE_CONFLICT"), nil
+			}
+			settleBackoff()
+			state = &objectWriteState{planned: map[string]string{}}
+		default:
+			if state.uploaded != nil && (err != nil || response == nil || response.status >= 400) {
+				// Objects the handler confirmed are deleted by its own
+				// compensation; the rest was never adopted.
+				a.discardObjects(ctx, unconfirmedObjects(state), true)
+			}
+			return response, err
+		}
+	}
+}
+
+// unconfirmedObjects lists the written objects the authoritative pass did not
+// adopt.
+func unconfirmedObjects(state *objectWriteState) []objectWrite {
+	var out []objectWrite
+	for key := range state.uploaded {
+		if !state.used[key] {
+			out = append(out, objectWrite{key: key})
+		}
+	}
+	return out
+}
+
+func (a *API) runProjectOperation(ctx context.Context, operation, id string, request any, state *objectWriteState) (*projectResponse, error) {
 	wire, ok := ctx.Value(projectWireKey{}).(*projectWire)
 	if !ok {
 		return nil, errors.New("project transport context missing")
@@ -78,10 +160,15 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	s := &projectSession{ctx: ctx, tx: tx, wire: wire, api: a, storage: a.storage}
+	s := &projectSession{ctx: ctx, tx: tx, wire: wire, api: a, storage: a.storage, objects: state}
 	committed := false
+	// staged is set when the validation pass of an object-writing operation
+	// ended and the transaction is about to be rolled back.
+	var staged error
 	defer func() {
-		if committed {
+		// The validation pass wrote no object, so its compensations, and the
+		// abort hooks of a request that is about to run again, never run.
+		if committed || errors.Is(staged, errObjectsStaged) {
 			return
 		}
 		for _, undo := range s.cleanup {
@@ -754,11 +841,23 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	default:
 		response, err = s.project(id, operation == "update")
 	}
+	// A conditional read whose caller already holds the representation keeps
+	// its validators only; authorization and every other answer are unchanged.
+	if err == nil && response != nil && response.status == http.StatusOK && response.deferred == nil &&
+		conditionalGET[operation] && wire.request.Method == http.MethodGet && s.notModified(response.etag) {
+		response = notModifiedResponse(response.etag, "")
+	}
 	var pgerr *pgconn.PgError
 	if errors.As(err, &pgerr) && pgerr.ConstraintName == "asset_reference_available" {
 		reject := problem("VALIDATION_FAILED")
 		reject.body.(map[string]any)["errors"] = []map[string]string{{"pointer": "", "code": "asset_unavailable"}}
 		return reject, nil
+	}
+	if err == nil && response.status < 400 && state.uploaded == nil && len(state.staged)+len(state.removals)+len(state.verifications) > 0 {
+		// Validation pass of an operation that writes objects: the handler
+		// decided every object; the transaction is rolled back by the caller.
+		staged = errObjectsStaged
+		return nil, staged
 	}
 	if err != nil || response.status >= 400 {
 		if len(s.afterAbort) > 0 {
@@ -776,6 +875,15 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	for _, fn := range s.afterCommit {
 		fn()
 	}
+	if response.deferred != nil {
+		done, err := response.deferred(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if done != nil {
+			response = done
+		}
+	}
 	return response, nil
 }
 
@@ -792,23 +900,37 @@ func (s *projectSession) organization(id string) (string, *projectResponse, erro
 	if s.auth != nil && s.auth.OrganizationScope != nil && *s.auth.OrganizationScope != id {
 		return "", problem("NOT_FOUND"), nil
 	}
-	var generation int64
-	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1 FOR SHARE", id).Scan(&generation); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", problem("NOT_FOUND"), nil
-		}
-		return "", nil, err
+	if reject, err := s.lockOrganization(id); reject != nil || err != nil {
+		return "", reject, err
 	}
-	if s.orgGenerations == nil {
-		s.orgGenerations = make(map[string]int64, 1)
-	}
-	s.orgGenerations[id] = generation
+	// The membership is read in a statement of its own, after the Organization
+	// lock above has been granted, so a concurrent ACL mutation is committed
+	// and visible before the role decides anything.
 	var role string
 	err := s.tx.QueryRow(s.ctx, `SELECT role FROM organization_memberships WHERE organization_id=$1 AND user_id=$2 `, id, s.principal).Scan(&role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", problem("NOT_FOUND"), nil
 	}
 	return role, nil, err
+}
+
+// lockOrganization takes the Organization generation row FOR SHARE for the
+// rest of the transaction and remembers its generation, the synchronization
+// point organization() is built on. Membership itself is left to the caller's
+// next statement, which then runs after any concurrent ACL mutation committed.
+func (s *projectSession) lockOrganization(id string) (*projectResponse, error) {
+	var generation int64
+	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1 FOR SHARE", id).Scan(&generation); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		return nil, err
+	}
+	if s.orgGenerations == nil {
+		s.orgGenerations = make(map[string]int64, 1)
+	}
+	s.orgGenerations[id] = generation
+	return nil, nil
 }
 
 func (s *projectSession) invalidatePermissionGeneration(organizationID string) {
@@ -881,9 +1003,26 @@ func (s *projectSession) loadProject(id string, write bool) (coreapi.Project, st
 	if err != nil {
 		return zero, "", nil, err
 	}
-	_, p, err := s.organization(org)
-	if p != nil || err != nil {
-		return zero, "", p, err
+	return s.loadProjectOfOrganization(id, org, write)
+}
+
+// loadProjectOfOrganization is loadProject for callers that already hold the
+// owning Organization of the Project (read in the same transaction), skipping
+// the identity lookup and the duplicate membership read.
+func (s *projectSession) loadProjectOfOrganization(id, org string, write bool) (coreapi.Project, string, *projectResponse, error) {
+	var zero coreapi.Project
+	// A session or console-issued token only reaches its own Organization. The
+	// check is in Go on purpose: core_project_role and the membership join below
+	// know project memberships only, so a caller of another Organization who
+	// also holds a Project role here must still be masked.
+	if s.auth != nil && s.auth.OrganizationScope != nil && *s.auth.OrganizationScope != org {
+		return zero, "", problem("NOT_FOUND"), nil
+	}
+	// selectProject joins the caller's Organization membership itself, in the
+	// statement after the lock, so the membership read of organization() would
+	// be a duplicate here.
+	if reject, err := s.lockOrganization(org); reject != nil || err != nil {
+		return zero, "", reject, err
 	}
 	lock := " FOR SHARE OF p"
 	if write {

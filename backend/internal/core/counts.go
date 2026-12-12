@@ -29,6 +29,24 @@ func readableDocumentPredicateSQL(isProjectAdmin bool, principalParam string) st
 		OR EXISTS (SELECT 1 FROM document_role_grants dg WHERE dg.document_id = d.id AND dg.user_id = ` + principalParam + `))`
 }
 
+// principalProjectRoleCTE resolves the principal's role in one Project once
+// ($1 binds the Project, $2 the principal) for every statement that applies
+// readableByPrincipalSQL.
+const principalProjectRoleCTE = `WITH viewer AS MATERIALIZED (SELECT core_project_role($1,$2) AS project_role) `
+
+// readableByPrincipalSQL is the exact read admission of documentRow.role()
+// for the principal inside the Project bound to $1 ($2 binds the principal),
+// over `documents d` joined with `spaces s`: Project membership gates
+// everything, the Project administrator role applies on inherit and custom
+// chains alike, and the remaining sources are readableDocumentPredicateSQL.
+// Unlike readableDocumentPredicateSQL it carries no Organization-administrator
+// bypass, so it matches loadDocument and permissionViewFor. It requires
+// principalProjectRoleCTE and spares loading every Document of the Project.
+func readableByPrincipalSQL() string {
+	return `d.project_id=$1 AND (SELECT project_role FROM viewer) IS NOT NULL
+   AND ((SELECT project_role FROM viewer)='administrator' OR ` + readableDocumentPredicateSQL(false, "$2") + `)`
+}
+
 // spaceRoleSourcesSQL is the set-based UNION ALL body of core_space_role over
 // `spaces s` rows selected by scopeSQL. The Project role arrives through
 // `project_roles` (project_id, role) so core_project_role runs once per Project

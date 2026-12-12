@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -108,65 +107,12 @@ func trashedApiDefinitionETag(row apiDefinitionRow, organization, principal, rol
 	return `"` + digest(raw) + `"`
 }
 
+// countReferencingApiDocuments counts the Documents the principal may read
+// whose current WorkingCopy references the API definition.
 func (s *projectSession) countReferencingApiDocuments(projectID, apiID string) (int, error) {
-	rows, err := s.tx.Query(s.ctx, selectDocument+" WHERE d.project_id=$1 AND d.deleted_at IS NULL ORDER BY d.id COLLATE \"C\" ASC", projectID, s.principal)
-	if err != nil {
-		return 0, err
-	}
-	readable := map[string]bool{}
-	for rows.Next() {
-		doc, e := scanDocument(rows)
-		if e != nil {
-			rows.Close()
-			return 0, e
-		}
-		if slices.Contains(actionsFor(doc.role()), coreapi.PermissionAction("read")) {
-			readable[doc.id] = true
-		}
-	}
-	if err = rows.Err(); err != nil {
-		rows.Close()
-		return 0, err
-	}
-	rows.Close()
-	if len(readable) == 0 {
-		return 0, nil
-	}
-
-	brows, err := s.tx.Query(s.ctx, `SELECT w.document_id, w.body
-  FROM document_working_copies w
-  JOIN document_variants v USING(document_id,locale)
-  JOIN documents d ON d.id=v.document_id
- WHERE d.project_id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL`, projectID)
-	if err != nil {
-		return 0, err
-	}
-	defer brows.Close()
-	referencing := map[string]bool{}
-	for brows.Next() {
-		var docID string
-		var raw []byte
-		if err = brows.Scan(&docID, &raw); err != nil {
-			return 0, err
-		}
-		if !readable[docID] || referencing[docID] {
-			continue
-		}
-		var body any
-		if json.Unmarshal(raw, &body) != nil {
-			continue
-		}
-		for _, ref := range kdocHealthRefs(body) {
-			if ref.referenceType == coreapi.HealthReferenceTypeApiReference && ref.targetID == apiID {
-				referencing[docID] = true
-				break
-			}
-		}
-	}
-	if err = brows.Err(); err != nil {
-		return 0, err
-	}
-	return len(referencing), nil
+	return s.countReferencingWorkingCopies(projectID, []string{apiID}, nil, func(ref healthRef) bool {
+		return ref.referenceType == coreapi.HealthReferenceTypeApiReference && ref.targetID == apiID
+	})
 }
 
 func (s *projectSession) activeApiSiteBindings(projectID, apiID, projectRole string) ([]coreapi.SiteDeletionBinding, bool, error) {
@@ -195,40 +141,48 @@ func (s *projectSession) activeApiSiteBindings(projectID, apiID, projectRole str
 	}
 	srows.Close()
 
+	siteIDs := make([]string, len(sites))
+	for i, st := range sites {
+		siteIDs[i] = st.id
+	}
+	rawSourcesBySite, _, err := s.sitePayloads(siteIDs)
+	if err != nil {
+		return nil, false, err
+	}
+
 	bindings := []coreapi.SiteDeletionBinding{}
 	canForce := true
 	for _, st := range sites {
-		var rawSources []byte
-		if err = s.tx.QueryRow(s.ctx, `SELECT sources FROM site_sources WHERE site_id=$1`, st.id).Scan(&rawSources); err == nil {
-			var sources []coreapi.SiteSource
-			if err = json.Unmarshal(rawSources, &sources); err != nil {
-				return nil, false, err
-			}
-			for _, src := range sources {
-				if src.Kind != "api_definition" {
-					continue
-				}
-				srcApiID, hasApi := sourceApiDefinitionID(&src)
-				if !hasApi || srcApiID != apiID {
-					continue
-				}
-				canUnbind := projectRole == "administrator" || st.owner == s.principal
-				if !canUnbind {
-					canForce = false
-				}
-				bindings = append(bindings, coreapi.SiteDeletionBinding{
-					SiteId:      st.id,
-					SiteName:    st.name,
-					BindingKind: coreapi.SiteDeletionBindingKind("site_source_api_definition"),
-					NodeId:      nullable.NewNullNullable[coreapi.NullableId](),
-					DocumentId:  nullable.NewNullNullable[coreapi.NullableId](),
-					Route:       nullable.NewNullNullable[string](),
-					CanUnbind:   canUnbind,
-				})
-				break
-			}
-		} else if !errors.Is(err, pgx.ErrNoRows) {
+		rawSources, ok := rawSourcesBySite[st.id]
+		if !ok {
+			continue
+		}
+		var sources []coreapi.SiteSource
+		if err = json.Unmarshal(rawSources, &sources); err != nil {
 			return nil, false, err
+		}
+		for _, src := range sources {
+			if src.Kind != "api_definition" {
+				continue
+			}
+			srcApiID, hasApi := sourceApiDefinitionID(&src)
+			if !hasApi || srcApiID != apiID {
+				continue
+			}
+			canUnbind := projectRole == "administrator" || st.owner == s.principal
+			if !canUnbind {
+				canForce = false
+			}
+			bindings = append(bindings, coreapi.SiteDeletionBinding{
+				SiteId:      st.id,
+				SiteName:    st.name,
+				BindingKind: coreapi.SiteDeletionBindingKind("site_source_api_definition"),
+				NodeId:      nullable.NewNullNullable[coreapi.NullableId](),
+				DocumentId:  nullable.NewNullNullable[coreapi.NullableId](),
+				Route:       nullable.NewNullNullable[string](),
+				CanUnbind:   canUnbind,
+			})
+			break
 		}
 	}
 	return bindings, canForce, nil
@@ -566,13 +520,20 @@ func (s *projectSession) listProjectApiDefinitionTrash(projectID string) (*proje
 	}
 	rows.Close()
 
+	// One statement resolves every deleting User however many rows are listed.
+	deletedByIDs := make([]string, 0, len(trashedRows))
+	for _, row := range trashedRows {
+		if row.deletedBy != nil {
+			deletedByIDs = append(deletedByIDs, *row.deletedBy)
+		}
+	}
+	names, err := s.userDisplayNames(p.OrganizationId, deletedByIDs)
+	if err != nil {
+		return nil, err
+	}
 	items := make([]coreapi.TrashedApiDefinitionItem, 0, len(trashedRows))
 	for _, row := range trashedRows {
 		deletedBy := stringOrEmpty(row.deletedBy)
-		deletedByName, err := s.userDisplayName(p.OrganizationId, deletedBy)
-		if err != nil {
-			return nil, err
-		}
 		slugNullable := nullable.NewNullNullable[coreapi.ApiDefinitionSlug]()
 		if row.slug != "" {
 			slugNullable = nullable.NewNullableWithValue(coreapi.ApiDefinitionSlug(row.slug))
@@ -586,7 +547,7 @@ func (s *projectSession) listProjectApiDefinitionTrash(projectID string) (*proje
 			RevisionCount:   row.revisionCount,
 			DeletedAt:       *row.deletedAt,
 			DeletedBy:       deletedBy,
-			DeletedByName:   deletedByName,
+			DeletedByName:   displayNameOf(names, deletedBy),
 			Etag:            trashedApiDefinitionETag(row, p.OrganizationId, s.principal, role),
 			Authorization:   p.Authorization,
 		})

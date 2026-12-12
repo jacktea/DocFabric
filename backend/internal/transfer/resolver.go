@@ -194,7 +194,7 @@ func (s *resolveState) resolveBlock(raw map[string]any, snippetDepth, docRefDept
 			return blk, nil
 		}
 		drawing, err := s.ensureDrawing(drawingID, version, dr)
-		if err != nil || drawing == nil || (len(drawing.SvgData) == 0 && len(drawing.PngData) == 0) {
+		if err != nil || drawing == nil || (!drawing.MetadataOnly && len(drawing.SvgData) == 0 && len(drawing.PngData) == 0) {
 			blk.Unavailable = true
 			blk.PlaceholderText = unavailableDrawingText(attrs)
 			s.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("drawing %q version %d unavailable", drawingID, version), s.docNode.DocumentID)

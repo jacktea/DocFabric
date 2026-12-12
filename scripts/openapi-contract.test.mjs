@@ -72,6 +72,7 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // 0.97.0 (P3-T050) maintains 272 operations and additively adds ApiTokenAccessScope / accessScope / mcpEnabled.
   // 0.98.0 (P3-T064) adds the 18 outbound-webhook, delivery and SMTP operations.
   // 0.99.0 (P8-T013) adds getProjectCounts and getOrganizationCounts plus list totals, filters, entity counts, and conditional headers.
+  // 0.100.0 (P8-T015) adds conditional GETs: no operation, schema or status of its own beyond 304 answers.
   assert.equal(report.operations, 292);
   assert.equal(report.cases, 941);
   assert.equal(
@@ -83,7 +84,7 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
 
 test("0.97.0 keeps 272 operations and backward-compatibly extends ApiTokenAccessScope, accessScope, and mcpEnabled", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   assert.deepEqual(api.components.schemas.ApiTokenAccessScope?.enum, [
     "read_only",
     "read_write",
@@ -116,7 +117,7 @@ test("0.97.0 keeps 272 operations and backward-compatibly extends ApiTokenAccess
 
 test("0.98.0 additively defines the 18 outbound-webhook, delivery and SMTP operations", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   // Every new operation keeps its exact path, method and declared status set:
   // a status may not appear or disappear silently, because each declared >=400
   // answer owns one protocol fixture.
@@ -138,7 +139,7 @@ test("0.98.0 additively defines the 18 outbound-webhook, delivery and SMTP opera
         "getOrganizationWebhookSubscription",
         "/organizations/{organizationId}/webhook-subscriptions/{subscriptionId}",
         "get",
-        ["200", "401", "403", "404"],
+        ["200", "304", "401", "403", "404"],
       ],
       [
         "updateOrganizationWebhookSubscription",
@@ -174,7 +175,7 @@ test("0.98.0 additively defines the 18 outbound-webhook, delivery and SMTP opera
         "getOrganizationNotificationSmtpSettings",
         "/organizations/{organizationId}/notification-smtp-settings",
         "get",
-        ["200", "401", "403", "404"],
+        ["200", "304", "401", "403", "404"],
       ],
       [
         "updateOrganizationNotificationSmtpSettings",
@@ -198,7 +199,7 @@ test("0.98.0 additively defines the 18 outbound-webhook, delivery and SMTP opera
         "getProjectWebhookSubscription",
         "/projects/{projectId}/webhook-subscriptions/{subscriptionId}",
         "get",
-        ["200", "401", "403", "404"],
+        ["200", "304", "401", "403", "404"],
       ],
       [
         "updateProjectWebhookSubscription",
@@ -335,7 +336,7 @@ test("0.98.0 additively defines the 18 outbound-webhook, delivery and SMTP opera
 
 test("0.96.0 additively defines Site distribution settings, redirects, and RuntimeEntrypointResolution extensions", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   for (const name of [
     "SiteDistributionSettings",
     "ReplaceSiteDistributionSettings",
@@ -395,7 +396,7 @@ test("0.96.0 additively defines Site distribution settings, redirects, and Runti
 
 test("0.95.0 additively defines Drawing Board contracts and safety problems", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   for (const name of [
     "CreateProjectDrawingRequest",
     "CreateDrawingRevisionRequest",
@@ -446,7 +447,7 @@ test("0.95.0 additively defines Drawing Board contracts and safety problems", as
 
 test("0.92.0 additively defines Document annotation and inbox contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   for (const name of [
     "DocumentAnnotationThreadStatus",
     "DocumentAnnotationThreadStatusFilter",
@@ -525,7 +526,7 @@ test("0.92.0 additively defines Document annotation and inbox contracts", async 
 
 test("0.93.0 additively defines Phase 9 stage 2 cross-entity generation contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   for (const name of [
     "GenerateFaqDraftsRequest",
     "CommitAiFaqDraftItem",
@@ -576,7 +577,7 @@ test("0.93.0 additively defines Phase 9 stage 2 cross-entity generation contract
 
 test("0.88.0 additively defines document export and transfer job contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   for (const name of [
     "DocumentExportRequest",
     "DocumentExportFormat",
@@ -709,7 +710,7 @@ test("0.88.0 additively defines document export and transfer job contracts", asy
 
 test("0.89.0 freezes the four stage-2 import operations and their closed vocabularies", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   for (const [operationId, path, method] of [
     ["previewSpaceImport", "/spaces/{spaceId}/import/preview", "post"],
     ["commitSpaceImport", "/spaces/{spaceId}/import/commit", "post"],
@@ -819,7 +820,7 @@ test("0.89.0 freezes the four stage-2 import operations and their closed vocabul
 
 test("0.90.0 freezes deleteTransferJob and the not-deletable conflict problem", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   const operation = api.paths["/transfer-jobs/{jobId}"]?.delete;
   assert.ok(operation, "missing DELETE /transfer-jobs/{jobId}");
   assert.equal(operation.operationId, "deleteTransferJob");
@@ -877,7 +878,7 @@ test("0.90.0 freezes deleteTransferJob and the not-deletable conflict problem", 
 
 test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   assert.ok(api.components.schemas.ImportAssetFromUrl);
   assert.ok(api.paths["/projects/{projectId}/assets/import-url"]?.post);
   assert.equal(
@@ -888,7 +889,7 @@ test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema
 
 test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   for (const name of [
     "SearchMode",
     "AiAskHistoryRole",
@@ -934,7 +935,7 @@ test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", asy
 
 test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ variant contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   for (const name of [
     "LastActiveVariantProblem",
     "NotInTrashProblem",
@@ -989,7 +990,7 @@ test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ varia
 
 test("0.83.0 additively defines AI authoring SSE stream and variant translation/apply schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   for (const name of [
     "AiAuthoringTargetType",
     "AiAuthoringAction",
@@ -1032,7 +1033,7 @@ test("0.83.0 additively defines AI authoring SSE stream and variant translation/
 
 test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-only apiKey", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   for (const name of [
     "AiProviderType",
     "AiChatConfig",
@@ -1092,7 +1093,7 @@ test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-
 
 test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   for (const name of [
     "SiteColorMode",
     "SiteHomeMode",
@@ -1173,7 +1174,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -1197,7 +1198,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.99.0");
+  assert.equal(api.info.version, "0.100.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);
@@ -1206,6 +1207,140 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
   assert.ok(api.paths["/spaces/{spaceId}/nodes/{nodeId}"]?.delete);
   assert.ok(api.paths["/documents/{documentId}/duplicate"]?.post);
   assert.ok(api.paths["/documents/{documentId}/variants"]?.post);
+});
+
+test("0.100.0 declares conditional GETs exactly where the server answers them", async () => {
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.100.0");
+  // One strong tag, answered without a body; a list, a weak tag and the
+  // wildcard stay outside the contract and answer the full representation.
+  assert.deepEqual(api.components.parameters.IfNoneMatchETag, {
+    name: "If-None-Match",
+    in: "header",
+    required: false,
+    description: api.components.parameters.IfNoneMatchETag.description,
+    schema: { $ref: "#/components/schemas/StrongETag" },
+  });
+  const immutable = "private, max-age=31536000, immutable";
+  const headerSchema = (
+    /** @type {any} */ response,
+    /** @type {string} */ name,
+  ) => response.headers[name]?.$ref?.split("/").at(-1);
+  // Both 304 answers carry validators only: no content of any media type.
+  for (const [name, cache] of [
+    ["NotModified", "CacheControl"],
+    ["NotModifiedImmutable", "ImmutableContentCacheControl"],
+  ]) {
+    const answer = api.components.responses[name];
+    assert.equal(headerSchema(answer, "Cache-Control"), cache, name);
+    assert.equal(headerSchema(answer, "ETag"), "ETag", name);
+    assert.equal(answer.content, undefined, name);
+  }
+  assert.equal(api.components.headers.CacheControl.schema.const, "no-store");
+  assert.deepEqual(
+    api.components.headers.ImmutablePrivateCacheControl.schema.enum,
+    ["no-store", immutable],
+  );
+  assert.equal(
+    api.components.headers.ImmutableContentCacheControl.schema.const,
+    immutable,
+  );
+  // The server names the same operations in its own testdata: a 304 the
+  // contract declares on an operation the server never answers, or the
+  // other way round, fails here.
+  const server = JSON.parse(
+    readFileSync(
+      resolve(repoRoot, "backend/internal/core/testdata/conditional_get.json"),
+      "utf8",
+    ),
+  );
+  const document = new Map(
+    server.document.map((/** @type {any} */ e) => [e.operationId, e.operation]),
+  );
+  const bytes = new Map(
+    server.bytes.map((/** @type {any} */ e) => [e.operationId, e.operation]),
+  );
+  assert.equal(document.size, 35);
+  assert.equal(bytes.size, 6);
+  const revalidatedBytes = [
+    "getAssetVersionPreview",
+    "getDrawingRevisionSchema",
+  ];
+  const cachedBytes = [
+    "getAssetVersionContent",
+    "getDrawingRevisionSvg",
+    "getPublicationBuildContent",
+    "getSitePreviewAssetContent",
+  ];
+  const conditionalHeader = (/** @type {any} */ op) =>
+    (op.parameters ?? []).some(
+      (/** @type {any} */ p) =>
+        p.$ref === "#/components/parameters/IfNoneMatchETag",
+    );
+  const seen = new Set();
+  for (const item of Object.values(api.paths)) {
+    const op = /** @type {any} */ (item).get;
+    if (!op || op.operationId === "getPublicSitePublicationResource") continue;
+    const answer = op.responses["304"];
+    const id = op.operationId;
+    if (!document.has(id) && !bytes.has(id)) {
+      // The anonymous resource read keeps its own inline conditional form.
+      assert.equal(
+        answer,
+        undefined,
+        `${id} declares a 304 the server never answers`,
+      );
+      assert.ok(
+        !conditionalHeader(op),
+        `${id} declares If-None-Match without a 304`,
+      );
+      continue;
+    }
+    assert.ok(answer, `${id} declares no 304 answer`);
+    assert.ok(conditionalHeader(op), `${id} declares no If-None-Match`);
+    assert.equal(headerSchema(op.responses["200"], "ETag"), "ETag", id);
+    if (document.has(id)) {
+      // A principal-specific representation is revalidated, never cached.
+      assert.equal(answer.$ref, "#/components/responses/NotModified", id);
+      assert.equal(
+        headerSchema(op.responses["200"], "Cache-Control"),
+        "CacheControl",
+        id,
+      );
+    } else {
+      // Object-backed answers: immutable bytes are cached, the preview and the
+      // schema carry more than their bytes and are only revalidated.
+      assert.ok(cachedBytes.includes(id) || revalidatedBytes.includes(id), id);
+      assert.equal(
+        answer.$ref,
+        `#/components/responses/${
+          cachedBytes.includes(id) ? "NotModifiedImmutable" : "NotModified"
+        }`,
+        id,
+      );
+    }
+    seen.add(id);
+  }
+  assert.deepEqual(
+    [...seen].sort(),
+    [...document.keys(), ...bytes.keys()].sort(),
+  );
+  // Only content-addressed bytes without principal-specific fields are
+  // cached; a representation that carries a mutable field is revalidated.
+  for (const id of [
+    "getAssetVersionContent",
+    "getPublicationBuildContent",
+    "getSitePreviewAssetContent",
+  ]) {
+    const item = Object.values(api.paths).find(
+      (/** @type {any} */ p) => p.get?.operationId === id,
+    );
+    assert.equal(
+      headerSchema(item.get.responses["200"], "Cache-Control"),
+      "ImmutablePrivateCacheControl",
+      id,
+    );
+  }
 });
 
 test("real validator rejects malformed OAS metadata and unresolved formal refs", async (t) => {

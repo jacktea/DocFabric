@@ -176,188 +176,454 @@ func newHealthResolver(s *projectSession, project string) *healthResolver {
 	}
 }
 
-func (r *healthResolver) readableDocumentTitle(target, locale string) (string, error) {
-	var title string
-	if locale != "" {
-		err := r.s.tx.QueryRow(r.s.ctx, `SELECT w.title FROM document_working_copies w JOIN document_variants v USING(document_id,locale) WHERE w.document_id=$1 AND w.locale=$2 AND v.deleted_at IS NULL`, target, locale).Scan(&title)
-		if err == nil {
-			return title, nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return "", err
-		}
-	}
-	err := r.s.tx.QueryRow(r.s.ctx, `SELECT w.title FROM document_working_copies w JOIN document_variants v USING(document_id,locale) WHERE w.document_id=$1 AND v.deleted_at IS NULL ORDER BY w.locale COLLATE "C" LIMIT 1`, target).Scan(&title)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
-	}
-	return title, err
+// healthDocumentTarget is a documentRef target resolved under the Locale of
+// the source context; healthSnippetTarget is one exact Snippet revision.
+type healthDocumentTarget struct{ target, locale string }
+
+type healthSnippetTarget struct {
+	id       string
+	revision int64
+	locale   string
 }
 
-// document resolves a documentRef target under the current principal's
-// authorization and the source context Locale. Absent, cross-Project and
-// invisible targets are one target_unavailable reason; no title or existence
-// is returned.
-func (r *healthResolver) document(target, locale string) (documentResolution, error) {
-	key := target + "\x00" + locale
-	if cached, ok := r.documents[key]; ok {
-		return cached, nil
+func (t healthDocumentTarget) key() string { return documentKey(t.target, t.locale) }
+
+func (t healthSnippetTarget) key() string {
+	return t.id + "\x00" + strconv.FormatInt(t.revision, 10) + "\x00" + t.locale
+}
+
+func documentKey(target, locale string) string { return target + "\x00" + locale }
+
+type healthRevisionTarget struct {
+	target, locale string
+	revision       int64
+}
+
+type healthVariantState struct {
+	editorial string
+	approved  *int64
+}
+
+type healthRevision struct {
+	title string
+	body  []byte
+}
+
+// healthDocumentLookup holds the rows a batch of documentRef targets needs:
+// the Document rows, the Locale states, the approved Revision bodies and the
+// WorkingCopy titles per target in "C" Locale order.
+type healthDocumentLookup struct {
+	documents map[string]documentRow
+	variants  map[healthDocumentTarget]healthVariantState
+	revisions map[healthRevisionTarget]healthRevision
+	titles    map[string][]healthTitle
+}
+
+type healthTitle struct {
+	locale, title string
+}
+
+// titleOf mirrors readableDocumentTitle: the title of the requested Locale
+// when that Locale is given and exists, else the title of the first active
+// Locale in "C" order, else the empty string.
+func (l *healthDocumentLookup) titleOf(target, locale string) string {
+	titles := l.titles[target]
+	if locale != "" {
+		for _, entry := range titles {
+			if entry.locale == locale {
+				return entry.title
+			}
+		}
 	}
-	resolution := documentResolution{}
-	row, err := scanDocument(r.s.tx.QueryRow(r.s.ctx, selectDocument+" WHERE d.id=$1 AND d.deleted_at IS NULL", target, r.s.principal))
-	if errors.Is(err, pgx.ErrNoRows) {
-		resolution.reason = coreapi.HealthIssueReasonTargetUnavailable
-		r.documents[key] = resolution
-		return resolution, nil
+	if len(titles) > 0 {
+		return titles[0].title
 	}
+	return ""
+}
+
+// lookupDocuments resolves a batch of documentRef targets with one statement
+// per kind of row (Document, Locale state, approved Revision, WorkingCopy
+// titles) instead of up to four statements per target. resolveDocument is the
+// one decision for a target, so a single-target lookup reaches the same
+// result as a page-sized one.
+func (r *healthResolver) lookupDocuments(targets []healthDocumentTarget) (map[string]documentResolution, error) {
+	out := make(map[string]documentResolution, len(targets))
+	if len(targets) == 0 {
+		return out, nil
+	}
+	lookup := &healthDocumentLookup{
+		documents: map[string]documentRow{},
+		variants:  map[healthDocumentTarget]healthVariantState{},
+		revisions: map[healthRevisionTarget]healthRevision{},
+		titles:    map[string][]healthTitle{},
+	}
+	ids := make([]string, 0, len(targets))
+	seen := map[string]bool{}
+	for _, t := range targets {
+		if !seen[t.target] {
+			seen[t.target] = true
+			ids = append(ids, t.target)
+		}
+	}
+	rows, err := r.s.tx.Query(r.s.ctx, selectDocument+` WHERE d.id = ANY($1) AND d.deleted_at IS NULL`, ids, r.s.principal)
 	if err != nil {
-		return resolution, err
+		return nil, err
 	}
+	for rows.Next() {
+		row, e := scanDocument(rows)
+		if e != nil {
+			rows.Close()
+			return nil, e
+		}
+		lookup.documents[row.id] = row
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+
+	// Only targets that pass admission need further rows: archived Documents
+	// need a title, the others their Locale state.
+	unique := map[healthDocumentTarget]bool{}
+	states, revisions, titleIDs := []healthDocumentTarget{}, []healthRevisionTarget{}, []string{}
+	needTitle := func(target string) {
+		if len(lookup.titles[target]) == 0 && !slices.Contains(titleIDs, target) {
+			titleIDs = append(titleIDs, target)
+		}
+	}
+	for _, t := range targets {
+		if unique[t] {
+			continue
+		}
+		unique[t] = true
+		row, ok := lookup.documents[t.target]
+		if !ok || row.role() == "" || row.project != r.project {
+			continue
+		}
+		if row.projectArchived || row.spaceArchived {
+			needTitle(t.target)
+			continue
+		}
+		states = append(states, t)
+	}
+	if len(states) > 0 {
+		stateIDs, stateLocales := make([]string, len(states)), make([]string, len(states))
+		for i, t := range states {
+			stateIDs[i], stateLocales[i] = t.target, t.locale
+		}
+		vrows, e := r.s.tx.Query(r.s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision
+ FROM document_variants v
+ JOIN unnest($1::text[],$2::text[]) AS k(document_id,locale) ON v.document_id=k.document_id AND v.locale=k.locale
+ WHERE v.deleted_at IS NULL`, stateIDs, stateLocales)
+		if e != nil {
+			return nil, e
+		}
+		for vrows.Next() {
+			var t healthDocumentTarget
+			var state healthVariantState
+			if e = vrows.Scan(&t.target, &t.locale, &state.editorial, &state.approved); e != nil {
+				vrows.Close()
+				return nil, e
+			}
+			lookup.variants[t] = state
+		}
+		e = vrows.Err()
+		vrows.Close()
+		if e != nil {
+			return nil, e
+		}
+		pending := map[healthRevisionTarget]bool{}
+		for _, t := range states {
+			state, found := lookup.variants[t]
+			switch {
+			case !found:
+				needTitle(t.target)
+			case state.editorial == "archived" || state.approved == nil:
+				needTitle(t.target)
+			default:
+				revision := healthRevisionTarget{t.target, t.locale, *state.approved}
+				if !pending[revision] {
+					pending[revision] = true
+					revisions = append(revisions, revision)
+				}
+			}
+		}
+		if len(revisions) > 0 {
+			revisionIDs, revisionLocales, revisionNumbers := make([]string, len(revisions)), make([]string, len(revisions)), make([]int64, len(revisions))
+			for i, revision := range revisions {
+				revisionIDs[i], revisionLocales[i], revisionNumbers[i] = revision.target, revision.locale, revision.revision
+			}
+			rrows, e := r.s.tx.Query(r.s.ctx, `SELECT r.document_id,r.locale,r.revision_no,r.title,r.body
+ FROM document_revisions r
+ JOIN unnest($1::text[],$2::text[],$3::bigint[]) AS k(document_id,locale,revision_no)
+   ON r.document_id=k.document_id AND r.locale=k.locale AND r.revision_no=k.revision_no`, revisionIDs, revisionLocales, revisionNumbers)
+			if e != nil {
+				return nil, e
+			}
+			for rrows.Next() {
+				var revision healthRevisionTarget
+				var row healthRevision
+				if e = rrows.Scan(&revision.target, &revision.locale, &revision.revision, &row.title, &row.body); e != nil {
+					rrows.Close()
+					return nil, e
+				}
+				lookup.revisions[revision] = row
+			}
+			e = rrows.Err()
+			rrows.Close()
+			if e != nil {
+				return nil, e
+			}
+		}
+	}
+	if len(titleIDs) > 0 {
+		trows, e := r.s.tx.Query(r.s.ctx, `SELECT w.document_id,w.locale,w.title
+ FROM document_working_copies w JOIN document_variants v ON v.document_id=w.document_id AND v.locale=w.locale
+ WHERE w.document_id = ANY($1) AND v.deleted_at IS NULL
+ ORDER BY w.document_id COLLATE "C", w.locale COLLATE "C"`, titleIDs)
+		if e != nil {
+			return nil, e
+		}
+		for trows.Next() {
+			var target string
+			var entry healthTitle
+			if e = trows.Scan(&target, &entry.locale, &entry.title); e != nil {
+				trows.Close()
+				return nil, e
+			}
+			lookup.titles[target] = append(lookup.titles[target], entry)
+		}
+		e = trows.Err()
+		trows.Close()
+		if e != nil {
+			return nil, e
+		}
+	}
+	for _, t := range targets {
+		if _, done := out[t.key()]; done {
+			continue
+		}
+		resolution, e := r.resolveDocument(t, lookup)
+		if e != nil {
+			return nil, e
+		}
+		out[t.key()] = resolution
+	}
+	return out, nil
+}
+
+// resolveDocument is the admission and state decision for one documentRef
+// target. Absent, cross-Project and invisible targets are one
+// target_unavailable reason; no title or existence is returned for them.
+func (r *healthResolver) resolveDocument(t healthDocumentTarget, lookup *healthDocumentLookup) (documentResolution, error) {
+	resolution := documentResolution{}
+	row, ok := lookup.documents[t.target]
 	switch {
-	case row.role() == "" || row.project != r.project:
+	case !ok || row.role() == "" || row.project != r.project:
 		resolution.reason = coreapi.HealthIssueReasonTargetUnavailable
 	case row.projectArchived || row.spaceArchived:
 		resolution.reason = coreapi.HealthIssueReasonTargetArchived
-		title, titleErr := r.readableDocumentTitle(target, locale)
-		if titleErr != nil {
-			return resolution, titleErr
-		}
-		resolution.title = title
+		resolution.title = lookup.titleOf(t.target, t.locale)
 	default:
-		var state string
-		var approved *int
-		err = r.s.tx.QueryRow(r.s.ctx, "SELECT editorial_state,approved_revision FROM document_variants WHERE document_id=$1 AND locale=$2 AND deleted_at IS NULL", target, locale).
-			Scan(&state, &approved)
+		state, found := lookup.variants[t]
 		switch {
-		case errors.Is(err, pgx.ErrNoRows):
+		case !found:
 			resolution.reason = coreapi.HealthIssueReasonTargetLocaleMissing
-			title, titleErr := r.readableDocumentTitle(target, "")
-			if titleErr != nil {
-				return resolution, titleErr
-			}
-			resolution.title = title
-		case err != nil:
-			return resolution, err
-		case state == "archived":
+			resolution.title = lookup.titleOf(t.target, "")
+		case state.editorial == "archived":
 			resolution.reason = coreapi.HealthIssueReasonTargetArchived
-			title, titleErr := r.readableDocumentTitle(target, locale)
-			if titleErr != nil {
-				return resolution, titleErr
-			}
-			resolution.title = title
-		case approved == nil:
+			resolution.title = lookup.titleOf(t.target, t.locale)
+		case state.approved == nil:
 			resolution.reason = coreapi.HealthIssueReasonTargetUnapproved
-			title, titleErr := r.readableDocumentTitle(target, locale)
-			if titleErr != nil {
-				return resolution, titleErr
-			}
-			resolution.title = title
+			resolution.title = lookup.titleOf(t.target, t.locale)
 		default:
-			var title string
-			var raw []byte
-			err = r.s.tx.QueryRow(r.s.ctx, "SELECT title,body FROM document_revisions WHERE document_id=$1 AND locale=$2 AND revision_no=$3", target, locale, *approved).Scan(&title, &raw)
-			if err != nil {
-				return resolution, err
+			revision, found := lookup.revisions[healthRevisionTarget{t.target, t.locale, *state.approved}]
+			if !found {
+				// An approved pointer without its Revision is corrupt state.
+				return resolution, pgx.ErrNoRows
 			}
 			body := map[string]any{}
-			if err = json.Unmarshal(raw, &body); err != nil {
+			if err := json.Unmarshal(revision.body, &body); err != nil {
 				return resolution, err
 			}
-			resolution.title = title
+			resolution.title = revision.title
 			resolution.body = body
 		}
 	}
-	r.documents[key] = resolution
 	return resolution, nil
 }
 
+// document resolves a documentRef target under the current principal's
+// authorization and the source context Locale.
+func (r *healthResolver) document(target, locale string) (documentResolution, error) {
+	key := documentKey(target, locale)
+	if cached, ok := r.documents[key]; ok {
+		return cached, nil
+	}
+	resolved, err := r.lookupDocuments([]healthDocumentTarget{{target, locale}})
+	if err != nil {
+		return documentResolution{}, err
+	}
+	for k, resolution := range resolved {
+		r.documents[k] = resolution
+	}
+	return r.documents[key], nil
+}
+
+func (r *healthResolver) lookupSnippets(targets []healthSnippetTarget) (map[string]snippetResolution, error) {
+	out := make(map[string]snippetResolution, len(targets))
+	if len(targets) == 0 {
+		return out, nil
+	}
+	ids, revisions, locales := make([]string, len(targets)), make([]int64, len(targets)), make([]string, len(targets))
+	for i, t := range targets {
+		ids[i], revisions[i], locales[i] = t.id, t.revision, t.locale
+	}
+	rows, err := r.s.tx.Query(r.s.ctx, `SELECT k.snippet_id,k.revision,k.locale,n.name,r.revision_no,r.approved_at
+ FROM unnest($1::text[],$2::bigint[],$3::text[]) AS k(snippet_id,revision,locale)
+ LEFT JOIN snippets n ON n.id=k.snippet_id AND n.project_id=$4
+ LEFT JOIN snippet_revisions r ON r.snippet_id=n.id AND r.revision_no=k.revision AND r.locale=k.locale`, ids, revisions, locales, r.project)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var t healthSnippetTarget
+		var name *string
+		var revision *int64
+		var approved *time.Time
+		if err = rows.Scan(&t.id, &t.revision, &t.locale, &name, &revision, &approved); err != nil {
+			return nil, err
+		}
+		res := snippetResolution{}
+		switch {
+		case name == nil:
+			res.reason = coreapi.HealthIssueReasonRevisionMissing
+		case revision == nil:
+			res.reason = coreapi.HealthIssueReasonRevisionMissing
+			res.title = *name
+		case approved == nil:
+			res.reason = coreapi.HealthIssueReasonRevisionUnapproved
+			res.title = *name
+		default:
+			res.title = *name
+		}
+		out[t.key()] = res
+	}
+	return out, rows.Err()
+}
+
 func (r *healthResolver) snippet(id string, revision int, locale string) (snippetResolution, error) {
-	key := id + "\x00" + strconv.Itoa(revision) + "\x00" + locale
+	key := healthSnippetTarget{id, int64(revision), locale}.key()
 	if res, ok := r.snippets[key]; ok {
 		return res, nil
 	}
-	var name string
-	var rev *int
-	var approved *time.Time
-	err := r.s.tx.QueryRow(r.s.ctx, `SELECT n.name,r.revision_no,r.approved_at FROM snippets n
- LEFT JOIN snippet_revisions r ON r.snippet_id=n.id AND r.revision_no=$3 AND r.locale=$4
- WHERE n.id=$1 AND n.project_id=$2`, id, r.project, revision, locale).Scan(&name, &rev, &approved)
-	res := snippetResolution{}
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		res.reason = coreapi.HealthIssueReasonRevisionMissing
-	case err != nil:
-		return res, err
-	case rev == nil:
-		res.reason = coreapi.HealthIssueReasonRevisionMissing
-		res.title = name
-	case approved == nil:
-		res.reason = coreapi.HealthIssueReasonRevisionUnapproved
-		res.title = name
-	default:
-		res.title = name
+	resolved, err := r.lookupSnippets([]healthSnippetTarget{{id, int64(revision), locale}})
+	if err != nil {
+		return snippetResolution{}, err
 	}
-	r.snippets[key] = res
-	return res, nil
+	for k, res := range resolved {
+		r.snippets[k] = res
+	}
+	return r.snippets[key], nil
+}
+
+func (r *healthResolver) lookupAssets(ids []string) (map[string]assetResolution, error) {
+	out := make(map[string]assetResolution, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := r.s.tx.Query(r.s.ctx, `SELECT a.id, a.name, EXISTS(SELECT 1 FROM asset_versions v WHERE v.asset_id=a.id)
+ FROM assets a
+ WHERE a.id = ANY($1) AND a.project_id=$2`, ids, r.project)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var res assetResolution
+		var hasVersion bool
+		if err = rows.Scan(&id, &res.title, &hasVersion); err != nil {
+			return nil, err
+		}
+		if !hasVersion {
+			res.reason = coreapi.HealthIssueReasonAssetMissing
+		}
+		out[id] = res
+	}
+	return out, rows.Err()
 }
 
 func (r *healthResolver) asset(id string) (assetResolution, error) {
 	if res, ok := r.assets[id]; ok {
 		return res, nil
 	}
-	var name string
-	var exists bool
-	err := r.s.tx.QueryRow(r.s.ctx, `SELECT a.name, EXISTS(SELECT 1 FROM asset_versions v WHERE v.asset_id=a.id) FROM assets a
- WHERE a.id=$1 AND a.project_id=$2`, id, r.project).Scan(&name, &exists)
-	res := assetResolution{}
-	if errors.Is(err, pgx.ErrNoRows) {
-		res.reason = coreapi.HealthIssueReasonAssetMissing
-		r.assets[id] = res
-		return res, nil
-	}
+	resolved, err := r.lookupAssets([]string{id})
 	if err != nil {
-		return res, err
+		return assetResolution{}, err
 	}
-	res.title = name
-	if !exists {
-		res.reason = coreapi.HealthIssueReasonAssetMissing
+	for k, res := range resolved {
+		r.assets[k] = res
 	}
-	r.assets[id] = res
-	return res, nil
+	if _, found := r.assets[id]; !found {
+		r.assets[id] = assetResolution{reason: coreapi.HealthIssueReasonAssetMissing}
+	}
+	return r.assets[id], nil
 }
 
-func (r *healthResolver) api(id, operationID string) (coreapi.HealthIssueReason, string, error) {
-	resolution, ok := r.apis[id]
-	if !ok {
-		var name, lifecycle string
-		var revision *int
-		var validation, document *string
-		err := r.s.tx.QueryRow(r.s.ctx, `SELECT d.name,d.lifecycle,r.revision_no,r.validation->>'state',r.document
+// lookupApis resolves the API definitions behind a batch of apiRef targets in
+// one statement; an id absent from the Project resolves to target_unavailable.
+func (r *healthResolver) lookupApis(ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := r.s.tx.Query(r.s.ctx, `SELECT d.id,d.name,d.lifecycle,r.revision_no,r.validation->>'state',r.document
  FROM api_definitions d
  LEFT JOIN LATERAL (
    SELECT revision_no,validation,document FROM api_definition_revisions
    WHERE api_definition_id=d.id ORDER BY revision_no DESC LIMIT 1
  ) r ON true
- WHERE d.id=$1 AND d.project_id=$2 AND d.deleted_at IS NULL`, id, r.project).Scan(&name, &lifecycle, &revision, &validation, &document)
+ WHERE d.id = ANY($1) AND d.project_id=$2 AND d.deleted_at IS NULL`, ids, r.project)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, lifecycle string
+		resolution := apiResolution{}
+		var revision *int64
+		var validation, document *string
+		if err = rows.Scan(&id, &resolution.name, &lifecycle, &revision, &validation, &document); err != nil {
+			return err
+		}
 		switch {
-		case errors.Is(err, pgx.ErrNoRows):
-			resolution.reason = coreapi.HealthIssueReasonTargetUnavailable
-		case err != nil:
-			return "", "", err
 		case lifecycle == "archived":
 			resolution.reason = coreapi.HealthIssueReasonTargetArchived
-			resolution.name = name
 		case revision == nil:
 			resolution.reason = coreapi.HealthIssueReasonRevisionMissing
-			resolution.name = name
 		case validation != nil && *validation == "invalid":
 			resolution.reason = coreapi.HealthIssueReasonRevisionInvalid
-			resolution.name = name
 		default:
-			resolution.name = name
 			resolution.document = document
 		}
 		r.apis[id] = resolution
+	}
+	return rows.Err()
+}
+
+func (r *healthResolver) api(id, operationID string) (coreapi.HealthIssueReason, string, error) {
+	resolution, ok := r.apis[id]
+	if !ok {
+		if err := r.lookupApis([]string{id}); err != nil {
+			return "", "", err
+		}
+		resolution, ok = r.apis[id]
+		if !ok {
+			resolution = apiResolution{reason: coreapi.HealthIssueReasonTargetUnavailable}
+			r.apis[id] = resolution
+		}
 	}
 	if resolution.reason != "" || operationID == "" {
 		return resolution.reason, resolution.name, nil
@@ -384,6 +650,79 @@ func (r *healthResolver) api(id, operationID string) (coreapi.HealthIssueReason,
 		return coreapi.HealthIssueReasonOperationMissing, resolution.name, nil
 	}
 	return "", resolution.name, nil
+}
+
+// prefetch resolves every target the sources reference with one statement per
+// kind of row, so the per-reference checks then run on warm caches instead of
+// issuing up to four statements per distinct target.
+func (r *healthResolver) prefetch(sources []healthContextSource) error {
+	documents, snippets, assets, apis := []healthDocumentTarget{}, []healthSnippetTarget{}, []string{}, []string{}
+	seenDocuments, seenSnippets, seenAssets, seenApis := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for _, source := range sources {
+		for _, ref := range source.refs {
+			switch ref.referenceType {
+			case coreapi.HealthReferenceTypeDocumentReference:
+				t := healthDocumentTarget{ref.targetID, source.locale}
+				if _, done := r.documents[t.key()]; !done && !seenDocuments[t.key()] {
+					seenDocuments[t.key()] = true
+					documents = append(documents, t)
+				}
+			case coreapi.HealthReferenceTypeSnippetReference:
+				t := healthSnippetTarget{ref.targetID, int64(ref.revision), source.locale}
+				if _, done := r.snippets[t.key()]; !done && !seenSnippets[t.key()] {
+					seenSnippets[t.key()] = true
+					snippets = append(snippets, t)
+				}
+			case coreapi.HealthReferenceTypeAssetReference:
+				if _, done := r.assets[ref.targetID]; !done && !seenAssets[ref.targetID] {
+					seenAssets[ref.targetID] = true
+					assets = append(assets, ref.targetID)
+				}
+			case coreapi.HealthReferenceTypeApiReference:
+				if _, done := r.apis[ref.targetID]; !done && !seenApis[ref.targetID] {
+					seenApis[ref.targetID] = true
+					apis = append(apis, ref.targetID)
+				}
+			}
+		}
+	}
+	resolved, err := r.lookupDocuments(documents)
+	if err != nil {
+		return err
+	}
+	for k, resolution := range resolved {
+		r.documents[k] = resolution
+	}
+	snippetResolutions, err := r.lookupSnippets(snippets)
+	if err != nil {
+		return err
+	}
+	for k, res := range snippetResolutions {
+		r.snippets[k] = res
+	}
+	assetResolutions, err := r.lookupAssets(assets)
+	if err != nil {
+		return err
+	}
+	for k, res := range assetResolutions {
+		r.assets[k] = res
+	}
+	// An id the batch did not return does not exist in the Project; resolve it
+	// here so the check never falls back to one statement per missing target.
+	for _, id := range assets {
+		if _, found := r.assets[id]; !found {
+			r.assets[id] = assetResolution{reason: coreapi.HealthIssueReasonAssetMissing}
+		}
+	}
+	if err := r.lookupApis(apis); err != nil {
+		return err
+	}
+	for _, id := range apis {
+		if _, found := r.apis[id]; !found {
+			r.apis[id] = apiResolution{reason: coreapi.HealthIssueReasonTargetUnavailable}
+		}
+	}
+	return nil
 }
 
 func healthIssue(ref healthRef, reason coreapi.HealthIssueReason, status coreapi.HealthIssueStatus, sourceTitle, targetTitle string, sourceBody any) coreapi.HealthIssue {
@@ -414,7 +753,12 @@ func healthIssue(ref healthRef, reason coreapi.HealthIssueReason, status coreapi
 
 // checkContext emits only problem references and returns the complete counts.
 func (r *healthResolver) checkContext(sourceDocID string, body any, locale, sourceTitle string) ([]coreapi.HealthIssue, coreapi.HealthIssueSummary, bool, error) {
-	refs := kdocHealthRefs(body)
+	return r.checkRefs(sourceDocID, body, kdocHealthRefs(body), locale, sourceTitle)
+}
+
+// checkRefs is checkContext over references that were already collected from
+// the body, so a context is parsed once per report.
+func (r *healthResolver) checkRefs(sourceDocID string, body any, refs []healthRef, locale, sourceTitle string) ([]coreapi.HealthIssue, coreapi.HealthIssueSummary, bool, error) {
 	selfBody := bodyMap(body)
 	issues := []coreapi.HealthIssue{}
 	summary := coreapi.HealthIssueSummary{}
@@ -494,6 +838,11 @@ func (r *healthResolver) checkContext(sourceDocID string, body any, locale, sour
 }
 
 func bodyMap(body any) map[string]any {
+	// A decoded body is already a map; the round trip below is only for other
+	// shapes, and it would re-parse every context of a health report.
+	if value, ok := body.(map[string]any); ok {
+		return value
+	}
 	raw, _ := json.Marshal(body)
 	value := map[string]any{}
 	_ = json.Unmarshal(raw, &value)
@@ -521,6 +870,9 @@ type healthContextSource struct {
 	revision *int
 	title    string
 	body     any
+	// refs are the health references of body, collected once when the source
+	// is built so prefetch and the check share one parse.
+	refs []healthRef
 }
 
 // documentHealth is the P8-T002 current-context report. It requires Document
@@ -552,10 +904,13 @@ func (s *projectSession) documentHealth(id string) (*projectResponse, error) {
 		return nil, err
 	}
 	resolver := newHealthResolver(s, p.ProjectId)
+	if err = resolver.prefetch(sources); err != nil {
+		return nil, err
+	}
 	contexts := make([]coreapi.HealthContext, 0, len(sources))
 	total := coreapi.HealthIssueSummary{}
 	for _, source := range sources {
-		issues, summary, truncated, err := resolver.checkContext(id, source.body, source.locale, source.title)
+		issues, summary, truncated, err := resolver.checkRefs(id, source.body, source.refs, source.locale, source.title)
 		if err != nil {
 			return nil, err
 		}
@@ -607,34 +962,82 @@ func (s *projectSession) healthSources(id string) ([]healthContextSource, error)
 	if err != nil {
 		return nil, err
 	}
-	sources := []healthContextSource{}
+	// The current review/approved Revisions of every Locale come in one
+	// statement instead of one per Locale pointer.
+	type revisionPointer struct {
+		locale string
+		number int
+	}
+	pointers := []revisionPointer{}
+	locales, numbers := []string{}, []int64{}
 	for _, row := range variants {
-		var body any
-		if err = json.Unmarshal(row.body, &body); err != nil {
-			return nil, err
-		}
-		sources = append(sources, healthContextSource{kind: coreapi.HealthContextKindWorkingCopy, locale: row.locale, title: row.title, body: body})
-		seen := map[int]bool{}
+		seen := map[int64]bool{}
 		for _, pointer := range []*int{row.review, row.approved} {
-			if pointer == nil || seen[*pointer] {
+			if pointer == nil || seen[int64(*pointer)] {
 				continue
 			}
-			seen[*pointer] = true
-			var revTitle string
-			var raw []byte
-			if err = s.tx.QueryRow(s.ctx, `SELECT title,body FROM document_revisions
- WHERE document_id=$1 AND locale=$2 AND revision_no=$3`, id, row.locale, *pointer).Scan(&revTitle, &raw); err != nil {
-				if errors.Is(err, pgx.ErrNoRows) {
-					return nil, err
-				}
-				return nil, err
+			seen[int64(*pointer)] = true
+			pointers = append(pointers, revisionPointer{row.locale, *pointer})
+			locales = append(locales, row.locale)
+			numbers = append(numbers, int64(*pointer))
+		}
+	}
+	revisions := map[revisionPointer]healthRevision{}
+	if len(pointers) > 0 {
+		rrows, e := s.tx.Query(s.ctx, `SELECT r.locale,r.revision_no,r.title,r.body
+ FROM document_revisions r
+ JOIN unnest($1::text[],$2::bigint[]) AS k(locale,revision_no) ON r.locale=k.locale AND r.revision_no=k.revision_no
+ WHERE r.document_id=$3`, locales, numbers, id)
+		if e != nil {
+			return nil, e
+		}
+		for rrows.Next() {
+			var pointer revisionPointer
+			var revision healthRevision
+			if e = rrows.Scan(&pointer.locale, &pointer.number, &revision.title, &revision.body); e != nil {
+				rrows.Close()
+				return nil, e
 			}
-			var revisionBody any
-			if err = json.Unmarshal(raw, &revisionBody); err != nil {
-				return nil, err
+			revisions[pointer] = revision
+		}
+		e = rrows.Err()
+		rrows.Close()
+		if e != nil {
+			return nil, e
+		}
+	}
+	decode := func(raw []byte) (any, error) {
+		var body any
+		if e := json.Unmarshal(raw, &body); e != nil {
+			return nil, e
+		}
+		return body, nil
+	}
+	sources := []healthContextSource{}
+	for _, row := range variants {
+		body, e := decode(row.body)
+		if e != nil {
+			return nil, e
+		}
+		sources = append(sources, healthContextSource{kind: coreapi.HealthContextKindWorkingCopy, locale: row.locale, title: row.title, body: body, refs: kdocHealthRefs(body)})
+		seen := map[int64]bool{}
+		for _, pointer := range []*int{row.review, row.approved} {
+			if pointer == nil || seen[int64(*pointer)] {
+				continue
 			}
-			number := *pointer
-			sources = append(sources, healthContextSource{kind: coreapi.HealthContextKindRevision, locale: row.locale, revision: &number, title: revTitle, body: revisionBody})
+			seen[int64(*pointer)] = true
+			key := revisionPointer{row.locale, *pointer}
+			revision, found := revisions[key]
+			if !found {
+				// A Locale pointer without its Revision row, as before.
+				return nil, pgx.ErrNoRows
+			}
+			revisionBody, e := decode(revision.body)
+			if e != nil {
+				return nil, e
+			}
+			number := key.number
+			sources = append(sources, healthContextSource{kind: coreapi.HealthContextKindRevision, locale: row.locale, revision: &number, title: revision.title, body: revisionBody, refs: kdocHealthRefs(revisionBody)})
 		}
 	}
 	sort.SliceStable(sources, func(i, j int) bool {

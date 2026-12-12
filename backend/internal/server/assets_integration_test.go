@@ -120,8 +120,12 @@ func TestAssetsIntegration(t *testing.T) {
 		if e = json.Unmarshal(data, &decoded); e != nil {
 			t.Fatalf("response %d: %s", response.StatusCode, data)
 		}
-		if response.Header.Get("Cache-Control") != "no-store" {
-			t.Fatal("missing no-store")
+		// Everything is no-store except the content-addressed bytes of one
+		// Asset version, which a caller may cache (P8-T015).
+		if cache := response.Header.Get("Cache-Control"); cache != "no-store" &&
+			!(method == "GET" && strings.HasPrefix(path, "/assets/") && strings.HasSuffix(strings.SplitN(path, "?", 2)[0], "/content") &&
+				cache == "private, max-age=31536000, immutable") {
+			t.Fatalf("unexpected Cache-Control %q on %s %s", cache, method, path)
 		}
 		route := path
 		if i := strings.IndexByte(path, '?'); i >= 0 {

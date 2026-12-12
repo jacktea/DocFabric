@@ -6812,15 +6812,18 @@
       "phase": 8,
       "epic": "P8-E05",
       "title": "消除后端高频 N+1 SQL、将全部 S3 I/O 移出 DB 事务并支持 GET 304 与不可变缓存",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P8-T010",
-        "P8-T013"
+        "P8-T013",
+        "P8-T014"
       ],
-      "owner": null,
-      "review": null,
-      "path": "phase-8/P8-T015.md"
+      "owner": "ZCode (GLM)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T015.md",
+      "path": "phase-8/P8-T015.md",
+      "handoff": "handoffs/P8-T016-next-session.md"
     },
     {
       "id": "P8-T016",

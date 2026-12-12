@@ -2634,7 +2634,8 @@
       "input": {
         "headers": {
           "content-type": "application/json",
-          "cache-control": "no-store"
+          "cache-control": "private, max-age=31536000, immutable",
+          "etag": "\"b5d7fe049eec7bb76b1f905ee23423c5fb1e84fac01e1235d75ef66623802b72\""
         },
         "body": {
           "assetId": "asset-1",
@@ -5574,7 +5575,8 @@
       "input": {
         "headers": {
           "content-type": "application/json",
-          "cache-control": "no-store"
+          "cache-control": "private, max-age=31536000, immutable",
+          "etag": "\"a445caa374dc46744c71c37dfb0e8e4389ea3f58fb8ec4761178af11b60136d0\""
         },
         "body": {
           "buildId": "bld-1",
@@ -5931,7 +5933,8 @@
       "input": {
         "headers": {
           "content-type": "application/json",
-          "cache-control": "no-store"
+          "cache-control": "private, max-age=31536000, immutable",
+          "etag": "\"b5d7fe049eec7bb76b1f905ee23423c5fb1e84fac01e1235d75ef66623802b72\""
         },
         "body": {
           "assetId": "asset-1",
@@ -12565,7 +12568,8 @@
       "input": {
         "headers": {
           "content-type": "application/json",
-          "cache-control": "no-store"
+          "cache-control": "no-store",
+          "etag": "\"f30f22d760c26397f4ebb311d201d23f06300902aa01ce8dc9d94dbd8ee50fd7\""
         },
         "body": {
           "assetId": "asset-1",
@@ -12602,7 +12606,8 @@
       "input": {
         "headers": {
           "content-type": "application/json",
-          "cache-control": "no-store"
+          "cache-control": "no-store",
+          "etag": "\"9245f7587c8766b314f6ef3dec14131b8728d0eaf3ecd9015db54c343b3c39e6\""
         },
         "body": {
           "assetId": "asset-1",
@@ -23669,7 +23674,8 @@
           "content-type": "image/svg+xml",
           "cache-control": "private, max-age=31536000, immutable",
           "x-content-type-options": "nosniff",
-          "content-security-policy": "sandbox"
+          "content-security-policy": "sandbox",
+          "etag": "\"5a7484127b63c7e5c59e501186fb3a3173244af0a66873003832929f45529e0c\""
         },
         "body": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMjAwIDEyMCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4="
       },
@@ -23727,7 +23733,8 @@
       "input": {
         "headers": {
           "content-type": "application/json",
-          "cache-control": "no-store"
+          "cache-control": "no-store",
+          "etag": "\"c7c957a1b8df54a7dc5eab601bbcb6bc0896a41a1478e542f5fd9af4e40967c8\""
         },
         "body": {
           "drawingId": "drw_01JARCH",

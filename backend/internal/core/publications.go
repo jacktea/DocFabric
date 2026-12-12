@@ -30,6 +30,10 @@ import (
 // the V3 manifest carries its frozen subset.
 const selectPublication = `SELECT id,site_id,project_id,snapshot_no,manifest,effective_theme,summary,created_by,created_at,metadata_version FROM publications`
 
+// selectPublicationSummary is selectPublication without the manifest and
+// effective_theme columns, for listings that never return them.
+const selectPublicationSummary = `SELECT id,site_id,project_id,snapshot_no,summary,created_by,created_at FROM publications`
+
 type publicationRow struct {
 	id                       string
 	site, project            string
@@ -529,6 +533,104 @@ func blockString(block map[string]any, key string) string {
 	return value
 }
 
+// walkKdocBlocks visits every block of a body and of its nested content in
+// document order.
+func walkKdocBlocks(blocks []map[string]any, visit func(block map[string]any)) {
+	for _, block := range blocks {
+		visit(block)
+		if children, ok := block["content"].([]any); ok {
+			nested := make([]map[string]any, 0, len(children))
+			for _, child := range children {
+				if node, isMap := child.(map[string]any); isMap {
+					nested = append(nested, node)
+				}
+			}
+			walkKdocBlocks(nested, visit)
+		}
+	}
+}
+
+// prefetchPublicationPins reads the Assets and the drawing Revisions the given
+// bodies reference in two statements, so bindingsFor finds every pin cached
+// whatever the number of references. A reference without a row is left alone:
+// bindingsFor reports it at the block that names it, exactly as before.
+func (s *projectSession) prefetchPublicationPins(sources []publicationSource, project string, assets map[string]*assetPin, drawings map[string]*drawingPin) error {
+	var assetIDs, drawingIDs []string
+	var drawingVersions []int64
+	seenAsset, seenDrawing := map[string]bool{}, map[string]bool{}
+	for _, source := range sources {
+		walkKdocBlocks(kdocBlocks(source.body), func(block map[string]any) {
+			switch block["type"] {
+			case "image", "attachment":
+				if assetID := blockString(block, "assetId"); assetID != "" && assets[assetID] == nil && !seenAsset[assetID] {
+					seenAsset[assetID] = true
+					assetIDs = append(assetIDs, assetID)
+				}
+			case "drawingBlock":
+				attrs, _ := block["attrs"].(map[string]any)
+				drawingID, _ := attrs["drawingId"].(string)
+				version, _ := attrs["version"].(float64)
+				if !idPattern.MatchString(drawingID) || version < 1 {
+					return
+				}
+				key := drawingID + "/" + strconv.FormatInt(int64(version), 10)
+				if drawings[key] == nil && !seenDrawing[key] {
+					seenDrawing[key] = true
+					drawingIDs = append(drawingIDs, drawingID)
+					drawingVersions = append(drawingVersions, int64(version))
+				}
+			}
+		})
+	}
+	if len(assetIDs) > 0 {
+		// The highest version of each Asset, as the per-reference read chose it.
+		rows, err := s.tx.Query(s.ctx, `SELECT DISTINCT ON (a.id) a.id,a.default_alt_text,v.version,v.media_type,v.sha256 FROM assets a
+ JOIN asset_versions v ON v.asset_id=a.id
+ WHERE a.id = ANY($1) AND a.project_id=$2
+ ORDER BY a.id,v.version DESC`, assetIDs, project)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var id string
+			pin := &assetPin{}
+			if err = rows.Scan(&id, &pin.altDefault, &pin.version, &pin.mediaType, &pin.sha256); err != nil {
+				rows.Close()
+				return err
+			}
+			assets[id] = pin
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return err
+		}
+	}
+	if len(drawingIDs) > 0 {
+		rows, err := s.tx.Query(s.ctx, `SELECT dr.drawing_id,dr.version,dr.svg_sha256,d.title
+ FROM unnest($1::text[],$2::bigint[]) AS k(drawing_id,version)
+ JOIN drawing_revisions dr ON dr.drawing_id=k.drawing_id AND dr.version=k.version AND dr.project_id=$3
+ JOIN drawings d ON d.id=dr.drawing_id AND d.project_id=dr.project_id`, drawingIDs, drawingVersions, project)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			pin := &drawingPin{}
+			if err = rows.Scan(&pin.drawingID, &pin.version, &pin.sha256, &pin.title); err != nil {
+				rows.Close()
+				return err
+			}
+			drawings[pin.drawingID+"/"+strconv.FormatInt(pin.version, 10)] = pin
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // hasBlockId reports whether a KDoc body contains a block with this id, for
 // documentRef anchor validation inside the pinned snapshot.
 func hasBlockId(body map[string]any, wanted string) bool {
@@ -606,6 +708,70 @@ func publicationBuildWarnings(raw []byte) ([]string, error) {
 		}
 	}
 	return unique, nil
+}
+
+// loadFaqAnswers reads the pinned answer of every (FAQ, target locale) in one
+// statement over UNNEST and returns the pinned Revisions that have no row,
+// keyed by target key and FAQ. The payload loop reports the first of them in
+// its own visiting order, exactly where the per-FAQ read used to stop.
+func (s *projectSession) loadFaqAnswers(funnel *faqFunnel, targets []string) (map[string]bool, error) {
+	var keys, faqs, locales []string
+	var revisions []int64
+	for _, target := range targets {
+		key := normalizeLocale(target)
+		names := make([]string, 0, len(funnel.pinned[key]))
+		for faq := range funnel.pinned[key] {
+			names = append(names, faq)
+		}
+		sort.Strings(names)
+		for _, faq := range names {
+			pin := funnel.pinned[key][faq]
+			keys = append(keys, key)
+			faqs = append(faqs, faq)
+			locales = append(locales, pin.actual)
+			revisions = append(revisions, pin.revision)
+		}
+	}
+	loaded := map[string]bool{}
+	if len(keys) == 0 {
+		return loaded, nil
+	}
+	rows, err := s.tx.Query(s.ctx, `SELECT k.key,k.faq,r.answer
+ FROM unnest($1::text[],$2::text[],$3::text[],$4::bigint[]) AS k(key,faq,locale,revision)
+ JOIN faq_revisions r ON r.faq_id=k.faq AND r.locale=k.locale AND r.revision_no=k.revision`,
+		keys, faqs, locales, revisions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var key, faq string
+		var raw []byte
+		if err = rows.Scan(&key, &faq, &raw); err != nil {
+			return nil, err
+		}
+		pin := funnel.pinned[key][faq]
+		pin.answer = map[string]any{}
+		if err = json.Unmarshal(raw, &pin.answer); err != nil {
+			return nil, err
+		}
+		loaded[pinKey(key, faq)] = true
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	missing := map[string]bool{}
+	for i := range keys {
+		if id := pinKey(keys[i], faqs[i]); !loaded[id] {
+			missing[id] = true
+		}
+	}
+	return missing, nil
+}
+
+// pinKey identifies one pinned entry of a funnel by target key and identity.
+func pinKey(key, id string) string {
+	return key + "\x00" + id
 }
 
 // createPublication runs the snapshot generation transaction (ADR-022): gate
@@ -695,11 +861,41 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	if err = s.loadPinnedBodies(funnel, targets); err != nil {
 		return nil, err
 	}
+	// The pinned FAQ answers are read in one statement as well. A pinned
+	// Revision without its row is reported by the payload loop at the exact
+	// place the per-FAQ read used to report it.
+	faqAnswersMissing := map[string]bool{}
+	if funnel.faqs != nil {
+		if faqAnswersMissing, err = s.loadFaqAnswers(funnel.faqs, targets); err != nil {
+			return nil, err
+		}
+	}
 
 	// Resolve every document source before the Audience gate: frozen excerpts
 	// can publish content from outside the Site sources, so they join the same
 	// anonymous-exposure denominator as published documents and FAQs.
 	resolver := newPublicationResolver(s, project, id, draft, funnel)
+	// Every reference of the Document and FAQ sources is resolved in a fixed
+	// number of statements before the first source is scanned, so the cost
+	// no longer follows the number of referenced Documents.
+	referencing := make([]publicationSource, 0, len(ids)*len(targets))
+	for _, key := range targetKeys(targets) {
+		for _, document := range ids {
+			if pin := pinned[key][document]; pin != nil {
+				referencing = append(referencing, publicationSource{body: pin.body, target: pin.target})
+			}
+		}
+	}
+	if funnel.faqs != nil {
+		for _, pins := range funnel.faqs.pinned {
+			for _, pin := range pins {
+				referencing = append(referencing, publicationSource{body: pin.answer, target: pin.target})
+			}
+		}
+	}
+	if err = resolver.prefetch(referencing); err != nil {
+		return nil, err
+	}
 	documentResolutions := map[string]map[string]sourceResolution{}
 	for _, key := range targetKeys(targets) {
 		documentResolutions[key] = map[string]sourceResolution{}
@@ -1090,6 +1286,12 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		return out
 	}
 
+	// The pinned Documents and the FAQ answers are the bodies known so far;
+	// their exact-version dependencies are read before the first binding pass.
+	if err = s.prefetchPublicationPins(referencing, project, assets, drawings); err != nil {
+		return nil, err
+	}
+
 	manifestDocuments := []map[string]any{}
 	for _, target := range targets {
 		key := normalizeLocale(target)
@@ -1157,19 +1359,10 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 				}
 				routeOwners[route] = faq + "@" + key
 				pin.route = route
-				var answer []byte
-				err := s.tx.QueryRow(s.ctx, `SELECT answer FROM faq_revisions WHERE faq_id=$1 AND locale=$2 AND revision_no=$3`, faq, pin.actual, pin.revision).Scan(&answer)
-				if errors.Is(err, pgx.ErrNoRows) {
+				if faqAnswersMissing[pinKey(key, faq)] {
 					return snapshotIssues([2]string{"/faqs/" + faq, "inconsistent"}), nil
 				}
-				if err != nil {
-					return nil, err
-				}
-				answerBody := map[string]any{}
-				if e := json.Unmarshal(answer, &answerBody); e != nil {
-					return nil, e
-				}
-				pin.answer = answerBody
+				answerBody := pin.answer
 				fixed, reject, err := bindingsFor("/faqs/"+faq, answerBody, pin.actual, pin.target)
 				if err != nil {
 					return nil, err
@@ -1281,50 +1474,99 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	// with cycle rejection — the manifest forbids re-resolution by consumers.
 	inProgress := map[string]bool{}
 	done := map[string]bool{}
+	// snippetClosureRow is one exact Revision the current level names.
+	type snippetClosureRow struct {
+		body       []byte
+		approvedAt *time.Time
+		name       string
+	}
+	snippetKeyOf := func(item snippetRef) string {
+		return item.snippetID + "/" + strconv.FormatInt(item.revision, 10) + "/" + item.locale
+	}
+	// The queue is drained one level at a time: one statement reads every
+	// Revision a level names, then the level is judged in queue order, so a
+	// missing or unapproved Revision still names the block that led to it.
 	for len(snippetQueue) > 0 {
-		item := snippetQueue[0]
-		snippetQueue = snippetQueue[1:]
-		snippetID, revisionNumber, locale := item.snippetID, item.revision, item.locale
-		snippetKey := snippetID + "/" + strconv.FormatInt(revisionNumber, 10) + "/" + locale
-		if done[snippetKey] {
-			continue
-		}
-		if inProgress[snippetKey] {
-			return snapshotIssues([2]string{"/snippets", "inconsistent"}), nil
-		}
-		inProgress[snippetKey] = true
-		var body []byte
-		var approvedAt *time.Time
-		var snippetName string
-		err := s.tx.QueryRow(s.ctx, `SELECT r.body,r.approved_at,n.name FROM snippet_revisions r JOIN snippets n ON n.id=r.snippet_id
-		 WHERE r.snippet_id=$1 AND r.revision_no=$2 AND r.locale=$3 AND n.project_id=$4`,
-			snippetID, revisionNumber, locale, project).Scan(&body, &approvedAt, &snippetName)
-		if err != nil || approvedAt == nil {
-			return snapshotIssues([2]string{item.pointer, "inconsistent"}), nil
-		}
-		snippetBody := map[string]any{}
-		if e := json.Unmarshal(body, &snippetBody); e != nil {
-			return nil, e
-		}
-		fixed, reject, err := bindingsFor("/snippets/"+snippetID, snippetBody, locale, locale)
-		if err != nil {
-			return nil, err
-		}
-		if reject != nil {
-			return snapshotIssues(*reject), nil
-		}
-		resolution, err := resolver.resolveSource(sourceSnippetMode, "snippet", snippetID, locale, locale, revisionNumber, snippetBody, snippetName)
-		if err != nil {
-			if errors.Is(err, errDuplicateExcerptSource) {
-				return snapshotIssues([2]string{"/excerpts", "inconsistent"}), nil
+		level := snippetQueue
+		snippetQueue = nil
+		var ids []string
+		var numbers []int64
+		var locales []string
+		queued := map[string]bool{}
+		for _, item := range level {
+			key := snippetKeyOf(item)
+			if done[key] || queued[key] {
+				continue
 			}
-			return nil, err
+			queued[key] = true
+			ids = append(ids, item.snippetID)
+			numbers = append(numbers, item.revision)
+			locales = append(locales, item.locale)
 		}
-		bindings := mergeBindings(fixed, resolution.bindings)
-		readerSnippetBody := snippetBody
-		snippets[snippetKey] = map[string]any{"snippetId": snippetID, "revision": revisionNumber, "locale": locale, "body": readerSnippetBody, "bindings": bindings}
-		done[snippetKey] = true
-		delete(inProgress, snippetKey)
+		loaded := map[string]*snippetClosureRow{}
+		if len(ids) > 0 {
+			rows, e := s.tx.Query(s.ctx, `SELECT r.snippet_id,r.revision_no,r.locale,r.body,r.approved_at,n.name
+ FROM unnest($1::text[],$2::bigint[],$3::text[]) AS k(snippet_id,revision,locale)
+ JOIN snippet_revisions r ON r.snippet_id=k.snippet_id AND r.revision_no=k.revision AND r.locale=k.locale
+ JOIN snippets n ON n.id=r.snippet_id
+ WHERE n.project_id=$4`, ids, numbers, locales, project)
+			if e != nil {
+				return nil, e
+			}
+			for rows.Next() {
+				row := &snippetClosureRow{}
+				var snippetID, locale string
+				var revisionNumber int64
+				if e = rows.Scan(&snippetID, &revisionNumber, &locale, &row.body, &row.approvedAt, &row.name); e != nil {
+					rows.Close()
+					return nil, e
+				}
+				loaded[snippetID+"/"+strconv.FormatInt(revisionNumber, 10)+"/"+locale] = row
+			}
+			e = rows.Err()
+			rows.Close()
+			if e != nil {
+				return nil, e
+			}
+		}
+		for _, item := range level {
+			snippetID, revisionNumber, locale := item.snippetID, item.revision, item.locale
+			snippetKey := snippetKeyOf(item)
+			if done[snippetKey] {
+				continue
+			}
+			if inProgress[snippetKey] {
+				return snapshotIssues([2]string{"/snippets", "inconsistent"}), nil
+			}
+			inProgress[snippetKey] = true
+			row := loaded[snippetKey]
+			if row == nil || row.approvedAt == nil {
+				return snapshotIssues([2]string{item.pointer, "inconsistent"}), nil
+			}
+			snippetBody := map[string]any{}
+			if e := json.Unmarshal(row.body, &snippetBody); e != nil {
+				return nil, e
+			}
+			fixed, reject, err := bindingsFor("/snippets/"+snippetID, snippetBody, locale, locale)
+			if err != nil {
+				return nil, err
+			}
+			if reject != nil {
+				return snapshotIssues(*reject), nil
+			}
+			resolution, err := resolver.resolveSource(sourceSnippetMode, "snippet", snippetID, locale, locale, revisionNumber, snippetBody, row.name)
+			if err != nil {
+				if errors.Is(err, errDuplicateExcerptSource) {
+					return snapshotIssues([2]string{"/excerpts", "inconsistent"}), nil
+				}
+				return nil, err
+			}
+			bindings := mergeBindings(fixed, resolution.bindings)
+			readerSnippetBody := snippetBody
+			snippets[snippetKey] = map[string]any{"snippetId": snippetID, "revision": revisionNumber, "locale": locale, "body": readerSnippetBody, "bindings": bindings}
+			done[snippetKey] = true
+			delete(inProgress, snippetKey)
+		}
 	}
 	snippetList := make([]map[string]any, 0, len(snippets))
 	for _, value := range snippets {
@@ -1506,17 +1748,38 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		publicationID, diagnosticsJSON, diagnosticsTruncated); err != nil {
 		return nil, err
 	}
-	for _, payload := range faqPayloadRows {
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_faq_payloads(publication_id,faq_id,locale,path,sha256,media_type,byte_size,content) VALUES($1,$2,$3,$4,$5,'application/json',$6,$7)`,
-			publicationID, payload.faq, payload.locale, payload.path, payload.sha256, len(payload.content), payload.content); err != nil {
-			return nil, err
-		}
+	// Payloads are stored row per FAQ and API Revision; UNNEST writes each
+	// family in one statement whatever the count.
+	faqIDs := make([]string, len(faqPayloadRows))
+	faqLocales := make([]string, len(faqPayloadRows))
+	faqPaths := make([]string, len(faqPayloadRows))
+	faqSHAs := make([]string, len(faqPayloadRows))
+	faqContents := make([][]byte, len(faqPayloadRows))
+	for i, payload := range faqPayloadRows {
+		faqIDs[i], faqLocales[i], faqPaths[i], faqSHAs[i], faqContents[i] = payload.faq, payload.locale, payload.path, payload.sha256, payload.content
 	}
-	for _, payload := range apiPayloadRows {
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_api_payloads(publication_id,api_definition_id,definition_revision,locale,path,sha256,media_type,byte_size,content) VALUES($1,$2,$3,$4,$5,$6,'application/json',$7,$8)`,
-			publicationID, payload.definitionID, payload.revision, payload.locale, payload.path, payload.sha256, payload.byteSize, payload.content); err != nil {
-			return nil, err
-		}
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_faq_payloads(publication_id,faq_id,locale,path,sha256,media_type,byte_size,content)
+ SELECT $1,k.faq,k.locale,k.path,k.sha256,'application/json',octet_length(k.content),k.content
+ FROM unnest($2::text[],$3::text[],$4::text[],$5::text[],$6::bytea[]) AS k(faq,locale,path,sha256,content)`,
+		publicationID, faqIDs, faqLocales, faqPaths, faqSHAs, faqContents); err != nil {
+		return nil, err
+	}
+	apiIDs := make([]string, len(apiPayloadRows))
+	apiRevisions := make([]int64, len(apiPayloadRows))
+	apiLocales := make([]string, len(apiPayloadRows))
+	apiPaths := make([]string, len(apiPayloadRows))
+	apiSHAs := make([]string, len(apiPayloadRows))
+	apiSizes := make([]int, len(apiPayloadRows))
+	apiContents := make([][]byte, len(apiPayloadRows))
+	for i, payload := range apiPayloadRows {
+		apiIDs[i], apiRevisions[i], apiLocales[i], apiPaths[i], apiSHAs[i], apiSizes[i], apiContents[i] =
+			payload.definitionID, payload.revision, payload.locale, payload.path, payload.sha256, payload.byteSize, payload.content
+	}
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_api_payloads(publication_id,api_definition_id,definition_revision,locale,path,sha256,media_type,byte_size,content)
+ SELECT $1,k.definition,k.revision,k.locale,k.path,k.sha256,'application/json',k.size,k.content
+ FROM unnest($2::text[],$3::bigint[],$4::text[],$5::text[],$6::text[],$7::int[],$8::bytea[]) AS k(definition,revision,locale,path,sha256,size,content)`,
+		publicationID, apiIDs, apiRevisions, apiLocales, apiPaths, apiSHAs, apiSizes, apiContents); err != nil {
+		return nil, err
 	}
 	response := coreapi.PublicationSnapshot{
 		PublicationId: coreapi.Id(publicationID), SiteId: coreapi.Id(id), ProjectId: coreapi.Id(project),
@@ -1775,14 +2038,14 @@ func (s *projectSession) listPublications(id string, q url.Values) (*projectResp
 	if err = s.tx.QueryRow(s.ctx, `SELECT COUNT(*)::int FROM publications WHERE site_id=$1`, id).Scan(&total); err != nil {
 		return nil, err
 	}
-	rows, e := s.tx.Query(s.ctx, selectPublication+` WHERE site_id=$1 AND ($2='' OR id COLLATE "C" > $2 COLLATE "C") ORDER BY id COLLATE "C" LIMIT $3`, id, afterID, limit+1)
+	rows, e := s.tx.Query(s.ctx, selectPublicationSummary+` WHERE site_id=$1 AND ($2='' OR id COLLATE "C" > $2 COLLATE "C") ORDER BY id COLLATE "C" LIMIT $3`, id, afterID, limit+1)
 	if e != nil {
 		return nil, e
 	}
 	items := []coreapi.PublicationSnapshot{}
 	for rows.Next() {
 		var row publicationRow
-		if e := rows.Scan(&row.id, &row.site, &row.project, &row.snapshotNo, &row.manifest, &row.theme, &row.summary, &row.createdBy, &row.createdAt, &row.version); e != nil {
+		if e := rows.Scan(&row.id, &row.site, &row.project, &row.snapshotNo, &row.summary, &row.createdBy, &row.createdAt); e != nil {
 			rows.Close()
 			return nil, e
 		}

@@ -339,6 +339,9 @@ func (s *Server) GetSite(ctx context.Context, request coreapi.GetSiteRequestObje
 	case 200:
 		var response coreapi.GetSite200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSite304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSite400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -438,6 +441,9 @@ func (s *Server) GetSiteSources(ctx context.Context, request coreapi.GetSiteSour
 	case 200:
 		var response coreapi.GetSiteSources200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSiteSources304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSiteSources400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -528,6 +534,9 @@ func (s *Server) GetSiteAudienceRisk(ctx context.Context, request coreapi.GetSit
 	case 200:
 		var response coreapi.GetSiteAudienceRisk200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSiteAudienceRisk304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSiteAudienceRisk400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -581,6 +590,9 @@ func (s *Server) GetSiteNavigation(ctx context.Context, request coreapi.GetSiteN
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetSiteNavigation200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSiteNavigation304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSiteNavigation400ApplicationProblemPlusJSONResponse
@@ -671,6 +683,9 @@ func (s *Server) GetSiteTheme(ctx context.Context, request coreapi.GetSiteThemeR
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetSiteTheme200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSiteTheme304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSiteTheme400ApplicationProblemPlusJSONResponse
@@ -819,6 +834,9 @@ func (s *Server) GetSitePublication(ctx context.Context, request coreapi.GetSite
 	case 200:
 		var response coreapi.GetSitePublication200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSitePublication304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSitePublication400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -902,6 +920,9 @@ func (s *Server) GetSitePins(ctx context.Context, request coreapi.GetSitePinsReq
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetSitePins200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSitePins304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSitePins400ApplicationProblemPlusJSONResponse
@@ -1022,6 +1043,9 @@ func (s *Server) GetProject(ctx context.Context, request coreapi.GetProjectReque
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetProject200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetProject304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetProject400ApplicationProblemPlusJSONResponse
@@ -1719,6 +1743,9 @@ func (s *Server) GetAssetFolder(ctx context.Context, request coreapi.GetAssetFol
 	case 200:
 		var response coreapi.GetAssetFolder200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetAssetFolder304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetAssetFolder400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -1935,6 +1962,9 @@ func (s *Server) GetAsset(ctx context.Context, request coreapi.GetAssetRequestOb
 	case 200:
 		var response coreapi.GetAsset200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetAsset304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetAsset400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -2085,6 +2115,9 @@ func (s *Server) GetAssetVersionPreview(ctx context.Context, request coreapi.Get
 	case 200:
 		var response coreapi.GetAssetVersionPreview200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetAssetVersionPreview304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetAssetVersionPreview400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -2115,6 +2148,9 @@ func (s *Server) GetAssetVersionContent(ctx context.Context, request coreapi.Get
 	case 200:
 		var response coreapi.GetAssetVersionContent200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetAssetVersionContent304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetAssetVersionContent400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -2144,6 +2180,9 @@ func (s *Server) GetDocument(ctx context.Context, request coreapi.GetDocumentReq
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetDocument200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetDocument304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetDocument400ApplicationProblemPlusJSONResponse
@@ -2475,6 +2514,9 @@ func (s *Server) GetWorkingCopy(ctx context.Context, request coreapi.GetWorkingC
 	case 200:
 		var response coreapi.GetWorkingCopy200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetWorkingCopy304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetWorkingCopy400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -2595,6 +2637,9 @@ func (s *Server) GetEditorial(ctx context.Context, request coreapi.GetEditorialR
 	case 200:
 		var response coreapi.GetEditorial200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetEditorial304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetEditorial400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -2657,6 +2702,9 @@ func (s *Server) GetDocumentGovernance(ctx context.Context, request coreapi.GetD
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetDocumentGovernance200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetDocumentGovernance304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetDocumentGovernance400ApplicationProblemPlusJSONResponse
@@ -2748,6 +2796,9 @@ func (s *Server) GetPermissions(ctx context.Context, request coreapi.GetPermissi
 	case 200:
 		var response coreapi.GetPermissions200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetPermissions304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetPermissions400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -2834,6 +2885,9 @@ func (s *Server) GetSpace(ctx context.Context, request coreapi.GetSpaceRequestOb
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetSpace200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSpace304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSpace400ApplicationProblemPlusJSONResponse
@@ -3045,6 +3099,9 @@ func (s *Server) GetSnippet(ctx context.Context, request coreapi.GetSnippetReque
 	case 200:
 		var response coreapi.GetSnippet200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSnippet304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSnippet400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -3071,6 +3128,9 @@ func (s *Server) GetSnippetDraft(ctx context.Context, request coreapi.GetSnippet
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetSnippetDraft200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSnippetDraft304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSnippetDraft400ApplicationProblemPlusJSONResponse
@@ -3435,6 +3495,9 @@ func (s *Server) GetPublicationBuildContent(ctx context.Context, request coreapi
 	case 200:
 		var response coreapi.GetPublicationBuildContent200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetPublicationBuildContent304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetPublicationBuildContent400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -3581,6 +3644,9 @@ func (s *Server) GetSitePreviewAssetContent(ctx context.Context, request coreapi
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetSitePreviewAssetContent200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSitePreviewAssetContent304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSitePreviewAssetContent400ApplicationProblemPlusJSONResponse
@@ -3830,6 +3896,9 @@ func (s *Server) GetFaq(ctx context.Context, request coreapi.GetFaqRequestObject
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetFaq200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetFaq304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetFaq400ApplicationProblemPlusJSONResponse
@@ -4191,6 +4260,9 @@ func (s *Server) GetFaqWorkingCopy(ctx context.Context, request coreapi.GetFaqWo
 	case 200:
 		var response coreapi.GetFaqWorkingCopy200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetFaqWorkingCopy304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetFaqWorkingCopy400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -4310,6 +4382,9 @@ func (s *Server) GetFaqEditorial(ctx context.Context, request coreapi.GetFaqEdit
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetFaqEditorial200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetFaqEditorial304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetFaqEditorial400ApplicationProblemPlusJSONResponse
@@ -4431,6 +4506,9 @@ func (s *Server) GetFaqCategory(ctx context.Context, request coreapi.GetFaqCateg
 	case 200:
 		var response coreapi.GetFaqCategory200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetFaqCategory304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetFaqCategory400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -4523,6 +4601,9 @@ func (s *Server) GetFaqCategoryAssignments(ctx context.Context, request coreapi.
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetFaqCategoryAssignments200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetFaqCategoryAssignments304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetFaqCategoryAssignments400ApplicationProblemPlusJSONResponse
@@ -4667,6 +4748,9 @@ func (s *Server) GetApiDefinition(ctx context.Context, request coreapi.GetApiDef
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetApiDefinition200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetApiDefinition304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetApiDefinition400ApplicationProblemPlusJSONResponse
@@ -5412,6 +5496,9 @@ func (s *Server) GetTeam(ctx context.Context, request coreapi.GetTeamRequestObje
 	case 200:
 		var response coreapi.GetTeam200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetTeam304Response
+		return response, populate(&response, e)
 	case 401:
 		var response coreapi.GetTeam401ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -5528,6 +5615,9 @@ func (s *Server) GetOrganizationIdentityProvider(ctx context.Context, request co
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetOrganizationIdentityProvider200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetOrganizationIdentityProvider304Response
 		return response, populate(&response, e)
 	case 401:
 		var response coreapi.GetOrganizationIdentityProvider401ApplicationProblemPlusJSONResponse
@@ -6039,6 +6129,9 @@ func (s *Server) GetOrganizationSiteRuntime(ctx context.Context, request coreapi
 	case 200:
 		var response coreapi.GetOrganizationSiteRuntime200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetOrganizationSiteRuntime304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetOrganizationSiteRuntime400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -6432,6 +6525,9 @@ func (s *Server) GetOrganizationAiSettings(ctx context.Context, request coreapi.
 	case 200:
 		var response coreapi.GetOrganizationAiSettings200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetOrganizationAiSettings304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetOrganizationAiSettings400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -6545,6 +6641,9 @@ func (s *Server) GetProjectAiSettings(ctx context.Context, request coreapi.GetPr
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetProjectAiSettings200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetProjectAiSettings304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetProjectAiSettings400ApplicationProblemPlusJSONResponse
@@ -6692,6 +6791,9 @@ func (s *Server) GetSiteAiSettings(ctx context.Context, request coreapi.GetSiteA
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetSiteAiSettings200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSiteAiSettings304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSiteAiSettings400ApplicationProblemPlusJSONResponse
@@ -7589,6 +7691,9 @@ func (s *Server) GetDocumentAnnotationThread(ctx context.Context, request coreap
 	case 200:
 		var response coreapi.GetDocumentAnnotationThread200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetDocumentAnnotationThread304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetDocumentAnnotationThread400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -7982,6 +8087,9 @@ func (s *Server) GetDrawingRevisionSvg(ctx context.Context, request coreapi.GetD
 	case 200:
 		var response coreapi.GetDrawingRevisionSvg200ImagesvgXmlResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetDrawingRevisionSvg304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetDrawingRevisionSvg400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -8009,6 +8117,9 @@ func (s *Server) GetDrawingRevisionSchema(ctx context.Context, request coreapi.G
 	case 200:
 		var response coreapi.GetDrawingRevisionSchema200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetDrawingRevisionSchema304Response
+		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetDrawingRevisionSchema400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -8035,6 +8146,9 @@ func (s *Server) GetSiteDistributionSettings(ctx context.Context, request coreap
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetSiteDistributionSettings200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetSiteDistributionSettings304Response
 		return response, populate(&response, e)
 	case 400:
 		var response coreapi.GetSiteDistributionSettings400ApplicationProblemPlusJSONResponse
@@ -8282,6 +8396,9 @@ func (s *Server) GetOrganizationWebhookSubscription(ctx context.Context, request
 	case 200:
 		var response coreapi.GetOrganizationWebhookSubscription200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetOrganizationWebhookSubscription304Response
+		return response, populate(&response, e)
 	case 401:
 		var response coreapi.GetOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -8450,6 +8567,9 @@ func (s *Server) GetOrganizationNotificationSmtpSettings(ctx context.Context, re
 	case 200:
 		var response coreapi.GetOrganizationNotificationSmtpSettings200JSONResponse
 		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetOrganizationNotificationSmtpSettings304Response
+		return response, populate(&response, e)
 	case 401:
 		var response coreapi.GetOrganizationNotificationSmtpSettings401ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
@@ -8554,6 +8674,9 @@ func (s *Server) GetProjectWebhookSubscription(ctx context.Context, request core
 	switch e.Response.Status {
 	case 200:
 		var response coreapi.GetProjectWebhookSubscription200JSONResponse
+		return response, populate(&response, e)
+	case 304:
+		var response coreapi.GetProjectWebhookSubscription304Response
 		return response, populate(&response, e)
 	case 401:
 		var response coreapi.GetProjectWebhookSubscription401ApplicationProblemPlusJSONResponse

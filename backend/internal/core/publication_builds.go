@@ -222,14 +222,20 @@ func (s *projectSession) getBuild(site, id string, content bool) (*projectRespon
 	if err != nil {
 		return nil, err
 	}
-	if s.storage == nil {
-		return problem("STORAGE_UNAVAILABLE"), nil
+	// The artifact is content-addressed by its committed digest, so a caller
+	// holding it is answered before object storage is read.
+	if notModified, done := s.notModifiedObject(sha); done {
+		return notModified, nil
 	}
-	body, err := s.storage.Get(s.ctx, key)
-	if err != nil || int64(len(body)) != size || digest(string(body)) != sha {
-		return problem("STORAGE_UNAVAILABLE"), nil
-	}
-	return &projectResponse{status: 200, body: map[string]any{"buildId": id, "sha256": sha, "byteSize": size, "mediaType": media, "contentBase64": base64.StdEncoding.EncodeToString(body)}}, nil
+	// The archive is read once the transaction has committed.
+	return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
+		body, err := storage.Get(ctx, key)
+		if err != nil || int64(len(body)) != size || digest(string(body)) != sha {
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+		return &projectResponse{status: 200, body: map[string]any{"buildId": id, "sha256": sha, "byteSize": size, "mediaType": media, "contentBase64": base64.StdEncoding.EncodeToString(body)},
+			etag: objectETag(sha), cacheControl: immutableCacheControl}, nil
+	})
 }
 
 func (s *projectSession) listBuilds(site, publication string, q url.Values) (*projectResponse, error) {

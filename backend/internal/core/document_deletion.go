@@ -74,6 +74,41 @@ func (s *projectSession) userDisplayName(organization, userID string) (nullable.
 	return nullable.NewNullableWithValue(*name), nil
 }
 
+// userDisplayNames is the batch form of userDisplayName: one statement resolves
+// every requested User of the Organization; unknown Users are simply absent.
+func (s *projectSession) userDisplayNames(organization string, userIDs []string) (map[string]nullable.Nullable[string], error) {
+	out := make(map[string]nullable.Nullable[string], len(userIDs))
+	if len(userIDs) == 0 {
+		return out, nil
+	}
+	rows, err := s.tx.Query(s.ctx, `SELECT om.user_id,NULLIF(btrim(u.display_name),'')
+ FROM organization_memberships om
+ JOIN users u ON u.id=om.user_id
+ WHERE om.organization_id=$1 AND om.user_id = ANY($2)`, organization, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var userID string
+		var name *string
+		if err = rows.Scan(&userID, &name); err != nil {
+			return nil, err
+		}
+		if name != nil {
+			out[userID] = nullable.NewNullableWithValue(*name)
+		}
+	}
+	return out, rows.Err()
+}
+
+func displayNameOf(names map[string]nullable.Nullable[string], userID string) nullable.Nullable[string] {
+	if name, ok := names[userID]; ok {
+		return name
+	}
+	return nullable.NewNullNullable[string]()
+}
+
 func trashedDocumentETagWithLocales(r documentRow, locales []string, organization, principal string) string {
 	deletedAt := ""
 	if r.deletedAt != nil {
@@ -194,19 +229,16 @@ SELECT id,parent_node_id,position,document_id,depth
 	return list, rows.Err()
 }
 
-func (s *projectSession) checkCascadeDescendantsEditable(nodes []docSubtreeNode, lockRows bool) (allEditable bool, err error) {
+// lockCascadeDescendantsEditable locks and checks each descendant Document of
+// the subtree in order, stopping at the first one the principal may not edit.
+// It runs inside the deleting transaction, so its per-Document FOR UPDATE and
+// short-circuit stay as they are.
+func (s *projectSession) lockCascadeDescendantsEditable(nodes []docSubtreeNode) (allEditable bool, err error) {
 	for _, n := range nodes[1:] {
 		if n.documentID == nil {
 			continue
 		}
-		// loadDocumentIncludingTrashed handles both active docs and permission lookup;
-		// descendants inside space_nodes belong to active docs.
-		var doc documentRow
-		lock := ""
-		if lockRows {
-			lock = " FOR UPDATE OF d"
-		}
-		doc, err = scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1"+lock, *n.documentID, s.principal))
+		doc, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1 FOR UPDATE OF d", *n.documentID, s.principal))
 		if err != nil {
 			return false, err
 		}
@@ -217,51 +249,88 @@ func (s *projectSession) checkCascadeDescendantsEditable(nodes []docSubtreeNode,
 	return true, nil
 }
 
-func (s *projectSession) countReferencingDocuments(projectID string, targetDocIDSet map[string]bool) (int, error) {
-	rows, err := s.tx.Query(s.ctx, selectDocument+" WHERE d.project_id=$1 AND d.deleted_at IS NULL ORDER BY d.id COLLATE \"C\" ASC", projectID, s.principal)
-	if err != nil {
-		return 0, err
+// cascadeDescendantsEditable is the preflight form of
+// lockCascadeDescendantsEditable: one statement reads every descendant
+// Document and no row is locked. The outcome follows the sequential form, so
+// a missing Document reports pgx.ErrNoRows and an uneditable one false.
+func (s *projectSession) cascadeDescendantsEditable(nodes []docSubtreeNode) (bool, error) {
+	if len(nodes) == 0 {
+		return true, nil
 	}
-	readable := map[string]bool{}
+	ids := make([]string, 0, len(nodes))
+	for _, n := range nodes[1:] {
+		if n.documentID != nil {
+			ids = append(ids, *n.documentID)
+		}
+	}
+	if len(ids) == 0 {
+		return true, nil
+	}
+	rows, err := s.tx.Query(s.ctx, selectDocument+` WHERE d.id = ANY($1)`, ids, s.principal)
+	if err != nil {
+		return false, err
+	}
+	found := map[string]documentRow{}
 	for rows.Next() {
 		doc, e := scanDocument(rows)
 		if e != nil {
 			rows.Close()
-			return 0, e
+			return false, e
 		}
-		if targetDocIDSet[doc.id] {
-			continue
-		}
-		if slices.Contains(actionsFor(doc.role()), coreapi.PermissionAction("read")) {
-			readable[doc.id] = true
-		}
+		found[doc.id] = doc
 	}
-	if err = rows.Err(); err != nil {
-		rows.Close()
-		return 0, err
-	}
+	err = rows.Err()
 	rows.Close()
-	if len(readable) == 0 {
+	if err != nil {
+		return false, err
+	}
+	for _, id := range ids {
+		doc, ok := found[id]
+		if !ok {
+			return false, pgx.ErrNoRows
+		}
+		if doc.deletedAt != nil || !slices.Contains(actionsFor(doc.role()), coreapi.PermissionAction("edit")) {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// countReferencingWorkingCopies counts the Documents of the Project that the
+// principal may read, other than the excluded ones, and whose current
+// WorkingCopy holds a reference matched by match. Readability is pushed down
+// as readableByPrincipalSQL, and only bodies that mention a target id as text
+// reach Go: a reference always carries its target id as a string value, so
+// the text test admits candidates and never drops a referencing body.
+func (s *projectSession) countReferencingWorkingCopies(projectID string, targets, excluded []string, match func(healthRef) bool) (int, error) {
+	if len(targets) == 0 {
 		return 0, nil
 	}
-
-	brows, err := s.tx.Query(s.ctx, `SELECT w.document_id,w.body
-  FROM document_working_copies w
-  JOIN document_variants v USING(document_id,locale)
-  JOIN documents d ON d.id=v.document_id
- WHERE d.project_id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL`, projectID)
+	if excluded == nil {
+		excluded = []string{}
+	}
+	rows, err := s.tx.Query(s.ctx, principalProjectRoleCTE+`SELECT w.document_id, w.body
+ FROM document_working_copies w
+ JOIN document_variants v ON v.document_id=w.document_id AND v.locale=w.locale
+ JOIN documents d ON d.id=w.document_id
+ JOIN spaces s ON s.id=d.space_id
+ WHERE `+readableByPrincipalSQL()+`
+   AND d.deleted_at IS NULL AND v.deleted_at IS NULL
+   AND NOT (d.id = ANY($4::text[]))
+   AND EXISTS (SELECT 1 FROM unnest($3::text[]) AS t(id) WHERE position(t.id in w.body::text) > 0)
+ ORDER BY w.document_id COLLATE "C" ASC`, projectID, s.principal, targets, excluded)
 	if err != nil {
 		return 0, err
 	}
-	defer brows.Close()
+	defer rows.Close()
 	referencing := map[string]bool{}
-	for brows.Next() {
+	for rows.Next() {
 		var docID string
 		var raw []byte
-		if err = brows.Scan(&docID, &raw); err != nil {
+		if err = rows.Scan(&docID, &raw); err != nil {
 			return 0, err
 		}
-		if !readable[docID] || referencing[docID] {
+		if referencing[docID] {
 			continue
 		}
 		var body any
@@ -269,16 +338,64 @@ func (s *projectSession) countReferencingDocuments(projectID string, targetDocID
 			continue
 		}
 		for _, ref := range kdocHealthRefs(body) {
-			if ref.referenceType == coreapi.HealthReferenceTypeDocumentReference && targetDocIDSet[ref.targetID] {
+			if match(ref) {
 				referencing[docID] = true
 				break
 			}
 		}
 	}
-	if err = brows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return 0, err
 	}
 	return len(referencing), nil
+}
+
+func (s *projectSession) countReferencingDocuments(projectID string, targetDocIDSet map[string]bool) (int, error) {
+	targets := make([]string, 0, len(targetDocIDSet))
+	for id := range targetDocIDSet {
+		targets = append(targets, id)
+	}
+	slices.Sort(targets)
+	// The targets themselves never count as referencing Documents.
+	return s.countReferencingWorkingCopies(projectID, targets, targets, func(ref healthRef) bool {
+		return ref.referenceType == coreapi.HealthReferenceTypeDocumentReference && targetDocIDSet[ref.targetID]
+	})
+}
+
+// sitePayloads reads the site_sources and site_navigation payloads of the
+// given Sites in one statement each; a Site without a row is absent from the
+// matching map.
+func (s *projectSession) sitePayloads(siteIDs []string) (sources, navigation map[string][]byte, err error) {
+	sources, navigation = map[string][]byte{}, map[string][]byte{}
+	if len(siteIDs) == 0 {
+		return sources, navigation, nil
+	}
+	for _, load := range []struct {
+		table, column string
+		into          map[string][]byte
+	}{{"site_sources", "sources", sources}, {"site_navigation", "nodes", navigation}} {
+		rows, e := s.tx.Query(s.ctx, `SELECT site_id, `+load.column+` FROM `+load.table+` WHERE site_id = ANY($1) ORDER BY site_id COLLATE "C" ASC`, siteIDs)
+		if e != nil {
+			return nil, nil, e
+		}
+		for rows.Next() {
+			var siteID string
+			var raw []byte
+			if e = rows.Scan(&siteID, &raw); e != nil {
+				rows.Close()
+				return nil, nil, e
+			}
+			if _, seen := load.into[siteID]; !seen {
+				load.into[siteID] = raw
+			}
+		}
+		e = rows.Err()
+		rows.Close()
+		if e != nil {
+			return nil, nil, e
+		}
+	}
+	return sources, navigation, nil
 }
 
 func (s *projectSession) activeSiteBindings(projectID, spaceID string, targetDocIDs []string, projectRole string) ([]coreapi.SiteDeletionBinding, bool, error) {
@@ -312,13 +429,21 @@ func (s *projectSession) activeSiteBindings(projectID, spaceID string, targetDoc
 	}
 	srows.Close()
 
+	siteIDs := make([]string, len(sites))
+	for i, st := range sites {
+		siteIDs[i] = st.id
+	}
+	rawSourcesBySite, rawNavBySite, err := s.sitePayloads(siteIDs)
+	if err != nil {
+		return nil, false, err
+	}
+
 	bindings := []coreapi.SiteDeletionBinding{}
 	canForce := true
 	for _, st := range sites {
 		canUnbind := projectRole == "administrator" || st.owner == s.principal
 
-		var rawSources []byte
-		if err = s.tx.QueryRow(s.ctx, `SELECT sources FROM site_sources WHERE site_id=$1`, st.id).Scan(&rawSources); err == nil {
+		if rawSources, ok := rawSourcesBySite[st.id]; ok {
 			var sources []coreapi.SiteSource
 			if err = json.Unmarshal(rawSources, &sources); err != nil {
 				return nil, false, err
@@ -345,12 +470,9 @@ func (s *projectSession) activeSiteBindings(projectID, spaceID string, targetDoc
 					})
 				}
 			}
-		} else if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, false, err
 		}
 
-		var rawNav []byte
-		if err = s.tx.QueryRow(s.ctx, `SELECT nodes FROM site_navigation WHERE site_id=$1`, st.id).Scan(&rawNav); err == nil {
+		if rawNav, ok := rawNavBySite[st.id]; ok {
 			var nav []coreapi.SiteNavigationNode
 			if err = json.Unmarshal(rawNav, &nav); err != nil {
 				return nil, false, err
@@ -400,8 +522,6 @@ func (s *projectSession) activeSiteBindings(projectID, spaceID string, targetDoc
 				}
 			}
 			walkNav(nav)
-		} else if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, false, err
 		}
 	}
 	return bindings, canForce, nil
@@ -577,7 +697,7 @@ func (s *projectSession) getDocumentDeletePreflight(docID string, q url.Values) 
 		}
 	}
 	descCount := max(0, len(subtree)-1)
-	editableDescendants, err := s.checkCascadeDescendantsEditable(subtree, false)
+	editableDescendants, err := s.cascadeDescendantsEditable(subtree)
 	if err != nil {
 		return nil, err
 	}
@@ -638,11 +758,13 @@ func (s *projectSession) promoteSpaceChildren(spaceID string, rootNode docSubtre
 			break
 		}
 	}
+	// One statement moves every direct child under the deleted node's parent.
+	moves := make([]spaceNodeMove, 0, len(directChildren))
 	for _, child := range directChildren {
-		if _, err = s.tx.Exec(s.ctx, `UPDATE space_nodes SET parent_node_id=$2,metadata_version=$3 WHERE id=$1 AND space_id=$4`,
-			child.id, rootNode.parent, randomSecretToken(), spaceID); err != nil {
-			return 0, err
-		}
+		moves = append(moves, spaceNodeMove{id: child.id, reparent: true, parent: rootNode.parent, position: child.pos, version: randomSecretToken()})
+	}
+	if err = s.reparentSpaceNodes(spaceID, moves); err != nil {
+		return 0, err
 	}
 	merged := make([]treeSibling, 0, len(parentSiblings)+len(directChildren))
 	merged = append(merged, parentSiblings[:insertAt]...)
@@ -735,7 +857,7 @@ func (s *projectSession) deleteDocument(docID string) (*projectResponse, error) 
 
 	targetDocIDs := []string{docID}
 	if strategy == "cascade" {
-		editable, err := s.checkCascadeDescendantsEditable(subtree, true)
+		editable, err := s.lockCascadeDescendantsEditable(subtree)
 		if err != nil {
 			return nil, err
 		}

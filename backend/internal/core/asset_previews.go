@@ -53,26 +53,41 @@ func (s *projectSession) assetPreview(id string, version int, variant coreapi.As
 		return nil, err
 	}
 	body := coreapi.AssetPreviewResponse{AssetId: id, Version: version, Variant: variant, Image: info}
+	// The tag names everything the answer carries by its committed values: the
+	// image state with its inspection and, once ready, the receipt of the
+	// preview bytes. A caller holding this answer is not sent it again, and
+	// object storage is not read for that. The answer itself stays no-store.
+	image, err := json.Marshal(info)
+	if err != nil {
+		return nil, err
+	}
+	etag := `"` + digest(string(image)+"\x00"+string(stored)) + `"`
+	if s.notModified(etag) {
+		return notModifiedResponse(etag, ""), nil
+	}
 	if info.PreviewState != "ready" {
-		return &projectResponse{status: 200, body: body}, nil
+		return &projectResponse{status: 200, body: body, etag: etag}, nil
 	}
 	var receipt assetpreview.Receipt
 	if err = json.Unmarshal(stored, &receipt); err != nil {
 		return nil, err
 	}
-	reader, ok := s.storage.(interface {
-		GetLimited(context.Context, string, int) ([]byte, error)
+	// The preview bytes are read once the transaction has committed.
+	return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
+		reader, ok := storage.(interface {
+			GetLimited(context.Context, string, int) ([]byte, error)
+		})
+		if !ok {
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+		data, err := reader.GetLimited(ctx, key, spec.Bytes)
+		if err != nil || !receipt.Matches(data, spec) {
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+		body.Preview = &coreapi.AssetPreviewBytes{
+			MediaType: "image/png", Width: receipt.Width, Height: receipt.Height, ByteSize: receipt.ByteSize,
+			Sha256: receipt.SHA256, Content: data,
+		}
+		return &projectResponse{status: 200, body: body, etag: etag}, nil
 	})
-	if !ok {
-		return problem("STORAGE_UNAVAILABLE"), nil
-	}
-	data, err := reader.GetLimited(s.ctx, key, spec.Bytes)
-	if err != nil || !receipt.Matches(data, spec) {
-		return problem("STORAGE_UNAVAILABLE"), nil
-	}
-	body.Preview = &coreapi.AssetPreviewBytes{
-		MediaType: "image/png", Width: receipt.Width, Height: receipt.Height, ByteSize: receipt.ByteSize,
-		Sha256: receipt.SHA256, Content: data,
-	}
-	return &projectResponse{status: 200, body: body}, nil
 }

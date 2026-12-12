@@ -12,7 +12,11 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const rollbackJSON = `SELECT jsonb_build_object('rollbackId',id,'siteId',site_id,'projectId',project_id,'publicationId',publication_id,'buildId',build_id,'previousPublicationId',previous_publication_id,'previousBuildId',previous_build_id,'rolledBackByUserId',rolled_back_by,'rolledBackAt',rolled_back_at,'policyChanged',policy_changed,'policyConfirmed',policy_confirmed,'reason',reason) FROM publication_rollbacks`
+// rollbackObject builds one rollback JSON value over a publication_rollbacks
+// row, for the single-row rollbackJSON and the per-build batch of the history.
+const rollbackObject = `jsonb_build_object('rollbackId',id,'siteId',site_id,'projectId',project_id,'publicationId',publication_id,'buildId',build_id,'previousPublicationId',previous_publication_id,'previousBuildId',previous_build_id,'rolledBackByUserId',rolled_back_by,'rolledBackAt',rolled_back_at,'policyChanged',policy_changed,'policyConfirmed',policy_confirmed,'reason',reason)`
+
+const rollbackJSON = `SELECT ` + rollbackObject + ` FROM publication_rollbacks`
 
 // This is a comparison of frozen access configuration and content classification,
 // not a new ACL. Manifest V1 currently permits public access only.
@@ -230,86 +234,74 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 	if err != nil {
 		return nil, err
 	}
+	// One statement per kind of row assembles the page: the builds (and the
+	// current build when it sits on another page), their Publications without
+	// the manifest and theme, the activations and the rollbacks. No artifact is
+	// downloaded here: artifactStatus follows the recorded metadata, and the
+	// archive itself is verified by activationCandidate when a rollback runs.
+	lookupIDs := append(append([]string{}, ids...), h.build)
+	builds, err := s.buildDetails(lookupIDs)
+	if err != nil {
+		return nil, err
+	}
+	publications, err := s.publicationSummaries(site, buildPublicationIDs(builds))
+	if err != nil {
+		return nil, err
+	}
+	// As the per-build loadPublication did, a build that names no Publication
+	// of its Site is an error rather than an entry.
+	checked := append([]string{}, ids...)
+	if h.publication != "" && h.build != "" {
+		checked = append(checked, h.build)
+	}
+	for _, id := range checked {
+		if b := builds[id]; b != nil {
+			if _, ok := publications[b["publicationId"].(string)]; !ok {
+				return nil, pgx.ErrNoRows
+			}
+		}
+	}
 	currentAvailable := h.publication == ""
 	if h.publication != "" && h.build != "" {
-		p, _, rej, e := s.activationCandidate(site, h.build)
-		if e != nil {
-			return nil, e
-		}
-		currentAvailable = rej == nil && p.id == h.publication
+		currentBuild := builds[h.build]
+		currentAvailable = s.artifactMetadataAvailable(site, h.build, currentBuild, publicationOf(publications, buildPublicationID(currentBuild))) && buildPublicationID(currentBuild) == h.publication
+	}
+	activations, err := s.activationsByBuild(site, ids)
+	if err != nil {
+		return nil, err
+	}
+	rollbacks, err := s.rollbacksByBuild(site, ids)
+	if err != nil {
+		return nil, err
 	}
 	items := []map[string]any{}
 	for _, id := range ids {
-		b, e := s.buildDetail(id)
-		if errors.Is(e, pgx.ErrNoRows) {
+		b := builds[id]
+		if b == nil {
 			continue
 		}
-		if e != nil {
-			return nil, e
-		}
-		p, e := s.loadPublication(site, b["publicationId"].(string))
-		if e != nil {
-			return nil, e
-		}
+		publication := publications[b["publicationId"].(string)]
 		status := "not_built"
 		var reason any = "not_succeeded"
 		if b["state"] == "succeeded" {
-			_, _, rej, e := s.activationCandidate(site, id)
-			if e != nil {
-				return nil, e
-			}
-			status = "available"
-			reason = nil
-			if rej != nil {
-				status = "unavailable"
-				reason = "artifact_unavailable"
-			} else if h.build == id {
-				reason = "current"
-			} else if h.publication == "" {
-				reason = "no_current"
-			} else if !currentAvailable {
-				reason = "artifact_unavailable"
+			status = "unavailable"
+			reason = "artifact_unavailable"
+			if s.artifactMetadataAvailable(site, id, b, publicationOf(publications, publication.id)) {
+				status = "available"
+				reason = nil
+				if h.build == id {
+					reason = "current"
+				} else if h.publication == "" {
+					reason = "no_current"
+				} else if !currentAvailable {
+					reason = "artifact_unavailable"
+				}
 			}
 		}
-		acts := []json.RawMessage{}
-		rolls := []json.RawMessage{}
-		rows, e := s.tx.Query(s.ctx, `SELECT jsonb_build_object('activationId',id,'siteId',site_id,'projectId',project_id,'publicationId',publication_id,'buildId',build_id,'previousPublicationId',previous_publication_id,'previousBuildId',previous_build_id,'mode',mode,'activatedByUserId',activated_by,'activatedAt',activated_at) FROM publication_activations WHERE site_id=$1 AND build_id=$2 ORDER BY activated_at,id`, site, id)
-		if e != nil {
-			return nil, e
-		}
-		for rows.Next() {
-			var raw []byte
-			if e = rows.Scan(&raw); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			acts = append(acts, json.RawMessage(raw))
-		}
-		e = rows.Err()
-		rows.Close()
-		if e != nil {
-			return nil, e
-		}
-		rows, e = s.tx.Query(s.ctx, rollbackJSON+` WHERE site_id=$1 AND build_id=$2 ORDER BY rolled_back_at,id`, site, id)
-		if e != nil {
-			return nil, e
-		}
-		for rows.Next() {
-			var raw []byte
-			if e = rows.Scan(&raw); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			rolls = append(rolls, json.RawMessage(raw))
-		}
-		e = rows.Err()
-		rows.Close()
-		if e != nil {
-			return nil, e
-		}
-		snapshot := activationDetail(p)
-		delete(snapshot, "manifest")
-		delete(snapshot, "effectiveTheme")
+		// The activation detail without manifest and effectiveTheme, which the
+		// listing never returned.
+		snapshot := map[string]any{"publicationId": publication.id, "siteId": publication.site, "projectId": publication.project, "snapshotNo": publication.snapshotNo, "createdByUserId": publication.createdBy, "createdAt": publication.createdAt, "summary": json.RawMessage(publication.summary)}
+		acts, rolls := activations[id], rollbacks[id]
 		items = append(items, map[string]any{"build": b, "snapshot": snapshot, "isCurrent": h.build == id, "artifactStatus": status, "rollbackEligible": reason == nil, "disabledReason": reason, "activations": acts, "rollbacks": rolls})
 	}
 	var cursor any
@@ -337,6 +329,132 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 		}
 	}
 	return &projectResponse{status: 200, body: map[string]any{"siteId": site, "projectId": r.site.ProjectId, "currentPublicationId": pub, "currentBuildId": build, "currentSnapshotNo": curSnapNo, "currentBuildNo": curBuildNo, "items": items, "nextCursor": cursor, "total": total}}, nil
+}
+
+// activationObject builds one activation JSON value over a publication_activations row.
+const activationObject = `jsonb_build_object('activationId',id,'siteId',site_id,'projectId',project_id,'publicationId',publication_id,'buildId',build_id,'previousPublicationId',previous_publication_id,'previousBuildId',previous_build_id,'mode',mode,'activatedByUserId',activated_by,'activatedAt',activated_at)`
+
+// buildDetails is the batch form of buildDetail: one statement returns every
+// build of ids that exists, keyed by buildId.
+func (s *projectSession) buildDetails(ids []string) (map[string]map[string]any, error) {
+	out := map[string]map[string]any{}
+	rows, err := s.tx.Query(s.ctx, buildJSON+` WHERE b.id = ANY($1)`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var raw []byte
+		var v map[string]any
+		if err = rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		if err = json.Unmarshal(raw, &v); err != nil {
+			return nil, err
+		}
+		out[v["buildId"].(string)] = v
+	}
+	return out, rows.Err()
+}
+
+// publicationOf returns the loaded Publication id or nil when it is absent.
+func publicationOf(publications map[string]publicationRow, id string) *publicationRow {
+	if r, ok := publications[id]; ok {
+		return &r
+	}
+	return nil
+}
+
+func buildPublicationID(build map[string]any) string {
+	if build == nil {
+		return ""
+	}
+	id, _ := build["publicationId"].(string)
+	return id
+}
+
+// buildPublicationIDs lists the distinct Publications the builds name.
+func buildPublicationIDs(builds map[string]map[string]any) []string {
+	seen := map[string]bool{}
+	ids := []string{}
+	for _, build := range builds {
+		if id := buildPublicationID(build); id != "" && !seen[id] {
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+// publicationSummaries loads the Publications of ids without the manifest and
+// effective_theme columns, which listings strip before responding.
+func (s *projectSession) publicationSummaries(site string, ids []string) (map[string]publicationRow, error) {
+	out := map[string]publicationRow{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.tx.Query(s.ctx, selectPublicationSummary+` WHERE site_id=$1 AND id = ANY($2)`, site, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var r publicationRow
+		if err = rows.Scan(&r.id, &r.site, &r.project, &r.snapshotNo, &r.summary, &r.createdBy, &r.createdAt); err != nil {
+			return nil, err
+		}
+		out[r.id] = r
+	}
+	return out, rows.Err()
+}
+
+// activationsByBuild and rollbacksByBuild read the activations and the
+// rollbacks of every build of ids in one statement each, in the chronological
+// order of the per-build reads they replace.
+func (s *projectSession) activationsByBuild(site string, ids []string) (map[string][]json.RawMessage, error) {
+	out := map[string][]json.RawMessage{}
+	rows, err := s.tx.Query(s.ctx, `SELECT build_id, `+activationObject+` FROM publication_activations WHERE site_id=$1 AND build_id = ANY($2) ORDER BY build_id, activated_at, id`, site, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var build string
+		var raw []byte
+		if err = rows.Scan(&build, &raw); err != nil {
+			return nil, err
+		}
+		out[build] = append(out[build], json.RawMessage(raw))
+	}
+	for _, id := range ids {
+		if out[id] == nil {
+			out[id] = []json.RawMessage{}
+		}
+	}
+	return out, rows.Err()
+}
+
+func (s *projectSession) rollbacksByBuild(site string, ids []string) (map[string][]json.RawMessage, error) {
+	out := map[string][]json.RawMessage{}
+	rows, err := s.tx.Query(s.ctx, `SELECT build_id, `+rollbackObject+` FROM publication_rollbacks WHERE site_id=$1 AND build_id = ANY($2) ORDER BY build_id, rolled_back_at, id`, site, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var build string
+		var raw []byte
+		if err = rows.Scan(&build, &raw); err != nil {
+			return nil, err
+		}
+		out[build] = append(out[build], json.RawMessage(raw))
+	}
+	for _, id := range ids {
+		if out[id] == nil {
+			out[id] = []json.RawMessage{}
+		}
+	}
+	return out, rows.Err()
 }
 
 func (s *projectSession) deleteRollback(site, rollback string) (*projectResponse, error) {

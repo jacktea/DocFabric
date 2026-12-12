@@ -39,7 +39,9 @@ const meiliContainer = `docfabric-p4-t008-${process.pid}`;
 const meiliKey = "core-integration-" + crypto.randomBytes(12).toString("hex");
 /** @param {string[]} args @param {import("node:child_process").SpawnSyncOptionsWithStringEncoding} [options] */
 function docker(args, options = { encoding: "utf8" }) {
-  const r = spawnSync("docker", args, options);
+  // The whole-table event queries below outgrew Node's 1 MiB default buffer
+  // as the suites grew; the go test runner already uses the same bound.
+  const r = spawnSync("docker", args, { maxBuffer: 64 << 20, ...options });
   assert.equal(r.status, 0, r.stderr || String(r.error));
   return r.stdout.trim();
 }
@@ -295,7 +297,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Counts|P8T014Keyset|P8T014Final|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|SiteDistributionAndRedirects|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|ApiTokenAccessScopeAndGlobalReadOnlyGuard|AdminMCPReadOnlyEndpoint|AdminMCPWriteEndpoint|AdminMCPAuthoringAndAssets|AiFoundation|AiAuthoring|AiVariantTranslation|AiCrossEntity|AiRagAndHybridSearch|DocumentExport|SpaceImport|DocumentImport|DocumentAnnotations|Drawings|WebhooksEmission|Webhooks)Integration",
+      "Test(Projects|Counts|P8T014Keyset|P8T014Final|P8T015|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|SiteDistributionAndRedirects|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|ApiTokenAccessScopeAndGlobalReadOnlyGuard|AdminMCPReadOnlyEndpoint|AdminMCPWriteEndpoint|AdminMCPAuthoringAndAssets|AiFoundation|AiAuthoring|AiVariantTranslation|AiCrossEntity|AiRagAndHybridSearch|DocumentExport|SpaceImport|DocumentImport|DocumentAnnotations|Drawings|WebhooksEmission|Webhooks)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),

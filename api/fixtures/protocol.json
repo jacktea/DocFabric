@@ -185,6 +185,32 @@
       "expect": "valid"
     },
     {
+      "id": "getEditorial-304",
+      "operationId": "getEditorial",
+      "request": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-none-match": "\"editorial-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"editorial-1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "applyEditorialAction-200",
       "operationId": "applyEditorialAction",
       "request": {
@@ -1183,6 +1209,29 @@
             "code": "NOT_FOUND",
             "traceId": "trace-1"
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProject-304",
+      "operationId": "getProject",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-none-match": "\"1cc1849afef00d6e22fab3262cbff9bd782b9171e3f321a8b23dbe22b00b4d3d\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"1cc1849afef00d6e22fab3262cbff9bd782b9171e3f321a8b23dbe22b00b4d3d\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -6522,6 +6571,29 @@
       "expect": "invalid"
     },
     {
+      "id": "getDocument-304",
+      "operationId": "getDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-none-match": "\"bd7972445d3292a9e3c0cee69b0ef4550430b97fa62e299de500dacf1aaf49b8\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"bd7972445d3292a9e3c0cee69b0ef4550430b97fa62e299de500dacf1aaf49b8\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "unsafe-diagnostic-value",
       "operationId": "saveWorkingCopy",
       "request": {
@@ -6716,6 +6788,32 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getWorkingCopy-304",
+      "operationId": "getWorkingCopy",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-none-match": "\"a7f2388e20bb0f82a69d6f54a048033be0a32000165bc11a01d2ecdf8f672f4e\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"a7f2388e20bb0f82a69d6f54a048033be0a32000165bc11a01d2ecdf8f672f4e\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
     },
     {
       "id": "saveWorkingCopy-bad-success-etag",
@@ -7006,6 +7104,29 @@
               }
             ]
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPermissions-304",
+      "operationId": "getPermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-none-match": "\"9f8930cb1f2e5a035f45d50479f7fbb1ff0767e4a3087c7cc92c0e00c1121d44\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"9f8930cb1f2e5a035f45d50479f7fbb1ff0767e4a3087c7cc92c0e00c1121d44\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -7483,6 +7604,29 @@
               }
             ]
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpace-304",
+      "operationId": "getSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "if-none-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"metadata-1\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -9392,6 +9536,29 @@
       "expect": "valid"
     },
     {
+      "id": "getAsset-304",
+      "operationId": "getAsset",
+      "request": {
+        "path": {
+          "assetId": "asset-1"
+        },
+        "headers": {
+          "if-none-match": "\"asset-metadata-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"asset-metadata-1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "updateAsset-200",
       "operationId": "updateAsset",
       "request": {
@@ -10384,7 +10551,8 @@
         "input": {
           "headers": {
             "content-type": "application/json",
-            "cache-control": "no-store"
+            "cache-control": "private, max-age=31536000, immutable",
+            "etag": "\"b5d7fe049eec7bb76b1f905ee23423c5fb1e84fac01e1235d75ef66623802b72\""
           },
           "body": {
             "assetId": "asset-1",
@@ -10682,6 +10850,30 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getAssetVersionContent-304",
+      "operationId": "getAssetVersionContent",
+      "request": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 1
+        },
+        "headers": {
+          "if-none-match": "\"f0138a905a434369ec7319b5243ad22a385f288f3da3ddb4346be09b305eee53\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "private, max-age=31536000, immutable",
+            "etag": "\"f0138a905a434369ec7319b5243ad22a385f288f3da3ddb4346be09b305eee53\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
     },
     {
       "id": "listSnippets-200",
@@ -11510,6 +11702,29 @@
       "expect": "valid"
     },
     {
+      "id": "getSnippet-304",
+      "operationId": "getSnippet",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "headers": {
+          "if-none-match": "\"snippet-meta-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"snippet-meta-1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "getSnippetDraft-200",
       "operationId": "getSnippetDraft",
       "request": {
@@ -11703,6 +11918,32 @@
               }
             ]
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSnippetDraft-304",
+      "operationId": "getSnippetDraft",
+      "request": {
+        "path": {
+          "snippetId": "snippet-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-none-match": "\"snippet-draft-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"snippet-draft-1\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -14545,6 +14786,29 @@
       "expect": "valid"
     },
     {
+      "id": "getSite-304",
+      "operationId": "getSite",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-none-match": "\"site-new\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"site-new\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "updateSite-200",
       "operationId": "updateSite",
       "request": {
@@ -15415,6 +15679,29 @@
       "expect": "valid"
     },
     {
+      "id": "getSitePins-304",
+      "operationId": "getSitePins",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-none-match": "\"site-new\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"site-new\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "replaceSitePins-200",
       "operationId": "replaceSitePins",
       "request": {
@@ -15876,6 +16163,29 @@
               }
             ]
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteSources-304",
+      "operationId": "getSiteSources",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-none-match": "\"sources-new\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"sources-new\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -16695,6 +17005,29 @@
               }
             ]
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteNavigation-304",
+      "operationId": "getSiteNavigation",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-none-match": "\"nav-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"nav-1\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -19023,6 +19356,30 @@
       "expect": "valid"
     },
     {
+      "id": "getSitePublication-304",
+      "operationId": "getSitePublication",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        },
+        "headers": {
+          "if-none-match": "\"pub-1-frozen\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"pub-1-frozen\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "listPublicationBuilds-200",
       "operationId": "listPublicationBuilds",
       "request": {
@@ -19656,7 +20013,8 @@
         "input": {
           "headers": {
             "content-type": "application/json",
-            "cache-control": "no-store"
+            "cache-control": "private, max-age=31536000, immutable",
+            "etag": "\"a445caa374dc46744c71c37dfb0e8e4389ea3f58fb8ec4761178af11b60136d0\""
           },
           "body": {
             "buildId": "bld-1",
@@ -19861,6 +20219,30 @@
             "code": "STORAGE_UNAVAILABLE",
             "traceId": "trace-1"
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPublicationBuildContent-304",
+      "operationId": "getPublicationBuildContent",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "buildId": "bld-1"
+        },
+        "headers": {
+          "if-none-match": "\"0d1e7cdba779704209e18b38a5674e6573d7913666d21619c3e4938889802889\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "private, max-age=31536000, immutable",
+            "etag": "\"0d1e7cdba779704209e18b38a5674e6573d7913666d21619c3e4938889802889\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -20659,7 +21041,8 @@
         "input": {
           "headers": {
             "content-type": "application/json",
-            "cache-control": "no-store"
+            "cache-control": "private, max-age=31536000, immutable",
+            "etag": "\"b5d7fe049eec7bb76b1f905ee23423c5fb1e84fac01e1235d75ef66623802b72\""
           },
           "body": {
             "assetId": "asset-1",
@@ -20845,6 +21228,31 @@
             "code": "STORAGE_UNAVAILABLE",
             "traceId": "trace-1"
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSitePreviewAssetContent-304",
+      "operationId": "getSitePreviewAssetContent",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "previewId": "preview-1",
+          "assetId": "asset-1"
+        },
+        "headers": {
+          "if-none-match": "\"77c25a3444e1ec9d14569b77e3b7090499b2c9a1d402b2fecc29e870648a11ae\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "private, max-age=31536000, immutable",
+            "etag": "\"77c25a3444e1ec9d14569b77e3b7090499b2c9a1d402b2fecc29e870648a11ae\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -21225,6 +21633,29 @@
             "code": "NOT_FOUND",
             "traceId": "trace-1"
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAudienceRisk-304",
+      "operationId": "getSiteAudienceRisk",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-none-match": "\"risk-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"risk-1\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -25186,6 +25617,32 @@
       "expect": "valid"
     },
     {
+      "id": "getFaqEditorial-304",
+      "operationId": "getFaqEditorial",
+      "request": {
+        "path": {
+          "faqId": "document-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-none-match": "\"editorial-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"editorial-1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "p5-applyEditorialAction-200",
       "operationId": "applyFaqEditorialAction",
       "request": {
@@ -26341,6 +26798,29 @@
       "expect": "valid"
     },
     {
+      "id": "getFaq-304",
+      "operationId": "getFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-none-match": "\"47ff8d18cf403cc670feafe71c459e32215c4e86f17ae72ebaea4015edcf7cce\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"47ff8d18cf403cc670feafe71c459e32215c4e86f17ae72ebaea4015edcf7cce\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "p5-getWorkingCopy-400",
       "operationId": "getFaqWorkingCopy",
       "request": {
@@ -26488,6 +26968,32 @@
             "code": "NOT_FOUND",
             "traceId": "trace-1"
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getFaqWorkingCopy-304",
+      "operationId": "getFaqWorkingCopy",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "if-none-match": "\"76fba216318e68dbe7ac7722510da936f372d9f6f7156c38c6e3b7d2c7204ebf\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"76fba216318e68dbe7ac7722510da936f372d9f6f7156c38c6e3b7d2c7204ebf\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -29237,6 +29743,29 @@
       "expect": "valid"
     },
     {
+      "id": "getFaqCategory-304",
+      "operationId": "getFaqCategory",
+      "request": {
+        "path": {
+          "categoryId": "category-1"
+        },
+        "headers": {
+          "if-none-match": "\"category-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"category-1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "p5-t002-updateFaqCategory-200",
       "operationId": "updateFaqCategory",
       "request": {
@@ -29931,6 +30460,29 @@
               }
             ]
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getFaqCategoryAssignments-304",
+      "operationId": "getFaqCategoryAssignments",
+      "request": {
+        "path": {
+          "faqId": "faq-1"
+        },
+        "headers": {
+          "if-none-match": "\"org-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"org-1\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -30938,6 +31490,29 @@
             "code": "NOT_FOUND",
             "traceId": "trace-1"
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinition-304",
+      "operationId": "getApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-none-match": "\"3c2358d1f3cae7309c6444f6996942866b2496df264138d4eaf30a81c6a45ed7\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"3c2358d1f3cae7309c6444f6996942866b2496df264138d4eaf30a81c6a45ed7\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -33051,6 +33626,29 @@
       "expect": "valid"
     },
     {
+      "id": "getTeam-304",
+      "operationId": "getTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-none-match": "\"team-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"team-1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "updateTeam-MALFORMED_REQUEST",
       "operationId": "updateTeam",
       "request": {
@@ -33909,6 +34507,29 @@
             "code": "NOT_FOUND",
             "traceId": "trace-1"
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationIdentityProvider-304",
+      "operationId": "getOrganizationIdentityProvider",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-none-match": "\"83221c10592e2fe3a22d11e39eeca89d871cba0491d693226566e8e39f301935\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"83221c10592e2fe3a22d11e39eeca89d871cba0491d693226566e8e39f301935\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -39023,7 +39644,8 @@
         "input": {
           "headers": {
             "content-type": "application/json",
-            "cache-control": "no-store"
+            "cache-control": "no-store",
+            "etag": "\"f30f22d760c26397f4ebb311d201d23f06300902aa01ce8dc9d94dbd8ee50fd7\""
           },
           "body": {
             "assetId": "asset-1",
@@ -39068,7 +39690,8 @@
         "input": {
           "headers": {
             "content-type": "application/json",
-            "cache-control": "no-store"
+            "cache-control": "no-store",
+            "etag": "\"ee45a3ced48684b711937b251103251b97c2b405d49c2ac217b5334f9b79b3fd\""
           },
           "body": {
             "assetId": "asset-1",
@@ -39303,6 +39926,31 @@
             "code": "STORAGE_UNAVAILABLE",
             "traceId": "trace-1"
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionPreview-304",
+      "operationId": "getAssetVersionPreview",
+      "request": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail"
+        },
+        "headers": {
+          "if-none-match": "\"21acdbd1546a62c095444491352c16344179425a4b30e9bcde995455447c83eb\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"21acdbd1546a62c095444491352c16344179425a4b30e9bcde995455447c83eb\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -40388,6 +41036,29 @@
       "expect": "valid"
     },
     {
+      "id": "getAssetFolder-304",
+      "operationId": "getAssetFolder",
+      "request": {
+        "path": {
+          "folderId": "folder-1"
+        },
+        "headers": {
+          "if-none-match": "\"943c723d9b11a6aaab135fd9fa66e00e9ffd36f00abbb7d45d04d19b8f533255\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"943c723d9b11a6aaab135fd9fa66e00e9ffd36f00abbb7d45d04d19b8f533255\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "p8-t001-governance-get-200",
       "operationId": "getDocumentGovernance",
       "request": {
@@ -41136,6 +41807,29 @@
               }
             ]
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentGovernance-304",
+      "operationId": "getDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-none-match": "\"version-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"version-1\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -43726,6 +44420,30 @@
               }
             ]
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationSiteRuntime-304",
+      "operationId": "getOrganizationSiteRuntime",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "runtimeId": "rt_0123456789abcdef"
+        },
+        "headers": {
+          "if-none-match": "\"runtime-ver-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"runtime-ver-1\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -48698,6 +49416,29 @@
       "expect": "valid"
     },
     {
+      "id": "getSiteTheme-304",
+      "operationId": "getSiteTheme",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-none-match": "\"theme-1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"theme-1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "replaceSiteTheme-appearance-200",
       "operationId": "replaceSiteTheme",
       "request": {
@@ -49267,6 +50008,29 @@
               }
             ]
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiSettings-304",
+      "operationId": "getOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-none-match": "\"073f801783279246e03202e9ad94dd4c9360baa881929c98759b29746224a19a\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"073f801783279246e03202e9ad94dd4c9360baa881929c98759b29746224a19a\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -50133,6 +50897,29 @@
       "expect": "valid"
     },
     {
+      "id": "getProjectAiSettings-304",
+      "operationId": "getProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-none-match": "\"cca7018a0ac967a415e68641a94bcd5342397d5da1dd83891dc850bcbb0cfa94\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"cca7018a0ac967a415e68641a94bcd5342397d5da1dd83891dc850bcbb0cfa94\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "replaceProjectAiSettings-400",
       "operationId": "replaceProjectAiSettings",
       "request": {
@@ -50842,6 +51629,29 @@
               }
             ]
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAiSettings-304",
+      "operationId": "getSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-none-match": "\"f68fe37e7dfd2a6eabc0972b8531011fe8d9fd8e158e2efe722a000c3c09ae02\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"f68fe37e7dfd2a6eabc0972b8531011fe8d9fd8e158e2efe722a000c3c09ae02\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -66210,6 +67020,30 @@
       "expect": "valid"
     },
     {
+      "id": "getDocumentAnnotationThread-304",
+      "operationId": "getDocumentAnnotationThread",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "threadId": "at_01jf00000000000001"
+        },
+        "headers": {
+          "if-none-match": "\"2df18db531728d196590c4bed138cc7259402af5387b7b4d9859db37d3117f1e\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"2df18db531728d196590c4bed138cc7259402af5387b7b4d9859db37d3117f1e\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "deleteDocumentAnnotationThread-400",
       "operationId": "deleteDocumentAnnotationThread",
       "request": {
@@ -69993,7 +70827,8 @@
             "content-type": "image/svg+xml",
             "cache-control": "private, max-age=31536000, immutable",
             "x-content-type-options": "nosniff",
-            "content-security-policy": "sandbox"
+            "content-security-policy": "sandbox",
+            "etag": "\"5a7484127b63c7e5c59e501186fb3a3173244af0a66873003832929f45529e0c\""
           },
           "body": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMjAwIDEyMCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4="
         }
@@ -70142,6 +70977,31 @@
       "expect": "valid"
     },
     {
+      "id": "getDrawingRevisionSvg-304",
+      "operationId": "getDrawingRevisionSvg",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        },
+        "headers": {
+          "if-none-match": "\"19c91091ab181017ce32e648ca71a5bfb3e11fd64e1c4b8dc1de563a7fd605e3\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "private, max-age=31536000, immutable",
+            "etag": "\"19c91091ab181017ce32e648ca71a5bfb3e11fd64e1c4b8dc1de563a7fd605e3\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "getDrawingRevisionSchema-200",
       "operationId": "getDrawingRevisionSchema",
       "request": {
@@ -70156,7 +71016,8 @@
         "input": {
           "headers": {
             "content-type": "application/json",
-            "cache-control": "no-store"
+            "cache-control": "no-store",
+            "etag": "\"c7c957a1b8df54a7dc5eab601bbcb6bc0896a41a1478e542f5fd9af4e40967c8\""
           },
           "body": {
             "drawingId": "drw_01JARCH",
@@ -70306,6 +71167,31 @@
             "code": "STORAGE_UNAVAILABLE",
             "traceId": "trace-1"
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDrawingRevisionSchema-304",
+      "operationId": "getDrawingRevisionSchema",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "drawingId": "drw_01JARCH",
+          "version": 1
+        },
+        "headers": {
+          "if-none-match": "\"ba112e4cb11020df3f908f392db4657fe967dec8184dfb32a658905d1cb18509\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"ba112e4cb11020df3f908f392db4657fe967dec8184dfb32a658905d1cb18509\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -71754,6 +72640,29 @@
       "expect": "valid"
     },
     {
+      "id": "getSiteDistributionSettings-304",
+      "operationId": "getSiteDistributionSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-none-match": "\"dist-v1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"dist-v1\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "replaceSiteDistributionSettings-200",
       "operationId": "replaceSiteDistributionSettings",
       "request": {
@@ -72275,6 +73184,30 @@
             "code": "NOT_FOUND",
             "traceId": "trace-1"
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationWebhookSubscription-304",
+      "operationId": "getOrganizationWebhookSubscription",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "subscriptionId": "whs_org_1"
+        },
+        "headers": {
+          "if-none-match": "\"5cc801863f9637596f9ce170dd90c383bb95c813cd97e5ad0488d72c9c7d9936\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"5cc801863f9637596f9ce170dd90c383bb95c813cd97e5ad0488d72c9c7d9936\""
+          },
+          "body": null
         }
       },
       "expect": "valid"
@@ -73232,6 +74165,29 @@
       "expect": "valid"
     },
     {
+      "id": "getOrganizationNotificationSmtpSettings-304",
+      "operationId": "getOrganizationNotificationSmtpSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-none-match": "\"52265675d8b5f764992c8ba9fd3102f660bb2831293137d00ba56fda8b48bf1c\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"52265675d8b5f764992c8ba9fd3102f660bb2831293137d00ba56fda8b48bf1c\""
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "updateOrganizationNotificationSmtpSettings-400",
       "operationId": "updateOrganizationNotificationSmtpSettings",
       "request": {
@@ -73890,6 +74846,30 @@
             "code": "NOT_FOUND",
             "traceId": "trace-1"
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectWebhookSubscription-304",
+      "operationId": "getProjectWebhookSubscription",
+      "request": {
+        "path": {
+          "projectId": "project-1",
+          "subscriptionId": "whs_proj_1"
+        },
+        "headers": {
+          "if-none-match": "\"51c892f8c1b35af632a64b0876d8e335df258ee4264ea0a03d7253f31a6e6133\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "etag": "\"51c892f8c1b35af632a64b0876d8e335df258ee4264ea0a03d7253f31a6e6133\""
+          },
+          "body": null
         }
       },
       "expect": "valid"

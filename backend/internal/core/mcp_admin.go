@@ -1711,7 +1711,9 @@ func exportKDocToMarkdown(
 	if !ok || len(rawContent) == 0 {
 		return "", nil
 	}
-	loader := source.New(s.tx, s.storage, projectID, s.principal, locale, transfer.ContentModeLatestDraft)
+	// The read-only Markdown export names images, attachments and drawings by
+	// their committed metadata; it never downloads object bytes.
+	loader := source.NewMetadataOnly(s.tx, projectID, s.principal, locale, transfer.ContentModeLatestDraft)
 	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
 		DocumentID: entityID,
 		Locale:     locale,

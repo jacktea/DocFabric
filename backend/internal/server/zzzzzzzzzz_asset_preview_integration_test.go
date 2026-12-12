@@ -130,7 +130,10 @@ func TestAssetPreviewIntegration(t *testing.T) {
 		defer res.Body.Close()
 		raw, err := io.ReadAll(res.Body)
 		cc := res.Header.Get("Cache-Control")
-		validCC := cc == "no-store" || (op == "getPublicSitePublicationResource" && cc == "public, max-age=60")
+		// The public resource and the content endpoint answer content-addressed
+		// bytes under their own caching directives; everything else is no-store.
+		validCC := cc == "no-store" || (op == "getPublicSitePublicationResource" && cc == "public, max-age=60") ||
+			(op == "getAssetVersionContent" && cc == "private, max-age=31536000, immutable")
 		if err != nil || res.StatusCode != status || !validCC {
 			t.Fatalf("%s %s: status %d want %d, cache %q, error %v: %s", method, path, res.StatusCode, status, cc, err, raw)
 		}

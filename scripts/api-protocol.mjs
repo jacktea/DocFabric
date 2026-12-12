@@ -308,7 +308,32 @@ export function checkResponseSemantics(operation, status, input) {
           "preview PNG dimensions differ or exceed budget",
         );
       }
+      // 0.100.0: a content-addressed answer is tagged by the quoted digest of
+      // its stored bytes. The preview and the drawing schema carry more than
+      // their bytes and are tagged opaquely.
+      if (
+        status === 200 &&
+        [
+          "getAssetVersionContent",
+          "getSitePreviewAssetContent",
+          "getPublicationBuildContent",
+        ].includes(operation)
+      )
+        fail(
+          input.headers.etag === `"${assetBytes.sha256}"`,
+          "ETag differs from the digest of the content",
+        );
     }
+    if (
+      status === 200 &&
+      operation === "getDrawingRevisionSvg" &&
+      typeof input.body === "string"
+    )
+      fail(
+        input.headers.etag ===
+          `"${createHash("sha256").update(Buffer.from(input.body, "base64")).digest("hex")}"`,
+        "ETag differs from the digest of the SVG bytes",
+      );
     if (["createSitePreview", "getSitePreview"].includes(operation)) {
       fail(
         body.stale === body.staleReasons.length > 0,
@@ -716,6 +741,14 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
   if (!req.valid && ![400, 401, 403, 404, 422, 428].includes(response.status))
     errors.push(...req.errors);
   if (!result.valid) return { valid: false, errors };
+  // A conditional answer (0.100.0) carries validators only: there is no body
+  // to hold against the request, and the tag it echoes must be the one the
+  // request presented.
+  if (response.status === 304) {
+    if (request.headers?.["if-none-match"] !== response.input.headers.etag)
+      errors.push("304 answer does not echo the presented If-None-Match tag");
+    return { valid: errors.length === 0, errors };
+  }
   const body = response.input.body ?? {};
   if (response.status < 400 && operationId.includes("SitePreview")) {
     if (body.siteId && body.siteId !== request.path?.siteId)

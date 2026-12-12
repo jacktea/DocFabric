@@ -111,6 +111,12 @@ func (s *projectSession) trashedFaqETag(row faqRow, organization, principal, rol
 	if err != nil {
 		return "", err
 	}
+	return trashedFaqETagWithLocales(row, locales, organization, principal, role), nil
+}
+
+// trashedFaqETagWithLocales is trashedFaqETag for callers that already hold
+// every Locale of the FAQ (deleted ones included) in "C" order.
+func trashedFaqETagWithLocales(row faqRow, locales []string, organization, principal, role string) string {
 	deletedAt := ""
 	if row.deletedAt != nil {
 		deletedAt = row.deletedAt.UTC().Format(time.RFC3339Nano)
@@ -126,7 +132,7 @@ func (s *projectSession) trashedFaqETag(row faqRow, organization, principal, rol
 		principal,
 		role,
 	}, "|")
-	return `"` + digest(raw) + `"`, nil
+	return `"` + digest(raw) + `"`
 }
 
 func (s *projectSession) activeFaqETag(faqID string, p coreapi.Project) (string, error) {
@@ -724,55 +730,103 @@ func (s *projectSession) listProjectFaqTrash(projectID string) (*projectResponse
 	}
 	frows.Close()
 
-	faqItems := make([]coreapi.TrashedFaqItem, 0, len(trashedFaqs))
-	for _, row := range trashedFaqs {
-		lrows, err := s.tx.Query(s.ctx, `SELECT v.locale, w.question
+	trashedIDs := make([]string, len(trashedFaqs))
+	for i, row := range trashedFaqs {
+		trashedIDs[i] = row.id
+	}
+	// Every Variant of every trashed FAQ in one statement: the active ones give
+	// the Locale list and the question, all of them (deleted included) feed the
+	// ETag exactly like trashedFaqETag.
+	type trashedFaqVariant struct {
+		locale   string
+		question string
+		active   bool
+	}
+	variantsByFaq := make(map[string][]trashedFaqVariant, len(trashedFaqs))
+	vrows, err := s.tx.Query(s.ctx, `SELECT v.faq_id,v.locale,(v.deleted_at IS NULL AND w.faq_id IS NOT NULL),w.question
  FROM faq_variants v
- JOIN faq_working_copies w ON w.faq_id=v.faq_id AND w.locale=v.locale
- WHERE v.faq_id=$1 AND v.deleted_at IS NULL
- ORDER BY v.locale COLLATE "C" ASC`, row.id)
-		if err != nil {
-			return nil, err
+ LEFT JOIN faq_working_copies w ON w.faq_id=v.faq_id AND w.locale=v.locale
+ WHERE v.faq_id = ANY($1)
+ ORDER BY v.faq_id COLLATE "C", v.locale COLLATE "C"`, trashedIDs)
+	if err != nil {
+		return nil, err
+	}
+	localesByFaq := make(map[string][]string, len(trashedFaqs))
+	for vrows.Next() {
+		var faqID string
+		var variant trashedFaqVariant
+		if e := vrows.Scan(&faqID, &variant.locale, &variant.active, &variant.question); e != nil {
+			vrows.Close()
+			return nil, e
 		}
-		locales := []coreapi.Locale{}
-		question := coreapi.Name(row.id)
-		first := true
-		for lrows.Next() {
-			var loc, q string
-			if e := lrows.Scan(&loc, &q); e != nil {
-				lrows.Close()
+		variantsByFaq[faqID] = append(variantsByFaq[faqID], variant)
+		localesByFaq[faqID] = append(localesByFaq[faqID], variant.locale)
+	}
+	if err = vrows.Err(); err != nil {
+		vrows.Close()
+		return nil, err
+	}
+	vrows.Close()
+
+	// A trashed FAQ without any active Locale falls back to its first stored
+	// question; only those FAQs need the extra lookup.
+	var fallbackIDs []string
+	for _, row := range trashedFaqs {
+		if !slices.ContainsFunc(variantsByFaq[row.id], func(variant trashedFaqVariant) bool { return variant.active }) {
+			fallbackIDs = append(fallbackIDs, row.id)
+		}
+	}
+	fallbackQuestions := map[string]string{}
+	if len(fallbackIDs) > 0 {
+		qrows, e := s.tx.Query(s.ctx, `SELECT DISTINCT ON (faq_id) faq_id,question FROM faq_working_copies
+ WHERE faq_id = ANY($1) ORDER BY faq_id, locale COLLATE "C" ASC`, fallbackIDs)
+		if e != nil {
+			return nil, e
+		}
+		for qrows.Next() {
+			var faqID, question string
+			if e = qrows.Scan(&faqID, &question); e != nil {
+				qrows.Close()
 				return nil, e
 			}
-			locales = append(locales, coreapi.Locale(loc))
-			if first {
-				question = coreapi.Name(q)
-				first = false
-			}
+			fallbackQuestions[faqID] = question
 		}
-		if err = lrows.Err(); err != nil {
-			lrows.Close()
-			return nil, err
+		if e = qrows.Err(); e != nil {
+			qrows.Close()
+			return nil, e
 		}
-		lrows.Close()
-		if first {
-			var fallbackQ string
-			err = s.tx.QueryRow(s.ctx, `SELECT w.question FROM faq_working_copies w WHERE w.faq_id=$1 ORDER BY w.locale COLLATE "C" ASC LIMIT 1`, row.id).Scan(&fallbackQ)
-			if err == nil {
-				question = coreapi.Name(fallbackQ)
-			} else if !errors.Is(err, pgx.ErrNoRows) {
-				return nil, err
-			}
-		}
+		qrows.Close()
+	}
 
-		etag, err := s.trashedFaqETag(row, p.OrganizationId, s.principal, role)
-		if err != nil {
-			return nil, err
+	deletedByIDs := make([]string, 0, len(trashedFaqs))
+	for _, row := range trashedFaqs {
+		if row.deletedBy != nil {
+			deletedByIDs = append(deletedByIDs, *row.deletedBy)
+		}
+	}
+	names, err := s.userDisplayNames(p.OrganizationId, deletedByIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	faqItems := make([]coreapi.TrashedFaqItem, 0, len(trashedFaqs))
+	for _, row := range trashedFaqs {
+		locales := []coreapi.Locale{}
+		question := coreapi.Name(row.id)
+		for _, variant := range variantsByFaq[row.id] {
+			if !variant.active {
+				continue
+			}
+			locales = append(locales, coreapi.Locale(variant.locale))
+			if len(locales) == 1 {
+				// The first Locale in "C" order names the FAQ, as before.
+				question = coreapi.Name(variant.question)
+			}
+		}
+		if fallback, ok := fallbackQuestions[row.id]; ok && len(locales) == 0 {
+			question = coreapi.Name(fallback)
 		}
 		deletedBy := stringOrEmpty(row.deletedBy)
-		deletedByName, err := s.userDisplayName(p.OrganizationId, deletedBy)
-		if err != nil {
-			return nil, err
-		}
 		faqItems = append(faqItems, coreapi.TrashedFaqItem{
 			FaqId:         row.id,
 			ProjectId:     row.project,
@@ -781,8 +835,8 @@ func (s *projectSession) listProjectFaqTrash(projectID string) (*projectResponse
 			Locales:       locales,
 			DeletedAt:     *row.deletedAt,
 			DeletedBy:     deletedBy,
-			DeletedByName: deletedByName,
-			Etag:          etag,
+			DeletedByName: displayNameOf(names, deletedBy),
+			Etag:          trashedFaqETagWithLocales(row, localesByFaq[row.id], p.OrganizationId, s.principal, role),
 			Authorization: p.Authorization,
 		})
 	}
@@ -799,64 +853,93 @@ func (s *projectSession) listProjectFaqTrash(projectID string) (*projectResponse
 		return nil, err
 	}
 
-	variantItems := []coreapi.TrashedFaqVariantItem{}
-	for _, faqID := range faqIDsWithDeletedVariants {
-		rep, ver, err := s.faqRepresentationWithVersion(faqID, p)
-		if err != nil {
-			return nil, err
+	// The parent ETag is the active FAQ's own ETag, so every parent needs its
+	// full representation: one batch covers them all instead of 5 + 1 + N
+	// statements per FAQ.
+	parentETags := map[string]string{}
+	parentQuestions := map[string]coreapi.Name{}
+	if len(faqIDsWithDeletedVariants) > 0 {
+		vrows, e := s.tx.Query(s.ctx, `SELECT id,metadata_version FROM faqs WHERE id = ANY($1) AND deleted_at IS NULL`, faqIDsWithDeletedVariants)
+		if e != nil {
+			return nil, e
 		}
-		parentETag := faqETag(rep, ver)
-		faqQuestion := coreapi.Name(faqID)
-		if rep.Variants != nil && len(*rep.Variants) > 0 {
-			faqQuestion = (*rep.Variants)[0].Question
+		versions := map[string]string{}
+		for vrows.Next() {
+			var id, version string
+			if e = vrows.Scan(&id, &version); e != nil {
+				vrows.Close()
+				return nil, e
+			}
+			versions[id] = version
 		}
+		if e = vrows.Err(); e != nil {
+			vrows.Close()
+			return nil, e
+		}
+		vrows.Close()
+		reps, e := s.faqRepresentations(faqIDsWithDeletedVariants, p)
+		if e != nil {
+			return nil, e
+		}
+		for _, rep := range reps {
+			parentETags[rep.FaqId] = faqETag(rep, versions[rep.FaqId])
+			parentQuestions[rep.FaqId] = coreapi.Name(rep.FaqId)
+			if rep.Variants != nil && len(*rep.Variants) > 0 {
+				parentQuestions[rep.FaqId] = (*rep.Variants)[0].Question
+			}
+		}
+	}
 
-		tvrows, err := s.tx.Query(s.ctx, `SELECT v.locale, w.question, v.deleted_at, v.deleted_by
+	type trashedFaqVar struct {
+		faqID     string
+		locale    string
+		question  string
+		deletedAt time.Time
+		deletedBy string
+	}
+	var tvs []trashedFaqVar
+	variantItems := []coreapi.TrashedFaqVariantItem{}
+	deletedVariantUsers := []string{}
+	if len(faqIDsWithDeletedVariants) > 0 {
+		tvrows, e := s.tx.Query(s.ctx, `SELECT v.faq_id,v.locale,w.question,v.deleted_at,v.deleted_by
  FROM faq_variants v
  JOIN faq_working_copies w ON w.faq_id=v.faq_id AND w.locale=v.locale
- WHERE v.faq_id=$1 AND v.deleted_at IS NOT NULL
- ORDER BY v.deleted_at DESC, v.locale COLLATE "C" ASC`, faqID)
-		if err != nil {
-			return nil, err
+ WHERE v.faq_id = ANY($1) AND v.deleted_at IS NOT NULL
+ ORDER BY v.faq_id COLLATE "C", v.deleted_at DESC, v.locale COLLATE "C" ASC`, faqIDsWithDeletedVariants)
+		if e != nil {
+			return nil, e
 		}
-		type trashedFaqVar struct {
-			locale    string
-			question  string
-			deletedAt time.Time
-			deletedBy string
-		}
-		var tvs []trashedFaqVar
 		for tvrows.Next() {
 			var tv trashedFaqVar
-			if e := tvrows.Scan(&tv.locale, &tv.question, &tv.deletedAt, &tv.deletedBy); e != nil {
+			if e = tvrows.Scan(&tv.faqID, &tv.locale, &tv.question, &tv.deletedAt, &tv.deletedBy); e != nil {
 				tvrows.Close()
 				return nil, e
 			}
 			tvs = append(tvs, tv)
+			deletedVariantUsers = append(deletedVariantUsers, tv.deletedBy)
 		}
-		if err = tvrows.Err(); err != nil {
+		if e = tvrows.Err(); e != nil {
 			tvrows.Close()
-			return nil, err
+			return nil, e
 		}
 		tvrows.Close()
-
-		for _, tv := range tvs {
-			deletedByName, err := s.userDisplayName(p.OrganizationId, tv.deletedBy)
-			if err != nil {
-				return nil, err
-			}
-			variantItems = append(variantItems, coreapi.TrashedFaqVariantItem{
-				FaqId:         faqID,
-				ProjectId:     projectID,
-				FaqQuestion:   faqQuestion,
-				Locale:        coreapi.Locale(tv.locale),
-				Question:      coreapi.Name(tv.question),
-				DeletedAt:     tv.deletedAt,
-				DeletedBy:     tv.deletedBy,
-				DeletedByName: deletedByName,
-				Etag:          parentETag,
-			})
-		}
+	}
+	variantNames, err := s.userDisplayNames(p.OrganizationId, deletedVariantUsers)
+	if err != nil {
+		return nil, err
+	}
+	for _, tv := range tvs {
+		variantItems = append(variantItems, coreapi.TrashedFaqVariantItem{
+			FaqId:         tv.faqID,
+			ProjectId:     projectID,
+			FaqQuestion:   parentQuestions[tv.faqID],
+			Locale:        coreapi.Locale(tv.locale),
+			Question:      coreapi.Name(tv.question),
+			DeletedAt:     tv.deletedAt,
+			DeletedBy:     tv.deletedBy,
+			DeletedByName: displayNameOf(variantNames, tv.deletedBy),
+			Etag:          parentETags[tv.faqID],
+		})
 	}
 
 	slices.SortStableFunc(variantItems, func(a, b coreapi.TrashedFaqVariantItem) int {

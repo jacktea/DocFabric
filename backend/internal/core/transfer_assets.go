@@ -90,6 +90,35 @@ type ImportImagePipeline struct {
 	// also permits a loopback address so an httptest server can be fetched.
 	allowLoopback bool
 	cleanup       []func()
+	// session is set when the pipeline runs inside projectOperation: its
+	// objects are then staged for the transaction-free write pass instead of
+	// being written inside the transaction, and both passes of the operation
+	// share the identities. images and drawings count them in call order,
+	// which is the same on both passes.
+	session          *projectSession
+	images, drawings int
+}
+
+// entityID names the next imported identity. Inside projectOperation both
+// passes of the operation share it, so an object key built from it is the
+// same in the validation and the authoritative transaction.
+func (p *ImportImagePipeline) entityID(counter *int, name, prefix string) string {
+	*counter++
+	if p.session == nil {
+		return newEntityID(prefix)
+	}
+	return p.session.plannedID(fmt.Sprintf("%s-%d", name, *counter), prefix)
+}
+
+// writeObject stores one object. A pipeline inside projectOperation stages the
+// object: it is written once the validation transaction has closed, and the
+// authoritative transaction finds it stored or sees errObjectNotStored when the
+// store declined it.
+func (p *ImportImagePipeline) writeObject(key string, in assetUpload) error {
+	if p.session == nil {
+		return p.store.Put(p.ctx, key, in.body, in.mediaType)
+	}
+	return p.session.putBestEffort(key, in.body, in.mediaType)
 }
 
 // NewImportImagePipeline binds the pipeline to one transaction and one object
@@ -227,10 +256,18 @@ func (p *ImportImagePipeline) storeObject(key string, in assetUpload) error {
 	if p.store == nil {
 		return ErrImportImageStorage
 	}
-	if err := p.store.Put(p.ctx, key, in.body, in.mediaType); err != nil {
+	if err := p.writeObject(key, in); err != nil {
+		if !errors.Is(err, errObjectNotStored) {
+			return err
+		}
 		slog.Default().Warn("import image object write failed; no metadata committed",
-			"operation", "put", "error", err.Error())
+			"operation", "put", "key", key, "error", err.Error())
 		return ErrImportImageStorage
+	}
+	// The validation pass of a staged operation stored nothing it would have
+	// to compensate for.
+	if p.session != nil && p.session.objects != nil && p.session.objects.uploaded == nil {
+		return nil
 	}
 	store := p.store
 	p.cleanup = append(p.cleanup, func() {
@@ -245,7 +282,7 @@ func (p *ImportImagePipeline) storeObject(key string, in assetUpload) error {
 }
 
 func (p *ImportImagePipeline) createImportAsset(project string, folder *string, name, altText, mediaType, sha string, data []byte) (string, error) {
-	id := newEntityID("a")
+	id := p.entityID(&p.images, "import-image", "a")
 	key := importAssetObjectKey(p.store, project, id, 1, sha)
 	if err := p.storeObject(key, assetUpload{name: name, altText: altText, mediaType: mediaType, sha: sha, body: data}); err != nil {
 		return "", err
@@ -286,7 +323,7 @@ func (p *ImportImagePipeline) Resolve(project string, folder *string, refs []cor
 					fmt.Sprintf("external image %q was refused by the SSRF policy and kept as an ordinary link: %v", sourceRef, urlErr), sourceRef)
 				continue
 			}
-			fetched, fetchErr := FetchExternalImportImage(p.ctx, p.fetcher(), parsed.String())
+			fetched, fetchErr := p.fetchImage(parsed.String())
 			if fetchErr != nil {
 				detail := "could not be transferred"
 				switch {
@@ -342,6 +379,25 @@ func (p *ImportImagePipeline) Resolve(project string, folder *string, refs []cor
 		out.Uploaded++
 	}
 	return out, nil
+}
+
+// fetchImage downloads one external image once per request: the validation
+// and the authoritative pass of a staged import must judge the same bytes.
+// A failed download is kept as well, so both passes degrade the image alike.
+func (p *ImportImagePipeline) fetchImage(rawURL string) (ExternalImportImage, error) {
+	if p.session == nil {
+		return FetchExternalImportImage(p.ctx, p.fetcher(), rawURL)
+	}
+	wire := p.session.wire
+	if cached, ok := wire.importImages[rawURL]; ok {
+		return cached.image, cached.err
+	}
+	image, err := FetchExternalImportImage(p.ctx, p.fetcher(), rawURL)
+	if wire.importImages == nil {
+		wire.importImages = map[string]fetchedImportImage{}
+	}
+	wire.importImages[rawURL] = fetchedImportImage{image: image, err: err}
+	return image, err
 }
 
 // ExternalImportImage is one successfully fetched, validated image blob.
@@ -640,8 +696,8 @@ func (p *ImportImagePipeline) ResolveDrawings(project, actorID string, drawings 
 		schemaSha := transfer.SHA256Hex(drw.SchemaBytes)
 		svgSha := transfer.SHA256Hex(drw.SvgBytes)
 
-		drawingID := newEntityID("drw")
-		relSchema, relSvg, _ := drawingObjectKeys(project, drawingID, 1, false)
+		drawingID := p.entityID(&p.drawings, "import-drawing", "drw")
+		relSchema, relSvg, _ := drawingObjectKeys(project, drawingID, 1, schemaSha, svgSha, "", false)
 		schemaKey := p.store.Key(relSchema)
 		svgKey := p.store.Key(relSvg)
 

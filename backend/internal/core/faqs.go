@@ -70,111 +70,159 @@ func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreap
 }
 
 func (s *projectSession) faqRepresentationWithVersion(id string, p coreapi.Project) (coreapi.Faq, string, error) {
-	f := coreapi.Faq{FaqId: id, ProjectId: p.ProjectId, Authorization: p.Authorization, Locales: []string{}, Categories: &[]coreapi.FaqCategorySummary{}, Variants: &[]coreapi.FaqVariantSummary{}}
 	var version string
 	if err := s.tx.QueryRow(s.ctx, "SELECT metadata_version FROM faqs WHERE id=$1 AND deleted_at IS NULL", id).Scan(&version); err != nil {
-		return f, "", err
+		return coreapi.Faq{}, "", err
 	}
-	rows, err := s.tx.Query(s.ctx, "SELECT locale FROM faq_variants WHERE faq_id=$1 AND deleted_at IS NULL ORDER BY locale COLLATE \"C\"", id)
+	items, err := s.faqRepresentations([]string{id}, p)
 	if err != nil {
-		return f, "", err
+		return coreapi.Faq{}, "", err
 	}
-	defer rows.Close()
+	return items[0], version, nil
+}
+
+// faqRepresentations assembles the identity views of the given FAQs with four
+// statements whatever their number: Locales, Variant summaries, deleted
+// Variants and active category assignments. The result keeps the input order
+// and matches faqRepresentationWithVersion row for row.
+func (s *projectSession) faqRepresentations(ids []string, p coreapi.Project) ([]coreapi.Faq, error) {
+	out := make([]coreapi.Faq, len(ids))
+	index := make(map[string]int, len(ids))
+	categories := make(map[string][]coreapi.FaqCategorySummary, len(ids))
+	variantsByFaq := make(map[string][]coreapi.FaqVariantSummary, len(ids))
+	deletedByFaq := make(map[string][]coreapi.DeletedFaqVariantSummary, len(ids))
+	for i, id := range ids {
+		index[id] = i
+		out[i] = coreapi.Faq{FaqId: id, ProjectId: p.ProjectId, Authorization: p.Authorization, Locales: []string{}, Categories: &[]coreapi.FaqCategorySummary{}, Variants: &[]coreapi.FaqVariantSummary{}}
+	}
+	if len(ids) == 0 {
+		return out, nil
+	}
+
+	rows, err := s.tx.Query(s.ctx, `SELECT faq_id,locale FROM faq_variants WHERE faq_id = ANY($1) AND deleted_at IS NULL
+ ORDER BY faq_id COLLATE "C", locale COLLATE "C"`, ids)
+	if err != nil {
+		return nil, err
+	}
 	for rows.Next() {
-		var locale string
-		if err = rows.Scan(&locale); err != nil {
-			return f, "", err
+		var faqID, locale string
+		if err = rows.Scan(&faqID, &locale); err != nil {
+			break
 		}
-		f.Locales = append(f.Locales, locale)
+		out[index[faqID]].Locales = append(out[index[faqID]].Locales, locale)
 	}
-	if err = rows.Err(); err != nil {
-		return f, "", err
+	if err == nil {
+		err = rows.Err()
 	}
 	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+
 	// P5-T003: additive read-only per-Locale editorial summary. The WorkingCopy
 	// row is created in the same transaction as the variant, so the join is
-	// total; every active locale of f.Locales yields exactly one summary entry.
-	variants := []coreapi.FaqVariantSummary{}
-	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.question,w.audience
+	// total; every active locale yields exactly one summary entry.
+	vrows, err := s.tx.Query(s.ctx, `SELECT v.faq_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.question,w.audience
  FROM faq_variants v
  JOIN faq_working_copies w ON w.faq_id=v.faq_id AND w.locale=v.locale
- WHERE v.faq_id=$1 AND v.deleted_at IS NULL
- ORDER BY v.locale COLLATE "C"`, id)
+ WHERE v.faq_id = ANY($1) AND v.deleted_at IS NULL
+ ORDER BY v.faq_id COLLATE "C", v.locale COLLATE "C"`, ids)
 	if err != nil {
-		return f, "", err
+		return nil, err
 	}
-	defer vrows.Close()
 	for vrows.Next() {
+		var faqID string
 		var item coreapi.FaqVariantSummary
 		var approved, review *int
 		var audience string
-		if err = vrows.Scan(&item.Locale, &item.EditorialState, &approved, &review, &item.Question, &audience); err != nil {
-			return f, "", err
+		if err = vrows.Scan(&faqID, &item.Locale, &item.EditorialState, &approved, &review, &item.Question, &audience); err != nil {
+			break
 		}
 		item.ApprovedRevision = revisionNullable(approved)
 		item.ReviewRevision = revisionNullable(review)
 		if coreapi.Audience(audience).Valid() {
 			item.Audience = (*coreapi.Audience)(&audience)
 		}
-		variants = append(variants, item)
+		variantsByFaq[faqID] = append(variantsByFaq[faqID], item)
 	}
-	if err = vrows.Err(); err != nil {
-		return f, "", err
+	if err == nil {
+		err = vrows.Err()
 	}
 	vrows.Close()
-	f.Variants = &variants
-	drows, err := s.tx.Query(s.ctx, `SELECT v.locale,w.question,v.deleted_at,v.deleted_by,
+	if err != nil {
+		return nil, err
+	}
+
+	drows, err := s.tx.Query(s.ctx, `SELECT v.faq_id,v.locale,w.question,v.deleted_at,v.deleted_by,
  NULLIF(btrim(u.display_name),'')
  FROM faq_variants v
  JOIN faq_working_copies w ON w.faq_id=v.faq_id AND w.locale=v.locale
  LEFT JOIN organization_memberships om ON om.organization_id=$2 AND om.user_id=v.deleted_by
  LEFT JOIN users u ON u.id=om.user_id
- WHERE v.faq_id=$1 AND v.deleted_at IS NOT NULL
- ORDER BY v.deleted_at DESC, v.locale COLLATE "C"`, id, p.OrganizationId)
+ WHERE v.faq_id = ANY($1) AND v.deleted_at IS NOT NULL
+ ORDER BY v.faq_id COLLATE "C", v.deleted_at DESC, v.locale COLLATE "C"`, ids, p.OrganizationId)
 	if err != nil {
-		return f, "", err
+		return nil, err
 	}
-	defer drows.Close()
-	deletedVariants := []coreapi.DeletedFaqVariantSummary{}
 	for drows.Next() {
+		var faqID string
 		var dv coreapi.DeletedFaqVariantSummary
 		var deletedByName *string
-		if err = drows.Scan(&dv.Locale, &dv.Question, &dv.DeletedAt, &dv.DeletedBy, &deletedByName); err != nil {
-			return f, "", err
+		if err = drows.Scan(&faqID, &dv.Locale, &dv.Question, &dv.DeletedAt, &dv.DeletedBy, &deletedByName); err != nil {
+			break
 		}
 		if deletedByName != nil {
 			dv.DeletedByName = nullable.NewNullableWithValue(*deletedByName)
 		} else {
 			dv.DeletedByName = nullable.NewNullNullable[string]()
 		}
-		deletedVariants = append(deletedVariants, dv)
+		deletedByFaq[faqID] = append(deletedByFaq[faqID], dv)
 	}
-	if err = drows.Err(); err != nil {
-		return f, "", err
+	if err == nil {
+		err = drows.Err()
 	}
 	drows.Close()
-	if len(deletedVariants) > 0 {
-		f.DeletedVariants = &deletedVariants
-	}
-	categories := []coreapi.FaqCategorySummary{}
-	crows, err := s.tx.Query(s.ctx, `SELECT c.id,c.name,c.sort_order FROM faq_category_assignments a
- JOIN faq_categories c ON c.id=a.category_id
- WHERE a.faq_id=$1 AND c.lifecycle='active'
- ORDER BY c.sort_order, c.name COLLATE "C", c.id COLLATE "C"`, id)
 	if err != nil {
-		return f, "", err
+		return nil, err
 	}
-	defer crows.Close()
+
+	crows, err := s.tx.Query(s.ctx, `SELECT a.faq_id,c.id,c.name,c.sort_order FROM faq_category_assignments a
+ JOIN faq_categories c ON c.id=a.category_id
+ WHERE a.faq_id = ANY($1) AND c.lifecycle='active'
+ ORDER BY a.faq_id COLLATE "C", c.sort_order, c.name COLLATE "C", c.id COLLATE "C"`, ids)
+	if err != nil {
+		return nil, err
+	}
 	for crows.Next() {
+		var faqID string
 		var item coreapi.FaqCategorySummary
-		if err = crows.Scan(&item.CategoryId, &item.Name, &item.SortOrder); err != nil {
-			return f, "", err
+		if err = crows.Scan(&faqID, &item.CategoryId, &item.Name, &item.SortOrder); err != nil {
+			break
 		}
-		categories = append(categories, item)
+		categories[faqID] = append(categories[faqID], item)
 	}
-	f.Categories = &categories
-	return f, version, crows.Err()
+	if err == nil {
+		err = crows.Err()
+	}
+	crows.Close()
+	if err != nil {
+		return nil, err
+	}
+
+	for i, id := range ids {
+		if list := variantsByFaq[id]; len(list) > 0 {
+			out[i].Variants = &list
+		}
+		if list := deletedByFaq[id]; len(list) > 0 {
+			out[i].DeletedVariants = &list
+		}
+		if list := categories[id]; len(list) > 0 {
+			out[i].Categories = &list
+		}
+	}
+	return out, nil
 }
+
 func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectResponse, error) {
 	locale := field(s.wire.body, "locale")
 	if !localePattern.MatchString(locale) {
@@ -450,13 +498,14 @@ func (s *projectSession) listFaqs(p coreapi.Project, q url.Values) (*projectResp
 	if hasMore {
 		picked = picked[:limit]
 	}
-	items := []coreapi.Faq{}
-	for _, r := range picked {
-		f, e := s.faqRepresentation(r.id, p)
-		if e != nil {
-			return nil, e
-		}
-		items = append(items, f)
+	ids := make([]string, len(picked))
+	for i, r := range picked {
+		ids[i] = r.id
+	}
+	// One batch for the whole page instead of five statements per FAQ.
+	items, err := s.faqRepresentations(ids, p)
+	if err != nil {
+		return nil, err
 	}
 	result := coreapi.FaqList{Items: items, NextCursor: nullable.NewNullNullable[string](), Total: &total}
 	if hasMore && len(picked) > 0 {

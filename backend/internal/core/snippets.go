@@ -756,6 +756,12 @@ func snippetOccurrences(body any) []snippetOccurrence {
 	raw, _ := json.Marshal(body)
 	var value any
 	_ = json.Unmarshal(raw, &value)
+	return walkSnippetOccurrences(value)
+}
+
+// walkSnippetOccurrences lists the snippetRef nodes of an already decoded
+// KDoc value, in JSON pointer order.
+func walkSnippetOccurrences(value any) []snippetOccurrence {
 	items := []snippetOccurrence{}
 	var walk func(any, string)
 	walk = func(v any, path string) {
@@ -854,70 +860,64 @@ func (s *projectSession) snippetReferences(n coreapi.Snippet, org string, q url.
 		}
 		afterKey = keys[0]
 	}
-	// Collect identities first, close the cursor, then apply the full policy before
-	// reading any bodies. No hidden titles, counts or locations enter the result.
-	rows, err := s.tx.Query(s.ctx, `SELECT id FROM documents WHERE project_id=$1 AND deleted_at IS NULL ORDER BY id COLLATE "C"`, n.ProjectId)
+	// One statement finds every WorkingCopy and live Revision of the Project
+	// that the caller may read and that holds a snippetRef to this Snippet: the
+	// read admission is readableByPrincipalSQL instead of loadDocument per
+	// Document, and the strict jsonpath filter referenceCount uses keeps bodies
+	// without a reference out of the result. Only the matching rows are decoded
+	// once, by the same occurrence walk and excerpt extraction as before.
+	rows, err := s.tx.Query(s.ctx, principalProjectRoleCTE+`SELECT d.id, b.locale, b.source, b.revision, b.title, b.body
+ FROM documents d
+ JOIN spaces s ON s.id=d.space_id
+ JOIN LATERAL (
+   SELECT w.locale,'working_copy'::text AS source,NULL::bigint AS revision,w.title,w.body
+   FROM document_working_copies w JOIN document_variants v USING(document_id,locale)
+   WHERE w.document_id=d.id AND v.deleted_at IS NULL
+   UNION ALL
+   SELECT r.locale,'revision'::text,r.revision_no,r.title,r.body
+   FROM document_revisions r JOIN document_variants v USING(document_id,locale)
+   WHERE r.document_id=d.id AND v.deleted_at IS NULL
+ ) b ON TRUE
+ WHERE `+readableByPrincipalSQL()+`
+   AND EXISTS (SELECT 1 FROM jsonb_path_query(b.body, 'strict $.** ? (exists(@.type) && @.type == "snippetRef")') occ
+     WHERE occ->'attrs'->>'snippetId' = $3)`, n.ProjectId, s.principal, n.SnippetId)
 	if err != nil {
 		return nil, err
 	}
-	ids := []string{}
+	// Hidden titles, counts and locations never enter the result: unreadable
+	// Documents are excluded inside the statement.
+	items := []coreapi.SnippetReference{}
 	for rows.Next() {
-		var id string
-		if err = rows.Scan(&id); err != nil {
+		var id, locale, source, title string
+		var revision *int
+		var raw []byte
+		if err = rows.Scan(&id, &locale, &source, &revision, &title, &raw); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		ids = append(ids, id)
+		var body any
+		if err = json.Unmarshal(raw, &body); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		for _, ref := range walkSnippetOccurrences(body) {
+			if ref.id != n.SnippetId {
+				continue
+			}
+			items = append(items, coreapi.SnippetReference{
+				SnippetId: n.SnippetId, SnippetRevision: ref.revision,
+				DocumentId: id, DocumentTitle: nullableText(title),
+				Locale: locale, Source: coreapi.SnippetReferenceSource(source),
+				Revision: revisionNullable(revision),
+				BlockId:  ref.block, BlockExcerpt: nullableText(extractBlockExcerpt(body, ref.block, ref.pointer)),
+				Pointer: ref.pointer,
+			})
+		}
 	}
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
 		return nil, err
-	}
-	items := []coreapi.SnippetReference{}
-	for _, id := range ids {
-		_, deny, e := s.loadDocument(id, false)
-		if e != nil {
-			return nil, e
-		}
-		if deny != nil {
-			continue
-		}
-		bodies, e := s.tx.Query(s.ctx, `SELECT w.locale,'working_copy'::text,NULL::bigint,w.title,w.body FROM document_working_copies w JOIN document_variants v USING(document_id,locale) WHERE w.document_id=$1 AND v.deleted_at IS NULL UNION ALL SELECT r.locale,'revision'::text,r.revision_no,r.title,r.body FROM document_revisions r JOIN document_variants v USING(document_id,locale) WHERE r.document_id=$1 AND v.deleted_at IS NULL`, id)
-		if e != nil {
-			return nil, e
-		}
-		for bodies.Next() {
-			var locale, source, title string
-			var revision *int
-			var raw []byte
-			if err = bodies.Scan(&locale, &source, &revision, &title, &raw); err != nil {
-				bodies.Close()
-				return nil, err
-			}
-			var body any
-			if err = json.Unmarshal(raw, &body); err != nil {
-				bodies.Close()
-				return nil, err
-			}
-			for _, ref := range snippetOccurrences(body) {
-				if ref.id == n.SnippetId {
-					items = append(items, coreapi.SnippetReference{
-						SnippetId: n.SnippetId, SnippetRevision: ref.revision,
-						DocumentId: id, DocumentTitle: nullableText(title),
-						Locale: locale, Source: coreapi.SnippetReferenceSource(source),
-						Revision: revisionNullable(revision),
-						BlockId:  ref.block, BlockExcerpt: nullableText(extractBlockExcerpt(body, ref.block, ref.pointer)),
-						Pointer: ref.pointer,
-					})
-				}
-			}
-		}
-		err = bodies.Err()
-		bodies.Close()
-		if err != nil {
-			return nil, err
-		}
 	}
 	slices.SortFunc(items, func(a, b coreapi.SnippetReference) int { return strings.Compare(referenceKey(a), referenceKey(b)) })
 	total := len(items)

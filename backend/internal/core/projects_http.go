@@ -23,6 +23,18 @@ type projectWireKey struct{}
 type projectWire struct {
 	request *http.Request
 	body    map[string]json.RawMessage
+	// importUploads and importImages keep what the validation pass of an
+	// import read from the request and from external image URLs, so the
+	// authoritative pass judges exactly the same bytes.
+	importUploads map[string]importMultipart
+	importImages  map[string]fetchedImportImage
+}
+
+// fetchedImportImage is one external image download, or its failure, as the
+// validation pass of an import saw it.
+type fetchedImportImage struct {
+	image ExternalImportImage
+	err   error
 }
 
 // readJSONObject enforces the transport contract shared by authenticated and
@@ -1605,6 +1617,9 @@ type projectResponse struct {
 	status int
 	body   any
 	etag   string
+	// cacheControl overrides the default of never caching; it names
+	// content-addressed bytes of one immutable version.
+	cacheControl string
 	// raw carries a non-JSON success body (an exported artifact or a binary
 	// document stream). contentType names its media type; body is ignored when
 	// raw is set.
@@ -1617,6 +1632,11 @@ type projectResponse struct {
 	headers           map[string]string
 	retryAfter        int
 	noWWWAuthenticate bool
+	// deferred produces the response body after the transaction commits and its
+	// connection is back in the pool: object storage is read there, never
+	// inside the transaction. It returns the finished response, a problem
+	// response, or an error.
+	deferred func(ctx context.Context) (*projectResponse, error)
 }
 
 func (p *projectResponse) VisitLoginWithPasswordResponse(w http.ResponseWriter) error {
@@ -1696,7 +1716,10 @@ func (p *projectResponse) VisitLogoutAuthSessionResponse(w http.ResponseWriter) 
 }
 
 func (p *projectResponse) write(w http.ResponseWriter) error {
-	w.Header().Set("Cache-Control", "no-store")
+	if p.cacheControl == "" {
+		p.cacheControl = "no-store"
+	}
+	w.Header().Set("Cache-Control", p.cacheControl)
 	for _, cookie := range p.setCookie {
 		w.Header().Add("Set-Cookie", cookie)
 	}
@@ -1711,6 +1734,13 @@ func (p *projectResponse) write(w http.ResponseWriter) error {
 		w.WriteHeader(p.status)
 		return nil
 	}
+	// A conditional read answers with its validators only: no content type
+	// and no body.
+	if p.status == http.StatusNotModified {
+		w.Header().Set("ETag", p.etag)
+		w.WriteHeader(p.status)
+		return nil
+	}
 	if p.status == http.StatusNoContent {
 		w.WriteHeader(p.status)
 		return nil
@@ -1718,6 +1748,9 @@ func (p *projectResponse) write(w http.ResponseWriter) error {
 	if p.raw != nil {
 		if p.contentType != "" {
 			w.Header().Set("Content-Type", p.contentType)
+		}
+		if p.etag != "" {
+			w.Header().Set("ETag", p.etag)
 		}
 		w.Header().Set("Content-Length", strconv.Itoa(len(p.raw)))
 		w.WriteHeader(p.status)

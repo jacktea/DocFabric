@@ -1488,28 +1488,43 @@ func (s *projectSession) listDocumentAnnotationMentionCandidates(docID string, q
 	if searchQ != "" {
 		likePattern = escapeLikePattern(searchQ)
 	}
+	// The read admission permissionViewFor resolved per candidate (1+6N) is
+	// the same membership-gated rule as documentRow.role(): Project
+	// membership, the Project role on inherit or non-custom chains, Space
+	// grants unless the Document is custom, Document grants always. It is
+	// evaluated in one statement and the limit is pushed into SQL.
 	rows, err := s.tx.Query(s.ctx, `SELECT u.id, u.display_name, u.username
  FROM organization_memberships om
  JOIN users u ON u.id=om.user_id
+ JOIN LATERAL (SELECT core_project_role($5,u.id) AS project_role) pr ON TRUE
+ JOIN documents d ON d.id=$4 AND d.deleted_at IS NULL
+ JOIN spaces s ON s.id=d.space_id
  WHERE om.organization_id=$1 AND u.status='active'
    AND ($2='' OR u.display_name ILIKE $3 ESCAPE '\' OR COALESCE(u.username,'') ILIKE $3 ESCAPE '\')
- ORDER BY u.display_name COLLATE "C" ASC, u.id COLLATE "C" ASC`, p.OrganizationId, searchQ, likePattern)
+   AND pr.project_role IS NOT NULL
+   AND (pr.project_role='administrator' OR `+readableDocumentPredicateSQL(false, "u.id")+`)
+ ORDER BY u.display_name COLLATE "C" ASC, u.id COLLATE "C" ASC
+ LIMIT $6`, p.OrganizationId, searchQ, likePattern, doc.id, doc.project, limit)
 	if err != nil {
 		return nil, err
 	}
-	type rawUser struct {
-		id          string
-		displayName string
-		username    *string
-	}
-	var candidates []rawUser
+	items := make([]coreapi.DocumentAnnotationMentionCandidate, 0, limit)
 	for rows.Next() {
-		var u rawUser
-		if err = rows.Scan(&u.id, &u.displayName, &u.username); err != nil {
+		var id, displayName string
+		var username *string
+		if err = rows.Scan(&id, &displayName, &username); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		candidates = append(candidates, u)
+		uName := nullable.NewNullNullable[coreapi.Username]()
+		if username != nil && *username != "" {
+			uName = nullable.NewNullableWithValue(coreapi.Username(*username))
+		}
+		items = append(items, coreapi.DocumentAnnotationMentionCandidate{
+			UserId:      id,
+			DisplayName: displayName,
+			Username:    uName,
+		})
 	}
 	if err = rows.Err(); err != nil {
 		rows.Close()
@@ -1517,37 +1532,6 @@ func (s *projectSession) listDocumentAnnotationMentionCandidates(docID string, q
 	}
 	rows.Close()
 
-	scope := permissionScope{
-		project:      doc.project,
-		organization: p.OrganizationId,
-		space:        doc.space,
-		document:     doc.id,
-		spaceMode:    doc.spaceMode,
-		documentMode: doc.docMode,
-		archived:     p.Lifecycle == "archived" || doc.projectArchived || doc.spaceArchived,
-	}
-	items := make([]coreapi.DocumentAnnotationMentionCandidate, 0, min(limit, len(candidates)))
-	for _, u := range candidates {
-		view, _, err := s.permissionViewFor(scope, u.id)
-		if err != nil {
-			return nil, err
-		}
-		if !slices.Contains(view.Actions, coreapi.PermissionAction("read")) {
-			continue
-		}
-		uName := nullable.NewNullNullable[coreapi.Username]()
-		if u.username != nil && *u.username != "" {
-			uName = nullable.NewNullableWithValue(coreapi.Username(*u.username))
-		}
-		items = append(items, coreapi.DocumentAnnotationMentionCandidate{
-			UserId:      u.id,
-			DisplayName: u.displayName,
-			Username:    uName,
-		})
-		if len(items) >= limit {
-			break
-		}
-	}
 	return &projectResponse{
 		status: http.StatusOK,
 		body:   coreapi.DocumentAnnotationMentionCandidateList{Items: items},
@@ -1594,56 +1578,20 @@ func formatInboxExcerpt(body string) string {
 	return collapsed
 }
 
-func (s *projectSession) readableProjectDocumentSet(projectID string) (map[string]bool, []string, error) {
-	rows, err := s.tx.Query(s.ctx, selectDocument+` WHERE d.project_id=$1 AND d.deleted_at IS NULL`, projectID, s.principal)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer rows.Close()
-	readable := map[string]bool{}
-	var ids []string
-	for rows.Next() {
-		doc, e := scanDocument(rows)
-		if e != nil {
-			return nil, nil, e
-		}
-		if slices.Contains(actionsFor(doc.role()), coreapi.PermissionAction("read")) {
-			readable[doc.id] = true
-			ids = append(ids, doc.id)
-		}
-	}
-	return readable, ids, rows.Err()
-}
-
-func (s *projectSession) projectUnreadMentionCount(projectID string, readable map[string]bool) (int, error) {
-	if len(readable) == 0 {
-		return 0, nil
-	}
-	rows, err := s.tx.Query(s.ctx, `SELECT m.document_id, count(*)
- FROM document_annotation_mentions m
+// projectUnreadMentionCount counts the principal's unread mentions on threads
+// of Documents the principal may read inside the Project.
+func (s *projectSession) projectUnreadMentionCount(projectID string) (int, error) {
+	var total int
+	err := s.tx.QueryRow(s.ctx, principalProjectRoleCTE+`SELECT count(*) FROM document_annotation_mentions m
  JOIN document_annotation_comments c ON c.id=m.comment_id
  JOIN document_annotation_threads t ON t.id=m.thread_id
  JOIN documents d ON d.id=t.document_id
+ JOIN spaces s ON s.id=d.space_id
  JOIN document_variants dv ON dv.document_id=t.document_id AND dv.locale=t.locale
  WHERE m.project_id=$1 AND m.mentioned_user_id=$2 AND m.read_at IS NULL
    AND t.deleted_at IS NULL AND c.deleted_at IS NULL AND d.deleted_at IS NULL AND dv.deleted_at IS NULL
- GROUP BY m.document_id`, projectID, s.principal)
-	if err != nil {
-		return 0, err
-	}
-	defer rows.Close()
-	total := 0
-	for rows.Next() {
-		var docID string
-		var cnt int
-		if err = rows.Scan(&docID, &cnt); err != nil {
-			return 0, err
-		}
-		if readable[docID] {
-			total += cnt
-		}
-	}
-	return total, rows.Err()
+   AND `+readableByPrincipalSQL(), projectID, s.principal).Scan(&total)
+	return total, err
 }
 
 func (s *projectSession) listProjectAnnotationInbox(projectID string, q url.Values) (*projectResponse, error) {
@@ -1708,15 +1656,11 @@ func (s *projectSession) listProjectAnnotationInbox(projectID string, q url.Valu
 		curID = cur.ThreadID
 	}
 
-	readable, readableIDs, err := s.readableProjectDocumentSet(projectID)
+	totalUnread, err := s.projectUnreadMentionCount(projectID)
 	if err != nil {
 		return nil, err
 	}
-	totalUnread, err := s.projectUnreadMentionCount(projectID, readable)
-	if err != nil {
-		return nil, err
-	}
-	if len(readableIDs) == 0 || (scope == "all_open" && statusFilter == "resolved") {
+	if scope == "all_open" && statusFilter == "resolved" {
 		return &projectResponse{
 			status: http.StatusOK,
 			body: coreapi.AnnotationInboxList{
@@ -1732,8 +1676,8 @@ func (s *projectSession) listProjectAnnotationInbox(projectID string, q url.Valu
 		effectiveStatus = "open"
 	}
 
-	rows, err := s.tx.Query(s.ctx, `SELECT
- t.id, t.project_id, d.space_id, sp.name, t.document_id, COALESCE(NULLIF(btrim(wc.title),''), d.id),
+	rows, err := s.tx.Query(s.ctx, principalProjectRoleCTE+`SELECT
+ t.id, t.project_id, d.space_id, s.name, t.document_id, COALESCE(NULLIF(btrim(wc.title),''), d.id),
  t.locale, t.status, t.anchor_payload,
  lc.id, lc.body, lc.author_user_id,
  t.last_activity_at,
@@ -1742,7 +1686,7 @@ func (s *projectSession) listProjectAnnotationInbox(projectID string, q url.Valu
    WHERE m.thread_id=t.id AND m.mentioned_user_id=$2 AND m.read_at IS NULL AND mc.deleted_at IS NULL) AS unread_cnt
  FROM document_annotation_threads t
  JOIN documents d ON d.id=t.document_id
- JOIN spaces sp ON sp.id=d.space_id
+ JOIN spaces s ON s.id=d.space_id
  JOIN document_variants dv ON dv.document_id=t.document_id AND dv.locale=t.locale
  LEFT JOIN document_working_copies wc ON wc.document_id=t.document_id AND wc.locale=t.locale
  JOIN LATERAL (
@@ -1753,16 +1697,16 @@ func (s *projectSession) listProjectAnnotationInbox(projectID string, q url.Valu
    LIMIT 1
  ) lc ON true
  WHERE t.project_id=$1
-   AND t.document_id = ANY($3)
    AND t.deleted_at IS NULL AND d.deleted_at IS NULL AND dv.deleted_at IS NULL
-   AND ($4='all' OR t.status=$4)
+   AND `+readableByPrincipalSQL()+`
+   AND ($3='all' OR t.status=$3)
    AND (
-     ($5='mentioned' AND EXISTS (
+     ($4='mentioned' AND EXISTS (
        SELECT 1 FROM document_annotation_mentions m
        JOIN document_annotation_comments mc ON mc.id=m.comment_id
        WHERE m.thread_id=t.id AND m.mentioned_user_id=$2 AND mc.deleted_at IS NULL
      ))
-     OR ($5='participating' AND (
+     OR ($4='participating' AND (
        t.created_by_user_id=$2
        OR EXISTS (
          SELECT 1 FROM document_annotation_comments pc
@@ -1770,21 +1714,21 @@ func (s *projectSession) listProjectAnnotationInbox(projectID string, q url.Valu
        )
        OR EXISTS (
          SELECT 1 FROM document_annotation_mentions m
-         JOIN document_annotation_comments mc ON mc.id=m.comment_id
-         WHERE m.thread_id=t.id AND m.mentioned_user_id=$2 AND mc.deleted_at IS NULL
+       JOIN document_annotation_comments mc ON mc.id=m.comment_id
+       WHERE m.thread_id=t.id AND m.mentioned_user_id=$2 AND mc.deleted_at IS NULL
        )
      ))
-     OR ($5='all_open' AND t.status='open')
+     OR ($4='all_open' AND t.status='open')
    )
-   AND (NOT $6 OR EXISTS (
+   AND (NOT $5 OR EXISTS (
      SELECT 1 FROM document_annotation_mentions m
      JOIN document_annotation_comments mc ON mc.id=m.comment_id
      WHERE m.thread_id=t.id AND m.mentioned_user_id=$2 AND m.read_at IS NULL AND mc.deleted_at IS NULL
    ))
-   AND ($7::timestamptz IS NULL OR t.last_activity_at < $7 OR (t.last_activity_at = $7 AND t.id < $8))
+   AND ($6::timestamptz IS NULL OR t.last_activity_at < $6 OR (t.last_activity_at = $6 AND t.id < $7))
  ORDER BY t.last_activity_at DESC, t.id DESC
- LIMIT $9`,
-		projectID, s.principal, readableIDs, effectiveStatus, scope, unreadOnly, curTime, curID, limit+1)
+ LIMIT $8`,
+		projectID, s.principal, effectiveStatus, scope, unreadOnly, curTime, curID, limit+1)
 	if err != nil {
 		return nil, err
 	}
@@ -1935,42 +1879,37 @@ func (s *projectSession) markProjectAnnotationInboxRead(projectID string) (*proj
 		}
 	}
 
-	readable, readableIDs, err := s.readableProjectDocumentSet(projectID)
-	if err != nil {
-		return nil, err
-	}
 	markedCount := 0
-	if len(readableIDs) > 0 {
-		if markAll {
-			tag, err := s.tx.Exec(s.ctx, `UPDATE document_annotation_mentions m
+	if markAll {
+		tag, err := s.tx.Exec(s.ctx, principalProjectRoleCTE+`UPDATE document_annotation_mentions m
  SET read_at=clock_timestamp()
- FROM document_annotation_comments c, document_annotation_threads t, documents d, document_variants dv
- WHERE m.comment_id=c.id AND m.thread_id=t.id AND d.id=t.document_id AND dv.document_id=t.document_id AND dv.locale=t.locale
+ FROM document_annotation_comments c, document_annotation_threads t, documents d, document_variants dv, spaces s
+ WHERE m.comment_id=c.id AND m.thread_id=t.id AND d.id=t.document_id AND dv.document_id=t.document_id AND dv.locale=t.locale AND s.id=d.space_id
    AND m.project_id=$1 AND m.mentioned_user_id=$2 AND m.read_at IS NULL
-   AND t.document_id = ANY($3)
+   AND `+readableByPrincipalSQL()+`
    AND t.deleted_at IS NULL AND c.deleted_at IS NULL AND d.deleted_at IS NULL AND dv.deleted_at IS NULL`,
-				projectID, s.principal, readableIDs)
-			if err != nil {
-				return nil, err
-			}
-			markedCount = int(tag.RowsAffected())
-		} else if hasThreadIDs {
-			tag, err := s.tx.Exec(s.ctx, `UPDATE document_annotation_mentions m
- SET read_at=clock_timestamp()
- FROM document_annotation_comments c, document_annotation_threads t, documents d, document_variants dv
- WHERE m.comment_id=c.id AND m.thread_id=t.id AND d.id=t.document_id AND dv.document_id=t.document_id AND dv.locale=t.locale
-   AND m.project_id=$1 AND m.mentioned_user_id=$2 AND m.read_at IS NULL
-   AND m.thread_id = ANY($3) AND t.document_id = ANY($4)
-   AND t.deleted_at IS NULL AND c.deleted_at IS NULL AND d.deleted_at IS NULL AND dv.deleted_at IS NULL`,
-				projectID, s.principal, threadIDs, readableIDs)
-			if err != nil {
-				return nil, err
-			}
-			markedCount = int(tag.RowsAffected())
+			projectID, s.principal)
+		if err != nil {
+			return nil, err
 		}
+		markedCount = int(tag.RowsAffected())
+	} else if hasThreadIDs {
+		tag, err := s.tx.Exec(s.ctx, principalProjectRoleCTE+`UPDATE document_annotation_mentions m
+ SET read_at=clock_timestamp()
+ FROM document_annotation_comments c, document_annotation_threads t, documents d, document_variants dv, spaces s
+ WHERE m.comment_id=c.id AND m.thread_id=t.id AND d.id=t.document_id AND dv.document_id=t.document_id AND dv.locale=t.locale AND s.id=d.space_id
+   AND m.project_id=$1 AND m.mentioned_user_id=$2 AND m.read_at IS NULL
+   AND m.thread_id = ANY($3)
+   AND `+readableByPrincipalSQL()+`
+   AND t.deleted_at IS NULL AND c.deleted_at IS NULL AND d.deleted_at IS NULL AND dv.deleted_at IS NULL`,
+			projectID, s.principal, threadIDs)
+		if err != nil {
+			return nil, err
+		}
+		markedCount = int(tag.RowsAffected())
 	}
 
-	remaining, err := s.projectUnreadMentionCount(projectID, readable)
+	remaining, err := s.projectUnreadMentionCount(projectID)
 	if err != nil {
 		return nil, err
 	}

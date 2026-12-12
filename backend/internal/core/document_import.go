@@ -166,6 +166,13 @@ func (m importMultipart) value(name string) string { return m.fields[name] }
 // hand-rolled shape and answers 422 at its own pointer. A payload above the
 // ceiling is 413 IMPORT_PAYLOAD_TOO_LARGE naming the scope that was exceeded.
 func (s *projectSession) readImportMultipart(reader *multipart.Reader, allowed map[string]bool, limit int64, scope string) (importMultipart, *projectResponse, error) {
+	// The authoritative pass of an import that writes objects runs the handler
+	// again on a request body the validation pass already consumed.
+	if s.objects != nil {
+		if upload, ok := s.wire.importUploads[scope]; ok {
+			return upload, nil, nil
+		}
+	}
 	out := importMultipart{fields: map[string]string{}}
 	if reader == nil {
 		return out, problem("MALFORMED_REQUEST"), nil
@@ -227,6 +234,12 @@ func (s *projectSession) readImportMultipart(reader *multipart.Reader, allowed m
 		if name == "fileName" && text != "" {
 			out.fileName = text
 		}
+	}
+	if s.objects != nil {
+		if s.wire.importUploads == nil {
+			s.wire.importUploads = map[string]importMultipart{}
+		}
+		s.wire.importUploads[scope] = out
 	}
 	return out, nil, nil
 }
@@ -512,10 +525,15 @@ func (s *projectSession) stageArchiveImport(scope spaceImportScope, key string, 
 		}
 		return nil, err
 	}
-	jobID := newEntityID("trj")
+	jobID := s.plannedID("space-import-preview", "trj")
 	expiresAt := time.Now().Add(ImportPreviewTTL)
 	storageKey := s.storage.Key("transfer/imports/" + orgID + "/" + jobID + "/upload.zip")
-	if err := s.storage.Put(s.ctx, storageKey, upload.file, "application/zip"); err != nil {
+	// The package is stored between the validation and the authoritative
+	// transaction, never while one is open.
+	if err := s.put(storageKey, upload.file, "application/zip"); err != nil {
+		if errors.Is(err, errStagedObjectsChanged) {
+			return nil, err
+		}
 		return problem("STORAGE_UNAVAILABLE"), nil
 	}
 	store := s.storage
@@ -791,6 +809,8 @@ func (s *projectSession) commitSingleFile(scope spaceImportScope, key string, up
 		return nil, err
 	}
 	pipeline := NewImportImagePipeline(s.ctx, s.tx, s.storage, s.api.assetFetchHTTPClient)
+	// The imported objects are written outside this transaction.
+	pipeline.session = s
 	committed := false
 	defer func() {
 		if !committed {
@@ -1313,6 +1333,8 @@ func (s *projectSession) applyDocumentImport(documentID, locale string, ifMatch 
 		return nil, err
 	}
 	pipeline := NewImportImagePipeline(s.ctx, s.tx, s.storage, s.api.assetFetchHTTPClient)
+	// The imported objects are written outside this transaction.
+	pipeline.session = s
 	committed := false
 	defer func() {
 		if !committed {

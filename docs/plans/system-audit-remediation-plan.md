@@ -3,7 +3,7 @@
 - Date: 2026-12-12
 - Baseline: 分支 `codex/perf-bugfix` @ `fef139c7`（含 18 个未提交改动与 2 个未跟踪文件，保留至 Wave 0 实施时吸收）
 - Phase / Epics: Phase 8 退出后专项整改（`P8-E04`～`P8-E09` / `P8-T009`～`P8-T026`；不重开历史 `P8-EXIT` 本地退出判定，于 `P8-T026` 重新复判 V1 发布就绪）
-- Status: **Wave 0 Done / Wave 1 进行中（Wave 1 `P8-T013`、`P8-T014` 已 Done / `self_review_passed` 并在本地分支提交；`P8-T015` 与 Wave 2～5 `P8-T016`～`P8-T026` 保持 `Planned` 待明确调度）。Wave 0 `P8-T009`～`P8-T012` 已于 2026-12-12 完成实现、工作区遗留改动吸收、全套根门禁与真实联调验证及本地提交；OpenAPI 已随 `P8-T013` 演进为 `0.99.0` / 迁移为 `0001`～`0007`**（状态权威来源为 [registry.json](../issues/registry.json)）
+- Status: **Wave 0 Done / Wave 1 Done（Wave 1 `P8-T013`、`P8-T014`、`P8-T015` 已 Done / `self_review_passed` 并在本地分支提交；Wave 2～5 `P8-T016`～`P8-T026` 保持 `Planned` 待明确调度）。Wave 0 `P8-T009`～`P8-T012` 已于 2026-12-12 完成实现、工作区遗留改动吸收、全套根门禁与真实联调验证及本地提交；OpenAPI 已随 `P8-T013`、`P8-T015` 演进为 `0.100.0` / 迁移为 `0001`～`0007`**（状态权威来源为 [registry.json](../issues/registry.json)）
 
 ---
 

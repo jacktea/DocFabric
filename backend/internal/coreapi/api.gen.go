@@ -17816,6 +17816,9 @@ type IfMatchOptionalAnnotation = StrongETag
 // IfNoneMatch defines model for IfNoneMatch.
 type IfNoneMatch string
 
+// IfNoneMatchETag defines model for IfNoneMatchETag.
+type IfNoneMatchETag = StrongETag
+
 // JobId defines model for JobId.
 type JobId = Id
 
@@ -18073,6 +18076,12 @@ type DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
+// GetApiDefinitionParams defines parameters for GetApiDefinition.
+type GetApiDefinitionParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // UpdateApiDefinitionParams defines parameters for UpdateApiDefinition.
 type UpdateApiDefinitionParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -18142,10 +18151,22 @@ type GenerateApiDefinitionGuideParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// GetAssetFolderParams defines parameters for GetAssetFolder.
+type GetAssetFolderParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // RenameAssetFolderParams defines parameters for RenameAssetFolder.
 type RenameAssetFolderParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GetAssetParams defines parameters for GetAsset.
+type GetAssetParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // UpdateAssetParams defines parameters for UpdateAsset.
@@ -18165,6 +18186,18 @@ type ListAssetVersionsParams struct {
 type ReplaceAssetParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetAssetVersionContentParams defines parameters for GetAssetVersionContent.
+type GetAssetVersionContentParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
+// GetAssetVersionPreviewParams defines parameters for GetAssetVersionPreview.
+type GetAssetVersionPreviewParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // CompleteOidcLoginParams defines parameters for CompleteOidcLogin.
@@ -18194,6 +18227,9 @@ type DeleteDocument409ApplicationProblemPlusJSONResponseBody struct {
 type GetDocumentParams struct {
 	// ProjectId Optional expected owning Project. If specified, a Document outside that Project is indistinguishable from a missing or unreadable target.
 	ProjectId *Id `form:"projectId,omitempty" json:"projectId,omitempty"`
+
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // TranslateDocumentVariantParams defines parameters for TranslateDocumentVariant.
@@ -18225,6 +18261,12 @@ type CreateDocumentAnnotationThreadParams struct {
 type DeleteDocumentAnnotationThreadParams struct {
 	// IfMatch Optional strong ETag from the target annotation thread or comment representation. No wildcard, weak tag or list. Malformed syntax is 400; a stale tag is 412.
 	IfMatch *IfMatchOptionalAnnotation `json:"If-Match,omitempty"`
+}
+
+// GetDocumentAnnotationThreadParams defines parameters for GetDocumentAnnotationThread.
+type GetDocumentAnnotationThreadParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // CreateDocumentAnnotationCommentParams defines parameters for CreateDocumentAnnotationComment.
@@ -18266,6 +18308,9 @@ type GetDocumentDeletePreflightParams struct {
 type GetWorkingCopyParams struct {
 	// Locale Exact Locale variant; never silently fall back to a different variant
 	Locale Locale `form:"locale" json:"locale"`
+
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // SaveWorkingCopyParams defines parameters for SaveWorkingCopy.
@@ -18287,6 +18332,9 @@ type DuplicateDocumentParams struct {
 type GetEditorialParams struct {
 	// Locale Exact Locale variant; never silently fall back to a different variant
 	Locale Locale `form:"locale" json:"locale"`
+
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // ApplyEditorialActionParams defines parameters for ApplyEditorialAction.
@@ -18310,6 +18358,12 @@ type ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody struct {
 type CreateDocumentExportJobParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetDocumentGovernanceParams defines parameters for GetDocumentGovernance.
+type GetDocumentGovernanceParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // UpdateDocumentGovernanceParams defines parameters for UpdateDocumentGovernance.
@@ -18421,6 +18475,12 @@ type RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
+// GetFaqCategoryParams defines parameters for GetFaqCategory.
+type GetFaqCategoryParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // UpdateFaqCategoryParams defines parameters for UpdateFaqCategory.
 type UpdateFaqCategoryParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -18449,6 +18509,18 @@ type DeleteFaq409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
+// GetFaqParams defines parameters for GetFaq.
+type GetFaqParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
+// GetFaqCategoryAssignmentsParams defines parameters for GetFaqCategoryAssignments.
+type GetFaqCategoryAssignmentsParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // ReplaceFaqCategoryAssignmentsParams defines parameters for ReplaceFaqCategoryAssignments.
 type ReplaceFaqCategoryAssignmentsParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -18467,6 +18539,9 @@ type ReplaceFaqCategoryAssignments409ApplicationProblemPlusJSONResponseBody stru
 type GetFaqWorkingCopyParams struct {
 	// Locale Exact Locale variant; never silently fall back to a different variant
 	Locale Locale `form:"locale" json:"locale"`
+
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // SaveFaqWorkingCopyParams defines parameters for SaveFaqWorkingCopy.
@@ -18492,6 +18567,9 @@ type SaveFaqWorkingCopy412ApplicationProblemPlusJSONResponseBody struct {
 type GetFaqEditorialParams struct {
 	// Locale Exact Locale variant; never silently fall back to a different variant
 	Locale Locale `form:"locale" json:"locale"`
+
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // ApplyFaqEditorialActionParams defines parameters for ApplyFaqEditorialAction.
@@ -18633,6 +18711,12 @@ type UpdateOrganizationProfileParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// GetOrganizationAiSettingsParams defines parameters for GetOrganizationAiSettings.
+type GetOrganizationAiSettingsParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // ReplaceOrganizationAiSettingsParams defines parameters for ReplaceOrganizationAiSettings.
 type ReplaceOrganizationAiSettingsParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -18665,6 +18749,12 @@ type CreateOrganizationApiTokenParams struct {
 type DeleteOrganizationIdentityProviderParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GetOrganizationIdentityProviderParams defines parameters for GetOrganizationIdentityProvider.
+type GetOrganizationIdentityProviderParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // PutOrganizationIdentityProviderParams defines parameters for PutOrganizationIdentityProvider.
@@ -18707,10 +18797,22 @@ type UpdateOrganizationMemberParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// GetOrganizationNotificationSmtpSettingsParams defines parameters for GetOrganizationNotificationSmtpSettings.
+type GetOrganizationNotificationSmtpSettingsParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // CreateOrganizationSiteRuntimeParams defines parameters for CreateOrganizationSiteRuntime.
 type CreateOrganizationSiteRuntimeParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetOrganizationSiteRuntimeParams defines parameters for GetOrganizationSiteRuntime.
+type GetOrganizationSiteRuntimeParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // UpdateOrganizationSiteRuntimeParams defines parameters for UpdateOrganizationSiteRuntime.
@@ -18761,6 +18863,12 @@ type CreateOrganizationWebhookSubscriptionParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// GetOrganizationWebhookSubscriptionParams defines parameters for GetOrganizationWebhookSubscription.
+type GetOrganizationWebhookSubscriptionParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // UpdateOrganizationWebhookSubscriptionParams defines parameters for UpdateOrganizationWebhookSubscription.
 type UpdateOrganizationWebhookSubscriptionParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -18779,6 +18887,12 @@ type ListProjectsParams struct {
 type CreateProjectParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetProjectParams defines parameters for GetProject.
+type GetProjectParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // UpdateProjectParams defines parameters for UpdateProject.
@@ -18801,6 +18915,12 @@ type ListProjectAiJobsParams struct {
 	Status         *AiJobStatus `form:"status,omitempty" json:"status,omitempty"`
 	JobType        *AiJobType   `form:"jobType,omitempty" json:"jobType,omitempty"`
 	IncludePayload *bool        `form:"includePayload,omitempty" json:"includePayload,omitempty"`
+}
+
+// GetProjectAiSettingsParams defines parameters for GetProjectAiSettings.
+type GetProjectAiSettingsParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // ReplaceProjectAiSettingsParams defines parameters for ReplaceProjectAiSettings.
@@ -18986,6 +19106,18 @@ type CreateDrawingRevisionParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// GetDrawingRevisionSchemaParams defines parameters for GetDrawingRevisionSchema.
+type GetDrawingRevisionSchemaParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
+// GetDrawingRevisionSvgParams defines parameters for GetDrawingRevisionSvg.
+type GetDrawingRevisionSvgParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // ListFaqCategoriesParams defines parameters for ListFaqCategories.
 type ListFaqCategoriesParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
@@ -19082,6 +19214,9 @@ type GetPermissionsParams struct {
 	Action     *PermissionAction `form:"action,omitempty" json:"action,omitempty"`
 	SpaceId    *Id               `form:"spaceId,omitempty" json:"spaceId,omitempty"`
 	DocumentId *Id               `form:"documentId,omitempty" json:"documentId,omitempty"`
+
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // UpdatePermissionsParams defines parameters for UpdatePermissions.
@@ -19130,6 +19265,12 @@ type SearchProjectParamsKind string
 
 // SearchProjectParamsEditorialState defines parameters for SearchProject.
 type SearchProjectParamsEditorialState string
+
+// GetSitePinsParams defines parameters for GetSitePins.
+type GetSitePinsParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
 
 // ReplaceSitePinsParams defines parameters for ReplaceSitePins.
 type ReplaceSitePinsParams struct {
@@ -19265,6 +19406,12 @@ type CreateProjectWebhookSubscriptionParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// GetProjectWebhookSubscriptionParams defines parameters for GetProjectWebhookSubscription.
+type GetProjectWebhookSubscriptionParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // UpdateProjectWebhookSubscriptionParams defines parameters for UpdateProjectWebhookSubscription.
 type UpdateProjectWebhookSubscriptionParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -19304,16 +19451,34 @@ type SearchSiteParams struct {
 // SearchSiteParamsKind defines parameters for SearchSite.
 type SearchSiteParamsKind string
 
+// GetSiteParams defines parameters for GetSite.
+type GetSiteParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // UpdateSiteParams defines parameters for UpdateSite.
 type UpdateSiteParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// GetSiteAiSettingsParams defines parameters for GetSiteAiSettings.
+type GetSiteAiSettingsParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // ReplaceSiteAiSettingsParams defines parameters for ReplaceSiteAiSettings.
 type ReplaceSiteAiSettingsParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GetSiteAudienceRiskParams defines parameters for GetSiteAudienceRisk.
+type GetSiteAudienceRiskParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // ConfirmSiteAudienceRiskParams defines parameters for ConfirmSiteAudienceRisk.
@@ -19336,6 +19501,12 @@ type ActivateSitePublicationParams struct {
 // ActivateSitePublication409ApplicationProblemPlusJSONResponseBody defines parameters for ActivateSitePublication.
 type ActivateSitePublication409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
+}
+
+// GetPublicationBuildContentParams defines parameters for GetPublicationBuildContent.
+type GetPublicationBuildContentParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // GetSiteRollbackComparison409ApplicationProblemPlusJSONResponseBody defines parameters for GetSiteRollbackComparison.
@@ -19364,6 +19535,12 @@ type DeactivateSiteParams struct {
 type SetSiteDefaultRuntimeParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GetSiteDistributionSettingsParams defines parameters for GetSiteDistributionSettings.
+type GetSiteDistributionSettingsParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // ReplaceSiteDistributionSettingsParams defines parameters for ReplaceSiteDistributionSettings.
@@ -19396,6 +19573,12 @@ type ListSitePublicationHistory409ApplicationProblemPlusJSONResponseBody struct 
 	union json.RawMessage
 }
 
+// GetSiteNavigationParams defines parameters for GetSiteNavigation.
+type GetSiteNavigationParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // ReplaceSiteNavigationParams defines parameters for ReplaceSiteNavigation.
 type ReplaceSiteNavigationParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -19406,6 +19589,12 @@ type ReplaceSiteNavigationParams struct {
 type CreateSitePreviewParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetSitePreviewAssetContentParams defines parameters for GetSitePreviewAssetContent.
+type GetSitePreviewAssetContentParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // CreateSitePreviewBuildParams defines parameters for CreateSitePreviewBuild.
@@ -19430,6 +19619,12 @@ type ListSitePublicationsParams struct {
 type CreateSitePublicationParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetSitePublicationParams defines parameters for GetSitePublication.
+type GetSitePublicationParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // ListPublicationBuildsParams defines parameters for ListPublicationBuilds.
@@ -19491,10 +19686,22 @@ type UpdateSiteSlugParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// GetSiteSourcesParams defines parameters for GetSiteSources.
+type GetSiteSourcesParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
+}
+
 // ReplaceSiteSourcesParams defines parameters for ReplaceSiteSources.
 type ReplaceSiteSourcesParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GetSiteThemeParams defines parameters for GetSiteTheme.
+type GetSiteThemeParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // ReplaceSiteThemeParams defines parameters for ReplaceSiteTheme.
@@ -19506,6 +19713,12 @@ type ReplaceSiteThemeParams struct {
 // ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody defines parameters for ResolveSiteThemeV2.
 type ResolveSiteThemeV2409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
+}
+
+// GetSnippetParams defines parameters for GetSnippet.
+type GetSnippetParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // ArchiveSnippetParams defines parameters for ArchiveSnippet.
@@ -19521,6 +19734,9 @@ type ArchiveSnippetParams struct {
 type GetSnippetDraftParams struct {
 	// Locale Exact Locale variant; never silently fall back to a different variant
 	Locale Locale `form:"locale" json:"locale"`
+
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // SaveSnippetDraftParams defines parameters for SaveSnippetDraft.
@@ -19570,6 +19786,12 @@ type ApproveSnippetRevisionParams struct {
 
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetSpaceParams defines parameters for GetSpace.
+type GetSpaceParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // UpdateSpaceParams defines parameters for UpdateSpace.
@@ -19662,6 +19884,12 @@ type UpdateSpaceNodeParams struct {
 type GetSpaceTreeParams struct {
 	// Locale Optional requested Locale for projecting displayTitle, missingRequestedLocale and editorialState
 	Locale *Locale `form:"locale,omitempty" json:"locale,omitempty"`
+}
+
+// GetTeamParams defines parameters for GetTeam.
+type GetTeamParams struct {
+	// IfNoneMatch One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer.
+	IfNoneMatch *IfNoneMatchETag `json:"If-None-Match,omitempty"`
 }
 
 // UpdateTeamParams defines parameters for UpdateTeam.
@@ -28737,7 +28965,7 @@ type ServerInterface interface {
 	DeleteApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId ApiDefinitionId, params DeleteApiDefinitionParams)
 	// GetApiDefinition getApiDefinition
 	// (GET /api-definitions/{apiDefinitionId})
-	GetApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id)
+	GetApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, params GetApiDefinitionParams)
 	// UpdateApiDefinition updateApiDefinition
 	// (PATCH /api-definitions/{apiDefinitionId})
 	UpdateApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, params UpdateApiDefinitionParams)
@@ -28776,13 +29004,13 @@ type ServerInterface interface {
 	DeleteAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id)
 	// GetAssetFolder Read one visible Asset folder and its concurrency basis
 	// (GET /asset-folders/{folderId})
-	GetAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id)
+	GetAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id, params GetAssetFolderParams)
 	// RenameAssetFolder Rename one Asset folder
 	// (PATCH /asset-folders/{folderId})
 	RenameAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id, params RenameAssetFolderParams)
 	// GetAsset Read one visible Asset identity and library default AltText
 	// (GET /assets/{assetId})
-	GetAsset(w http.ResponseWriter, r *http.Request, assetId AssetId)
+	GetAsset(w http.ResponseWriter, r *http.Request, assetId AssetId, params GetAssetParams)
 	// UpdateAsset Rename and/or change the library default AltText
 	// (PATCH /assets/{assetId})
 	UpdateAsset(w http.ResponseWriter, r *http.Request, assetId AssetId, params UpdateAssetParams)
@@ -28797,10 +29025,10 @@ type ServerInterface interface {
 	GetAssetVersion(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath)
 	// GetAssetVersionContent Read the exact bytes of one Asset version
 	// (GET /assets/{assetId}/versions/{version}/content)
-	GetAssetVersionContent(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath)
+	GetAssetVersionContent(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath, params GetAssetVersionContentParams)
 	// GetAssetVersionPreview Read a bounded PNG preview of an exact Asset version
 	// (GET /assets/{assetId}/versions/{version}/previews/{variant})
-	GetAssetVersionPreview(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath, variant AssetPreviewVariant)
+	GetAssetVersionPreview(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath, variant AssetPreviewVariant, params GetAssetVersionPreviewParams)
 	// LoginWithPassword Sign in with a global username or email and password
 	// (POST /auth/login)
 	LoginWithPassword(w http.ResponseWriter, r *http.Request)
@@ -28854,7 +29082,7 @@ type ServerInterface interface {
 	DeleteDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params DeleteDocumentAnnotationThreadParams)
 	// GetDocumentAnnotationThread Get one annotation thread and its comments
 	// (GET /documents/{documentId}/annotation-threads/{threadId})
-	GetDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId)
+	GetDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params GetDocumentAnnotationThreadParams)
 	// CreateDocumentAnnotationComment Append a reply comment to an annotation thread
 	// (POST /documents/{documentId}/annotation-threads/{threadId}/comments)
 	CreateDocumentAnnotationComment(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params CreateDocumentAnnotationCommentParams)
@@ -28896,7 +29124,7 @@ type ServerInterface interface {
 	CreateDocumentExportJob(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateDocumentExportJobParams)
 	// GetDocumentGovernance Read Document-level owner, review date, expiration and health markers
 	// (GET /documents/{documentId}/governance)
-	GetDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	GetDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentGovernanceParams)
 	// UpdateDocumentGovernance Replace Document-level owner, review date and expiration metadata
 	// (PUT /documents/{documentId}/governance)
 	UpdateDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UpdateDocumentGovernanceParams)
@@ -28935,7 +29163,7 @@ type ServerInterface interface {
 	RestoreDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, locale LocalePath, params RestoreDocumentVariantParams)
 	// GetFaqCategory Read one Project FAQ category
 	// (GET /faq-categories/{categoryId})
-	GetFaqCategory(w http.ResponseWriter, r *http.Request, categoryId Id)
+	GetFaqCategory(w http.ResponseWriter, r *http.Request, categoryId Id, params GetFaqCategoryParams)
 	// UpdateFaqCategory Rename or reorder a Project FAQ category
 	// (PATCH /faq-categories/{categoryId})
 	UpdateFaqCategory(w http.ResponseWriter, r *http.Request, categoryId Id, params UpdateFaqCategoryParams)
@@ -28947,10 +29175,10 @@ type ServerInterface interface {
 	DeleteFaq(w http.ResponseWriter, r *http.Request, faqId FaqId, params DeleteFaqParams)
 	// GetFaq getFaq
 	// (GET /faqs/{faqId})
-	GetFaq(w http.ResponseWriter, r *http.Request, faqId Id)
+	GetFaq(w http.ResponseWriter, r *http.Request, faqId Id, params GetFaqParams)
 	// GetFaqCategoryAssignments Read the ordinary category memberships of one FAQ
 	// (GET /faqs/{faqId}/categories)
-	GetFaqCategoryAssignments(w http.ResponseWriter, r *http.Request, faqId Id)
+	GetFaqCategoryAssignments(w http.ResponseWriter, r *http.Request, faqId Id, params GetFaqCategoryAssignmentsParams)
 	// ReplaceFaqCategoryAssignments Replace the ordinary category memberships of one FAQ
 	// (POST /faqs/{faqId}/categories)
 	ReplaceFaqCategoryAssignments(w http.ResponseWriter, r *http.Request, faqId Id, params ReplaceFaqCategoryAssignmentsParams)
@@ -29007,7 +29235,7 @@ type ServerInterface interface {
 	UpdateOrganizationProfile(w http.ResponseWriter, r *http.Request, organizationId Id, params UpdateOrganizationProfileParams)
 	// GetOrganizationAiSettings Read Organization AI provider settings
 	// (GET /organizations/{organizationId}/ai/settings)
-	GetOrganizationAiSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
+	GetOrganizationAiSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params GetOrganizationAiSettingsParams)
 	// ReplaceOrganizationAiSettings Replace Organization AI provider settings
 	// (PUT /organizations/{organizationId}/ai/settings)
 	ReplaceOrganizationAiSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ReplaceOrganizationAiSettingsParams)
@@ -29034,7 +29262,7 @@ type ServerInterface interface {
 	DeleteOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params DeleteOrganizationIdentityProviderParams)
 	// GetOrganizationIdentityProvider Read the Organization OIDC identity provider
 	// (GET /organizations/{organizationId}/identity-provider)
-	GetOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
+	GetOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params GetOrganizationIdentityProviderParams)
 	// PutOrganizationIdentityProvider Create or update the Organization OIDC identity provider
 	// (PUT /organizations/{organizationId}/identity-provider)
 	PutOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params PutOrganizationIdentityProviderParams)
@@ -29064,7 +29292,7 @@ type ServerInterface interface {
 	ResetOrganizationMemberPassword(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId)
 	// GetOrganizationNotificationSmtpSettings Read the Organization notification SMTP settings
 	// (GET /organizations/{organizationId}/notification-smtp-settings)
-	GetOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
+	GetOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params GetOrganizationNotificationSmtpSettingsParams)
 	// UpdateOrganizationNotificationSmtpSettings Replace the Organization notification SMTP settings
 	// (PUT /organizations/{organizationId}/notification-smtp-settings)
 	UpdateOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
@@ -29076,7 +29304,7 @@ type ServerInterface interface {
 	CreateOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params CreateOrganizationSiteRuntimeParams)
 	// GetOrganizationSiteRuntime Read one Organization SiteRuntime
 	// (GET /organizations/{organizationId}/site-runtimes/{runtimeId})
-	GetOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, runtimeId RuntimeId)
+	GetOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, runtimeId RuntimeId, params GetOrganizationSiteRuntimeParams)
 	// UpdateOrganizationSiteRuntime Update an Organization SiteRuntime
 	// (PATCH /organizations/{organizationId}/site-runtimes/{runtimeId})
 	UpdateOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, runtimeId RuntimeId, params UpdateOrganizationSiteRuntimeParams)
@@ -29103,7 +29331,7 @@ type ServerInterface interface {
 	DeleteOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId)
 	// GetOrganizationWebhookSubscription Read one Organization-scoped webhook subscription
 	// (GET /organizations/{organizationId}/webhook-subscriptions/{subscriptionId})
-	GetOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId)
+	GetOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId, params GetOrganizationWebhookSubscriptionParams)
 	// UpdateOrganizationWebhookSubscription Update an Organization-scoped webhook subscription
 	// (PATCH /organizations/{organizationId}/webhook-subscriptions/{subscriptionId})
 	UpdateOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId, params UpdateOrganizationWebhookSubscriptionParams)
@@ -29121,7 +29349,7 @@ type ServerInterface interface {
 	CreateProject(w http.ResponseWriter, r *http.Request, params CreateProjectParams)
 	// GetProject Read a visible Project
 	// (GET /projects/{projectId})
-	GetProject(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	GetProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetProjectParams)
 	// UpdateProject Update Project settings
 	// (PATCH /projects/{projectId})
 	UpdateProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params UpdateProjectParams)
@@ -29139,7 +29367,7 @@ type ServerInterface interface {
 	ListProjectAiJobs(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectAiJobsParams)
 	// GetProjectAiSettings Read Project AI capability flags
 	// (GET /projects/{projectId}/ai/settings)
-	GetProjectAiSettings(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	GetProjectAiSettings(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetProjectAiSettingsParams)
 	// ReplaceProjectAiSettings Replace Project AI capability flags
 	// (PUT /projects/{projectId}/ai/settings)
 	ReplaceProjectAiSettings(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ReplaceProjectAiSettingsParams)
@@ -29220,10 +29448,10 @@ type ServerInterface interface {
 	GetDrawingRevision(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion)
 	// GetDrawingRevisionSchema Read the immutable ViewSchema JSON for one drawing revision
 	// (GET /projects/{projectId}/drawings/{drawingId}/revisions/{version}/schema)
-	GetDrawingRevisionSchema(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion)
+	GetDrawingRevisionSchema(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion, params GetDrawingRevisionSchemaParams)
 	// GetDrawingRevisionSvg Stream the sanitized immutable SVG for one drawing revision
 	// (GET /projects/{projectId}/drawings/{drawingId}/revisions/{version}/svg)
-	GetDrawingRevisionSvg(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion)
+	GetDrawingRevisionSvg(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion, params GetDrawingRevisionSvgParams)
 	// ListFaqCategories List Project FAQ categories
 	// (GET /projects/{projectId}/faq-categories)
 	ListFaqCategories(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListFaqCategoriesParams)
@@ -29268,7 +29496,7 @@ type ServerInterface interface {
 	SearchProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params SearchProjectParams)
 	// GetSitePins getSitePins (P3-T001)
 	// (GET /projects/{projectId}/site-pins)
-	GetSitePins(w http.ResponseWriter, r *http.Request, projectId Id)
+	GetSitePins(w http.ResponseWriter, r *http.Request, projectId Id, params GetSitePinsParams)
 	// ReplaceSitePins replaceSitePins (P3-T001)
 	// (PUT /projects/{projectId}/site-pins)
 	ReplaceSitePins(w http.ResponseWriter, r *http.Request, projectId Id, params ReplaceSitePinsParams)
@@ -29310,7 +29538,7 @@ type ServerInterface interface {
 	DeleteProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId)
 	// GetProjectWebhookSubscription Read one Project-scoped webhook subscription
 	// (GET /projects/{projectId}/webhook-subscriptions/{subscriptionId})
-	GetProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId)
+	GetProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId, params GetProjectWebhookSubscriptionParams)
 	// UpdateProjectWebhookSubscription Update a Project-scoped webhook subscription
 	// (PATCH /projects/{projectId}/webhook-subscriptions/{subscriptionId})
 	UpdateProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId, params UpdateProjectWebhookSubscriptionParams)
@@ -29343,19 +29571,19 @@ type ServerInterface interface {
 	SearchSite(w http.ResponseWriter, r *http.Request, siteId Id, params SearchSiteParams)
 	// GetSite getSite (P3-T001)
 	// (GET /sites/{siteId})
-	GetSite(w http.ResponseWriter, r *http.Request, siteId Id)
+	GetSite(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteParams)
 	// UpdateSite updateSite (P3-T001)
 	// (PATCH /sites/{siteId})
 	UpdateSite(w http.ResponseWriter, r *http.Request, siteId Id, params UpdateSiteParams)
 	// GetSiteAiSettings Read Site AI search and reader Q&A settings
 	// (GET /sites/{siteId}/ai/settings)
-	GetSiteAiSettings(w http.ResponseWriter, r *http.Request, siteId Id)
+	GetSiteAiSettings(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteAiSettingsParams)
 	// ReplaceSiteAiSettings Replace Site AI search and reader Q&A settings
 	// (PUT /sites/{siteId}/ai/settings)
 	ReplaceSiteAiSettings(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteAiSettingsParams)
 	// GetSiteAudienceRisk getSiteAudienceRisk (P3-T011)
 	// (GET /sites/{siteId}/audience-risk)
-	GetSiteAudienceRisk(w http.ResponseWriter, r *http.Request, siteId Id)
+	GetSiteAudienceRisk(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteAudienceRiskParams)
 	// ConfirmSiteAudienceRisk confirmSiteAudienceRisk (P3-T011)
 	// (POST /sites/{siteId}/audience-risk)
 	ConfirmSiteAudienceRisk(w http.ResponseWriter, r *http.Request, siteId Id, params ConfirmSiteAudienceRiskParams)
@@ -29373,7 +29601,7 @@ type ServerInterface interface {
 	ActivateSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id, params ActivateSitePublicationParams)
 	// GetPublicationBuildContent getPublicationBuildContent (P3-T006)
 	// (GET /sites/{siteId}/builds/{buildId}/content)
-	GetPublicationBuildContent(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
+	GetPublicationBuildContent(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id, params GetPublicationBuildContentParams)
 	// GetSiteRollbackComparison Compare a retained successful artifact with current head (P3-T009)
 	// (GET /sites/{siteId}/builds/{buildId}/rollback)
 	GetSiteRollbackComparison(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
@@ -29388,7 +29616,7 @@ type ServerInterface interface {
 	SetSiteDefaultRuntime(w http.ResponseWriter, r *http.Request, siteId Id, params SetSiteDefaultRuntimeParams)
 	// GetSiteDistributionSettings Read Site SEO and AI-Ready distribution settings
 	// (GET /sites/{siteId}/distribution-settings)
-	GetSiteDistributionSettings(w http.ResponseWriter, r *http.Request, siteId Id)
+	GetSiteDistributionSettings(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteDistributionSettingsParams)
 	// ReplaceSiteDistributionSettings Replace Site SEO and AI-Ready distribution settings
 	// (PUT /sites/{siteId}/distribution-settings)
 	ReplaceSiteDistributionSettings(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteDistributionSettingsParams)
@@ -29421,7 +29649,7 @@ type ServerInterface interface {
 	ListSitePublicationHistory(w http.ResponseWriter, r *http.Request, siteId Id, params ListSitePublicationHistoryParams)
 	// GetSiteNavigation getSiteNavigation (P3-T003)
 	// (GET /sites/{siteId}/navigation)
-	GetSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id)
+	GetSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteNavigationParams)
 	// ReplaceSiteNavigation replaceSiteNavigation (P3-T003)
 	// (PUT /sites/{siteId}/navigation)
 	ReplaceSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteNavigationParams)
@@ -29439,7 +29667,7 @@ type ServerInterface interface {
 	GetSitePreview(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id)
 	// GetSitePreviewAssetContent getSitePreviewAssetContent (P3-T007)
 	// (GET /sites/{siteId}/previews/{previewId}/assets/{assetId}/content)
-	GetSitePreviewAssetContent(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id, assetId Id)
+	GetSitePreviewAssetContent(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id, assetId Id, params GetSitePreviewAssetContentParams)
 	// CreateSitePreviewBuild createSitePreviewBuild (P3-T007)
 	// (POST /sites/{siteId}/previews/{previewId}/builds)
 	CreateSitePreviewBuild(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id, params CreateSitePreviewBuildParams)
@@ -29454,7 +29682,7 @@ type ServerInterface interface {
 	DeleteSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id)
 	// GetSitePublication getSitePublication (P3-T005)
 	// (GET /sites/{siteId}/publications/{publicationId})
-	GetSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id)
+	GetSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id, params GetSitePublicationParams)
 	// ListPublicationBuilds listPublicationBuilds (P3-T006)
 	// (GET /sites/{siteId}/publications/{publicationId}/builds)
 	ListPublicationBuilds(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id, params ListPublicationBuildsParams)
@@ -29487,7 +29715,7 @@ type ServerInterface interface {
 	UpdateSiteSlug(w http.ResponseWriter, r *http.Request, siteId Id, params UpdateSiteSlugParams)
 	// GetSiteSources getSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources)
-	GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id)
+	GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteSourcesParams)
 	// ReplaceSiteSources replaceSiteSources (P3-T002)
 	// (PUT /sites/{siteId}/sources)
 	ReplaceSiteSources(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteSourcesParams)
@@ -29496,7 +29724,7 @@ type ServerInterface interface {
 	ResolveSiteSources(w http.ResponseWriter, r *http.Request, siteId Id)
 	// GetSiteTheme getSiteTheme (P3-T004)
 	// (GET /sites/{siteId}/theme)
-	GetSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id)
+	GetSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteThemeParams)
 	// ReplaceSiteTheme replaceSiteTheme (P3-T004)
 	// (PUT /sites/{siteId}/theme)
 	ReplaceSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id, params ReplaceSiteThemeParams)
@@ -29508,7 +29736,7 @@ type ServerInterface interface {
 	ResolveSiteThemeV2(w http.ResponseWriter, r *http.Request, siteId Id)
 	// GetSnippet getSnippet
 	// (GET /snippets/{snippetId})
-	GetSnippet(w http.ResponseWriter, r *http.Request, snippetId SnippetId)
+	GetSnippet(w http.ResponseWriter, r *http.Request, snippetId SnippetId, params GetSnippetParams)
 	// ArchiveSnippet archiveSnippet
 	// (POST /snippets/{snippetId}/archive)
 	ArchiveSnippet(w http.ResponseWriter, r *http.Request, snippetId SnippetId, params ArchiveSnippetParams)
@@ -29532,7 +29760,7 @@ type ServerInterface interface {
 	ApproveSnippetRevision(w http.ResponseWriter, r *http.Request, snippetId SnippetId, revision SnippetRevisionPath, params ApproveSnippetRevisionParams)
 	// GetSpace Read one visible Space
 	// (GET /spaces/{spaceId})
-	GetSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId)
+	GetSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params GetSpaceParams)
 	// UpdateSpace Update Space-owned settings
 	// (PATCH /spaces/{spaceId})
 	UpdateSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params UpdateSpaceParams)
@@ -29574,7 +29802,7 @@ type ServerInterface interface {
 	GetSpaceTree(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params GetSpaceTreeParams)
 	// GetTeam Read a Team and its members
 	// (GET /teams/{teamId})
-	GetTeam(w http.ResponseWriter, r *http.Request, teamId TeamId)
+	GetTeam(w http.ResponseWriter, r *http.Request, teamId TeamId, params GetTeamParams)
 	// UpdateTeam Rename a Team or change its description
 	// (PUT /teams/{teamId})
 	UpdateTeam(w http.ResponseWriter, r *http.Request, teamId TeamId, params UpdateTeamParams)
@@ -29887,8 +30115,32 @@ func (siw *ServerInterfaceWrapper) GetApiDefinition(w http.ResponseWriter, r *ht
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetApiDefinitionParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetApiDefinition(w, r, apiDefinitionId)
+		siw.Handler.GetApiDefinition(w, r, apiDefinitionId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30449,8 +30701,32 @@ func (siw *ServerInterfaceWrapper) GetAssetFolder(w http.ResponseWriter, r *http
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAssetFolderParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetAssetFolder(w, r, folderId)
+		siw.Handler.GetAssetFolder(w, r, folderId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30529,8 +30805,32 @@ func (siw *ServerInterfaceWrapper) GetAsset(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAssetParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetAsset(w, r, assetId)
+		siw.Handler.GetAsset(w, r, assetId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30762,8 +31062,32 @@ func (siw *ServerInterfaceWrapper) GetAssetVersionContent(w http.ResponseWriter,
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAssetVersionContentParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetAssetVersionContent(w, r, assetId, version)
+		siw.Handler.GetAssetVersionContent(w, r, assetId, version, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30806,8 +31130,32 @@ func (siw *ServerInterfaceWrapper) GetAssetVersionPreview(w http.ResponseWriter,
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAssetVersionPreviewParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetAssetVersionPreview(w, r, assetId, version, variant)
+		siw.Handler.GetAssetVersionPreview(w, r, assetId, version, variant, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -31086,6 +31434,27 @@ func (siw *ServerInterfaceWrapper) GetDocument(w http.ResponseWriter, r *http.Re
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
 		}
 		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -31426,8 +31795,32 @@ func (siw *ServerInterfaceWrapper) GetDocumentAnnotationThread(w http.ResponseWr
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDocumentAnnotationThreadParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetDocumentAnnotationThread(w, r, documentId, threadId)
+		siw.Handler.GetDocumentAnnotationThread(w, r, documentId, threadId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -31831,6 +32224,27 @@ func (siw *ServerInterfaceWrapper) GetWorkingCopy(w http.ResponseWriter, r *http
 		return
 	}
 
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetWorkingCopy(w, r, documentId, params)
 	}))
@@ -31992,6 +32406,27 @@ func (siw *ServerInterfaceWrapper) GetEditorial(w http.ResponseWriter, r *http.R
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
 		}
 		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -32190,8 +32625,32 @@ func (siw *ServerInterfaceWrapper) GetDocumentGovernance(w http.ResponseWriter, 
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDocumentGovernanceParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetDocumentGovernance(w, r, documentId)
+		siw.Handler.GetDocumentGovernance(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -32965,8 +33424,32 @@ func (siw *ServerInterfaceWrapper) GetFaqCategory(w http.ResponseWriter, r *http
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFaqCategoryParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetFaqCategory(w, r, categoryId)
+		siw.Handler.GetFaqCategory(w, r, categoryId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -33153,8 +33636,32 @@ func (siw *ServerInterfaceWrapper) GetFaq(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFaqParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetFaq(w, r, faqId)
+		siw.Handler.GetFaq(w, r, faqId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -33179,8 +33686,32 @@ func (siw *ServerInterfaceWrapper) GetFaqCategoryAssignments(w http.ResponseWrit
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFaqCategoryAssignmentsParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetFaqCategoryAssignments(w, r, faqId)
+		siw.Handler.GetFaqCategoryAssignments(w, r, faqId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -33298,6 +33829,27 @@ func (siw *ServerInterfaceWrapper) GetFaqWorkingCopy(w http.ResponseWriter, r *h
 		return
 	}
 
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetFaqWorkingCopy(w, r, faqId, params)
 	}))
@@ -33405,6 +33957,27 @@ func (siw *ServerInterfaceWrapper) GetFaqEditorial(w http.ResponseWriter, r *htt
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
 		}
 		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -34270,8 +34843,32 @@ func (siw *ServerInterfaceWrapper) GetOrganizationAiSettings(w http.ResponseWrit
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetOrganizationAiSettingsParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetOrganizationAiSettings(w, r, organizationId)
+		siw.Handler.GetOrganizationAiSettings(w, r, organizationId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -34655,8 +35252,32 @@ func (siw *ServerInterfaceWrapper) GetOrganizationIdentityProvider(w http.Respon
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetOrganizationIdentityProviderParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetOrganizationIdentityProvider(w, r, organizationId)
+		siw.Handler.GetOrganizationIdentityProvider(w, r, organizationId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -35143,8 +35764,32 @@ func (siw *ServerInterfaceWrapper) GetOrganizationNotificationSmtpSettings(w htt
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetOrganizationNotificationSmtpSettingsParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetOrganizationNotificationSmtpSettings(w, r, organizationId)
+		siw.Handler.GetOrganizationNotificationSmtpSettings(w, r, organizationId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -35284,8 +35929,32 @@ func (siw *ServerInterfaceWrapper) GetOrganizationSiteRuntime(w http.ResponseWri
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetOrganizationSiteRuntimeParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetOrganizationSiteRuntime(w, r, organizationId, runtimeId)
+		siw.Handler.GetOrganizationSiteRuntime(w, r, organizationId, runtimeId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -35764,8 +36433,32 @@ func (siw *ServerInterfaceWrapper) GetOrganizationWebhookSubscription(w http.Res
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetOrganizationWebhookSubscriptionParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetOrganizationWebhookSubscription(w, r, organizationId, subscriptionId)
+		siw.Handler.GetOrganizationWebhookSubscription(w, r, organizationId, subscriptionId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -36027,8 +36720,32 @@ func (siw *ServerInterfaceWrapper) GetProject(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProjectParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetProject(w, r, projectId)
+		siw.Handler.GetProject(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -36307,8 +37024,32 @@ func (siw *ServerInterfaceWrapper) GetProjectAiSettings(w http.ResponseWriter, r
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProjectAiSettingsParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetProjectAiSettings(w, r, projectId)
+		siw.Handler.GetProjectAiSettings(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -37844,8 +38585,32 @@ func (siw *ServerInterfaceWrapper) GetDrawingRevisionSchema(w http.ResponseWrite
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDrawingRevisionSchemaParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetDrawingRevisionSchema(w, r, projectId, drawingId, version)
+		siw.Handler.GetDrawingRevisionSchema(w, r, projectId, drawingId, version, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -37888,8 +38653,32 @@ func (siw *ServerInterfaceWrapper) GetDrawingRevisionSvg(w http.ResponseWriter, 
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDrawingRevisionSvgParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetDrawingRevisionSvg(w, r, projectId, drawingId, version)
+		siw.Handler.GetDrawingRevisionSvg(w, r, projectId, drawingId, version, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -38596,6 +39385,27 @@ func (siw *ServerInterfaceWrapper) GetPermissions(w http.ResponseWriter, r *http
 		return
 	}
 
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetPermissions(w, r, projectId, params)
 	}))
@@ -38903,8 +39713,32 @@ func (siw *ServerInterfaceWrapper) GetSitePins(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSitePinsParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSitePins(w, r, projectId)
+		siw.Handler.GetSitePins(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -39940,8 +40774,32 @@ func (siw *ServerInterfaceWrapper) GetProjectWebhookSubscription(w http.Response
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProjectWebhookSubscriptionParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetProjectWebhookSubscription(w, r, projectId, subscriptionId)
+		siw.Handler.GetProjectWebhookSubscription(w, r, projectId, subscriptionId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -40415,8 +41273,32 @@ func (siw *ServerInterfaceWrapper) GetSite(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSiteParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSite(w, r, siteId)
+		siw.Handler.GetSite(w, r, siteId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -40495,8 +41377,32 @@ func (siw *ServerInterfaceWrapper) GetSiteAiSettings(w http.ResponseWriter, r *h
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSiteAiSettingsParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSiteAiSettings(w, r, siteId)
+		siw.Handler.GetSiteAiSettings(w, r, siteId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -40575,8 +41481,32 @@ func (siw *ServerInterfaceWrapper) GetSiteAudienceRisk(w http.ResponseWriter, r 
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSiteAudienceRiskParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSiteAudienceRisk(w, r, siteId)
+		siw.Handler.GetSiteAudienceRisk(w, r, siteId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -40832,8 +41762,32 @@ func (siw *ServerInterfaceWrapper) GetPublicationBuildContent(w http.ResponseWri
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPublicationBuildContentParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetPublicationBuildContent(w, r, siteId, buildId)
+		siw.Handler.GetPublicationBuildContent(w, r, siteId, buildId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -41064,8 +42018,32 @@ func (siw *ServerInterfaceWrapper) GetSiteDistributionSettings(w http.ResponseWr
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSiteDistributionSettingsParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSiteDistributionSettings(w, r, siteId)
+		siw.Handler.GetSiteDistributionSettings(w, r, siteId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -41508,8 +42486,32 @@ func (siw *ServerInterfaceWrapper) GetSiteNavigation(w http.ResponseWriter, r *h
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSiteNavigationParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSiteNavigation(w, r, siteId)
+		siw.Handler.GetSiteNavigation(w, r, siteId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -41747,8 +42749,32 @@ func (siw *ServerInterfaceWrapper) GetSitePreviewAssetContent(w http.ResponseWri
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSitePreviewAssetContentParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSitePreviewAssetContent(w, r, siteId, previewId, assetId)
+		siw.Handler.GetSitePreviewAssetContent(w, r, siteId, previewId, assetId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -41989,8 +43015,32 @@ func (siw *ServerInterfaceWrapper) GetSitePublication(w http.ResponseWriter, r *
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSitePublicationParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSitePublication(w, r, siteId, publicationId)
+		siw.Handler.GetSitePublication(w, r, siteId, publicationId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -42590,8 +43640,32 @@ func (siw *ServerInterfaceWrapper) GetSiteSources(w http.ResponseWriter, r *http
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSiteSourcesParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSiteSources(w, r, siteId)
+		siw.Handler.GetSiteSources(w, r, siteId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -42696,8 +43770,32 @@ func (siw *ServerInterfaceWrapper) GetSiteTheme(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSiteThemeParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSiteTheme(w, r, siteId)
+		siw.Handler.GetSiteTheme(w, r, siteId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -42828,8 +43926,32 @@ func (siw *ServerInterfaceWrapper) GetSnippet(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSnippetParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSnippet(w, r, snippetId)
+		siw.Handler.GetSnippet(w, r, snippetId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -42945,6 +44067,27 @@ func (siw *ServerInterfaceWrapper) GetSnippetDraft(w http.ResponseWriter, r *htt
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
 		}
 		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -43355,8 +44498,32 @@ func (siw *ServerInterfaceWrapper) GetSpace(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSpaceParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSpace(w, r, spaceId)
+		siw.Handler.GetSpace(w, r, spaceId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -44138,8 +45305,32 @@ func (siw *ServerInterfaceWrapper) GetTeam(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetTeamParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatchETag
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetTeam(w, r, teamId)
+		siw.Handler.GetTeam(w, r, teamId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -45094,6 +46285,22 @@ type NotFoundApplicationProblemPlusJSONResponse struct {
 	Body NotFoundProblem
 
 	Headers NotFoundResponseHeaders
+}
+
+type NotModifiedResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+type NotModifiedResponse struct {
+	Headers NotModifiedResponseHeaders
+}
+
+type NotModifiedImmutableResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+type NotModifiedImmutableResponse struct {
+	Headers NotModifiedImmutableResponseHeaders
 }
 
 type OrganizationProfileResultResponseHeaders struct {
@@ -46201,6 +47408,7 @@ func (response DeleteApiDefinition428ApplicationProblemPlusJSONResponse) VisitDe
 
 type GetApiDefinitionRequestObject struct {
 	ApiDefinitionId Id `json:"apiDefinitionId"`
+	Params          GetApiDefinitionParams
 }
 
 type GetApiDefinitionResponseObject interface {
@@ -46229,6 +47437,15 @@ func (response GetApiDefinition200JSONResponse) VisitGetApiDefinitionResponse(w 
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetApiDefinition304Response = NotModifiedResponse
+
+func (response GetApiDefinition304Response) VisitGetApiDefinitionResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetApiDefinition400ApplicationProblemPlusJSONResponse struct {
@@ -47943,6 +49160,7 @@ func (response DeleteAssetFolder422ApplicationProblemPlusJSONResponse) VisitDele
 
 type GetAssetFolderRequestObject struct {
 	FolderId Id `json:"folderId"`
+	Params   GetAssetFolderParams
 }
 
 type GetAssetFolderResponseObject interface {
@@ -47971,6 +49189,15 @@ func (response GetAssetFolder200JSONResponse) VisitGetAssetFolderResponse(w http
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetAssetFolder304Response = NotModifiedResponse
+
+func (response GetAssetFolder304Response) VisitGetAssetFolderResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetAssetFolder400ApplicationProblemPlusJSONResponse struct {
@@ -48237,6 +49464,7 @@ func (response RenameAssetFolder428ApplicationProblemPlusJSONResponse) VisitRena
 
 type GetAssetRequestObject struct {
 	AssetId AssetId `json:"assetId"`
+	Params  GetAssetParams
 }
 
 type GetAssetResponseObject interface {
@@ -48265,6 +49493,15 @@ func (response GetAsset200JSONResponse) VisitGetAssetResponse(w http.ResponseWri
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetAsset304Response = NotModifiedResponse
+
+func (response GetAsset304Response) VisitGetAssetResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetAsset400ApplicationProblemPlusJSONResponse struct {
@@ -48913,6 +50150,7 @@ func (response GetAssetVersion422ApplicationProblemPlusJSONResponse) VisitGetAss
 type GetAssetVersionContentRequestObject struct {
 	AssetId AssetId          `json:"assetId"`
 	Version AssetVersionPath `json:"version"`
+	Params  GetAssetVersionContentParams
 }
 
 type GetAssetVersionContentResponseObject interface {
@@ -48921,6 +50159,7 @@ type GetAssetVersionContentResponseObject interface {
 
 type GetAssetVersionContent200ResponseHeaders struct {
 	CacheControl string
+	ETag         StrongETag
 }
 
 type GetAssetVersionContent200JSONResponse struct {
@@ -48936,9 +50175,19 @@ func (response GetAssetVersionContent200JSONResponse) VisitGetAssetVersionConten
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetAssetVersionContent304Response = NotModifiedImmutableResponse
+
+func (response GetAssetVersionContent304Response) VisitGetAssetVersionContentResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetAssetVersionContent400ApplicationProblemPlusJSONResponse struct {
@@ -49048,6 +50297,7 @@ type GetAssetVersionPreviewRequestObject struct {
 	AssetId AssetId             `json:"assetId"`
 	Version AssetVersionPath    `json:"version"`
 	Variant AssetPreviewVariant `json:"variant"`
+	Params  GetAssetVersionPreviewParams
 }
 
 type GetAssetVersionPreviewResponseObject interface {
@@ -49056,6 +50306,7 @@ type GetAssetVersionPreviewResponseObject interface {
 
 type GetAssetVersionPreview200ResponseHeaders struct {
 	CacheControl string
+	ETag         StrongETag
 }
 
 type GetAssetVersionPreview200JSONResponse struct {
@@ -49071,9 +50322,19 @@ func (response GetAssetVersionPreview200JSONResponse) VisitGetAssetVersionPrevie
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetAssetVersionPreview304Response = NotModifiedResponse
+
+func (response GetAssetVersionPreview304Response) VisitGetAssetVersionPreviewResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetAssetVersionPreview400ApplicationProblemPlusJSONResponse struct {
@@ -50163,6 +51424,15 @@ func (response GetDocument200JSONResponse) VisitGetDocumentResponse(w http.Respo
 	return err
 }
 
+type GetDocument304Response = NotModifiedResponse
+
+func (response GetDocument304Response) VisitGetDocumentResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
+}
+
 type GetDocument400ApplicationProblemPlusJSONResponse struct {
 	BadRequestApplicationProblemPlusJSONResponse
 }
@@ -51088,6 +52358,7 @@ func (response DeleteDocumentAnnotationThread422ApplicationProblemPlusJSONRespon
 type GetDocumentAnnotationThreadRequestObject struct {
 	DocumentId DocumentId         `json:"documentId"`
 	ThreadId   AnnotationThreadId `json:"threadId"`
+	Params     GetDocumentAnnotationThreadParams
 }
 
 type GetDocumentAnnotationThreadResponseObject interface {
@@ -51116,6 +52387,15 @@ func (response GetDocumentAnnotationThread200JSONResponse) VisitGetDocumentAnnot
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetDocumentAnnotationThread304Response = NotModifiedResponse
+
+func (response GetDocumentAnnotationThread304Response) VisitGetDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetDocumentAnnotationThread400ApplicationProblemPlusJSONResponse struct {
@@ -52101,6 +53381,15 @@ func (response GetWorkingCopy200JSONResponse) VisitGetWorkingCopyResponse(w http
 	return err
 }
 
+type GetWorkingCopy304Response = NotModifiedResponse
+
+func (response GetWorkingCopy304Response) VisitGetWorkingCopyResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
+}
+
 type GetWorkingCopy400ApplicationProblemPlusJSONResponse struct {
 	BadRequestApplicationProblemPlusJSONResponse
 }
@@ -52526,6 +53815,15 @@ func (response GetEditorial200JSONResponse) VisitGetEditorialResponse(w http.Res
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetEditorial304Response = NotModifiedResponse
+
+func (response GetEditorial304Response) VisitGetEditorialResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetEditorial400ApplicationProblemPlusJSONResponse struct {
@@ -53117,6 +54415,7 @@ func (response CreateDocumentExportJob503ApplicationProblemPlusJSONResponse) Vis
 
 type GetDocumentGovernanceRequestObject struct {
 	DocumentId DocumentId `json:"documentId"`
+	Params     GetDocumentGovernanceParams
 }
 
 type GetDocumentGovernanceResponseObject interface {
@@ -53145,6 +54444,15 @@ func (response GetDocumentGovernance200JSONResponse) VisitGetDocumentGovernanceR
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetDocumentGovernance304Response = NotModifiedResponse
+
+func (response GetDocumentGovernance304Response) VisitGetDocumentGovernanceResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetDocumentGovernance400ApplicationProblemPlusJSONResponse struct {
@@ -55114,6 +56422,7 @@ func (response RestoreDocumentVariant428ApplicationProblemPlusJSONResponse) Visi
 
 type GetFaqCategoryRequestObject struct {
 	CategoryId Id `json:"categoryId"`
+	Params     GetFaqCategoryParams
 }
 
 type GetFaqCategoryResponseObject interface {
@@ -55142,6 +56451,15 @@ func (response GetFaqCategory200JSONResponse) VisitGetFaqCategoryResponse(w http
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetFaqCategory304Response = NotModifiedResponse
+
+func (response GetFaqCategory304Response) VisitGetFaqCategoryResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetFaqCategory400ApplicationProblemPlusJSONResponse struct {
@@ -55726,7 +57044,8 @@ func (response DeleteFaq428ApplicationProblemPlusJSONResponse) VisitDeleteFaqRes
 }
 
 type GetFaqRequestObject struct {
-	FaqId Id `json:"faqId"`
+	FaqId  Id `json:"faqId"`
+	Params GetFaqParams
 }
 
 type GetFaqResponseObject interface {
@@ -55755,6 +57074,15 @@ func (response GetFaq200JSONResponse) VisitGetFaqResponse(w http.ResponseWriter)
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetFaq304Response = NotModifiedResponse
+
+func (response GetFaq304Response) VisitGetFaqResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetFaq400ApplicationProblemPlusJSONResponse struct {
@@ -55844,7 +57172,8 @@ func (response GetFaq422ApplicationProblemPlusJSONResponse) VisitGetFaqResponse(
 }
 
 type GetFaqCategoryAssignmentsRequestObject struct {
-	FaqId Id `json:"faqId"`
+	FaqId  Id `json:"faqId"`
+	Params GetFaqCategoryAssignmentsParams
 }
 
 type GetFaqCategoryAssignmentsResponseObject interface {
@@ -55873,6 +57202,15 @@ func (response GetFaqCategoryAssignments200JSONResponse) VisitGetFaqCategoryAssi
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetFaqCategoryAssignments304Response = NotModifiedResponse
+
+func (response GetFaqCategoryAssignments304Response) VisitGetFaqCategoryAssignmentsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetFaqCategoryAssignments400ApplicationProblemPlusJSONResponse struct {
@@ -56175,6 +57513,15 @@ func (response GetFaqWorkingCopy200JSONResponse) VisitGetFaqWorkingCopyResponse(
 	return err
 }
 
+type GetFaqWorkingCopy304Response = NotModifiedResponse
+
+func (response GetFaqWorkingCopy304Response) VisitGetFaqWorkingCopyResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
+}
+
 type GetFaqWorkingCopy400ApplicationProblemPlusJSONResponse struct {
 	BadRequestApplicationProblemPlusJSONResponse
 }
@@ -56473,6 +57820,15 @@ func (response GetFaqEditorial200JSONResponse) VisitGetFaqEditorialResponse(w ht
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetFaqEditorial304Response = NotModifiedResponse
+
+func (response GetFaqEditorial304Response) VisitGetFaqEditorialResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetFaqEditorial400ApplicationProblemPlusJSONResponse struct {
@@ -58613,6 +59969,7 @@ func (response UpdateOrganizationProfile428ApplicationProblemPlusJSONResponse) V
 
 type GetOrganizationAiSettingsRequestObject struct {
 	OrganizationId OrganizationId `json:"organizationId"`
+	Params         GetOrganizationAiSettingsParams
 }
 
 type GetOrganizationAiSettingsResponseObject interface {
@@ -58641,6 +59998,15 @@ func (response GetOrganizationAiSettings200JSONResponse) VisitGetOrganizationAiS
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetOrganizationAiSettings304Response = NotModifiedResponse
+
+func (response GetOrganizationAiSettings304Response) VisitGetOrganizationAiSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetOrganizationAiSettings400ApplicationProblemPlusJSONResponse struct {
@@ -59744,6 +61110,7 @@ func (response DeleteOrganizationIdentityProvider428ApplicationProblemPlusJSONRe
 
 type GetOrganizationIdentityProviderRequestObject struct {
 	OrganizationId OrganizationId `json:"organizationId"`
+	Params         GetOrganizationIdentityProviderParams
 }
 
 type GetOrganizationIdentityProviderResponseObject interface {
@@ -59772,6 +61139,15 @@ func (response GetOrganizationIdentityProvider200JSONResponse) VisitGetOrganizat
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetOrganizationIdentityProvider304Response = NotModifiedResponse
+
+func (response GetOrganizationIdentityProvider304Response) VisitGetOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetOrganizationIdentityProvider401ApplicationProblemPlusJSONResponse struct {
@@ -61074,6 +62450,7 @@ func (response ResetOrganizationMemberPassword422ApplicationProblemPlusJSONRespo
 
 type GetOrganizationNotificationSmtpSettingsRequestObject struct {
 	OrganizationId OrganizationId `json:"organizationId"`
+	Params         GetOrganizationNotificationSmtpSettingsParams
 }
 
 type GetOrganizationNotificationSmtpSettingsResponseObject interface {
@@ -61102,6 +62479,15 @@ func (response GetOrganizationNotificationSmtpSettings200JSONResponse) VisitGetO
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetOrganizationNotificationSmtpSettings304Response = NotModifiedResponse
+
+func (response GetOrganizationNotificationSmtpSettings304Response) VisitGetOrganizationNotificationSmtpSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetOrganizationNotificationSmtpSettings401ApplicationProblemPlusJSONResponse struct {
@@ -61548,6 +62934,7 @@ func (response CreateOrganizationSiteRuntime422ApplicationProblemPlusJSONRespons
 type GetOrganizationSiteRuntimeRequestObject struct {
 	OrganizationId OrganizationId `json:"organizationId"`
 	RuntimeId      RuntimeId      `json:"runtimeId"`
+	Params         GetOrganizationSiteRuntimeParams
 }
 
 type GetOrganizationSiteRuntimeResponseObject interface {
@@ -61576,6 +62963,15 @@ func (response GetOrganizationSiteRuntime200JSONResponse) VisitGetOrganizationSi
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetOrganizationSiteRuntime304Response = NotModifiedResponse
+
+func (response GetOrganizationSiteRuntime304Response) VisitGetOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetOrganizationSiteRuntime400ApplicationProblemPlusJSONResponse struct {
@@ -62639,6 +64035,7 @@ func (response DeleteOrganizationWebhookSubscription422ApplicationProblemPlusJSO
 type GetOrganizationWebhookSubscriptionRequestObject struct {
 	OrganizationId OrganizationId `json:"organizationId"`
 	SubscriptionId SubscriptionId `json:"subscriptionId"`
+	Params         GetOrganizationWebhookSubscriptionParams
 }
 
 type GetOrganizationWebhookSubscriptionResponseObject interface {
@@ -62667,6 +64064,15 @@ func (response GetOrganizationWebhookSubscription200JSONResponse) VisitGetOrgani
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetOrganizationWebhookSubscription304Response = NotModifiedResponse
+
+func (response GetOrganizationWebhookSubscription304Response) VisitGetOrganizationWebhookSubscriptionResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetOrganizationWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
@@ -63417,6 +64823,7 @@ func (response CreateProject422ApplicationProblemPlusJSONResponse) VisitCreatePr
 
 type GetProjectRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
+	Params    GetProjectParams
 }
 
 type GetProjectResponseObject interface {
@@ -63445,6 +64852,15 @@ func (response GetProject200JSONResponse) VisitGetProjectResponse(w http.Respons
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetProject304Response = NotModifiedResponse
+
+func (response GetProject304Response) VisitGetProjectResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetProject400ApplicationProblemPlusJSONResponse struct {
@@ -64339,6 +65755,7 @@ func (response ListProjectAiJobs422ApplicationProblemPlusJSONResponse) VisitList
 
 type GetProjectAiSettingsRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
+	Params    GetProjectAiSettingsParams
 }
 
 type GetProjectAiSettingsResponseObject interface {
@@ -64367,6 +65784,15 @@ func (response GetProjectAiSettings200JSONResponse) VisitGetProjectAiSettingsRes
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetProjectAiSettings304Response = NotModifiedResponse
+
+func (response GetProjectAiSettings304Response) VisitGetProjectAiSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetProjectAiSettings400ApplicationProblemPlusJSONResponse struct {
@@ -67821,6 +69247,7 @@ type GetDrawingRevisionSchemaRequestObject struct {
 	ProjectId ProjectId      `json:"projectId"`
 	DrawingId DrawingId      `json:"drawingId"`
 	Version   DrawingVersion `json:"version"`
+	Params    GetDrawingRevisionSchemaParams
 }
 
 type GetDrawingRevisionSchemaResponseObject interface {
@@ -67829,6 +69256,7 @@ type GetDrawingRevisionSchemaResponseObject interface {
 
 type GetDrawingRevisionSchema200ResponseHeaders struct {
 	CacheControl string
+	ETag         StrongETag
 }
 
 type GetDrawingRevisionSchema200JSONResponse struct {
@@ -67844,9 +69272,19 @@ func (response GetDrawingRevisionSchema200JSONResponse) VisitGetDrawingRevisionS
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetDrawingRevisionSchema304Response = NotModifiedResponse
+
+func (response GetDrawingRevisionSchema304Response) VisitGetDrawingRevisionSchemaResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetDrawingRevisionSchema400ApplicationProblemPlusJSONResponse struct {
@@ -67939,6 +69377,7 @@ type GetDrawingRevisionSvgRequestObject struct {
 	ProjectId ProjectId      `json:"projectId"`
 	DrawingId DrawingId      `json:"drawingId"`
 	Version   DrawingVersion `json:"version"`
+	Params    GetDrawingRevisionSvgParams
 }
 
 type GetDrawingRevisionSvgResponseObject interface {
@@ -67948,6 +69387,7 @@ type GetDrawingRevisionSvgResponseObject interface {
 type GetDrawingRevisionSvg200ResponseHeaders struct {
 	CacheControl          string
 	ContentSecurityPolicy string
+	ETag                  StrongETag
 	XContentTypeOptions   string
 }
 
@@ -67965,6 +69405,7 @@ func (response GetDrawingRevisionSvg200ImagesvgXmlResponse) VisitGetDrawingRevis
 	}
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.Header().Set("Content-Security-Policy", fmt.Sprint(response.Headers.ContentSecurityPolicy))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
 	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
 	w.WriteHeader(200)
 
@@ -67973,6 +69414,15 @@ func (response GetDrawingRevisionSvg200ImagesvgXmlResponse) VisitGetDrawingRevis
 	}
 	_, err := io.Copy(w, response.Body)
 	return err
+}
+
+type GetDrawingRevisionSvg304Response = NotModifiedImmutableResponse
+
+func (response GetDrawingRevisionSvg304Response) VisitGetDrawingRevisionSvgResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetDrawingRevisionSvg400ApplicationProblemPlusJSONResponse struct {
@@ -69362,6 +70812,15 @@ func (response GetPermissions200JSONResponse) VisitGetPermissionsResponse(w http
 	return err
 }
 
+type GetPermissions304Response = NotModifiedResponse
+
+func (response GetPermissions304Response) VisitGetPermissionsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
+}
+
 type GetPermissions400ApplicationProblemPlusJSONResponse struct {
 	BadRequestApplicationProblemPlusJSONResponse
 }
@@ -69865,6 +71324,7 @@ func (response SearchProject503ApplicationProblemPlusJSONResponse) VisitSearchPr
 
 type GetSitePinsRequestObject struct {
 	ProjectId Id `json:"projectId"`
+	Params    GetSitePinsParams
 }
 
 type GetSitePinsResponseObject interface {
@@ -69893,6 +71353,15 @@ func (response GetSitePins200JSONResponse) VisitGetSitePinsResponse(w http.Respo
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSitePins304Response = NotModifiedResponse
+
+func (response GetSitePins304Response) VisitGetSitePinsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSitePins400ApplicationProblemPlusJSONResponse struct {
@@ -71597,6 +73066,7 @@ func (response DeleteProjectWebhookSubscription422ApplicationProblemPlusJSONResp
 type GetProjectWebhookSubscriptionRequestObject struct {
 	ProjectId      ProjectId      `json:"projectId"`
 	SubscriptionId SubscriptionId `json:"subscriptionId"`
+	Params         GetProjectWebhookSubscriptionParams
 }
 
 type GetProjectWebhookSubscriptionResponseObject interface {
@@ -71625,6 +73095,15 @@ func (response GetProjectWebhookSubscription200JSONResponse) VisitGetProjectWebh
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetProjectWebhookSubscription304Response = NotModifiedResponse
+
+func (response GetProjectWebhookSubscription304Response) VisitGetProjectWebhookSubscriptionResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetProjectWebhookSubscription401ApplicationProblemPlusJSONResponse struct {
@@ -73004,6 +74483,7 @@ func (response SearchSite503ApplicationProblemPlusJSONResponse) VisitSearchSiteR
 
 type GetSiteRequestObject struct {
 	SiteId Id `json:"siteId"`
+	Params GetSiteParams
 }
 
 type GetSiteResponseObject interface {
@@ -73032,6 +74512,15 @@ func (response GetSite200JSONResponse) VisitGetSiteResponse(w http.ResponseWrite
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSite304Response = NotModifiedResponse
+
+func (response GetSite304Response) VisitGetSiteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSite400ApplicationProblemPlusJSONResponse struct {
@@ -73293,6 +74782,7 @@ func (response UpdateSite428ApplicationProblemPlusJSONResponse) VisitUpdateSiteR
 
 type GetSiteAiSettingsRequestObject struct {
 	SiteId Id `json:"siteId"`
+	Params GetSiteAiSettingsParams
 }
 
 type GetSiteAiSettingsResponseObject interface {
@@ -73321,6 +74811,15 @@ func (response GetSiteAiSettings200JSONResponse) VisitGetSiteAiSettingsResponse(
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSiteAiSettings304Response = NotModifiedResponse
+
+func (response GetSiteAiSettings304Response) VisitGetSiteAiSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSiteAiSettings400ApplicationProblemPlusJSONResponse struct {
@@ -73582,6 +75081,7 @@ func (response ReplaceSiteAiSettings428ApplicationProblemPlusJSONResponse) Visit
 
 type GetSiteAudienceRiskRequestObject struct {
 	SiteId Id `json:"siteId"`
+	Params GetSiteAudienceRiskParams
 }
 
 type GetSiteAudienceRiskResponseObject interface {
@@ -73610,6 +75110,15 @@ func (response GetSiteAudienceRisk200JSONResponse) VisitGetSiteAudienceRiskRespo
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSiteAudienceRisk304Response = NotModifiedResponse
+
+func (response GetSiteAudienceRisk304Response) VisitGetSiteAudienceRiskResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSiteAudienceRisk400ApplicationProblemPlusJSONResponse struct {
@@ -74383,6 +75892,7 @@ func (response ActivateSitePublication503ApplicationProblemPlusJSONResponse) Vis
 type GetPublicationBuildContentRequestObject struct {
 	SiteId  Id `json:"siteId"`
 	BuildId Id `json:"buildId"`
+	Params  GetPublicationBuildContentParams
 }
 
 type GetPublicationBuildContentResponseObject interface {
@@ -74391,6 +75901,7 @@ type GetPublicationBuildContentResponseObject interface {
 
 type GetPublicationBuildContent200ResponseHeaders struct {
 	CacheControl string
+	ETag         StrongETag
 }
 
 type GetPublicationBuildContent200JSONResponse struct {
@@ -74406,9 +75917,19 @@ func (response GetPublicationBuildContent200JSONResponse) VisitGetPublicationBui
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetPublicationBuildContent304Response = NotModifiedImmutableResponse
+
+func (response GetPublicationBuildContent304Response) VisitGetPublicationBuildContentResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetPublicationBuildContent400ApplicationProblemPlusJSONResponse struct {
@@ -75185,6 +76706,7 @@ func (response SetSiteDefaultRuntime428ApplicationProblemPlusJSONResponse) Visit
 
 type GetSiteDistributionSettingsRequestObject struct {
 	SiteId Id `json:"siteId"`
+	Params GetSiteDistributionSettingsParams
 }
 
 type GetSiteDistributionSettingsResponseObject interface {
@@ -75213,6 +76735,15 @@ func (response GetSiteDistributionSettings200JSONResponse) VisitGetSiteDistribut
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSiteDistributionSettings304Response = NotModifiedResponse
+
+func (response GetSiteDistributionSettings304Response) VisitGetSiteDistributionSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSiteDistributionSettings400ApplicationProblemPlusJSONResponse struct {
@@ -76732,6 +78263,7 @@ func (response ListSitePublicationHistory503ApplicationProblemPlusJSONResponse) 
 
 type GetSiteNavigationRequestObject struct {
 	SiteId Id `json:"siteId"`
+	Params GetSiteNavigationParams
 }
 
 type GetSiteNavigationResponseObject interface {
@@ -76760,6 +78292,15 @@ func (response GetSiteNavigation200JSONResponse) VisitGetSiteNavigationResponse(
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSiteNavigation304Response = NotModifiedResponse
+
+func (response GetSiteNavigation304Response) VisitGetSiteNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSiteNavigation400ApplicationProblemPlusJSONResponse struct {
@@ -77507,6 +79048,7 @@ type GetSitePreviewAssetContentRequestObject struct {
 	SiteId    Id `json:"siteId"`
 	PreviewId Id `json:"previewId"`
 	AssetId   Id `json:"assetId"`
+	Params    GetSitePreviewAssetContentParams
 }
 
 type GetSitePreviewAssetContentResponseObject interface {
@@ -77515,6 +79057,7 @@ type GetSitePreviewAssetContentResponseObject interface {
 
 type GetSitePreviewAssetContent200ResponseHeaders struct {
 	CacheControl string
+	ETag         StrongETag
 }
 
 type GetSitePreviewAssetContent200JSONResponse struct {
@@ -77530,9 +79073,19 @@ func (response GetSitePreviewAssetContent200JSONResponse) VisitGetSitePreviewAss
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSitePreviewAssetContent304Response = NotModifiedImmutableResponse
+
+func (response GetSitePreviewAssetContent304Response) VisitGetSitePreviewAssetContentResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSitePreviewAssetContent400ApplicationProblemPlusJSONResponse struct {
@@ -78167,6 +79720,7 @@ func (response DeleteSitePublication422ApplicationProblemPlusJSONResponse) Visit
 type GetSitePublicationRequestObject struct {
 	SiteId        Id `json:"siteId"`
 	PublicationId Id `json:"publicationId"`
+	Params        GetSitePublicationParams
 }
 
 type GetSitePublicationResponseObject interface {
@@ -78195,6 +79749,15 @@ func (response GetSitePublication200JSONResponse) VisitGetSitePublicationRespons
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSitePublication304Response = NotModifiedResponse
+
+func (response GetSitePublication304Response) VisitGetSitePublicationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSitePublication400ApplicationProblemPlusJSONResponse struct {
@@ -79703,6 +81266,7 @@ func (response UpdateSiteSlug428ApplicationProblemPlusJSONResponse) VisitUpdateS
 
 type GetSiteSourcesRequestObject struct {
 	SiteId Id `json:"siteId"`
+	Params GetSiteSourcesParams
 }
 
 type GetSiteSourcesResponseObject interface {
@@ -79731,6 +81295,15 @@ func (response GetSiteSources200JSONResponse) VisitGetSiteSourcesResponse(w http
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSiteSources304Response = NotModifiedResponse
+
+func (response GetSiteSources304Response) VisitGetSiteSourcesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSiteSources400ApplicationProblemPlusJSONResponse struct {
@@ -80108,6 +81681,7 @@ func (response ResolveSiteSources422ApplicationProblemPlusJSONResponse) VisitRes
 
 type GetSiteThemeRequestObject struct {
 	SiteId Id `json:"siteId"`
+	Params GetSiteThemeParams
 }
 
 type GetSiteThemeResponseObject interface {
@@ -80136,6 +81710,15 @@ func (response GetSiteTheme200JSONResponse) VisitGetSiteThemeResponse(w http.Res
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSiteTheme304Response = NotModifiedResponse
+
+func (response GetSiteTheme304Response) VisitGetSiteThemeResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSiteTheme400ApplicationProblemPlusJSONResponse struct {
@@ -80668,6 +82251,7 @@ func (response ResolveSiteThemeV2503ApplicationProblemPlusJSONResponse) VisitRes
 
 type GetSnippetRequestObject struct {
 	SnippetId SnippetId `json:"snippetId"`
+	Params    GetSnippetParams
 }
 
 type GetSnippetResponseObject interface {
@@ -80696,6 +82280,15 @@ func (response GetSnippet200JSONResponse) VisitGetSnippetResponse(w http.Respons
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSnippet304Response = NotModifiedResponse
+
+func (response GetSnippet304Response) VisitGetSnippetResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSnippet400ApplicationProblemPlusJSONResponse struct {
@@ -80985,6 +82578,15 @@ func (response GetSnippetDraft200JSONResponse) VisitGetSnippetDraftResponse(w ht
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSnippetDraft304Response = NotModifiedResponse
+
+func (response GetSnippetDraft304Response) VisitGetSnippetDraftResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSnippetDraft400ApplicationProblemPlusJSONResponse struct {
@@ -81785,6 +83387,7 @@ func (response ApproveSnippetRevision428ApplicationProblemPlusJSONResponse) Visi
 
 type GetSpaceRequestObject struct {
 	SpaceId SpaceId `json:"spaceId"`
+	Params  GetSpaceParams
 }
 
 type GetSpaceResponseObject interface {
@@ -81813,6 +83416,15 @@ func (response GetSpace200JSONResponse) VisitGetSpaceResponse(w http.ResponseWri
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetSpace304Response = NotModifiedResponse
+
+func (response GetSpace304Response) VisitGetSpaceResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetSpace400ApplicationProblemPlusJSONResponse struct {
@@ -83803,6 +85415,7 @@ func (response GetSpaceTree422ApplicationProblemPlusJSONResponse) VisitGetSpaceT
 
 type GetTeamRequestObject struct {
 	TeamId TeamId `json:"teamId"`
+	Params GetTeamParams
 }
 
 type GetTeamResponseObject interface {
@@ -83831,6 +85444,15 @@ func (response GetTeam200JSONResponse) VisitGetTeamResponse(w http.ResponseWrite
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetTeam304Response = NotModifiedResponse
+
+func (response GetTeam304Response) VisitGetTeamResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(304)
+	return nil
 }
 
 type GetTeam401ApplicationProblemPlusJSONResponse struct {
@@ -85851,10 +87473,11 @@ func (sh *strictHandler) DeleteApiDefinition(w http.ResponseWriter, r *http.Requ
 }
 
 // GetApiDefinition operation middleware
-func (sh *strictHandler) GetApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id) {
+func (sh *strictHandler) GetApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, params GetApiDefinitionParams) {
 	var request GetApiDefinitionRequestObject
 
 	request.ApiDefinitionId = apiDefinitionId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetApiDefinition(ctx, request.(GetApiDefinitionRequestObject))
@@ -86234,10 +87857,11 @@ func (sh *strictHandler) DeleteAssetFolder(w http.ResponseWriter, r *http.Reques
 }
 
 // GetAssetFolder operation middleware
-func (sh *strictHandler) GetAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id) {
+func (sh *strictHandler) GetAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id, params GetAssetFolderParams) {
 	var request GetAssetFolderRequestObject
 
 	request.FolderId = folderId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetAssetFolder(ctx, request.(GetAssetFolderRequestObject))
@@ -86294,10 +87918,11 @@ func (sh *strictHandler) RenameAssetFolder(w http.ResponseWriter, r *http.Reques
 }
 
 // GetAsset operation middleware
-func (sh *strictHandler) GetAsset(w http.ResponseWriter, r *http.Request, assetId AssetId) {
+func (sh *strictHandler) GetAsset(w http.ResponseWriter, r *http.Request, assetId AssetId, params GetAssetParams) {
 	var request GetAssetRequestObject
 
 	request.AssetId = assetId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetAsset(ctx, request.(GetAssetRequestObject))
@@ -86442,11 +88067,12 @@ func (sh *strictHandler) GetAssetVersion(w http.ResponseWriter, r *http.Request,
 }
 
 // GetAssetVersionContent operation middleware
-func (sh *strictHandler) GetAssetVersionContent(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath) {
+func (sh *strictHandler) GetAssetVersionContent(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath, params GetAssetVersionContentParams) {
 	var request GetAssetVersionContentRequestObject
 
 	request.AssetId = assetId
 	request.Version = version
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetAssetVersionContent(ctx, request.(GetAssetVersionContentRequestObject))
@@ -86469,12 +88095,13 @@ func (sh *strictHandler) GetAssetVersionContent(w http.ResponseWriter, r *http.R
 }
 
 // GetAssetVersionPreview operation middleware
-func (sh *strictHandler) GetAssetVersionPreview(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath, variant AssetPreviewVariant) {
+func (sh *strictHandler) GetAssetVersionPreview(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath, variant AssetPreviewVariant, params GetAssetVersionPreviewParams) {
 	var request GetAssetVersionPreviewRequestObject
 
 	request.AssetId = assetId
 	request.Version = version
 	request.Variant = variant
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetAssetVersionPreview(ctx, request.(GetAssetVersionPreviewRequestObject))
@@ -86993,11 +88620,12 @@ func (sh *strictHandler) DeleteDocumentAnnotationThread(w http.ResponseWriter, r
 }
 
 // GetDocumentAnnotationThread operation middleware
-func (sh *strictHandler) GetDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId) {
+func (sh *strictHandler) GetDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params GetDocumentAnnotationThreadParams) {
 	var request GetDocumentAnnotationThreadRequestObject
 
 	request.DocumentId = documentId
 	request.ThreadId = threadId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetDocumentAnnotationThread(ctx, request.(GetDocumentAnnotationThreadRequestObject))
@@ -87426,10 +89054,11 @@ func (sh *strictHandler) CreateDocumentExportJob(w http.ResponseWriter, r *http.
 }
 
 // GetDocumentGovernance operation middleware
-func (sh *strictHandler) GetDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+func (sh *strictHandler) GetDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentGovernanceParams) {
 	var request GetDocumentGovernanceRequestObject
 
 	request.DocumentId = documentId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetDocumentGovernance(ctx, request.(GetDocumentGovernanceRequestObject))
@@ -87837,10 +89466,11 @@ func (sh *strictHandler) RestoreDocumentVariant(w http.ResponseWriter, r *http.R
 }
 
 // GetFaqCategory operation middleware
-func (sh *strictHandler) GetFaqCategory(w http.ResponseWriter, r *http.Request, categoryId Id) {
+func (sh *strictHandler) GetFaqCategory(w http.ResponseWriter, r *http.Request, categoryId Id, params GetFaqCategoryParams) {
 	var request GetFaqCategoryRequestObject
 
 	request.CategoryId = categoryId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetFaqCategory(ctx, request.(GetFaqCategoryRequestObject))
@@ -87951,10 +89581,11 @@ func (sh *strictHandler) DeleteFaq(w http.ResponseWriter, r *http.Request, faqId
 }
 
 // GetFaq operation middleware
-func (sh *strictHandler) GetFaq(w http.ResponseWriter, r *http.Request, faqId Id) {
+func (sh *strictHandler) GetFaq(w http.ResponseWriter, r *http.Request, faqId Id, params GetFaqParams) {
 	var request GetFaqRequestObject
 
 	request.FaqId = faqId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetFaq(ctx, request.(GetFaqRequestObject))
@@ -87977,10 +89608,11 @@ func (sh *strictHandler) GetFaq(w http.ResponseWriter, r *http.Request, faqId Id
 }
 
 // GetFaqCategoryAssignments operation middleware
-func (sh *strictHandler) GetFaqCategoryAssignments(w http.ResponseWriter, r *http.Request, faqId Id) {
+func (sh *strictHandler) GetFaqCategoryAssignments(w http.ResponseWriter, r *http.Request, faqId Id, params GetFaqCategoryAssignmentsParams) {
 	var request GetFaqCategoryAssignmentsRequestObject
 
 	request.FaqId = faqId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetFaqCategoryAssignments(ctx, request.(GetFaqCategoryAssignmentsRequestObject))
@@ -88553,10 +90185,11 @@ func (sh *strictHandler) UpdateOrganizationProfile(w http.ResponseWriter, r *htt
 }
 
 // GetOrganizationAiSettings operation middleware
-func (sh *strictHandler) GetOrganizationAiSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId) {
+func (sh *strictHandler) GetOrganizationAiSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params GetOrganizationAiSettingsParams) {
 	var request GetOrganizationAiSettingsRequestObject
 
 	request.OrganizationId = organizationId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetOrganizationAiSettings(ctx, request.(GetOrganizationAiSettingsRequestObject))
@@ -88814,10 +90447,11 @@ func (sh *strictHandler) DeleteOrganizationIdentityProvider(w http.ResponseWrite
 }
 
 // GetOrganizationIdentityProvider operation middleware
-func (sh *strictHandler) GetOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId) {
+func (sh *strictHandler) GetOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params GetOrganizationIdentityProviderParams) {
 	var request GetOrganizationIdentityProviderRequestObject
 
 	request.OrganizationId = organizationId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetOrganizationIdentityProvider(ctx, request.(GetOrganizationIdentityProviderRequestObject))
@@ -89119,10 +90753,11 @@ func (sh *strictHandler) ResetOrganizationMemberPassword(w http.ResponseWriter, 
 }
 
 // GetOrganizationNotificationSmtpSettings operation middleware
-func (sh *strictHandler) GetOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId) {
+func (sh *strictHandler) GetOrganizationNotificationSmtpSettings(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params GetOrganizationNotificationSmtpSettingsParams) {
 	var request GetOrganizationNotificationSmtpSettingsRequestObject
 
 	request.OrganizationId = organizationId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetOrganizationNotificationSmtpSettings(ctx, request.(GetOrganizationNotificationSmtpSettingsRequestObject))
@@ -89238,11 +90873,12 @@ func (sh *strictHandler) CreateOrganizationSiteRuntime(w http.ResponseWriter, r 
 }
 
 // GetOrganizationSiteRuntime operation middleware
-func (sh *strictHandler) GetOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, runtimeId RuntimeId) {
+func (sh *strictHandler) GetOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, runtimeId RuntimeId, params GetOrganizationSiteRuntimeParams) {
 	var request GetOrganizationSiteRuntimeRequestObject
 
 	request.OrganizationId = organizationId
 	request.RuntimeId = runtimeId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetOrganizationSiteRuntime(ctx, request.(GetOrganizationSiteRuntimeRequestObject))
@@ -89503,11 +91139,12 @@ func (sh *strictHandler) DeleteOrganizationWebhookSubscription(w http.ResponseWr
 }
 
 // GetOrganizationWebhookSubscription operation middleware
-func (sh *strictHandler) GetOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId) {
+func (sh *strictHandler) GetOrganizationWebhookSubscription(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, subscriptionId SubscriptionId, params GetOrganizationWebhookSubscriptionParams) {
 	var request GetOrganizationWebhookSubscriptionRequestObject
 
 	request.OrganizationId = organizationId
 	request.SubscriptionId = subscriptionId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetOrganizationWebhookSubscription(ctx, request.(GetOrganizationWebhookSubscriptionRequestObject))
@@ -89678,10 +91315,11 @@ func (sh *strictHandler) CreateProject(w http.ResponseWriter, r *http.Request, p
 }
 
 // GetProject operation middleware
-func (sh *strictHandler) GetProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+func (sh *strictHandler) GetProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetProjectParams) {
 	var request GetProjectRequestObject
 
 	request.ProjectId = projectId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetProject(ctx, request.(GetProjectRequestObject))
@@ -89865,10 +91503,11 @@ func (sh *strictHandler) ListProjectAiJobs(w http.ResponseWriter, r *http.Reques
 }
 
 // GetProjectAiSettings operation middleware
-func (sh *strictHandler) GetProjectAiSettings(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+func (sh *strictHandler) GetProjectAiSettings(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetProjectAiSettingsParams) {
 	var request GetProjectAiSettingsRequestObject
 
 	request.ProjectId = projectId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetProjectAiSettings(ctx, request.(GetProjectAiSettingsRequestObject))
@@ -90667,12 +92306,13 @@ func (sh *strictHandler) GetDrawingRevision(w http.ResponseWriter, r *http.Reque
 }
 
 // GetDrawingRevisionSchema operation middleware
-func (sh *strictHandler) GetDrawingRevisionSchema(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion) {
+func (sh *strictHandler) GetDrawingRevisionSchema(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion, params GetDrawingRevisionSchemaParams) {
 	var request GetDrawingRevisionSchemaRequestObject
 
 	request.ProjectId = projectId
 	request.DrawingId = drawingId
 	request.Version = version
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetDrawingRevisionSchema(ctx, request.(GetDrawingRevisionSchemaRequestObject))
@@ -90695,12 +92335,13 @@ func (sh *strictHandler) GetDrawingRevisionSchema(w http.ResponseWriter, r *http
 }
 
 // GetDrawingRevisionSvg operation middleware
-func (sh *strictHandler) GetDrawingRevisionSvg(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion) {
+func (sh *strictHandler) GetDrawingRevisionSvg(w http.ResponseWriter, r *http.Request, projectId ProjectId, drawingId DrawingId, version DrawingVersion, params GetDrawingRevisionSvgParams) {
 	var request GetDrawingRevisionSvgRequestObject
 
 	request.ProjectId = projectId
 	request.DrawingId = drawingId
 	request.Version = version
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetDrawingRevisionSvg(ctx, request.(GetDrawingRevisionSvgRequestObject))
@@ -91139,10 +92780,11 @@ func (sh *strictHandler) SearchProject(w http.ResponseWriter, r *http.Request, p
 }
 
 // GetSitePins operation middleware
-func (sh *strictHandler) GetSitePins(w http.ResponseWriter, r *http.Request, projectId Id) {
+func (sh *strictHandler) GetSitePins(w http.ResponseWriter, r *http.Request, projectId Id, params GetSitePinsParams) {
 	var request GetSitePinsRequestObject
 
 	request.ProjectId = projectId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSitePins(ctx, request.(GetSitePinsRequestObject))
@@ -91551,11 +93193,12 @@ func (sh *strictHandler) DeleteProjectWebhookSubscription(w http.ResponseWriter,
 }
 
 // GetProjectWebhookSubscription operation middleware
-func (sh *strictHandler) GetProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId) {
+func (sh *strictHandler) GetProjectWebhookSubscription(w http.ResponseWriter, r *http.Request, projectId ProjectId, subscriptionId SubscriptionId, params GetProjectWebhookSubscriptionParams) {
 	var request GetProjectWebhookSubscriptionRequestObject
 
 	request.ProjectId = projectId
 	request.SubscriptionId = subscriptionId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetProjectWebhookSubscription(ctx, request.(GetProjectWebhookSubscriptionRequestObject))
@@ -91873,10 +93516,11 @@ func (sh *strictHandler) SearchSite(w http.ResponseWriter, r *http.Request, site
 }
 
 // GetSite operation middleware
-func (sh *strictHandler) GetSite(w http.ResponseWriter, r *http.Request, siteId Id) {
+func (sh *strictHandler) GetSite(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteParams) {
 	var request GetSiteRequestObject
 
 	request.SiteId = siteId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSite(ctx, request.(GetSiteRequestObject))
@@ -91933,10 +93577,11 @@ func (sh *strictHandler) UpdateSite(w http.ResponseWriter, r *http.Request, site
 }
 
 // GetSiteAiSettings operation middleware
-func (sh *strictHandler) GetSiteAiSettings(w http.ResponseWriter, r *http.Request, siteId Id) {
+func (sh *strictHandler) GetSiteAiSettings(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteAiSettingsParams) {
 	var request GetSiteAiSettingsRequestObject
 
 	request.SiteId = siteId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSiteAiSettings(ctx, request.(GetSiteAiSettingsRequestObject))
@@ -91993,10 +93638,11 @@ func (sh *strictHandler) ReplaceSiteAiSettings(w http.ResponseWriter, r *http.Re
 }
 
 // GetSiteAudienceRisk operation middleware
-func (sh *strictHandler) GetSiteAudienceRisk(w http.ResponseWriter, r *http.Request, siteId Id) {
+func (sh *strictHandler) GetSiteAudienceRisk(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteAudienceRiskParams) {
 	var request GetSiteAudienceRiskRequestObject
 
 	request.SiteId = siteId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSiteAudienceRisk(ctx, request.(GetSiteAudienceRiskRequestObject))
@@ -92169,11 +93815,12 @@ func (sh *strictHandler) ActivateSitePublication(w http.ResponseWriter, r *http.
 }
 
 // GetPublicationBuildContent operation middleware
-func (sh *strictHandler) GetPublicationBuildContent(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id) {
+func (sh *strictHandler) GetPublicationBuildContent(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id, params GetPublicationBuildContentParams) {
 	var request GetPublicationBuildContentRequestObject
 
 	request.SiteId = siteId
 	request.BuildId = buildId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetPublicationBuildContent(ctx, request.(GetPublicationBuildContentRequestObject))
@@ -92326,10 +93973,11 @@ func (sh *strictHandler) SetSiteDefaultRuntime(w http.ResponseWriter, r *http.Re
 }
 
 // GetSiteDistributionSettings operation middleware
-func (sh *strictHandler) GetSiteDistributionSettings(w http.ResponseWriter, r *http.Request, siteId Id) {
+func (sh *strictHandler) GetSiteDistributionSettings(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteDistributionSettingsParams) {
 	var request GetSiteDistributionSettingsRequestObject
 
 	request.SiteId = siteId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSiteDistributionSettings(ctx, request.(GetSiteDistributionSettingsRequestObject))
@@ -92670,10 +94318,11 @@ func (sh *strictHandler) ListSitePublicationHistory(w http.ResponseWriter, r *ht
 }
 
 // GetSiteNavigation operation middleware
-func (sh *strictHandler) GetSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id) {
+func (sh *strictHandler) GetSiteNavigation(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteNavigationParams) {
 	var request GetSiteNavigationRequestObject
 
 	request.SiteId = siteId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSiteNavigation(ctx, request.(GetSiteNavigationRequestObject))
@@ -92843,12 +94492,13 @@ func (sh *strictHandler) GetSitePreview(w http.ResponseWriter, r *http.Request, 
 }
 
 // GetSitePreviewAssetContent operation middleware
-func (sh *strictHandler) GetSitePreviewAssetContent(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id, assetId Id) {
+func (sh *strictHandler) GetSitePreviewAssetContent(w http.ResponseWriter, r *http.Request, siteId Id, previewId Id, assetId Id, params GetSitePreviewAssetContentParams) {
 	var request GetSitePreviewAssetContentRequestObject
 
 	request.SiteId = siteId
 	request.PreviewId = previewId
 	request.AssetId = assetId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSitePreviewAssetContent(ctx, request.(GetSitePreviewAssetContentRequestObject))
@@ -92994,11 +94644,12 @@ func (sh *strictHandler) DeleteSitePublication(w http.ResponseWriter, r *http.Re
 }
 
 // GetSitePublication operation middleware
-func (sh *strictHandler) GetSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id) {
+func (sh *strictHandler) GetSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id, params GetSitePublicationParams) {
 	var request GetSitePublicationRequestObject
 
 	request.SiteId = siteId
 	request.PublicationId = publicationId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSitePublication(ctx, request.(GetSitePublicationRequestObject))
@@ -93331,10 +94982,11 @@ func (sh *strictHandler) UpdateSiteSlug(w http.ResponseWriter, r *http.Request, 
 }
 
 // GetSiteSources operation middleware
-func (sh *strictHandler) GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id) {
+func (sh *strictHandler) GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteSourcesParams) {
 	var request GetSiteSourcesRequestObject
 
 	request.SiteId = siteId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSiteSources(ctx, request.(GetSiteSourcesRequestObject))
@@ -93417,10 +95069,11 @@ func (sh *strictHandler) ResolveSiteSources(w http.ResponseWriter, r *http.Reque
 }
 
 // GetSiteTheme operation middleware
-func (sh *strictHandler) GetSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id) {
+func (sh *strictHandler) GetSiteTheme(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteThemeParams) {
 	var request GetSiteThemeRequestObject
 
 	request.SiteId = siteId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSiteTheme(ctx, request.(GetSiteThemeRequestObject))
@@ -93529,10 +95182,11 @@ func (sh *strictHandler) ResolveSiteThemeV2(w http.ResponseWriter, r *http.Reque
 }
 
 // GetSnippet operation middleware
-func (sh *strictHandler) GetSnippet(w http.ResponseWriter, r *http.Request, snippetId SnippetId) {
+func (sh *strictHandler) GetSnippet(w http.ResponseWriter, r *http.Request, snippetId SnippetId, params GetSnippetParams) {
 	var request GetSnippetRequestObject
 
 	request.SnippetId = snippetId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSnippet(ctx, request.(GetSnippetRequestObject))
@@ -93766,10 +95420,11 @@ func (sh *strictHandler) ApproveSnippetRevision(w http.ResponseWriter, r *http.R
 }
 
 // GetSpace operation middleware
-func (sh *strictHandler) GetSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId) {
+func (sh *strictHandler) GetSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params GetSpaceParams) {
 	var request GetSpaceRequestObject
 
 	request.SpaceId = spaceId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetSpace(ctx, request.(GetSpaceRequestObject))
@@ -94199,10 +95854,11 @@ func (sh *strictHandler) GetSpaceTree(w http.ResponseWriter, r *http.Request, sp
 }
 
 // GetTeam operation middleware
-func (sh *strictHandler) GetTeam(w http.ResponseWriter, r *http.Request, teamId TeamId) {
+func (sh *strictHandler) GetTeam(w http.ResponseWriter, r *http.Request, teamId TeamId, params GetTeamParams) {
 	var request GetTeamRequestObject
 
 	request.TeamId = teamId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetTeam(ctx, request.(GetTeamRequestObject))

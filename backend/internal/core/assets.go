@@ -231,13 +231,18 @@ func validateAssetInput(body map[string]json.RawMessage, create bool) (assetUplo
 	return in, nil
 }
 
-// store writes the bytes before any metadata and registers the compensating
-// delete, which runs only if this transaction later fails to commit.
+// store makes the bytes exist before any metadata and registers the
+// compensating delete, which runs only if this transaction later fails to
+// commit. Inside projectOperation the bytes are written between the validation
+// and the authoritative transaction, never while one is open.
 func (s *projectSession) store(key string, in assetUpload) (*projectResponse, error) {
 	if s.storage == nil {
 		return problem("STORAGE_UNAVAILABLE"), nil
 	}
-	if err := s.storage.Put(s.ctx, key, in.body, in.mediaType); err != nil {
+	if err := s.put(key, in.body, in.mediaType); err != nil {
+		if errors.Is(err, errStagedObjectsChanged) {
+			return nil, err
+		}
 		slog.Default().Warn("asset object write failed; no metadata committed", "operation", "put", "error", err.Error())
 		return problem("STORAGE_UNAVAILABLE"), nil
 	}
@@ -313,7 +318,7 @@ func (s *projectSession) createAsset(project string) (*projectResponse, error) {
 	if _, err = s.tx.Exec(s.ctx, "DELETE FROM asset_create_requests WHERE principal_id=$1 AND project_id=$3 AND request_key=$2", s.principal, idempotency, project); err != nil {
 		return nil, err
 	}
-	id := newEntityID("a")
+	id := s.plannedID("asset-create", "a")
 	key := s.storageKey(project, id, 1, in.sha)
 	if reject, err = s.store(key, in); reject != nil || err != nil {
 		return reject, err
@@ -635,22 +640,27 @@ func (s *projectSession) assetVersion(id string, version int, content bool) (*pr
 			Sha256: v.Sha256, CreatedAt: v.CreatedAt, Image: image,
 		}}, nil
 	}
-	if s.storage == nil {
-		return problem("STORAGE_UNAVAILABLE"), nil
+	// The bytes are content-addressed by the committed digest, so a caller
+	// holding them is answered before object storage is read.
+	if notModified, done := s.notModifiedObject(v.Sha256); done {
+		return notModified, nil
 	}
-	bytes, err := s.storage.Get(s.ctx, key)
-	if err != nil {
-		slog.Default().Warn("asset object read failed", "operation", "get", "error", err.Error())
-		return problem("STORAGE_UNAVAILABLE"), nil
-	}
-	sum := sha256.Sum256(bytes)
-	if len(bytes) != v.ByteSize || hex.EncodeToString(sum[:]) != v.Sha256 {
-		return nil, errors.New("asset " + id + " version " + strconv.Itoa(version) + " bytes differ from committed metadata")
-	}
-	return &projectResponse{status: 200, body: coreapi.AssetVersionContent{
-		AssetId: v.AssetId, Version: v.Version, MediaType: v.MediaType, ByteSize: v.ByteSize, Sha256: v.Sha256,
-		CreatedAt: v.CreatedAt, Content: base64.StdEncoding.EncodeToString(bytes),
-	}}, nil
+	// The bytes are read once the transaction has committed.
+	return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
+		bytes, err := storage.Get(ctx, key)
+		if err != nil {
+			slog.Default().Warn("asset object read failed", "operation", "get", "error", err.Error())
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+		sum := sha256.Sum256(bytes)
+		if len(bytes) != v.ByteSize || hex.EncodeToString(sum[:]) != v.Sha256 {
+			return nil, errors.New("asset " + id + " version " + strconv.Itoa(version) + " bytes differ from committed metadata")
+		}
+		return &projectResponse{status: 200, body: coreapi.AssetVersionContent{
+			AssetId: v.AssetId, Version: v.Version, MediaType: v.MediaType, ByteSize: v.ByteSize, Sha256: v.Sha256,
+			CreatedAt: v.CreatedAt, Content: base64.StdEncoding.EncodeToString(bytes),
+		}, etag: objectETag(v.Sha256), cacheControl: immutableCacheControl}, nil
+	})
 }
 
 func (s *projectSession) loadExactAssetVersion(id string, version int) (coreapi.AssetVersion, string, *projectResponse, error) {

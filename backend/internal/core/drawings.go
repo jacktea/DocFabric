@@ -262,12 +262,20 @@ func extractDrawingText(schema map[string]any) string {
 	return transfer.ExtractDrawingText(schema)
 }
 
-func drawingObjectKeys(projectID, drawingID string, version int, hasPng bool) (schemaKey, svgKey, pngKey string) {
+// drawingObjectKeys names the immutable objects of one drawing Revision. The
+// content digest is part of every key, like the Asset keys: objects are then
+// written before the transaction that commits them, and two concurrent
+// Revisions that planned the same version number can never overwrite each
+// other's bytes. Revisions stored before keep their digest-free keys; every
+// reader takes the key from the committed row. withPng says whether the
+// Revision has a PNG object: a missing digest must not decide that, or a PNG
+// would be stored under the empty key.
+func drawingObjectKeys(projectID, drawingID string, version int, schemaSha, svgSha, pngSha string, withPng bool) (schemaKey, svgKey, pngKey string) {
 	prefix := "drawings/" + projectID + "/" + drawingID + "/v" + strconv.Itoa(version)
-	schemaKey = prefix + ".schema.json"
-	svgKey = prefix + ".svg"
-	if hasPng {
-		pngKey = prefix + ".png"
+	schemaKey = prefix + "-" + schemaSha + ".schema.json"
+	svgKey = prefix + "-" + svgSha + ".svg"
+	if withPng {
+		pngKey = prefix + "-" + pngSha + ".png"
 	}
 	return schemaKey, svgKey, pngKey
 }
@@ -276,7 +284,10 @@ func (s *projectSession) storeDrawingArtifact(key string, body []byte, mediaType
 	if s.storage == nil {
 		return problem("STORAGE_UNAVAILABLE"), nil
 	}
-	if err := s.storage.Put(s.ctx, key, body, mediaType); err != nil {
+	if err := s.put(key, body, mediaType); err != nil {
+		if errors.Is(err, errStagedObjectsChanged) {
+			return nil, err
+		}
 		slog.Default().Warn("drawing object write failed; no metadata committed", "operation", "put", "key", key, "error", err.Error())
 		return problem("STORAGE_UNAVAILABLE"), nil
 	}
@@ -292,7 +303,7 @@ func (s *projectSession) storeDrawingArtifact(key string, body []byte, mediaType
 }
 
 func (s *projectSession) storeDrawingArtifacts(projectID, drawingID string, version int, in drawingUploadInput) (schemaKey, svgKey string, pngKey *string, reject *projectResponse, err error) {
-	relSchema, relSvg, relPng := drawingObjectKeys(projectID, drawingID, version, in.hasPng)
+	relSchema, relSvg, relPng := drawingObjectKeys(projectID, drawingID, version, in.schemaSha256, in.svgSha256, in.pngSha256, in.hasPng)
 	schemaKey = s.storage.Key(relSchema)
 	svgKey = s.storage.Key(relSvg)
 	if reject, err = s.storeDrawingArtifact(schemaKey, in.schemaBytes, "application/json"); reject != nil || err != nil {
@@ -453,7 +464,7 @@ func (s *projectSession) createProjectDrawing(projectID string) (*projectRespons
 	if s.storage == nil {
 		return problem("STORAGE_UNAVAILABLE"), nil
 	}
-	drawingID := newEntityID("drw")
+	drawingID := s.plannedID("drawing-create", "drw")
 	schemaKey, svgKey, pngKey, reject, err := s.storeDrawingArtifacts(projectID, drawingID, 1, in)
 	if reject != nil || err != nil {
 		return reject, err
@@ -617,27 +628,33 @@ func (s *projectSession) getDrawingRevisionSvg(projectID, drawingID string, vers
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	if s.storage == nil {
-		return problem("STORAGE_UNAVAILABLE"), nil
+	// The bytes are content-addressed by the committed digest, so a caller
+	// holding them is answered before object storage is read.
+	if notModified, done := s.notModifiedObject(rec.svgSha256); done {
+		return notModified, nil
 	}
-	svgBytes, err := s.storage.Get(s.ctx, rec.svgKey)
-	if err != nil {
-		slog.Default().Warn("drawing svg object read failed", "operation", "get", "error", err.Error())
-		return problem("STORAGE_UNAVAILABLE"), nil
-	}
-	if len(svgBytes) != rec.svgByteSize || sha256HexBytes(svgBytes) != rec.svgSha256 {
-		return nil, errors.New("drawing " + drawingID + " version " + strconv.Itoa(version) + " svg bytes differ from committed metadata")
-	}
-	return &projectResponse{
-		status:      http.StatusOK,
-		raw:         svgBytes,
-		contentType: "image/svg+xml",
-		headers: map[string]string{
-			"X-Content-Type-Options":  "nosniff",
-			"Content-Security-Policy": "sandbox",
-			"Cache-Control":           "private, max-age=31536000, immutable",
-		},
-	}, nil
+	// The bytes are read once the transaction has committed.
+	return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
+		svgBytes, err := storage.Get(ctx, rec.svgKey)
+		if err != nil {
+			slog.Default().Warn("drawing svg object read failed", "operation", "get", "error", err.Error())
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+		if len(svgBytes) != rec.svgByteSize || sha256HexBytes(svgBytes) != rec.svgSha256 {
+			return nil, errors.New("drawing " + drawingID + " version " + strconv.Itoa(version) + " svg bytes differ from committed metadata")
+		}
+		return &projectResponse{
+			status:      http.StatusOK,
+			etag:        objectETag(rec.svgSha256),
+			raw:         svgBytes,
+			contentType: "image/svg+xml",
+			headers: map[string]string{
+				"X-Content-Type-Options":  "nosniff",
+				"Content-Security-Policy": "sandbox",
+				"Cache-Control":           "private, max-age=31536000, immutable",
+			},
+		}, nil
+	})
 }
 
 func (s *projectSession) getDrawingRevisionSchema(projectID, drawingID string, version int) (*projectResponse, error) {
@@ -651,25 +668,33 @@ func (s *projectSession) getDrawingRevisionSchema(projectID, drawingID string, v
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	if s.storage == nil {
-		return problem("STORAGE_UNAVAILABLE"), nil
+	// The answer also carries the drawing's current title, which a rename
+	// changes without touching the bytes: the tag covers both, and the answer
+	// is only revalidated, never cached.
+	etag := `"` + digest(rec.schemaSha256+"\x00"+rec.title) + `"`
+	if s.notModified(etag) {
+		return notModifiedResponse(etag, ""), nil
 	}
-	schemaBytes, err := s.storage.Get(s.ctx, rec.schemaKey)
-	if err != nil {
-		slog.Default().Warn("drawing schema object read failed", "operation", "get", "error", err.Error())
-		return problem("STORAGE_UNAVAILABLE"), nil
-	}
-	if len(schemaBytes) != rec.schemaByteSize || sha256HexBytes(schemaBytes) != rec.schemaSha256 {
-		return nil, errors.New("drawing " + drawingID + " version " + strconv.Itoa(version) + " schema bytes differ from committed metadata")
-	}
-	return &projectResponse{
-		status: http.StatusOK,
-		body: coreapi.DrawingRevisionSchema{
-			DrawingId:    rec.drawingID,
-			Version:      rec.version,
-			Title:        rec.title,
-			SchemaJson:   string(schemaBytes),
-			SchemaSha256: rec.schemaSha256,
-		},
-	}, nil
+	// The bytes are read once the transaction has committed.
+	return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
+		schemaBytes, err := storage.Get(ctx, rec.schemaKey)
+		if err != nil {
+			slog.Default().Warn("drawing schema object read failed", "operation", "get", "error", err.Error())
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+		if len(schemaBytes) != rec.schemaByteSize || sha256HexBytes(schemaBytes) != rec.schemaSha256 {
+			return nil, errors.New("drawing " + drawingID + " version " + strconv.Itoa(version) + " schema bytes differ from committed metadata")
+		}
+		return &projectResponse{
+			status: http.StatusOK,
+			etag:   etag,
+			body: coreapi.DrawingRevisionSchema{
+				DrawingId:    rec.drawingID,
+				Version:      rec.version,
+				Title:        rec.title,
+				SchemaJson:   string(schemaBytes),
+				SchemaSha256: rec.schemaSha256,
+			},
+		}, nil
+	})
 }

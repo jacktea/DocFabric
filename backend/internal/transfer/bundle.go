@@ -108,6 +108,10 @@ type ExportAsset struct {
 	ByteSize       int64
 	Data           []byte
 	DefaultAltText string
+	// MetadataOnly marks an Asset resolved from its committed metadata without
+	// loading bytes, for a consumer that names the file instead of embedding
+	// it (the read-only MCP Markdown export).
+	MetadataOnly bool
 	// ZipPath is the canonical relative path inside an exported ZIP (e.g. "assets/diagram.png").
 	ZipPath string
 }
@@ -124,6 +128,11 @@ type ExportDrawing struct {
 	PngData    []byte
 	SchemaData []byte
 	ZipSvgPath string
+	// MetadataOnly marks a drawing resolved from its committed metadata without
+	// loading bytes, for a consumer that references the file instead of
+	// embedding it (the read-only MCP Markdown export). The SVG and PNG sizes
+	// are committed with the Revision, so the drawing counts as available.
+	MetadataOnly bool
 }
 
 // ZipSchemaPath returns the paired .drawing.json ZIP path beside ZipSvgPath.
@@ -659,6 +668,9 @@ func checkDocumentAvailability(inp *TreeNodeInput, mode ContentMode) coreapi.Exp
 	}
 	return ""
 }
+
+// HasExportableBody reports whether a KDoc body holds at least one block.
+func HasExportableBody(body map[string]any) bool { return hasExportableBody(body) }
 
 func hasExportableBody(body map[string]any) bool {
 	if body == nil {

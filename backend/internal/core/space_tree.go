@@ -283,31 +283,74 @@ func (s *projectSession) listSiblingNodes(spaceID string, parentID *string, excl
 	return list, rows.Err()
 }
 
+// spaceNodeMove is one row of a batched Space tree repositioning: the node,
+// its new position and the fresh metadata_version written with it. parent is
+// only written when reparent is set; nil then means the Space root.
+type spaceNodeMove struct {
+	id       string
+	position int
+	version  string
+	reparent bool
+	parent   *string
+}
+
+// renumberSpaceNodes applies a batch of position changes as one UPDATE over
+// UNNEST instead of one statement per node; the parent of every row is left
+// as is. The hierarchy and change triggers still fire once per affected row,
+// exactly like the per-node updates they replace. Moves that also change the
+// parent go through reparentSpaceNodes.
+func (s *projectSession) renumberSpaceNodes(spaceID string, moves []spaceNodeMove) error {
+	if len(moves) == 0 {
+		return nil
+	}
+	ids, positions, versions := make([]string, len(moves)), make([]int, len(moves)), make([]string, len(moves))
+	for i, move := range moves {
+		ids[i], positions[i], versions[i] = move.id, move.position, move.version
+	}
+	_, err := s.tx.Exec(s.ctx, `UPDATE space_nodes AS n SET position=k.position,metadata_version=k.version
+ FROM unnest($1::text[],$2::int[],$3::text[]) AS k(id,position,version)
+ WHERE n.space_id=$4 AND n.id=k.id`, ids, positions, versions, spaceID)
+	return err
+}
+
+// reparentSpaceNodes is renumberSpaceNodes for moves that also change the
+// parent, in one statement for the whole batch.
+func (s *projectSession) reparentSpaceNodes(spaceID string, moves []spaceNodeMove) error {
+	if len(moves) == 0 {
+		return nil
+	}
+	ids, parents := make([]string, len(moves)), make([]*string, len(moves))
+	positions, versions := make([]int, len(moves)), make([]string, len(moves))
+	for i, move := range moves {
+		ids[i], parents[i], positions[i], versions[i] = move.id, move.parent, move.position, move.version
+	}
+	_, err := s.tx.Exec(s.ctx, `UPDATE space_nodes AS n SET parent_node_id=k.parent,position=k.position,metadata_version=k.version
+ FROM unnest($1::text[],$2::text[],$3::int[],$4::text[]) AS k(id,parent,position,version)
+ WHERE n.space_id=$5 AND n.id=k.id`, ids, parents, positions, versions, spaceID)
+	return err
+}
+
 func (s *projectSession) insertAndRenumberSiblings(spaceID string, parentID *string, insertPos int) error {
 	siblings, err := s.listSiblingNodes(spaceID, parentID, "")
 	if err != nil {
 		return err
 	}
+	moves := make([]spaceNodeMove, 0, max(0, len(siblings)-insertPos+1))
 	for idx := insertPos - 1; idx < len(siblings); idx++ {
-		if _, err = s.tx.Exec(s.ctx, `UPDATE space_nodes SET position=$2,metadata_version=$3 WHERE id=$1`,
-			siblings[idx].id, idx+2, randomSecretToken()); err != nil {
-			return err
-		}
+		moves = append(moves, spaceNodeMove{id: siblings[idx].id, position: idx + 2, version: randomSecretToken()})
 	}
-	return nil
+	return s.renumberSpaceNodes(spaceID, moves)
 }
 
 func (s *projectSession) renumberSiblingGroup(spaceID string, group []treeSibling, skipID string) error {
+	moves := make([]spaceNodeMove, 0, len(group))
 	for idx, sib := range group {
 		if sib.id == skipID || sib.pos == idx+1 {
 			continue
 		}
-		if _, err := s.tx.Exec(s.ctx, `UPDATE space_nodes SET position=$2,metadata_version=$3 WHERE id=$1`,
-			sib.id, idx+1, randomSecretToken()); err != nil {
-			return err
-		}
+		moves = append(moves, spaceNodeMove{id: sib.id, position: idx + 1, version: randomSecretToken()})
 	}
-	return nil
+	return s.renumberSpaceNodes(spaceID, moves)
 }
 
 type rawTreeDocumentMeta struct {
@@ -522,6 +565,98 @@ func (s *projectSession) loadSpaceTreePlacements(spaceID, organization, defaultL
 	return placements, nil
 }
 
+// documentPlacementInput carries what projectVisibleSpaceTree needs to place
+// one Document; trailDocs are the readable ancestor chain Documents whose
+// display titles still have to be attached as variants.
+type documentPlacementInput struct {
+	nodes                    []spaceNodeRow
+	visibleDocs              map[string]rawTreeDocumentMeta
+	spaceRole, defaultLocale string
+	trailDocs                []string
+}
+
+// documentPlacementInput resolves the visible Space tree coordinates (visible
+// parent, position, ancestor path) of one Document without loading the whole
+// Space tree. One recursive statement gathers only what can influence that
+// result: the node's ancestor chain, every earlier sibling along the chain and
+// the descendants those earlier siblings float up through hidden Documents.
+// Later siblings and the subtrees of visible earlier siblings are never visited
+// before the target, so omitting them cannot change its placement, and
+// projectVisibleSpaceTree remains the single implementation of the rules.
+// Readability inside the statement is readableDocumentPredicateSQL, the SQL
+// form of documentRow.role() pinned by TestP8T014KeysetIntegration.
+//
+// A nil input (with a nil error) means the Document has no placement: it is
+// outside the tree, or the caller cannot read the Space.
+func (s *projectSession) documentPlacementInput(r documentRow) (*documentPlacementInput, error) {
+	readable := readableDocumentPredicateSQL(r.memberRole == "administrator", "$2")
+	rows, err := s.tx.Query(s.ctx, `WITH RECURSIVE
+chain AS (
+  SELECT n.id,n.parent_node_id,n.position,0 AS depth FROM space_nodes n
+  WHERE n.space_id=$1 AND n.kind='document' AND n.document_id=$3
+  UNION ALL
+  SELECT p.id,p.parent_node_id,p.position,c.depth+1 FROM space_nodes p JOIN chain c ON p.space_id=$1 AND p.id=c.parent_node_id
+  WHERE c.depth<32),
+seeds AS (
+  SELECT sib.id FROM space_nodes sib JOIN chain c ON sib.space_id=$1 AND sib.parent_node_id IS NOT DISTINCT FROM c.parent_node_id
+  WHERE (sib.position,sib.id COLLATE "C") < (c.position,c.id COLLATE "C")),
+walk AS (
+  SELECT n.id,n.parent_node_id,n.kind,n.document_id FROM space_nodes n WHERE n.space_id=$1 AND n.id IN (SELECT id FROM seeds)
+  UNION ALL
+  SELECT ch.id,ch.parent_node_id,ch.kind,ch.document_id FROM space_nodes ch JOIN walk w ON ch.space_id=$1 AND ch.parent_node_id=w.id
+  WHERE w.kind='document' AND NOT EXISTS (
+    SELECT 1 FROM documents d JOIN spaces s ON s.id=d.space_id
+    WHERE d.id=w.document_id AND d.deleted_at IS NULL AND d.project_id=$4 AND `+readable+`)),
+members AS (
+  SELECT c.id,TRUE AS in_chain FROM chain c
+  UNION
+  SELECT w.id,FALSE FROM walk w)
+SELECT n.id,n.space_id,s.project_id,n.kind,n.parent_node_id,n.position,n.name,n.slug,n.document_id,n.metadata_version,
+ x.in_chain,d.slug,
+ CASE WHEN n.kind<>'document' THEN NULL WHEN d.id IS NULL THEN FALSE ELSE (d.project_id=$4 AND `+readable+`) END,
+ (SELECT CASE WHEN core_project_role(sp.project_id,$2) IS NULL THEN '' ELSE COALESCE(core_space_role(sp.id,$2),'') END
+  FROM spaces sp WHERE sp.id=$1),
+ (SELECT COALESCE(NULLIF(sp.default_locale,''),pr.default_locale) FROM spaces sp JOIN projects pr ON pr.id=sp.project_id WHERE sp.id=$1)
+FROM members x
+JOIN space_nodes n ON n.space_id=$1 AND n.id=x.id
+JOIN spaces s ON s.id=n.space_id
+LEFT JOIN documents d ON n.kind='document' AND d.id=n.document_id AND d.deleted_at IS NULL
+ORDER BY n.position,n.id COLLATE "C"`, r.space, s.principal, r.id, r.project)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	in := &documentPlacementInput{visibleDocs: map[string]rawTreeDocumentMeta{}}
+	for rows.Next() {
+		var n spaceNodeRow
+		var inChain, isReadable *bool
+		var documentSlug, locale *string
+		if err = rows.Scan(&n.id, &n.space, &n.project, &n.kind, &n.parent, &n.position, &n.name, &n.slug, &n.documentID, &n.version,
+			&inChain, &documentSlug, &isReadable, &in.spaceRole, &locale); err != nil {
+			return nil, err
+		}
+		in.nodes = append(in.nodes, n)
+		in.defaultLocale = *locale
+		if n.documentID != nil && isReadable != nil && *isReadable {
+			docID := *n.documentID
+			meta := rawTreeDocumentMeta{}
+			if *inChain {
+				// Ancestor Documents lend their slug and display title to the path.
+				meta.slug = documentSlug
+				in.trailDocs = append(in.trailDocs, docID)
+			}
+			in.visibleDocs[docID] = meta
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(in.nodes) == 0 || !slices.Contains(actionsFor(in.spaceRole), coreapi.PermissionAction("read")) {
+		return nil, nil
+	}
+	return in, nil
+}
+
 // loadSpaceTreePlacementsForSpaces resolves the placements of many Spaces in a
 // constant number of statements: one role/default-Locale lookup for the whole
 // batch, then one nodes, one readable-document and one variant query shared by
@@ -642,12 +777,10 @@ func (s *projectSession) loadSpaceTreeInputsForSpaces(spaceIDs []string) ([]spac
 	}
 
 	if len(visibleDocs) > 0 {
-		vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,
- CASE WHEN v.approved_revision IS NULL THEN TRUE ELSE (w.title IS DISTINCT FROM dr.title OR w.audience IS DISTINCT FROM dr.audience OR w.body IS DISTINCT FROM dr.body) END
+		vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,w.has_unapproved_changes
  FROM document_variants v
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
  JOIN documents d ON d.id=v.document_id
- LEFT JOIN document_revisions dr ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
  WHERE d.space_id = ANY($1) AND d.deleted_at IS NULL AND v.deleted_at IS NULL
  ORDER BY v.document_id COLLATE "C",v.locale COLLATE "C"`, spaceIDs)
 		if err != nil {

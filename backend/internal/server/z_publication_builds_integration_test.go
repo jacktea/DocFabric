@@ -109,7 +109,8 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 		defer response.Body.Close()
 		raw, _ = io.ReadAll(response.Body)
 		var decoded map[string]any
-		if e = json.Unmarshal(raw, &decoded); e != nil {
+		// A conditional answer (P8-T015) carries validators and no body.
+		if e = json.Unmarshal(raw, &decoded); e != nil && response.StatusCode != http.StatusNotModified {
 			t.Fatal(e, string(raw))
 		}
 		op := ""
@@ -127,7 +128,10 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 			op = "createSitePublication"
 		}
 		if op != "" && response.StatusCode != 500 {
-			h := map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}
+			h := map[string]string{"cache-control": response.Header.Get("Cache-Control")}
+			if v := response.Header.Get("Content-Type"); v != "" {
+				h["content-type"] = v
+			}
 			if v := response.Header.Get("WWW-Authenticate"); v != "" {
 				h["www-authenticate"] = v
 			}
@@ -228,6 +232,14 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 		}
 		got := request("GET", base+"/builds/"+id+"/content", "bdowner", nil, nil)
 		want(got, 200, "")
+		// P8-T015: the artifact is content-addressed; a caller holding it is
+		// answered 304 without the archive, and another tag still gets it.
+		held := request("GET", base+"/builds/"+id+"/content", "bdowner", nil, map[string]string{"If-None-Match": got.etag})
+		want(held, 304, "")
+		if held.etag != got.etag || len(held.raw) != 0 {
+			t.Fatalf("conditional answer %d %q %s", held.status, held.etag, held.raw)
+		}
+		want(request("GET", base+"/builds/"+id+"/content", "bdowner", nil, map[string]string{"If-None-Match": `"another-tag"`}), 200, "")
 		body, e := base64.StdEncoding.DecodeString(got.body["contentBase64"].(string))
 		if e != nil {
 			t.Fatal(e)

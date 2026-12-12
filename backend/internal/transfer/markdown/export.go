@@ -195,7 +195,7 @@ func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
 
 	case "drawingBlock":
 		title := transfer.EffectiveDrawingTitle(blk)
-		if blk.Unavailable || blk.Drawing == nil || len(blk.Drawing.SvgData) == 0 {
+		if blk.Unavailable || blk.Drawing == nil || (!blk.Drawing.MetadataOnly && len(blk.Drawing.SvgData) == 0) {
 			if c.bundle != nil && c.doc != nil {
 				c.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, "drawing block unavailable during markdown export", c.doc.DocumentID)
 			}

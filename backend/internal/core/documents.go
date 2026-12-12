@@ -27,6 +27,7 @@ type documentRow struct {
 	createdAt, updatedAt                            time.Time
 	deletedBy, deletedFromParent                    *string
 	id, project, space, version, docMode, spaceMode string
+	organization                                    string
 	projectArchived, spaceArchived                  bool
 	memberRole, grantRole, docGrant                 string
 }
@@ -51,9 +52,11 @@ func (r documentRow) role() string {
 	return highestRole(applicable, spaceGrant, r.docGrant)
 }
 
-const selectDocument = `SELECT d.owner_user_id,d.review_date,d.expiration_date,d.id,d.project_id,d.space_id,d.metadata_version,d.permission_mode,
- s.permission_mode,(s.lifecycle='archived'),(p.lifecycle='archived'),
- COALESCE(core_project_role(d.project_id,$2),''),
+// documentRoleColumnsSQL is the three ADR-010/ADR-039 role inputs of
+// documentRow — the Project role, the best Space grant and the Document grant —
+// over `documents d` joined with `spaces s` and `document_role_grants dg`; $2
+// binds the principal.
+const documentRoleColumnsSQL = `COALESCE(core_project_role(d.project_id,$2),''),
  COALESCE((SELECT CASE max(core_role_rank(role_name))
    WHEN 4 THEN 'administrator'
    WHEN 3 THEN 'reviewer'
@@ -66,7 +69,11 @@ const selectDocument = `SELECT d.owner_user_id,d.review_date,d.expiration_date,d
      JOIN team_memberships tm ON tm.team_id=tg.team_id
     WHERE tg.space_id=d.space_id AND tm.user_id=$2
  ) sg),''),
-	COALESCE(dg.role::text,''),d.slug,d.deleted_at,d.deleted_by,d.deleted_from_parent_node_id,d.created_at,d.updated_at
+ COALESCE(dg.role::text,'')`
+
+const selectDocument = `SELECT d.owner_user_id,d.review_date,d.expiration_date,d.id,d.project_id,d.space_id,d.metadata_version,d.permission_mode,
+ s.permission_mode,(s.lifecycle='archived'),(p.lifecycle='archived'),
+ ` + documentRoleColumnsSQL + `,d.slug,d.deleted_at,d.deleted_by,d.deleted_from_parent_node_id,d.created_at,d.updated_at,p.organization_id
  FROM documents d
  JOIN spaces s ON s.id=d.space_id JOIN projects p ON p.id=d.project_id
  LEFT JOIN document_role_grants dg ON dg.document_id=d.id AND dg.user_id=$2`
@@ -75,7 +82,7 @@ func scanDocument(row pgx.Row) (documentRow, error) {
 	var r documentRow
 	err := row.Scan(&r.owner, &r.reviewDate, &r.expirationDate, &r.id, &r.project, &r.space, &r.version, &r.docMode,
 		&r.spaceMode, &r.spaceArchived, &r.projectArchived, &r.memberRole, &r.grantRole, &r.docGrant, &r.slug,
-		&r.deletedAt, &r.deletedBy, &r.deletedFromParent, &r.createdAt, &r.updatedAt)
+		&r.deletedAt, &r.deletedBy, &r.deletedFromParent, &r.createdAt, &r.updatedAt, &r.organization)
 	return r, err
 }
 
@@ -156,12 +163,127 @@ func (s *projectSession) loadDocumentFiltered(id string, write, activeOnly bool)
 
 // documentRepresentation assembles the identity view with permission-masked
 // Space tree coordinates and Locale variants with their working-copy titles.
+// It is the single-Document form and issues two statements whatever the Space
+// holds: one placement lookup and one variant lookup. Lists use
+// documentRepresentationsWithPlacements instead.
 func (s *projectSession) documentRepresentation(r documentRow, organization string) (coreapi.Document, error) {
-	items, err := s.documentRepresentations([]documentRow{r}, organization)
+	input, err := s.documentPlacementInput(r)
 	if err != nil {
 		return coreapi.Document{}, err
 	}
-	return items[0], nil
+	var trailDocs []string
+	if input != nil {
+		trailDocs = input.trailDocs
+	}
+	variants, variantsByDoc, deleted, err := s.documentDetailVariants(r.id, trailDocs, organization)
+	if err != nil {
+		return coreapi.Document{}, err
+	}
+	if variants == nil {
+		variants = []coreapi.VariantSummary{}
+	}
+	parentNodeID := nullable.NewNullNullable[coreapi.NullableId]()
+	position := 1
+	ancestors := []coreapi.SpaceNodeAncestor{}
+	if input != nil {
+		for docID, trailVariants := range variantsByDoc {
+			if meta, ok := input.visibleDocs[docID]; ok {
+				meta.variants = trailVariants
+				input.visibleDocs[docID] = meta
+			}
+		}
+		_, placements := projectVisibleSpaceTree(input.nodes, input.visibleDocs, "", s.principal, input.spaceRole, normalizeLocale(input.defaultLocale), nil)
+		if placement, found := placements[r.id]; found {
+			parentNodeID = nullableIDOf(placement.visibleParent)
+			position = placement.position
+			if placement.ancestors != nil {
+				ancestors = placement.ancestors
+			}
+		}
+	}
+	doc := documentOf(r, organization, s.principal, parentNodeID, position, ancestors, variants)
+	if len(deleted) > 0 {
+		deletedCopy := append([]coreapi.DeletedDocumentVariantSummary(nil), deleted...)
+		doc.DeletedVariants = &deletedCopy
+	}
+	return doc, nil
+}
+
+// documentDetailVariants returns the active Locale variants of every Document
+// that takes part in one Document's representation (the Document itself and the
+// readable ancestors naming its path), keyed by Document, together with the
+// Document's own deleted variants, in one statement. It matches
+// loadDocumentVariantMaps row for row.
+func (s *projectSession) documentDetailVariants(id string, trailDocs []string, organization string) ([]coreapi.VariantSummary, map[string][]coreapi.VariantSummary, []coreapi.DeletedDocumentVariantSummary, error) {
+	ids := make([]string, 0, len(trailDocs)+1)
+	ids = append(ids, trailDocs...)
+	if !slices.Contains(ids, id) {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	rows, err := s.tx.Query(s.ctx, `SELECT kind,document_id,locale,editorial_state,approved_revision,review_revision,title,audience,has_unapproved_changes,deleted_at,deleted_by,deleted_by_name
+ FROM (
+  SELECT 'active' AS kind, v.document_id, v.locale, v.editorial_state::text, v.approved_revision, v.review_revision, w.title, w.audience::text, w.has_unapproved_changes,
+   NULL::timestamptz AS deleted_at, NULL::public.core_id AS deleted_by, NULL::text AS deleted_by_name
+  FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
+  WHERE v.document_id = ANY($1) AND v.deleted_at IS NULL
+  UNION ALL
+  SELECT 'deleted', v.document_id, v.locale, NULL, NULL, NULL, w.title, NULL, NULL, v.deleted_at, v.deleted_by,
+   (SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN users u ON u.id=om.user_id
+    WHERE om.organization_id=$2 AND om.user_id=v.deleted_by)
+  FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
+  WHERE v.document_id = $3 AND v.deleted_at IS NOT NULL
+ ) u ORDER BY kind, document_id COLLATE "C", deleted_at DESC NULLS LAST, locale`, ids, organization, id)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	defer rows.Close()
+	variantsByDoc := make(map[string][]coreapi.VariantSummary, len(ids))
+	var deleted []coreapi.DeletedDocumentVariantSummary
+	for rows.Next() {
+		var kind, docID string
+		var v coreapi.VariantSummary
+		var state, audience, deletedByName *string
+		var approved, review *int
+		var hasUnapproved *bool
+		var deletedAt *time.Time
+		var deletedBy *string
+		if err = rows.Scan(&kind, &docID, &v.Locale, &state, &approved, &review, &v.Title, &audience, &hasUnapproved, &deletedAt, &deletedBy, &deletedByName); err != nil {
+			return nil, nil, nil, err
+		}
+		if kind == "deleted" {
+			var dv coreapi.DeletedDocumentVariantSummary
+			dv.Locale = v.Locale
+			dv.Title = v.Title
+			if deletedAt != nil && deletedBy != nil {
+				dv.DeletedAt = *deletedAt
+				dv.DeletedBy = coreapi.Id(*deletedBy)
+			}
+			if deletedByName != nil {
+				dv.DeletedByName = nullable.NewNullableWithValue(*deletedByName)
+			} else {
+				dv.DeletedByName = nullable.NewNullNullable[string]()
+			}
+			deleted = append(deleted, dv)
+			continue
+		}
+		v.EditorialState = coreapi.VariantSummaryEditorialState(*state)
+		v.Audience = (*coreapi.Audience)(audience)
+		v.HasUnapprovedChanges = hasUnapproved
+		v.ApprovedRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+		if approved != nil {
+			v.ApprovedRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*approved))
+		}
+		v.ReviewRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+		if review != nil {
+			v.ReviewRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*review))
+		}
+		variantsByDoc[docID] = append(variantsByDoc[docID], v)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, nil, nil, err
+	}
+	return variantsByDoc[id], variantsByDoc, deleted, nil
 }
 
 func (s *projectSession) loadDocumentVariantMaps(docIDs []string, organization string) (map[string][]coreapi.VariantSummary, map[string][]coreapi.DeletedDocumentVariantSummary, error) {
@@ -171,10 +293,10 @@ func (s *projectSession) loadDocumentVariantMaps(docIDs []string, organization s
 		return variantsByDoc, deletedByDoc, nil
 	}
 
-	vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,
- CASE WHEN v.approved_revision IS NULL THEN TRUE ELSE (w.title IS DISTINCT FROM dr.title OR w.audience IS DISTINCT FROM dr.audience OR w.body IS DISTINCT FROM dr.body) END
+	// has_unapproved_changes is the 0007 projection of the WorkingCopy against
+	// its approved Revision; reading it avoids detoasting both bodies per row.
+	vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,w.has_unapproved_changes
  FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
- LEFT JOIN document_revisions dr ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
  WHERE v.document_id = ANY($1) AND v.deleted_at IS NULL ORDER BY v.document_id COLLATE "C", v.locale`, docIDs)
 	if err != nil {
 		return nil, nil, err
@@ -307,25 +429,22 @@ func (s *projectSession) documentRepresentationsWithPlacements(rows []documentRo
 
 // document serves getDocument (read). Owner Project/Space are resolved
 // server-side; the identity itself never moves and no content is copied.
+// The handler issues five statements whatever the Space holds: the Document
+// row (which names its Project and Organization), the Organization scope, the
+// Project scope, the tree placement and the Locale variants.
 func (s *projectSession) document(id string, expectedProject string) (*projectResponse, error) {
-	if !idPattern.MatchString(id) {
-		return invalid("/documentId"), nil
-	}
-	var project string
-	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL", id).Scan(&project); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return problem("NOT_FOUND"), nil
-		}
-		return nil, err
-	}
-	if expectedProject != "" && project != expectedProject {
-		return problem("NOT_FOUND"), nil
-	}
-	p, _, reject, err := s.loadProject(project, false)
+	r, reject, err := s.loadDocument(id, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	r, reject, err := s.loadDocument(id, false)
+	if expectedProject != "" && r.project != expectedProject {
+		return problem("NOT_FOUND"), nil
+	}
+	// A caller without a Project role is masked exactly like a missing target.
+	if r.memberRole == "" {
+		return problem("NOT_FOUND"), nil
+	}
+	p, _, reject, err := s.loadProjectOfOrganization(r.project, r.organization, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}

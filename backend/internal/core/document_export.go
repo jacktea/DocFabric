@@ -7,6 +7,7 @@ package core
 // like a missing one and never reaches the artifact or its warning header.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -251,46 +252,60 @@ func (s *projectSession) exportDocument(documentID string) (*projectResponse, er
 	}
 	// A read-only role is enough for one Document, including an archived
 	// Project/Space that stays exportable for archival retention (D6).
-	loader := source.New(s.tx, s.storage, row.project, s.principal, request.locale, transfer.ContentModeLatestDraft)
-	bundle, err := loader.SingleBundle(s.ctx, source.DocumentMeta{
+	meta := source.DocumentMeta{
 		DocumentID: row.id, ProjectID: row.project, SpaceID: row.space,
 		Slug: derefString(row.slug), Role: row.role(),
-	}, request.source, request.revision)
-	if err != nil {
+	}
+	// The request is refused inside the transaction, by the committed body
+	// alone: an empty body, a missing Locale or a missing Revision reads no
+	// object. The bundle, which resolves objects, is built after the commit.
+	refusal := source.New(s.tx, nil, row.project, s.principal, request.locale, transfer.ContentModeLatestDraft)
+	if err = refusal.Exportable(s.ctx, meta, request.source, request.revision); err != nil {
 		return exportSourceFailure(err)
 	}
-	var (
-		data      []byte
-		mediaType string
-		filename  string
-	)
-	switch request.format {
-	case "docx":
-		result, renderErr := docx.ExportSingleDocument(bundle, docx.Options{})
-		if renderErr != nil {
-			return exportSourceFailure(renderErr)
+	// The bundle resolves Assets, drawings and Snippets from object storage and
+	// is built once the transaction has committed, on pooled connections
+	// instead of the request transaction.
+	db := s.api.db
+	return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
+		loader := source.New(db, storage, row.project, s.principal, request.locale, transfer.ContentModeLatestDraft)
+		bundle, err := loader.SingleBundle(ctx, meta, request.source, request.revision)
+		if err != nil {
+			return exportSourceFailure(err)
 		}
-		data, mediaType, filename = result.Data, result.MediaType, result.Filename
-	default:
-		result, renderErr := markdown.ExportSingleDocument(bundle, markdown.Options{})
-		if renderErr != nil {
-			return exportSourceFailure(renderErr)
+		var (
+			data      []byte
+			mediaType string
+			filename  string
+		)
+		switch request.format {
+		case "docx":
+			result, renderErr := docx.ExportSingleDocument(bundle, docx.Options{})
+			if renderErr != nil {
+				return exportSourceFailure(renderErr)
+			}
+			data, mediaType, filename = result.Data, result.MediaType, result.Filename
+		default:
+			result, renderErr := markdown.ExportSingleDocument(bundle, markdown.Options{})
+			if renderErr != nil {
+				return exportSourceFailure(renderErr)
+			}
+			data, mediaType, filename = result.Data, result.MediaType, result.Filename
 		}
-		data, mediaType, filename = result.Data, result.MediaType, result.Filename
-	}
-	warnings, err := json.Marshal(bundle.WarningCodes())
-	if err != nil {
-		return nil, err
-	}
-	return &projectResponse{
-		status:      200,
-		raw:         data,
-		contentType: contractMediaType(mediaType),
-		headers: map[string]string{
-			"Content-Disposition":         contentDisposition(filename),
-			"X-DocFabric-Export-Warnings": string(warnings),
-		},
-	}, nil
+		warnings, err := json.Marshal(bundle.WarningCodes())
+		if err != nil {
+			return nil, err
+		}
+		return &projectResponse{
+			status:      200,
+			raw:         data,
+			contentType: contractMediaType(mediaType),
+			headers: map[string]string{
+				"Content-Disposition":         contentDisposition(filename),
+				"X-DocFabric-Export-Warnings": string(warnings),
+			},
+		}, nil
+	})
 }
 
 // contractMediaType drops media type parameters: the export contract declares

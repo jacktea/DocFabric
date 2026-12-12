@@ -211,6 +211,17 @@ func (l *Loader) ResolveAsset(ctx context.Context, assetID string) (*transfer.Ex
 	if err != nil {
 		return nil, err
 	}
+	asset := &transfer.ExportAsset{
+		AssetID:        assetID,
+		Filename:       name,
+		MediaType:      mediaType,
+		ByteSize:       size,
+		DefaultAltText: defaultAlt,
+	}
+	if l.MetadataOnly {
+		asset.MetadataOnly = true
+		return asset, nil
+	}
 	if l.Store == nil {
 		return nil, errors.New("object storage unavailable")
 	}
@@ -221,14 +232,8 @@ func (l *Loader) ResolveAsset(ctx context.Context, assetID string) (*transfer.Ex
 	if int64(len(data)) != size {
 		return nil, fmt.Errorf("asset %s bytes differ from committed metadata", assetID)
 	}
-	return &transfer.ExportAsset{
-		AssetID:        assetID,
-		Filename:       name,
-		MediaType:      mediaType,
-		ByteSize:       size,
-		Data:           data,
-		DefaultAltText: defaultAlt,
-	}, nil
+	asset.Data = data
+	return asset, nil
 }
 
 // ResolveDrawing reads one immutable drawing revision (SVG, optional PNG,
@@ -263,6 +268,14 @@ func (l *Loader) ResolveDrawing(ctx context.Context, drawingID string, version i
 	}
 	if err != nil {
 		return nil, err
+	}
+	if l.MetadataOnly {
+		return &transfer.ExportDrawing{
+			DrawingID: drawingID, Version: version, Title: title,
+			WidthPx: widthPx, HeightPx: heightPx,
+			ZipSvgPath:   transfer.DrawingZipSvgPath(drawingID, version),
+			MetadataOnly: true,
+		}, nil
 	}
 	if l.Store == nil {
 		return nil, errors.New("object storage unavailable")
@@ -311,6 +324,11 @@ func (l *Loader) ResolveDrawing(ctx context.Context, drawingID string, version i
 // ResolveMermaid returns a browser-rendered light-theme PNG cached for this
 // Project and canonical Mermaid source SHA-256, or nil on cache miss.
 func (l *Loader) ResolveMermaid(ctx context.Context, codeSha256 string) (*transfer.MermaidRender, error) {
+	if l.MetadataOnly {
+		// The Markdown export renders the Mermaid source itself; only the
+		// ZIP and DOCX writers need the cached PNG.
+		return nil, nil
+	}
 	if l.Store == nil || strings.TrimSpace(codeSha256) == "" {
 		return nil, nil
 	}

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.99.0
+  version: 0.100.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -988,7 +988,7 @@ paths:
           "tags": ["Sites"],
           "operationId": "getSite",
           "summary": "getSite (P3-T001)",
-          "parameters": [],
+          "parameters": [{ $ref: "#/components/parameters/IfNoneMatchETag" }],
           "responses":
             {
               "200":
@@ -1006,6 +1006,7 @@ paths:
                         { "schema": { "$ref": "#/components/schemas/Site" } },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -1128,7 +1129,7 @@ paths:
           "tags": ["Sites"],
           "operationId": "getSiteSources",
           "summary": "getSiteSources (P3-T002)",
-          "parameters": [],
+          "parameters": [{ $ref: "#/components/parameters/IfNoneMatchETag" }],
           "responses":
             {
               "200":
@@ -1149,6 +1150,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -1268,7 +1270,7 @@ paths:
           "tags": ["Sites"],
           "operationId": "getSiteAudienceRisk",
           "summary": "getSiteAudienceRisk (P3-T011)",
-          "parameters": [],
+          "parameters": [{ $ref: "#/components/parameters/IfNoneMatchETag" }],
           "responses":
             {
               "200":
@@ -1289,6 +1291,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -1362,7 +1365,7 @@ paths:
           "tags": ["Sites"],
           "operationId": "getSiteNavigation",
           "summary": "getSiteNavigation (P3-T003)",
-          "parameters": [],
+          "parameters": [{ $ref: "#/components/parameters/IfNoneMatchETag" }],
           "responses":
             {
               "200":
@@ -1383,6 +1386,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -1504,7 +1508,7 @@ paths:
           "tags": ["Sites"],
           "operationId": "getSiteTheme",
           "summary": "getSiteTheme (P3-T004)",
-          "parameters": [],
+          "parameters": [{ $ref: "#/components/parameters/IfNoneMatchETag" }],
           "responses":
             {
               "200":
@@ -1525,6 +1529,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -1751,7 +1756,7 @@ paths:
           "tags": ["Sites"],
           "operationId": "getSitePublication",
           "summary": "getSitePublication (P3-T005)",
-          "parameters": [],
+          "parameters": [{ $ref: "#/components/parameters/IfNoneMatchETag" }],
           "responses":
             {
               "200":
@@ -1774,6 +1779,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -1877,7 +1883,7 @@ paths:
           "tags": ["Sites"],
           "operationId": "getSitePins",
           "summary": "getSitePins (P3-T001)",
-          "parameters": [],
+          "parameters": [{ $ref: "#/components/parameters/IfNoneMatchETag" }],
           "responses":
             {
               "200":
@@ -1897,6 +1903,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -2018,6 +2025,7 @@ paths:
       tags: [Projects]
       operationId: getProject
       summary: Read a visible Project
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "422": { $ref: "#/components/responses/Invalid" }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -2029,6 +2037,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Project" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -2910,6 +2919,7 @@ paths:
         Every Project member may read a folder of a visible Project. The
         response ETag is the If-Match basis for renameAssetFolder; an absent or
         cross-Project folder is the same masked 404, and a malformed id is 422.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Folder representation; ETag is the If-Match basis for renameAssetFolder
@@ -2919,6 +2929,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AssetFolder" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3171,6 +3182,7 @@ paths:
         cross-Project and absent targets share one masked 404. The
         representation (including currentVersion) is the If-Match basis for
         updateAsset; appending a version rotates it.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "422": { $ref: "#/components/responses/Invalid" }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -3182,6 +3194,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Asset" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -3325,16 +3338,20 @@ paths:
         Every request checks live Project membership, including for archived
         Projects. Missing, retired and inaccessible versions are masked as
         404. The response includes preview bytes only when ready. It never
-        includes source bytes or an object storage URL. All responses are no-store.
+        includes source bytes or an object storage URL. All responses are
+        no-store; a matching If-None-Match is answered without the bytes.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Exact preview state and, when ready, verified standard base64 PNG
           headers:
             Cache-Control:
               { $ref: "#/components/headers/ImmutablePrivateCacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AssetPreviewResponse" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3355,16 +3372,20 @@ paths:
         version-specific key. The server verifies byteSize and sha256 against
         the committed metadata before responding and never serves bytes that
         differ from the referenced version. Storage failure is 503.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "422": { $ref: "#/components/responses/Invalid" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "200":
           description: Exact version bytes and verified digest
           headers:
-            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Cache-Control:
+              { $ref: "#/components/headers/ImmutablePrivateCacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AssetVersionContent" }
+        "304": { $ref: "#/components/responses/NotModifiedImmutable" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -3383,6 +3404,7 @@ paths:
             Optional expected owning Project. If specified, a Document outside
             that Project is indistinguishable from a missing or unreadable target.
           schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/IfNoneMatchETag" }
       responses:
         "422": { $ref: "#/components/responses/Invalid" }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -3394,6 +3416,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Document" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -3735,6 +3758,7 @@ paths:
       description: >-
         No implicit Locale fallback. Missing variant returns not found. This is
         a mutable WorkingCopy, not a Revision or Publication. ETag quotes workingCopyVersion exactly; approval basis is not a write lock.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "400": { $ref: "#/components/responses/BadRequest" }
         "200":
@@ -3745,6 +3769,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WorkingCopy" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -3858,6 +3883,7 @@ paths:
       tags: [Documents]
       operationId: getEditorial
       summary: Read exact editorial pointers and immutable decision history
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Current editorial context; strong actor-bound ETag
@@ -3867,6 +3893,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Editorial" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3936,6 +3963,7 @@ paths:
         Revision, Site Draft or the active Publication. The strong ETag covers the
         stable metadata (owner, the two dates and slug) and excludes the derived
         annotations, so a normal midnight does not invalidate If-Match.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "400": { $ref: "#/components/responses/BadRequest" }
         "200":
@@ -3946,6 +3974,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DocumentGovernance" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -4042,6 +4071,7 @@ paths:
         - name: action
           in: query
           schema: { $ref: "#/components/schemas/PermissionAction" }
+        - { $ref: "#/components/parameters/IfNoneMatchETag" }
       responses:
         "200":
           description: Server-derived current principal permissions
@@ -4051,6 +4081,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PermissionView" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -4156,6 +4187,7 @@ paths:
         targets share one masked 404. Archived Spaces stay readable; the
         lifecycle field feeds later source resolution without touching any
         Publication.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "422": { $ref: "#/components/responses/Invalid" }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -4167,6 +4199,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Space" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -4472,7 +4505,11 @@ paths:
           "tags": ["Snippets"],
           "summary": "getSnippet",
           "description": "Project-owned Snippet and exact Locale revision. ADR-018 defines permission, archive, concurrency, replay and consumer boundaries.",
-          "parameters": [{ "$ref": "#/components/parameters/SnippetId" }],
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/SnippetId" },
+              { $ref: "#/components/parameters/IfNoneMatchETag" },
+            ],
           "responses":
             {
               "200":
@@ -4492,6 +4529,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -4512,6 +4550,7 @@ paths:
             [
               { "$ref": "#/components/parameters/SnippetId" },
               { "$ref": "#/components/parameters/Locale" },
+              { $ref: "#/components/parameters/IfNoneMatchETag" },
             ],
           "responses":
             {
@@ -4533,6 +4572,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -5131,6 +5171,7 @@ paths:
           "tags": ["Sites"],
           "operationId": "getPublicationBuildContent",
           "summary": "getPublicationBuildContent (P3-T006)",
+          parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }],
           "responses":
             {
               "200":
@@ -5139,7 +5180,10 @@ paths:
                   "headers":
                     {
                       "Cache-Control":
-                        { "$ref": "#/components/headers/CacheControl" },
+                        {
+                          "$ref": "#/components/headers/ImmutablePrivateCacheControl",
+                        },
+                      ETag: { $ref: "#/components/headers/ETag" },
                     },
                   "content":
                     {
@@ -5152,6 +5196,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModifiedImmutable" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -5444,6 +5489,7 @@ paths:
           "operationId": "getSitePreviewAssetContent",
           "summary": "getSitePreviewAssetContent (P3-T007)",
           "description": "Current Project administrator or current Site owner only. Rechecks authorization; expiry is derived under the Core locks. No public link or activation.",
+          parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }],
           "responses":
             {
               "200":
@@ -5452,7 +5498,10 @@ paths:
                   "headers":
                     {
                       "Cache-Control":
-                        { "$ref": "#/components/headers/CacheControl" },
+                        {
+                          "$ref": "#/components/headers/ImmutablePrivateCacheControl",
+                        },
+                      ETag: { $ref: "#/components/headers/ETag" },
                     },
                   "content":
                     {
@@ -5465,6 +5514,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModifiedImmutable" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -6001,6 +6051,7 @@ paths:
                 "required": true,
                 "schema": { "$ref": "#/components/schemas/Id" },
               },
+              { $ref: "#/components/parameters/IfNoneMatchETag" },
             ],
           "responses":
             {
@@ -6019,6 +6070,7 @@ paths:
                         { "schema": { "$ref": "#/components/schemas/Faq" } },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -6454,6 +6506,7 @@ paths:
                 "schema": { "$ref": "#/components/schemas/Id" },
               },
               { "$ref": "#/components/parameters/Locale" },
+              { $ref: "#/components/parameters/IfNoneMatchETag" },
             ],
           "responses":
             {
@@ -6475,6 +6528,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -6779,6 +6833,7 @@ paths:
                 "schema": { "$ref": "#/components/schemas/Id" },
               },
               { "$ref": "#/components/parameters/Locale" },
+              { $ref: "#/components/parameters/IfNoneMatchETag" },
             ],
           "responses":
             {
@@ -6800,6 +6855,7 @@ paths:
                         },
                     },
                 },
+              "304": { $ref: "#/components/responses/NotModified" },
               "400": { "$ref": "#/components/responses/BadRequest" },
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
@@ -7022,6 +7078,7 @@ paths:
           in: path
           required: true
           schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/IfNoneMatchETag" }
       responses:
         "200":
           description: FAQ category
@@ -7031,6 +7088,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FaqCategory" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -7146,6 +7204,7 @@ paths:
           in: path
           required: true
           schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/IfNoneMatchETag" }
       responses:
         "200":
           description: Current category memberships
@@ -7155,6 +7214,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FaqCategoryAssignments" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -7348,6 +7408,7 @@ paths:
           in: path
           required: true
           schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/IfNoneMatchETag" }
       responses:
         "200":
           description: Success
@@ -7357,6 +7418,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiDefinition" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -8213,6 +8275,7 @@ paths:
       tags: [Teams]
       summary: Read a Team and its members
       description: Any member of the owning Organization may read the Team.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Team and its current members
@@ -8222,6 +8285,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Team" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -8345,6 +8409,7 @@ paths:
       security:
         - bearerAuth: []
         - cookieAuth: []
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Organization identity provider
@@ -8355,6 +8420,7 @@ paths:
             application/json:
               schema:
                 { $ref: "#/components/schemas/OrganizationIdentityProvider" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -8946,6 +9012,7 @@ paths:
       description: >-
         Active Organization members may read one runtime with strong ETag.
         `internalUrl` is masked as null for non-administrators.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: SiteRuntime representation
@@ -8955,6 +9022,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SiteRuntime" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -9409,6 +9477,7 @@ paths:
         Organization members may read redacted AI status; only Organization
         administrators may replace settings. Plaintext API keys are never
         returned in any response; only `hasApiKey` is reported.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Organization AI settings and current strong ETag
@@ -9418,6 +9487,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/OrganizationAiSettings" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -9529,6 +9599,7 @@ paths:
       description: >-
         Project members may read effective Project AI feature flags
         (`authoringEnabled`, `knowledgeAssistantEnabled`, both default false).
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Project AI settings and current strong ETag
@@ -9538,6 +9609,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ProjectAiSettings" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -9697,6 +9769,7 @@ paths:
         Project members with Site read visibility may read Site AI settings
         (`hybridSearchEnabled`, `readerQaEnabled`, both default false, and
         `rateLimitRpm`).
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Site AI settings and current strong ETag
@@ -9706,6 +9779,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SiteAiSettings" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -10763,6 +10837,7 @@ paths:
       description: >-
         Returns a single non-deleted annotation thread and its strong ETag for
         any caller with live `read` permission on the owning Document.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Annotation thread detail
@@ -10772,6 +10847,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DocumentAnnotationThread" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -11191,12 +11267,14 @@ paths:
         Streams the sanitized SVG bytes for `(drawingId, version)` under
         Project read authorization with strict `Content-Security-Policy: sandbox`,
         `X-Content-Type-Options: nosniff`, and immutable private caching.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Sanitized SVG bytes
           headers:
             Cache-Control:
               { $ref: "#/components/headers/DrawingSvgCacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
             X-Content-Type-Options:
               { $ref: "#/components/headers/XContentTypeOptionsNosniff" }
             Content-Security-Policy:
@@ -11204,6 +11282,7 @@ paths:
           content:
             image/svg+xml:
               schema: { type: string, format: binary }
+        "304": { $ref: "#/components/responses/NotModifiedImmutable" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -11222,15 +11301,18 @@ paths:
         Returns the persisted `ViewSchema` JSON envelope for `(drawingId,
         version)` under Project read authorization so the editor workbench can
         reopen and edit historical drawings.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Immutable drawing revision ViewSchema payload
           headers:
             Cache-Control:
               { $ref: "#/components/headers/ImmutablePrivateCacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DrawingRevisionSchema" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -11253,6 +11335,7 @@ paths:
         `markdownEndpointsEnabled`, `mcpEnabled`). When no row has been persisted yet, Core
         returns authoritative defaults (`updatedAt: null`) with a deterministic
         strong ETag.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Site distribution settings and current strong ETag
@@ -11262,6 +11345,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SiteDistributionSettings" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -11520,6 +11604,7 @@ paths:
         Organization is indistinguishable from an absent one (`404`). The
         response carries the current `metadataVersion` as a strong `ETag` and
         masks the secret as `secretPrefix` plus `hasSecret`.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Webhook subscription representation
@@ -11529,6 +11614,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WebhookSubscription" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -11705,6 +11791,7 @@ paths:
         defaults (`host` and `fromAddress` empty, `port` 587, `security`
         `starttls`, `enabled` false, no credentials) so a console can render the
         form before the first save.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: SMTP settings or their authoritative defaults
@@ -11714,6 +11801,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/NotificationSmtpSettings" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -11837,6 +11925,7 @@ paths:
         subscription of another Project is indistinguishable from an absent one
         (`404`). The response carries the current `metadataVersion` as a strong
         `ETag` and masks the secret as `secretPrefix` plus `hasSecret`.
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatchETag" }]
       responses:
         "200":
           description: Webhook subscription representation
@@ -11846,6 +11935,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WebhookSubscription" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -12075,6 +12165,16 @@ components:
       description: >-
         Current ETag for an update. Required unless If-None-Match is `*`;
         neither precondition is 428, a stale tag is 412.
+      schema: { $ref: "#/components/schemas/StrongETag" }
+    IfNoneMatchETag:
+      name: If-None-Match
+      in: header
+      required: false
+      description: >-
+        One strong ETag of a representation the caller already holds. An exact
+        match answers 304 Not Modified without a body; anything else, including
+        a list, a weak tag or a wildcard, answers the full representation. The
+        request is authorized again before either answer.
       schema: { $ref: "#/components/schemas/StrongETag" }
     IfNoneMatch:
       name: If-None-Match
@@ -12307,6 +12407,10 @@ components:
       schema:
         type: string
         enum: ["no-store", "private, max-age=31536000, immutable"]
+    ImmutableContentCacheControl:
+      description: Content-addressed bytes of one immutable version; the caller's cache may keep them without revalidation
+      required: true
+      schema: { type: string, const: "private, max-age=31536000, immutable" }
     PublicResourceCacheControl:
       description: Cache directive for pinned publication resources (public may cache briefly; restricted stays no-store)
       required: true
@@ -12416,6 +12520,17 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/PreconditionRequiredProblem" }
+    NotModified:
+      description: The If-None-Match tag is the current ETag; no body. The representation is not cached.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        ETag: { $ref: "#/components/headers/ETag" }
+    NotModifiedImmutable:
+      description: The If-None-Match tag is the current strong ETag of content-addressed bytes; no body.
+      headers:
+        Cache-Control:
+          { $ref: "#/components/headers/ImmutableContentCacheControl" }
+        ETag: { $ref: "#/components/headers/ETag" }
     IdempotencyRejected:
       description: Operation-specific authorized rejection; no mutation
       headers:

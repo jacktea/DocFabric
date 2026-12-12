@@ -331,8 +331,9 @@ func (s *projectSession) governanceVariants(ids []string) (map[string][]coreapi.
 
 // governanceHealth aggregates the P8-T002 current-content contexts for every
 // visible Document. WorkingCopy bodies and current review/approved Revision
-// bodies are read in two batched queries; target resolution still follows the
-// shared resolver and its masked target_unavailable semantics.
+// bodies are read in two batched queries and every referenced target is
+// resolved in one statement per kind through the shared resolver, keeping its
+// masked target_unavailable semantics.
 func (s *projectSession) governanceHealth(entries map[string]*governanceEntry, ids []string, project string) error {
 	if len(ids) == 0 {
 		return nil
@@ -359,7 +360,7 @@ func (s *projectSession) governanceHealth(entries map[string]*governanceEntry, i
 			return err
 		}
 		contexts[document] = append(contexts[document], healthContextSource{
-			kind: coreapi.HealthContextKindWorkingCopy, locale: locale, body: body,
+			kind: coreapi.HealthContextKindWorkingCopy, locale: locale, body: body, refs: kdocHealthRefs(body),
 		})
 	}
 	err = rows.Err()
@@ -389,7 +390,7 @@ func (s *projectSession) governanceHealth(entries map[string]*governanceEntry, i
 		}
 		revision := number
 		contexts[document] = append(contexts[document], healthContextSource{
-			kind: coreapi.HealthContextKindRevision, locale: locale, revision: &revision, body: body,
+			kind: coreapi.HealthContextKindRevision, locale: locale, revision: &revision, body: body, refs: kdocHealthRefs(body),
 		})
 	}
 	err = revisions.Err()
@@ -398,6 +399,15 @@ func (s *projectSession) governanceHealth(entries map[string]*governanceEntry, i
 		return err
 	}
 	resolver := newHealthResolver(s, project)
+	// Every reference of the page is resolved up front with one statement per
+	// kind of target, then each context is checked against the warm caches.
+	every := make([]healthContextSource, 0, len(ids))
+	for _, sources := range contexts {
+		every = append(every, sources...)
+	}
+	if err := resolver.prefetch(every); err != nil {
+		return err
+	}
 	for document, sources := range contexts {
 		sort.SliceStable(sources, func(i, j int) bool {
 			left, right := sources[i], sources[j]
@@ -417,7 +427,7 @@ func (s *projectSession) governanceHealth(entries map[string]*governanceEntry, i
 			return leftRevision < rightRevision
 		})
 		for _, source := range sources {
-			_, summary, _, healthErr := resolver.checkContext(document, source.body, source.locale, source.title)
+			_, summary, _, healthErr := resolver.checkRefs(document, source.body, source.refs, source.locale, source.title)
 			if healthErr != nil {
 				return healthErr
 			}

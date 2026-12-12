@@ -66,11 +66,23 @@ type Loader struct {
 	PrincipalID string
 	Locale      string
 	Mode        transfer.ContentMode
+	// MetadataOnly resolves Assets and drawings from PostgreSQL metadata and
+	// never reads Store. Built by NewMetadataOnly.
+	MetadataOnly bool
 }
 
 // New builds a Loader.
 func New(q Querier, store ObjectStore, projectID, principalID, locale string, mode transfer.ContentMode) *Loader {
 	return &Loader{Q: q, Store: store, ProjectID: projectID, PrincipalID: principalID, Locale: locale, Mode: mode}
+}
+
+// NewMetadataOnly builds a Loader for a consumer that references content
+// instead of embedding it, the read-only MCP Markdown export: images,
+// attachments and drawings are named by their committed metadata and no
+// object is ever downloaded inside the request. Object bytes are not verified
+// on this path; the export jobs keep the byte-verified Loader from New.
+func NewMetadataOnly(q Querier, projectID, principalID, locale string, mode transfer.ContentMode) *Loader {
+	return &Loader{Q: q, ProjectID: projectID, PrincipalID: principalID, Locale: locale, Mode: mode, MetadataOnly: true}
 }
 
 // roleRank mirrors the frozen four-role order used by the SQL helpers.
@@ -236,36 +248,25 @@ func (l *Loader) Revision(ctx context.Context, documentID string, revision int64
 	return titleText, body, err
 }
 
+// Exportable reports whether the requested basis has content to export. It
+// answers with the error SingleBundle would and reads no object storage, so a
+// caller can refuse inside its transaction and build the bundle afterwards.
+func (l *Loader) Exportable(ctx context.Context, meta DocumentMeta, basis string, revision int64) error {
+	_, body, _, err := l.content(ctx, meta.DocumentID, basis, revision)
+	if err != nil {
+		return err
+	}
+	if !transfer.HasExportableBody(body) {
+		return transfer.ErrEmptyScope
+	}
+	return nil
+}
+
 // SingleBundle builds the one-document ExportBundle for the requested basis.
 func (l *Loader) SingleBundle(ctx context.Context, meta DocumentMeta, basis string, revision int64) (*transfer.ExportBundle, error) {
-	snap, err := l.snapshot(ctx, meta.DocumentID)
-	var (
-		title     string
-		body      map[string]any
-		revisionP *int64
-	)
-	switch basis {
-	case "working_copy":
-		if err != nil || !snap.hasDraft {
-			return nil, ErrNoVariant
-		}
-		title, body = snap.draftTitle, snap.draftBody
-	case "approved":
-		if err != nil || !snap.hasApprov || snap.approved == nil {
-			return nil, ErrNoApproved
-		}
-		title, body = snap.apprTitle, snap.apprBody
-		value := *snap.approved
-		revisionP = &value
-	case "revision":
-		title, body, err = l.Revision(ctx, meta.DocumentID, revision)
-		if err != nil {
-			return nil, err
-		}
-		value := revision
-		revisionP = &value
-	default:
-		return nil, fmt.Errorf("transfer/source: unknown basis %q", basis)
+	title, body, revisionP, err := l.content(ctx, meta.DocumentID, basis, revision)
+	if err != nil {
+		return nil, err
 	}
 	doc := &transfer.DocumentContent{
 		DocumentID: meta.DocumentID,
@@ -276,6 +277,32 @@ func (l *Loader) SingleBundle(ctx context.Context, meta DocumentMeta, basis stri
 		Body:       body,
 	}
 	return transfer.BuildSingleDocumentBundle(ctx, doc, l)
+}
+
+// content loads the title and body of the requested basis in the loader
+// Locale, with the Revision number when the basis names one.
+func (l *Loader) content(ctx context.Context, documentID, basis string, revision int64) (string, map[string]any, *int64, error) {
+	snap, err := l.snapshot(ctx, documentID)
+	switch basis {
+	case "working_copy":
+		if err != nil || !snap.hasDraft {
+			return "", nil, nil, ErrNoVariant
+		}
+		return snap.draftTitle, snap.draftBody, nil, nil
+	case "approved":
+		if err != nil || !snap.hasApprov || snap.approved == nil {
+			return "", nil, nil, ErrNoApproved
+		}
+		return snap.apprTitle, snap.apprBody, snap.approved, nil
+	case "revision":
+		title, body, err := l.Revision(ctx, documentID, revision)
+		if err != nil {
+			return "", nil, nil, err
+		}
+		return title, body, &revision, nil
+	default:
+		return "", nil, nil, fmt.Errorf("transfer/source: unknown basis %q", basis)
+	}
 }
 
 type spaceNode struct {
@@ -338,47 +365,68 @@ type ScopeStats struct {
 	Exportable int
 }
 
-// Stats counts documents in the whole Space or the subtree at rootNodeID.
+// selectScopeStats judges every document node of a Space, or of the subtree at
+// $2, in one statement. readable reproduces effectiveRole over the same three
+// role inputs as selectDocumentRole; exportable asks for the body the loader
+// mode exports without reading it. $1 Space, $2 root node ("" for the whole
+// Space), $3 operator, $4 approved mode, $5 Locale, $6 Project.
+const selectScopeStats = `WITH RECURSIVE sub AS (
+ SELECT n.id,n.parent_node_id,n.document_id FROM space_nodes n
+ WHERE n.space_id=$1 AND ($2='' OR n.id=$2)
+ UNION ALL
+ SELECT c.id,c.parent_node_id,c.document_id FROM space_nodes c
+ JOIN sub ON c.space_id=$1 AND c.parent_node_id=sub.id
+ WHERE $2<>''
+), judged AS (
+ SELECT sub.document_id,
+  COALESCE(core_project_role(d.project_id,$3),'')<>'' AND (
+    core_project_role(d.project_id,$3)='administrator'
+    OR (sp.permission_mode='inherit' AND d.permission_mode<>'custom')
+    OR (d.permission_mode<>'custom' AND COALESCE((SELECT CASE max(core_role_rank(role_name))
+       WHEN 4 THEN 'administrator' WHEN 3 THEN 'reviewer' WHEN 2 THEN 'editor' WHEN 1 THEN 'viewer' END FROM (
+       SELECT g.role::text AS role_name FROM space_role_grants g WHERE g.space_id=d.space_id AND g.user_id=$3
+       UNION ALL
+       SELECT tg.role::text AS role_name FROM space_team_role_grants tg
+        JOIN team_memberships tm ON tm.team_id=tg.team_id
+       WHERE tg.space_id=d.space_id AND tm.user_id=$3
+      ) sg),'')<>'')
+    OR COALESCE(dg.role::text,'')<>'') AS readable,
+  CASE WHEN $4 THEN EXISTS (
+    SELECT 1 FROM document_variants v JOIN document_revisions dr
+     ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
+    WHERE v.document_id=sub.document_id AND v.locale=$5 AND v.deleted_at IS NULL)
+  ELSE EXISTS (
+    SELECT 1 FROM document_variants v JOIN document_working_copies w
+     ON w.document_id=v.document_id AND w.locale=v.locale
+    WHERE v.document_id=sub.document_id AND v.locale=$5 AND v.deleted_at IS NULL) END AS exportable
+ FROM sub
+ LEFT JOIN documents d ON d.id=sub.document_id AND d.project_id=$6 AND d.deleted_at IS NULL
+ LEFT JOIN spaces sp ON sp.id=d.space_id
+ LEFT JOIN document_role_grants dg ON dg.document_id=sub.document_id AND dg.user_id=$3
+ WHERE sub.document_id IS NOT NULL
+)
+SELECT (SELECT count(*) FROM space_nodes WHERE space_id=$1 AND id=$2)>0 OR $2='',
+ (SELECT count(*) FROM judged),
+ (SELECT count(*) FROM judged WHERE readable),
+ (SELECT count(*) FROM judged WHERE readable AND exportable)`
+
+// Stats counts documents in the whole Space or the subtree at rootNodeID in
+// one statement. Only committed pointers and role inputs are read: no KDoc
+// body is loaded, so admission stays cheap whatever the Space holds.
 func (l *Loader) Stats(ctx context.Context, spaceID, rootNodeID string) (ScopeStats, error) {
+	if strings.TrimSpace(rootNodeID) == "" {
+		rootNodeID = ""
+	}
 	var stats ScopeStats
-	nodes, err := l.nodes(ctx, spaceID)
+	var rootExists bool
+	err := l.Q.QueryRow(ctx, selectScopeStats, spaceID, rootNodeID, l.PrincipalID,
+		l.Mode == transfer.ContentModeApproved, l.Locale, l.ProjectID).
+		Scan(&rootExists, &stats.Documents, &stats.Readable, &stats.Exportable)
 	if err != nil {
-		return stats, err
+		return ScopeStats{}, err
 	}
-	selected, err := selectSubtree(nodes, rootNodeID)
-	if err != nil {
-		return stats, err
-	}
-	for _, node := range selected {
-		if node.kind != string(transfer.NodeKindDocument) || node.documentID == nil {
-			continue
-		}
-		stats.Documents++
-		meta, err := l.Document(ctx, *node.documentID)
-		if errors.Is(err, ErrNotReadable) {
-			continue
-		}
-		if err != nil {
-			return stats, err
-		}
-		stats.Readable++
-		snap, err := l.snapshot(ctx, meta.DocumentID)
-		if errors.Is(err, ErrNoVariant) {
-			continue
-		}
-		if err != nil {
-			return stats, err
-		}
-		exportable := false
-		switch l.Mode {
-		case transfer.ContentModeApproved:
-			exportable = snap.hasApprov
-		default:
-			exportable = snap.hasDraft
-		}
-		if exportable {
-			stats.Exportable++
-		}
+	if !rootExists {
+		return ScopeStats{}, ErrNoRoot
 	}
 	return stats, nil
 }

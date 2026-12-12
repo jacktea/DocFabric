@@ -79,6 +79,11 @@ type publicationResolver struct {
 	funnel   *pinnedFunnel
 	readable map[string]documentRow
 	targets  map[string]*excerptResolution
+	// variants, bodies and titles cache the per-(document, locale) lookups
+	// that prefetch loads in batches and the on-demand reads fill in.
+	variants map[string]*excerptVariant
+	bodies   map[string]*approvedExcerptBody
+	titles   map[string]string
 
 	links       publicationLinkCounts
 	excerpts    publicationExcerptCounts
@@ -92,28 +97,80 @@ func newPublicationResolver(s *projectSession, project, site string, draft corea
 	return &publicationResolver{
 		session: s, project: project, site: site, public: draft.AccessMode == "public", funnel: funnel,
 		readable: map[string]documentRow{}, targets: map[string]*excerptResolution{},
+		variants: map[string]*excerptVariant{}, bodies: map[string]*approvedExcerptBody{}, titles: map[string]string{},
 		entries: []map[string]any{}, seenSources: map[string]bool{},
 		diagnostics: []coreapi.PublicationReferenceDiagnostic{}, exposures: []audienceExposure{},
 	}
 }
 
 // loadPinnedBodies reads every visible (document, target locale) exact
-// approved body once. Revisions are immutable, so a concurrent approval can
-// never change what this snapshot freezes.
+// approved body in one statement over UNNEST. Revisions are immutable, so a
+// concurrent approval can never change what this snapshot freezes; a pinned
+// revision that has no row fails the snapshot like the per-pin read did.
 func (s *projectSession) loadPinnedBodies(funnel *pinnedFunnel, targets []string) error {
+	var keys, documents, locales []string
+	var revisions []int64
 	for _, key := range targetKeys(targets) {
 		for document, pin := range funnel.pinned[key] {
-			var body []byte
-			if err := s.tx.QueryRow(s.ctx, "SELECT body FROM document_revisions WHERE document_id=$1 AND locale=$2 AND revision_no=$3", document, pin.actual, pin.revision).Scan(&body); err != nil {
-				return err
-			}
-			pin.body = map[string]any{}
-			if err := json.Unmarshal(body, &pin.body); err != nil {
-				return err
-			}
+			keys = append(keys, key)
+			documents = append(documents, document)
+			locales = append(locales, pin.actual)
+			revisions = append(revisions, pin.revision)
+		}
+	}
+	if len(keys) == 0 {
+		return nil
+	}
+	rows, err := s.tx.Query(s.ctx, `SELECT k.key,k.document,r.body
+ FROM unnest($1::text[],$2::text[],$3::text[],$4::bigint[]) AS k(key,document,locale,revision)
+ JOIN document_revisions r ON r.document_id=k.document AND r.locale=k.locale AND r.revision_no=k.revision`,
+		keys, documents, locales, revisions)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	loaded := make(map[string]bool, len(keys))
+	for rows.Next() {
+		var key, document string
+		var raw []byte
+		if err = rows.Scan(&key, &document, &raw); err != nil {
+			return err
+		}
+		pin := funnel.pinned[key][document]
+		pin.body = map[string]any{}
+		if err = json.Unmarshal(raw, &pin.body); err != nil {
+			return err
+		}
+		loaded[key+"\x00"+document] = true
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	for i := range keys {
+		if !loaded[keys[i]+"\x00"+documents[i]] {
+			return pgx.ErrNoRows
 		}
 	}
 	return nil
+}
+
+// approvedExcerptBody is one exact approved Revision the excerpt rules read.
+// present is false when the Revision row does not exist; broken marks a body
+// that is not a JSON object, which masks exactly like a missing row.
+type approvedExcerptBody struct {
+	present  bool
+	broken   bool
+	title    string
+	audience string
+	body     map[string]any
+}
+
+// excerptVariant is the editorial state and approved Revision pointer of one
+// (document, locale) Locale; found is false for a hidden Locale.
+type excerptVariant struct {
+	found    bool
+	state    string
+	approved *int64
 }
 
 func (r *publicationResolver) readableDocument(id string) (documentRow, error) {
@@ -131,12 +188,69 @@ func (r *publicationResolver) readableDocument(id string) (documentRow, error) {
 	return row, nil
 }
 
+// targetKey is the cache key of one (document, target locale) pair.
+func targetKey(documentID, locale string) string {
+	return documentID + "\x00" + normalizeLocale(locale)
+}
+
+// variantState returns the editorial state and approved Revision pointer of
+// one (document, locale); found is false when the Locale is hidden.
+func (r *publicationResolver) variantState(documentID, locale string) (string, *int64, bool, error) {
+	key := targetKey(documentID, locale)
+	if cached, ok := r.variants[key]; ok {
+		return cached.state, cached.approved, cached.found, nil
+	}
+	cached := &excerptVariant{}
+	err := r.session.tx.QueryRow(r.session.ctx, "SELECT editorial_state,approved_revision FROM document_variants WHERE document_id=$1 AND locale=$2 AND deleted_at IS NULL", documentID, locale).Scan(&cached.state, &cached.approved)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		return "", nil, false, err
+	default:
+		cached.found = true
+	}
+	r.variants[key] = cached
+	return cached.state, cached.approved, cached.found, nil
+}
+
+// approvedBody returns the exact approved Revision of a (document, locale).
+// A body the prefetch left out, because it belongs to a source it never saw,
+// is read here on demand and cached.
+func (r *publicationResolver) approvedBody(documentID, locale string, revision int64) (approvedExcerptBody, error) {
+	key := targetKey(documentID, locale)
+	if cached, ok := r.bodies[key]; ok {
+		return *cached, nil
+	}
+	body := approvedExcerptBody{}
+	var raw []byte
+	err := r.session.tx.QueryRow(r.session.ctx, "SELECT title,audience,body FROM document_revisions WHERE document_id=$1 AND locale=$2 AND revision_no=$3", documentID, locale, revision).Scan(&body.title, &body.audience, &raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		r.bodies[key] = &body
+		return body, nil
+	}
+	if err != nil {
+		return body, err
+	}
+	body.present = true
+	body.body = map[string]any{}
+	if json.Unmarshal(raw, &body.body) != nil {
+		body.broken = true
+	}
+	r.bodies[key] = &body
+	return body, nil
+}
+
 // targetTitle is the diagnostic-only display title: the approved target title,
 // then the current draft, then any locale. It never enters the manifest.
 func (r *publicationResolver) targetTitle(id, locale string) (string, error) {
+	key := targetKey(id, locale)
+	if cached, ok := r.titles[key]; ok {
+		return cached, nil
+	}
 	var title string
 	err := r.session.tx.QueryRow(r.session.ctx, `SELECT dr.title FROM document_variants dv JOIN document_revisions dr ON dr.document_id=dv.document_id AND dr.locale=dv.locale AND dr.revision_no=dv.approved_revision WHERE dv.document_id=$1 AND dv.locale=$2 AND dv.deleted_at IS NULL`, id, locale).Scan(&title)
 	if err == nil {
+		r.titles[key] = title
 		return title, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
@@ -144,6 +258,7 @@ func (r *publicationResolver) targetTitle(id, locale string) (string, error) {
 	}
 	err = r.session.tx.QueryRow(r.session.ctx, `SELECT w.title FROM document_working_copies w JOIN document_variants dv USING(document_id,locale) WHERE w.document_id=$1 AND w.locale=$2 AND dv.deleted_at IS NULL`, id, locale).Scan(&title)
 	if err == nil {
+		r.titles[key] = title
 		return title, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
@@ -151,110 +266,315 @@ func (r *publicationResolver) targetTitle(id, locale string) (string, error) {
 	}
 	err = r.session.tx.QueryRow(r.session.ctx, `SELECT w.title FROM document_working_copies w JOIN document_variants dv USING(document_id,locale) WHERE w.document_id=$1 AND dv.deleted_at IS NULL ORDER BY w.locale COLLATE "C" LIMIT 1`, id).Scan(&title)
 	if errors.Is(err, pgx.ErrNoRows) {
+		r.titles[key] = ""
 		return "", nil
 	}
+	r.titles[key] = title
 	return title, err
 }
 
-// excerptTarget resolves one documentRef target. The order is deliberate: a
-// caller-unreadable target is masked before any archive or permission reason
-// can leak whether the target exists.
+// excerptTargetState is the part of one (document, locale) target decision
+// that precedes its approved body. final means the reason is settled and no
+// body is ever read; otherwise approved names the Revision the body comes
+// from. The order is deliberate: a caller-unreadable target is masked before
+// any archive or permission reason can leak whether the target exists.
+type excerptTargetState struct {
+	final      bool
+	included   bool
+	restricted bool
+	approved   int64
+	res        excerptResolution
+}
+
+// excerptTargetState decides one documentRef target up to the point where its
+// approved body matters.
+func (r *publicationResolver) excerptTargetState(documentID, locale string) (excerptTargetState, error) {
+	state := excerptTargetState{res: excerptResolution{documentID: documentID}}
+	row, err := r.readableDocument(documentID)
+	if err != nil {
+		return state, err
+	}
+	if row.id == "" || row.role() == "" {
+		state.res.reason = coreapi.PublicationReferenceTargetUnavailable
+		state.res.masked = true
+		state.final = true
+		return state, nil
+	}
+	state.included = r.funnel.sourceSpaces[row.space] || r.funnel.sourceDocuments[documentID]
+	state.restricted = row.spaceMode != "inherit" || row.docMode != "inherit"
+	switch {
+	case row.projectArchived || row.spaceArchived:
+		state.res.reason = coreapi.PublicationReferenceTargetArchived
+	case state.restricted && !state.included:
+		state.res.reason = coreapi.PublicationReferenceExcerptScopeRestricted
+	default:
+		editorial, approved, found, e := r.variantState(documentID, locale)
+		if e != nil {
+			return state, e
+		}
+		switch {
+		case !found:
+			state.res.reason = coreapi.PublicationReferenceLocaleHidden
+		case editorial == "archived":
+			state.res.reason = coreapi.PublicationReferenceTargetArchived
+		case approved == nil || *approved == 0:
+			state.res.reason = coreapi.PublicationReferenceTargetUnapproved
+		default:
+			state.approved = *approved
+			return state, nil
+		}
+	}
+	// Every settled reason other than the masked one still names the target.
+	state.final = true
+	state.res.title, err = r.targetTitle(documentID, locale)
+	return state, err
+}
+
+// excerptTarget resolves one documentRef target. The state decides whether
+// the approved body is read at all.
 func (r *publicationResolver) excerptTarget(documentID, locale, blockID string) (excerptResolution, error) {
 	key := documentID + "\x00" + locale + "\x00" + blockID
 	if cached, ok := r.targets[key]; ok {
 		return *cached, nil
 	}
-	res := excerptResolution{documentID: documentID}
-	store := func() (excerptResolution, error) {
+	store := func(res excerptResolution) (excerptResolution, error) {
 		r.targets[key] = &res
 		return res, nil
 	}
-	row, err := r.readableDocument(documentID)
+	state, err := r.excerptTargetState(documentID, locale)
 	if err != nil {
-		return res, err
+		return state.res, err
 	}
-	if row.id == "" || row.role() == "" {
-		res.reason = coreapi.PublicationReferenceTargetUnavailable
-		res.masked = true
-		return store()
+	if state.final {
+		return store(state.res)
 	}
-	if row.projectArchived || row.spaceArchived {
-		res.reason = coreapi.PublicationReferenceTargetArchived
-		res.title, err = r.targetTitle(documentID, locale)
-		if err != nil {
-			return res, err
-		}
-		return store()
-	}
-	included := r.funnel.sourceSpaces[row.space] || r.funnel.sourceDocuments[documentID]
-	restricted := row.spaceMode != "inherit" || row.docMode != "inherit"
-	if restricted && !included {
-		res.reason = coreapi.PublicationReferenceExcerptScopeRestricted
-		res.title, err = r.targetTitle(documentID, locale)
-		if err != nil {
-			return res, err
-		}
-		return store()
-	}
-	var state string
-	var approved *int64
-	err = r.session.tx.QueryRow(r.session.ctx, "SELECT editorial_state,approved_revision FROM document_variants WHERE document_id=$1 AND locale=$2 AND deleted_at IS NULL", documentID, locale).Scan(&state, &approved)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		res.reason = coreapi.PublicationReferenceLocaleHidden
-		res.title, err = r.targetTitle(documentID, locale)
-		if err != nil {
-			return res, err
-		}
-		return store()
-	case err != nil:
-		return res, err
-	case state == "archived":
-		res.reason = coreapi.PublicationReferenceTargetArchived
-		res.title, err = r.targetTitle(documentID, locale)
-		if err != nil {
-			return res, err
-		}
-		return store()
-	case approved == nil || *approved == 0:
-		res.reason = coreapi.PublicationReferenceTargetUnapproved
-		res.title, err = r.targetTitle(documentID, locale)
-		if err != nil {
-			return res, err
-		}
-		return store()
-	}
-	var title, audience string
-	var raw []byte
-	err = r.session.tx.QueryRow(r.session.ctx, "SELECT title,audience,body FROM document_revisions WHERE document_id=$1 AND locale=$2 AND revision_no=$3", documentID, locale, *approved).Scan(&title, &audience, &raw)
-	if errors.Is(err, pgx.ErrNoRows) {
-		res.reason = coreapi.PublicationReferenceTargetUnavailable
-		res.masked = true
-		return store()
-	}
+	body, err := r.approvedBody(documentID, locale, state.approved)
 	if err != nil {
-		return res, err
+		return state.res, err
 	}
-	body := map[string]any{}
-	if json.Unmarshal(raw, &body) != nil {
+	res := state.res
+	if !body.present || body.broken {
 		res.reason = coreapi.PublicationReferenceTargetUnavailable
 		res.masked = true
-		return store()
+		return store(res)
 	}
-	res.title, res.revision, res.audience = title, *approved, audience
-	located := findBlockByID(body, blockID)
+	res.title, res.revision, res.audience = body.title, state.approved, body.audience
+	located := findBlockByID(body.body, blockID)
 	if located == nil {
 		res.reason = coreapi.PublicationReferenceAnchorMissing
-		return store()
+		return store(res)
 	}
 	if !excerptSubtreeSupported(located.node) {
 		res.reason = coreapi.PublicationReferenceExcerptBindingUnsupported
-		return store()
+		return store(res)
 	}
 	res.available = true
-	res.outsideSources = !included && !restricted
+	res.outsideSources = !state.included && !state.restricted
 	res.content = []map[string]any{normalizeExcerptBlock(located.node)}
-	return store()
+	return store(res)
+}
+
+// publicationSource is one body the resolver scans, with the target locale
+// label its references are resolved for.
+type publicationSource struct {
+	body   map[string]any
+	target string
+}
+
+// publicationDocumentTargets lists the distinct documents referenced by the
+// sources and the distinct (document, target locale) pairs, in first-seen
+// order.
+func publicationDocumentTargets(sources []publicationSource) (documents, pairDocuments, pairLocales []string) {
+	seenDocument, seenPair := map[string]bool{}, map[string]bool{}
+	for _, source := range sources {
+		for _, ref := range kdocHealthRefs(source.body) {
+			if ref.referenceType != coreapi.HealthReferenceTypeDocumentReference || ref.targetID == "" {
+				continue
+			}
+			if !seenDocument[ref.targetID] {
+				seenDocument[ref.targetID] = true
+				documents = append(documents, ref.targetID)
+			}
+			key := targetKey(ref.targetID, source.target)
+			if !seenPair[key] {
+				seenPair[key] = true
+				pairDocuments = append(pairDocuments, ref.targetID)
+				pairLocales = append(pairLocales, normalizeLocale(source.target))
+			}
+		}
+	}
+	return documents, pairDocuments, pairLocales
+}
+
+// prefetch resolves what the given sources refer to in a fixed number of
+// statements, whatever the number of references: the readable target rows,
+// the Locale state and the display title of every referenced (document,
+// locale) pair, and the approved bodies of exactly the targets whose excerpt
+// rules read one. Nothing is decompressed that the per-target reads would not
+// have read.
+func (r *publicationResolver) prefetch(sources []publicationSource) error {
+	documents, pairDocuments, pairLocales := publicationDocumentTargets(sources)
+	if len(documents) == 0 {
+		return nil
+	}
+	var unread []string
+	for _, document := range documents {
+		if _, ok := r.readable[document]; !ok {
+			unread = append(unread, document)
+		}
+	}
+	if len(unread) > 0 {
+		rows, err := r.session.tx.Query(r.session.ctx, selectDocument+` WHERE d.id = ANY($1) AND d.project_id=$3 AND d.deleted_at IS NULL`, unread, r.session.principal, r.project)
+		if err != nil {
+			return err
+		}
+		found := map[string]bool{}
+		for rows.Next() {
+			row, e := scanDocument(rows)
+			if e != nil {
+				rows.Close()
+				return e
+			}
+			r.readable[row.id] = row
+			found[row.id] = true
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return err
+		}
+		// A referenced Document outside the readable set is masked as absent.
+		for _, document := range unread {
+			if !found[document] {
+				r.readable[document] = documentRow{}
+			}
+		}
+	}
+
+	// Locale state of every referenced pair, hidden Locales included.
+	var stateDocuments, stateLocales []string
+	for i, document := range pairDocuments {
+		if _, ok := r.variants[targetKey(document, pairLocales[i])]; !ok {
+			stateDocuments = append(stateDocuments, document)
+			stateLocales = append(stateLocales, pairLocales[i])
+		}
+	}
+	if len(stateDocuments) > 0 {
+		rows, err := r.session.tx.Query(r.session.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision
+ FROM unnest($1::text[],$2::text[]) AS k(document_id,locale)
+ JOIN document_variants v ON v.document_id=k.document_id AND v.locale=k.locale AND v.deleted_at IS NULL`, stateDocuments, stateLocales)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			cached := &excerptVariant{found: true}
+			var document, locale string
+			if err = rows.Scan(&document, &locale, &cached.state, &cached.approved); err != nil {
+				rows.Close()
+				return err
+			}
+			r.variants[targetKey(document, locale)] = cached
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return err
+		}
+		for i, document := range stateDocuments {
+			if _, ok := r.variants[targetKey(document, stateLocales[i])]; !ok {
+				r.variants[targetKey(document, stateLocales[i])] = &excerptVariant{}
+			}
+		}
+	}
+
+	// Display titles come next: the state below needs them for every settled
+	// reason, so they are loaded before any target is judged.
+	var titleDocuments, titleLocales []string
+	for i, document := range pairDocuments {
+		if _, ok := r.titles[targetKey(document, pairLocales[i])]; !ok {
+			titleDocuments = append(titleDocuments, document)
+			titleLocales = append(titleLocales, pairLocales[i])
+		}
+	}
+	if len(titleDocuments) > 0 {
+		// One statement applies the three-step fallback of targetTitle per
+		// pair: the approved title, then the Locale's draft, then any Locale.
+		rows, err := r.session.tx.Query(r.session.ctx, `SELECT k.document_id,k.locale,COALESCE(
+ (SELECT dr.title FROM document_variants dv JOIN document_revisions dr ON dr.document_id=dv.document_id AND dr.locale=dv.locale AND dr.revision_no=dv.approved_revision
+  WHERE dv.document_id=k.document_id AND dv.locale=k.locale AND dv.deleted_at IS NULL LIMIT 1),
+ (SELECT w.title FROM document_working_copies w JOIN document_variants dv USING(document_id,locale)
+  WHERE w.document_id=k.document_id AND dv.locale=k.locale AND dv.deleted_at IS NULL LIMIT 1),
+ (SELECT w.title FROM document_working_copies w JOIN document_variants dv USING(document_id,locale)
+  WHERE w.document_id=k.document_id AND dv.deleted_at IS NULL ORDER BY w.locale COLLATE "C" LIMIT 1))
+ FROM unnest($1::text[],$2::text[]) AS k(document_id,locale)`, titleDocuments, titleLocales)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var document, locale string
+			var title *string
+			if err = rows.Scan(&document, &locale, &title); err != nil {
+				rows.Close()
+				return err
+			}
+			r.titles[targetKey(document, locale)] = stringOrEmpty(title)
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return err
+		}
+	}
+
+	// Approved bodies last, and only for the targets whose excerpt rules get
+	// past the archive, scope and approval gates.
+	var bodyDocuments, bodyLocales []string
+	var bodyRevisions []int64
+	for i, document := range pairDocuments {
+		state, err := r.excerptTargetState(document, pairLocales[i])
+		if err != nil {
+			return err
+		}
+		if !state.final {
+			bodyDocuments = append(bodyDocuments, document)
+			bodyLocales = append(bodyLocales, pairLocales[i])
+			bodyRevisions = append(bodyRevisions, state.approved)
+		}
+	}
+	if len(bodyDocuments) == 0 {
+		return nil
+	}
+	rows, err := r.session.tx.Query(r.session.ctx, `SELECT r.document_id,r.locale,r.title,r.audience,r.body
+ FROM unnest($1::text[],$2::text[],$3::bigint[]) AS k(document_id,locale,revision)
+ JOIN document_revisions r ON r.document_id=k.document_id AND r.locale=k.locale AND r.revision_no=k.revision`,
+		bodyDocuments, bodyLocales, bodyRevisions)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		body := &approvedExcerptBody{present: true}
+		var document, locale string
+		var raw []byte
+		if err = rows.Scan(&document, &locale, &body.title, &body.audience, &raw); err != nil {
+			return err
+		}
+		body.body = map[string]any{}
+		if json.Unmarshal(raw, &body.body) != nil {
+			body.broken = true
+		}
+		r.bodies[targetKey(document, locale)] = body
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	for i, document := range bodyDocuments {
+		if _, ok := r.bodies[targetKey(document, bodyLocales[i])]; !ok {
+			// The approved pointer names a Revision that has no row.
+			r.bodies[targetKey(document, bodyLocales[i])] = &approvedExcerptBody{}
+		}
+	}
+	return nil
 }
 
 // excerptSubtreeSupported rejects any binding-type block in the excerpt
@@ -586,6 +906,15 @@ func (s *projectSession) excerptAudienceExposures(site, project string, draft co
 		return nil, err
 	}
 	resolver := newPublicationResolver(s, project, site, draft, funnel)
+	sources := make([]publicationSource, 0)
+	for _, key := range targetKeys(draft.EnabledLocales) {
+		for _, pin := range funnel.pinned[key] {
+			sources = append(sources, publicationSource{body: pin.body, target: pin.target})
+		}
+	}
+	if err := resolver.prefetch(sources); err != nil {
+		return nil, err
+	}
 	for _, key := range targetKeys(draft.EnabledLocales) {
 		for document, pin := range funnel.pinned[key] {
 			if _, err := resolver.resolveSource(sourceDocumentMode, "document", document, pin.actual, pin.target, pin.revision, pin.body, pin.title); err != nil {

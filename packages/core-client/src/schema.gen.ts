@@ -1010,7 +1010,7 @@ export interface paths {
     };
     /**
      * Read a bounded PNG preview of an exact Asset version
-     * @description Every request checks live Project membership, including for archived Projects. Missing, retired and inaccessible versions are masked as 404. The response includes preview bytes only when ready. It never includes source bytes or an object storage URL. All responses are no-store.
+     * @description Every request checks live Project membership, including for archived Projects. Missing, retired and inaccessible versions are masked as 404. The response includes preview bytes only when ready. It never includes source bytes or an object storage URL. All responses are no-store; a matching If-None-Match is answered without the bytes.
      */
     get: operations["getAssetVersionPreview"];
     put?: never;
@@ -11083,6 +11083,24 @@ export interface components {
         "application/problem+json": components["schemas"]["PreconditionRequiredProblem"];
       };
     };
+    /** @description The If-None-Match tag is the current ETag; no body. The representation is not cached. */
+    NotModified: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        ETag: components["headers"]["ETag"];
+        [name: string]: unknown;
+      };
+      content?: never;
+    };
+    /** @description The If-None-Match tag is the current strong ETag of content-addressed bytes; no body. */
+    NotModifiedImmutable: {
+      headers: {
+        "Cache-Control": components["headers"]["ImmutableContentCacheControl"];
+        ETag: components["headers"]["ETag"];
+        [name: string]: unknown;
+      };
+      content?: never;
+    };
     /** @description Operation-specific authorized rejection; no mutation */
     IdempotencyRejected: {
       headers: {
@@ -11578,6 +11596,8 @@ export interface components {
     IfMatch: components["schemas"]["StrongETag"];
     /** @description Current ETag for an update. Required unless If-None-Match is `*`; neither precondition is 428, a stale tag is 412. */
     IfMatchOptional: components["schemas"]["StrongETag"];
+    /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+    IfNoneMatchETag: components["schemas"]["StrongETag"];
     /** @description Send exactly `*` to create the Organization identity provider when it does not exist; an existing provider is 409. */
     IfNoneMatch: "*";
     /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
@@ -11647,6 +11667,8 @@ export interface components {
     /** @description Cache directive for immutable versioned private resources */
     ImmutablePrivateCacheControl:
       "no-store" | "private, max-age=31536000, immutable";
+    /** @description Content-addressed bytes of one immutable version; the caller's cache may keep them without revalidation */
+    ImmutableContentCacheControl: "private, max-age=31536000, immutable";
     /** @description Cache directive for pinned publication resources (public may cache briefly; restricted stays no-store) */
     PublicResourceCacheControl: "public, max-age=60" | "no-store";
     /** @description Prevent browser MIME sniffing on SVG streams */
@@ -12112,7 +12134,10 @@ export interface operations {
   getSite: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         siteId: components["schemas"]["Id"];
       };
@@ -12131,6 +12156,7 @@ export interface operations {
           "application/json": components["schemas"]["Site"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -12219,7 +12245,10 @@ export interface operations {
   getSiteSources: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         siteId: components["schemas"]["Id"];
       };
@@ -12238,6 +12267,7 @@ export interface operations {
           "application/json": components["schemas"]["SiteSources"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -12315,7 +12345,10 @@ export interface operations {
   getSiteAudienceRisk: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         siteId: components["schemas"]["Id"];
       };
@@ -12334,6 +12367,7 @@ export interface operations {
           "application/json": components["schemas"]["SiteAudienceRisk"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -12380,7 +12414,10 @@ export interface operations {
   getSiteNavigation: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         siteId: components["schemas"]["Id"];
       };
@@ -12399,6 +12436,7 @@ export interface operations {
           "application/json": components["schemas"]["SiteNavigation"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -12476,7 +12514,10 @@ export interface operations {
   getSiteTheme: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         siteId: components["schemas"]["Id"];
       };
@@ -12495,6 +12536,7 @@ export interface operations {
           "application/json": components["schemas"]["SiteTheme"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -12641,7 +12683,10 @@ export interface operations {
   getSitePublication: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         siteId: components["schemas"]["Id"];
         publicationId: components["schemas"]["Id"];
@@ -12661,6 +12706,7 @@ export interface operations {
           "application/json": components["schemas"]["PublicationSnapshotDetail"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -12737,7 +12783,10 @@ export interface operations {
   getSitePins: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         projectId: components["schemas"]["Id"];
       };
@@ -12756,6 +12805,7 @@ export interface operations {
           "application/json": components["schemas"]["SitePins"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -12871,7 +12921,10 @@ export interface operations {
   getProject: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         projectId: components["parameters"]["ProjectId"];
       };
@@ -12890,6 +12943,7 @@ export interface operations {
           "application/json": components["schemas"]["Project"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -13702,7 +13756,10 @@ export interface operations {
   getAssetFolder: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         folderId: components["schemas"]["Id"];
       };
@@ -13721,6 +13778,7 @@ export interface operations {
           "application/json": components["schemas"]["AssetFolder"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -13977,7 +14035,10 @@ export interface operations {
   getAsset: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         assetId: components["parameters"]["AssetId"];
       };
@@ -13996,6 +14057,7 @@ export interface operations {
           "application/json": components["schemas"]["Asset"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -14144,7 +14206,10 @@ export interface operations {
   getAssetVersionPreview: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         assetId: components["parameters"]["AssetId"];
         /** @description Exact immutable Asset version number; not a product version or content Revision */
@@ -14159,12 +14224,14 @@ export interface operations {
       200: {
         headers: {
           "Cache-Control": components["headers"]["ImmutablePrivateCacheControl"];
+          ETag: components["headers"]["ETag"];
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["AssetPreviewResponse"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -14176,7 +14243,10 @@ export interface operations {
   getAssetVersionContent: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         assetId: components["parameters"]["AssetId"];
         /** @description Exact immutable Asset version number; not a product version or content Revision */
@@ -14189,13 +14259,15 @@ export interface operations {
       /** @description Exact version bytes and verified digest */
       200: {
         headers: {
-          "Cache-Control": components["headers"]["CacheControl"];
+          "Cache-Control": components["headers"]["ImmutablePrivateCacheControl"];
+          ETag: components["headers"]["ETag"];
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["AssetVersionContent"];
         };
       };
+      304: components["responses"]["NotModifiedImmutable"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -14210,7 +14282,10 @@ export interface operations {
         /** @description Optional expected owning Project. If specified, a Document outside that Project is indistinguishable from a missing or unreadable target. */
         projectId?: components["schemas"]["Id"];
       };
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         documentId: components["parameters"]["DocumentId"];
       };
@@ -14229,6 +14304,7 @@ export interface operations {
           "application/json": components["schemas"]["Document"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -14639,7 +14715,10 @@ export interface operations {
         /** @description Exact Locale variant; never silently fall back to a different variant */
         locale: components["parameters"]["Locale"];
       };
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         documentId: components["parameters"]["DocumentId"];
       };
@@ -14658,6 +14737,7 @@ export interface operations {
           "application/json": components["schemas"]["WorkingCopy"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -14788,7 +14868,10 @@ export interface operations {
         /** @description Exact Locale variant; never silently fall back to a different variant */
         locale: components["parameters"]["Locale"];
       };
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         documentId: components["parameters"]["DocumentId"];
       };
@@ -14807,6 +14890,7 @@ export interface operations {
           "application/json": components["schemas"]["Editorial"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -14874,7 +14958,10 @@ export interface operations {
   getDocumentGovernance: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         documentId: components["parameters"]["DocumentId"];
       };
@@ -14893,6 +14980,7 @@ export interface operations {
           "application/json": components["schemas"]["DocumentGovernance"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -14974,7 +15062,10 @@ export interface operations {
         documentId?: components["schemas"]["Id"];
         action?: components["schemas"]["PermissionAction"];
       };
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         projectId: components["parameters"]["ProjectId"];
       };
@@ -14993,6 +15084,7 @@ export interface operations {
           "application/json": components["schemas"]["PermissionView"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -15087,7 +15179,10 @@ export interface operations {
   getSpace: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         spaceId: components["parameters"]["SpaceId"];
       };
@@ -15106,6 +15201,7 @@ export interface operations {
           "application/json": components["schemas"]["Space"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -15358,7 +15454,10 @@ export interface operations {
   getSnippet: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         snippetId: components["parameters"]["SnippetId"];
       };
@@ -15377,6 +15476,7 @@ export interface operations {
           "application/json": components["schemas"]["Snippet"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -15390,7 +15490,10 @@ export interface operations {
         /** @description Exact Locale variant; never silently fall back to a different variant */
         locale: components["parameters"]["Locale"];
       };
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         snippetId: components["parameters"]["SnippetId"];
       };
@@ -15409,6 +15512,7 @@ export interface operations {
           "application/json": components["schemas"]["SnippetDraft"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -15823,7 +15927,10 @@ export interface operations {
   getPublicationBuildContent: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         siteId: components["schemas"]["Id"];
         buildId: components["schemas"]["Id"];
@@ -15835,13 +15942,15 @@ export interface operations {
       /** @description Publication candidate build; success remains pending activation */
       200: {
         headers: {
-          "Cache-Control": components["headers"]["CacheControl"];
+          "Cache-Control": components["headers"]["ImmutablePrivateCacheControl"];
+          ETag: components["headers"]["ETag"];
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["PublicationBuildContent"];
         };
       };
+      304: components["responses"]["NotModifiedImmutable"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -16004,7 +16113,10 @@ export interface operations {
   getSitePreviewAssetContent: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         siteId: components["schemas"]["Id"];
         previewId: components["schemas"]["Id"];
@@ -16017,13 +16129,15 @@ export interface operations {
       /** @description Authenticated immutable draft preview; never activates a Site */
       200: {
         headers: {
-          "Cache-Control": components["headers"]["CacheControl"];
+          "Cache-Control": components["headers"]["ImmutablePrivateCacheControl"];
+          ETag: components["headers"]["ETag"];
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["AssetVersionContent"];
         };
       };
+      304: components["responses"]["NotModifiedImmutable"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -16334,7 +16448,10 @@ export interface operations {
   getFaq: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         faqId: components["schemas"]["Id"];
       };
@@ -16353,6 +16470,7 @@ export interface operations {
           "application/json": components["schemas"]["Faq"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -16797,7 +16915,10 @@ export interface operations {
         /** @description Exact Locale variant; never silently fall back to a different variant */
         locale: components["parameters"]["Locale"];
       };
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         faqId: components["schemas"]["Id"];
       };
@@ -16816,6 +16937,7 @@ export interface operations {
           "application/json": components["schemas"]["FaqWorkingCopy"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -16988,7 +17110,10 @@ export interface operations {
         /** @description Exact Locale variant; never silently fall back to a different variant */
         locale: components["parameters"]["Locale"];
       };
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         faqId: components["schemas"]["Id"];
       };
@@ -17007,6 +17132,7 @@ export interface operations {
           "application/json": components["schemas"]["FaqEditorial"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -17168,7 +17294,10 @@ export interface operations {
   getFaqCategory: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         categoryId: components["schemas"]["Id"];
       };
@@ -17187,6 +17316,7 @@ export interface operations {
           "application/json": components["schemas"]["FaqCategory"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -17298,7 +17428,10 @@ export interface operations {
   getFaqCategoryAssignments: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         faqId: components["schemas"]["Id"];
       };
@@ -17317,6 +17450,7 @@ export interface operations {
           "application/json": components["schemas"]["FaqCategoryAssignments"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -17501,7 +17635,10 @@ export interface operations {
   getApiDefinition: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         apiDefinitionId: components["schemas"]["Id"];
       };
@@ -17520,6 +17657,7 @@ export interface operations {
           "application/json": components["schemas"]["ApiDefinition"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -18431,7 +18569,10 @@ export interface operations {
   getTeam: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         teamId: components["parameters"]["TeamId"];
       };
@@ -18450,6 +18591,7 @@ export interface operations {
           "application/json": components["schemas"]["Team"];
         };
       };
+      304: components["responses"]["NotModified"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
@@ -18578,7 +18720,10 @@ export interface operations {
   getOrganizationIdentityProvider: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         organizationId: components["parameters"]["OrganizationId"];
       };
@@ -18597,6 +18742,7 @@ export interface operations {
           "application/json": components["schemas"]["OrganizationIdentityProvider"];
         };
       };
+      304: components["responses"]["NotModified"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
@@ -19221,7 +19367,10 @@ export interface operations {
   getOrganizationSiteRuntime: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         organizationId: components["parameters"]["OrganizationId"];
         runtimeId: components["parameters"]["RuntimeId"];
@@ -19241,6 +19390,7 @@ export interface operations {
           "application/json": components["schemas"]["SiteRuntime"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -19659,7 +19809,10 @@ export interface operations {
   getOrganizationAiSettings: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         organizationId: components["parameters"]["OrganizationId"];
       };
@@ -19678,6 +19831,7 @@ export interface operations {
           "application/json": components["schemas"]["OrganizationAiSettings"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -19791,7 +19945,10 @@ export interface operations {
   getProjectAiSettings: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         projectId: components["parameters"]["ProjectId"];
       };
@@ -19810,6 +19967,7 @@ export interface operations {
           "application/json": components["schemas"]["ProjectAiSettings"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -19963,7 +20121,10 @@ export interface operations {
   getSiteAiSettings: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         siteId: components["schemas"]["Id"];
       };
@@ -19982,6 +20143,7 @@ export interface operations {
           "application/json": components["schemas"]["SiteAiSettings"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -20945,7 +21107,10 @@ export interface operations {
   getDocumentAnnotationThread: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         documentId: components["parameters"]["DocumentId"];
         /** @description Document annotation thread identity (`at_...`) */
@@ -20966,6 +21131,7 @@ export interface operations {
           "application/json": components["schemas"]["DocumentAnnotationThread"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -21402,7 +21568,10 @@ export interface operations {
   getDrawingRevisionSvg: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         projectId: components["parameters"]["ProjectId"];
         /** @description Project-scoped drawing identity (`drw_...`) */
@@ -21418,6 +21587,7 @@ export interface operations {
       200: {
         headers: {
           "Cache-Control": components["headers"]["DrawingSvgCacheControl"];
+          ETag: components["headers"]["ETag"];
           "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
           "Content-Security-Policy": components["headers"]["ContentSecurityPolicySandbox"];
           [name: string]: unknown;
@@ -21426,6 +21596,7 @@ export interface operations {
           "image/svg+xml": string;
         };
       };
+      304: components["responses"]["NotModifiedImmutable"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -21436,7 +21607,10 @@ export interface operations {
   getDrawingRevisionSchema: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         projectId: components["parameters"]["ProjectId"];
         /** @description Project-scoped drawing identity (`drw_...`) */
@@ -21452,12 +21626,14 @@ export interface operations {
       200: {
         headers: {
           "Cache-Control": components["headers"]["ImmutablePrivateCacheControl"];
+          ETag: components["headers"]["ETag"];
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["DrawingRevisionSchema"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -21468,7 +21644,10 @@ export interface operations {
   getSiteDistributionSettings: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         siteId: components["schemas"]["Id"];
       };
@@ -21487,6 +21666,7 @@ export interface operations {
           "application/json": components["schemas"]["SiteDistributionSettings"];
         };
       };
+      304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
@@ -21750,7 +21930,10 @@ export interface operations {
   getOrganizationWebhookSubscription: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         organizationId: components["parameters"]["OrganizationId"];
         subscriptionId: components["parameters"]["SubscriptionId"];
@@ -21770,6 +21953,7 @@ export interface operations {
           "application/json": components["schemas"]["WebhookSubscription"];
         };
       };
+      304: components["responses"]["NotModified"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
@@ -21943,7 +22127,10 @@ export interface operations {
   getOrganizationNotificationSmtpSettings: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         organizationId: components["parameters"]["OrganizationId"];
       };
@@ -21962,6 +22149,7 @@ export interface operations {
           "application/json": components["schemas"]["NotificationSmtpSettings"];
         };
       };
+      304: components["responses"]["NotModified"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
@@ -22072,7 +22260,10 @@ export interface operations {
   getProjectWebhookSubscription: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One strong ETag of a representation the caller already holds. An exact match answers 304 Not Modified without a body; anything else, including a list, a weak tag or a wildcard, answers the full representation. The request is authorized again before either answer. */
+        "If-None-Match"?: components["parameters"]["IfNoneMatchETag"];
+      };
       path: {
         projectId: components["parameters"]["ProjectId"];
         subscriptionId: components["parameters"]["SubscriptionId"];
@@ -22092,6 +22283,7 @@ export interface operations {
           "application/json": components["schemas"]["WebhookSubscription"];
         };
       };
+      304: components["responses"]["NotModified"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];

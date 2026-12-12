@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"reflect"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -68,76 +69,146 @@ func jsonEqual(a, b []byte) bool {
 	return json.Unmarshal(a, &x) == nil && json.Unmarshal(b, &y) == nil && reflect.DeepEqual(x, y)
 }
 
-// Verify the stored artifact, including its immutable manifest/theme and every
-// pinned resource. The storage digest alone cannot prove the snapshot binding.
-func (s *projectSession) activationCandidate(site, id string) (publicationRow, map[string]any, *projectResponse, error) {
-	var zero publicationRow
+// activationArtifact is the committed identity of one build archive: the
+// recorded object together with the immutable manifest and theme it must
+// carry. None of it changes once the build succeeded, so an archive verified
+// against this identity stays verified while the activation transaction
+// re-reads the same identity.
+type activationArtifact struct {
+	row      publicationRow
+	build    map[string]any
+	key, sha string
+	size     int64
+	identity string
+}
+
+// activationCandidateMetadata resolves a build to its Publication and its
+// recorded archive without reading the archive.
+func (s *projectSession) activationCandidateMetadata(site, id string) (activationArtifact, *projectResponse, error) {
+	var artifact activationArtifact
 	if !idPattern.MatchString(id) {
-		return zero, nil, invalid("/buildId"), nil
+		return artifact, invalid("/buildId"), nil
 	}
 	v, err := s.buildDetail(id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return zero, nil, problem("NOT_FOUND"), nil
+		return artifact, problem("NOT_FOUND"), nil
 	}
 	if err != nil {
-		return zero, nil, nil, err
+		return artifact, nil, err
 	}
 	if v["siteId"] != site {
-		return zero, nil, problem("NOT_FOUND"), nil
+		return artifact, problem("NOT_FOUND"), nil
 	}
 	if v["state"] != "succeeded" {
-		return zero, nil, problem("BUILD_NOT_READY"), nil
+		return artifact, problem("BUILD_NOT_READY"), nil
 	}
 	row, err := s.loadPublication(site, v["publicationId"].(string))
 	if err != nil {
-		return zero, nil, nil, err
+		return artifact, nil, err
 	}
 	if row.project != v["projectId"] {
-		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+		return artifact, problem("STORAGE_UNAVAILABLE"), nil
 	}
 	var key, sha, media string
 	var size int64
 	err = s.tx.QueryRow(s.ctx, `SELECT object_key,sha256,byte_size,media_type FROM publication_build_artifacts WHERE build_id=$1`, id).Scan(&key, &sha, &size, &media)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+		return artifact, problem("STORAGE_UNAVAILABLE"), nil
 	}
 	if err != nil {
-		return zero, nil, nil, err
+		return artifact, nil, err
 	}
 	if s.storage == nil || size < 1 || size > 128<<20 || media != "application/zip" {
-		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+		return artifact, problem("STORAGE_UNAVAILABLE"), nil
 	}
-	body, err := s.storage.Get(s.ctx, key)
-	if err != nil || int64(len(body)) != size || digest(string(body)) != sha {
-		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+	return activationArtifact{
+		row: row, build: v, key: key, sha: sha, size: size,
+		identity: digest(key + "\x00" + sha + "\x00" + strconv.FormatInt(size, 10) + "\x00" + digest(string(row.manifest)) + "\x00" + digest(string(row.theme))),
+	}, nil, nil
+}
+
+// verifyActivationArchive reads the archive and proves it: digest, size, the
+// manifest and theme binding of its Publication and every pinned resource.
+// The storage digest alone cannot prove the snapshot binding. It runs with no
+// transaction open.
+func verifyActivationArchive(ctx context.Context, storage ObjectStore, artifact activationArtifact) *projectResponse {
+	unavailable := problem("STORAGE_UNAVAILABLE")
+	body, err := storage.Get(ctx, artifact.key)
+	if err != nil || int64(len(body)) != artifact.size || digest(string(body)) != artifact.sha {
+		return unavailable
 	}
 	z, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
 	if err != nil {
-		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+		return unavailable
 	}
 	files := map[string][]byte{}
 	total := 0
 	for _, f := range z.File {
 		if f.UncompressedSize64 > 128<<20 || files[f.Name] != nil {
-			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+			return unavailable
 		}
 		r, e := f.Open()
 		if e != nil {
-			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+			return unavailable
 		}
 		b, e := io.ReadAll(io.LimitReader(r, (128<<20)+1))
 		_ = r.Close()
 		total += len(b)
 		if e != nil || total > 128<<20 {
-			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+			return unavailable
 		}
 		files[f.Name] = b
 	}
-	if !activationArchiveMatches(row.manifest, row.theme, files) {
-		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
+	if !activationArchiveMatches(artifact.row.manifest, artifact.row.theme, files) {
+		return unavailable
 	}
-	return row, v, nil, nil
+	return nil
 }
+
+// activationCandidate verifies the stored artifact, including its immutable
+// manifest/theme and every pinned resource. The archive is read outside every
+// transaction: inside projectOperation the operation runs once to record the
+// archive's identity, the archive is verified, and the authoritative
+// transaction confirms the identity before it changes anything.
+func (s *projectSession) activationCandidate(site, id string) (publicationRow, map[string]any, *projectResponse, error) {
+	artifact, reject, err := s.activationCandidateMetadata(site, id)
+	if reject != nil || err != nil {
+		return publicationRow{}, nil, reject, err
+	}
+	if reject, err = s.verifyObject(artifact.identity, func(ctx context.Context, storage ObjectStore) *projectResponse {
+		return verifyActivationArchive(ctx, storage, artifact)
+	}); reject != nil || err != nil {
+		return publicationRow{}, nil, reject, err
+	}
+	return artifact.row, artifact.build, nil, nil
+}
+
+// artifactMetadataAvailable is the metadata part of activationCandidate: the
+// build id is well-formed, the build belongs to the Site and succeeded, its
+// Publication belongs to the build's Project, and the recorded artifact is a
+// ZIP of a supported size. It answers "recorded as usable" for listings
+// without touching storage; activationCandidate still proves the archive
+// (digest, manifest and theme binding) before an activation or rollback
+// changes the head.
+func (s *projectSession) artifactMetadataAvailable(site, id string, build map[string]any, publication *publicationRow) bool {
+	if !idPattern.MatchString(id) || build == nil || s.storage == nil {
+		return false
+	}
+	if build["siteId"] != site || build["state"] != "succeeded" {
+		return false
+	}
+	if publication == nil || publication.project != build["projectId"] {
+		return false
+	}
+	artifact, _ := build["artifact"].(map[string]any)
+	if artifact == nil {
+		return false
+	}
+	size, _ := artifact["byteSize"].(float64)
+	media, _ := artifact["mediaType"].(string)
+	return size >= 1 && size <= 128<<20 && media == "application/zip"
+}
+
 func activationDetail(row publicationRow) map[string]any {
 	return map[string]any{"publicationId": row.id, "siteId": row.site, "projectId": row.project, "snapshotNo": row.snapshotNo, "createdByUserId": row.createdBy, "createdAt": row.createdAt, "summary": json.RawMessage(row.summary), "effectiveTheme": json.RawMessage(row.theme), "manifest": json.RawMessage(row.manifest)}
 }

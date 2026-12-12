@@ -9,6 +9,7 @@ package core
 // that other members may not be able to read (zero leak, D3).
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -921,10 +922,14 @@ func (s *projectSession) deleteTransferJob(jobID string) (*projectResponse, erro
 		keys = append(keys, preview.StorageKey)
 	}
 	if s.storage != nil {
+		// The objects are deleted before the authoritative transaction opens.
+		// A failed deletion answers here and leaves the row (and its retention
+		// sweep entry) untouched so it is retried instead of orphaning bytes.
 		for _, key := range keys {
-			if err := s.storage.Delete(s.ctx, key); err != nil {
-				// Leave the row (and its retention sweep entry) untouched so the
-				// object deletion is retried instead of orphaning the bytes.
+			if err := s.removeObject(key); err != nil {
+				if errors.Is(err, errStagedObjectsChanged) {
+					return nil, err
+				}
 				return problem("STORAGE_UNAVAILABLE"), nil
 			}
 		}
@@ -964,22 +969,22 @@ func (s *projectSession) getTransferJobArtifact(jobID string) (*projectResponse,
 		row.artifactSize == nil || row.artifactSha == nil {
 		return problem("TRANSFER_ARTIFACT_UNAVAILABLE"), nil
 	}
-	if s.storage == nil {
-		return problem("STORAGE_UNAVAILABLE"), nil
-	}
-	data, err := s.storage.Get(s.ctx, *row.artifactKey)
-	if err != nil {
-		return problem("STORAGE_UNAVAILABLE"), nil
-	}
-	if int64(len(data)) != *row.artifactSize || digest(string(data)) != *row.artifactSha {
-		return nil, errors.New("transfer artifact bytes differ from committed metadata")
-	}
-	return &projectResponse{
-		status:      200,
-		raw:         data,
-		contentType: *row.artifactMedia,
-		headers: map[string]string{
-			"Content-Disposition": contentDisposition(*row.artifactFilename),
-		},
-	}, nil
+	// The artifact is read once the transaction has committed.
+	return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
+		data, err := storage.Get(ctx, *row.artifactKey)
+		if err != nil {
+			return problem("STORAGE_UNAVAILABLE"), nil
+		}
+		if int64(len(data)) != *row.artifactSize || digest(string(data)) != *row.artifactSha {
+			return nil, errors.New("transfer artifact bytes differ from committed metadata")
+		}
+		return &projectResponse{
+			status:      200,
+			raw:         data,
+			contentType: *row.artifactMedia,
+			headers: map[string]string{
+				"Content-Disposition": contentDisposition(*row.artifactFilename),
+			},
+		}, nil
+	})
 }

@@ -106,7 +106,8 @@ func TestSitePreviewsIntegration(t *testing.T) {
 		defer response.Body.Close()
 		raw, _ = io.ReadAll(response.Body)
 		var decoded map[string]any
-		if e = json.Unmarshal(raw, &decoded); e != nil {
+		// A conditional answer (P8-T015) carries validators and no body.
+		if e = json.Unmarshal(raw, &decoded); e != nil && response.StatusCode != http.StatusNotModified {
 			t.Fatal(e, string(raw))
 		}
 		op := ""
@@ -135,7 +136,10 @@ func TestSitePreviewsIntegration(t *testing.T) {
 			op = "createSitePublication"
 		}
 		if op != "" && response.StatusCode != 500 {
-			h := map[string]string{"content-type": response.Header.Get("Content-Type"), "cache-control": response.Header.Get("Cache-Control")}
+			h := map[string]string{"cache-control": response.Header.Get("Cache-Control")}
+			if v := response.Header.Get("Content-Type"); v != "" {
+				h["content-type"] = v
+			}
 			if v := response.Header.Get("WWW-Authenticate"); v != "" {
 				h["www-authenticate"] = v
 			}
@@ -277,6 +281,16 @@ func TestSitePreviewsIntegration(t *testing.T) {
 		if r.body["content"] != base64.StdEncoding.EncodeToString(original) || r.body["version"] != float64(1) {
 			t.Fatal(r.body)
 		}
+		// P8-T015: the pinned bytes are content-addressed. A caller holding
+		// them is answered 304 without the bytes, and only once authorized;
+		// another tag still answers the bytes.
+		held := request("GET", assetPath, "pvadmin", nil, map[string]string{"If-None-Match": r.etag})
+		want(held, 304, "")
+		if held.etag != r.etag || len(held.raw) != 0 {
+			t.Fatalf("conditional answer %d %q %s", held.status, held.etag, held.raw)
+		}
+		want(request("GET", assetPath, "pvviewer", nil, map[string]string{"If-None-Match": r.etag}), 403, "FORBIDDEN")
+		want(request("GET", assetPath, "pvadmin", nil, map[string]string{"If-None-Match": `"another-tag"`}), 200, "")
 		queued := build(first, "first-queue")
 		want(queued, 201, "")
 		if queued.body["publicationId"] != pub {

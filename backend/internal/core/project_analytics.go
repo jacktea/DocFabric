@@ -164,7 +164,9 @@ func (s *projectSession) analyticsSiteReport(site string, window analytics.Windo
 
 func (s *projectSession) analyticsTopContent(site string, window analytics.Window) ([]coreapi.AnalyticsTopContent, error) {
 	top := []coreapi.AnalyticsTopContent{}
-	head, err := search.LoadServingPublication(s.ctx, s.tx, site)
+	// Only the routes and titles of the serving manifest are read here; the
+	// projected index keeps its bodies and payloads in the database.
+	head, err := search.LoadServingPublicationIndex(s.ctx, s.tx, site)
 	if err != nil || head == nil {
 		return top, err
 	}

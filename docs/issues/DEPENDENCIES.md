@@ -485,13 +485,13 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 
 | Issue | Depends on |
 | --- | --- |
-| [P8-T009](phase-8/P8-T009.md) | [P8-T008](phase-8/P8-T008.md)（Done）, [P3-T074](phase-3/P3-T074.md)（Done）→ **Ready**（[交接](handoffs/P8-T009-next-session.md)） |
-| [P8-T010](phase-8/P8-T010.md) | [P8-T008](phase-8/P8-T008.md)（Done）, [P3-T074](phase-3/P3-T074.md)（Done）→ **Ready** |
-| [P8-T011](phase-8/P8-T011.md) | [P8-T008](phase-8/P8-T008.md)（Done）, [P3-T074](phase-3/P3-T074.md)（Done）→ **Ready** |
-| [P8-T012](phase-8/P8-T012.md) | [P8-T008](phase-8/P8-T008.md)（Done）, [P3-T074](phase-3/P3-T074.md)（Done）→ **Ready** |
-| [P8-T013](phase-8/P8-T013.md) | [P8-T010](phase-8/P8-T010.md) → **Planned** |
-| [P8-T014](phase-8/P8-T014.md) | [P8-T013](phase-8/P8-T013.md) → **Planned** |
-| [P8-T015](phase-8/P8-T015.md) | [P8-T010](phase-8/P8-T010.md), [P8-T013](phase-8/P8-T013.md) → **Planned** |
+| [P8-T009](phase-8/P8-T009.md) | [P8-T008](phase-8/P8-T008.md), [P3-T074](phase-3/P3-T074.md) → **Done** |
+| [P8-T010](phase-8/P8-T010.md) | [P8-T008](phase-8/P8-T008.md), [P3-T074](phase-3/P3-T074.md) → **Done** |
+| [P8-T011](phase-8/P8-T011.md) | [P8-T008](phase-8/P8-T008.md), [P3-T074](phase-3/P3-T074.md) → **Done** |
+| [P8-T012](phase-8/P8-T012.md) | [P8-T008](phase-8/P8-T008.md), [P3-T074](phase-3/P3-T074.md) → **Done** |
+| [P8-T013](phase-8/P8-T013.md) | [P8-T010](phase-8/P8-T010.md) → **Done** |
+| [P8-T014](phase-8/P8-T014.md) | [P8-T013](phase-8/P8-T013.md) → **Done** |
+| [P8-T015](phase-8/P8-T015.md) | [P8-T010](phase-8/P8-T010.md), [P8-T013](phase-8/P8-T013.md), [P8-T014](phase-8/P8-T014.md) → **Done** |
 | [P8-T016](phase-8/P8-T016.md) | [P8-T012](phase-8/P8-T012.md), [P8-T014](phase-8/P8-T014.md) → **Planned** |
 | [P8-T017](phase-8/P8-T017.md) | [P8-T014](phase-8/P8-T014.md), [P8-T015](phase-8/P8-T015.md), [P8-T016](phase-8/P8-T016.md) → **Planned** |
 | [P8-T018](phase-8/P8-T018.md) | [P8-T012](phase-8/P8-T012.md), [P8-T016](phase-8/P8-T016.md) → **Planned** |

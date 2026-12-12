@@ -300,18 +300,24 @@ func (s *projectSession) previewAsset(site, preview, asset string) (*projectResp
 		if err != nil {
 			return nil, err
 		}
-		if s.storage == nil {
-			return problem("STORAGE_UNAVAILABLE"), nil
+		// The pinned version is content-addressed by its committed digest, so
+		// a caller holding it is answered before object storage is read.
+		if notModified, done := s.notModifiedObject(v.Sha256); done {
+			return notModified, nil
 		}
-		data, err := s.storage.Get(s.ctx, key)
-		if err != nil {
-			return problem("STORAGE_UNAVAILABLE"), nil
-		}
-		hash := sha256.Sum256(data)
-		if len(data) != v.ByteSize || v.MediaType != pin.Resource.MediaType || v.Sha256 != pin.Resource.SHA || hex.EncodeToString(hash[:]) != pin.Resource.SHA {
-			return problem("STORAGE_UNAVAILABLE"), nil
-		}
-		return &projectResponse{status: 200, body: coreapi.AssetVersionContent{AssetId: v.AssetId, Version: v.Version, MediaType: v.MediaType, ByteSize: v.ByteSize, Sha256: v.Sha256, CreatedAt: v.CreatedAt, Content: base64.StdEncoding.EncodeToString(data)}}, nil
+		// The bytes are read once the transaction has committed.
+		return s.deferredRead(func(ctx context.Context, storage ObjectStore) (*projectResponse, error) {
+			data, err := storage.Get(ctx, key)
+			if err != nil {
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+			hash := sha256.Sum256(data)
+			if len(data) != v.ByteSize || v.MediaType != pin.Resource.MediaType || v.Sha256 != pin.Resource.SHA || hex.EncodeToString(hash[:]) != pin.Resource.SHA {
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+			return &projectResponse{status: 200, body: coreapi.AssetVersionContent{AssetId: v.AssetId, Version: v.Version, MediaType: v.MediaType, ByteSize: v.ByteSize, Sha256: v.Sha256, CreatedAt: v.CreatedAt, Content: base64.StdEncoding.EncodeToString(data)},
+				etag: objectETag(v.Sha256), cacheControl: immutableCacheControl}, nil
+		})
 	}
 	return problem("NOT_FOUND"), nil
 }
