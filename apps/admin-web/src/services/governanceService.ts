@@ -6,7 +6,7 @@
  * filter vocabulary for the demo console and UI evidence; it never substitutes
  * for a real Core integration.
  */
-import { apiFetch } from "./http.ts";
+import { requestJson } from "./http.ts";
 import type { DocumentHealth } from "./editorService.ts";
 import {
   type CoreProjectGovernance,
@@ -74,28 +74,28 @@ export class HttpGovernanceService implements GovernanceService {
   async list(
     projectId: string,
     query: GovernanceQuery = {},
+    signal?: AbortSignal,
   ): Promise<CoreProjectGovernance> {
     const url = `${this.baseUrl}/projects/${encodeURIComponent(projectId)}/governance${governanceQueryString(query)}`;
-    const response = await apiFetch(url, {
+    const { data } = await requestJson<CoreProjectGovernance>(url, {
       headers: { Accept: "application/json" },
+      signal,
+      errorFactory: governanceHttpError,
     });
-    const body = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw governanceHttpError(response.status, body, url);
-    }
-    return body as CoreProjectGovernance;
+    return data;
   }
 
-  async getHealth(documentId: string): Promise<DocumentHealth> {
+  async getHealth(
+    documentId: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentHealth> {
     const url = `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/health`;
-    const response = await apiFetch(url, {
+    const { data } = await requestJson<DocumentHealth>(url, {
       headers: { Accept: "application/json" },
+      signal,
+      errorFactory: governanceHttpError,
     });
-    const body = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw governanceHttpError(response.status, body, url);
-    }
-    return body as DocumentHealth;
+    return data;
   }
 }
 
@@ -109,6 +109,7 @@ export class FixtureGovernanceService implements GovernanceService {
   async list(
     projectId: string,
     query: GovernanceQuery = {},
+    _signal?: AbortSignal,
   ): Promise<CoreProjectGovernance> {
     if (this.scenario === "loading") return new Promise(() => {});
     if (this.scenario === "error") {
@@ -121,7 +122,10 @@ export class FixtureGovernanceService implements GovernanceService {
     return fixtureGovernance(projectId, query, this.scenario);
   }
 
-  async getHealth(documentId: string): Promise<DocumentHealth> {
+  async getHealth(
+    documentId: string,
+    _signal?: AbortSignal,
+  ): Promise<DocumentHealth> {
     if (this.scenario === "health-loading") return new Promise(() => {});
     return fixtureGovernanceHealth(documentId, this.scenario);
   }

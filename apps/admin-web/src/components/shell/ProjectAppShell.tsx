@@ -10,41 +10,37 @@ import {
   type ParsedProjectRoute,
   type SpaceWorkspaceTab,
 } from "../../utils/projectRoutes.ts";
-import {
-  DefaultDocumentService,
-  HttpDocumentService,
-} from "../../services/documentService.ts";
+import { DefaultDocumentService } from "../../services/documentService.ts";
 import {
   FixtureFaqService,
-  HttpFaqService,
   type FaqService,
 } from "../../services/faqService.ts";
 import {
   FixtureTeamService,
-  HttpTeamService,
   type TeamService,
 } from "../../services/teamService.ts";
-import { HttpSiteService } from "../../services/siteService.ts";
 import {
   DefaultSpaceService,
   HttpSpaceService,
 } from "../../services/spaceService.ts";
 import {
   FixtureSnippetService,
-  HttpSnippetService,
   type SnippetService,
 } from "../../services/snippetService.ts";
 import {
   FixtureAssetService,
-  HttpAssetService,
   type AssetService,
 } from "../../services/assetService.ts";
 import {
   FixtureApiDefinitionService,
-  HttpApiDefinitionService,
   type ApiDefinitionService,
 } from "../../services/apiDefinitionService.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http.ts";
+import { HttpProjectService } from "../../services/projectService.ts";
+import {
+  DEFAULT_API_BASE_URL,
+  NO_HEADERS,
+  invalidateHttpCache,
+} from "../../services/http.ts";
 import {
   NAV_COUNTS_CHANGED_EVENT,
   type NavCountKey,
@@ -210,6 +206,11 @@ interface NavCountLoad {
   spaces?: SpaceItem[];
 }
 
+interface HttpNavCountResult {
+  values: Record<NavCountKey, number>;
+  spaces?: SpaceItem[];
+}
+
 export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   demo,
   currentOrg,
@@ -230,62 +231,70 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   onNavigateToHub,
   onOpenCreateProject,
 }) => {
-  // 侧栏计数只来自列表读取（文档/FAQ/复用内容/素材/API/成员/空间/站点）：
-  // 演示模式读 fixture 数据，真实模式读接口，失败或无权时省略徽标，
-  // 不回退到 fixtures 的常量。
+  // 侧栏计数只来自真实读取：演示模式读 fixture 数据，真实模式用一次
+  // `GET /projects/{id}/counts` 聚合替代 8 路全量翻页；失败或无权时省略
+  // 徽标，不回退到 fixtures 的常量。
   const [navCounts, setNavCounts] = useState<Record<string, number>>({});
   const [spacesList, setSpacesList] = useState<SpaceItem[]>([]);
-  // 空间列表创建成功后由 SpaceListView 广播全量刷新；内容资产的创建/归档
+  // 空间创建成功后由 SpaceListView 广播全量刷新；内容资产的创建/归档
   // 由 NAV_COUNTS_CHANGED_EVENT 带上受影响的键做局部刷新。
   const [countsVersion, setCountsVersion] = useState(0);
   const projectId = currentProject.id;
   const sitesLength = currentProject.sites?.length ?? 0;
 
-  const services = React.useMemo(() => {
-    if (!projectId) return null;
+  // 演示模式仍逐项读 fixture 服务（不伪造 HTTP 计数）；真实模式只保留
+  // 聚合计数 + 轻量空间名表两个读取面。
+  const fixtureServices = React.useMemo(() => {
+    if (!projectId || !demo) return null;
     return {
-      documents: demo
-        ? new DefaultDocumentService()
-        : new HttpDocumentService(),
-      faqs: demo ? new FixtureFaqService() : new HttpFaqService(),
-      teams: demo ? new FixtureTeamService() : new HttpTeamService(),
-      spaces: demo
-        ? new DefaultSpaceService()
-        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS),
-      // 演示模式的站点挂在 project fixture 上；真实模式没有站点内联字段，
-      // 只能读站点上下文，读不到就不显示徽标。
-      sites: demo
-        ? null
-        : new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
-      snippets: demo ? new FixtureSnippetService() : new HttpSnippetService(),
-      assets: demo ? new FixtureAssetService() : new HttpAssetService(),
-      apiDefinitions: demo
-        ? new FixtureApiDefinitionService()
-        : new HttpApiDefinitionService(),
+      documents: new DefaultDocumentService(),
+      faqs: new FixtureFaqService(),
+      teams: new FixtureTeamService(),
+      spaces: new DefaultSpaceService(),
+      snippets: new FixtureSnippetService(),
+      assets: new FixtureAssetService(),
+      apiDefinitions: new FixtureApiDefinitionService(),
     };
   }, [demo, projectId]);
 
-  const loadNavCount = React.useCallback(
+  const httpServices = React.useMemo(() => {
+    if (!projectId || demo) return null;
+    return {
+      project: new HttpProjectService(DEFAULT_API_BASE_URL, NO_HEADERS),
+      spaces: new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    };
+  }, [demo, projectId]);
+
+  // 项目/演示模式切换：旧徽标立即清空，等新读取填充，避免跨项目串数。
+  useEffect(() => {
+    setNavCounts({});
+    setSpacesList([]);
+  }, [fixtureServices, httpServices]);
+
+  const loadFixtureNavCount = React.useCallback(
     async (key: NavCountKey): Promise<NavCountLoad> => {
-      if (!services) throw new Error("项目导航计数不可用");
+      if (!fixtureServices) throw new Error("项目导航计数不可用");
       switch (key) {
         case "documents":
           return {
             key,
-            value: await services.documents
+            value: await fixtureServices.documents
               .listDocuments(projectId)
               .then((result) => result.summary.total),
           };
         case "faq":
-          return { key, value: await countAllFaqs(services.faqs, projectId) };
+          return {
+            key,
+            value: await countAllFaqs(fixtureServices.faqs, projectId),
+          };
         case "members":
           return {
             key,
-            value: await countAllMembers(services.teams, projectId),
+            value: await countAllMembers(fixtureServices.teams, projectId),
           };
         case "spaces": {
           // 侧栏只需空间总数与名称列表，跳过全项目文档统计与全空间目录树拉取。
-          const result = await services.spaces.listSpaces(
+          const result = await fixtureServices.spaces.listSpaces(
             projectId,
             undefined,
             { includeCounts: false },
@@ -296,46 +305,78 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             spaces: result.spaces,
           };
         }
-        case "sites": {
-          const value = services.sites
-            ? await services.sites
-                .load(projectId)
-                .then((context) => context.sites.length)
-            : sitesLength;
-          return { key, value };
-        }
+        case "sites":
+          return { key, value: sitesLength };
         case "snippets":
           return {
             key,
-            value: await countAllSnippets(services.snippets, projectId),
+            value: await countAllSnippets(fixtureServices.snippets, projectId),
           };
         case "assets":
-          return { key, value: await countAssets(services.assets, projectId) };
+          return {
+            key,
+            value: await countAssets(fixtureServices.assets, projectId),
+          };
         case "api":
           return {
             key,
             value: await countAllApiDefinitions(
-              services.apiDefinitions,
+              fixtureServices.apiDefinitions,
               projectId,
             ),
           };
       }
     },
-    [services, projectId, sitesLength],
+    [fixtureServices, projectId, sitesLength],
   );
 
-  // 项目/演示模式切换：旧徽标立即清空，等新读取填充，避免跨项目串数。
-  useEffect(() => {
-    setNavCounts({});
-    setSpacesList([]);
-  }, [services]);
+  /** 真实模式：一次聚合计数 + 一次轻量空间名表（含 ABORT 全链路）。 */
+  const loadHttpNavCounts = React.useCallback(
+    async (
+      signal: AbortSignal,
+      includeSpaces: boolean,
+    ): Promise<HttpNavCountResult> => {
+      if (!httpServices) throw new Error("项目导航计数不可用");
+      const counts = await httpServices.project.getProjectCounts(
+        projectId,
+        signal,
+      );
+      const values: Record<NavCountKey, number> = {
+        documents: counts.documents,
+        faq: counts.faqs,
+        members: counts.members,
+        spaces: counts.spaces,
+        sites: counts.sites,
+        snippets: counts.snippets,
+        assets: counts.assets,
+        api: counts.apiDefinitions,
+      };
+      let spaces: SpaceItem[] | undefined;
+      if (includeSpaces) {
+        // 轻量空间名表：includeCounts=false，一次读取名称与生命周期。
+        const result = await httpServices.spaces.listSpaces(
+          projectId,
+          undefined,
+          { includeCounts: false },
+          signal,
+        );
+        spaces = result.spaces;
+      }
+      return { values, spaces };
+    },
+    [httpServices, projectId],
+  );
 
-  // 全量读取：首次进入项目、切项目与 spaces-changed 后刷新全部徽标。
+  // 首次进入项目、切项目与 spaces-changed 后刷新徽标。
   useEffect(() => {
-    if (!services) return;
+    if (!fixtureServices && !httpServices) return;
     let alive = true;
-    void Promise.allSettled(ALL_NAV_COUNT_KEYS.map(loadNavCount)).then(
-      (settled) => {
+    const controller = new AbortController();
+    void (async () => {
+      if (fixtureServices) {
+        const settled = await Promise.allSettled(
+          ALL_NAV_COUNT_KEYS.map(loadFixtureNavCount),
+        );
         if (!alive) return;
         const next: Record<string, number> = {};
         let nextSpaces: SpaceItem[] | undefined;
@@ -346,42 +387,93 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
         }
         setNavCounts((previous) => ({ ...previous, ...next }));
         if (nextSpaces) setSpacesList(nextSpaces);
-      },
-    );
+        return;
+      }
+      const result = await loadHttpNavCounts(controller.signal, true);
+      if (!alive) return;
+      setNavCounts(result.values);
+      if (result.spaces) setSpacesList(result.spaces);
+    })().catch(() => {
+      if (!alive) return;
+      // 失败/无权时省略徽标，不显示错误的 0 或跨项目旧值。
+      setNavCounts({});
+      setSpacesList([]);
+    });
     return () => {
       alive = false;
+      controller.abort();
     };
-  }, [services, loadNavCount, countsVersion]);
+  }, [
+    fixtureServices,
+    httpServices,
+    countsVersion,
+    loadFixtureNavCount,
+    loadHttpNavCounts,
+  ]);
 
-  // 内容资产在各自管理页内创建/归档后广播受影响的键，就地刷新徽标，
-  // 不要求用户刷新整页，也不因一次 FAQ 新建去重读素材/AI 等无关计数。
+  // 内容资产在各自管理页内创建/归档后广播受影响的键：真实模式按精确
+  // 资源键失效聚合缓存后重读一次 counts；空间键同时刷新名称表。
   useEffect(() => {
-    if (!services) return;
+    if (!fixtureServices && !httpServices) return;
     let alive = true;
+    const controllers = new Set<AbortController>();
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<NavCountsChangedDetail>).detail;
       const keys = detail?.keys?.length ? detail.keys : [...ALL_NAV_COUNT_KEYS];
-      void Promise.allSettled(keys.map(loadNavCount)).then((settled) => {
-        if (!alive) return;
-        const updates: Record<string, number> = {};
-        let nextSpaces: SpaceItem[] | undefined;
-        for (const result of settled) {
-          if (result.status !== "fulfilled") continue;
-          updates[result.value.key] = result.value.value;
-          if (result.value.spaces) nextSpaces = result.value.spaces;
-        }
-        if (Object.keys(updates).length > 0) {
-          setNavCounts((previous) => ({ ...previous, ...updates }));
-        }
-        if (nextSpaces) setSpacesList(nextSpaces);
-      });
+      if (fixtureServices) {
+        void Promise.allSettled(keys.map(loadFixtureNavCount)).then(
+          (settled) => {
+            if (!alive) return;
+            const updates: Record<string, number> = {};
+            let nextSpaces: SpaceItem[] | undefined;
+            for (const result of settled) {
+              if (result.status !== "fulfilled") continue;
+              updates[result.value.key] = result.value.value;
+              if (result.value.spaces) nextSpaces = result.value.spaces;
+            }
+            if (Object.keys(updates).length > 0) {
+              setNavCounts((previous) => ({ ...previous, ...updates }));
+            }
+            if (nextSpaces) setSpacesList(nextSpaces);
+          },
+        );
+        return;
+      }
+      if (!httpServices) return;
+      const includeSpaces = keys.includes("spaces");
+      invalidateHttpCache({ projectId }, "/counts");
+      if (includeSpaces) {
+        invalidateHttpCache(
+          { projectId },
+          `/projects/${encodeURIComponent(projectId)}/spaces`,
+        );
+      }
+      const controller = new AbortController();
+      controllers.add(controller);
+      void loadHttpNavCounts(controller.signal, includeSpaces)
+        .then((result) => {
+          if (!alive) return;
+          setNavCounts((previous) => ({ ...previous, ...result.values }));
+          if (result.spaces) setSpacesList(result.spaces);
+        })
+        .catch(() => {
+          // A failed targeted refresh keeps the previous badge quiet.
+        })
+        .finally(() => controllers.delete(controller));
     };
     window.addEventListener(NAV_COUNTS_CHANGED_EVENT, handler);
     return () => {
       alive = false;
+      for (const controller of controllers) controller.abort();
       window.removeEventListener(NAV_COUNTS_CHANGED_EVENT, handler);
     };
-  }, [services, loadNavCount]);
+  }, [
+    fixtureServices,
+    httpServices,
+    loadFixtureNavCount,
+    loadHttpNavCounts,
+    projectId,
+  ]);
 
   useEffect(() => {
     const refresh = () => setCountsVersion((value) => value + 1);

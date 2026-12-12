@@ -1,6 +1,6 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
-import { apiFetch } from "./http.ts";
+import { requestJson } from "./http.ts";
 
 export type CorePermissionView = components["schemas"]["PermissionView"];
 export type CorePermissionSource = components["schemas"]["PermissionSource"];
@@ -248,12 +248,14 @@ export interface PermissionService {
   getPermissions(
     projectId: string,
     query?: PermissionScopeQuery & { action?: string },
+    signal?: AbortSignal,
   ): Promise<Tagged<CorePermissionView>>;
   updatePermissions(
     projectId: string,
     input: CorePermissionUpdate,
     etag: string,
     query?: PermissionScopeQuery,
+    signal?: AbortSignal,
   ): Promise<Tagged<CorePermissionView>>;
   /**
    * Explain another member's effective permission sources. The response is
@@ -263,6 +265,7 @@ export interface PermissionService {
     projectId: string,
     userId: string,
     query?: PermissionScopeQuery,
+    signal?: AbortSignal,
   ): Promise<CoreEffectivePermissionExplanation>;
 }
 
@@ -1100,24 +1103,18 @@ export class HttpPermissionService implements PermissionService {
     options: RequestInit = {},
   ): Promise<{ data: T; headers: Headers }> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const headers = new Headers({
-      Accept: "application/json",
-      ...this.getHeaders(),
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers as Record<string, string>),
+    const { data, headers } = await requestJson<T>(url, {
+      method: options.method,
+      headers: {
+        ...this.getHeaders(),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers as Record<string, string> | undefined),
+      },
+      body: options.body as BodyInit | null | undefined,
+      signal: options.signal ?? undefined,
+      errorFactory: permissionHttpError,
     });
-    const res = await apiFetch(url, { ...options, headers });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // problem+json parse failure keeps the status-only message
-      }
-      throw permissionHttpError(res.status, body, url);
-    }
-    const data = (await res.json()) as T;
-    return { data, headers: res.headers };
+    return { data, headers };
   }
 
   private queryString(
@@ -1134,9 +1131,11 @@ export class HttpPermissionService implements PermissionService {
   async getPermissions(
     projectId: string,
     query: PermissionScopeQuery & { action?: string } = {},
+    signal?: AbortSignal,
   ): Promise<Tagged<CorePermissionView>> {
     const { data, headers } = await this.request<CorePermissionView>(
       `/projects/${projectId}/permissions${this.queryString(query)}`,
+      { signal },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
@@ -1146,6 +1145,7 @@ export class HttpPermissionService implements PermissionService {
     input: CorePermissionUpdate,
     etag: string,
     query: PermissionScopeQuery = {},
+    signal?: AbortSignal,
   ): Promise<Tagged<CorePermissionView>> {
     const { data, headers } = await this.request<CorePermissionView>(
       `/projects/${projectId}/permissions${this.queryString(query)}`,
@@ -1153,6 +1153,7 @@ export class HttpPermissionService implements PermissionService {
         method: "PUT",
         headers: { "If-Match": etag },
         body: JSON.stringify(input),
+        signal,
       },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
@@ -1162,6 +1163,7 @@ export class HttpPermissionService implements PermissionService {
     projectId: string,
     userId: string,
     query: PermissionScopeQuery = {},
+    signal?: AbortSignal,
   ): Promise<CoreEffectivePermissionExplanation> {
     const params = new URLSearchParams();
     params.set("userId", userId);
@@ -1169,6 +1171,7 @@ export class HttpPermissionService implements PermissionService {
     if (query.documentId) params.set("documentId", query.documentId);
     const { data } = await this.request<CoreEffectivePermissionExplanation>(
       `/projects/${projectId}/permissions/explain?${params.toString()}`,
+      { signal },
     );
     return data;
   }

@@ -35,8 +35,9 @@ export interface GovernanceService {
   list(
     projectId: string,
     query?: GovernanceQuery,
+    signal?: AbortSignal,
   ): Promise<CoreProjectGovernance>;
-  getHealth(documentId: string): Promise<DocumentHealth>;
+  getHealth(documentId: string, signal?: AbortSignal): Promise<DocumentHealth>;
 }
 
 export const GOVERNANCE_ISSUE_LABEL: Record<GovernanceIssueType, string> = {

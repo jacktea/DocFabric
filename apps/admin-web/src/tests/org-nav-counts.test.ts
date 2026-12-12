@@ -44,14 +44,22 @@ test("Organization nav badges are live counts, never fixture constants", () => {
     !app.includes("projects: orgFilteredHub.length"),
     "the project badge must not claim a count while the read is in flight or failed",
   );
+  // P8-T016: one aggregate read replaces pageTotal fan-out over the member and
+  // team directories; the OIDC marker follows counts.oidcConfigured.
   assert.ok(
-    app.includes("memberDirectory.listMembers") &&
-      app.includes("teamDirectory.listTeams"),
-    "member and team badges must come from the Organization list endpoints",
+    app.includes("getOrganizationCounts") &&
+      app.includes("counts.teams") &&
+      app.includes("counts.members"),
+    "member and team badges must come from GET /organizations/{id}/counts",
   );
   assert.ok(
-    app.includes("identityDirectory.getProvider"),
-    "the OIDC marker must come from the identity provider read",
+    app.includes("oidc: counts.oidcConfigured"),
+    "the OIDC marker must come from the Organization counts read",
+  );
+  assert.ok(
+    !app.includes("memberDirectory.listMembers") &&
+      !app.includes("teamDirectory.listTeams"),
+    "a sidebar badge must not page through the full member/team directories",
   );
 });
 
@@ -91,8 +99,11 @@ test("Project nav counts are read from a list, never from fixtures", () => {
     "demo mode must read its counts from the fixture services",
   );
   assert.ok(
-    shell.includes("new HttpSiteService(") && shell.includes('case "sites"'),
-    "the site badge must come from the site context read, not a fixture constant",
+    shell.includes("new HttpProjectService(") &&
+      shell.includes("getProjectCounts") &&
+      shell.includes("counts.sites") &&
+      shell.includes("counts.faqs"),
+    "HTTP badges must come from the single /counts aggregate",
   );
   // P3-T037: the Space badge follows the Space list read, and a successful
   // create refreshes it without leaving the current route.
@@ -123,25 +134,22 @@ test("Content asset badges (FAQ/API/Snippets/Assets/Documents) refresh in place"
   // Every content-asset entry in the sidebar reads an authorized list/total.
   assert.ok(
     shell.includes("FixtureSnippetService") &&
-      shell.includes("HttpSnippetService") &&
       shell.includes("countAllSnippets") &&
       shell.includes('case "snippets"'),
-    "the snippet badge must come from the snippet list read",
+    "demo mode still reads the snippet fixture list, not a constant",
   );
   assert.ok(
     shell.includes("FixtureApiDefinitionService") &&
-      shell.includes("HttpApiDefinitionService") &&
       shell.includes("countAllApiDefinitions") &&
       shell.includes('case "api"'),
-    "the API definition badge must come from the definition list read",
+    "demo mode still reads the API definition fixture list, not a constant",
   );
   assert.ok(
     shell.includes("FixtureAssetService") &&
-      shell.includes("HttpAssetService") &&
       shell.includes("listAssetFolders") &&
       shell.includes("countAssets") &&
       shell.includes('case "assets"'),
-    "the asset badge must come from the folder counts, not a full library loop",
+    "demo mode still derives asset counts from folder counts, not a full loop",
   );
   assert.ok(
     shell.includes("NAV_COUNTS_CHANGED_EVENT"),

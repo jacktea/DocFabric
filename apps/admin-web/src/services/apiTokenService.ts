@@ -1,6 +1,6 @@
 import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import { DEFAULT_API_BASE_URL, requestJson } from "./http.ts";
 
 export type ApiTokenAccessScope = components["schemas"]["ApiTokenAccessScope"];
 export type OrganizationApiToken =
@@ -18,12 +18,42 @@ export interface ApiTokenService {
     organizationId: string,
     cursor?: string,
     limit?: number,
+    signal?: AbortSignal,
   ): Promise<OrganizationApiTokenList>;
   create(
     organizationId: string,
     input: CreateOrganizationApiToken,
+    signal?: AbortSignal,
   ): Promise<OrganizationApiTokenSecret>;
-  revoke(organizationId: string, tokenId: string): Promise<void>;
+  revoke(
+    organizationId: string,
+    tokenId: string,
+    signal?: AbortSignal,
+  ): Promise<void>;
+}
+
+const API_TOKEN_MESSAGES: Record<string, string> = {
+  FORBIDDEN: "只有组织管理员可以管理 API 令牌（403）。",
+  UNAUTHENTICATED: "登录已失效，请重新登录（401）。",
+  NOT_FOUND: "令牌或组织不可见（404）。",
+  OWNER_NOT_MEMBER: "令牌所有者不是当前组织成员（409）。",
+  VALIDATION_FAILED: "令牌名称、成员、权限范围或有效期不合法（422）。",
+};
+
+function apiTokenHttpError(
+  status: number,
+  body: unknown,
+  url: string,
+): Error & { status?: number; code?: string } {
+  const problem = (body ?? {}) as { code?: string };
+  const error = new Error(
+    (problem.code && API_TOKEN_MESSAGES[problem.code]) ??
+      `请求失败（HTTP ${status}）。`,
+  ) as Error & { status?: number; code?: string; url?: string };
+  error.status = status;
+  error.code = problem.code;
+  error.url = url;
+  return error;
 }
 
 export class HttpApiTokenService implements ApiTokenService {
@@ -38,53 +68,30 @@ export class HttpApiTokenService implements ApiTokenService {
     path: string,
     init: RequestInit = {},
   ): Promise<{ data: T; headers: Headers }> {
-    const response = await apiFetch(`${this.baseUrl}${path}`, {
-      ...init,
+    const { data, headers } = await requestJson<T>(`${this.baseUrl}${path}`, {
+      method: init.method,
       headers: {
-        Accept: "application/json",
         ...(init.body ? { "Content-Type": "application/json" } : {}),
         ...(init.headers as Record<string, string> | undefined),
       },
+      body: init.body as BodyInit | null | undefined,
+      signal: init.signal ?? undefined,
+      errorFactory: apiTokenHttpError,
     });
-    if (!response.ok) {
-      let body: unknown = null;
-      try {
-        body = await response.json();
-      } catch {
-        // status-only
-      }
-      const problem = (body ?? {}) as { code?: string };
-      const messages: Record<string, string> = {
-        FORBIDDEN: "只有组织管理员可以管理 API 令牌（403）。",
-        UNAUTHENTICATED: "登录已失效，请重新登录（401）。",
-        NOT_FOUND: "令牌或组织不可见（404）。",
-        OWNER_NOT_MEMBER: "令牌所有者不是当前组织成员（409）。",
-        VALIDATION_FAILED: "令牌名称、成员、权限范围或有效期不合法（422）。",
-      };
-      const error = new Error(
-        (problem.code && messages[problem.code]) ??
-          `请求失败（HTTP ${response.status}）。`,
-      ) as Error & { status?: number; code?: string };
-      error.status = response.status;
-      error.code = problem.code;
-      throw error;
-    }
-    const data =
-      response.status === 204
-        ? (undefined as T)
-        : ((await response.json()) as T);
-    return { data, headers: response.headers };
+    return { data, headers };
   }
 
   async list(
     organizationId: string,
     cursor?: string,
     limit = 50,
+    signal?: AbortSignal,
   ): Promise<OrganizationApiTokenList> {
     const params = new URLSearchParams({ limit: String(limit) });
     if (cursor) params.set("cursor", cursor);
     const { data } = await this.request<OrganizationApiTokenList>(
       `/organizations/${organizationId}/api-tokens?${params.toString()}`,
+      { signal },
     );
     return data;
   }
@@ -92,6 +99,7 @@ export class HttpApiTokenService implements ApiTokenService {
   async create(
     organizationId: string,
     input: CreateOrganizationApiToken,
+    signal?: AbortSignal,
   ): Promise<OrganizationApiTokenSecret> {
     const { data } = await this.request<OrganizationApiTokenSecret>(
       `/organizations/${organizationId}/api-tokens`,
@@ -99,15 +107,20 @@ export class HttpApiTokenService implements ApiTokenService {
         method: "POST",
         headers: { "Idempotency-Key": idempotencyKey() },
         body: JSON.stringify(input),
+        signal,
       },
     );
     return data;
   }
 
-  async revoke(organizationId: string, tokenId: string): Promise<void> {
+  async revoke(
+    organizationId: string,
+    tokenId: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
     await this.request<void>(
       `/organizations/${organizationId}/api-tokens/${tokenId}`,
-      { method: "DELETE" },
+      { method: "DELETE", signal },
     );
   }
 }
@@ -120,6 +133,7 @@ export class FixtureApiTokenService implements ApiTokenService {
     _organizationId: string,
     _cursor?: string,
     _limit = 50,
+    _signal?: AbortSignal,
   ): Promise<OrganizationApiTokenList> {
     return {
       items: this.tokens.map((token) => ({ ...token })),
@@ -130,6 +144,7 @@ export class FixtureApiTokenService implements ApiTokenService {
   async create(
     organizationId: string,
     input: CreateOrganizationApiToken,
+    _signal?: AbortSignal,
   ): Promise<OrganizationApiTokenSecret> {
     const tokenId = `tok-${Date.now()}`;
     const now = new Date();
@@ -151,7 +166,11 @@ export class FixtureApiTokenService implements ApiTokenService {
     return { token: `fixture-token-${tokenId}`, apiToken };
   }
 
-  async revoke(_organizationId: string, tokenId: string): Promise<void> {
+  async revoke(
+    _organizationId: string,
+    tokenId: string,
+    _signal?: AbortSignal,
+  ): Promise<void> {
     this.tokens = this.tokens.map((token) =>
       token.tokenId === tokenId
         ? { ...token, revokedAt: new Date().toISOString() }

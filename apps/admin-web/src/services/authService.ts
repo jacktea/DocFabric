@@ -1,4 +1,4 @@
-import { DEFAULT_API_BASE_URL, apiFetch } from "./http.ts";
+import { DEFAULT_API_BASE_URL, requestJson } from "./http.ts";
 
 export type AuthMethod = "oidc" | "password";
 export type OrganizationRole =
@@ -72,26 +72,22 @@ async function request<T>(
   init: RequestInit = {},
 ): Promise<{ data: T; response: Response }> {
   const url = `${BASE}${path}`;
-  const response = await apiFetch(url, {
-    ...init,
+  const { data, headers, status } = await requestJson<T>(url, {
+    method: init.method,
     headers: {
-      Accept: "application/json",
       ...(init.body ? { "Content-Type": "application/json" } : {}),
       ...(init.headers as Record<string, string> | undefined),
     },
+    body: init.body as BodyInit | null | undefined,
+    signal: init.signal ?? undefined,
+    errorFactory: (errorStatus, body) => authError(errorStatus, body),
   });
-  if (!response.ok) {
-    let body: unknown = null;
-    try {
-      body = await response.json();
-    } catch {
-      // status-only error remains visible
-    }
-    throw authError(response.status, body);
-  }
-  const data =
-    response.status === 204 ? (undefined as T) : ((await response.json()) as T);
-  return { data, response };
+  // requestJson also parses Problem+JSON; expose the original Response shape
+  // only for the metadata the callers read (status + headers).
+  return {
+    data,
+    response: new Response(null, { status, headers }),
+  };
 }
 
 export function authorizeUrl(
@@ -103,27 +99,24 @@ export function authorizeUrl(
 }
 
 export const authService = {
-  async getSession(): Promise<AuthSession | null> {
-    const response = await apiFetch(`${BASE}/auth/session`, {
-      headers: { Accept: "application/json" },
-    });
-    if (response.status === 401) return null;
-    if (!response.ok) {
-      let body: unknown = null;
-      try {
-        body = await response.json();
-      } catch {
-        // status-only
-      }
-      throw authError(response.status, body);
+  async getSession(signal?: AbortSignal): Promise<AuthSession | null> {
+    try {
+      const { data } = await requestJson<AuthSession>(`${BASE}/auth/session`, {
+        signal,
+        errorFactory: (status, body) => authError(status, body),
+      });
+      return data;
+    } catch (err) {
+      if ((err as { status?: number }).status === 401) return null;
+      throw err;
     }
-    return (await response.json()) as AuthSession;
   },
 
   async login(
     identifier: string,
     password: string,
     organizationId?: string,
+    signal?: AbortSignal,
   ): Promise<PasswordLoginResult> {
     const trimmed = identifier.trim();
     const credential = trimmed.includes("@")
@@ -136,6 +129,7 @@ export const authService = {
         password,
         ...(organizationId ? { organizationId } : {}),
       }),
+      signal,
     });
     return data;
   },
@@ -143,25 +137,32 @@ export const authService = {
   async selectOrganization(
     selectionToken: string,
     organizationId: string,
+    signal?: AbortSignal,
   ): Promise<AuthSession> {
     const { data } = await request<AuthSession>("/auth/login/organization", {
       method: "POST",
       body: JSON.stringify({ selectionToken, organizationId }),
+      signal,
     });
     return data;
   },
 
-  async listOrganizations(): Promise<AuthOrganization[]> {
+  async listOrganizations(signal?: AbortSignal): Promise<AuthOrganization[]> {
     const { data } = await request<{ items: AuthOrganization[] }>(
       "/auth/organizations",
+      { signal },
     );
     return data.items;
   },
 
-  async switchOrganization(organizationId: string): Promise<AuthSession> {
+  async switchOrganization(
+    organizationId: string,
+    signal?: AbortSignal,
+  ): Promise<AuthSession> {
     const { data } = await request<AuthSession>("/auth/session/organization", {
       method: "POST",
       body: JSON.stringify({ organizationId }),
+      signal,
     });
     return data;
   },
@@ -169,15 +170,17 @@ export const authService = {
   async changePassword(
     currentPassword: string,
     newPassword: string,
+    signal?: AbortSignal,
   ): Promise<AuthSession> {
     const { data } = await request<AuthSession>("/auth/password", {
       method: "POST",
       body: JSON.stringify({ currentPassword, newPassword }),
+      signal,
     });
     return data;
   },
 
-  async logout(): Promise<void> {
-    await request<void>("/auth/logout", { method: "POST" });
+  async logout(signal?: AbortSignal): Promise<void> {
+    await request<void>("/auth/logout", { method: "POST", signal });
   },
 };

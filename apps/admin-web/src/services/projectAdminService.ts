@@ -1,6 +1,6 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
-import { apiFetch } from "./http.ts";
+import { DEFAULT_SHARED_CACHE_TTL_MS, requestJson } from "./http.ts";
 
 export type CoreProject = components["schemas"]["Project"];
 export type CoreUpdateProject = components["schemas"]["UpdateProject"];
@@ -100,15 +100,20 @@ export function describeProjectAdminProblem(
 
 export interface ProjectAdminService {
   readonly demo: boolean;
-  getProject(projectId: string): Promise<Tagged<CoreProject>>;
+  getProject(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<CoreProject>>;
   updateProject(
     projectId: string,
     input: CoreUpdateProject,
     etag: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreProject>>;
   archiveProject(
     projectId: string,
     idempotencyKey?: string,
+    signal?: AbortSignal,
   ): Promise<CoreProject>;
 }
 
@@ -177,7 +182,10 @@ export class FixtureProjectAdminService implements ProjectAdminService {
       throw adminHttpError(412, { code: "RESOURCE_CONFLICT" }, "fixture");
   }
 
-  async getProject(_projectId: string): Promise<Tagged<CoreProject>> {
+  async getProject(
+    _projectId: string,
+    _signal?: AbortSignal,
+  ): Promise<Tagged<CoreProject>> {
     return { value: structuredClone(this.project), etag: this.projectEtag };
   }
 
@@ -185,6 +193,7 @@ export class FixtureProjectAdminService implements ProjectAdminService {
     _projectId: string,
     input: CoreUpdateProject,
     etag: string,
+    _signal?: AbortSignal,
   ): Promise<Tagged<CoreProject>> {
     this.assertGovernance();
     this.assertProjectWritable();
@@ -206,6 +215,7 @@ export class FixtureProjectAdminService implements ProjectAdminService {
   async archiveProject(
     projectId: string,
     idempotencyKey?: string,
+    _signal?: AbortSignal,
   ): Promise<CoreProject> {
     this.assertGovernance();
     if (!idempotencyKey) {
@@ -244,31 +254,32 @@ export class HttpProjectAdminService implements ProjectAdminService {
   private async request<T>(
     endpoint: string,
     options: RequestInit = {},
+    cacheTtlMs = 0,
   ): Promise<{ data: T; headers: Headers }> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const headers = new Headers({
-      Accept: "application/json",
-      ...this.getHeaders(),
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers as Record<string, string>),
+    const { data, headers } = await requestJson<T>(url, {
+      method: options.method,
+      headers: {
+        ...this.getHeaders(),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers as Record<string, string> | undefined),
+      },
+      body: options.body as BodyInit | null | undefined,
+      signal: options.signal ?? undefined,
+      errorFactory: adminHttpError,
+      cacheTtlMs,
     });
-    const res = await apiFetch(url, { ...options, headers });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // problem+json parse failure keeps the status-only message
-      }
-      throw adminHttpError(res.status, body, url);
-    }
-    const data = (await res.json()) as T;
-    return { data, headers: res.headers };
+    return { data, headers };
   }
 
-  async getProject(projectId: string): Promise<Tagged<CoreProject>> {
+  async getProject(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<CoreProject>> {
     const { data, headers } = await this.request<CoreProject>(
       `/projects/${projectId}`,
+      { signal },
+      DEFAULT_SHARED_CACHE_TTL_MS,
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
@@ -277,6 +288,7 @@ export class HttpProjectAdminService implements ProjectAdminService {
     projectId: string,
     input: CoreUpdateProject,
     etag: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreProject>> {
     const { data, headers } = await this.request<CoreProject>(
       `/projects/${projectId}`,
@@ -284,6 +296,7 @@ export class HttpProjectAdminService implements ProjectAdminService {
         method: "PATCH",
         headers: { "If-Match": etag },
         body: JSON.stringify(input),
+        signal,
       },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
@@ -292,12 +305,13 @@ export class HttpProjectAdminService implements ProjectAdminService {
   async archiveProject(
     projectId: string,
     idempotencyKey?: string,
+    signal?: AbortSignal,
   ): Promise<CoreProject> {
     const headers: Record<string, string> = {};
     if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
     const { data } = await this.request<CoreProject>(
       `/projects/${projectId}/archive`,
-      { method: "POST", headers },
+      { method: "POST", headers, signal },
     );
     return data;
   }

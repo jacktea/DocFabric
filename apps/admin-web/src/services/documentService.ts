@@ -12,7 +12,7 @@ import { contentSlugProblem } from "./contentSlug.ts";
  * 6. 权限隔离：遵循同形 404/403 掩码。
  */
 
-import { apiFetch } from "./http.ts";
+import { requestJson, requestPaginated } from "./http.ts";
 import type {
   CoreCreateDocumentVariantRequest,
   CoreDocument,
@@ -168,7 +168,7 @@ export interface DocumentService {
     params?: DocumentFilterParams,
     signal?: AbortSignal,
   ): Promise<DocumentListResult>;
-  listSpaces(projectId: string): Promise<SpaceItem[]>;
+  listSpaces(projectId: string, signal?: AbortSignal): Promise<SpaceItem[]>;
   isMine(item: DocumentItem): boolean;
   getCreationContext(
     projectId: string,
@@ -397,7 +397,10 @@ export class DefaultDocumentService implements DocumentService {
     return FIXTURE_DOCUMENT_SEMANTICS.isMine(item);
   }
 
-  async listSpaces(projectId: string): Promise<SpaceItem[]> {
+  async listSpaces(
+    projectId: string,
+    _signal?: AbortSignal,
+  ): Promise<SpaceItem[]> {
     return this.spaces.filter((s) => s.projectId === projectId);
   }
 
@@ -750,24 +753,19 @@ export class HttpDocumentService implements DocumentService {
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
     const { intent, ...fetchInit } = init ?? {};
-    const res = await apiFetch(url, {
-      ...fetchInit,
-      headers: new Headers({
-        Accept: "application/json",
+    const { data } = await requestJson<T>(url, {
+      method: fetchInit.method,
+      headers: {
         ...this.getHeaders(),
-        ...init?.headers,
-      }),
+        ...(fetchInit.body ? { "Content-Type": "application/json" } : {}),
+        ...(fetchInit.headers as Record<string, string> | undefined),
+      },
+      body: fetchInit.body as BodyInit | null | undefined,
+      signal: fetchInit.signal ?? undefined,
+      errorFactory: (status, body, failedUrl) =>
+        documentHttpError(status, body, failedUrl, intent ?? "read"),
     });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // problem+json parse failure keeps the status-only message
-      }
-      throw documentHttpError(res.status, body, url, intent ?? "read");
-    }
-    return (await res.json()) as T;
+    return data;
   }
 
   private async listAll<T>(
@@ -795,8 +793,11 @@ export class HttpDocumentService implements DocumentService {
     return this.principalId !== null && item.ownerUserId === this.principalId;
   }
 
-  async listSpaces(projectId: string): Promise<SpaceItem[]> {
-    const spaces = await this.loadSpacesFor(projectId);
+  async listSpaces(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<SpaceItem[]> {
+    const spaces = await this.loadSpacesFor(projectId, signal);
     return spaces.map((s) => ({
       id: s.spaceId,
       projectId: s.projectId,
@@ -846,19 +847,75 @@ export class HttpDocumentService implements DocumentService {
     };
   }
 
-  private loadSpacesFor(projectId: string): Promise<CoreSpace[]> {
-    const existing = this.spacesPromises.get(projectId);
-    if (existing) return existing;
-    const id = encodeURIComponent(projectId);
-    const pending = this.listAll<CoreSpace>(
-      `/projects/${id}/spaces`,
-      (p) => p.items,
-    ).catch((err) => {
-      this.spacesPromises.delete(projectId);
-      throw err;
+  /**
+   * P8-T016: the cache is keyed by Project ID (never by "the last project") and a
+   * failed read is removed immediately, so one transient 401/500 cannot poison
+   * every later Create/List call for the rest of the session. Callers get a
+   * per-caller AbortSignal race while the underlying shared read continues for
+   * the other consumers.
+   */
+  private loadSpacesFor(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreSpace[]> {
+    signal?.throwIfAborted();
+    let pending = this.spacesPromises.get(projectId);
+    if (!pending) {
+      const id = encodeURIComponent(projectId);
+      const shared: Promise<CoreSpace[]> = requestPaginated<CoreSpace>(
+        `${this.baseUrl}/projects/${id}/spaces`,
+        {
+          limit: 100,
+          errorFactory: (status, body, url) =>
+            documentHttpError(status, body, url, "read"),
+        },
+      )
+        .then((page) =>
+          // Defence in depth: never serve a Space of another Project.
+          page.items.filter((space) => space.projectId === projectId),
+        )
+        .catch((err) => {
+          if (this.spacesPromises.get(projectId) === shared) {
+            this.spacesPromises.delete(projectId);
+          }
+          throw err;
+        });
+      pending = shared;
+      this.spacesPromises.set(projectId, pending);
+    }
+    if (!signal) return pending;
+    return new Promise<CoreSpace[]>((resolve, reject) => {
+      let finished = false;
+      const onAbort = () => {
+        if (finished) return;
+        finished = true;
+        reject(
+          Object.assign(new Error("请求已取消"), {
+            name: "AbortError",
+            status: 0,
+          }),
+        );
+      };
+      if (signal.aborted) {
+        onAbort();
+        return;
+      }
+      signal.addEventListener("abort", onAbort, { once: true });
+      pending.then(
+        (spaces) => {
+          if (finished) return;
+          finished = true;
+          signal.removeEventListener("abort", onAbort);
+          resolve(spaces);
+        },
+        (error) => {
+          if (finished) return;
+          finished = true;
+          signal.removeEventListener("abort", onAbort);
+          reject(error);
+        },
+      );
     });
-    this.spacesPromises.set(projectId, pending);
-    return pending;
   }
 
   private async adaptationContext(projectId: string): Promise<{
@@ -914,7 +971,7 @@ export class HttpDocumentService implements DocumentService {
         signal,
         serverParams,
       ),
-      this.loadSpacesFor(projectId),
+      this.loadSpacesFor(projectId, signal),
     ]);
     signal?.throwIfAborted();
     this.principalId = project.authorization.principalId;

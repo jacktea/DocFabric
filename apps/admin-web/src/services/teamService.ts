@@ -1,7 +1,7 @@
 import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
-import { apiFetch } from "./http.ts";
+import { requestJson } from "./http.ts";
 
 export type CoreTeam = components["schemas"]["Team"];
 export type CoreTeamSummary = components["schemas"]["TeamSummary"];
@@ -25,13 +25,14 @@ export interface TeamService {
   listTeams(
     organizationId: string,
     options?: TeamListOptions,
+    signal?: AbortSignal,
   ): Promise<{ items: CoreTeamSummary[]; nextCursor: string | null }>;
   createTeam(
     organizationId: string,
     input: CoreCreateTeam,
     idempotencyKey?: string,
   ): Promise<Tagged<CoreTeam>>;
-  getTeam(teamId: string): Promise<Tagged<CoreTeam>>;
+  getTeam(teamId: string, signal?: AbortSignal): Promise<Tagged<CoreTeam>>;
   updateTeam(
     teamId: string,
     input: CoreUpdateTeam,
@@ -45,6 +46,7 @@ export interface TeamService {
   listProjectMembers(
     projectId: string,
     options?: TeamListOptions,
+    signal?: AbortSignal,
   ): Promise<{ items: CoreProjectMember[]; nextCursor: string | null }>;
 }
 
@@ -115,30 +117,24 @@ export class HttpTeamService implements TeamService {
     options: RequestInit = {},
   ): Promise<{ data: T; headers: Headers }> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const headers = new Headers({
-      Accept: "application/json",
-      ...this.getHeaders(),
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers as Record<string, string>),
+    const { data, headers } = await requestJson<T>(url, {
+      method: options.method,
+      headers: {
+        ...this.getHeaders(),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers as Record<string, string> | undefined),
+      },
+      body: options.body as BodyInit | null | undefined,
+      signal: options.signal ?? undefined,
+      errorFactory: teamHttpError,
     });
-    const res = await apiFetch(url, { ...options, headers });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // status-only error remains visible
-      }
-      throw teamHttpError(res.status, body, url);
-    }
-    const data =
-      res.status === 204 ? (undefined as T) : ((await res.json()) as T);
-    return { data, headers: res.headers };
+    return { data, headers };
   }
 
   async listTeams(
     organizationId: string,
     options: TeamListOptions = {},
+    signal?: AbortSignal,
   ): Promise<{ items: CoreTeamSummary[]; nextCursor: string | null }> {
     const query = new URLSearchParams();
     if (options.cursor) query.set("cursor", options.cursor);
@@ -147,7 +143,7 @@ export class HttpTeamService implements TeamService {
     const { data } = await this.request<{
       items: CoreTeamSummary[];
       nextCursor: string | null;
-    }>(`/organizations/${organizationId}/teams${qs}`);
+    }>(`/organizations/${organizationId}/teams${qs}`, { signal });
     return { items: data.items, nextCursor: data.nextCursor };
   }
 
@@ -169,8 +165,13 @@ export class HttpTeamService implements TeamService {
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
 
-  async getTeam(teamId: string): Promise<Tagged<CoreTeam>> {
-    const { data, headers } = await this.request<CoreTeam>(`/teams/${teamId}`);
+  async getTeam(
+    teamId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<CoreTeam>> {
+    const { data, headers } = await this.request<CoreTeam>(`/teams/${teamId}`, {
+      signal,
+    });
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
 
@@ -206,6 +207,7 @@ export class HttpTeamService implements TeamService {
   async listProjectMembers(
     projectId: string,
     options: TeamListOptions = {},
+    signal?: AbortSignal,
   ): Promise<{ items: CoreProjectMember[]; nextCursor: string | null }> {
     const query = new URLSearchParams();
     if (options.cursor) query.set("cursor", options.cursor);
@@ -214,7 +216,7 @@ export class HttpTeamService implements TeamService {
     const { data } = await this.request<{
       items: CoreProjectMember[];
       nextCursor: string | null;
-    }>(`/projects/${projectId}/members${qs}`);
+    }>(`/projects/${projectId}/members${qs}`, { signal });
     return { items: data.items, nextCursor: data.nextCursor };
   }
 }
@@ -310,6 +312,7 @@ export class FixtureTeamService implements TeamService {
   async listTeams(
     organizationId: string,
     options: TeamListOptions = {},
+    _signal?: AbortSignal,
   ): Promise<{ items: CoreTeamSummary[]; nextCursor: string | null }> {
     const limit = options.limit ?? 50;
     if (!Number.isInteger(limit) || limit < 1 || limit > 100)
@@ -352,7 +355,10 @@ export class FixtureTeamService implements TeamService {
     return this.getTeam(teamId);
   }
 
-  async getTeam(teamId: string): Promise<Tagged<CoreTeam>> {
+  async getTeam(
+    teamId: string,
+    _signal?: AbortSignal,
+  ): Promise<Tagged<CoreTeam>> {
     const entry = this.entry(teamId);
     return { value: structuredClone(entry.team), etag: entry.etag };
   }
@@ -393,6 +399,7 @@ export class FixtureTeamService implements TeamService {
   async listProjectMembers(
     _projectId: string,
     _options: TeamListOptions = {},
+    _signal?: AbortSignal,
   ): Promise<{ items: CoreProjectMember[]; nextCursor: string | null }> {
     const byUser = new Map<string, CoreProjectMember>();
     for (const member of FIXTURE_DIRECT_MEMBERS)

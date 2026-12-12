@@ -17,7 +17,8 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import { overviewSites, type Site, type SitePins } from "./siteService.ts";
-import { apiFetch } from "./http.ts";
+import { DEFAULT_SHARED_CACHE_TTL_MS, requestJson } from "./http.ts";
+import type { CoreProjectCounts } from "./projectService.ts";
 import { FixtureFaqService } from "./faqService.ts";
 import { FixtureApiDefinitionService } from "./apiDefinitionService.ts";
 
@@ -132,6 +133,8 @@ export interface OverviewCounts {
   faq: number;
   /** API 定义计数（Phase 6 已开放）：lifecycle=all 全量分页计数。 */
   apiDefinitions: number;
+  /** 素材计数（总览不展示，但 Onboarding 复用同一份聚合，避免再读列表）。 */
+  assets: number;
   /** 成员名册在总览只有入口，没有人数。 */
   members: null;
 }
@@ -142,6 +145,7 @@ export function overviewCounts(
   spaces: CoreSpace[],
   faqCount: number,
   apiDefinitionCount: number,
+  assetCount = 0,
 ): OverviewCounts {
   return {
     documents: documents.length,
@@ -149,16 +153,40 @@ export function overviewCounts(
     spaces: spaces.length,
     faq: faqCount,
     apiDefinitions: apiDefinitionCount,
+    assets: assetCount,
     members: null,
   };
 }
 
+/** 总览"我的待审"只展示受限前 N 条；总数来自 counts 的待审计数。 */
+export const OVERVIEW_PENDING_REVIEW_LIMIT = 5;
+
 export interface OverviewAggregate {
   project: CoreProject;
   counts: OverviewCounts;
+  /** 当前账号授权可见的待审修订总数（来源：ProjectCounts.pendingReviewDocuments）。 */
+  pendingReviewTotal: number;
+  /** 受限前 N 条待审列表，供"我的待审"渲染。 */
   pendingReviews: PendingReviewItem[];
   sites: SiteSlotState[];
+  /** 轻量空间名表（同一页读取，供待审列表与引导复用）。 */
+  spaces: CoreSpace[];
   spaceNames: Map<string, string>;
+}
+
+/** Wave 1 `/counts` 是唯一的总览计数口径，成员数按冻结决定仍不展示。 */
+export function projectCountsToOverviewCounts(
+  counts: CoreProjectCounts,
+): OverviewCounts {
+  return {
+    documents: counts.documents,
+    snippets: counts.snippets,
+    spaces: counts.spaces,
+    faq: counts.faqs,
+    apiDefinitions: counts.apiDefinitions,
+    assets: counts.assets,
+    members: null,
+  };
 }
 
 export function buildOverviewAggregate(input: {
@@ -170,17 +198,29 @@ export function buildOverviewAggregate(input: {
   apiDefinitionCount: number;
   sites?: Site[];
   pins?: SitePins;
+  /** `/counts` 口径覆盖（HTTP 模式使用，fixture 仍可从数组推导）。 */
+  counts?: OverviewCounts;
+  pendingReviewTotal?: number;
+  pendingReviewLimit?: number;
 }): OverviewAggregate {
+  const pendingReviews = collectPendingReviews(input.documents).slice(
+    0,
+    input.pendingReviewLimit ?? Number.POSITIVE_INFINITY,
+  );
   return {
     project: input.project,
-    counts: overviewCounts(
-      input.documents,
-      input.snippets,
-      input.spaces,
-      input.faqCount,
-      input.apiDefinitionCount,
-    ),
-    pendingReviews: collectPendingReviews(input.documents),
+    counts:
+      input.counts ??
+      overviewCounts(
+        input.documents,
+        input.snippets,
+        input.spaces,
+        input.faqCount,
+        input.apiDefinitionCount,
+      ),
+    pendingReviewTotal:
+      input.pendingReviewTotal ?? collectPendingReviews(input.documents).length,
+    pendingReviews,
     sites:
       input.sites && input.pins
         ? overviewSites(input.sites, input.pins).map((slot) =>
@@ -199,6 +239,7 @@ export function buildOverviewAggregate(input: {
                 },
           )
         : siteCardSlots(),
+    spaces: input.spaces,
     spaceNames: new Map(input.spaces.map((s) => [s.spaceId, s.name])),
   };
 }
@@ -230,7 +271,10 @@ async function countAllPages<T>(
 export interface OverviewService {
   readonly demo: boolean;
   /** 一次聚合读取；任一失败抛带 status 的错误，整页如实呈现。 */
-  load(projectId: string): Promise<Tagged<OverviewAggregate>>;
+  load(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<OverviewAggregate>>;
 }
 
 // --------------------------------------------------------------------------
@@ -276,7 +320,10 @@ export class FixtureOverviewService implements OverviewService {
     role: "administrator",
   };
 
-  async load(_projectId: string): Promise<Tagged<OverviewAggregate>> {
+  async load(
+    _projectId: string,
+    _signal?: AbortSignal,
+  ): Promise<Tagged<OverviewAggregate>> {
     const spaces: CoreSpace[] = [
       {
         spaceId: "space-user-guide",
@@ -421,93 +468,68 @@ export class HttpOverviewService implements OverviewService {
     this.getHeaders = getHeaders;
   }
 
-  private async request<T>(endpoint: string): Promise<T> {
+  private async request<T>(endpoint: string, signal?: AbortSignal): Promise<T> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const res = await apiFetch(url, {
-      headers: new Headers({
-        Accept: "application/json",
-        ...this.getHeaders(),
-      }),
+    const { data } = await requestJson<T>(url, {
+      headers: { ...this.getHeaders() },
+      signal,
+      errorFactory: overviewHttpError,
+      cacheTtlMs: DEFAULT_SHARED_CACHE_TTL_MS,
     });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // problem+json parse failure keeps the status-only message
-      }
-      throw overviewHttpError(res.status, body, url);
-    }
-    return (await res.json()) as T;
+    return data;
   }
 
-  /** 列表全量分页（limit=100 + cursor），计数必须覆盖授权可见全集。 */
-  private async listAll<T>(
-    endpoint: string,
-    pick: (page: { items: T[]; nextCursor: string | null }) => T[],
-  ): Promise<T[]> {
-    const items: T[] = [];
-    let cursor: string | null = null;
-    do {
-      const query = new URLSearchParams({ limit: "100" });
-      if (cursor) query.set("cursor", cursor);
-      const page = await this.request<{
-        items: T[];
-        nextCursor: string | null;
-      }>(`${endpoint}?${query.toString()}`);
-      items.push(...pick(page));
-      cursor = page.nextCursor;
-    } while (cursor);
-    return items;
-  }
-
-  /** 计数型全量分页：只累计条数，不保留条目（FAQ / API 定义徽标口径）。 */
-  private countAll(
-    endpoint: string,
-    params: Record<string, string> = {},
-  ): Promise<number> {
-    return countAllPages((cursor) => {
-      const query = new URLSearchParams({ limit: "100", ...params });
-      if (cursor) query.set("cursor", cursor);
-      return this.request<{
-        items: unknown[];
-        nextCursor: string | null;
-      }>(`${endpoint}?${query.toString()}`);
-    });
-  }
-
-  async load(projectId: string): Promise<Tagged<OverviewAggregate>> {
+  /**
+   * P8-T016: six permission-filtered reads replace the old "全量翻页聚合".
+   * Project context, counts, the lightweight Space name page, site slots,
+   * pinned sites and the first N pending reviews are the only cold-start
+   * requests; the governance marker and onboarding details stay deferred.
+   */
+  async load(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<OverviewAggregate>> {
     const id = encodeURIComponent(projectId);
-    const project = await this.request<CoreProject>(`/projects/${id}`);
-    const [
-      spaces,
-      documents,
-      snippets,
-      faqCount,
-      apiDefinitionCount,
-      sites,
-      pins,
-    ] = await Promise.all([
-      this.listAll<CoreSpace>(`/projects/${id}/spaces`, (p) => p.items),
-      this.listAll<CoreDocument>(`/projects/${id}/documents`, (p) => p.items),
-      this.listAll<CoreSnippet>(`/projects/${id}/snippets`, (p) => p.items),
-      this.countAll(`/projects/${id}/faqs`),
-      // lifecycle=all 与侧栏 API 徽标同口径：含归档定义
-      this.countAll(`/projects/${id}/api-definitions`, {
-        lifecycle: "all",
-      }),
-      this.listAll<Site>(`/projects/${id}/sites`, (p) => p.items),
-      this.request<SitePins>(`/projects/${id}/site-pins`),
-    ]);
+    const spacesQuery = new URLSearchParams({
+      limit: "100",
+      includeCounts: "false",
+    });
+    const sitesQuery = new URLSearchParams({ limit: "50" });
+    const pendingQuery = new URLSearchParams({
+      editorialState: "in_review",
+      limit: String(OVERVIEW_PENDING_REVIEW_LIMIT),
+    });
+    const [project, counts, spacePage, sitePage, pins, pendingPage] =
+      await Promise.all([
+        this.request<CoreProject>(`/projects/${id}`, signal),
+        this.request<CoreProjectCounts>(`/projects/${id}/counts`, signal),
+        this.request<{ items: CoreSpace[]; nextCursor: string | null }>(
+          `/projects/${id}/spaces?${spacesQuery.toString()}`,
+          signal,
+        ),
+        this.request<{ items: Site[]; nextCursor: string | null }>(
+          `/projects/${id}/sites?${sitesQuery.toString()}`,
+          signal,
+        ),
+        this.request<SitePins>(`/projects/${id}/site-pins`, signal),
+        this.request<{ items: CoreDocument[]; nextCursor: string | null }>(
+          `/projects/${id}/documents?${pendingQuery.toString()}`,
+          signal,
+        ),
+      ]);
+    signal?.throwIfAborted();
     const aggregate = buildOverviewAggregate({
       project,
-      spaces,
-      documents,
-      snippets,
-      faqCount,
-      apiDefinitionCount,
-      sites,
+      spaces: spacePage.items,
+      documents: pendingPage.items,
+      snippets: [],
+      faqCount: counts.faqs,
+      apiDefinitionCount: counts.apiDefinitions,
+      sites: sitePage.items,
       pins,
+      counts: projectCountsToOverviewCounts(counts),
+      pendingReviewTotal: counts.pendingReviewDocuments,
+      pendingReviewLimit: OVERVIEW_PENDING_REVIEW_LIMIT,
     });
     return { value: aggregate, etag: "" };
   }

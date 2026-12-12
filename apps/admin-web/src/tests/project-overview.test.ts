@@ -17,6 +17,7 @@ import type {
   CoreSnippet,
   CoreSpace,
 } from "../services/overviewService.ts";
+import { clearHttpCache } from "../services/http.ts";
 import { FixtureFaqService } from "../services/faqService.ts";
 import { FixtureApiDefinitionService } from "../services/apiDefinitionService.ts";
 
@@ -75,6 +76,28 @@ const snippet = (snippetId: string): CoreSnippet => ({
   lifecycle: "active",
   authorization,
 });
+const site = () => ({
+  siteId: "site-a",
+  projectId: "p1",
+  ownerUserId: "user-1",
+  lifecycle: "active" as const,
+  servingState: "serving" as const,
+  currentPublicationId: null,
+  draft: {
+    name: "帮助中心",
+    description: "",
+    basePath: "/",
+    canonicalUrl: "",
+    defaultLocale: "zh-CN",
+    enabledLocales: ["zh-CN"],
+    missingLocalePolicy: "hide" as const,
+    fallbackLocale: null,
+    accessMode: "public" as const,
+    themePreset: "help-center" as const,
+  },
+  authorization,
+});
+
 const project = (overrides: Partial<CoreProject> = {}): CoreProject => ({
   projectId: "project-airplm",
   organizationId: "org-1",
@@ -176,6 +199,7 @@ test("P2-T014: counts cover the four open content modules; members stay explicit
     spaces: 3,
     faq: 7,
     apiDefinitions: 4,
+    assets: 0,
     members: null,
   });
 });
@@ -214,70 +238,131 @@ test("P2-T014: fixture aggregate mirrors the frozen caliber (site slots not open
   assert.equal(value.counts.apiDefinitions, apiDefinitions.items.length);
 });
 
-test("P2-T014: HTTP service paginates every list fully and aggregates counts", async () => {
+test("P8-T016: HTTP overview reads six aggregate endpoints instead of full list pagination", async () => {
+  clearHttpCache();
   const calls: string[] = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     calls.push(url.replace("http://core.test/api/v1", ""));
-    if (url.endsWith("/projects/p1")) {
+    const path = new URL(url, "http://core.test").pathname;
+    if (path === "/api/v1/projects/p1")
       return Response.json(project({ projectId: "p1" }));
+    if (path === "/api/v1/projects/p1/counts")
+      return Response.json({
+        projectId: "p1",
+        spaces: 50,
+        documents: 1000,
+        pendingReviewDocuments: 7,
+        faqs: 200,
+        snippets: 120,
+        assets: 32,
+        apiDefinitions: 9,
+        sites: 4,
+        members: 6,
+      });
+    if (path === "/api/v1/projects/p1/spaces")
+      return Response.json({
+        items: [space("sp-1"), space("sp-2")],
+        nextCursor: null,
+      });
+    if (path === "/api/v1/projects/p1/sites")
+      return Response.json({
+        items: [{ ...site(), siteId: "site-a" }],
+        nextCursor: null,
+      });
+    if (path === "/api/v1/projects/p1/site-pins")
+      return Response.json({ projectId: "p1", siteIds: ["site-a"] });
+    if (path === "/api/v1/projects/p1/documents") {
+      const query = new URL(url, "http://core.test").searchParams;
+      assert.equal(query.get("editorialState"), "in_review");
+      assert.equal(query.get("limit"), "5");
+      return Response.json({
+        items: [
+          doc({
+            documentId: "d-pending",
+            editorialState: "in_review",
+            reviewRevision: 4,
+          }),
+        ],
+        nextCursor: null,
+      });
     }
-    if (url.endsWith("/site-pins"))
-      return Response.json({ projectId: "p1", siteIds: [] });
-    if (url.includes("/sites?"))
-      return Response.json({ items: [], nextCursor: null });
-    const match = url.match(/^http:\/\/core\.test\/api\/v1(\/[^?]*)\?(.*)$/);
-    assert(match, url);
-    // 每页 2 项；两个未终止页 + 终止页，验证 cursor 循环真正翻页
-    const seen = calls.filter((c) => c.startsWith(match[1])).length;
-    const next = seen < 3 ? `cursor-${seen}` : null;
-    const route = match[1];
-    const items = route.endsWith("/spaces")
-      ? [space(`sp-${seen}-1`), space(`sp-${seen}-2`)]
-      : route.endsWith("/documents")
-        ? [
-            doc({
-              documentId: `d-${seen}-1`,
-              editorialState: "in_review",
-              reviewRevision: seen,
-            }),
-            doc({ documentId: `d-${seen}-2` }),
-          ]
-        : route.endsWith("/snippets")
-          ? [snippet(`s-${seen}`), snippet(`s-${seen}-b`)]
-          : route.endsWith("/faqs") || route.endsWith("/api-definitions")
-            ? [{ id: `${seen}-1` }, { id: `${seen}-2` }]
-            : [];
-    return Response.json({ items, nextCursor: next });
+    throw new Error(`unexpected request ${url}`);
   }) as typeof fetch;
   try {
     const service = new HttpOverviewService("http://core.test/api/v1");
     const aggregate = await service.load("p1");
-    assert.equal(aggregate.value.counts.documents, 6);
-    // 待审聚合同样覆盖全部分页（每页 1 个 in_review 文档 × 3 页）
-    assert.equal(aggregate.value.pendingReviews.length, 3);
-    assert.equal(aggregate.value.counts.spaces, 6);
-    assert.equal(aggregate.value.counts.snippets, 6);
-    assert.equal(aggregate.value.counts.faq, 6);
-    assert.equal(aggregate.value.counts.apiDefinitions, 6);
-    // 每个列表恰好 3 次请求（两页 + 终止确认）；素材不再进总览聚合
-    for (const route of [
-      "/spaces",
-      "/documents",
-      "/snippets",
-      "/faqs",
-      "/api-definitions",
-    ]) {
-      assert.equal(
-        calls.filter((c) => c.startsWith(`/projects/p1${route}`)).length,
-        3,
-        route,
-      );
-    }
+    // `/counts` is the single count caliber: no full-space/document/snippet loop.
+    assert.equal(aggregate.value.counts.spaces, 50);
+    assert.equal(aggregate.value.counts.documents, 1000);
+    assert.equal(aggregate.value.counts.faq, 200);
+    assert.equal(aggregate.value.counts.apiDefinitions, 9);
+    assert.equal(aggregate.value.counts.snippets, 120);
+    assert.equal(aggregate.value.counts.assets, 32);
+    assert.equal(aggregate.value.counts.members, null);
+    assert.equal(aggregate.value.pendingReviewTotal, 7);
+    assert.equal(aggregate.value.pendingReviews.length, 1);
+    assert.equal(aggregate.value.sites[0].available, true);
+    assert.equal(aggregate.value.spaceNames.get("sp-1"), "空间 sp-1");
+    // 冷启动固定 6 个读取：project / counts / spaces 首页 / sites / pins / 前 5 条待审
+    assert.equal(calls.length, 6, calls.join(","));
+    assert.equal(
+      calls.filter((c) => c.includes("/documents")).length,
+      1,
+      "只有受限前 N 条待审列表，不翻页全量文档",
+    );
     assert(
-      calls.every((c) => !c.includes("/assets")),
-      "the overview no longer fetches assets",
+      calls.every((c) => !c.includes("/assets") && !c.includes("cursor=")),
+      "overview must not page through collections",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("P8-T016: concurrent overview reads share one in-flight fetch per URL", async () => {
+  clearHttpCache();
+  const calls: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    calls.push(url);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    if (url.endsWith("/projects/p1"))
+      return Response.json(project({ projectId: "p1" }));
+    if (url.endsWith("/counts"))
+      return Response.json({
+        projectId: "p1",
+        spaces: 0,
+        documents: 0,
+        pendingReviewDocuments: 0,
+        faqs: 0,
+        snippets: 0,
+        assets: 0,
+        apiDefinitions: 0,
+        sites: 0,
+        members: 0,
+      });
+    if (url.includes("/spaces") || url.includes("/sites"))
+      return Response.json({ items: [], nextCursor: null });
+    if (url.endsWith("/site-pins"))
+      return Response.json({ projectId: "p1", siteIds: [] });
+    if (url.includes("/documents"))
+      return Response.json({ items: [], nextCursor: null });
+    throw new Error(`unexpected ${url}`);
+  }) as typeof fetch;
+  try {
+    const a = new HttpOverviewService("http://core.test/api/v1");
+    const b = new HttpOverviewService("http://core.test/api/v1");
+    await Promise.all([a.load("p1"), b.load("p1")]);
+    // 2 components loading the same overview issue at most one fetch per URL.
+    const projectCalls = calls.filter((c) => c.endsWith("/projects/p1"));
+    assert.equal(projectCalls.length, 1, calls.join(","));
+    assert.equal(
+      calls.filter((c) => c.endsWith("/counts")).length,
+      1,
+      calls.join(","),
     );
   } finally {
     globalThis.fetch = originalFetch;
@@ -285,6 +370,7 @@ test("P2-T014: HTTP service paginates every list fully and aggregates counts", a
 });
 
 test("P2-T014: HTTP read errors carry honest read semantics and no resource paths in messages", async () => {
+  clearHttpCache();
   for (const [status, expected] of [
     [401, "登录凭证缺失或已过期"],
     [403, "当前账号无权读取"],

@@ -15,7 +15,11 @@ import {
   type OrganizationRole,
   type PasswordLoginResult,
 } from "../services/authService.ts";
-import { PASSWORD_CHANGE_EVENT, UNAUTHORIZED_EVENT } from "../services/http.ts";
+import {
+  PASSWORD_CHANGE_EVENT,
+  UNAUTHORIZED_EVENT,
+  setHttpPrincipal,
+} from "../services/http.ts";
 import type { OperatorUser, Organization } from "../types.ts";
 
 export type AuthStatus =
@@ -164,6 +168,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const applySession = useCallback((next: AuthSession) => {
     currentSession.current = next;
+    // P8-T016: every shared read cache is keyed by the authenticated principal.
+    setHttpPrincipal(next.principalId);
     setSession(next);
     setStatus(
       next.mustChangePassword && next.authMethod === "password"
@@ -175,6 +181,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearSession = useCallback(() => {
     currentSession.current = null;
+    setHttpPrincipal(null);
     setSession(null);
     setOrganizations([]);
     setStatus("anonymous");

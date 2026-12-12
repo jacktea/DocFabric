@@ -1,6 +1,6 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
-import { apiFetch } from "./http.ts";
+import { requestJson } from "./http.ts";
 
 export type CoreIdentityProvider =
   components["schemas"]["OrganizationIdentityProvider"];
@@ -24,23 +24,37 @@ export interface IdentityService {
   readonly demo: boolean;
   /** Browser entry point; `returnTo` must be one of the saved whitelist entries. */
   authorizeUrl(organizationId: string, returnTo: string): string;
-  logout(): Promise<void>;
+  logout(signal?: AbortSignal): Promise<void>;
   getProvider(
     organizationId: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreIdentityProvider> | null>;
   saveProvider(
     organizationId: string,
     input: CoreIdentityProviderWrite,
     etag: string | null,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreIdentityProvider>>;
-  deleteProvider(organizationId: string, etag: string): Promise<void>;
-  listAccounts(organizationId: string): Promise<IdentityAccountPage>;
+  deleteProvider(
+    organizationId: string,
+    etag: string,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  listAccounts(
+    organizationId: string,
+    signal?: AbortSignal,
+  ): Promise<IdentityAccountPage>;
   bindAccount(
     organizationId: string,
     userId: string,
     subject: string,
+    signal?: AbortSignal,
   ): Promise<CoreIdentityAccount>;
-  unbindAccount(organizationId: string, userId: string): Promise<void>;
+  unbindAccount(
+    organizationId: string,
+    userId: string,
+    signal?: AbortSignal,
+  ): Promise<void>;
 }
 
 export interface IdentityServiceError extends Error {
@@ -112,41 +126,36 @@ export class HttpIdentityService implements IdentityService {
     options: RequestInit = {},
   ): Promise<{ data: T; headers: Headers }> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const headers = new Headers({
-      Accept: "application/json",
-      ...this.getHeaders(),
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers as Record<string, string>),
+    const { data, headers } = await requestJson<T>(url, {
+      method: options.method,
+      headers: {
+        ...this.getHeaders(),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers as Record<string, string> | undefined),
+      },
+      body: options.body as BodyInit | null | undefined,
+      signal: options.signal ?? undefined,
+      errorFactory: identityHttpError,
     });
-    const res = await apiFetch(url, { ...options, headers });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // status-only error remains visible
-      }
-      throw identityHttpError(res.status, body, url);
-    }
-    const data =
-      res.status === 204 ? (undefined as T) : ((await res.json()) as T);
-    return { data, headers: res.headers };
+    return { data, headers };
   }
 
   authorizeUrl(organizationId: string, returnTo: string): string {
     return `${this.baseUrl}/auth/oidc/${organizationId}/authorize?returnTo=${encodeURIComponent(returnTo)}`;
   }
 
-  async logout(): Promise<void> {
-    await this.request<void>("/auth/logout", { method: "POST" });
+  async logout(signal?: AbortSignal): Promise<void> {
+    await this.request<void>("/auth/logout", { method: "POST", signal });
   }
 
   async getProvider(
     organizationId: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreIdentityProvider> | null> {
     try {
       const { data, headers } = await this.request<CoreIdentityProvider>(
         `/organizations/${organizationId}/identity-provider`,
+        { signal },
       );
       return { value: data, etag: headers.get("ETag") ?? "" };
     } catch (err) {
@@ -159,6 +168,7 @@ export class HttpIdentityService implements IdentityService {
     organizationId: string,
     input: CoreIdentityProviderWrite,
     etag: string | null,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreIdentityProvider>> {
     const { data, headers } = await this.request<CoreIdentityProvider>(
       `/organizations/${organizationId}/identity-provider`,
@@ -166,23 +176,34 @@ export class HttpIdentityService implements IdentityService {
         method: "PUT",
         headers: etag ? { "If-Match": etag } : { "If-None-Match": "*" },
         body: JSON.stringify(input),
+        signal,
       },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
 
-  async deleteProvider(organizationId: string, etag: string): Promise<void> {
+  async deleteProvider(
+    organizationId: string,
+    etag: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
     await this.request<void>(
       `/organizations/${organizationId}/identity-provider`,
-      { method: "DELETE", headers: { "If-Match": etag } },
+      { method: "DELETE", headers: { "If-Match": etag }, signal },
     );
   }
 
-  async listAccounts(organizationId: string): Promise<IdentityAccountPage> {
+  async listAccounts(
+    organizationId: string,
+    signal?: AbortSignal,
+  ): Promise<IdentityAccountPage> {
     const { data } = await this.request<{
       items: CoreIdentityAccount[];
       nextCursor: string | null;
-    }>(`/organizations/${organizationId}/identity-provider/accounts?limit=100`);
+    }>(
+      `/organizations/${organizationId}/identity-provider/accounts?limit=100`,
+      { signal },
+    );
     return { items: data.items, nextCursor: data.nextCursor };
   }
 
@@ -190,21 +211,27 @@ export class HttpIdentityService implements IdentityService {
     organizationId: string,
     userId: string,
     subject: string,
+    signal?: AbortSignal,
   ): Promise<CoreIdentityAccount> {
     const { data } = await this.request<CoreIdentityAccount>(
       `/organizations/${organizationId}/identity-provider/accounts/${userId}`,
       {
         method: "PUT",
         body: JSON.stringify({ subject }),
+        signal,
       },
     );
     return data;
   }
 
-  async unbindAccount(organizationId: string, userId: string): Promise<void> {
+  async unbindAccount(
+    organizationId: string,
+    userId: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
     await this.request<void>(
       `/organizations/${organizationId}/identity-provider/accounts/${userId}`,
-      { method: "DELETE" },
+      { method: "DELETE", signal },
     );
   }
 }
@@ -269,12 +296,13 @@ export class FixtureIdentityService implements IdentityService {
     return `/api/v1/auth/oidc/${organizationId}/authorize?returnTo=${encodeURIComponent(returnTo)}`;
   }
 
-  async logout(): Promise<void> {
+  async logout(_signal?: AbortSignal): Promise<void> {
     // The fixture has no real browser session; logout is a no-op.
   }
 
   async getProvider(
     organizationId: string,
+    _signal?: AbortSignal,
   ): Promise<Tagged<CoreIdentityProvider> | null> {
     if (
       !this.state ||
@@ -292,6 +320,7 @@ export class FixtureIdentityService implements IdentityService {
     organizationId: string,
     input: CoreIdentityProviderWrite,
     etag: string | null,
+    _signal?: AbortSignal,
   ): Promise<Tagged<CoreIdentityProvider>> {
     if (organizationId !== FIXTURE_IDENTITY_ORGANIZATION)
       throw identityHttpError(404, { code: "NOT_FOUND" }, "fixture");
@@ -348,7 +377,11 @@ export class FixtureIdentityService implements IdentityService {
     };
   }
 
-  async deleteProvider(organizationId: string, etag: string): Promise<void> {
+  async deleteProvider(
+    organizationId: string,
+    etag: string,
+    _signal?: AbortSignal,
+  ): Promise<void> {
     if (!this.state || this.state.provider.organizationId !== organizationId)
       throw identityHttpError(404, { code: "NOT_FOUND" }, "fixture");
     if (etag !== this.state.etag)
@@ -362,7 +395,10 @@ export class FixtureIdentityService implements IdentityService {
     this.state = null;
   }
 
-  async listAccounts(organizationId: string): Promise<IdentityAccountPage> {
+  async listAccounts(
+    organizationId: string,
+    _signal?: AbortSignal,
+  ): Promise<IdentityAccountPage> {
     if (!this.state || this.state.provider.organizationId !== organizationId)
       return { items: [], nextCursor: null };
     return {
@@ -379,6 +415,7 @@ export class FixtureIdentityService implements IdentityService {
     organizationId: string,
     userId: string,
     subject: string,
+    _signal?: AbortSignal,
   ): Promise<CoreIdentityAccount> {
     if (!this.state || this.state.provider.organizationId !== organizationId)
       throw identityHttpError(404, { code: "NOT_FOUND" }, "fixture");
@@ -411,7 +448,11 @@ export class FixtureIdentityService implements IdentityService {
     return structuredClone(account);
   }
 
-  async unbindAccount(organizationId: string, userId: string): Promise<void> {
+  async unbindAccount(
+    organizationId: string,
+    userId: string,
+    _signal?: AbortSignal,
+  ): Promise<void> {
     if (!this.state || this.state.provider.organizationId !== organizationId)
       throw identityHttpError(404, { code: "NOT_FOUND" }, "fixture");
     if (!this.state.accounts.some((account) => account.userId === userId))

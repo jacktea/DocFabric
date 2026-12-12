@@ -1,7 +1,7 @@
 import { randomId } from "../utils/randomId.ts";
 import { createCoreClient, type components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import { DEFAULT_API_BASE_URL, apiFetch, requestJson } from "./http.ts";
 import {
   FIXTURE_SITE_RUNTIMES,
   type SiteRuntime,
@@ -69,19 +69,25 @@ export type SiteContext = {
 export interface SiteService {
   readonly demo: boolean;
   createPreview(siteId: string, key: string): Promise<Tagged<SitePreview>>;
-  preview(siteId: string, previewId: string): Promise<Tagged<SitePreview>>;
+  preview(
+    siteId: string,
+    previewId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<SitePreview>>;
   previewBuild(
     siteId: string,
     previewId: string,
     key: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<PublicationBuild>>;
   previewAsset(
     siteId: string,
     previewId: string,
     assetId: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<Schemas["AssetVersionContent"]>>;
-  load(projectId: string): Promise<SiteContext>;
-  get(siteId: string): Promise<Tagged<Site>>;
+  load(projectId: string, signal?: AbortSignal): Promise<SiteContext>;
+  get(siteId: string, signal?: AbortSignal): Promise<Tagged<Site>>;
   create(
     projectId: string,
     input: Schemas["CreateSite"],
@@ -98,14 +104,20 @@ export interface SiteService {
     siteIds: string[],
     etag: string,
   ): Promise<Tagged<SitePins>>;
-  sources(siteId: string): Promise<Tagged<SiteSources>>;
+  sources(siteId: string, signal?: AbortSignal): Promise<Tagged<SiteSources>>;
   replaceSources(
     siteId: string,
     sources: SiteSource[],
     etag: string,
   ): Promise<Tagged<SiteSources>>;
-  resolution(siteId: string): Promise<Tagged<SiteSourceResolution>>;
-  audienceRisk(siteId: string): Promise<Tagged<SiteAudienceRisk>>;
+  resolution(
+    siteId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<SiteSourceResolution>>;
+  audienceRisk(
+    siteId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<SiteAudienceRisk>>;
   confirmAudienceRisk(
     siteId: string,
     covered: SiteAudienceCoverage[],
@@ -116,7 +128,10 @@ export interface SiteService {
     reason: string,
     key: string,
   ): Promise<Tagged<SiteDeactivation>>;
-  navigation(siteId: string): Promise<Tagged<SiteNavigation>>;
+  navigation(
+    siteId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<SiteNavigation>>;
   replaceNavigation(
     siteId: string,
     nodes: SiteNavigationNode[],
@@ -124,15 +139,22 @@ export interface SiteService {
   ): Promise<Tagged<SiteNavigation>>;
   navigationResolution(
     siteId: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<SiteNavigationResolution>>;
-  theme(siteId: string): Promise<Tagged<SiteTheme>>;
+  theme(siteId: string, signal?: AbortSignal): Promise<Tagged<SiteTheme>>;
   replaceTheme(
     siteId: string,
     input: ReplaceSiteTheme | ThemeTokenOverrides,
     etag: string,
   ): Promise<Tagged<SiteTheme>>;
-  themeResolution(siteId: string): Promise<Tagged<SiteThemeResolutionV2>>;
-  publications(siteId: string): Promise<PublicationSnapshot[]>;
+  themeResolution(
+    siteId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<SiteThemeResolutionV2>>;
+  publications(
+    siteId: string,
+    signal?: AbortSignal,
+  ): Promise<PublicationSnapshot[]>;
   createPublication(
     siteId: string,
     key: string,
@@ -140,9 +162,14 @@ export interface SiteService {
   publication(
     siteId: string,
     publicationId: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<PublicationSnapshotDetail>>;
   deletePublication(siteId: string, publicationId: string): Promise<void>;
-  builds(siteId: string, publicationId: string): Promise<PublicationBuild[]>;
+  builds(
+    siteId: string,
+    publicationId: string,
+    signal?: AbortSignal,
+  ): Promise<PublicationBuild[]>;
   deleteBuild(siteId: string, buildId: string): Promise<void>;
   deleteRollback(siteId: string, rollbackId: string): Promise<void>;
   createBuild(
@@ -151,10 +178,15 @@ export interface SiteService {
     key: string,
     retryOf: string | null,
   ): Promise<Tagged<PublicationBuild>>;
-  history(siteId: string, cursor?: string): Promise<Tagged<PublicationHistory>>;
+  history(
+    siteId: string,
+    cursor?: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<PublicationHistory>>;
   rollbackComparison(
     siteId: string,
     buildId: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<RollbackComparison>>;
   rollback(
     siteId: string,
@@ -167,6 +199,7 @@ export interface SiteService {
   activationComparison(
     siteId: string,
     buildId: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<ActivationComparison>>;
   activate(
     siteId: string,
@@ -181,13 +214,21 @@ export interface SiteService {
     retryOf: string | null,
     autoActivate: boolean,
   ): Promise<Tagged<PublicationBuild>>;
-  build(siteId: string, buildId: string): Promise<Tagged<PublicationBuild>>;
+  build(
+    siteId: string,
+    buildId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<PublicationBuild>>;
   buildContent(
     siteId: string,
     buildId: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<PublicationBuildContent>>;
-  spaces(projectId: string): Promise<Schemas["Space"][]>;
-  spaceTree(spaceId: string): Promise<Schemas["SpaceTreeResponse"]>;
+  spaces(projectId: string, signal?: AbortSignal): Promise<Schemas["Space"][]>;
+  spaceTree(
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<Schemas["SpaceTreeResponse"]>;
 }
 
 export function siteError(status: number): Error & { status: number } {
@@ -208,6 +249,29 @@ export function siteError(status: number): Error & { status: number } {
   return Object.assign(new Error(message), { status });
 }
 
+/** 单站点写/读失败的 problem+json 语义（原 request 内联逻辑提取）。 */
+function siteProblemError(status: number, body: unknown, _url: string): Error {
+  const error = siteError(status);
+  const problem = (body ?? {}) as Partial<
+    Omit<PublicationReferenceProblem, "code">
+  > & { code?: string };
+  if (status === 422 && Array.isArray(problem.referenceDiagnostics))
+    Object.assign(error, { referenceProblem: problem });
+  if (problem.code) Object.assign(error, { code: problem.code });
+  if (problem.code === "ACTIVATION_CONFLICT")
+    error.message = "线上候选已变化，请重新比较后确认激活。";
+  if (problem.code === "BUILD_NOT_READY")
+    error.message = "构建尚未成功，不能激活此候选。";
+  if (problem.code === "PREVIEW_STALE")
+    error.message = "预览已过期，请重新解析并预览。";
+  if (problem.code === "PUBLICATION_IN_USE")
+    error.message = "当前线上正在使用此快照或构建，无法删除。";
+  if (problem.code === "PUBLICATION_BUILD_IN_PROGRESS")
+    error.message = "该快照或构建正在处理中，请等待构建完成后再删除。";
+  if (problem.errors?.length) Object.assign(error, { issues: problem.errors });
+  return error;
+}
+
 export class HttpSiteService implements SiteService {
   readonly demo = false;
   private baseUrl: string;
@@ -224,87 +288,54 @@ export class HttpSiteService implements SiteService {
     method = "GET",
     body?: unknown,
     extra: Record<string, string> = {},
+    signal?: AbortSignal,
   ): Promise<Tagged<T>> {
-    const response = await apiFetch(
-      `${this.baseUrl.replace(/\/+$/, "")}${path}`,
-      {
-        method,
-        headers: {
-          Accept: "application/json",
-          ...this.headers(),
-          ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-          ...extra,
-        },
-        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-        cache: "no-store",
+    const url = `${this.baseUrl.replace(/\/+$/, "")}${path}`;
+    const { data, headers } = await requestJson<T>(url, {
+      method,
+      headers: {
+        ...this.headers(),
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...extra,
       },
-    );
-    if (!response.ok) {
-      const error = siteError(response.status);
-      // 422 generation rejections carry closed-vocabulary pointers; surface
-      // them verbatim instead of hiding the exact failing scope.
-      try {
-        const problem = (await response.json()) as Partial<
-          Omit<PublicationReferenceProblem, "code">
-        > & { code?: string };
-        if (
-          response.status === 422 &&
-          Array.isArray(problem.referenceDiagnostics)
-        )
-          Object.assign(error, { referenceProblem: problem });
-        if (problem.code) Object.assign(error, { code: problem.code });
-        if (problem.code === "ACTIVATION_CONFLICT")
-          error.message = "线上候选已变化，请重新比较后确认激活。";
-        if (problem.code === "BUILD_NOT_READY")
-          error.message = "构建尚未成功，不能激活此候选。";
-        if (problem.code === "PREVIEW_STALE")
-          error.message = "预览已过期，请重新解析并预览。";
-        if (problem.code === "PUBLICATION_IN_USE")
-          error.message = "当前线上正在使用此快照或构建，无法删除。";
-        if (problem.code === "PUBLICATION_BUILD_IN_PROGRESS")
-          error.message = "该快照或构建正在处理中，请等待构建完成后再删除。";
-        if (problem.errors?.length)
-          Object.assign(error, { issues: problem.errors });
-      } catch {
-        // non-JSON diagnostics keep the status-mapped message
-      }
-      throw error;
-    }
-    if (response.status === 204) {
-      return {
-        value: undefined as T,
-        etag: response.headers.get("ETag") ?? "",
-      };
-    }
-    return {
-      value: (await response.json()) as T,
-      etag: response.headers.get("ETag") ?? "",
-    };
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      signal,
+      errorFactory: siteProblemError,
+    });
+    return { value: data, etag: headers.get("ETag") ?? "" };
   }
-  private async list<T>(path: string): Promise<T[]> {
+  private async list<T>(path: string, signal?: AbortSignal): Promise<T[]> {
     const items: T[] = [];
     let cursor: string | null = null;
     do {
+      signal?.throwIfAborted();
       const query = new URLSearchParams({ limit: "100" });
       if (cursor) query.set("cursor", cursor);
       const page: Tagged<{ items: T[]; nextCursor: string | null }> =
-        await this.request(`${path}?${query}`);
+        await this.request(`${path}?${query}`, "GET", undefined, {}, signal);
       items.push(...page.value.items);
       cursor = page.value.nextCursor;
     } while (cursor);
     return items;
   }
-  async load(projectId: string): Promise<SiteContext> {
+  async load(projectId: string, signal?: AbortSignal): Promise<SiteContext> {
     const path = `/projects/${encodeURIComponent(projectId)}`;
     const [project, sites, pins] = await Promise.all([
-      this.request<Schemas["Project"]>(path),
-      this.list<Site>(`${path}/sites`),
-      this.request<SitePins>(`${path}/site-pins`),
+      this.request<Schemas["Project"]>(path, "GET", undefined, {}, signal),
+      this.list<Site>(`${path}/sites`, signal),
+      this.request<SitePins>(`${path}/site-pins`, "GET", undefined, {}, signal),
     ]);
     return { project: project.value, sites, pins };
   }
-  get(id: string) {
-    return this.request<Site>(`/sites/${encodeURIComponent(id)}`);
+  get(id: string, signal?: AbortSignal) {
+    return this.request<Site>(
+      `/sites/${encodeURIComponent(id)}`,
+      "GET",
+      undefined,
+      {},
+      signal,
+    );
   }
   create(id: string, input: Schemas["CreateSite"], key: string) {
     return this.request<Site>(
@@ -338,9 +369,13 @@ export class HttpSiteService implements SiteService {
       { "If-Match": etag },
     );
   }
-  sources(id: string) {
+  sources(id: string, signal?: AbortSignal) {
     return this.request<SiteSources>(
       `/sites/${encodeURIComponent(id)}/sources`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
   replaceSources(id: string, sources: SiteSource[], etag: string) {
@@ -351,14 +386,22 @@ export class HttpSiteService implements SiteService {
       { "If-Match": etag },
     );
   }
-  resolution(id: string) {
+  resolution(id: string, signal?: AbortSignal) {
     return this.request<SiteSourceResolution>(
       `/sites/${encodeURIComponent(id)}/sources/resolution`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
-  audienceRisk(id: string) {
+  audienceRisk(id: string, signal?: AbortSignal) {
     return this.request<SiteAudienceRisk>(
       `/sites/${encodeURIComponent(id)}/audience-risk`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
   confirmAudienceRisk(
@@ -381,9 +424,13 @@ export class HttpSiteService implements SiteService {
       { "Idempotency-Key": key },
     );
   }
-  navigation(id: string) {
+  navigation(id: string, signal?: AbortSignal) {
     return this.request<SiteNavigation>(
       `/sites/${encodeURIComponent(id)}/navigation`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
   replaceNavigation(id: string, nodes: SiteNavigationNode[], etag: string) {
@@ -394,13 +441,23 @@ export class HttpSiteService implements SiteService {
       { "If-Match": etag },
     );
   }
-  navigationResolution(id: string) {
+  navigationResolution(id: string, signal?: AbortSignal) {
     return this.request<SiteNavigationResolution>(
       `/sites/${encodeURIComponent(id)}/navigation/resolution`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
-  theme(id: string) {
-    return this.request<SiteTheme>(`/sites/${encodeURIComponent(id)}/theme`);
+  theme(id: string, signal?: AbortSignal) {
+    return this.request<SiteTheme>(
+      `/sites/${encodeURIComponent(id)}/theme`,
+      "GET",
+      undefined,
+      {},
+      signal,
+    );
   }
   replaceTheme(
     id: string,
@@ -418,14 +475,19 @@ export class HttpSiteService implements SiteService {
       { "If-Match": etag },
     );
   }
-  themeResolution(id: string) {
+  themeResolution(id: string, signal?: AbortSignal) {
     return this.request<SiteThemeResolutionV2>(
       `/sites/${encodeURIComponent(id)}/theme/resolution-v2`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
-  publications(id: string) {
+  publications(id: string, signal?: AbortSignal) {
     return this.list<PublicationSnapshot>(
       `/sites/${encodeURIComponent(id)}/publications`,
+      signal,
     );
   }
   createPublication(id: string, key: string) {
@@ -436,9 +498,13 @@ export class HttpSiteService implements SiteService {
       { "Idempotency-Key": key },
     );
   }
-  publication(id: string, publicationId: string) {
+  publication(id: string, publicationId: string, signal?: AbortSignal) {
     return this.request<PublicationSnapshotDetail>(
       `/sites/${encodeURIComponent(id)}/publications/${encodeURIComponent(publicationId)}`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
   async deletePublication(id: string, publicationId: string) {
@@ -447,9 +513,10 @@ export class HttpSiteService implements SiteService {
       "DELETE",
     );
   }
-  builds(site: string, publication: string) {
+  builds(site: string, publication: string, signal?: AbortSignal) {
     return this.list<PublicationBuild>(
       `/sites/${encodeURIComponent(site)}/publications/${encodeURIComponent(publication)}/builds`,
+      signal,
     );
   }
   async deleteBuild(site: string, buildId: string) {
@@ -477,14 +544,22 @@ export class HttpSiteService implements SiteService {
       { "Idempotency-Key": key },
     );
   }
-  history(site: string, cursor?: string) {
+  history(site: string, cursor?: string, signal?: AbortSignal) {
     return this.request<PublicationHistory>(
       `/sites/${encodeURIComponent(site)}/history${cursor ? "?cursor=" + encodeURIComponent(cursor) : ""}`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
-  rollbackComparison(site: string, build: string) {
+  rollbackComparison(site: string, build: string, signal?: AbortSignal) {
     return this.request<RollbackComparison>(
       `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(build)}/rollback`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
   rollback(
@@ -502,9 +577,13 @@ export class HttpSiteService implements SiteService {
       { "Idempotency-Key": key },
     );
   }
-  activationComparison(site: string, build: string) {
+  activationComparison(site: string, build: string, signal?: AbortSignal) {
     return this.request<ActivationComparison>(
       `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(build)}/activation`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
   activate(site: string, build: string, comparisonToken: string, key: string) {
@@ -529,14 +608,22 @@ export class HttpSiteService implements SiteService {
       { "Idempotency-Key": key },
     );
   }
-  build(site: string, id: string) {
+  build(site: string, id: string, signal?: AbortSignal) {
     return this.request<PublicationBuild>(
       `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(id)}`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
-  buildContent(site: string, id: string) {
+  buildContent(site: string, id: string, signal?: AbortSignal) {
     return this.request<PublicationBuildContent>(
       `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(id)}/content`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
   createPreview(site: string, key: string) {
@@ -547,32 +634,56 @@ export class HttpSiteService implements SiteService {
       { "Idempotency-Key": key },
     );
   }
-  preview(site: string, preview: string) {
+  preview(site: string, preview: string, signal?: AbortSignal) {
     return this.request<SitePreview>(
       `/sites/${encodeURIComponent(site)}/previews/${encodeURIComponent(preview)}`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
-  previewBuild(site: string, preview: string, key: string) {
+  previewBuild(
+    site: string,
+    preview: string,
+    key: string,
+    signal?: AbortSignal,
+  ) {
     return this.request<PublicationBuild>(
       `/sites/${encodeURIComponent(site)}/previews/${encodeURIComponent(preview)}/builds`,
       "POST",
       {},
       { "Idempotency-Key": key },
+      signal,
     );
   }
-  previewAsset(site: string, preview: string, asset: string) {
+  previewAsset(
+    site: string,
+    preview: string,
+    asset: string,
+    signal?: AbortSignal,
+  ) {
     return this.request<Schemas["AssetVersionContent"]>(
       `/sites/${encodeURIComponent(site)}/previews/${encodeURIComponent(preview)}/assets/${encodeURIComponent(asset)}/content`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
   }
-  spaces(id: string) {
+  spaces(id: string, signal?: AbortSignal) {
     return this.list<Schemas["Space"]>(
       `/projects/${encodeURIComponent(id)}/spaces`,
+      signal,
     );
   }
-  async spaceTree(id: string) {
+  async spaceTree(id: string, signal?: AbortSignal) {
     const res = await this.request<Schemas["SpaceTreeResponse"]>(
       `/spaces/${encodeURIComponent(id)}/tree`,
+      "GET",
+      undefined,
+      {},
+      signal,
     );
     return res.value;
   }

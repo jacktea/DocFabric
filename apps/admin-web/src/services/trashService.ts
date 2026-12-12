@@ -183,6 +183,7 @@ export interface TrashService {
   getDocumentDeletePreflight(
     documentId: string,
     childrenStrategy?: ChildrenDeletionStrategy,
+    signal?: AbortSignal,
   ): Promise<DocumentDeletePreflight>;
   deleteDocument(
     documentId: string,
@@ -210,8 +211,14 @@ export interface TrashService {
     locale: string,
     etag: string,
   ): Promise<void>;
-  listSpaceTrash(spaceId: string): Promise<SpaceTrashList>;
-  emptySpaceTrash(spaceId: string): Promise<EmptySpaceTrashResult>;
+  listSpaceTrash(
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<SpaceTrashList>;
+  emptySpaceTrash(
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<EmptySpaceTrashResult>;
 
   // FAQ Trash
   deleteFaq(faqId: string, etag: string): Promise<DeleteFaqResult>;
@@ -228,12 +235,19 @@ export interface TrashService {
     etag: string,
   ): Promise<Tagged<CoreFaq>>;
   purgeFaqVariant(faqId: string, locale: string, etag: string): Promise<void>;
-  listProjectFaqTrash(projectId: string): Promise<ProjectFaqTrashList>;
-  emptyProjectFaqTrash(projectId: string): Promise<EmptyProjectFaqTrashResult>;
+  listProjectFaqTrash(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<ProjectFaqTrashList>;
+  emptyProjectFaqTrash(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<EmptyProjectFaqTrashResult>;
 
   // API Definition Trash
   getApiDefinitionDeletePreflight(
     apiDefinitionId: string,
+    signal?: AbortSignal,
   ): Promise<ApiDefinitionDeletePreflight>;
   deleteApiDefinition(
     apiDefinitionId: string,
@@ -247,9 +261,11 @@ export interface TrashService {
   purgeApiDefinition(apiDefinitionId: string, etag: string): Promise<void>;
   listProjectApiDefinitionTrash(
     projectId: string,
+    signal?: AbortSignal,
   ): Promise<ProjectApiDefinitionTrashList>;
   emptyProjectApiDefinitionTrash(
     projectId: string,
+    signal?: AbortSignal,
   ): Promise<EmptyProjectApiDefinitionTrashResult>;
 }
 
@@ -304,6 +320,7 @@ export class HttpTrashService implements TrashService {
   async getDocumentDeletePreflight(
     documentId: string,
     childrenStrategy?: ChildrenDeletionStrategy,
+    signal?: AbortSignal,
   ): Promise<DocumentDeletePreflight> {
     const { data, error, response } = await this.client.GET(
       "/documents/{documentId}/delete-preflight",
@@ -312,6 +329,7 @@ export class HttpTrashService implements TrashService {
           path: { documentId },
           query: childrenStrategy ? { childrenStrategy } : undefined,
         },
+        signal,
       },
     );
     return unwrapData(data, error, response);
@@ -422,22 +440,30 @@ export class HttpTrashService implements TrashService {
     unwrapNoContent(error, response);
   }
 
-  async listSpaceTrash(spaceId: string): Promise<SpaceTrashList> {
+  async listSpaceTrash(
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<SpaceTrashList> {
     const { data, error, response } = await this.client.GET(
       "/spaces/{spaceId}/trash",
       {
         params: { path: { spaceId } },
+        signal,
       },
     );
     return unwrapData(data, error, response);
   }
 
-  async emptySpaceTrash(spaceId: string): Promise<EmptySpaceTrashResult> {
+  async emptySpaceTrash(
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<EmptySpaceTrashResult> {
     const { data, error, response } = await this.client.POST(
       "/spaces/{spaceId}/trash/empty",
       {
         params: { path: { spaceId } },
         body: { confirm: true },
+        signal,
       },
     );
     return unwrapData(data, error, response);
@@ -535,11 +561,15 @@ export class HttpTrashService implements TrashService {
     unwrapNoContent(error, response);
   }
 
-  async listProjectFaqTrash(projectId: string): Promise<ProjectFaqTrashList> {
+  async listProjectFaqTrash(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<ProjectFaqTrashList> {
     const { data, error, response } = await this.client.GET(
       "/projects/{projectId}/faqs/trash",
       {
         params: { path: { projectId } },
+        signal,
       },
     );
     return unwrapData(data, error, response);
@@ -547,12 +577,14 @@ export class HttpTrashService implements TrashService {
 
   async emptyProjectFaqTrash(
     projectId: string,
+    signal?: AbortSignal,
   ): Promise<EmptyProjectFaqTrashResult> {
     const { data, error, response } = await this.client.POST(
       "/projects/{projectId}/faqs/trash/empty",
       {
         params: { path: { projectId } },
         body: { confirm: true },
+        signal,
       },
     );
     return unwrapData(data, error, response);
@@ -560,11 +592,13 @@ export class HttpTrashService implements TrashService {
 
   async getApiDefinitionDeletePreflight(
     apiDefinitionId: string,
+    signal?: AbortSignal,
   ): Promise<ApiDefinitionDeletePreflight> {
     const { data, error, response } = await this.client.GET(
       "/api-definitions/{apiDefinitionId}/delete-preflight",
       {
         params: { path: { apiDefinitionId } },
+        signal,
       },
     );
     return unwrapData(data, error, response);
@@ -635,12 +669,14 @@ export class HttpTrashService implements TrashService {
 
   async emptyProjectApiDefinitionTrash(
     projectId: string,
+    signal?: AbortSignal,
   ): Promise<EmptyProjectApiDefinitionTrashResult> {
     const { data, error, response } = await this.client.POST(
       "/projects/{projectId}/api-definitions/trash/empty",
       {
         params: { path: { projectId } },
         body: { confirm: true },
+        signal,
       },
     );
     return unwrapData(data, error, response);

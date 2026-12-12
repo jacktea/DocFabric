@@ -13,7 +13,7 @@ import { contentSlugProblem } from "./contentSlug.ts";
  */
 
 import type { components, operations } from "@docfabric/core-client";
-import { apiFetch } from "./http.ts";
+import { requestJson } from "./http.ts";
 import type {
   DocumentItem,
   EditorialState,
@@ -98,8 +98,9 @@ export interface SpaceService {
     projectId: string,
     params?: SpaceFilterParams,
     options?: SpaceListOptions,
+    signal?: AbortSignal,
   ): Promise<SpaceListResult>;
-  getSpace(spaceId: string): Promise<SpaceItem | null>;
+  getSpace(spaceId: string, signal?: AbortSignal): Promise<SpaceItem | null>;
   supportsMetadata(projectId: string, signal?: AbortSignal): Promise<boolean>;
   listOwnerCandidates(
     projectId: string,
@@ -141,6 +142,7 @@ export interface SpaceService {
   getSpacePermissions(
     projectId: string,
     spaceId: string,
+    signal?: AbortSignal,
   ): Promise<SpacePermissionsData>;
   updateSpacePermissionMode(
     projectId: string,
@@ -158,9 +160,12 @@ export interface SpaceService {
     spaceId: string,
     grantId: string,
   ): Promise<boolean>;
-  getSpaceDocuments(spaceId: string): Promise<DocumentItem[]>;
+  getSpaceDocuments(
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentItem[]>;
   archiveDocument(documentId: string): Promise<DocumentItem>;
-  getSpaceStats(spaceId: string): Promise<SpaceStats>;
+  getSpaceStats(spaceId: string, signal?: AbortSignal): Promise<SpaceStats>;
 }
 
 export function computeSpaceStatsFromTree(
@@ -460,6 +465,7 @@ export class DefaultSpaceService implements SpaceService {
     projectId: string,
     params: SpaceFilterParams = {},
     _options?: SpaceListOptions,
+    _signal?: AbortSignal,
   ): Promise<SpaceListResult> {
     const projectSpaces = this.spaces.filter((s) => s.projectId === projectId);
     const result = filterAndSortSpaces(projectSpaces, params, "updated");
@@ -1283,39 +1289,40 @@ export class HttpSpaceService implements SpaceService {
   private async request<T>(
     endpoint: string,
     options: RequestInit = {},
+    cacheTtlMs = 0,
   ): Promise<{ data: T; headers: Headers }> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const headers = new Headers({
-      Accept: "application/json",
-      ...this.getHeaders(),
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers as Record<string, string>),
+    const { data, headers } = await requestJson<T>(url, {
+      method: options.method,
+      headers: {
+        ...this.getHeaders(),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers as Record<string, string> | undefined),
+      },
+      body: options.body as BodyInit | null | undefined,
+      signal: options.signal ?? undefined,
+      errorFactory: spaceHttpError,
+      cacheTtlMs,
     });
-    const res = await apiFetch(url, { ...options, headers });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // status-only error remains visible
-      }
-      throw spaceHttpError(res.status, body, url);
-    }
-    if (res.status === 204) {
-      return { data: undefined as T, headers: res.headers };
-    }
-    const data = (await res.json()) as T;
-    return { data, headers: res.headers };
+    return { data, headers };
   }
 
-  private async listAll<T>(endpoint: string, key: "items"): Promise<T[]> {
+  private async listAll<T>(
+    endpoint: string,
+    key: "items",
+    signal?: AbortSignal,
+    cacheTtlMs = 0,
+  ): Promise<T[]> {
     const items: T[] = [];
     let cursor: string | null = null;
     do {
+      signal?.throwIfAborted();
       const query = new URLSearchParams({ limit: "100" });
       if (cursor) query.set("cursor", cursor);
       const { data } = await this.request<Record<string, unknown>>(
         `${endpoint}?${query.toString()}`,
+        { signal },
+        cacheTtlMs,
       );
       items.push(...((data[key] as T[]) ?? []));
       cursor = (data.nextCursor as string | null) ?? null;
@@ -1327,10 +1334,12 @@ export class HttpSpaceService implements SpaceService {
     projectId: string,
     params: SpaceFilterParams = {},
     options: SpaceListOptions = {},
+    signal?: AbortSignal,
   ): Promise<SpaceListResult> {
     const cores = await this.listAll<CoreSpace>(
       `/projects/${encodeURIComponent(projectId)}/spaces`,
       "items",
+      signal,
     );
 
     const includeCounts = options.includeCounts ?? false;
@@ -1344,6 +1353,7 @@ export class HttpSpaceService implements SpaceService {
         ? this.listAll<CoreDocument>(
             `/projects/${encodeURIComponent(projectId)}/documents`,
             "items",
+            signal,
           ).catch(() => {
             docsAvailable = false;
             return [] as CoreDocument[];
@@ -1396,10 +1406,14 @@ export class HttpSpaceService implements SpaceService {
     };
   }
 
-  async getSpace(spaceId: string): Promise<SpaceItem | null> {
+  async getSpace(
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<SpaceItem | null> {
     try {
       const { data, headers } = await this.request<CoreSpace>(
         `/spaces/${encodeURIComponent(spaceId)}`,
+        { signal },
       );
       return adaptCoreSpace(data, { etag: headers.get("ETag") ?? "" });
     } catch (err) {
@@ -1584,9 +1598,11 @@ export class HttpSpaceService implements SpaceService {
   private async permissionView(
     projectId: string,
     spaceId: string,
+    signal?: AbortSignal,
   ): Promise<{ view: CorePermissionView; etag: string }> {
     const { data, headers } = await this.request<CorePermissionView>(
       `/projects/${encodeURIComponent(projectId)}/permissions?spaceId=${encodeURIComponent(spaceId)}`,
+      { signal },
     );
     return { view: data, etag: headers.get("ETag") ?? "" };
   }
@@ -1594,8 +1610,13 @@ export class HttpSpaceService implements SpaceService {
   async getSpacePermissions(
     projectId: string,
     spaceId: string,
+    signal?: AbortSignal,
   ): Promise<SpacePermissionsData> {
-    const { view, etag } = await this.permissionView(projectId, spaceId);
+    const { view, etag } = await this.permissionView(
+      projectId,
+      spaceId,
+      signal,
+    );
     return { ...permissionViewToSpace(view, etag), raw: view };
   }
 
@@ -1652,13 +1673,17 @@ export class HttpSpaceService implements SpaceService {
     );
   }
 
-  async getSpaceDocuments(spaceId: string): Promise<DocumentItem[]> {
+  async getSpaceDocuments(
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentItem[]> {
     const [cores, space] = await Promise.all([
       this.listAll<CoreDocument>(
         `/spaces/${encodeURIComponent(spaceId)}/documents`,
         "items",
+        signal,
       ),
-      this.getSpace(spaceId),
+      this.getSpace(spaceId, signal),
     ]);
     if (!space) return [];
     const coreSpaces: CoreSpaceIdentity[] = [
@@ -1685,10 +1710,13 @@ export class HttpSpaceService implements SpaceService {
     );
   }
 
-  async getSpaceStats(spaceId: string): Promise<SpaceStats> {
+  async getSpaceStats(
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<SpaceStats> {
     const [tree, docs] = await Promise.all([
-      this.getSpaceTree(spaceId),
-      this.getSpaceDocuments(spaceId).catch(() => [] as DocumentItem[]),
+      this.getSpaceTree(spaceId, undefined, signal),
+      this.getSpaceDocuments(spaceId, signal).catch(() => [] as DocumentItem[]),
     ]);
     return computeSpaceStatsFromTree(tree.nodes, docs);
   }

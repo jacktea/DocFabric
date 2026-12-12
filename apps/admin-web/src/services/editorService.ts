@@ -87,6 +87,7 @@ export interface EditorService {
     documentId: string,
     locale: string,
     projectId?: string,
+    signal?: AbortSignal,
   ): Promise<EditorSnapshot>;
   save(
     documentId: string,
@@ -107,7 +108,11 @@ export interface EditorService {
     etag: string,
     key: string,
   ): Promise<Tagged<Editorial>>;
-  history(documentId: string, locale: string): Promise<Revision[]>;
+  history(
+    documentId: string,
+    locale: string,
+    signal?: AbortSignal,
+  ): Promise<Revision[]>;
   getWorkingCopy?(
     documentId: string,
     locale: string,
@@ -119,7 +124,11 @@ export interface EditorService {
     revision: number,
     signal?: AbortSignal,
   ): Promise<Revision | null>;
-  getEditorial(documentId: string, locale: string): Promise<Tagged<Editorial>>;
+  getEditorial(
+    documentId: string,
+    locale: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<Editorial>>;
   getDocument(
     documentId: string,
     options?: { projectId?: string; signal?: AbortSignal },
@@ -134,13 +143,16 @@ export interface EditorService {
     input: DuplicateDocumentInput,
     key: string,
   ): Promise<Tagged<Schemas["Document"]>>;
-  getGovernance(documentId: string): Promise<Tagged<DocumentGovernance>>;
+  getGovernance(
+    documentId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<DocumentGovernance>>;
   updateGovernance(
     documentId: string,
     input: ReplaceDocumentGovernance,
     etag: string,
   ): Promise<Tagged<DocumentGovernance>>;
-  getHealth(documentId: string): Promise<DocumentHealth>;
+  getHealth(documentId: string, signal?: AbortSignal): Promise<DocumentHealth>;
 }
 export class EditorError extends Error {
   status: number;
@@ -230,29 +242,34 @@ export class HttpEditorService implements EditorService {
     id: string,
     locale: string,
     projectId?: string,
+    signal?: AbortSignal,
   ): Promise<EditorSnapshot> {
+    const init = signal ? { signal } : {};
     const { value: document, etag: documentEtag } = await this.request<
       Schemas["Document"]
-    >(`/documents/${encodeURIComponent(id)}`, {}, true);
+    >(`/documents/${encodeURIComponent(id)}`, init, true);
     if (projectId && document.projectId !== projectId)
       throw new EditorError(404, null);
     const [governance, permissions, space, project] = await Promise.all([
       this.request<DocumentGovernance>(
         `/documents/${encodeURIComponent(id)}/governance`,
-        {},
+        init,
         true,
       ),
       this.request<Schemas["PermissionView"]>(
         `/projects/${encodeURIComponent(document.projectId)}/permissions?spaceId=${encodeURIComponent(document.spaceId)}&documentId=${encodeURIComponent(id)}`,
+        init,
       ),
       this.request<Schemas["Space"]>(
         `/spaces/${encodeURIComponent(document.spaceId)}`,
+        init,
       ).catch((error: unknown) => {
         if (error instanceof EditorError && error.status === 404) return null;
         throw error;
       }),
       this.request<Schemas["Project"]>(
         `/projects/${encodeURIComponent(document.projectId)}`,
+        init,
       ),
     ]);
 
@@ -279,8 +296,8 @@ export class HttpEditorService implements EditorService {
     }
 
     const [draft, editorial] = await Promise.all([
-      this.request<WorkingCopy>(this.path(id, locale, "draft"), {}, true),
-      this.request<Editorial>(this.path(id, locale, "editorial"), {}, true),
+      this.request<WorkingCopy>(this.path(id, locale, "draft"), init, true),
+      this.request<Editorial>(this.path(id, locale, "editorial"), init, true),
     ]);
     const approvedRevisionSnapshot =
       editorial.value.approvedRevision !== null
@@ -288,6 +305,7 @@ export class HttpEditorService implements EditorService {
             id,
             locale,
             editorial.value.approvedRevision,
+            signal,
           ).catch(() => null)
         : null;
 
@@ -446,10 +464,15 @@ export class HttpEditorService implements EditorService {
       true,
     );
   }
-  async history(id: string, locale: string): Promise<Revision[]> {
+  async history(
+    id: string,
+    locale: string,
+    signal?: AbortSignal,
+  ): Promise<Revision[]> {
     return (
       await this.request<Schemas["RevisionList"]>(
         this.path(id, locale, "revisions") + "&limit=100",
+        signal ? { signal } : {},
       )
     ).value.items.map(toRevision);
   }
@@ -482,10 +505,14 @@ export class HttpEditorService implements EditorService {
     const first = list.value.items?.[0];
     return first ? toRevision(first) : null;
   }
-  getEditorial(id: string, locale: string): Promise<Tagged<Editorial>> {
+  getEditorial(
+    id: string,
+    locale: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<Editorial>> {
     return this.request<Editorial>(
       this.path(id, locale, "editorial"),
-      {},
+      signal ? { signal } : {},
       true,
     );
   }

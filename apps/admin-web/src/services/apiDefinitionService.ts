@@ -3,7 +3,7 @@ import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import type { ApiDefinitionContract } from "./apiContractTypes.ts";
 import { fixtureApiContract } from "./apiContractFixture.ts";
-import { apiFetch } from "./http.ts";
+import { requestJson } from "./http.ts";
 
 /**
  * P6-T003: API Definition 管理、概览、修订与设置/导入的服务层。
@@ -46,8 +46,12 @@ export interface ApiDefinitionService {
   listApiDefinitions(
     projectId: string,
     options?: ApiDefinitionListOptions,
+    signal?: AbortSignal,
   ): Promise<{ items: CoreApiDefinition[]; nextCursor: string | null }>;
-  getApiDefinition(apiDefinitionId: string): Promise<Tagged<CoreApiDefinition>>;
+  getApiDefinition(
+    apiDefinitionId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<CoreApiDefinition>>;
   createApiDefinition(
     projectId: string,
     input: CoreCreateApiDefinition,
@@ -69,6 +73,7 @@ export interface ApiDefinitionService {
   listApiDefinitionRevisions(
     apiDefinitionId: string,
     options?: { limit?: number; cursor?: string },
+    signal?: AbortSignal,
   ): Promise<{
     items: CoreApiDefinitionRevisionSummary[];
     nextCursor: string | null;
@@ -76,10 +81,12 @@ export interface ApiDefinitionService {
   getApiDefinitionRevision(
     apiDefinitionId: string,
     revision: number,
+    signal?: AbortSignal,
   ): Promise<CoreApiDefinitionRevision>;
   getApiDefinitionContract(
     apiDefinitionId: string,
     revision: number,
+    signal?: AbortSignal,
   ): Promise<ApiDefinitionContract>;
   preflightApiDefinitionRevision(
     apiDefinitionId: string,
@@ -226,30 +233,24 @@ export class HttpApiDefinitionService implements ApiDefinitionService {
     options: RequestInit = {},
   ): Promise<{ data: T; headers: Headers }> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const headers = new Headers({
-      Accept: "application/json",
-      ...this.getHeaders(),
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers as Record<string, string>),
+    const { data, headers } = await requestJson<T>(url, {
+      method: options.method,
+      headers: {
+        ...this.getHeaders(),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers as Record<string, string> | undefined),
+      },
+      body: options.body as BodyInit | null | undefined,
+      signal: options.signal ?? undefined,
+      errorFactory: apiDefinitionHttpError,
     });
-    const res = await apiFetch(url, { ...options, headers });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // status-only error remains visible
-      }
-      throw apiDefinitionHttpError(res.status, body, url);
-    }
-    const data =
-      res.status === 204 ? (undefined as T) : ((await res.json()) as T);
-    return { data, headers: res.headers };
+    return { data, headers };
   }
 
   async listApiDefinitions(
     projectId: string,
     options: ApiDefinitionListOptions = {},
+    signal?: AbortSignal,
   ): Promise<{ items: CoreApiDefinition[]; nextCursor: string | null }> {
     const query = new URLSearchParams();
     if (options.cursor) query.set("cursor", options.cursor);
@@ -259,15 +260,17 @@ export class HttpApiDefinitionService implements ApiDefinitionService {
     const { data } = await this.request<{
       items: CoreApiDefinition[];
       nextCursor: string | null;
-    }>(`/projects/${projectId}/api-definitions${qs}`);
+    }>(`/projects/${projectId}/api-definitions${qs}`, { signal });
     return { items: data.items, nextCursor: data.nextCursor };
   }
 
   async getApiDefinition(
     apiDefinitionId: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreApiDefinition>> {
     const { data, headers } = await this.request<CoreApiDefinition>(
       `/api-definitions/${apiDefinitionId}`,
+      { signal },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
@@ -342,6 +345,7 @@ export class HttpApiDefinitionService implements ApiDefinitionService {
   async listApiDefinitionRevisions(
     apiDefinitionId: string,
     options: { limit?: number; cursor?: string } = {},
+    signal?: AbortSignal,
   ): Promise<{
     items: CoreApiDefinitionRevisionSummary[];
     nextCursor: string | null;
@@ -352,16 +356,20 @@ export class HttpApiDefinitionService implements ApiDefinitionService {
     const { data } = await this.request<{
       items: CoreApiDefinitionRevisionSummary[];
       nextCursor: string | null;
-    }>(`/api-definitions/${apiDefinitionId}/revisions?${query.toString()}`);
+    }>(`/api-definitions/${apiDefinitionId}/revisions?${query.toString()}`, {
+      signal,
+    });
     return { items: data.items, nextCursor: data.nextCursor };
   }
 
   async getApiDefinitionRevision(
     apiDefinitionId: string,
     revision: number,
+    signal?: AbortSignal,
   ): Promise<CoreApiDefinitionRevision> {
     const { data } = await this.request<CoreApiDefinitionRevision>(
       `/api-definitions/${apiDefinitionId}/revisions/${revision}`,
+      { signal },
     );
     return data;
   }
@@ -369,9 +377,11 @@ export class HttpApiDefinitionService implements ApiDefinitionService {
   async getApiDefinitionContract(
     apiDefinitionId: string,
     revision: number,
+    signal?: AbortSignal,
   ): Promise<ApiDefinitionContract> {
     const { data } = await this.request<ApiDefinitionContract>(
       `/api-definitions/${apiDefinitionId}/revisions/${revision}/contract`,
+      { signal },
     );
     return data;
   }

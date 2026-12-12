@@ -36,6 +36,7 @@ import {
   localStoragePreferences,
   onboardingProgress,
   type OnboardingAggregate,
+  type OnboardingSeed,
   type OnboardingService,
 } from "../../services/onboardingService.ts";
 
@@ -202,6 +203,12 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   const [error, setError] = useState<ViewError | null>(null);
   // 乱序响应守卫：重试或服务切换并发时，迟到的旧响应不得覆盖新状态。
   const loadSeq = React.useRef(0);
+  // P8-T016: 切项目/卸载立即中止旧聚合，StrictMode 下不残留翻页。
+  const loadControllerRef = React.useRef<AbortController | null>(null);
+  const onboardingControllerRef = React.useRef<AbortController | null>(null);
+  const aggregateReady = aggregate !== null;
+  const [onboardingDetailsLoaded, setOnboardingDetailsLoaded] = useState(false);
+  const [onboardingDetailsFailed, setOnboardingDetailsFailed] = useState(false);
 
   // P8-T003: the Overview entry shows the complete governance marker count.
   // A failed read omits the count but keeps the navigable entry; it never
@@ -214,10 +221,13 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
     [demoMode],
   );
   const [governanceIssues, setGovernanceIssues] = useState<number | null>(null);
+  // 治理标记在聚合落定后单独读取：不计入总览冷启动的 6 个并发请求。
   useEffect(() => {
+    if (!aggregateReady) return;
+    const controller = new AbortController();
     let live = true;
     void governanceService
-      .list(currentProject.id, { limit: 1 })
+      .list(currentProject.id, { limit: 1 }, controller.signal)
       .then((result) => {
         if (live) setGovernanceIssues(result.summary.issues);
       })
@@ -226,8 +236,9 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
       });
     return () => {
       live = false;
+      controller.abort();
     };
-  }, [governanceService, currentProject.id]);
+  }, [aggregateReady, governanceService, currentProject.id]);
 
   // P3-T013 首次使用引导：十步状态按真实资源推导；暂停/跳过为浏览器本地
   // UI 偏好（非业务状态），推导失败只影响入口文案，不影响总览本身。
@@ -255,29 +266,86 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   const [panelOpenRequested, setPanelOpenRequested] = useState(false);
   const onboardingSeq = React.useRef(0);
 
-  const loadOnboarding = useCallback(async () => {
+  // 总览聚合直接成为 Onboarding 的 seed：冷启动摘要计算零网络请求。
+  const onboardingSeed = useMemo<OnboardingSeed | null>(
+    () =>
+      aggregate
+        ? {
+            project: aggregate.project,
+            spaces: aggregate.spaces,
+            sites: aggregate.sites.flatMap((slot) =>
+              slot.available ? [slot.site] : [],
+            ),
+            documentCount: aggregate.counts.documents,
+            assetCount: aggregate.counts.assets,
+          }
+        : null,
+    [aggregate],
+  );
+
+  // 摘要：只按 seed/计数推导步骤 1–3 与站点是否存在，步骤 4/7–10 显式待核验。
+  useEffect(() => {
+    if (!onboardingSeed) return;
     const seq = ++onboardingSeq.current;
+    onboardingControllerRef.current?.abort();
+    const controller = new AbortController();
+    onboardingControllerRef.current = controller;
+    void onboardingBaseService
+      .compute(currentProject.id, {
+        seed: onboardingSeed,
+        details: false,
+        signal: controller.signal,
+      })
+      .then((next) => {
+        if (seq !== onboardingSeq.current) return;
+        setOnboarding(next);
+        setOnboardingFailed(false);
+        setOnboardingDetailsLoaded(false);
+        setOnboardingDetailsFailed(false);
+        setSkipped(prefs.skipped());
+      })
+      .catch(() => {
+        if (seq === onboardingSeq.current) setOnboardingFailed(true);
+      });
+    return () => controller.abort();
+  }, [onboardingBaseService, currentProject.id, onboardingSeed, prefs]);
+
+  // 详情：仅在引导面板真正展开后按需计算步骤 4 与 7–10。
+  const loadOnboardingDetails = useCallback(async () => {
+    if (!onboardingSeed) return;
+    const controller = new AbortController();
+    onboardingControllerRef.current?.abort();
+    onboardingControllerRef.current = controller;
     try {
-      const next = await onboardingBaseService.compute(currentProject.id);
-      if (seq !== onboardingSeq.current) return;
+      const next = await onboardingBaseService.compute(currentProject.id, {
+        seed: onboardingSeed,
+        details: true,
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
       setOnboarding(next);
       setOnboardingFailed(false);
+      setOnboardingDetailsLoaded(true);
+      setOnboardingDetailsFailed(false);
       setSkipped(prefs.skipped());
     } catch {
-      if (seq === onboardingSeq.current) setOnboardingFailed(true);
+      if (!controller.signal.aborted) setOnboardingDetailsFailed(true);
     }
-  }, [onboardingBaseService, currentProject.id, prefs]);
+  }, [onboardingBaseService, currentProject.id, onboardingSeed, prefs]);
 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
+    loadControllerRef.current?.abort();
+    const controller = new AbortController();
+    loadControllerRef.current = controller;
     setLoading(true);
     setError(null);
     try {
-      const tagged = await overview.load(currentProject.id);
-      if (seq !== loadSeq.current) return;
+      const tagged = await overview.load(currentProject.id, controller.signal);
+      if (seq !== loadSeq.current || controller.signal.aborted) return;
       setAggregate(tagged.value);
     } catch (err) {
-      if (seq !== loadSeq.current) return;
+      if (seq !== loadSeq.current || controller.signal.aborted) return;
       setAggregate(null);
       setError(viewErrorFrom(err));
     } finally {
@@ -287,15 +355,10 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
 
   useEffect(() => {
     void load();
+    return () => loadControllerRef.current?.abort();
   }, [load]);
 
-  useEffect(() => {
-    if (!aggregate || (paused && !panelOpenRequested)) return;
-    const timer = window.setTimeout(() => {
-      void loadOnboarding();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [aggregate, paused, panelOpenRequested, loadOnboarding]);
+  useEffect(() => () => onboardingControllerRef.current?.abort(), []);
 
   // 跳过只改本地偏好并按同一线索重推导（纯函数，不重新读取）。
   const steps = useMemo(
@@ -323,6 +386,20 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
       : !paused && (noSitesYet || panelOpenRequested));
   const showEntry =
     panelAggregate !== null ? demoMode || !progress.complete || paused : true; // 推导失败仍保留入口（不含计数）
+  // 展开面板后才计算步骤 4/7–10（草稿扫描与站点配置），冷启动不触发。
+  useEffect(() => {
+    if (!showPanel || onboardingDetailsLoaded || onboardingDetailsFailed)
+      return;
+    const timer = window.setTimeout(() => {
+      void loadOnboardingDetails();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [
+    showPanel,
+    onboardingDetailsLoaded,
+    onboardingDetailsFailed,
+    loadOnboardingDetails,
+  ]);
   const handlePause = useCallback(() => {
     prefs.pause();
     setPaused(true);
@@ -337,8 +414,8 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
     prefs.resume();
     setPaused(false);
     setPanelOpenRequested(true);
-    if (!onboarding || onboardingFailed) void loadOnboarding();
-  }, [demoMode, prefs, onboarding, onboardingFailed, loadOnboarding]);
+    setOnboardingDetailsFailed(false);
+  }, [demoMode, prefs]);
   const handleSkip = useCallback(
     (id: OnboardingStepId) => {
       prefs.skip(id);
@@ -409,7 +486,8 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
     );
   }
 
-  const { project, counts, pendingReviews } = aggregate;
+  const { project, counts, pendingReviews, pendingReviewTotal } = aggregate;
+  const pendingListTruncated = pendingReviewTotal > pendingReviews.length;
   const openReview = (item: PendingReviewItem) =>
     navigate(
       `documents?documentId=${encodeURIComponent(item.documentId)}&locale=${encodeURIComponent(item.locale)}&mode=review&revision=${item.reviewRevision}${overview.demo ? "&demo=editor" : ""}`,
@@ -469,7 +547,9 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
             <p className="text-xs text-muted-foreground mt-0.5">
               {panelAggregate
                 ? `已完成 ${progress.doneCount} / ${progress.total} 步；跳过与无法核验不计入完成。`
-                : "步骤状态按真实资源推导；当前无法读取引导状态，可重试。"}
+                : onboardingFailed
+                  ? "引导状态读取失败（真实资源推导不可用）；可重试。"
+                  : "步骤状态按真实资源推导；当前无法读取引导状态，可重试。"}
             </p>
           </div>
           <Button
@@ -566,14 +646,14 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
             size={15}
             className="text-muted-foreground"
           />
-          {pendingReviews.length > 0 ? (
+          {pendingReviewTotal > 0 ? (
             <>
               待审核修订
               <strong
                 className="text-foreground"
                 data-testid="overview-pending-count"
               >
-                {pendingReviews.length}
+                {pendingReviewTotal}
               </strong>
               <span className="text-muted-foreground">（文档）</span>
             </>
@@ -640,7 +720,10 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
         }
         actions={
           <span className="text-muted-foreground text-xs">
-            按当前账号授权可见 · {pendingReviews.length} 项
+            按当前账号授权可见 · {pendingReviewTotal} 项
+            {pendingListTruncated
+              ? `（展示前 ${pendingReviews.length} 条）`
+              : ""}
           </span>
         }
       >

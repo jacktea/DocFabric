@@ -1,6 +1,6 @@
 import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
-import { apiFetch } from "./http.ts";
+import { requestJson } from "./http.ts";
 import {
   ID_PATTERN,
   MATRIX_ROLES,
@@ -28,23 +28,31 @@ export interface OrganizationMemberService {
     organizationId: string,
     cursor?: string,
     limit?: number,
+    signal?: AbortSignal,
   ): Promise<CoreOrganizationMemberList>;
   createMember(
     organizationId: string,
     input: CoreCreateOrganizationMember,
+    signal?: AbortSignal,
   ): Promise<{ value: CoreOrganizationMember; etag: string }>;
   updateMember(
     organizationId: string,
     userId: string,
     input: CoreUpdateOrganizationMember,
     etag: string,
+    signal?: AbortSignal,
   ): Promise<{ value: CoreOrganizationMember; etag: string }>;
   resetPassword(
     organizationId: string,
     userId: string,
     password?: string,
+    signal?: AbortSignal,
   ): Promise<{ temporaryPassword?: string; mustChangePassword: boolean }>;
-  removeMember(organizationId: string, userId: string): Promise<void>;
+  removeMember(
+    organizationId: string,
+    userId: string,
+    signal?: AbortSignal,
+  ): Promise<void>;
 }
 
 const DEFAULT_MEMBERS: CoreOrganizationMember[] = [
@@ -454,45 +462,43 @@ export class HttpOrganizationMemberService implements OrganizationMemberService 
     options: RequestInit = {},
   ): Promise<{ data: T; headers: Headers }> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const headers = new Headers({
-      Accept: "application/json",
-      ...this.getHeaders(),
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers as Record<string, string>),
+    const { data, headers } = await requestJson<T>(url, {
+      method: options.method,
+      headers: {
+        ...this.getHeaders(),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers as Record<string, string> | undefined),
+      },
+      body: options.body as BodyInit | null | undefined,
+      signal: options.signal ?? undefined,
+      errorFactory: (status, body, failedUrl) =>
+        permissionHttpError(
+          status,
+          body,
+          failedUrl,
+          describeOrganizationMemberProblem(
+            status,
+            body as {
+              code?: string;
+              errors?: { pointer?: string }[];
+            },
+          ),
+        ),
     });
-    const res = await apiFetch(url, { ...options, headers });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // keep status-only text when problem+json is unreadable
-      }
-      const problem = (body ?? {}) as {
-        code?: string;
-        errors?: { pointer?: string }[];
-      };
-      throw permissionHttpError(
-        res.status,
-        body,
-        url,
-        describeOrganizationMemberProblem(res.status, problem),
-      );
-    }
-    if (res.status === 204)
-      return { data: undefined as T, headers: res.headers };
-    return { data: (await res.json()) as T, headers: res.headers };
+    return { data, headers };
   }
 
   async listMembers(
     organizationId: string,
     cursor?: string,
     limit = 50,
+    signal?: AbortSignal,
   ): Promise<CoreOrganizationMemberList> {
     const params = new URLSearchParams({ limit: String(limit) });
     if (cursor) params.set("cursor", cursor);
     const { data } = await this.request<CoreOrganizationMemberList>(
       `/organizations/${organizationId}/members?${params.toString()}`,
+      { signal },
     );
     return data;
   }
@@ -500,6 +506,7 @@ export class HttpOrganizationMemberService implements OrganizationMemberService 
   async createMember(
     organizationId: string,
     input: CoreCreateOrganizationMember,
+    signal?: AbortSignal,
   ): Promise<{ value: CoreOrganizationMember; etag: string }> {
     const { data, headers } = await this.request<CoreOrganizationMember>(
       `/organizations/${organizationId}/members`,
@@ -507,6 +514,7 @@ export class HttpOrganizationMemberService implements OrganizationMemberService 
         method: "POST",
         headers: { "Idempotency-Key": idempotencyKey() },
         body: JSON.stringify(input),
+        signal,
       },
     );
     return { value: data, etag: headers.get("ETag") ?? data.etag };
@@ -517,6 +525,7 @@ export class HttpOrganizationMemberService implements OrganizationMemberService 
     userId: string,
     input: CoreUpdateOrganizationMember,
     etag: string,
+    signal?: AbortSignal,
   ): Promise<{ value: CoreOrganizationMember; etag: string }> {
     const { data, headers } = await this.request<CoreOrganizationMember>(
       `/organizations/${organizationId}/members/${userId}`,
@@ -524,6 +533,7 @@ export class HttpOrganizationMemberService implements OrganizationMemberService 
         method: "PUT",
         headers: { "If-Match": etag },
         body: JSON.stringify(input),
+        signal,
       },
     );
     return { value: data, etag: headers.get("ETag") ?? data.etag };
@@ -533,6 +543,7 @@ export class HttpOrganizationMemberService implements OrganizationMemberService 
     organizationId: string,
     userId: string,
     password?: string,
+    signal?: AbortSignal,
   ): Promise<{ temporaryPassword?: string; mustChangePassword: boolean }> {
     const { data } = await this.request<{
       temporaryPassword?: string;
@@ -540,14 +551,19 @@ export class HttpOrganizationMemberService implements OrganizationMemberService 
     }>(`/organizations/${organizationId}/members/${userId}/password-reset`, {
       method: "POST",
       body: JSON.stringify(password ? { password } : {}),
+      signal,
     });
     return data;
   }
 
-  async removeMember(organizationId: string, userId: string): Promise<void> {
+  async removeMember(
+    organizationId: string,
+    userId: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
     await this.request<void>(
       `/organizations/${organizationId}/members/${userId}`,
-      { method: "DELETE" },
+      { method: "DELETE", signal },
     );
   }
 }

@@ -1,12 +1,26 @@
 import { randomId } from "../utils/randomId.ts";
+import type { components } from "@docfabric/core-client";
 import type {
   CoreProject,
   CoreCreateProjectRequest,
   CoreProjectListResponse,
 } from "./coreApiTypes.ts";
 import type { Project, Organization } from "../types.ts";
-import { FIXTURE_PROJECTS, FIXTURE_ORGS } from "../fixtures/mockData.ts";
-import { apiFetch } from "./http.ts";
+import {
+  FIXTURE_PROJECTS,
+  FIXTURE_ORGS,
+  FIXTURE_SPACES,
+} from "../fixtures/mockData.ts";
+import {
+  DEFAULT_SHARED_CACHE_TTL_MS,
+  apiFetch,
+  invalidateHttpCache,
+  requestJson,
+} from "./http.ts";
+
+export type CoreProjectCounts = components["schemas"]["ProjectCounts"];
+export type CoreOrganizationCounts =
+  components["schemas"]["OrganizationCounts"];
 
 /**
  * 将 Core API 返回的领域实体 CoreProject 转换为前端视图模型 Project。
@@ -123,14 +137,28 @@ export interface ProjectService {
   listProjects(
     orgId: string,
     options?: ListProjectsOptions,
+    signal?: AbortSignal,
   ): Promise<{
     projects: Project[];
     total: number;
     nextCursor: string | null;
   }>;
-  createProject(request: CoreCreateProjectRequest): Promise<Project>;
-  getProject(projectId: string): Promise<Project>;
-  archiveProject(projectId: string): Promise<Project>;
+  createProject(
+    request: CoreCreateProjectRequest,
+    signal?: AbortSignal,
+  ): Promise<Project>;
+  getProject(projectId: string, signal?: AbortSignal): Promise<Project>;
+  archiveProject(projectId: string, signal?: AbortSignal): Promise<Project>;
+  /** Wave 1 aggregate: one permission-filtered request replaces N list reads. */
+  getProjectCounts(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreProjectCounts>;
+  /** Organization sidebar badges (projects/teams/members/OIDC). */
+  getOrganizationCounts(
+    organizationId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreOrganizationCounts>;
 }
 
 /**
@@ -168,11 +196,13 @@ export class DefaultProjectService implements ProjectService {
   async listProjects(
     orgId: string,
     options: ListProjectsOptions = {},
+    signal?: AbortSignal,
   ): Promise<{
     projects: Project[];
     total: number;
     nextCursor: string | null;
   }> {
+    signal?.throwIfAborted();
     // 若配置了真实后端 API，则请求 GET /projects?organizationId=...
     if (this.apiBaseUrl && this.bearerToken) {
       const url = new URL("/projects", this.apiBaseUrl);
@@ -183,7 +213,6 @@ export class DefaultProjectService implements ProjectService {
           Accept: "application/json",
         },
       });
-
       if (!res.ok) {
         if (res.status === 401) {
           throw new Error("401: 未认证身份或登录凭证已失效");
@@ -251,7 +280,11 @@ export class DefaultProjectService implements ProjectService {
     };
   }
 
-  async createProject(request: CoreCreateProjectRequest): Promise<Project> {
+  async createProject(
+    request: CoreCreateProjectRequest,
+    signal?: AbortSignal,
+  ): Promise<Project> {
+    signal?.throwIfAborted();
     // 契约验证（遵循 OpenAPI 0.11.0 与 ADR-009）
     if (!request.name || !request.name.trim()) {
       throw new Error("项目名称不能为空");
@@ -340,7 +373,8 @@ export class DefaultProjectService implements ProjectService {
     return newProject;
   }
 
-  async getProject(projectId: string): Promise<Project> {
+  async getProject(projectId: string, signal?: AbortSignal): Promise<Project> {
+    signal?.throwIfAborted();
     const found = this.inMemoryProjects.find((p) => p.id === projectId);
     if (!found) {
       throw new Error("404: 项目不存在或无权访问");
@@ -348,10 +382,52 @@ export class DefaultProjectService implements ProjectService {
     return found;
   }
 
-  async archiveProject(projectId: string): Promise<Project> {
-    const proj = await this.getProject(projectId);
+  async archiveProject(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<Project> {
+    const proj = await this.getProject(projectId, signal);
     proj.status = "archived";
     return proj;
+  }
+
+  async getProjectCounts(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreProjectCounts> {
+    signal?.throwIfAborted();
+    const project = this.inMemoryProjects.find((p) => p.id === projectId);
+    if (!project) throw new Error("404: 项目不存在或无权访问");
+    const sites = project.sites?.length ?? 0;
+    return {
+      projectId,
+      spaces: FIXTURE_SPACES.filter((s) => s.projectId === projectId).length,
+      documents: 0,
+      pendingReviewDocuments: 0,
+      faqs: 0,
+      snippets: 0,
+      assets: 0,
+      apiDefinitions: 0,
+      sites,
+      members: 0,
+    };
+  }
+
+  async getOrganizationCounts(
+    organizationId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreOrganizationCounts> {
+    signal?.throwIfAborted();
+    return {
+      organizationId,
+      projects: this.inMemoryProjects.filter(
+        (p) => p.orgId === organizationId || organizationId === "org-1",
+      ).length,
+      teams: 2,
+      members: 4,
+      oidcConfigured: true,
+      oidcEnabled: true,
+    };
   }
 }
 
@@ -377,29 +453,29 @@ export class HttpProjectService implements ProjectService {
     this.getHeaders = getHeaders;
   }
 
+  private url(endpoint: string): string {
+    return `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+  }
+
   private async request<T>(
     endpoint: string,
     options: RequestInit = {},
+    cacheTtlMs = 0,
   ): Promise<{ data: T; headers: Headers }> {
-    const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const headers = new Headers({
-      Accept: "application/json",
-      ...this.getHeaders(),
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers as Record<string, string>),
+    const url = this.url(endpoint);
+    const { data, headers } = await requestJson<T>(url, {
+      method: options.method,
+      headers: {
+        ...this.getHeaders(),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers as Record<string, string> | undefined),
+      },
+      body: options.body as BodyInit | null | undefined,
+      signal: options.signal ?? undefined,
+      errorFactory: projectHttpError,
+      cacheTtlMs,
     });
-    const res = await apiFetch(url, { ...options, headers });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // status-only error remains visible
-      }
-      throw projectHttpError(res.status, body, url);
-    }
-    const data = (await res.json()) as T;
-    return { data, headers: res.headers };
+    return { data, headers };
   }
 
   async getOrganizations(): Promise<Organization[]> {
@@ -411,6 +487,7 @@ export class HttpProjectService implements ProjectService {
   async listProjects(
     orgId: string,
     options: ListProjectsOptions = {},
+    signal?: AbortSignal,
   ): Promise<{
     projects: Project[];
     total: number;
@@ -419,6 +496,7 @@ export class HttpProjectService implements ProjectService {
     const fetched: CoreProject[] = [];
     let cursor: string | null = null;
     do {
+      signal?.throwIfAborted();
       const query = new URLSearchParams({
         organizationId: orgId,
         limit: "100",
@@ -426,6 +504,8 @@ export class HttpProjectService implements ProjectService {
       if (cursor) query.set("cursor", cursor);
       const { data } = await this.request<CoreProjectListResponse>(
         `/projects?${query.toString()}`,
+        { signal },
+        DEFAULT_SHARED_CACHE_TTL_MS,
       );
       fetched.push(...data.items);
       cursor = data.nextCursor;
@@ -457,7 +537,10 @@ export class HttpProjectService implements ProjectService {
     return { projects, total: projects.length, nextCursor: null };
   }
 
-  async createProject(request: CoreCreateProjectRequest): Promise<Project> {
+  async createProject(
+    request: CoreCreateProjectRequest,
+    signal?: AbortSignal,
+  ): Promise<Project> {
     if (!request.name || !request.name.trim()) {
       throw new Error("项目名称不能为空");
     }
@@ -484,25 +567,58 @@ export class HttpProjectService implements ProjectService {
         defaultLocale: request.defaultLocale,
         ...(request.template ? { template: request.template } : {}),
       }),
+      signal,
     });
+    // The Organization counts are a sibling scope of the new Project.
+    invalidateHttpCache({ organizationId: request.organizationId });
     return adaptCoreProject(data);
   }
 
-  async getProject(projectId: string): Promise<Project> {
+  async getProject(projectId: string, signal?: AbortSignal): Promise<Project> {
     const { data } = await this.request<CoreProject>(
       `/projects/${encodeURIComponent(projectId)}`,
+      { signal },
+      DEFAULT_SHARED_CACHE_TTL_MS,
     );
     return adaptCoreProject(data);
   }
 
-  async archiveProject(projectId: string): Promise<Project> {
+  async archiveProject(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<Project> {
     const { data } = await this.request<CoreProject>(
       `/projects/${encodeURIComponent(projectId)}/archive`,
       {
         method: "POST",
         headers: { "Idempotency-Key": randomId() },
+        signal,
       },
     );
     return adaptCoreProject(data);
+  }
+
+  async getProjectCounts(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreProjectCounts> {
+    const { data } = await this.request<CoreProjectCounts>(
+      `/projects/${encodeURIComponent(projectId)}/counts`,
+      { signal },
+      DEFAULT_SHARED_CACHE_TTL_MS,
+    );
+    return data;
+  }
+
+  async getOrganizationCounts(
+    organizationId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreOrganizationCounts> {
+    const { data } = await this.request<CoreOrganizationCounts>(
+      `/organizations/${encodeURIComponent(organizationId)}/counts`,
+      { signal },
+      DEFAULT_SHARED_CACHE_TTL_MS,
+    );
+    return data;
   }
 }

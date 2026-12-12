@@ -70,22 +70,6 @@ const UiShowcasePage = lazy(() =>
     default: mod.UiShowcasePage,
   })),
 );
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "./services/http.ts";
-import {
-  FixtureOrganizationMemberService,
-  HttpOrganizationMemberService,
-  type OrganizationMemberService,
-} from "./services/organizationMemberService.ts";
-import {
-  FixtureTeamService,
-  HttpTeamService,
-  type TeamService,
-} from "./services/teamService.ts";
-import {
-  FixtureIdentityService,
-  HttpIdentityService,
-  type IdentityService,
-} from "./services/identityService.ts";
 import {
   viewErrorFrom,
   type ViewError,
@@ -114,27 +98,6 @@ function organizationNav(path: string, legacyNav: string | null) {
   if (scope && scope !== "org") return "projects";
   const segment = section ?? legacyNav;
   return ORG_NAV_ITEMS.find((item) => item.path === segment)?.id ?? "projects";
-}
-
-/**
- * Count every item of a cursor-paginated collection. The sidebar badge is a
- * best-effort read: the caller turns a failure into "no badge" instead of a
- * wrong number, and the page guard stops a misbehaving cursor from looping.
- */
-async function pageTotal<T>(
-  fetchPage: (
-    cursor?: string,
-  ) => Promise<{ items: T[]; nextCursor: string | null }>,
-): Promise<number> {
-  let total = 0;
-  let cursor: string | undefined;
-  for (let page = 0; page < 50; page += 1) {
-    const result = await fetchPage(cursor);
-    total += result.items.length;
-    if (!result.nextCursor || result.nextCursor === cursor) return total;
-    cursor = result.nextCursor;
-  }
-  return total;
 }
 
 /**
@@ -208,28 +171,6 @@ const AppRoot: React.FC = () => {
     () => (demo ? defaultProjectService : new HttpProjectService()),
     [demo],
   );
-  const memberDirectory = useMemo<OrganizationMemberService>(
-    () =>
-      demo
-        ? new FixtureOrganizationMemberService({ organizationId: "org-1" })
-        : new HttpOrganizationMemberService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demo],
-  );
-  const teamDirectory = useMemo<TeamService>(
-    () =>
-      demo
-        ? new FixtureTeamService()
-        : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demo],
-  );
-  const identityDirectory = useMemo<IdentityService>(
-    () =>
-      demo
-        ? new FixtureIdentityService()
-        : new HttpIdentityService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demo],
-  );
-
   const [orgCounts, setOrgCounts] = useState<OrgNavCounts>({});
 
   const [projects, setProjects] = useState<Project[]>([]);
@@ -476,37 +417,30 @@ const AppRoot: React.FC = () => {
   // badge instead of showing a stale count. The Organization-scoped list
   // endpoints are readable by every member; a denied read just omits its badge.
   const directoryOrgId = demo ? "org-1" : shellOrg.id;
+  // P8-T016: 组织徽标改读一次 `GET /organizations/{id}/counts`；失败即省略
+  // 徽标，不发 0 或旧值，也不为一枚徽标逐页拉全量成员/团队列表。
   useEffect(() => {
     if (activeScope !== "org" || !directoryOrgId) return;
+    const controller = new AbortController();
     let cancelled = false;
-    void (async () => {
-      const [teams, members, provider] = await Promise.allSettled([
-        pageTotal((cursor) =>
-          teamDirectory.listTeams(directoryOrgId, { cursor, limit: 100 }),
-        ),
-        pageTotal((cursor) =>
-          memberDirectory.listMembers(directoryOrgId, cursor, 100),
-        ),
-        identityDirectory.getProvider(directoryOrgId),
-      ]);
-      if (cancelled) return;
-      setOrgCounts({
-        teams: teams.status === "fulfilled" ? teams.value : undefined,
-        members: members.status === "fulfilled" ? members.value : undefined,
-        oidc:
-          provider.status === "fulfilled" ? provider.value !== null : undefined,
+    void service
+      .getOrganizationCounts(directoryOrgId, controller.signal)
+      .then((counts) => {
+        if (cancelled) return;
+        setOrgCounts({
+          teams: counts.teams,
+          members: counts.members,
+          oidc: counts.oidcConfigured,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setOrgCounts({});
       });
-    })();
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [
-    activeScope,
-    directoryOrgId,
-    teamDirectory,
-    memberDirectory,
-    identityDirectory,
-  ]);
+  }, [activeScope, directoryOrgId, service]);
 
   const handleEnterProject = async (project: Project) => {
     const seq = ++enterProjectSeqRef.current;

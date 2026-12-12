@@ -2,7 +2,11 @@ import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import type { Tagged } from "./editorService.ts";
-import { apiFetch, hasRetiredAssetIssue, retiredAssetMessage } from "./http.ts";
+import {
+  hasRetiredAssetIssue,
+  requestJson,
+  retiredAssetMessage,
+} from "./http.ts";
 
 export type CoreSnippet = components["schemas"]["Snippet"];
 export type CoreSnippetDraft = components["schemas"]["SnippetDraft"];
@@ -89,35 +93,44 @@ export interface SnippetService {
   listSnippets(
     projectId: string,
     options?: SnippetQueryOptions,
+    signal?: AbortSignal,
   ): Promise<{
     items: CoreSnippet[];
     nextCursor: string | null;
     totalCount: number;
   }>;
-  getSnippet(snippetId: string): Promise<Tagged<CoreSnippet>>;
+  getSnippet(
+    snippetId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<CoreSnippet>>;
   createSnippet(
     projectId: string,
     input: CoreCreateSnippet,
     idempotencyKey?: string,
+    signal?: AbortSignal,
   ): Promise<CoreSnippet>;
   getSnippetDraft(
     snippetId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreSnippetDraft>>;
   saveSnippetDraft(
     snippetId: string,
     locale: string,
     input: CoreSaveSnippetDraft,
     etag: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreSnippetDraft>>;
   listSnippetRevisions(
     snippetId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<CoreSnippetRevision[]>;
   getSnippetRevision(
     snippetId: string,
     locale: string,
     revision: number,
+    signal?: AbortSignal,
   ): Promise<CoreSnippetRevision | null>;
   createSnippetRevision(
     snippetId: string,
@@ -138,10 +151,14 @@ export interface SnippetService {
     etag: string,
     idempotencyKey?: string,
   ): Promise<Tagged<CoreSnippet>>;
-  listSnippetReferences(snippetId: string): Promise<CoreSnippetReference[]>;
+  listSnippetReferences(
+    snippetId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreSnippetReference[]>;
   getSnippetDisplayState(
     snippetId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<SnippetDisplayState>;
 }
 
@@ -917,6 +934,7 @@ export class FixtureSnippetService implements SnippetService {
   async listSnippets(
     projectId: string,
     options: SnippetQueryOptions = {},
+    _signal?: AbortSignal,
   ): Promise<{
     items: CoreSnippet[];
     nextCursor: string | null;
@@ -1054,6 +1072,7 @@ export class FixtureSnippetService implements SnippetService {
   async listSnippetRevisions(
     snippetId: string,
     locale: string,
+    _signal?: AbortSignal,
   ): Promise<CoreSnippetRevision[]> {
     const entry = this.entry(snippetId);
     return entry.revisions
@@ -1065,6 +1084,7 @@ export class FixtureSnippetService implements SnippetService {
     snippetId: string,
     locale: string,
     revision: number,
+    _signal?: AbortSignal,
   ): Promise<CoreSnippetRevision | null> {
     const entry = this.entry(snippetId);
     const found = entry.revisions.find(
@@ -1165,6 +1185,7 @@ export class FixtureSnippetService implements SnippetService {
 
   async listSnippetReferences(
     snippetId: string,
+    _signal?: AbortSignal,
   ): Promise<CoreSnippetReference[]> {
     const entry = this.entries.get(snippetId);
     if (!entry) return [];
@@ -1236,29 +1257,24 @@ export class HttpSnippetService implements SnippetService {
     options: RequestInit = {},
   ): Promise<{ data: T; headers: Headers }> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const headers = new Headers({
-      Accept: "application/json",
-      ...this.getHeaders(),
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers as Record<string, string>),
+    const { data, headers } = await requestJson<T>(url, {
+      method: options.method,
+      headers: {
+        ...this.getHeaders(),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers as Record<string, string> | undefined),
+      },
+      body: options.body as BodyInit | null | undefined,
+      signal: options.signal ?? undefined,
+      errorFactory: snippetHttpError,
     });
-    const res = await apiFetch(url, { ...options, headers });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // status-only error remains visible
-      }
-      throw snippetHttpError(res.status, body, url);
-    }
-    const data = (await res.json()) as T;
-    return { data, headers: res.headers };
+    return { data, headers };
   }
 
   async listSnippets(
     projectId: string,
     options: SnippetQueryOptions = {},
+    signal?: AbortSignal,
   ): Promise<{
     items: CoreSnippet[];
     nextCursor: string | null;
@@ -1271,7 +1287,7 @@ export class HttpSnippetService implements SnippetService {
     const { data } = await this.request<{
       items: CoreSnippet[];
       nextCursor: string | null;
-    }>(`/projects/${projectId}/snippets${qs}`);
+    }>(`/projects/${projectId}/snippets${qs}`, { signal });
     let items = data.items;
     // Search/status filters are client-side derivations; the contract has no
     // matching query parameters.
@@ -1282,9 +1298,13 @@ export class HttpSnippetService implements SnippetService {
     return { items, nextCursor: data.nextCursor, totalCount: items.length };
   }
 
-  async getSnippet(snippetId: string): Promise<Tagged<CoreSnippet>> {
+  async getSnippet(
+    snippetId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<CoreSnippet>> {
     const { data, headers } = await this.request<CoreSnippet>(
       `/snippets/${snippetId}`,
+      { signal },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
@@ -1293,13 +1313,14 @@ export class HttpSnippetService implements SnippetService {
     projectId: string,
     input: CoreCreateSnippet,
     idempotencyKey?: string,
+    signal?: AbortSignal,
   ): Promise<CoreSnippet> {
     const headers: Record<string, string> = {
       "Idempotency-Key": idempotencyKey ?? randomId(),
     };
     const { data } = await this.request<CoreSnippet>(
       `/projects/${projectId}/snippets`,
-      { method: "POST", headers, body: JSON.stringify(input) },
+      { method: "POST", headers, body: JSON.stringify(input), signal },
     );
     return data;
   }
@@ -1307,9 +1328,11 @@ export class HttpSnippetService implements SnippetService {
   async getSnippetDraft(
     snippetId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreSnippetDraft>> {
     const { data, headers } = await this.request<CoreSnippetDraft>(
       `/snippets/${snippetId}/draft?locale=${encodeURIComponent(locale)}`,
+      { signal },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
@@ -1319,6 +1342,7 @@ export class HttpSnippetService implements SnippetService {
     locale: string,
     input: CoreSaveSnippetDraft,
     etag: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreSnippetDraft>> {
     const { data, headers } = await this.request<CoreSnippetDraft>(
       `/snippets/${snippetId}/draft?locale=${encodeURIComponent(locale)}`,
@@ -1326,6 +1350,7 @@ export class HttpSnippetService implements SnippetService {
         method: "PUT",
         headers: { "If-Match": etag },
         body: JSON.stringify(input),
+        signal,
       },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
@@ -1334,12 +1359,14 @@ export class HttpSnippetService implements SnippetService {
   async listSnippetRevisions(
     snippetId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<CoreSnippetRevision[]> {
     const { data } = await this.request<{
       items: CoreSnippetRevision[];
       nextCursor: string | null;
     }>(
       `/snippets/${snippetId}/revisions?locale=${encodeURIComponent(locale)}&limit=100`,
+      { signal },
     );
     return data.items;
   }
@@ -1348,12 +1375,14 @@ export class HttpSnippetService implements SnippetService {
     snippetId: string,
     locale: string,
     revision: number,
+    signal?: AbortSignal,
   ): Promise<CoreSnippetRevision | null> {
     const { data } = await this.request<{
       items: CoreSnippetRevision[];
       nextCursor: string | null;
     }>(
       `/snippets/${snippetId}/revisions?locale=${encodeURIComponent(locale)}&revision=${revision}`,
+      { signal },
     );
     return data.items?.[0] ?? null;
   }
@@ -1406,21 +1435,23 @@ export class HttpSnippetService implements SnippetService {
 
   async listSnippetReferences(
     snippetId: string,
+    signal?: AbortSignal,
   ): Promise<CoreSnippetReference[]> {
     const { data } = await this.request<{
       items: CoreSnippetReference[];
       nextCursor: string | null;
-    }>(`/snippets/${snippetId}/references?limit=100`);
+    }>(`/snippets/${snippetId}/references?limit=100`, { signal });
     return data.items;
   }
 
   async getSnippetDisplayState(
     snippetId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<SnippetDisplayState> {
     const [draftTagged, revisions] = await Promise.all([
-      this.getSnippetDraft(snippetId, locale),
-      this.listSnippetRevisions(snippetId, locale),
+      this.getSnippetDraft(snippetId, locale, signal),
+      this.listSnippetRevisions(snippetId, locale, signal),
     ]);
     const approved = revisions
       .filter((r) => r.approvedAt !== null)
@@ -1441,7 +1472,7 @@ export class HttpSnippetService implements SnippetService {
       approvedBody === undefined ||
       JSON.stringify(approvedBody) !== JSON.stringify(draft.body);
     return {
-      lifecycle: (await this.getSnippet(snippetId)).value.lifecycle,
+      lifecycle: (await this.getSnippet(snippetId, signal)).value.lifecycle,
       approvedRevision: draft.approvedRevision,
       latestApprovedRevision,
       draftDirty,

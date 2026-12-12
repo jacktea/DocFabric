@@ -2,7 +2,11 @@ import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import { FIXTURE_DOCUMENTS as FIXTURE_DOCUMENT_ITEMS } from "../fixtures/mockData.ts";
-import { apiFetch, hasRetiredAssetIssue, retiredAssetMessage } from "./http.ts";
+import {
+  hasRetiredAssetIssue,
+  requestJson,
+  retiredAssetMessage,
+} from "./http.ts";
 
 /**
  * P5-T003: FAQ 管理与结构化编辑的服务层。契约面为 OpenAPI 0.33.0 的 17 个
@@ -177,8 +181,9 @@ export interface FaqService {
   listFaqs(
     projectId: string,
     options?: FaqQueryOptions,
+    signal?: AbortSignal,
   ): Promise<{ items: CoreFaq[]; nextCursor: string | null }>;
-  getFaq(faqId: string): Promise<Tagged<CoreFaq>>;
+  getFaq(faqId: string, signal?: AbortSignal): Promise<Tagged<CoreFaq>>;
   createFaq(
     projectId: string,
     input: CoreCreateFaq,
@@ -197,6 +202,7 @@ export interface FaqService {
   getFaqWorkingCopy(
     faqId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreFaqWorkingCopy>>;
   saveFaqWorkingCopy(
     faqId: string,
@@ -204,7 +210,11 @@ export interface FaqService {
     input: CoreFaqSaveWorkingCopy,
     etag: string,
   ): Promise<Tagged<CoreFaqWorkingCopy>>;
-  listFaqRevisions(faqId: string, locale: string): Promise<CoreFaqRevision[]>;
+  listFaqRevisions(
+    faqId: string,
+    locale: string,
+    signal?: AbortSignal,
+  ): Promise<CoreFaqRevision[]>;
   createFaqRevision(
     faqId: string,
     locale: string,
@@ -214,6 +224,7 @@ export interface FaqService {
   getFaqEditorial(
     faqId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreFaqEditorial>>;
   applyFaqEditorialAction(
     faqId: string,
@@ -225,6 +236,7 @@ export interface FaqService {
   listFaqCategories(
     projectId: string,
     options?: { includeArchived?: boolean },
+    signal?: AbortSignal,
   ): Promise<CoreFaqCategory[]>;
   createFaqCategory(
     projectId: string,
@@ -232,7 +244,10 @@ export interface FaqService {
     idempotencyKey?: string,
   ): Promise<Tagged<CoreFaqCategory>>;
   /** GET /faq-categories/{categoryId}：ETag 是 updateFaqCategory 的 If-Match 基准。 */
-  getFaqCategory(categoryId: string): Promise<Tagged<CoreFaqCategory>>;
+  getFaqCategory(
+    categoryId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<CoreFaqCategory>>;
   updateFaqCategory(
     categoryId: string,
     input: { name?: string; sortOrder?: number },
@@ -244,6 +259,7 @@ export interface FaqService {
   ): Promise<Tagged<CoreFaqCategory>>;
   getFaqCategoryAssignments(
     faqId: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreFaqCategoryAssignments>>;
   replaceFaqCategoryAssignments(
     faqId: string,
@@ -255,6 +271,7 @@ export interface FaqService {
     faqId: string,
     locale: string,
     revision?: number,
+    signal?: AbortSignal,
   ): Promise<CoreFaqRelatedDocument[]>;
 }
 
@@ -830,6 +847,7 @@ export class FixtureFaqService implements FaqService {
   async listFaqs(
     projectId: string,
     options: FaqQueryOptions = {},
+    _signal?: AbortSignal,
   ): Promise<{ items: CoreFaq[]; nextCursor: string | null }> {
     const items = [...this.entries.values()]
       .filter((e) => e.faq.projectId === projectId)
@@ -979,6 +997,7 @@ export class FixtureFaqService implements FaqService {
   async getFaqWorkingCopy(
     faqId: string,
     locale: string,
+    _signal?: AbortSignal,
   ): Promise<Tagged<CoreFaqWorkingCopy>> {
     const entry = this.entry(faqId);
     const draft = entry.drafts.get(locale);
@@ -1122,6 +1141,7 @@ export class FixtureFaqService implements FaqService {
   async getFaqEditorial(
     faqId: string,
     locale: string,
+    _signal?: AbortSignal,
   ): Promise<Tagged<CoreFaqEditorial>> {
     const entry = this.entry(faqId);
     const editorial = entry.editorial.get(locale);
@@ -1212,6 +1232,7 @@ export class FixtureFaqService implements FaqService {
   async listFaqCategories(
     projectId: string,
     options: { includeArchived?: boolean } = {},
+    _signal?: AbortSignal,
   ): Promise<CoreFaqCategory[]> {
     const items = [...this.categories.values()]
       .filter((e) => e.category.projectId === projectId)
@@ -1265,7 +1286,10 @@ export class FixtureFaqService implements FaqService {
     };
   }
 
-  async getFaqCategory(categoryId: string): Promise<Tagged<CoreFaqCategory>> {
+  async getFaqCategory(
+    categoryId: string,
+    _signal?: AbortSignal,
+  ): Promise<Tagged<CoreFaqCategory>> {
     const entry = this.categories.get(categoryId);
     if (!entry) throw httpError(404, "NOT_FOUND: masked category 404");
     return { value: structuredClone(entry.category), etag: entry.etag };
@@ -1335,6 +1359,7 @@ export class FixtureFaqService implements FaqService {
 
   async getFaqCategoryAssignments(
     faqId: string,
+    _signal?: AbortSignal,
   ): Promise<Tagged<CoreFaqCategoryAssignments>> {
     this.entry(faqId);
     const assignment = this.assignments.get(faqId) ?? {
@@ -1387,6 +1412,7 @@ export class FixtureFaqService implements FaqService {
     faqId: string,
     locale: string,
     revision?: number,
+    _signal?: AbortSignal,
   ): Promise<CoreFaqRelatedDocument[]> {
     const entry = this.entry(faqId);
     const draft = entry.drafts.get(locale);
@@ -1474,29 +1500,24 @@ export class HttpFaqService implements FaqService {
     options: RequestInit = {},
   ): Promise<{ data: T; headers: Headers }> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const headers = new Headers({
-      Accept: "application/json",
-      ...this.getHeaders(),
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers as Record<string, string>),
+    const { data, headers } = await requestJson<T>(url, {
+      method: options.method,
+      headers: {
+        ...this.getHeaders(),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers as Record<string, string> | undefined),
+      },
+      body: options.body as BodyInit | null | undefined,
+      signal: options.signal ?? undefined,
+      errorFactory: faqHttpError,
     });
-    const res = await apiFetch(url, { ...options, headers });
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        // status-only error remains visible
-      }
-      throw faqHttpError(res.status, body, url);
-    }
-    const data = (await res.json()) as T;
-    return { data, headers: res.headers };
+    return { data, headers };
   }
 
   async listFaqs(
     projectId: string,
     options: FaqQueryOptions = {},
+    signal?: AbortSignal,
   ): Promise<{ items: CoreFaq[]; nextCursor: string | null }> {
     const query = new URLSearchParams();
     if (options.cursor) query.set("cursor", options.cursor);
@@ -1507,12 +1528,14 @@ export class HttpFaqService implements FaqService {
     const { data } = await this.request<{
       items: CoreFaq[];
       nextCursor: string | null;
-    }>(`/projects/${projectId}/faqs${qs}`);
+    }>(`/projects/${projectId}/faqs${qs}`, { signal });
     return { items: data.items, nextCursor: data.nextCursor };
   }
 
-  async getFaq(faqId: string): Promise<Tagged<CoreFaq>> {
-    const { data, headers } = await this.request<CoreFaq>(`/faqs/${faqId}`);
+  async getFaq(faqId: string, signal?: AbortSignal): Promise<Tagged<CoreFaq>> {
+    const { data, headers } = await this.request<CoreFaq>(`/faqs/${faqId}`, {
+      signal,
+    });
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
 
@@ -1564,9 +1587,11 @@ export class HttpFaqService implements FaqService {
   async getFaqWorkingCopy(
     faqId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreFaqWorkingCopy>> {
     const { data, headers } = await this.request<CoreFaqWorkingCopy>(
       `/faqs/${faqId}/draft?locale=${encodeURIComponent(locale)}`,
+      { signal },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
@@ -1591,12 +1616,14 @@ export class HttpFaqService implements FaqService {
   async listFaqRevisions(
     faqId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<CoreFaqRevision[]> {
     const { data } = await this.request<{
       items: CoreFaqRevision[];
       nextCursor: string | null;
     }>(
       `/faqs/${faqId}/revisions?locale=${encodeURIComponent(locale)}&limit=100`,
+      { signal },
     );
     return data.items;
   }
@@ -1621,9 +1648,11 @@ export class HttpFaqService implements FaqService {
   async getFaqEditorial(
     faqId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreFaqEditorial>> {
     const { data, headers } = await this.request<CoreFaqEditorial>(
       `/faqs/${faqId}/editorial?locale=${encodeURIComponent(locale)}`,
+      { signal },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
@@ -1652,6 +1681,7 @@ export class HttpFaqService implements FaqService {
   async listFaqCategories(
     projectId: string,
     options: { includeArchived?: boolean } = {},
+    signal?: AbortSignal,
   ): Promise<CoreFaqCategory[]> {
     const query = new URLSearchParams();
     if (options.includeArchived) query.set("includeArchived", "true");
@@ -1659,7 +1689,7 @@ export class HttpFaqService implements FaqService {
     const { data } = await this.request<{
       items: CoreFaqCategory[];
       nextCursor: string | null;
-    }>(`/projects/${projectId}/faq-categories${qs}`);
+    }>(`/projects/${projectId}/faq-categories${qs}`, { signal });
     return data.items;
   }
 
@@ -1679,9 +1709,13 @@ export class HttpFaqService implements FaqService {
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
 
-  async getFaqCategory(categoryId: string): Promise<Tagged<CoreFaqCategory>> {
+  async getFaqCategory(
+    categoryId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<CoreFaqCategory>> {
     const { data, headers } = await this.request<CoreFaqCategory>(
       `/faq-categories/${categoryId}`,
+      { signal },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
@@ -1718,9 +1752,11 @@ export class HttpFaqService implements FaqService {
 
   async getFaqCategoryAssignments(
     faqId: string,
+    signal?: AbortSignal,
   ): Promise<Tagged<CoreFaqCategoryAssignments>> {
     const { data, headers } = await this.request<CoreFaqCategoryAssignments>(
       `/faqs/${faqId}/categories`,
+      { signal },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
@@ -1749,11 +1785,13 @@ export class HttpFaqService implements FaqService {
     faqId: string,
     locale: string,
     revision?: number,
+    signal?: AbortSignal,
   ): Promise<CoreFaqRelatedDocument[]> {
     const query = new URLSearchParams({ locale });
     if (revision !== undefined) query.set("revision", String(revision));
     const { data } = await this.request<{ items: CoreFaqRelatedDocument[] }>(
       `/faqs/${faqId}/related-documents?${query.toString()}`,
+      { signal },
     );
     return data.items;
   }

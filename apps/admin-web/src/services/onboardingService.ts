@@ -10,7 +10,8 @@
 
 import type { components } from "@docfabric/core-client";
 import type { Site } from "./siteService.ts";
-import { apiFetch } from "./http.ts";
+import { DEFAULT_SHARED_CACHE_TTL_MS, requestJson } from "./http.ts";
+import type { CoreProjectCounts } from "./projectService.ts";
 
 type Schemas = components["schemas"];
 export type CoreProject = Schemas["Project"];
@@ -93,6 +94,21 @@ export interface OnboardingBase {
   documents: CoreDocument[];
   assets: CoreAsset[];
   sites: Site[];
+  /** `/counts` 口径的文档总数；documents 仅持有已核验的前若干篇。 */
+  documentCount?: number;
+  /** `/counts` 口径的素材总数（不拉全量素材列表）。 */
+  assetCount?: number;
+  /** 是否已核验存在已批准修订；undefined = 尚未核验。 */
+  approvedExists?: boolean;
+}
+
+/** 总览聚合可直接喂给 Onboarding，冷启动不重复读列表。 */
+export interface OnboardingSeed {
+  project: CoreProject;
+  spaces: CoreSpace[];
+  sites: Site[];
+  documentCount: number;
+  assetCount: number;
 }
 
 /** 步骤 4 的草稿扫描结果。 */
@@ -407,6 +423,8 @@ export function deriveOnboardingSteps(
         : "尚未创建知识空间。",
   });
 
+  const documentCount = base.documentCount ?? base.documents.length;
+  const documentCountVerified = base.documents.length >= documentCount;
   const archivedDocs = base.documents.filter((d) =>
     d.variants.every((v) => v.editorialState === "archived"),
   ).length;
@@ -414,18 +432,19 @@ export function deriveOnboardingSteps(
     id: "document",
     label: STEP_LABELS.document,
     status:
-      base.documents.length > 0
+      documentCount > 0
         ? "done"
         : isSkipped("document")
           ? "skipped"
           : "pending",
     detail:
-      base.documents.length > 0
-        ? `已创建 ${base.documents.length} 篇文档${archivedDocs > 0 ? `（含 ${archivedDocs} 篇全部变体已归档）` : ""}。`
+      documentCount > 0
+        ? `已创建 ${documentCount} 篇文档${archivedDocs > 0 ? `（含 ${archivedDocs} 篇全部变体已归档）` : ""}${documentCountVerified ? "" : "；当前聚合只核验了前若干篇，归档明细以文档列表为准"}。`
         : "尚未创建文档。",
   });
 
-  if (base.documents.length === 0) {
+  const assetCount = base.assetCount ?? base.assets.length;
+  if (documentCount === 0) {
     steps.push({
       id: "asset-content",
       label: STEP_LABELS["asset-content"],
@@ -444,36 +463,50 @@ export function deriveOnboardingSteps(
       id: "asset-content",
       label: STEP_LABELS["asset-content"],
       status: "done",
-      detail: `已核验 ${content.scanned} 篇文档草稿（项目默认语言），发现素材引用。素材库共 ${base.assets.length} 项。`,
+      detail: `已核验 ${content.scanned} 篇文档草稿（项目默认语言），发现素材引用。素材库共 ${assetCount} 项。`,
     });
   } else if (content.scanned > 0 && content.unverifiable === content.scanned) {
     steps.push({
       id: "asset-content",
       label: STEP_LABELS["asset-content"],
       status: "unverifiable",
-      detail: `已尝试核验前 ${content.window} 篇文档草稿（项目默认语言），均无权读取，无法核验。素材库共 ${base.assets.length} 项。`,
+      detail: `已尝试核验前 ${content.window} 篇文档草稿（项目默认语言），均无权读取，无法核验。素材库共 ${assetCount} 项。`,
     });
   } else {
     steps.push({
       id: "asset-content",
       label: STEP_LABELS["asset-content"],
       status: isSkipped("asset-content") ? "skipped" : "pending",
-      detail: `已核验前 ${content.window} 篇文档草稿（项目默认语言），未发现素材引用${content.unverifiable > 0 ? `；${content.unverifiable} 篇无权读取` : ""}。素材库共 ${base.assets.length} 项。`,
+      detail: `已核验前 ${content.window} 篇文档草稿（项目默认语言），未发现素材引用${content.unverifiable > 0 ? `；${content.unverifiable} 篇无权读取` : ""}。素材库共 ${assetCount} 项。`,
     });
   }
 
-  const approved = base.documents.some((d) =>
-    d.variants.some(
-      (v) => v.approvedRevision !== null && v.approvedRevision !== undefined,
-    ),
-  );
+  const approved =
+    base.approvedExists ??
+    base.documents.some((d) =>
+      d.variants.some(
+        (v) => v.approvedRevision !== null && v.approvedRevision !== undefined,
+      ),
+    );
+  const approvedUnverified =
+    base.approvedExists === undefined &&
+    documentCount > 0 &&
+    base.documents.length < documentCount;
   steps.push({
     id: "review",
     label: STEP_LABELS.review,
-    status: approved ? "done" : isSkipped("review") ? "skipped" : "pending",
-    detail: approved
-      ? "存在已批准修订的文档变体（精确修订基准）。"
-      : "尚无已批准修订；在编辑器中提审，审核者批准后完成。",
+    status: approvedUnverified
+      ? "pending"
+      : approved
+        ? "done"
+        : isSkipped("review")
+          ? "skipped"
+          : "pending",
+    detail: approvedUnverified
+      ? "审核状态尚未核验；展开引导面板后按真实审批记录推导。"
+      : approved
+        ? "存在已批准修订的文档变体（精确修订基准）。"
+        : "尚无已批准修订；在编辑器中提审，审核者批准后完成。",
   });
 
   steps.push({
@@ -567,15 +600,32 @@ export interface OnboardingAggregate {
   progress: OnboardingProgress;
 }
 
+export interface OnboardingComputeOptions {
+  signal?: AbortSignal;
+  /** 总览已经读取的上下文；提供时不再重复请求项目/计数/空间/站点。 */
+  seed?: OnboardingSeed;
+  /**
+   * false 只返回可由 seed/计数推导的摘要（步骤 4 与 7–10 标记为尚未核验），
+   * 用于总览冷启动；展开引导面板后再以 `details: true` 按需计算。
+   */
+  details?: boolean;
+}
+
 export interface OnboardingService {
   readonly demo: boolean;
-  compute(projectId: string): Promise<OnboardingAggregate>;
+  compute(
+    projectId: string,
+    options?: OnboardingComputeOptions,
+  ): Promise<OnboardingAggregate>;
 }
 
 /** 演示数据：与总览 fixture 同一项目语义，站点未创建 → 站点步骤待办。 */
 export class FixtureOnboardingService implements OnboardingService {
   readonly demo = true;
-  async compute(_projectId: string): Promise<OnboardingAggregate> {
+  async compute(
+    _projectId: string,
+    _options?: OnboardingComputeOptions,
+  ): Promise<OnboardingAggregate> {
     const authorization: CoreProject["authorization"] = {
       principalId: "user-admin",
       organizationId: "org-1",
@@ -684,54 +734,49 @@ export class HttpOnboardingService implements OnboardingService {
     this.getHeaders = getHeaders;
   }
 
-  private async request<T>(endpoint: string): Promise<T> {
+  private async request<T>(endpoint: string, signal?: AbortSignal): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
-    const res = await apiFetch(url, {
-      headers: new Headers({
-        Accept: "application/json",
-        ...this.getHeaders(),
-      }),
-      cache: "no-store",
+    const { data } = await requestJson<T>(url, {
+      headers: { ...this.getHeaders() },
+      signal,
+      errorFactory: (status, _body, url) => readError(status, url),
+      cacheTtlMs: DEFAULT_SHARED_CACHE_TTL_MS,
     });
-    if (!res.ok) throw readError(res.status, url);
-    return (await res.json()) as T;
+    return data;
   }
 
-  private async listAll<T>(endpoint: string): Promise<T[]> {
-    const items: T[] = [];
-    let cursor: string | null = null;
-    do {
-      const query = new URLSearchParams({ limit: "100" });
-      if (cursor) query.set("cursor", cursor);
-      const page = await this.request<{
-        items: T[];
-        nextCursor: string | null;
-      }>(`${endpoint}?${query.toString()}`);
-      items.push(...page.items);
-      cursor = page.nextCursor;
-    } while (cursor);
-    return items;
+  private async listFirstPage<T>(
+    endpoint: string,
+    params: Record<string, string>,
+    signal?: AbortSignal,
+  ): Promise<{ items: T[]; nextCursor: string | null }> {
+    const query = new URLSearchParams(params);
+    return this.request<{ items: T[]; nextCursor: string | null }>(
+      `${endpoint}?${query.toString()}`,
+      signal,
+    );
   }
 
   /** 草稿读取失败（403/404 掩码）不算失败，计为无法核验并继续扫描。 */
   private async tryDraft(
     documentId: string,
     locale: string,
+    signal?: AbortSignal,
   ): Promise<EditorialKDoc | null | "unverifiable"> {
     const url = `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/draft?locale=${encodeURIComponent(locale)}`;
-    const res = await apiFetch(url, {
-      headers: new Headers({
-        Accept: "application/json",
-        ...this.getHeaders(),
-      }),
-      cache: "no-store",
-    });
-    if (res.ok) {
-      const body = (await res.json()) as Schemas["WorkingCopy"];
-      return body.body;
+    try {
+      const { data } = await requestJson<Schemas["WorkingCopy"]>(url, {
+        headers: { ...this.getHeaders() },
+        signal,
+        errorFactory: (status, _body, url) => readError(status, url),
+        timeoutMs: 15_000,
+      });
+      return data.body;
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (status === 403 || status === 404) return "unverifiable";
+      throw err;
     }
-    if (res.status === 403 || res.status === 404) return "unverifiable";
-    throw readError(res.status, url);
   }
 
   /**
@@ -740,18 +785,21 @@ export class HttpOnboardingService implements OnboardingService {
    */
   private async previewSummaries(
     siteId: string,
+    signal?: AbortSignal,
   ): Promise<SitePreviewSummary[] | null> {
     const url = `${this.baseUrl}/sites/${encodeURIComponent(siteId)}/previews`;
-    const res = await apiFetch(url, {
-      headers: new Headers({
-        Accept: "application/json",
-        ...this.getHeaders(),
-      }),
-      cache: "no-store",
-    });
-    if (res.ok) return (await res.json()).items as SitePreviewSummary[];
-    if (res.status === 403 || res.status === 404) return null;
-    throw readError(res.status, url);
+    try {
+      const { data } = await requestJson<{ items: SitePreviewSummary[] }>(url, {
+        headers: { ...this.getHeaders() },
+        signal,
+        errorFactory: (status, _body, url) => readError(status, url),
+      });
+      return data.items;
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (status === 403 || status === 404) return null;
+      throw err;
+    }
   }
 
   /** 单站点配置读取失败（403 等）→ null，推导为「无法核验」。 */
@@ -765,63 +813,157 @@ export class HttpOnboardingService implements OnboardingService {
     }
   }
 
-  async compute(projectId: string): Promise<OnboardingAggregate> {
+  /**
+   * P8-T016: 冷启动只消费总览的 seed（项目/计数/空间名表/站点），不重复读取；
+   * 步骤 4（草稿扫描）与 7–10（站点配置信号）在 `details: true` 时才按需读取。
+   */
+  async compute(
+    projectId: string,
+    options: OnboardingComputeOptions = {},
+  ): Promise<OnboardingAggregate> {
+    const { signal, seed, details = true } = options;
     const id = encodeURIComponent(projectId);
-    const project = await this.request<Schemas["Project"]>(`/projects/${id}`);
-    const [spaces, documents, assets, sites] = await Promise.all([
-      this.listAll<Schemas["Space"]>(`/projects/${id}/spaces`),
-      this.listAll<Schemas["Document"]>(`/projects/${id}/documents`),
-      this.listAll<Schemas["Asset"]>(`/projects/${id}/assets`),
-      this.listAll<Site>(`/projects/${id}/sites`),
-    ]);
-    const base: OnboardingBase = { project, spaces, documents, assets, sites };
+    let project: Schemas["Project"];
+    let counts: CoreProjectCounts | null = null;
+    let spaces: CoreSpace[];
+    let sites: Site[];
 
-    // 步骤 4：按列表顺序扫描草稿（默认 locale），命中即停。
+    if (seed) {
+      project = seed.project;
+      spaces = seed.spaces;
+      sites = seed.sites;
+    } else {
+      signal?.throwIfAborted();
+      const spacesQuery = new URLSearchParams({
+        limit: "100",
+        includeCounts: "false",
+      });
+      const sitesQuery = new URLSearchParams({ limit: "50" });
+      const [projectRead, countsRead, spacePage, sitePage] = await Promise.all([
+        this.request<Schemas["Project"]>(`/projects/${id}`, signal),
+        this.request<CoreProjectCounts>(`/projects/${id}/counts`, signal),
+        this.request<{ items: CoreSpace[]; nextCursor: string | null }>(
+          `/projects/${id}/spaces?${spacesQuery.toString()}`,
+          signal,
+        ),
+        this.request<{ items: Site[]; nextCursor: string | null }>(
+          `/projects/${id}/sites?${sitesQuery.toString()}`,
+          signal,
+        ),
+      ]);
+      project = projectRead;
+      counts = countsRead;
+      spaces = spacePage.items;
+      sites = sitePage.items;
+    }
+
+    const documentCount = seed?.documentCount ?? counts?.documents ?? 0;
+    const assetCount = seed?.assetCount ?? counts?.assets ?? 0;
+    const base: OnboardingBase = {
+      project,
+      spaces,
+      documents: [],
+      assets: [],
+      sites,
+      documentCount,
+      assetCount,
+    };
+
     let content: DraftScanResult | null = null;
-    if (documents.length > 0) {
-      const windowDocs = documents.slice(0, DRAFT_SCAN_WINDOW);
-      const result: DraftScanResult = {
-        found: false,
-        scanned: 0,
-        unverifiable: 0,
-        window: windowDocs.length,
-      };
-      for (const doc of windowDocs) {
-        result.scanned += 1;
-        const body = await this.tryDraft(doc.documentId, project.defaultLocale);
-        if (body === "unverifiable") {
-          result.unverifiable += 1;
-          continue;
-        }
-        if (draftBodyHasAssetReference(body)) {
-          result.found = true;
-          break;
-        }
+    let approvedExists: boolean | undefined = undefined;
+
+    if (details && documentCount > 0) {
+      signal?.throwIfAborted();
+      const page = await this.listFirstPage<CoreDocument>(
+        `/projects/${id}/documents`,
+        { limit: String(DRAFT_SCAN_WINDOW) },
+        signal,
+      );
+      base.documents = page.items;
+      approvedExists = base.documents.some((d) =>
+        d.variants.some(
+          (v) =>
+            v.approvedRevision !== null && v.approvedRevision !== undefined,
+        ),
+      );
+      if (!approvedExists && documentCount > base.documents.length) {
+        const approvedPage = await this.listFirstPage<CoreDocument>(
+          `/projects/${id}/documents`,
+          { editorialState: "approved", limit: "1" },
+          signal,
+        );
+        approvedExists =
+          approvedPage.items.length > 0 &&
+          approvedPage.items.some((d) =>
+            d.variants.some(
+              (v) =>
+                v.approvedRevision !== null && v.approvedRevision !== undefined,
+            ),
+          );
       }
-      content = result;
+      base.approvedExists = approvedExists;
+
+      // 步骤 4：按列表顺序扫描草稿（默认 locale），命中即停。
+      if (base.documents.length > 0) {
+        const windowDocs = base.documents.slice(0, DRAFT_SCAN_WINDOW);
+        const result: DraftScanResult = {
+          found: false,
+          scanned: 0,
+          unverifiable: 0,
+          window: windowDocs.length,
+        };
+        for (const doc of windowDocs) {
+          signal?.throwIfAborted();
+          result.scanned += 1;
+          const body = await this.tryDraft(
+            doc.documentId,
+            project.defaultLocale,
+            signal,
+          );
+          if (body === "unverifiable") {
+            result.unverifiable += 1;
+            continue;
+          }
+          if (draftBodyHasAssetReference(body)) {
+            result.found = true;
+            break;
+          }
+        }
+        content = result;
+      }
+    } else if (!details && documentCount > 0) {
+      base.approvedExists = undefined;
     }
 
     // 步骤 7–10：目标站点配置信号（读取失败按步骤级无法核验处理）。
-    const target = pickTargetSite(sites);
+    const target = details ? pickTargetSite(sites) : null;
     let signals: SiteSignals | null = null;
     if (target) {
       const siteId = encodeURIComponent(target.siteId);
       const [sources, navigation, theme, preview, publications] =
         await Promise.all([
           this.trySignal(() =>
-            this.request<Schemas["SiteSources"]>(`/sites/${siteId}/sources`),
+            this.request<Schemas["SiteSources"]>(
+              `/sites/${siteId}/sources`,
+              signal,
+            ),
           ),
           this.trySignal(() =>
             this.request<Schemas["SiteNavigation"]>(
               `/sites/${siteId}/navigation`,
+              signal,
             ),
           ),
           this.trySignal(() =>
-            this.request<SiteTheme>(`/sites/${siteId}/theme`),
+            this.request<SiteTheme>(`/sites/${siteId}/theme`, signal),
           ),
-          this.previewSummaries(target.siteId),
+          this.previewSummaries(target.siteId, signal),
           this.trySignal(() =>
-            this.listAll<PublicationSnapshot>(`/sites/${siteId}/publications`),
+            this.listFirstPage<PublicationSnapshot>(
+              `/sites/${siteId}/publications`,
+              { limit: "100" },
+              signal,
+            ).then((page) => page.items),
           ),
         ]);
       let latestBuildStates: string[] | null = null;
@@ -830,10 +972,12 @@ export class HttpOnboardingService implements OnboardingService {
           a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0,
         )[0];
         try {
-          const builds = await this.listAll<Schemas["PublicationBuild"]>(
+          const builds = await this.listFirstPage<Schemas["PublicationBuild"]>(
             `/sites/${siteId}/publications/${encodeURIComponent(latest.publicationId)}/builds`,
+            { limit: "100" },
+            signal,
           );
-          latestBuildStates = builds.map((b) => b.state);
+          latestBuildStates = builds.items.map((b) => b.state);
         } catch {
           latestBuildStates = null;
         }

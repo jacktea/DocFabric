@@ -48,7 +48,7 @@ Wave 1：OpenAPI 0.99.0～0.100.0 契约演进、核心索引、17 张快照表�
 
 Wave 2：`admin-web` 数据层重构、消灭全量拉取/N+1/截断与轮询/SSE/泄漏修复（2026-12-12 立项）。
 
-- [P8-T016 — admin-web http.ts 共享缓存/去重、14 Service 全量 AbortSignal 与侧栏/总览 counts 接入](P8-T016.md)
+- [P8-T016 — admin-web http.ts 共享缓存/去重、14 Service 全量 AbortSignal 与侧栏/总览 counts 接入](P8-T016.md)（Done / [证据](../evidence/P8-T016.md)）
 - [P8-T017 — 列表/选择器真服务端分页与 300ms 防抖、消灭 listAll/4N 风暴与 18+ 处 limit=100 静默截断](P8-T017.md)
 - [P8-T018 — 8 处轮询统一收口、SSE 异常断流修复、AssetViewer Blob URL 泄漏与 20+ 处静默吞错治理](P8-T018.md)
 
