@@ -27,6 +27,7 @@ import {
   type DataTableColumn,
 } from "../patterns/index.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   FixtureAssetService,
@@ -120,6 +121,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   );
 
   const [snippets, setSnippets] = useState<CoreSnippet[]>([]);
+  const [statsError, setStatsError] = useState<string | null>(null);
   const [snippetStats, setSnippetStats] = useState({
     total: 0,
     approved: 0,
@@ -174,6 +176,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     items: CoreSnippetReference[] | null;
   }>();
   const [referencesExpanded, setReferencesExpanded] = useState(false);
+  const [referencesError, setReferencesError] = useState<string | null>(null);
   // 同路由内的 `?selected=` 变化（列表→列表导航）也打开预览；首次挂载已由
   // useState 初值覆盖，这里只跟随 prop 变化。
   useEffect(() => {
@@ -258,7 +261,10 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
         }
         cursor = page.nextCursor ?? undefined;
       } while (cursor);
-      if (!signal.aborted) setSnippetStats(stats);
+      if (!signal.aborted) {
+        setSnippetStats(stats);
+        setStatsError(null);
+      }
     },
     [currentProject.id, service],
   );
@@ -331,8 +337,9 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     const controller = new AbortController();
     statsRequest.current?.abort();
     statsRequest.current = controller;
-    void loadStats(controller.signal).catch(() => {
-      // Statistics are a non-blocking summary; the page list still renders.
+    void loadStats(controller.signal).catch((failure: unknown) => {
+      if (controller.signal.aborted) return;
+      setStatsError(optionalLoadFailure(failure, "复用内容统计") ?? null);
     });
     return () => controller.abort();
   }, [loadStats]);
@@ -359,8 +366,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
       .then((summary) => {
         if (!controller.signal.aborted) setPreviewSummary(summary);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setPreviewSummary(null);
+      .catch((failure: unknown) => {
+        if (controller.signal.aborted) return;
+        setPreviewSummary(null);
+        if (optionalLoadFailure(failure, "深链片段预览"))
+          setPreviewFailed(true);
       });
     return () => controller.abort();
   }, [currentProject.id, initialPreviewSnippetId, service, snippets]);
@@ -409,10 +419,16 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     void service
       .listSnippetReferences(id)
       .then((items) => {
-        if (active) setReferences({ id, items });
+        if (!active) return;
+        setReferencesError(null);
+        setReferences({ id, items });
       })
-      .catch(() => {
-        if (active) setReferences({ id, items: null });
+      .catch((failure: unknown) => {
+        if (!active) return;
+        setReferences({ id, items: null });
+        setReferencesError(
+          optionalLoadFailure(failure, "片段引用位置") ?? null,
+        );
       });
     return () => {
       active = false;
@@ -548,7 +564,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
             <div className="space-y-1.5">
               {!previewRefs?.length ? (
                 <div className="text-xs text-muted-foreground italic border border-dashed border-border rounded-lg p-3 text-center">
-                  {previewRefs ? "暂无被引用位置" : "被引用位置未提供"}
+                  {referencesError
+                    ? `被引用位置读取失败：${referencesError}`
+                    : previewRefs
+                      ? "暂无被引用位置"
+                      : "被引用位置未提供"}
                 </div>
               ) : (
                 (referencesExpanded
@@ -798,14 +818,21 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
           ),
         }}
         contextBanner={
-          currentProject.status === "archived"
+          statsError
             ? {
                 tone: "warning",
-                icon: "archive",
-                title: "项目已归档，只读。",
-                "data-testid": "snippets-archived-banner",
+                icon: "warning",
+                title: statsError,
+                "data-testid": "snippets-stats-error-banner",
               }
-            : undefined
+            : currentProject.status === "archived"
+              ? {
+                  tone: "warning",
+                  icon: "archive",
+                  title: "项目已归档，只读。",
+                  "data-testid": "snippets-archived-banner",
+                }
+              : undefined
         }
         summaryBar={
           !loading && !error

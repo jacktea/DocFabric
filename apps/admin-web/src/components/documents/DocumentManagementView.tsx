@@ -8,6 +8,7 @@ import type {
   SavedViewType,
 } from "../../types.ts";
 import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import {
   defaultDocumentService,
   HttpDocumentService,
@@ -119,6 +120,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
         : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedFaqService, demoMode],
   );
+  const [aiSettingsError, setAiSettingsError] = useState<string | null>(null);
   const [loadedProjectAiSettings, setLoadedProjectAiSettings] =
     useState<ProjectAiSettings | null>(injectedProjectAiSettings ?? null);
   useEffect(() => {
@@ -130,10 +132,14 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     void effectiveAiService
       .getProjectAiSettings(currentProject.id)
       .then((res) => {
-        if (live) setLoadedProjectAiSettings(res.value);
+        if (!live) return;
+        setAiSettingsError(null);
+        setLoadedProjectAiSettings(res.value);
       })
-      .catch(() => {
-        if (live) setLoadedProjectAiSettings(null);
+      .catch((failure: unknown) => {
+        if (!live) return;
+        setLoadedProjectAiSettings(null);
+        setAiSettingsError(optionalLoadFailure(failure, "项目 AI 设置"));
       });
     return () => {
       live = false;
@@ -502,14 +508,21 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
         ),
       }}
       contextBanner={
-        currentProject.status === "archived"
+        aiSettingsError
           ? {
               tone: "warning",
-              icon: "archive",
-              title: "项目已归档，只读。",
-              "data-testid": "documents-archived-banner",
+              icon: "warning",
+              title: aiSettingsError,
+              "data-testid": "documents-ai-settings-error-banner",
             }
-          : undefined
+          : currentProject.status === "archived"
+            ? {
+                tone: "warning",
+                icon: "archive",
+                title: "项目已归档，只读。",
+                "data-testid": "documents-archived-banner",
+              }
+            : undefined
       }
       summaryBar={
         !error

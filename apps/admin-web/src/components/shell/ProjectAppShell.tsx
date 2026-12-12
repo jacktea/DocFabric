@@ -46,6 +46,7 @@ import {
   type NavCountKey,
   type NavCountsChangedDetail,
 } from "../../utils/navCounts.ts";
+import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { ProjectSidebar } from "../layout/ProjectSidebar.tsx";
 import { useLayoutPreferencesOptional } from "../layout/layoutPreferences.tsx";
@@ -504,29 +505,39 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
     () => createAnnotationService(demo),
     [demo],
   );
-  const refreshUnreadMentionCount = React.useCallback(async () => {
-    if (!projectId) {
-      setUnreadMentionCount(0);
-      return;
-    }
-    const gen = ++annotationInboxGenRef.current;
-    try {
-      const res = await annotationService.listProjectInbox(projectId, {
-        scope: "mentioned",
-        limit: 1,
-      });
-      if (gen === annotationInboxGenRef.current) {
-        setUnreadMentionCount(res.unreadMentionCount);
+  const refreshUnreadMentionCount = React.useCallback(
+    async (options?: { signal?: AbortSignal; throwOnError?: boolean }) => {
+      if (!projectId) {
+        setUnreadMentionCount(0);
+        return;
       }
-    } catch {
-      // Keep previous badge quiet when background inbox refresh fails
-    }
-  }, [projectId, annotationService]);
+      const gen = ++annotationInboxGenRef.current;
+      try {
+        const res = await annotationService.listProjectInbox(projectId, {
+          scope: "mentioned",
+          limit: 1,
+          signal: options?.signal,
+        });
+        if (options?.signal?.aborted) return;
+        if (gen === annotationInboxGenRef.current) {
+          setUnreadMentionCount(res.unreadMentionCount);
+        }
+      } catch (err) {
+        // Keep the previous badge quiet when a background refresh fails, but
+        // the adaptive poll still needs terminal 401/403/404 errors to stop.
+        if (options?.throwOnError && !options?.signal?.aborted) throw err;
+      }
+    },
+    [projectId, annotationService],
+  );
   useEffect(() => {
     setAnnotationInboxOpen(false);
     setUnreadMentionCount(0);
   }, [projectId, demo]);
   useEffect(() => {
+    // Route changes only need a badge refresh while the document is visible;
+    // hidden tabs refresh on the next visibility transition instead.
+    if (typeof document !== "undefined" && document.hidden) return;
     void refreshUnreadMentionCount();
   }, [
     refreshUnreadMentionCount,
@@ -537,13 +548,20 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   ]);
   useEffect(() => {
     if (!projectId) return;
-    const onFocus = () => {
-      void refreshUnreadMentionCount();
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState !== "hidden") {
+    let scheduled = 0;
+    const scheduleRefresh = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      // focus and visibilitychange fire together when returning to the tab;
+      // coalesce them into one unread-count read.
+      window.clearTimeout(scheduled);
+      scheduled = window.setTimeout(() => {
+        scheduled = 0;
         void refreshUnreadMentionCount();
-      }
+      }, 250);
+    };
+    const onFocus = () => scheduleRefresh();
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "hidden") scheduleRefresh();
     };
     const onInboxChanged = (event: Event) => {
       const detail = (event as CustomEvent<AnnotationInboxChangedDetail>)
@@ -559,14 +577,23 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener(ANNOTATION_INBOX_CHANGED_EVENT, onInboxChanged);
-    const timer = window.setInterval(() => {
-      if (
-        typeof document === "undefined" ||
-        document.visibilityState !== "hidden"
-      ) {
-        void refreshUnreadMentionCount();
-      }
-    }, ANNOTATION_INBOX_POLL_INTERVAL_MS);
+    const controller = new AbortController();
+    const stopPolling = startAdaptivePoll({
+      signal: controller.signal,
+      initialDelayMs: ANNOTATION_INBOX_POLL_INTERVAL_MS,
+      maxDelayMs: ANNOTATION_INBOX_POLL_INTERVAL_MS,
+      immediate: false,
+      poll: async () => {
+        await refreshUnreadMentionCount({
+          signal: controller.signal,
+          throwOnError: true,
+        });
+        return true;
+      },
+      onError: () => {
+        // Badge state stays quiet; adaptive polling stops on auth failures.
+      },
+    });
     return () => {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -574,33 +601,44 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
         ANNOTATION_INBOX_CHANGED_EVENT,
         onInboxChanged,
       );
-      window.clearInterval(timer);
+      window.clearTimeout(scheduled);
+      controller.abort();
+      stopPolling();
     };
   }, [projectId, refreshUnreadMentionCount]);
-  const refreshActiveTransferCount = React.useCallback(async () => {
-    if (!projectId) {
-      setActiveTransferCount(0);
-      return;
-    }
-    try {
-      // P8-T017: completeness over a fixed 50-row window; the drawer order is
-      // newest first so the count is exact without truncating older active jobs.
-      let cursor: string | undefined;
-      let count = 0;
-      do {
-        const list = await transferService.listProjectTransferJobs(projectId, {
-          limit: 100,
-          cursor,
-        });
-        count += list.items.filter((j) => isTransferJobActive(j.status)).length;
-        if (!list.nextCursor || list.nextCursor === cursor) break;
-        cursor = list.nextCursor;
-      } while (cursor);
-      setActiveTransferCount(count);
-    } catch {
-      // Keep previous badge quiet when transfer polling fails
-    }
-  }, [projectId, transferService]);
+  const refreshActiveTransferCount = React.useCallback(
+    async (options?: { signal?: AbortSignal; throwOnError?: boolean }) => {
+      if (!projectId) {
+        setActiveTransferCount(0);
+        return;
+      }
+      try {
+        // P8-T017: completeness over a fixed 50-row window; the drawer order is
+        // newest first so the count is exact without truncating older active jobs.
+        let cursor: string | undefined;
+        let count = 0;
+        do {
+          options?.signal?.throwIfAborted();
+          const list = await transferService.listProjectTransferJobs(
+            projectId,
+            { limit: 100, cursor },
+            options?.signal,
+          );
+          count += list.items.filter((j) =>
+            isTransferJobActive(j.status),
+          ).length;
+          if (!list.nextCursor || list.nextCursor === cursor) break;
+          cursor = list.nextCursor;
+        } while (cursor);
+        if (!options?.signal?.aborted) setActiveTransferCount(count);
+      } catch (err) {
+        // Keep the previous badge quiet, but the adaptive poll needs terminal
+        // auth failures to break the loop.
+        if (options?.throwOnError && !options?.signal?.aborted) throw err;
+      }
+    },
+    [projectId, transferService],
+  );
   useEffect(() => {
     setTransferDrawerOpen(false);
     setTransferHighlightJobId(null);
@@ -631,10 +669,44 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   }, [projectId, refreshActiveTransferCount]);
   useEffect(() => {
     if (!projectId || activeTransferCount === 0 || transferDrawerOpen) return;
-    const timer = window.setInterval(() => {
-      void refreshActiveTransferCount();
-    }, 4000);
-    return () => window.clearInterval(timer);
+    let scheduled = 0;
+    const controller = new AbortController();
+    const refreshWhenVisible = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      // focus + visibilitychange coalesce into one count read.
+      window.clearTimeout(scheduled);
+      scheduled = window.setTimeout(() => {
+        scheduled = 0;
+        void refreshActiveTransferCount({ signal: controller.signal }).catch(
+          () => {},
+        );
+      }, 250);
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    const stopPolling = startAdaptivePoll({
+      signal: controller.signal,
+      initialDelayMs: 4000,
+      maxDelayMs: 4000,
+      immediate: false,
+      poll: async () => {
+        await refreshActiveTransferCount({
+          signal: controller.signal,
+          throwOnError: true,
+        });
+        return true;
+      },
+      onError: () => {
+        // Keep the previous badge; adaptive polling stops on terminal errors.
+      },
+    });
+    return () => {
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.clearTimeout(scheduled);
+      controller.abort();
+      stopPolling();
+    };
   }, [
     projectId,
     activeTransferCount,

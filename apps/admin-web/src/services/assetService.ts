@@ -1551,9 +1551,13 @@ export class HttpAssetService implements AssetService {
     });
   }
 
-  async latestCleanup(projectId: string): Promise<AssetCleanupJob | null> {
+  async latestCleanup(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<AssetCleanupJob | null> {
     const { data } = await this.request<AssetCleanupJob | null>(
       `/projects/${projectId}/asset-cleanup`,
+      { signal },
     );
     return data;
   }
@@ -1570,10 +1574,12 @@ export class HttpAssetService implements AssetService {
     projectId: string,
     jobId: string,
     after?: string,
+    signal?: AbortSignal,
   ): Promise<AssetCleanupJob> {
     const query = after ? `?${new URLSearchParams({ after })}` : "";
     const { data } = await this.request<AssetCleanupJob>(
       `/projects/${projectId}/asset-cleanup/${jobId}${query}`,
+      { signal },
     );
     return data;
   }

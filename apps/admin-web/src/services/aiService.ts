@@ -176,6 +176,137 @@ export function isAiVariantTranslationPreview(
   );
 }
 
+type SseFrame = { eventName: string; payload: Record<string, unknown> };
+
+type SsePumpResult =
+  | { kind: "eof" | "aborted" | "stopped" }
+  | { kind: "invalid_frame"; message: string }
+  | { kind: "network_error"; error: unknown };
+
+class SseFrameParseError extends Error {}
+
+const SSE_PROTOCOL_ERROR_MESSAGE =
+  "AI 流式响应包含无法解析的 data 帧（JSON 格式无效），请重试。";
+
+/**
+ * SSE lines may end with CRLF, LF, or CR. A TCP chunk can split a CRLF pair
+ * between `\r` and `\n`; keep a trailing CR pending so the next chunk can
+ * complete the pair instead of emitting a false frame boundary.
+ */
+function normalizeSseText(previous: string, chunk: string): string {
+  const combined = previous + chunk;
+  const pendingCarriageReturn = combined.endsWith("\r");
+  const body = pendingCarriageReturn ? combined.slice(0, -1) : combined;
+  return (
+    body.replace(/\r\n/g, "\n").replace(/\r/g, "\n") +
+    (pendingCarriageReturn ? "\r" : "")
+  );
+}
+
+function parseSseFrame(rawChunk: string): SseFrame | null {
+  const trimmed = rawChunk.trim();
+  if (!trimmed) return null;
+  let eventName = "message";
+  const dataLines: string[] = [];
+  for (const line of trimmed.split("\n")) {
+    if (line.startsWith(":")) continue;
+    if (line.startsWith("event:")) {
+      eventName = line.slice("event:".length).trim();
+    } else if (line.startsWith("data:")) {
+      dataLines.push(line.slice("data:".length).trimStart());
+    }
+  }
+  if (dataLines.length === 0) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(dataLines.join("\n"));
+  } catch {
+    throw new SseFrameParseError(SSE_PROTOCOL_ERROR_MESSAGE);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new SseFrameParseError(SSE_PROTOCOL_ERROR_MESSAGE);
+  }
+  return { eventName, payload: parsed as Record<string, unknown> };
+}
+
+/**
+ * Reads SSE frames until EOF, an explicit terminal frame, or an abort.
+ * A malformed frame or a broken stream is reported as data (never thrown),
+ * so callers always get an explicit `onError` instead of a fake success.
+ */
+async function pumpSseFrames(
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal | undefined,
+  dispatch: (frame: SseFrame) => boolean,
+): Promise<SsePumpResult> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  let outcome: SsePumpResult = { kind: "eof" };
+
+  try {
+    outer: while (true) {
+      if (signal?.aborted) {
+        outcome = { kind: "aborted" };
+        break;
+      }
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer = normalizeSseText(
+        buffer,
+        decoder.decode(value, { stream: true }),
+      );
+      let sep = buffer.indexOf("\n\n");
+      while (sep !== -1) {
+        const chunk = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+        const frame = parseSseFrame(chunk);
+        if (frame && !dispatch(frame)) {
+          outcome = { kind: "stopped" };
+          break outer;
+        }
+        sep = buffer.indexOf("\n\n");
+      }
+    }
+    buffer = normalizeSseText(buffer, decoder.decode());
+    if (outcome.kind === "eof" && buffer.trim()) {
+      const frame = parseSseFrame(buffer);
+      if (frame && !dispatch(frame)) outcome = { kind: "stopped" };
+    }
+  } catch (error) {
+    if (signal?.aborted) {
+      outcome = { kind: "aborted" };
+    } else if (error instanceof SseFrameParseError) {
+      outcome = { kind: "invalid_frame", message: error.message };
+    } else {
+      outcome = { kind: "network_error", error };
+    }
+  } finally {
+    if (signal?.aborted || outcome.kind === "stopped") {
+      try {
+        await reader.cancel();
+      } catch {
+        /* stream already closed */
+      }
+    }
+    try {
+      reader.releaseLock();
+    } catch {
+      /* ignore */
+    }
+  }
+  return outcome;
+}
+
+function streamInterruptedMessage(
+  streamLabel: string,
+  error?: unknown,
+): string {
+  const detail =
+    error instanceof Error && error.message ? `（${error.message}）` : "";
+  return `${streamLabel}连接意外中断，未收到完成事件${detail}，请重试。`;
+}
+
 /**
  * 解析 POST /projects/{projectId}/ai/authoring/stream 的 text/event-stream 响应。
  * 严格按 SSE 帧分隔，消费 delta / kdocPreview / citations / done / error。
@@ -185,33 +316,11 @@ export async function parseAiAuthoringSseStream(
   handlers: KdocAiStreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder("utf-8");
-  let buffer = "";
   let doneReceived = false;
   let errorReceived = false;
 
-  const dispatchChunk = (rawChunk: string) => {
-    const trimmed = rawChunk.trim();
-    if (!trimmed) return;
-    let eventName = "message";
-    const dataLines: string[] = [];
-    for (const line of trimmed.split("\n")) {
-      if (line.startsWith(":")) continue;
-      if (line.startsWith("event:")) {
-        eventName = line.slice("event:".length).trim();
-      } else if (line.startsWith("data:")) {
-        dataLines.push(line.slice("data:".length).trimStart());
-      }
-    }
-    if (dataLines.length === 0) return;
-    const rawJson = dataLines.join("\n");
-    let payload: Record<string, unknown>;
-    try {
-      payload = JSON.parse(rawJson) as Record<string, unknown>;
-    } catch {
-      return;
-    }
+  const dispatch = (frame: SseFrame): boolean => {
+    const { eventName, payload } = frame;
 
     if (eventName === "delta") {
       if (typeof payload.text === "string" && payload.text.length > 0) {
@@ -224,7 +333,7 @@ export async function parseAiAuthoringSseStream(
       ) {
         handlers.onKdocPreview(payload.kdocPreview as Record<string, unknown>);
       }
-      return;
+      return true;
     }
 
     if (eventName === "citations") {
@@ -233,7 +342,7 @@ export async function parseAiAuthoringSseStream(
           payload.citations as Array<Record<string, unknown>>,
         );
       }
-      return;
+      return true;
     }
 
     if (eventName === "done") {
@@ -248,7 +357,7 @@ export async function parseAiAuthoringSseStream(
             ? (payload.contextMeta as KdocAiContextMeta)
             : null,
       });
-      return;
+      return false;
     }
 
     if (eventName === "error") {
@@ -271,40 +380,35 @@ export async function parseAiAuthoringSseStream(
                   traceId: "sse",
                 });
       handlers.onError({ status, code, message });
+      return false;
     }
+    return true;
   };
 
-  try {
-    while (true) {
-      if (signal?.aborted) break;
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
-      let sep = buffer.indexOf("\n\n");
-      while (sep !== -1) {
-        const chunk = buffer.slice(0, sep);
-        buffer = buffer.slice(sep + 2);
-        dispatchChunk(chunk);
-        sep = buffer.indexOf("\n\n");
-      }
-    }
-    buffer += decoder.decode().replace(/\r\n/g, "\n");
-    if (!signal?.aborted && buffer.trim()) {
-      dispatchChunk(buffer);
-    }
-  } catch (err) {
-    if (signal?.aborted) return;
-    throw err;
-  } finally {
-    try {
-      reader.releaseLock();
-    } catch {
-      /* ignore */
-    }
+  const outcome = await pumpSseFrames(body, signal, dispatch);
+  if (outcome.kind === "aborted") return;
+  if (outcome.kind === "invalid_frame") {
+    handlers.onError({
+      status: 502,
+      code: "SSE_INVALID_FRAME",
+      message: outcome.message,
+    });
+    return;
   }
-
-  if (!signal?.aborted && !doneReceived && !errorReceived) {
-    handlers.onDone();
+  if (outcome.kind === "network_error") {
+    handlers.onError({
+      status: 502,
+      code: "AI_STREAM_INTERRUPTED",
+      message: streamInterruptedMessage("AI 写作", outcome.error),
+    });
+    return;
+  }
+  if (!doneReceived && !errorReceived) {
+    handlers.onError({
+      status: 502,
+      code: "AI_STREAM_INTERRUPTED",
+      message: streamInterruptedMessage("AI 写作"),
+    });
   }
 }
 
@@ -347,43 +451,22 @@ export async function parseProjectAiAskSseStream(
   handlers: AiAskStreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder("utf-8");
-  let buffer = "";
   let doneReceived = false;
   let errorReceived = false;
 
-  const dispatchChunk = (rawChunk: string) => {
-    const trimmed = rawChunk.trim();
-    if (!trimmed) return;
-    let eventName = "message";
-    const dataLines: string[] = [];
-    for (const line of trimmed.split("\n")) {
-      if (line.startsWith(":")) continue;
-      if (line.startsWith("event:")) {
-        eventName = line.slice("event:".length).trim();
-      } else if (line.startsWith("data:")) {
-        dataLines.push(line.slice("data:".length).trimStart());
-      }
-    }
-    if (dataLines.length === 0) return;
-    let payload: Record<string, unknown>;
-    try {
-      payload = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
-    } catch {
-      return;
-    }
+  const dispatch = (frame: SseFrame): boolean => {
+    const { eventName, payload } = frame;
 
     if (eventName === "delta") {
       if (typeof payload.text === "string" && payload.text.length > 0) {
         handlers.onDelta(payload.text);
       }
-      return;
+      return true;
     }
 
     if (eventName === "citations") {
       handlers.onCitations(normalizeAskCitations(payload.citations));
-      return;
+      return true;
     }
 
     if (eventName === "done") {
@@ -396,7 +479,7 @@ export async function parseProjectAiAskSseStream(
           ? reason
           : "stop";
       handlers.onDone({ finishReason });
-      return;
+      return false;
     }
 
     if (eventName === "error") {
@@ -415,40 +498,35 @@ export async function parseProjectAiAskSseStream(
               traceId: "sse",
             });
       handlers.onError({ status, code, message });
+      return false;
     }
+    return true;
   };
 
-  try {
-    while (true) {
-      if (signal?.aborted) break;
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
-      let sep = buffer.indexOf("\n\n");
-      while (sep !== -1) {
-        const chunk = buffer.slice(0, sep);
-        buffer = buffer.slice(sep + 2);
-        dispatchChunk(chunk);
-        sep = buffer.indexOf("\n\n");
-      }
-    }
-    buffer += decoder.decode().replace(/\r\n/g, "\n");
-    if (!signal?.aborted && buffer.trim()) {
-      dispatchChunk(buffer);
-    }
-  } catch (err) {
-    if (signal?.aborted) return;
-    throw err;
-  } finally {
-    try {
-      reader.releaseLock();
-    } catch {
-      /* ignore */
-    }
+  const outcome = await pumpSseFrames(body, signal, dispatch);
+  if (outcome.kind === "aborted") return;
+  if (outcome.kind === "invalid_frame") {
+    handlers.onError({
+      status: 502,
+      code: "SSE_INVALID_FRAME",
+      message: outcome.message,
+    });
+    return;
   }
-
-  if (!signal?.aborted && !doneReceived && !errorReceived) {
-    handlers.onDone({ finishReason: "stop" });
+  if (outcome.kind === "network_error") {
+    handlers.onError({
+      status: 502,
+      code: "AI_STREAM_INTERRUPTED",
+      message: streamInterruptedMessage("AI 知识问答", outcome.error),
+    });
+    return;
+  }
+  if (!doneReceived && !errorReceived) {
+    handlers.onError({
+      status: 502,
+      code: "AI_STREAM_INTERRUPTED",
+      message: streamInterruptedMessage("AI 知识问答"),
+    });
   }
 }
 
@@ -478,32 +556,11 @@ export async function parseVariantTranslationSseStream(
   handlers: AiVariantTranslationStreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder("utf-8");
-  let buffer = "";
   let doneReceived = false;
   let errorReceived = false;
 
-  const dispatchChunk = (rawChunk: string) => {
-    const trimmed = rawChunk.trim();
-    if (!trimmed) return;
-    let eventName = "message";
-    const dataLines: string[] = [];
-    for (const line of trimmed.split("\n")) {
-      if (line.startsWith(":")) continue;
-      if (line.startsWith("event:")) {
-        eventName = line.slice("event:".length).trim();
-      } else if (line.startsWith("data:")) {
-        dataLines.push(line.slice("data:".length).trimStart());
-      }
-    }
-    if (dataLines.length === 0) return;
-    let payload: Record<string, unknown>;
-    try {
-      payload = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
-    } catch {
-      return;
-    }
+  const dispatch = (frame: SseFrame): boolean => {
+    const { eventName, payload } = frame;
 
     if (eventName === "delta") {
       handlers.onDelta({
@@ -522,7 +579,7 @@ export async function parseVariantTranslationSseStream(
             ? payload.progressTotal
             : undefined,
       });
-      return;
+      return true;
     }
 
     if (eventName === "done") {
@@ -539,7 +596,7 @@ export async function parseVariantTranslationSseStream(
           code: "AI_UNAVAILABLE",
           message: "AI 实时翻译未返回有效的 KDoc 正文。",
         });
-        return;
+        return false;
       }
       handlers.onDone({
         title: typeof payload.title === "string" ? payload.title : "",
@@ -549,7 +606,7 @@ export async function parseVariantTranslationSseStream(
             ? payload.finishReason
             : undefined,
       });
-      return;
+      return false;
     }
 
     if (eventName === "error") {
@@ -572,39 +629,30 @@ export async function parseVariantTranslationSseStream(
                   traceId: "sse",
                 });
       handlers.onError({ status, code, message });
+      return false;
     }
+    return true;
   };
 
-  try {
-    while (true) {
-      if (signal?.aborted) break;
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
-      let sep = buffer.indexOf("\n\n");
-      while (sep !== -1) {
-        const chunk = buffer.slice(0, sep);
-        buffer = buffer.slice(sep + 2);
-        dispatchChunk(chunk);
-        sep = buffer.indexOf("\n\n");
-      }
-    }
-    buffer += decoder.decode().replace(/\r\n/g, "\n");
-    if (!signal?.aborted && buffer.trim()) {
-      dispatchChunk(buffer);
-    }
-  } catch (err) {
-    if (signal?.aborted) return;
-    throw err;
-  } finally {
-    try {
-      reader.releaseLock();
-    } catch {
-      /* ignore */
-    }
+  const outcome = await pumpSseFrames(body, signal, dispatch);
+  if (outcome.kind === "aborted") return;
+  if (outcome.kind === "invalid_frame") {
+    handlers.onError({
+      status: 502,
+      code: "SSE_INVALID_FRAME",
+      message: outcome.message,
+    });
+    return;
   }
-
-  if (!signal?.aborted && !doneReceived && !errorReceived) {
+  if (outcome.kind === "network_error") {
+    handlers.onError({
+      status: 502,
+      code: "AI_STREAM_INTERRUPTED",
+      message: streamInterruptedMessage("AI 实时翻译", outcome.error),
+    });
+    return;
+  }
+  if (!doneReceived && !errorReceived) {
     handlers.onError({
       status: 503,
       code: "AI_UNAVAILABLE",

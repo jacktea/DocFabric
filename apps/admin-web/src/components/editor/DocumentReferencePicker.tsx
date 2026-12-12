@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
@@ -135,9 +136,14 @@ export function DocumentReferencePicker({
   useEffect(() => {
     if (selectedId) return;
     let request: AbortController | undefined;
-    const refresh = () => {
-      request?.abort();
-      const { signal } = (request = new AbortController());
+    let refreshSeq = 0;
+    let inFlight = false;
+    const refresh = async (options?: { throwOnError?: boolean }) => {
+      if (inFlight) return;
+      inFlight = true;
+      const n = ++refreshSeq;
+      const controller = (request = new AbortController());
+      const { signal } = controller;
       setListError(false);
       if (!(service instanceof HttpEditorService)) {
         const match =
@@ -152,48 +158,72 @@ export function DocumentReferencePicker({
             : [],
         );
         setPage({ items: match && source ? [source] : [], nextCursor: null });
+        inFlight = false;
         return;
       }
-      void Promise.all([
-        service.listReferenceDocuments(
-          projectId,
-          {
-            q,
-            spaceId,
-            cursor: cursors.at(-1) ?? null,
-          },
-          signal,
-        ),
-        service.listReferenceSpaces(projectId, signal),
-      ])
-        .then(([result, options]) => {
-          if (signal.aborted) return;
-          setPage(result);
-          setSpaces(options);
-        })
-        .catch(() => {
-          if (signal.aborted) return;
-          setPage(null);
-          setSpaces([]);
-          setListError(true);
-        });
+      try {
+        const [result, optionsList] = await Promise.all([
+          service.listReferenceDocuments(
+            projectId,
+            {
+              q,
+              spaceId,
+              cursor: cursors.at(-1) ?? null,
+            },
+            signal,
+          ),
+          service.listReferenceSpaces(projectId, signal),
+        ]);
+        if (signal.aborted || n !== refreshSeq) return;
+        setPage(result);
+        setSpaces(optionsList);
+      } catch (error) {
+        if (signal.aborted || n !== refreshSeq) return;
+        // Keep the previous page visible while a background revalidation
+        // fails; only the retry banner changes.
+        setListError(true);
+        if (options?.throwOnError) throw error;
+      } finally {
+        if (n === refreshSeq) inFlight = false;
+      }
     };
+    let scheduled = 0;
     const revalidate = () => {
-      setPage(null);
-      setSpaces([]);
-      if (document.hidden) request?.abort();
-      else refresh();
+      if (typeof document !== "undefined" && document.hidden) return;
+      // focus and visibilitychange may both fire; debounce to one refresh.
+      window.clearTimeout(scheduled);
+      scheduled = window.setTimeout(() => {
+        scheduled = 0;
+        void refresh();
+      }, 250);
     };
-    const debounce = window.setTimeout(refresh, 200);
-    const interval = window.setInterval(refresh, referenceRefreshMs);
+    const debounce = window.setTimeout(() => void refresh(), 200);
+    const controller = new AbortController();
+    const stop = startAdaptivePoll({
+      signal: controller.signal,
+      initialDelayMs: referenceRefreshMs,
+      maxDelayMs: referenceRefreshMs,
+      immediate: false,
+      poll: async () => {
+        await refresh({ throwOnError: true });
+        return true;
+      },
+      onError: () => {
+        // The list error banner is already set; polling halts on terminal
+        // 401/403/404 instead of hammering the endpoint.
+      },
+    });
     window.addEventListener("focus", revalidate);
     window.addEventListener("online", revalidate);
     window.addEventListener("offline", revalidate);
     document.addEventListener("visibilitychange", revalidate);
     return () => {
+      refreshSeq++;
       request?.abort();
       clearTimeout(debounce);
-      clearInterval(interval);
+      clearTimeout(scheduled);
+      controller.abort();
+      stop();
       window.removeEventListener("focus", revalidate);
       window.removeEventListener("online", revalidate);
       window.removeEventListener("offline", revalidate);
@@ -214,9 +244,14 @@ export function DocumentReferencePicker({
   useEffect(() => {
     if (!selectedId) return;
     let request: AbortController | undefined;
-    const refresh = async () => {
-      request?.abort();
-      const { signal } = (request = new AbortController());
+    let refreshSeq = 0;
+    let inFlight = false;
+    const refresh = async (options?: { throwOnError?: boolean }) => {
+      if (inFlight) return;
+      inFlight = true;
+      const n = ++refreshSeq;
+      const controller = (request = new AbortController());
+      const { signal } = controller;
       let document: ReferenceDocument;
       try {
         document = await readReferenceTarget(
@@ -225,20 +260,25 @@ export function DocumentReferencePicker({
           selectedId,
           signal,
         );
-        if (signal.aborted) return;
+        if (signal.aborted || n !== refreshSeq) return;
         setTarget(document);
         setTargetError("");
       } catch (error) {
-        if (signal.aborted) return;
-        setTarget(null);
-        setSections(null);
-        setActiveSource(null);
-        setChoice("");
-        setTargetError(
-          error instanceof EditorError && [401, 403, 404].includes(error.status)
-            ? referenceUnavailable
-            : "无法读取目标文档。",
-        );
+        if (signal.aborted || n !== refreshSeq) return;
+        if (
+          error instanceof EditorError &&
+          [401, 403, 404].includes(error.status)
+        ) {
+          setTarget(null);
+          setSections(null);
+          setActiveSource(null);
+          setChoice("");
+          setTargetError(referenceUnavailable);
+        } else {
+          setTargetError("无法读取目标文档。");
+        }
+        if (n === refreshSeq) inFlight = false;
+        if (options?.throwOnError) throw error;
         return;
       }
       try {
@@ -249,7 +289,7 @@ export function DocumentReferencePicker({
           signal,
           currentDocument,
         );
-        if (signal.aborted) return;
+        if (signal.aborted || n !== refreshSeq) return;
         setSections(loaded);
         setActiveSource(loaded.defaultSource);
         setSectionState("ready");
@@ -258,37 +298,59 @@ export function DocumentReferencePicker({
           nextBlocks.some((block) => block.id === id) ? id : "",
         );
       } catch (error) {
-        if (signal.aborted) return;
-        setSections(null);
-        setActiveSource(null);
-        setChoice("");
+        if (signal.aborted || n !== refreshSeq) return;
         if (
           error instanceof EditorError &&
           [401, 403, 404].includes(error.status)
         ) {
           setTarget(null);
+          setSections(null);
+          setActiveSource(null);
+          setChoice("");
           setTargetError(referenceUnavailable);
         } else {
+          // Do not blank the sections while a background refresh fails.
           setSectionState("error");
         }
+        if (options?.throwOnError) throw error;
+      } finally {
+        if (n === refreshSeq) inFlight = false;
       }
     };
+    let scheduled = 0;
     const revalidate = () => {
-      setTarget(null);
-      setSections(null);
-      setActiveSource(null);
-      if (document.hidden) request?.abort();
-      else void refresh();
+      if (typeof document !== "undefined" && document.hidden) return;
+      window.clearTimeout(scheduled);
+      scheduled = window.setTimeout(() => {
+        scheduled = 0;
+        void refresh();
+      }, 250);
     };
     void refresh();
-    const interval = window.setInterval(refresh, referenceRefreshMs);
+    const controller = new AbortController();
+    const stop = startAdaptivePoll({
+      signal: controller.signal,
+      initialDelayMs: referenceRefreshMs,
+      maxDelayMs: referenceRefreshMs,
+      immediate: false,
+      poll: async () => {
+        await refresh({ throwOnError: true });
+        return true;
+      },
+      onError: () => {
+        // The section error banner is already set; terminal auth errors halt.
+      },
+    });
     window.addEventListener("focus", revalidate);
     window.addEventListener("online", revalidate);
     window.addEventListener("offline", revalidate);
     document.addEventListener("visibilitychange", revalidate);
     return () => {
+      refreshSeq++;
       request?.abort();
-      clearInterval(interval);
+      clearTimeout(scheduled);
+      controller.abort();
+      stop();
       window.removeEventListener("focus", revalidate);
       window.removeEventListener("online", revalidate);
       window.removeEventListener("offline", revalidate);

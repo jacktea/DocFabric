@@ -31,6 +31,7 @@ import {
 } from "@docfabric/ui";
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import {
   AiCrossEntityError,
   type AiCrossEntityService,
@@ -166,6 +167,8 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
 
   // 目标知识空间与树父节点
   const [spaces, setSpaces] = useState<SpaceItem[]>(initialSpaces ?? []);
+  const [spacesError, setSpacesError] = useState<string | null>(null);
+  const [treeError, setTreeError] = useState<string | null>(null);
   const [spacesLoading, setSpacesLoading] = useState(!initialSpaces);
   const editableSpaces = useMemo(
     () => filterEditableActiveSpaces(spaces, { projectRole, demo }),
@@ -258,6 +261,7 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
   // 加载可写知识空间列表
   useEffect(() => {
     let live = true;
+    setSpacesError(null);
     setSpacesLoading(true);
     void spaceService
       .listSpaces(projectId, { status: "active" })
@@ -265,8 +269,11 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
         if (!live) return;
         setSpaces(res.spaces);
       })
-      .catch(() => {
-        if (live && initialSpaces) setSpaces(initialSpaces);
+      .catch((failure: unknown) => {
+        if (!live) return;
+        if (initialSpaces) setSpaces(initialSpaces);
+        else setSpaces([]);
+        setSpacesError(optionalLoadFailure(failure, "可写知识空间") ?? null);
       })
       .finally(() => {
         if (live) setSpacesLoading(false);
@@ -301,6 +308,7 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
     }
     let live = true;
     const controller = new AbortController();
+    setTreeError(null);
     setTreeLoading(true);
     void spaceService
       .getSpaceTree(targetSpaceId, undefined, controller.signal)
@@ -308,8 +316,10 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
         if (!live) return;
         setTreeNodes(tree.nodes);
       })
-      .catch(() => {
-        if (live && !controller.signal.aborted) setTreeNodes([]);
+      .catch((failure: unknown) => {
+        if (!live || controller.signal.aborted) return;
+        setTreeNodes([]);
+        setTreeError(optionalLoadFailure(failure, "目标空间目录树") ?? null);
       })
       .finally(() => {
         if (live) setTreeLoading(false);
@@ -919,6 +929,13 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
               </StatusBadge>
             </div>
 
+            {spacesError && (
+              <Alert variant="warning" role="status">
+                <AlertDescription className="text-xs">
+                  {spacesError}
+                </AlertDescription>
+              </Alert>
+            )}
             {editableSpaces.length === 0 && !spacesLoading ? (
               <Alert variant="warning" role="alert">
                 <ConsoleIcon name="lock" size={15} />
@@ -960,30 +977,40 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
                   label="目标目录位置（可选父节点）"
                 >
                   {(control) => (
-                    <Select
-                      value={parentNodeId ?? ROOT_PARENT_VALUE}
-                      onValueChange={(v) =>
-                        setParentNodeId(v === ROOT_PARENT_VALUE ? null : v)
-                      }
-                      disabled={!targetSpaceId || treeLoading}
-                    >
-                      <SelectTrigger
-                        id={control.id}
-                        data-testid="guide-gen-parent-select"
+                    <>
+                      {treeError && (
+                        <p
+                          role="status"
+                          className="mb-1 text-xs text-warning-surface-foreground"
+                        >
+                          {treeError}
+                        </p>
+                      )}
+                      <Select
+                        value={parentNodeId ?? ROOT_PARENT_VALUE}
+                        onValueChange={(v) =>
+                          setParentNodeId(v === ROOT_PARENT_VALUE ? null : v)
+                        }
+                        disabled={!targetSpaceId || treeLoading}
                       >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ROOT_PARENT_VALUE}>
-                          知识空间根目录
-                        </SelectItem>
-                        {parentOptions.map((opt) => (
-                          <SelectItem key={opt.nodeId} value={opt.nodeId}>
-                            {`${"· ".repeat(Math.max(0, opt.depth - 1))}${opt.kind === "folder" ? "[目录] " : "[文档] "}${opt.label}`}
+                        <SelectTrigger
+                          id={control.id}
+                          data-testid="guide-gen-parent-select"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={ROOT_PARENT_VALUE}>
+                            知识空间根目录
                           </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                          {parentOptions.map((opt) => (
+                            <SelectItem key={opt.nodeId} value={opt.nodeId}>
+                              {`${"· ".repeat(Math.max(0, opt.depth - 1))}${opt.kind === "folder" ? "[目录] " : "[文档] "}${opt.label}`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </>
                   )}
                 </FormField>
               </div>
@@ -1456,35 +1483,45 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
 
                 <FormField id="guide-commit-parent" label="目标父节点（可选）">
                   {(control) => (
-                    <Select
-                      value={parentNodeId ?? ROOT_PARENT_VALUE}
-                      onValueChange={(v) =>
-                        setParentNodeId(v === ROOT_PARENT_VALUE ? null : v)
-                      }
-                      disabled={
-                        committing ||
-                        alreadyAppliedConflict ||
-                        !targetSpaceId ||
-                        treeLoading
-                      }
-                    >
-                      <SelectTrigger
-                        id={control.id}
-                        data-testid="guide-gen-commit-parent-select"
+                    <>
+                      {treeError && (
+                        <p
+                          role="status"
+                          className="mb-1 text-xs text-warning-surface-foreground"
+                        >
+                          {treeError}
+                        </p>
+                      )}
+                      <Select
+                        value={parentNodeId ?? ROOT_PARENT_VALUE}
+                        onValueChange={(v) =>
+                          setParentNodeId(v === ROOT_PARENT_VALUE ? null : v)
+                        }
+                        disabled={
+                          committing ||
+                          alreadyAppliedConflict ||
+                          !targetSpaceId ||
+                          treeLoading
+                        }
                       >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ROOT_PARENT_VALUE}>
-                          知识空间根目录
-                        </SelectItem>
-                        {parentOptions.map((opt) => (
-                          <SelectItem key={opt.nodeId} value={opt.nodeId}>
-                            {`${"· ".repeat(Math.max(0, opt.depth - 1))}${opt.kind === "folder" ? "[目录] " : "[文档] "}${opt.label}`}
+                        <SelectTrigger
+                          id={control.id}
+                          data-testid="guide-gen-commit-parent-select"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={ROOT_PARENT_VALUE}>
+                            知识空间根目录
                           </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                          {parentOptions.map((opt) => (
+                            <SelectItem key={opt.nodeId} value={opt.nodeId}>
+                              {`${"· ".repeat(Math.max(0, opt.depth - 1))}${opt.kind === "folder" ? "[目录] " : "[文档] "}${opt.label}`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </>
                   )}
                 </FormField>
               </div>

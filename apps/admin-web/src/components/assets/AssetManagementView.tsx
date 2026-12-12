@@ -1,4 +1,6 @@
 import { randomId } from "../../utils/randomId.ts";
+import { AuxiliaryNotice } from "../common/AuxiliaryNotice.tsx";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Button,
@@ -423,6 +425,37 @@ const ProjectAssetLibrary: React.FC<
     "upload" | "replace" | "edit_alt" | "versions" | "move" | null
   >(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [auxError, setAuxError] = useState<string | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+  const objectUrlTimersRef = useRef<number[]>([]);
+  const scheduleFeedbackClear = (delayMs: number) => {
+    if (feedbackTimerRef.current !== null)
+      window.clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = window.setTimeout(() => {
+      feedbackTimerRef.current = null;
+      setFeedbackMsg(null);
+    }, delayMs);
+  };
+  const releaseObjectUrlLater = (url: string, delayMs = 1000) => {
+    const timer = window.setTimeout(() => {
+      objectUrlTimersRef.current = objectUrlTimersRef.current.filter(
+        (item) => item !== timer,
+      );
+      URL.revokeObjectURL(url);
+    }, delayMs);
+    objectUrlTimersRef.current.push(timer);
+  };
+  useEffect(
+    () => () => {
+      if (feedbackTimerRef.current !== null)
+        window.clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = null;
+      for (const timer of objectUrlTimersRef.current)
+        window.clearTimeout(timer);
+      objectUrlTimersRef.current = [];
+    },
+    [],
+  );
 
   // Upload modal reactive fields. Media type is derived per file; the target
   // folder applies to every new Asset in this batch.
@@ -881,9 +914,16 @@ const ProjectAssetLibrary: React.FC<
       setCitations([]);
       return;
     }
-    service.getCitations(selectedAsset.assetId, currentProject.id).then((c) => {
-      setCitations(c);
-    });
+    service
+      .getCitations(selectedAsset.assetId, currentProject.id)
+      .then((c) => {
+        setAuxError(null);
+        setCitations(c);
+      })
+      .catch((failure: unknown) => {
+        setCitations([]);
+        setAuxError(optionalLoadFailure(failure, "素材引用列表") ?? null);
+      });
   }, [selectedAsset, currentProject.id, service, capabilities.citations]);
 
   // Load citation counts for the visible page (fixture-only capability).
@@ -898,7 +938,9 @@ const ProjectAssetLibrary: React.FC<
         try {
           const c = await service.getCitations(a.assetId, currentProject.id);
           return [a.assetId, c.length] as const;
-        } catch {
+        } catch (failure) {
+          const message = optionalLoadFailure(failure, "素材引用计数");
+          if (message) setAuxError(message);
           return [a.assetId, 0] as const;
         }
       }),
@@ -937,8 +979,10 @@ const ProjectAssetLibrary: React.FC<
       .then((v) => {
         if (!signal.aborted) setVersionMeta(v);
       })
-      .catch(() => {
-        if (!signal.aborted) setVersionMeta(null);
+      .catch((failure: unknown) => {
+        if (signal.aborted) return;
+        setVersionMeta(null);
+        setAuxError(optionalLoadFailure(failure, "素材版本详情") ?? null);
       });
     service
       .getAsset(assetId, signal)
@@ -952,7 +996,9 @@ const ProjectAssetLibrary: React.FC<
           setSelectedAsset((previous) =>
             previous?.assetId === assetId ? null : previous,
           );
+          return;
         }
+        setAuxError(optionalLoadFailure(err, "素材元数据") ?? null);
       });
     return () => controller.abort();
   }, [selectedAsset, viewedVersion, reloadToken, service]);
@@ -969,8 +1015,10 @@ const ProjectAssetLibrary: React.FC<
       .then((versions) => {
         if (active) setVersionHistory(versions);
       })
-      .catch(() => {
-        if (active) setVersionHistory([]);
+      .catch((failure: unknown) => {
+        if (!active) return;
+        setVersionHistory([]);
+        setAuxError(optionalLoadFailure(failure, "素材版本历史") ?? null);
       });
     return () => {
       active = false;
@@ -993,9 +1041,9 @@ const ProjectAssetLibrary: React.FC<
       anchor.href = url;
       anchor.download = selectedAsset.name;
       anchor.click();
-      URL.revokeObjectURL(url);
+      releaseObjectUrlLater(url);
       setFeedbackMsg(`已下载 ${selectedAsset.name} (v${version} 精确版本字节)`);
-      setTimeout(() => setFeedbackMsg(null), 3000);
+      scheduleFeedbackClear(3000);
     } catch (err) {
       setActionError({
         message:
@@ -1089,7 +1137,7 @@ const ProjectAssetLibrary: React.FC<
       setFolderDialog(null);
       setFolderNameInput("");
       setReloadToken((token) => token + 1);
-      setTimeout(() => setFeedbackMsg(null), 4000);
+      scheduleFeedbackClear(4000);
     } catch (err) {
       const status = errorStatus(err);
       if (status === 412 && folderDialog.kind === "rename") {
@@ -1152,7 +1200,7 @@ const ProjectAssetLibrary: React.FC<
             ?.name ?? "目标文件夹")
         : "未分组";
       setFeedbackMsg(`已移动 ${result.movedCount} 项到「${targetName}」`);
-      setTimeout(() => setFeedbackMsg(null), 4000);
+      scheduleFeedbackClear(4000);
       setSelectedIds(new Set());
       setModal(null);
       setSelectedAsset(null);
@@ -1268,7 +1316,7 @@ const ProjectAssetLibrary: React.FC<
       setFeedbackMsg(
         `已成功替换为 v${newVersion.version} 版本，旧版本不可变并保留历史引用`,
       );
-      setTimeout(() => setFeedbackMsg(null), 4000);
+      scheduleFeedbackClear(4000);
       setModal(null);
       setReplaceProgress(null);
       setReloadToken((token) => token + 1);
@@ -1305,7 +1353,7 @@ const ProjectAssetLibrary: React.FC<
           : previous,
       );
       setFeedbackMsg("素材默认元数据已更新（仅影响未覆写的后续引用）");
-      setTimeout(() => setFeedbackMsg(null), 3000);
+      scheduleFeedbackClear(3000);
       setModal(null);
       setReloadToken((token) => token + 1);
     } catch (err) {
@@ -1871,6 +1919,11 @@ const ProjectAssetLibrary: React.FC<
             )}
 
             <div className="flex flex-1 min-h-0 flex-col lg:overflow-y-auto">
+              {auxError && (
+                <div className="mx-4 mt-3 sm:mx-6">
+                  <AuxiliaryNotice message={auxError} />
+                </div>
+              )}
               {/* Feedback Alert */}
               {actionError && (
                 <div
@@ -2779,7 +2832,7 @@ const ProjectAssetLibrary: React.FC<
                         setFeedbackMsg(
                           "素材已标记归档（遵循不可变性原则，历史已发布引用持续只读可用）",
                         );
-                        setTimeout(() => setFeedbackMsg(null), 4000);
+                        scheduleFeedbackClear(4000);
                       }}
                       className="w-full h-7 text-destructive hover:bg-destructive-surface rounded text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >

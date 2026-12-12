@@ -83,6 +83,7 @@ import {
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { getSchema } from "@tiptap/core";
 import { errorStatus } from "../common/listStates.ts";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import {
   tiptapToKdoc,
   kdocToTiptap,
@@ -287,6 +288,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       (demoMode ? new FixtureAiService() : defaultAiService),
     [injectedAiService, demoMode],
   );
+  const [aiSettingsError, setAiSettingsError] = useState<string | null>(null);
   const [projectAiSettings, setProjectAiSettings] =
     useState<ProjectAiSettings | null>(null);
   const [orgAiSettings, setOrgAiSettings] =
@@ -297,21 +299,26 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       .getProjectAiSettings(projectId)
       .then(async (settings) => {
         if (!live) return;
+        setAiSettingsError(null);
         setProjectAiSettings(settings.value);
         try {
           const orgRes = await effectiveAiService.getOrganizationAiSettings(
             settings.value.organizationId,
           );
           if (live) setOrgAiSettings(orgRes.value);
-        } catch {
-          if (live) setOrgAiSettings(null);
+        } catch (failure: unknown) {
+          if (!live) return;
+          setOrgAiSettings(null);
+          setAiSettingsError(
+            optionalLoadFailure(failure, "组织 AI 设置") ?? null,
+          );
         }
       })
-      .catch(() => {
-        if (live) {
-          setProjectAiSettings(null);
-          setOrgAiSettings(null);
-        }
+      .catch((failure: unknown) => {
+        if (!live) return;
+        setProjectAiSettings(null);
+        setOrgAiSettings(null);
+        setAiSettingsError(optionalLoadFailure(failure, "项目 AI 设置"));
       });
     return () => {
       live = false;
@@ -1775,6 +1782,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       className="editor-workspace console-palette flex min-w-0 flex-1 flex-col overflow-hidden bg-background text-foreground"
       data-zen-mode={zenMode ? "true" : undefined}
     >
+      {aiSettingsError && (
+        <div
+          role="status"
+          className="mx-4 mt-2 rounded-lg border border-warning-border bg-warning-surface px-3 py-2 text-xs text-warning-surface-foreground"
+        >
+          {aiSettingsError}
+        </div>
+      )}
       <ContentEditorActionBar
         leftSlot={
           <Button

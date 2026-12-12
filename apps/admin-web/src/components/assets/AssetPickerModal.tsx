@@ -157,7 +157,22 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
   const [altText, setAltText] = useState(initialAltText);
   const selectionTouched = useRef(false);
   const confirmation = useRef<AbortController | null>(null);
-  useEffect(() => () => confirmation.current?.abort(), []);
+  const downloadUrlRef = useRef<string | null>(null);
+  const downloadReleaseTimerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      confirmation.current?.abort();
+      if (downloadReleaseTimerRef.current !== null) {
+        window.clearTimeout(downloadReleaseTimerRef.current);
+        downloadReleaseTimerRef.current = null;
+      }
+      if (downloadUrlRef.current) {
+        URL.revokeObjectURL(downloadUrlRef.current);
+        downloadUrlRef.current = null;
+      }
+    },
+    [],
+  );
 
   // 显式全屏查看（图片模式）与 PDF 下载；都只针对当前选中的精确版本。
   const [viewerTarget, setViewerTarget] = useState<{
@@ -187,7 +202,13 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
       anchor.href = url;
       anchor.download = selected.name;
       anchor.click();
-      URL.revokeObjectURL(url);
+      downloadUrlRef.current = url;
+      // Let the browser start the download before releasing the blob URL.
+      downloadReleaseTimerRef.current = window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+        if (downloadUrlRef.current === url) downloadUrlRef.current = null;
+        downloadReleaseTimerRef.current = null;
+      }, 1000);
     } catch (err) {
       setDownloadError(
         "下载失败：" + (err instanceof Error ? err.message : String(err)),

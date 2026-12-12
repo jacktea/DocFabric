@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import {
   Alert,
   AlertDescription,
@@ -359,6 +360,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [auxError, setAuxError] = useState<string | null>(null);
 
   // 项目成员名册、组织成员与团队
   const [roster, setRoster] = useState<CoreProjectMember[]>([]);
@@ -444,6 +446,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
 
   // 并发序号锁
   const loadSeqRef = useRef(0);
+  const feedbackTimerRef = useRef<number | null>(null);
   const rosterSeqRef = useRef(0);
   const scopeSeqRef = useRef(0);
   const explainSeqRef = useRef(0);
@@ -481,11 +484,21 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
 
   const flashFeedback = useCallback((message: string) => {
     setFeedback(message);
-    window.setTimeout(
-      () => setFeedback((cur) => (cur === message ? null : cur)),
-      6000,
-    );
+    if (feedbackTimerRef.current !== null)
+      window.clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = window.setTimeout(() => {
+      feedbackTimerRef.current = null;
+      setFeedback((cur) => (cur === message ? null : cur));
+    }, 6000);
   }, []);
+  useEffect(
+    () => () => {
+      if (feedbackTimerRef.current !== null)
+        window.clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = null;
+    },
+    [],
+  );
 
   // 加载项目级权限视图
   const loadProjectPermissions = useCallback(async () => {
@@ -599,11 +612,14 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
       .listSpaces(currentProject.id, controller.signal)
       .then((spaces) => {
         if (!controller.signal.aborted) {
+          setAuxError(null);
           setLiveSpaces(spaces.map((s) => ({ id: s.id, name: s.name })));
         }
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setLiveSpaces([]);
+      .catch((failure: unknown) => {
+        if (controller.signal.aborted) return;
+        setLiveSpaces([]);
+        setAuxError(optionalLoadFailure(failure, "空间名称目录") ?? null);
       });
     return () => controller.abort();
   }, [documentCatalogService, currentProject.id]);
@@ -1358,6 +1374,14 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
           重新加载
         </Button>
       ),
+    });
+  }
+  if (auxError) {
+    contextBanners.push({
+      tone: "warning",
+      icon: "warning",
+      title: auxError,
+      "data-testid": "members-aux-error-banner",
     });
   }
   if (feedback) {

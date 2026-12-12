@@ -106,8 +106,9 @@ export function createPreviewHost(input: {
               return variant ? { title: variant.title } : null;
             })
             .then((result) => result?.title ?? null)
-            .catch(() => {
-              // Failures are not cached, so a later refresh can retry.
+            .catch((_error: unknown) => {
+              // Failures (including transient 5xx) are not cached, so a later
+              // refresh can retry; the missing label stays visible.
               documentTitleCache.delete(key);
               return null;
             });
@@ -127,7 +128,12 @@ export function createPreviewHost(input: {
           pending = snippetService
             .getSnippet(snippetId)
             .then((res) => res.value.name || null)
-            .catch(() => null);
+            .catch((_error: unknown) => {
+              // Never cache a transient 500/network failure as a permanent
+              // null name: evict on failure so a later refresh can retry.
+              snippetNameCache.delete(snippetId);
+              return null;
+            });
           snippetNameCache.set(snippetId, pending);
         }
         return pending;

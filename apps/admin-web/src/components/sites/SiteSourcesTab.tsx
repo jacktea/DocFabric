@@ -46,6 +46,8 @@ import {
   type DataTableColumn,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
+import { AuxiliaryNotice } from "../common/AuxiliaryNotice.tsx";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 
 type Row = {
   rowId: string;
@@ -95,6 +97,7 @@ export function SiteSourcesTab({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [message, setMessage] = useState("");
+  const [auxError, setAuxError] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [saved, setSaved] = useState<SiteSource[]>([]);
   const [etag, setEtag] = useState("");
@@ -114,6 +117,8 @@ export function SiteSourcesTab({
     const n = ++seq.current;
     setLoading(true);
     setError(null);
+    setAuxError(null);
+    const auxiliaryFailures: string[] = [];
     try {
       const [savedSources, preview, spaceList, categoryList, definitionList] =
         await Promise.all([
@@ -122,7 +127,11 @@ export function SiteSourcesTab({
           client.spaces(projectId),
           faqClient
             .listFaqCategories(projectId, { includeArchived: true })
-            .catch(() => []),
+            .catch((failure: unknown) => {
+              const message = optionalLoadFailure(failure, "FAQ 分类");
+              if (message) auxiliaryFailures.push(message);
+              return [];
+            }),
           // Cursor-complete: every API definition remains selectable as a
           // source, regardless of the first-page window (P8-T017).
           (async () => {
@@ -139,7 +148,9 @@ export function SiteSourcesTab({
                 if (!page.nextCursor || page.nextCursor === cursor) break;
                 cursor = page.nextCursor;
               } while (cursor);
-            } catch {
+            } catch (failure) {
+              const message = optionalLoadFailure(failure, "API 定义目录");
+              if (message) auxiliaryFailures.push(message);
               return [];
             }
             return items;
@@ -151,12 +162,20 @@ export function SiteSourcesTab({
         ),
       );
       const perSpace = await Promise.all(
-        [...needed].map(
-          async (id) =>
-            [id, await client.spaceTree(id).catch(() => null)] as const,
-        ),
+        [...needed].map(async (id) => {
+          try {
+            return [id, await client.spaceTree(id)] as const;
+          } catch (failure) {
+            const message = optionalLoadFailure(failure, "空间目录树");
+            if (message) auxiliaryFailures.push(message);
+            return [id, null] as const;
+          }
+        }),
       );
       if (n !== seq.current) return;
+      setAuxError(
+        auxiliaryFailures.length > 0 ? auxiliaryFailures.join("；") : null,
+      );
       setSaved(savedSources.value.sources);
       setRows(sourceRows(savedSources.value.sources));
       setEtag(savedSources.etag);
@@ -213,7 +232,12 @@ export function SiteSourcesTab({
             [spaceId]: flattenSpaceTreeOptions(tree.nodes),
           })),
         )
-        .catch(() => undefined);
+        .catch((failure: unknown) => {
+          setAuxError(
+            optionalLoadFailure(failure, "所选空间目录树") ??
+              "所选空间目录树暂不可用。",
+          );
+        });
   };
   const payload = (list: Row[]): SiteSource[] =>
     list.map((r) => {
@@ -581,6 +605,9 @@ export function SiteSourcesTab({
         >
           {message}
         </div>
+      )}
+      {auxError && (
+        <AuxiliaryNotice message={auxError} onRetry={() => void load()} />
       )}
       {error && !conflict && (
         <div

@@ -1,4 +1,6 @@
 import { randomId } from "../../utils/randomId.ts";
+import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
+import { mapWithConcurrency } from "../../utils/concurrency.ts";
 import {
   useCallback,
   useEffect,
@@ -58,6 +60,24 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
+
+function readStoredPreviewId(key: string): string | null {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    // Storage can be blocked by privacy settings; a missing tab id only
+    // means the preview deep link is not remembered across reloads.
+    return null;
+  }
+}
+
+function storePreviewId(key: string, previewId: string): void {
+  try {
+    window.sessionStorage.setItem(key, previewId);
+  } catch {
+    // Best-effort persistence; the loaded preview remains usable in memory.
+  }
+}
 
 export function SitePreviewTab({
   site,
@@ -141,13 +161,15 @@ function SitePreviewSession({
   const refresh = useRef<HTMLButtonElement>(null);
   const previewRef = useRef<SitePreview | null>(null);
   const rejectedCandidate = useRef(false);
+  const verifiedRef = useRef(false);
   const accept = useCallback(
     (value: SitePreview) => {
       previewRef.current = value;
+      verifiedRef.current = true;
       setPreview(value);
       setVerified(true);
       setError(null);
-      sessionStorage.setItem(storageKey, value.previewId);
+      storePreviewId(storageKey, value.previewId);
     },
     [storageKey],
   );
@@ -156,6 +178,7 @@ function SitePreviewSession({
       e instanceof Error
         ? (e as SiteRequestError)
         : (new Error("预览暂不可用") as SiteRequestError);
+    verifiedRef.current = false;
     setError(err);
     setVerified(false);
     if (err.referenceProblem) rejectedCandidate.current = true;
@@ -165,26 +188,29 @@ function SitePreviewSession({
       setResources({});
     }
   }, []);
-  const check = useCallback(async () => {
-    const current = previewRef.current;
-    if (!current || creating.current) return;
-    const n = ++seq.current;
-    try {
-      const r = await client.preview(id, current.previewId);
-      if (n === seq.current) {
+  const check = useCallback(
+    async (signal?: AbortSignal) => {
+      const current = previewRef.current;
+      if (!current || creating.current) return;
+      const n = ++seq.current;
+      try {
+        const r = await client.preview(id, current.previewId, signal);
+        if (signal?.aborted || n !== seq.current) return;
         if (rejectedCandidate.current) {
           previewRef.current = r.value;
           setPreview(r.value);
         } else accept(r.value);
+      } catch (e) {
+        if (!signal?.aborted && n === seq.current) fail(e);
       }
-    } catch (e) {
-      if (n === seq.current) fail(e);
-    }
-  }, [client, id, accept, fail]);
+    },
+    [client, id, accept, fail],
+  );
   useEffect(() => {
     const n = ++seq.current;
     setPreview(null);
     previewRef.current = null;
+    verifiedRef.current = false;
     setVerified(false);
     setError(null);
     setBuild(null);
@@ -197,7 +223,7 @@ function SitePreviewSession({
     const params = new URLSearchParams(window.location.hash.split("?")[1]);
     const requested =
       params.get("siteId") === id ? params.get("previewId") : null;
-    const saved = requested ?? sessionStorage.getItem(storageKey);
+    const saved = requested ?? readStoredPreviewId(storageKey);
     if (saved)
       void client
         .preview(id, saved)
@@ -215,15 +241,49 @@ function SitePreviewSession({
       seq.current++;
     };
   }, [client, id, storageKey, accept, fail]);
+  // Revalidate only while a saved preview has not been verified yet. Once
+  // `accept()` settles the preview, the permanent 5s interval is gone; focus
+  // and visibility changes still perform one deferred revalidation.
   useEffect(() => {
-    const visible = () => {
-      if (document.visibilityState === "visible") void check();
+    if (!preview || verified) return;
+    const controller = new AbortController();
+    const stop = startAdaptivePoll({
+      signal: controller.signal,
+      initialDelayMs: 5000,
+      maxDelayMs: 5000,
+      maxConsecutiveErrors: 5,
+      maxAttempts: 5,
+      poll: async () => {
+        await check(controller.signal);
+        return !verifiedRef.current;
+      },
+      onError: (e) => {
+        if (!controller.signal.aborted) {
+          setError(e instanceof Error ? (e as SiteRequestError) : null);
+        }
+      },
+    });
+    return () => {
+      controller.abort();
+      seq.current++;
+      stop();
     };
-    const timer = window.setInterval(visible, 5000);
+  }, [preview, verified, check]);
+  useEffect(() => {
+    let scheduled = 0;
+    const controller = new AbortController();
+    const visible = () => {
+      if (document.visibilityState !== "visible") return;
+      // focus and visibilitychange often fire together; coalesce into one
+      // revalidation and avoid a duplicate preview read.
+      window.clearTimeout(scheduled);
+      scheduled = window.setTimeout(() => void check(controller.signal), 250);
+    };
     window.addEventListener("focus", visible);
     document.addEventListener("visibilitychange", visible);
     return () => {
-      clearInterval(timer);
+      window.clearTimeout(scheduled);
+      controller.abort();
       window.removeEventListener("focus", visible);
       document.removeEventListener("visibilitychange", visible);
     };
@@ -234,13 +294,19 @@ function SitePreviewSession({
     setResourceError(false);
     if (!previewId || !previewRef.current) return;
     let active = true;
+    const controller = new AbortController();
     const manifest = previewManifest(previewRef.current);
     const assets = manifest.assets;
     const drawings = manifest.drawings ?? [];
     const drawingService = createDrawingService(false);
-    void Promise.all([
-      ...assets.map(async (asset) => {
-        const result = await client.previewAsset(id, previewId, asset.assetId);
+    const tasks: Array<() => Promise<readonly [string, string]>> = [
+      ...assets.map((asset) => async () => {
+        const result = await client.previewAsset(
+          id,
+          previewId,
+          asset.assetId,
+          controller.signal,
+        );
         // Rendering uses only verified bytes of the exact resource set.
         const v = result.value;
         if (
@@ -257,7 +323,7 @@ function SitePreviewSession({
           previewResourceDataUrl(v.mediaType, v.content),
         ] as const;
       }),
-      ...drawings.map(async (drawing) => {
+      ...drawings.map((drawing) => async () => {
         if (drawing.resource.mediaType !== "image/svg+xml") {
           throw new Error("画板资源类型不匹配");
         }
@@ -265,25 +331,27 @@ function SitePreviewSession({
           projectId,
           drawing.drawingId,
           drawing.version,
+          controller.signal,
         );
         return [
           `drawing:${drawing.drawingId}:${drawing.version}`,
           svgTextToDataUrl(svgText),
         ] as const;
       }),
-    ])
+    ];
+    void mapWithConcurrency(tasks, 4, (task) => task(), controller.signal)
       .then((entries) => {
         if (active) setResources(Object.fromEntries(entries));
       })
       .catch((e) => {
-        if (active) {
-          setResourceError(true);
-          if ([401, 403, 404].includes((e as SiteRequestError).status ?? 0))
-            fail(e);
-        }
+        if (!active || controller.signal.aborted) return;
+        setResourceError(true);
+        if ([401, 403, 404].includes((e as SiteRequestError).status ?? 0))
+          fail(e);
       });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [client, id, previewId, projectId, fail]);
   const executeCreatePreview = async () => {

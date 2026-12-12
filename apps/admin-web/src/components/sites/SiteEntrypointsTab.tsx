@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AuxiliaryNotice } from "../common/AuxiliaryNotice.tsx";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import {
   Button,
   Checkbox,
@@ -230,6 +232,7 @@ export function SiteEntrypointsTab({
   const [runtimeSaving, setRuntimeSaving] = useState(false);
   const [runtimeError, setRuntimeError] = useState("");
   const [runtimeConflict, setRuntimeConflict] = useState(false);
+  const [auxError, setAuxError] = useState<string | null>(null);
   const [runtimeHealth, setRuntimeHealth] = useState<
     SiteRuntimeHealthResult | "pending" | null
   >(null);
@@ -239,10 +242,14 @@ export function SiteEntrypointsTab({
     const n = ++seq.current;
     setLoading(true);
     setError("");
+    setAuxError(null);
     try {
       const [nextList, nextRuntimes] = await Promise.all([
         service.list(siteId),
-        runtimeApi.list(organizationId).catch(() => null),
+        runtimeApi.list(organizationId).catch((failure: unknown) => {
+          setAuxError(optionalLoadFailure(failure, "运行时目录"));
+          return null;
+        }),
       ]);
       if (n !== seq.current) return;
       setList(nextList);
@@ -351,8 +358,10 @@ export function SiteEntrypointsTab({
       .then((result) => {
         if (live) setRuntimeHealth(result);
       })
-      .catch(() => {
-        if (live) setRuntimeHealth(null);
+      .catch((failure: unknown) => {
+        if (!live) return;
+        setRuntimeHealth(null);
+        setAuxError(optionalLoadFailure(failure, "运行时探活"));
       });
     return () => {
       live = false;
@@ -698,6 +707,9 @@ export function SiteEntrypointsTab({
 
   return (
     <div className="min-w-0 space-y-3.5">
+      {auxError && (
+        <AuxiliaryNotice message={auxError} onRetry={() => void load()} />
+      )}
       {!writable ? (
         <div className="flex items-start gap-2 rounded-xl border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
           <ConsoleIcon name="lock" size={14} className="mt-0.5 shrink-0" />

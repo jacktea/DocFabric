@@ -3,6 +3,14 @@ export interface AdaptivePollOptions {
   initialDelayMs?: number;
   maxDelayMs?: number;
   maxConsecutiveErrors?: number;
+  /** Absolute attempt budget; the poll stops after this many attempts. */
+  maxAttempts?: number;
+  /**
+   * `true` (default) runs the first poll immediately; `false` waits for
+   * `initialDelayMs` first, which lets callers pair a foreground refresh with
+   * a background revalidation poll without issuing two requests at once.
+   */
+  immediate?: boolean;
   onError?: (error: unknown) => void;
   isTerminalError?: (error: unknown) => boolean;
   /**
@@ -30,16 +38,25 @@ function defaultIsTerminalPollError(error: unknown): boolean {
   return /\b(401|403|404)\b/.test(message);
 }
 
+function isDocumentHidden(): boolean {
+  return typeof document !== "undefined" && document.hidden === true;
+}
+
 /**
- * Runs an immediate poll and schedules the next attempt only after the active
- * request settles, pausing while the page is hidden and circuit-breaking on
- * terminal errors (401/403/404) or excessive consecutive failures.
+ * Runs a poll and schedules the next attempt only after the active request
+ * settles, pausing while the page is hidden and circuit-breaking on terminal
+ * errors (401/403/404), an absolute attempt budget, or excessive consecutive
+ * failures. The returned stop function is idempotent and removes the
+ * visibility listener, so component unmount always clears timers and
+ * listeners (including StrictMode's discarded first mount).
  */
 export function startAdaptivePoll({
   signal,
   initialDelayMs = 500,
   maxDelayMs = 5000,
   maxConsecutiveErrors = 5,
+  maxAttempts,
+  immediate = true,
   onError,
   isTerminalError = defaultIsTerminalPollError,
   poll,
@@ -48,12 +65,9 @@ export function startAdaptivePoll({
   let inFlight = false;
   let timer = 0;
   let delay = initialDelayMs;
+  let attempts = 0;
   let consecutiveErrors = 0;
-  let pausedForHidden =
-    typeof document !== "undefined" && document.hidden === true;
-
-  const isHidden = () =>
-    typeof document !== "undefined" && document.hidden === true;
+  let pausedForHidden = isDocumentHidden();
 
   const clearTimer = () => {
     if (timer) {
@@ -62,10 +76,27 @@ export function startAdaptivePoll({
     }
   };
 
+  const stop = () => {
+    if (!active) return;
+    active = false;
+    clearTimer();
+    if (
+      typeof document !== "undefined" &&
+      typeof document.removeEventListener === "function"
+    ) {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    }
+    signal.removeEventListener("abort", handleAbort);
+  };
+
   const scheduleNext = () => {
     if (!active || signal.aborted) return;
-    if (isHidden()) {
+    if (isDocumentHidden()) {
       pausedForHidden = true;
+      return;
+    }
+    if (maxAttempts !== undefined && attempts >= maxAttempts) {
+      stop();
       return;
     }
     clearTimer();
@@ -75,10 +106,15 @@ export function startAdaptivePoll({
 
   const tick = () => {
     if (!active || signal.aborted || inFlight) return;
-    if (isHidden()) {
+    if (isDocumentHidden()) {
       pausedForHidden = true;
       return;
     }
+    if (maxAttempts !== undefined && attempts >= maxAttempts) {
+      stop();
+      return;
+    }
+    attempts += 1;
     inFlight = true;
     let shouldContinue = true;
     void Promise.resolve()
@@ -96,21 +132,26 @@ export function startAdaptivePoll({
           isTerminalError(error) ||
           consecutiveErrors >= maxConsecutiveErrors
         ) {
-          active = false;
           shouldContinue = false;
         }
       })
       .finally(() => {
         inFlight = false;
-        if (shouldContinue && active) {
+        if (!shouldContinue) {
+          stop();
+        } else if (active) {
           scheduleNext();
         }
       });
   };
 
-  const handleVisibilityChange = () => {
+  function handleAbort() {
+    stop();
+  }
+
+  function handleVisibilityChange() {
     if (!active || signal.aborted) return;
-    if (isHidden()) {
+    if (isDocumentHidden()) {
       pausedForHidden = true;
       clearTimer();
       return;
@@ -119,8 +160,13 @@ export function startAdaptivePoll({
       pausedForHidden = false;
       tick();
     }
-  };
+  }
 
+  if (signal.aborted) {
+    stop();
+    return stop;
+  }
+  signal.addEventListener("abort", handleAbort, { once: true });
   if (
     typeof document !== "undefined" &&
     typeof document.addEventListener === "function"
@@ -129,17 +175,12 @@ export function startAdaptivePoll({
   }
 
   if (!pausedForHidden) {
-    tick();
+    if (immediate) {
+      tick();
+    } else {
+      scheduleNext();
+    }
   }
 
-  return () => {
-    active = false;
-    clearTimer();
-    if (
-      typeof document !== "undefined" &&
-      typeof document.removeEventListener === "function"
-    ) {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    }
-  };
+  return stop;
 }

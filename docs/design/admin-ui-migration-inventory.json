@@ -1646,9 +1646,17 @@
       "path": "apps/admin-web/src/components/notifications/OrganizationNotificationsView.tsx",
       "issue": "P3-T068",
       "status": "Done",
-      "baseline_sha256": "ac73ce93ae740463e6ea2df544e34e84d97bb1780221d50448fbeb8bba0ebeac",
+      "baseline_sha256": "ce8da13a92fb6a981954f71bd9f0fed3a8bc36ef5147aa4669b32eba947a4f1d",
       "evidence": "docs/issues/evidence/P3-T068.md",
       "p3_t068_note": "Organization #/org/notifications and Project #/projects/{id}/notifications built on ListPage/Section/DataTable/FilterToolbar/AsyncState/ConfirmAction/OverlayFocusRestorer/CopyableId/FormField/FormActions and @docfabric/ui Dialog/Checkbox/Switch; SMTP hasPassword-only masking, once-only secret in component state, strong-ETag enable/disable, 412 draft preservation, archived read-only, and member 403 without any read."
+    },
+    {
+      "path": "apps/admin-web/src/components/common/AuxiliaryNotice.tsx",
+      "issue": "P8-T018",
+      "status": "Done",
+      "baseline_sha256": "b926ee9b741f5db267da9bcf05e66d34326a1766877c76fce28c7ecda51b6f40",
+      "evidence": "docs/issues/evidence/P8-T018.md",
+      "p8_t018_note": "Shared non-blocking, retryable auxiliary-load warning used by site/asset/management views; 404 stays benign, 401/403 surface permission copy without leaking names, 5xx stays retryable."
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",
@@ -1783,7 +1791,10 @@
       "build": "pass (Vite 8.3.8)",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T066",
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "p2_t064_editors": {
@@ -1801,7 +1812,10 @@
       "peers": "pass",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T066",
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "p2_t065_review_recovery": {
@@ -1819,7 +1833,10 @@
       "real_stack": "pass (11 groups: disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159.0.8154.6 + @axe-core/playwright)",
       "webkit": "pass (27.2 representative chain, 0 pageerrors)",
       "firefox": "NOT_VERIFIED (1572 sandbox profile error, exit 1)",
-      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T066",
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "retired_shims": [
@@ -1957,7 +1974,9 @@
       "react_single_instance": "pass (react@19.3.1, react-dom@19.3.1)",
       "ui_showcase_chromium": "pass (4 themes pine/slate/warm/midnight + system + 1440/390px 0 overflow + @axe-core/playwright 0 violations + Section 7 SelectControl/DatePicker/nested ModalDialog Esc)",
       "kdoc_render_consistency": "pass (9/9 groups)",
-      "deferred": ["DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "p2_t067_exit": {

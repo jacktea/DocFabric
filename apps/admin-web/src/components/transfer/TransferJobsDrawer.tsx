@@ -15,6 +15,7 @@ import {
   toast,
 } from "@docfabric/ui";
 import { AsyncState, StatusBadge, ConfirmAction } from "../patterns/index.ts";
+import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import {
   createTransferService,
@@ -40,6 +41,7 @@ import {
   transferJobStatusMeta,
   transferJobTypeLabel,
 } from "./transferLabels.ts";
+import { mergeTransferJobPoll } from "./transferJobsModel.ts";
 
 export interface TransferJobsDrawerProps {
   open: boolean;
@@ -102,6 +104,7 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
   const fetchGenRef = useRef(0);
   const activeImportJobIdsRef = useRef<Set<string>>(new Set());
   const notifiedImportJobIdsRef = useRef<Set<string>>(new Set());
+  const loadedMoreRef = useRef(false);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -167,24 +170,43 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
   }, [open, onClose]);
 
   const loadJobs = useCallback(
-    async (silent = false) => {
+    async (
+      silent = false,
+      options?: { signal?: AbortSignal; throwOnError?: boolean },
+    ) => {
       if (!projectId) return;
       const gen = ++fetchGenRef.current;
       if (!silent) {
         setLoading(true);
         setLoadError(null);
+        loadedMoreRef.current = false;
       }
       try {
-        const res = await service.listProjectTransferJobs(projectId, {
-          limit: 25,
-          status: statusFilter
-            ? (statusFilter as TransferJobStatus)
-            : undefined,
-        });
-        if (!aliveRef.current || gen !== fetchGenRef.current) return;
-        setJobs(res.items);
+        const res = await service.listProjectTransferJobs(
+          projectId,
+          {
+            limit: 25,
+            status: statusFilter
+              ? (statusFilter as TransferJobStatus)
+              : undefined,
+          },
+          options?.signal,
+        );
+        if (
+          !aliveRef.current ||
+          gen !== fetchGenRef.current ||
+          options?.signal?.aborted
+        )
+          return;
+        setJobs((previous) =>
+          mergeTransferJobPoll(
+            previous,
+            res.items,
+            silent && loadedMoreRef.current,
+          ),
+        );
         trackImportCompletions(res.items);
-        setNextCursor(res.nextCursor ?? null);
+        if (!loadedMoreRef.current) setNextCursor(res.nextCursor ?? null);
         setLoadError(null);
         if (!statusFilter) {
           onActiveCountChange?.(
@@ -193,6 +215,7 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
         }
       } catch (err) {
         if (!aliveRef.current || gen !== fetchGenRef.current) return;
+        if (options?.throwOnError) throw err;
         setLoadError(
           err instanceof Error
             ? err.message
@@ -209,6 +232,7 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    loadedMoreRef.current = false;
     void loadJobs(false);
   }, [open, loadJobs]);
 
@@ -248,10 +272,30 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
 
   useEffect(() => {
     if (!open || !hasActiveJobs) return;
-    const timer = window.setInterval(() => {
-      void loadJobs(true);
-    }, 2000);
-    return () => window.clearInterval(timer);
+    const controller = new AbortController();
+    const stop = startAdaptivePoll({
+      signal: controller.signal,
+      initialDelayMs: 2000,
+      maxDelayMs: 5000,
+      immediate: false,
+      poll: async () => {
+        await loadJobs(true, {
+          signal: controller.signal,
+          throwOnError: true,
+        });
+        return true;
+      },
+      onError: (err) => {
+        if (controller.signal.aborted) return;
+        setLoadError(
+          err instanceof Error ? err.message : "刷新传输任务失败，请稍后重试。",
+        );
+      },
+    });
+    return () => {
+      controller.abort();
+      stop();
+    };
   }, [open, hasActiveJobs, loadJobs]);
 
   const handleLoadMore = async () => {
@@ -265,6 +309,7 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
         status: statusFilter ? (statusFilter as TransferJobStatus) : undefined,
       });
       if (!aliveRef.current) return;
+      loadedMoreRef.current = true;
       setJobs((prev) => {
         const seen = new Set(prev.map((j) => j.jobId));
         const extra = res.items.filter((j) => !seen.has(j.jobId));

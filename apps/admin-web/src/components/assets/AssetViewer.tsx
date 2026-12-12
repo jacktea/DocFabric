@@ -7,6 +7,7 @@ import type {
 import { OverlayFocusRestorer } from "../patterns/index.ts";
 import { AssetPreview } from "./AssetPreview.tsx";
 import { base64ToBlob, isDirectVectorPreview } from "./assetPreview.ts";
+import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 8;
@@ -54,7 +55,38 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
   const [previewStatusError, setPreviewStatusError] = useState(false);
   const [previewRetry, setPreviewRetry] = useState(0);
   const originalRequest = useRef<AbortController | null>(null);
-  useEffect(() => () => originalRequest.current?.abort(), []);
+  const objectUrlsRef = useRef<Set<string>>(new Set());
+  const releaseTimersRef = useRef<number[]>([]);
+  const releaseObjectUrl = (url: string, delayMs = 0) => {
+    const release = () => {
+      if (!objectUrlsRef.current.delete(url)) return;
+      URL.revokeObjectURL(url);
+    };
+    if (delayMs > 0) {
+      const timer = window.setTimeout(() => {
+        releaseTimersRef.current = releaseTimersRef.current.filter(
+          (item) => item !== timer,
+        );
+        release();
+      }, delayMs);
+      releaseTimersRef.current.push(timer);
+    } else {
+      release();
+    }
+  };
+  useEffect(
+    () => () => {
+      // Closing the viewer must abort an in-flight original read and revoke
+      // every URL created by this instance, including URLs created just
+      // before unmount but never committed to state.
+      originalRequest.current?.abort();
+      for (const timer of releaseTimersRef.current) window.clearTimeout(timer);
+      releaseTimersRef.current = [];
+      for (const url of objectUrlsRef.current) URL.revokeObjectURL(url);
+      objectUrlsRef.current.clear();
+    },
+    [],
+  );
 
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [originalBusy, setOriginalBusy] = useState(false);
@@ -82,13 +114,17 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
   // 原图 object URL 只在本查看器存续期间有效。
   useEffect(
     () => () => {
-      if (originalUrl) URL.revokeObjectURL(originalUrl);
+      if (originalUrl) releaseObjectUrl(originalUrl);
     },
+    // releaseObjectUrl is a stable instance-local helper; only url changes
+    // should release the previous URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [originalUrl],
   );
 
   // An open viewer keeps its exact version while the Worker finishes it.
-  // Poll metadata while this exact version is awaiting inspection or preview.
+  // Poll metadata only while this exact version is awaiting inspection or
+  // preview, with a hard attempt budget and visibility-aware backoff.
   const initialPreviewState = image?.previewState;
   useEffect(() => {
     if (
@@ -99,25 +135,27 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
       return;
     const controller = new AbortController();
     const { signal } = controller;
-    let timer: ReturnType<typeof setTimeout>;
-    const refresh = async () => {
-      try {
+    const stop = startAdaptivePoll({
+      signal,
+      initialDelayMs: 1000,
+      maxDelayMs: 5000,
+      maxAttempts: 120,
+      poll: async () => {
         const exact = await service.getAssetVersion(assetId, version, signal);
-        if (signal.aborted) return;
+        if (signal.aborted) return false;
         setRefreshedImage(exact.image);
-        if (
+        return (
           exact.image.previewState === "pending" ||
           exact.image.previewState === "retrying"
-        )
-          timer = setTimeout(() => void refresh(), 1000);
-      } catch {
+        );
+      },
+      onError: () => {
         if (!signal.aborted) setPreviewStatusError(true);
-      }
-    };
-    timer = setTimeout(() => void refresh(), 1000);
+      },
+    });
     return () => {
-      clearTimeout(timer);
       controller.abort();
+      stop();
     };
   }, [assetId, version, initialPreviewState, previewRetry, service]);
 
@@ -165,6 +203,7 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
       const url = URL.createObjectURL(
         base64ToBlob(content.content, content.mediaType),
       );
+      objectUrlsRef.current.add(url);
       if (action === "view") {
         setOriginalUrl(url);
         setMode("original");
@@ -174,7 +213,8 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
         anchor.href = url;
         anchor.download = name;
         anchor.click();
-        URL.revokeObjectURL(url);
+        // Let the browser start the download before releasing the blob URL.
+        releaseObjectUrl(url, 1000);
       }
     } catch (err) {
       if (!controller.signal.aborted)

@@ -33,6 +33,7 @@ import {
 } from "../../services/aiCrossEntityService.ts";
 import type { AiJob } from "../../services/aiService.ts";
 import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import type { DocumentService } from "../../services/documentService.ts";
 import type { CoreFaqCategory, FaqService } from "../../services/faqService.ts";
 import type { DocumentItem } from "../../types.ts";
@@ -170,6 +171,7 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
   const [categories, setCategories] = useState<CoreFaqCategory[]>(
     preloadedCategories ?? [],
   );
+  const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [categoriesLoading, setCategoriesLoading] =
     useState(!preloadedCategories);
 
@@ -214,14 +216,17 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
       return;
     }
     let live = true;
+    setCategoriesError(null);
     setCategoriesLoading(true);
     void faqService
-      .listFaqCategories(projectId)
+      .listFaqCategories(projectId, { includeArchived: false })
       .then((list) => {
         if (live) setCategories(list);
       })
-      .catch(() => {
-        if (live) setCategories([]);
+      .catch((failure: unknown) => {
+        if (!live) return;
+        setCategories([]);
+        setCategoriesError(optionalLoadFailure(failure, "FAQ 分类") ?? null);
       })
       .finally(() => {
         if (live) setCategoriesLoading(false);
@@ -1020,6 +1025,14 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
               <Label className="text-xs font-medium text-foreground">
                 默认 FAQ 分类（可选，0..N 个；可在下一步逐条微调）
               </Label>
+              {categoriesError && (
+                <p
+                  role="status"
+                  className="rounded-lg border border-warning-border bg-warning-surface px-2 py-1 text-xs text-warning-surface-foreground"
+                >
+                  {categoriesError}
+                </p>
+              )}
               {categoriesLoading ? (
                 <p className="text-xs text-muted-foreground">正在加载分类…</p>
               ) : activeCategories.length === 0 ? (

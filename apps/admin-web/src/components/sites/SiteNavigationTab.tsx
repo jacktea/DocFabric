@@ -48,6 +48,8 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
+import { AuxiliaryNotice } from "../common/AuxiliaryNotice.tsx";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import {
   flattenSpaceTreeOptions,
   type SpaceSubtreeOption,
@@ -194,30 +196,45 @@ export function SiteNavigationTab({
   >([]);
   const [redirectCreating, setRedirectCreating] = useState(false);
   const [redirectSuggestionError, setRedirectSuggestionError] = useState("");
+  const [auxError, setAuxError] = useState<string | null>(null);
   const importTriggerRef = useRef<HTMLButtonElement | null>(null);
   const seq = useRef(0);
   const load = useCallback(async () => {
     const n = ++seq.current;
     setLoading(true);
     setError(null);
+    setAuxError(null);
     setRedirectSuggestions([]);
     setRedirectSuggestionError("");
+    const auxiliaryFailures: string[] = [];
     try {
       const [tree, preview, spaceList] = await Promise.all([
         client.navigation(site.value.siteId),
         client.navigationResolution(site.value.siteId),
-        client.spaces(projectId).catch(() => []),
+        client.spaces(projectId).catch((failure: unknown) => {
+          const message = optionalLoadFailure(failure, "项目空间目录");
+          if (message) auxiliaryFailures.push(message);
+          return [];
+        }),
       ]);
       const needed = new Set(
         preview.value.available.map((entry) => entry.spaceId),
       );
       const perSpace = await Promise.all(
-        [...needed].map(
-          async (id) =>
-            [id, await client.spaceTree(id).catch(() => null)] as const,
-        ),
+        [...needed].map(async (id) => {
+          try {
+            return [id, await client.spaceTree(id)] as const;
+          } catch (failure) {
+            const message = optionalLoadFailure(failure, "空间导航目录树");
+            if (message) auxiliaryFailures.push(message);
+            return [id, null] as const;
+          }
+        }),
       );
       if (n !== seq.current) return;
+      setAuxError(
+        auxiliaryFailures.length > 0 ? auxiliaryFailures.join("；") : null,
+      );
       setNodes(tree.value.nodes);
       setSaved(tree.value.nodes);
       setEtag(tree.etag);
@@ -438,7 +455,13 @@ export function SiteNavigationTab({
         if (writable) {
           const existingRedirects = await effectiveDistributionService
             .listAllSiteRedirects(site.value.siteId)
-            .catch(() => null);
+            .catch((failure: unknown) => {
+              setAuxError(
+                optionalLoadFailure(failure, "现有路径重定向") ??
+                  "现有路径重定向暂不可用，无法自动检测改路径候选。",
+              );
+              return null;
+            });
           if (existingRedirects) {
             const candidates = detectNavigationSlugChanges(
               previousSavedNodes,
@@ -611,6 +634,9 @@ export function SiteNavigationTab({
         >
           {message}
         </div>
+      )}
+      {auxError && (
+        <AuxiliaryNotice message={auxError} onRetry={() => void load()} />
       )}
       {error && !conflict && (
         <div

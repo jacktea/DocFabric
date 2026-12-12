@@ -75,6 +75,7 @@ import {
 } from "../trash/trashFormatters.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   type ProjectSearchResult,
@@ -266,6 +267,8 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
 
   const [createOpen, setCreateOpen] = useState(false);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+  const [aiSettingsError, setAiSettingsError] = useState<string | null>(null);
+  const [statsError, setStatsError] = useState<string | null>(null);
   const [loadedProjectAiSettings, setLoadedProjectAiSettings] =
     useState<ProjectAiSettings | null>(injectedProjectAiSettings ?? null);
 
@@ -278,10 +281,14 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     void effectiveAiService
       .getProjectAiSettings(currentProject.id)
       .then((res) => {
-        if (live) setLoadedProjectAiSettings(res.value);
+        if (!live) return;
+        setAiSettingsError(null);
+        setLoadedProjectAiSettings(res.value);
       })
-      .catch(() => {
-        if (live) setLoadedProjectAiSettings(null);
+      .catch((failure: unknown) => {
+        if (!live) return;
+        setLoadedProjectAiSettings(null);
+        setAiSettingsError(optionalLoadFailure(failure, "项目 AI 设置"));
       });
     return () => {
       live = false;
@@ -399,7 +406,10 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         rows.push(...faqRows(page.items, displayLocale));
         cursor = page.nextCursor ?? undefined;
       } while (cursor);
-      if (!signal.aborted) setFaqStats(faqStatusStats(rows));
+      if (!signal.aborted) {
+        setFaqStats(faqStatusStats(rows));
+        setStatsError(null);
+      }
     },
     [currentProject.id, displayLocale, service],
   );
@@ -464,7 +474,10 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadStats(controller.signal).catch(() => {});
+    void loadStats(controller.signal).catch((failure: unknown) => {
+      if (controller.signal.aborted) return;
+      setStatsError(optionalLoadFailure(failure, "FAQ 编校统计") ?? null);
+    });
     return () => controller.abort();
   }, [loadStats]);
 
@@ -1067,6 +1080,22 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   ];
 
   const contextBanners: ContextBannerProps[] = [];
+  if (aiSettingsError) {
+    contextBanners.push({
+      tone: "warning",
+      icon: "warning",
+      title: aiSettingsError,
+      "data-testid": "faq-ai-settings-error-banner",
+    });
+  }
+  if (statsError) {
+    contextBanners.push({
+      tone: "warning",
+      icon: "warning",
+      title: statsError,
+      "data-testid": "faq-stats-error-banner",
+    });
+  }
   if (currentProject.status === "archived") {
     contextBanners.push({
       tone: "warning",

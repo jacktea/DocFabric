@@ -1056,11 +1056,13 @@ test("P3-T068 view: page structure uses shared patterns and never stores secrets
   assert.match(toggle, /tagged\.etag/);
   assert.match(toggle, /updateSubscription/);
 
-  // One-shot test polling is bounded and cancelled by filters/unmount.
-  assert.match(view, /attempts < 15/);
+  // One-shot test polling is bounded, visibility-aware, and cancelled by
+  // filters/unmount (adaptivePoll owns timers and backoff).
+  assert.match(view, /maxAttempts: 15/);
+  assert.match(view, /startAdaptivePoll/);
   assert.match(view, /pollSeq\.current/);
-  assert.match(view, /window\.clearTimeout/);
-  assert.match(view, /window\.setTimeout/);
+  assert.match(view, /pollControllerRef\.current\?\.abort/);
+  assert.doesNotMatch(view, /pollTimer\.current/);
 
   // The project view references the Organization SMTP setting read-only and
   // does not request it.

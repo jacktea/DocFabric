@@ -1,4 +1,5 @@
 import { randomId } from "../../utils/randomId.ts";
+import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   PublicationBuild,
@@ -29,6 +30,7 @@ import {
   buildSequenceMap,
   chronologicalIndexMap,
   formatBuildPrefix,
+  pendingBuildCompleted,
 } from "./sitePublications.ts";
 
 const labels: Record<PublicationBuild["state"], string> = {
@@ -127,22 +129,49 @@ export function PublicationBuildPanel({
       key: string;
     } | null>(null),
     refresh = useRef<HTMLButtonElement>(null);
-  const load = useCallback(async () => {
-    const n = ++generation.current;
-    try {
-      const next = await client.builds(siteId, publicationId);
-      if (alive.current && n === generation.current) {
-        setItems(next);
-        setError(null);
-        if (next.some((x) => x.state === "succeeded")) onActivated();
+  const onActivatedRef = useRef(onActivated);
+  const previousBuildStates = useRef<Map<
+    string,
+    PublicationBuild["state"]
+  > | null>(null);
+  useEffect(() => {
+    onActivatedRef.current = onActivated;
+  }, [onActivated]);
+  const load = useCallback(
+    async (options?: { signal?: AbortSignal; throwOnError?: boolean }) => {
+      const n = ++generation.current;
+      try {
+        const next = await client.builds(
+          siteId,
+          publicationId,
+          options?.signal,
+        );
+        if (alive.current && n === generation.current) {
+          const previous = previousBuildStates.current;
+          previousBuildStates.current = new Map(
+            next.map((item) => [item.buildId, item.state]),
+          );
+          setItems(next);
+          setError(null);
+          // A historical succeeded build must never trigger `onActivated()`:
+          // only a real pending -> succeeded transition means the live pointer
+          // may have changed and is worth one `GET /sites/{id}`.
+          if (pendingBuildCompleted(previous, next)) {
+            onActivatedRef.current();
+          }
+        }
+        return next;
+      } catch (e) {
+        if (alive.current && n === generation.current)
+          setError(buildError(e, "构建加载失败"));
+        if (options?.throwOnError) throw e;
+        return null;
+      } finally {
+        if (alive.current && n === generation.current) setLoading(false);
       }
-    } catch (e) {
-      if (alive.current && n === generation.current)
-        setError(buildError(e, "构建加载失败"));
-    } finally {
-      if (alive.current && n === generation.current) setLoading(false);
-    }
-  }, [client, siteId, publicationId]);
+    },
+    [client, siteId, publicationId],
+  );
   useEffect(() => {
     alive.current = true;
     void load();
@@ -154,8 +183,29 @@ export function PublicationBuildPanel({
   const pending = items.some((x) => !["succeeded", "failed"].includes(x.state));
   useEffect(() => {
     if (!pending) return;
-    const timer = window.setInterval(() => void load(), 1500);
-    return () => window.clearInterval(timer);
+    const controller = new AbortController();
+    const stop = startAdaptivePoll({
+      signal: controller.signal,
+      initialDelayMs: 1500,
+      maxDelayMs: 5000,
+      immediate: false,
+      poll: async () => {
+        const next = await load({
+          signal: controller.signal,
+          throwOnError: true,
+        });
+        return Boolean(
+          next?.some((x) => !["succeeded", "failed"].includes(x.state)),
+        );
+      },
+      onError: (e) => {
+        if (!controller.signal.aborted) setError(buildError(e, "构建加载失败"));
+      },
+    });
+    return () => {
+      controller.abort();
+      stop();
+    };
   }, [pending, load]);
   const queue = async (retryOf: string | null) => {
     setBusy(true);

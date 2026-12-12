@@ -6865,15 +6865,17 @@
       "phase": 8,
       "epic": "P8-E06",
       "title": "8 处轮询统一收口、SSE 异常断流修复、AssetViewer Blob URL 泄漏与 20+ 处静默吞错治理",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P8-T012",
         "P8-T016"
       ],
-      "owner": null,
-      "review": null,
-      "path": "phase-8/P8-T018.md"
+      "owner": "ZCode 子代理 (deepseek-v4.1-flash-eco)",
+      "review": "self_review_passed",
+      "path": "phase-8/P8-T018.md",
+      "evidence": "evidence/P8-T018.md",
+      "handoff": "handoffs/P8-T021-next-session.md"
     },
     {
       "id": "P8-T019",

@@ -21,6 +21,7 @@ import {
 } from "@docfabric/ui";
 import type { Organization, Project } from "../../types.ts";
 import { randomId } from "../../utils/randomId.ts";
+import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 import {
   BUSINESS_EVENT_KINDS,
   CHANNELS,
@@ -1220,7 +1221,14 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
   const subscriptionsSeq = useRef(0);
   const deliveriesSeq = useRef(0);
   const pollSeq = useRef(0);
-  const pollTimer = useRef<number | null>(null);
+  const pollControllerRef = useRef<AbortController | null>(null);
+  const pollStopRef = useRef<(() => void) | null>(null);
+  const subscriptionsRef = useRef<WebhookSubscription[]>([]);
+  const deliveryFilterRef = useRef<{
+    state: string;
+    channel: string;
+    subscriptionId: string;
+  }>({ state: "", channel: "", subscriptionId: "" });
 
   const [subscriptions, setSubscriptions] = useState<WebhookSubscription[]>([]);
   const [subscriptionsLoading, setSubscriptionsLoading] = useState(true);
@@ -1262,14 +1270,38 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
   const [busySubscriptionId, setBusySubscriptionId] = useState<string | null>(
     null,
   );
+  const [restricted, setRestricted] = useState(false);
 
   const cancelPolling = useCallback(() => {
     pollSeq.current += 1;
-    if (pollTimer.current !== null) {
-      window.clearTimeout(pollTimer.current);
-      pollTimer.current = null;
-    }
+    pollControllerRef.current?.abort();
+    pollControllerRef.current = null;
+    pollStopRef.current?.();
+    pollStopRef.current = null;
   }, []);
+
+  const restrict = useCallback(() => {
+    cancelPolling();
+    setRestricted(true);
+    setSubscriptions([]);
+    setSubscriptionsError(null);
+    setSubscriptionsLoading(false);
+    setDeliveries([]);
+    setDeliveriesError(null);
+    setDeliveriesLoading(false);
+    setOneTimeSecret(null);
+    setEditor(null);
+    setNotice("");
+    setActionError("");
+    setAnnouncement("");
+  }, [cancelPolling]);
+
+  useEffect(() => {
+    subscriptionsRef.current = subscriptions;
+  }, [subscriptions]);
+  useEffect(() => {
+    deliveryFilterRef.current = deliveryFilter;
+  }, [deliveryFilter]);
 
   const refreshSubscriptions = useCallback(async () => {
     const seq = ++subscriptionsSeq.current;
@@ -1326,6 +1358,13 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
         setNextDeliveryCursor(result.nextCursor ?? null);
       } catch (failure) {
         if (seq !== deliveriesSeq.current) return;
+        if (
+          failure instanceof WebhookError &&
+          [401, 403, 404].includes(failure.status)
+        ) {
+          restrict();
+          return;
+        }
         setDeliveries([]);
         setNextDeliveryCursor(null);
         setDeliveriesError(viewErrorFrom(failure));
@@ -1333,7 +1372,7 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
         if (seq === deliveriesSeq.current) setDeliveriesLoading(false);
       }
     },
-    [activeService, scope],
+    [activeService, restrict, scope],
   );
 
   useEffect(() => {
@@ -1459,7 +1498,7 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
       setNotice(message);
       setAnnouncement(message);
     } catch (failure) {
-      setActionError(describeWebhookFailure(failure));
+      handleActionFailure(failure);
     } finally {
       setBusySubscriptionId(null);
     }
@@ -1473,6 +1512,19 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
         failure.problem?.errors?.[0]?.pointer,
       );
     return "无法完成请求，请检查连接后重试。";
+  }
+
+  function handleActionFailure(failure: unknown) {
+    if (
+      failure instanceof WebhookError &&
+      [401, 403, 404].includes(failure.status)
+    ) {
+      // A revoked scope must not leave target URLs, secrets or delivery
+      // payloads rendered behind the failed write.
+      restrict();
+      return;
+    }
+    setActionError(describeWebhookFailure(failure));
   }
 
   async function removeConfirmed() {
@@ -1495,7 +1547,7 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
       setConfirmDelete(null);
       refreshCurrentDeliveries();
     } catch (failure) {
-      setActionError(describeWebhookFailure(failure));
+      handleActionFailure(failure);
     } finally {
       setConfirmBusy(false);
     }
@@ -1532,7 +1584,7 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
       setAnnouncement(`已轮换订阅 ${subscription.name} 的签名密钥`);
       setConfirmRotate(null);
     } catch (failure) {
-      setActionError(describeWebhookFailure(failure));
+      handleActionFailure(failure);
     } finally {
       setConfirmBusy(false);
     }
@@ -1541,38 +1593,48 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
   function startTestPolling(subscriptionId: string) {
     cancelPolling();
     const seq = pollSeq.current;
-    let attempts = 0;
-    const tick = async () => {
-      if (seq !== pollSeq.current) return;
-      attempts += 1;
-      try {
-        const page = await activeService.listDeliveries(scope, {
-          limit: 20,
-          subscriptionId,
-        });
-        if (seq !== pollSeq.current) return;
+    const controller = new AbortController();
+    pollControllerRef.current = controller;
+    const stop = startAdaptivePoll({
+      signal: controller.signal,
+      initialDelayMs: 1000,
+      maxDelayMs: 5000,
+      maxAttempts: 15,
+      maxConsecutiveErrors: 15,
+      poll: async () => {
+        const page = await activeService.listDeliveries(
+          scope,
+          {
+            limit: 20,
+            subscriptionId,
+          },
+          controller.signal,
+        );
+        if (seq !== pollSeq.current || controller.signal.aborted) return false;
         const latest = page.items.find((item) => item.isTest);
-        if (latest) {
-          setDeliveries((current) =>
-            deliveryMatchesFilter(latest, deliveryFilter, subscriptions)
-              ? mergeLatestDelivery(current, latest)
-              : current,
-          );
-          if (latest.state !== "pending") {
-            const message = `测试投递已完成：${DELIVERY_STATE_LABELS[latest.state]}。`;
-            setNotice(message);
-            setAnnouncement(message);
-            return;
-          }
-        }
-      } catch {
-        // The delivery list stays as-is; the next tick retries the read.
-      }
-      if (attempts < 15 && seq === pollSeq.current) {
-        pollTimer.current = window.setTimeout(() => void tick(), 1000);
-      }
-    };
-    void tick();
+        if (!latest) return true;
+        setDeliveries((current) =>
+          deliveryMatchesFilter(
+            latest,
+            deliveryFilterRef.current,
+            subscriptionsRef.current,
+          )
+            ? mergeLatestDelivery(current, latest)
+            : current,
+        );
+        if (latest.state === "pending") return true;
+        const message = `测试投递已完成：${DELIVERY_STATE_LABELS[latest.state]}。`;
+        setNotice(message);
+        setAnnouncement(message);
+        return false;
+      },
+      onError: () => {
+        // The delivery list stays as-is; adaptive backoff retries until the
+        // attempt budget is exhausted or the page is unmounted.
+      },
+    });
+    pollStopRef.current = stop;
+    pollSeq.current = seq;
   }
 
   async function runTest(subscription: WebhookSubscription) {
@@ -1589,7 +1651,7 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
       setAnnouncement(message);
       startTestPolling(subscription.subscriptionId);
     } catch (failure) {
-      setActionError(describeWebhookFailure(failure));
+      handleActionFailure(failure);
     } finally {
       setBusySubscriptionId(null);
     }
@@ -1601,7 +1663,7 @@ const NotificationsView: React.FC<NotificationsViewProps> = ({
     setAnnouncement(copied ? "已复制签名密钥" : "无法访问剪贴板，请手动复制");
   }
 
-  if (!manage) {
+  if (!manage || restricted) {
     return (
       <AsyncState
         state="unauthorized"

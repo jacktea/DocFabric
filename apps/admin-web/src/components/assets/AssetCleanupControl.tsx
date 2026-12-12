@@ -1,5 +1,6 @@
 import { randomId } from "../../utils/randomId.ts";
 import { useEffect, useRef, useState } from "react";
+import { startAdaptivePoll } from "../../utils/adaptivePoll.ts";
 import {
   Button,
   Dialog,
@@ -68,46 +69,37 @@ export function AssetCleanupControl({
     if (confirming) cancelConfirmation.current?.focus();
   }, [confirming]);
 
+  const [pollRetry, setPollRetry] = useState(0);
   useEffect(() => {
-    if (!open && !watching) return;
-    if (busy || error || (loaded && !watching)) return;
-    let active = true;
-    const timer = window.setTimeout(
-      () => {
-        const request =
+    // Closing the dialog always stops polling, even if a cleanup job is still
+    // running. Reopening starts a fresh read from the latest task state.
+    if (!open || busy) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const stop = startAdaptivePoll({
+      signal,
+      initialDelayMs: 1000,
+      maxDelayMs: 5000,
+      maxAttempts: 180,
+      poll: async () => {
+        const value =
           watching && jobId
-            ? service.getCleanup(projectId, jobId, after)
-            : service.latestCleanup(projectId);
-        void request.then(
-          (value) => {
-            if (!active) return;
-            setJob(value);
-            setLoaded(true);
-          },
-          (failure: unknown) => {
-            if (!active) return;
-            setError(errorText(failure));
-          },
-        );
+            ? await service.getCleanup(projectId, jobId, after, signal)
+            : await service.latestCleanup(projectId, signal);
+        if (signal.aborted) return false;
+        setJob(value);
+        setLoaded(true);
+        return value?.state === "scanning" || value?.state === "running";
       },
-      loaded ? 1000 : 0,
-    );
+      onError: (failure) => {
+        if (!signal.aborted) setError(errorText(failure));
+      },
+    });
     return () => {
-      active = false;
-      window.clearTimeout(timer);
+      controller.abort();
+      stop();
     };
-  }, [
-    after,
-    busy,
-    error,
-    job,
-    jobId,
-    loaded,
-    open,
-    projectId,
-    service,
-    watching,
-  ]);
+  }, [after, busy, jobId, open, pollRetry, projectId, service, watching]);
 
   const retired = (job?.deletedCount ?? 0) + (job?.failedCount ?? 0);
   const lastRetired = useRef(0);
@@ -219,7 +211,8 @@ export function AssetCleanupControl({
                       if (startKey.current) start();
                       else {
                         setPage([]);
-                        void request(() => service.latestCleanup(projectId));
+                        setError("");
+                        setPollRetry((value) => value + 1);
                       }
                     }}
                   >

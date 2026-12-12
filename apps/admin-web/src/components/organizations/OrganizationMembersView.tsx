@@ -137,6 +137,23 @@ export const OrganizationMembersView: React.FC<
     useState<CoreOrganizationMember | null>(null);
 
   const loadSeqRef = useRef(0);
+  const viewTimersRef = useRef<number[]>([]);
+  const scheduleViewTask = useCallback((task: () => void, delayMs = 0) => {
+    const timer = window.setTimeout(() => {
+      viewTimersRef.current = viewTimersRef.current.filter(
+        (item) => item !== timer,
+      );
+      task();
+    }, delayMs);
+    viewTimersRef.current.push(timer);
+  }, []);
+  useEffect(
+    () => () => {
+      for (const timer of viewTimersRef.current) window.clearTimeout(timer);
+      viewTimersRef.current = [];
+    },
+    [],
+  );
   const addOpenerRef = useRef<HTMLElement | null>(null);
   const addFirstInputRef = useRef<HTMLInputElement>(null);
   const profileOpenerRef = useRef<HTMLElement | null>(null);
@@ -146,13 +163,15 @@ export const OrganizationMembersView: React.FC<
   const confirmOpenerRef = useRef<HTMLElement | null>(null);
   const menuTriggersRef = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  const flashNotice = useCallback((message: string) => {
-    setNotice(message);
-    window.setTimeout(
-      () => setNotice((cur) => (cur === message ? null : cur)),
-      6000,
-    );
-  }, []);
+  const flashNotice = useCallback(
+    (message: string) => {
+      setNotice(message);
+      scheduleViewTask(() => {
+        setNotice((cur) => (cur === message ? null : cur));
+      }, 6000);
+    },
+    [scheduleViewTask],
+  );
 
   const clearPrivateState = useCallback(() => {
     setMembers([]);
@@ -363,7 +382,7 @@ export const OrganizationMembersView: React.FC<
 
   const openProfile = (member: CoreOrganizationMember) => {
     profileOpenerRef.current = menuTriggersRef.current[member.userId] ?? null;
-    window.setTimeout(() => {
+    scheduleViewTask(() => {
       setProfileEdit(member);
       setProfileName(member.displayName);
       setProfileEmail(member.email ?? "");
@@ -374,7 +393,7 @@ export const OrganizationMembersView: React.FC<
 
   const openReset = (member: CoreOrganizationMember) => {
     resetOpenerRef.current = menuTriggersRef.current[member.userId] ?? null;
-    window.setTimeout(() => {
+    scheduleViewTask(() => {
       setResetTarget(member);
       setResetPassword("");
       setResetError(null);
@@ -384,16 +403,16 @@ export const OrganizationMembersView: React.FC<
 
   const openDisableConfirm = (member: CoreOrganizationMember) => {
     confirmOpenerRef.current = menuTriggersRef.current[member.userId] ?? null;
-    window.setTimeout(() => {
+    scheduleViewTask(() => {
       setDisableTarget(member);
-    }, 0);
+    });
   };
 
   const openRemoveConfirm = (member: CoreOrganizationMember) => {
     confirmOpenerRef.current = menuTriggersRef.current[member.userId] ?? null;
-    window.setTimeout(() => {
+    scheduleViewTask(() => {
       setRemoveTarget(member);
-    }, 0);
+    });
   };
 
   const saveProfile = async (event: React.FormEvent) => {

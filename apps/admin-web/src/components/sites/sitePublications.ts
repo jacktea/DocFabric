@@ -1,4 +1,5 @@
 import type {
+  PublicationBuild,
   PublicationSnapshotDetail,
   PublicationSnapshotSummary,
 } from "../../services/siteService.ts";
@@ -324,4 +325,26 @@ export function manifestOutline(
     locales,
     routes,
   };
+}
+
+/**
+ * Returns true only when a build that was pending in the previous read is
+ * succeeded now. Historical succeeded builds and the first read of the panel
+ * never trigger `onActivated()`, which used to refresh `GET /sites/{id}` on
+ * every 1.5s poll even when no build was running.
+ */
+export function pendingBuildCompleted(
+  previousStates: ReadonlyMap<string, PublicationBuild["state"]> | null,
+  next: readonly PublicationBuild[],
+): boolean {
+  if (!previousStates) return false;
+  return next.some((item) => {
+    const previousState = previousStates.get(item.buildId);
+    return (
+      item.state === "succeeded" &&
+      previousState !== undefined &&
+      previousState !== "succeeded" &&
+      previousState !== "failed"
+    );
+  });
 }

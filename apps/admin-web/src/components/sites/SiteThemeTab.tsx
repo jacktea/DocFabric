@@ -45,6 +45,8 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
+import { AuxiliaryNotice } from "../common/AuxiliaryNotice.tsx";
+import { optionalLoadFailure } from "../../utils/optionalLoad.ts";
 import { LazyAssetPreview } from "../assets/AssetPreview.tsx";
 import { formatSnapshotPrefix } from "./sitePublications.ts";
 import {
@@ -158,6 +160,7 @@ export function SiteThemeTab({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [message, setMessage] = useState("");
+  const [auxError, setAuxError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedThemeSnapshot | null>(null);
   const [draftPresetKey, setDraftPresetKey] = useState<string>(
     site.value.draft.themePreset || "help-center",
@@ -193,11 +196,15 @@ export function SiteThemeTab({
     const n = ++seq.current;
     setLoading(true);
     setError(null);
+    setAuxError(null);
     try {
       const [themeRes, previewRes, navRes] = await Promise.all([
         client.theme(site.value.siteId),
         client.themeResolution(site.value.siteId),
-        client.navigation(site.value.siteId).catch(() => null),
+        client.navigation(site.value.siteId).catch((failure: unknown) => {
+          setAuxError(optionalLoadFailure(failure, "导航预览标签") ?? null);
+          return null;
+        }),
       ]);
       if (n !== seq.current) return;
       const presetKey =
@@ -498,7 +505,10 @@ export function SiteThemeTab({
         if (onSiteUpdated) {
           const latestSite = await client
             .get(site.value.siteId)
-            .catch(() => null);
+            .catch((failure: unknown) => {
+              setAuxError(optionalLoadFailure(failure, "站点最新草稿") ?? null);
+              return null;
+            });
           if (latestSite) onSiteUpdated(latestSite);
         }
         setMessage("主题与模板草稿已保存；当前线上发布版本保持不变。");
@@ -583,6 +593,9 @@ export function SiteThemeTab({
           <ConsoleIcon name="lock" size={16} className="shrink-0" />
           当前账号为只读查看权限；仅项目管理员或当前站点负责人可保存主题与模板更改。
         </div>
+      )}
+      {auxError && (
+        <AuxiliaryNotice message={auxError} onRetry={() => void load()} />
       )}
       {message && (
         <div
