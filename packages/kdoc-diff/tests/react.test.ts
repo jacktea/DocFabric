@@ -221,3 +221,159 @@ describe("@docfabric/kdoc-diff React KdocDiffView (happy-dom)", () => {
     await mounted.cleanup();
   });
 });
+
+// P8 独立评审回归：行级 memo（T019）只比较顶层块的 anchorId，容器（callout、列表项、
+// 分栏、表格单元格…）里嵌套的选项卡/引用片段切换后整块不重渲染，点击没有反应。
+describe("@docfabric/kdoc-diff nested expansion state inside a container", () => {
+  const paragraph = (id: string, text: string) => ({
+    type: "paragraph",
+    attrs: { id },
+    content: [{ type: "text", text }],
+  });
+  const nestedDocument = (intro: string) => ({
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "callout",
+        attrs: { id: "nest-callout", kind: "info" },
+        content: [
+          paragraph("nest-intro", intro),
+          {
+            type: "tabs",
+            attrs: { id: "nest-tabs" },
+            content: [
+              {
+                type: "tab",
+                attrs: { id: "nest-tab-a", label: "Alpha" },
+                content: [paragraph("nest-alpha", "alpha body")],
+              },
+              {
+                type: "tab",
+                attrs: { id: "nest-tab-b", label: "Beta" },
+                content: [paragraph("nest-beta", "beta body")],
+              },
+            ],
+          },
+          {
+            type: "snippetRef",
+            attrs: { id: "nest-snippet", snippetId: "snp-1", revision: 3 },
+          },
+        ],
+      },
+    ],
+  });
+  const visiblePanels = (root: HTMLElement) =>
+    [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')].filter(
+      (panel) => !panel.hasAttribute("hidden"),
+    );
+
+  for (const viewMode of ["unified", "split"] as const) {
+    test(`${viewMode}: selecting a nested tab and expanding a nested snippet re-renders the container block`, async () => {
+      const mounted = await mountDiff({
+        left: {
+          label: "Left",
+          format: "kdoc",
+          content: nestedDocument("intro v1"),
+        },
+        right: {
+          label: "Right",
+          format: "kdoc",
+          content: nestedDocument("intro v2"),
+        },
+        defaultViewMode: viewMode,
+        collapseUnchanged: false,
+        resolveAssets: async () => ({
+          snippets: {
+            "snp-1:3": {
+              name: "Nested snippet",
+              leftBlocks: [paragraph("snip-l", "snippet left body")],
+              rightBlocks: [paragraph("snip-r", "snippet right body")],
+            },
+          },
+        }),
+      });
+      try {
+        await act(async () => {
+          await flush();
+        });
+        const tabButtons = [
+          ...mounted.container.querySelectorAll<HTMLButtonElement>(
+            "[data-diff-tab-index]",
+          ),
+        ];
+        assert.ok(tabButtons.length >= 2, "nested tabs must render");
+        for (const button of tabButtons) {
+          assert.equal(
+            button.getAttribute("aria-selected"),
+            button.getAttribute("data-diff-tab-index") === "0"
+              ? "true"
+              : "false",
+          );
+        }
+        assert.match(
+          visiblePanels(mounted.container)
+            .map((p) => p.textContent)
+            .join(" "),
+          /alpha body/,
+        );
+
+        await act(async () => {
+          tabButtons[1].click();
+          await flush();
+        });
+        // 重新渲染会替换插槽的 innerHTML，必须重新查询而不是沿用旧节点。
+        for (const button of mounted.container.querySelectorAll(
+          "[data-diff-tab-index]",
+        )) {
+          assert.equal(
+            button.getAttribute("aria-selected"),
+            button.getAttribute("data-diff-tab-index") === "1"
+              ? "true"
+              : "false",
+            "nested tab selection must be reflected in every rendered side",
+          );
+        }
+        const panels = visiblePanels(mounted.container)
+          .map((panel) => panel.textContent ?? "")
+          .join(" ");
+        assert.match(panels, /beta body/);
+        assert.doesNotMatch(panels, /alpha body/);
+
+        const snippetToggle =
+          mounted.container.querySelector<HTMLButtonElement>(
+            "[data-diff-toggle-snippet]",
+          );
+        assert.ok(
+          snippetToggle,
+          "resolved nested snippet must render a toggle",
+        );
+        assert.equal(snippetToggle.getAttribute("aria-expanded"), "false");
+        assert.doesNotMatch(
+          mounted.container.querySelector(".kdoc-diff-snippet-body")
+            ?.textContent ?? "",
+          /snippet left body/,
+        );
+        await act(async () => {
+          snippetToggle.click();
+          await flush();
+        });
+        for (const toggle of mounted.container.querySelectorAll(
+          "[data-diff-toggle-snippet]",
+        )) {
+          assert.equal(toggle.getAttribute("aria-expanded"), "true");
+        }
+        assert.match(
+          mounted.container.querySelector(".kdoc-diff-snippet-body")
+            ?.textContent ?? "",
+          // unified 视图里片段正文以行内 diff 呈现，删除与新增文本相邻。
+          /snippet left(?:right)? body/,
+          "expanding a nested snippet must render its body",
+        );
+      } finally {
+        await mounted.cleanup();
+      }
+    });
+  }
+});

@@ -138,6 +138,43 @@ export interface KdocDiffRenderOptions {
   locale?: string;
 }
 
+/**
+ * One expansion-state key a rendered block consulted. The React layer memoizes
+ * per block, and a block's HTML also depends on the state of blocks nested in
+ * table cells, list items, tabs and columns — keys that are not reachable from
+ * the parent's diff tree — so the renderer reports them while it renders.
+ */
+export type KdocDiffRenderStateDependency =
+  | { kind: "tableRows" | "codeLines"; id: string }
+  | { kind: "tabs" | "snippets"; anchorId: string };
+
+let stateDependencySink:
+  ((dependency: KdocDiffRenderStateDependency) => void) | null = null;
+
+function noteStateDependency(dependency: KdocDiffRenderStateDependency): void {
+  stateDependencySink?.(dependency);
+}
+
+/**
+ * Runs `render` and returns every expansion-state key its output consulted.
+ * Rendering is synchronous, so the module-level sink cannot interleave.
+ */
+export function renderTrackingStateDependencies<T>(render: () => T): {
+  result: T;
+  dependencies: KdocDiffRenderStateDependency[];
+} {
+  const dependencies: KdocDiffRenderStateDependency[] = [];
+  const previous = stateDependencySink;
+  stateDependencySink = (dependency) => {
+    dependencies.push(dependency);
+  };
+  try {
+    return { result: render(), dependencies };
+  } finally {
+    stateDependencySink = previous;
+  }
+}
+
 const STATUS_META: Record<
   KdocBlockDiffStatus,
   { symbol: string; label: string; tone: string }
@@ -955,6 +992,7 @@ function renderTableDiffHtml(
       if (seg.kind === "row") {
         return renderRow(seg.row);
       }
+      noteStateDependency({ kind: "tableRows", id: seg.id });
       if (options.expandedTableRowGroups?.has(seg.id)) {
         return seg.rows.map(renderRow).join("");
       }
@@ -1048,6 +1086,7 @@ function renderCodeBlockDiffHtml(
       if (seg.kind === "line") {
         return renderCodeRow(seg.line);
       }
+      noteStateDependency({ kind: "codeLines", id: seg.id });
       if (options.expandedCodeLineGroups?.has(seg.id)) {
         return seg.lines.map(renderCodeRow).join("");
       }
@@ -1279,6 +1318,7 @@ function renderTabsDiffHtml(
     return `<div class="kdoc-diff-empty-note">（空选项卡）</div>`;
   }
 
+  noteStateDependency({ kind: "tabs", anchorId: block.anchorId });
   const expandAll = options.expandedAllTabs?.has(block.anchorId) ?? false;
   const rawSelected = lookupSelectedTab(options.selectedTabs, block.anchorId);
   const defaultIdxInVisible = Math.max(
@@ -1737,6 +1777,7 @@ function renderResourceDiffHtml(
       const diffBlocks =
         lookupAsset(options.resolvedAssets?.snippetDiffs, pairKey) ??
         lookupAsset(options.resolvedAssets?.snippetDiffs, snippetKey);
+      noteStateDependency({ kind: "snippets", anchorId: block.anchorId });
       const isExpanded = options.expandedSnippets?.has(block.anchorId) ?? false;
       const hasBody = Boolean(
         (diffBlocks && diffBlocks.length > 0) ||

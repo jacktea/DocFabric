@@ -27,8 +27,10 @@ import {
   renderBlockDiffHtml,
   renderSourceDiffHtml,
   renderSplitSideBlockHtml,
+  renderTrackingStateDependencies,
   type KdocDiffAssetRefs,
   type KdocDiffRenderOptions,
+  type KdocDiffRenderStateDependency,
   type KdocDiffResolvedAssets,
 } from "../core/diffRender.ts";
 import { DIFF_ICON_MARKUP, type DiffIconName } from "../core/icons.ts";
@@ -1240,6 +1242,13 @@ export function KdocDiffView({
   );
 }
 
+// Expansion-state keys each block's HTML last consulted, reported by the
+// renderer while it rendered (see renderTrackingStateDependencies).
+const stateDependenciesOf = new WeakMap<
+  KdocBlockDiff,
+  readonly KdocDiffRenderStateDependency[]
+>();
+
 function UnifiedBlockSlot({
   block,
   isFocused,
@@ -1249,10 +1258,13 @@ function UnifiedBlockSlot({
   isFocused: boolean;
   options: KdocDiffRenderOptions;
 }) {
-  const htmlObj = useMemo(
-    () => ({ __html: renderBlockDiffHtml(block, "unified", options) }),
-    [block, options],
-  );
+  const htmlObj = useMemo(() => {
+    const tracked = renderTrackingStateDependencies(() =>
+      renderBlockDiffHtml(block, "unified", options),
+    );
+    stateDependenciesOf.set(block, tracked.dependencies);
+    return { __html: tracked.result };
+  }, [block, options]);
   return (
     <div
       data-diff-anchor={block.anchorId}
@@ -1275,14 +1287,16 @@ function SplitBlockRow({
   options: KdocDiffRenderOptions;
   missingInSideLabel: string;
 }) {
-  const leftHtml = useMemo(() => {
-    const html = renderSplitSideBlockHtml(block, "left", options);
-    return html === null ? null : { __html: html };
+  const { left, right } = useMemo(() => {
+    const tracked = renderTrackingStateDependencies(() => ({
+      left: renderSplitSideBlockHtml(block, "left", options),
+      right: renderSplitSideBlockHtml(block, "right", options),
+    }));
+    stateDependenciesOf.set(block, tracked.dependencies);
+    return tracked.result;
   }, [block, options]);
-  const rightHtml = useMemo(() => {
-    const html = renderSplitSideBlockHtml(block, "right", options);
-    return html === null ? null : { __html: html };
-  }, [block, options]);
+  const leftHtml = left === null ? null : { __html: left };
+  const rightHtml = right === null ? null : { __html: right };
 
   return (
     <div
@@ -1323,45 +1337,23 @@ function SplitBlockRow({
   );
 }
 
-interface BlockExpansionIds {
-  tableRows: string[];
-  codeLines: string[];
-}
-
-function collectBlockExpansionIds(
-  block: KdocBlockDiff,
-  out: BlockExpansionIds = { tableRows: [], codeLines: [] },
-): BlockExpansionIds {
-  const detail = block.detail as unknown as {
-    kind?: string;
-    rowSegments?: { kind: string; id?: string }[];
-    segments?: { kind: string; id?: string }[];
-    children?: KdocBlockDiff[];
-    items?: { blocks?: KdocBlockDiff[] }[];
-    tabs?: { children?: KdocBlockDiff[] }[];
-    columns?: { children?: KdocBlockDiff[] }[];
-  };
-  if (detail.kind === "table" && detail.rowSegments) {
-    for (const seg of detail.rowSegments) {
-      if (seg.kind === "collapsed_rows" && seg.id) out.tableRows.push(seg.id);
-    }
+/** The expansion state a dependency resolves to under `options`. */
+function dependencyState(
+  options: KdocDiffRenderOptions,
+  dependency: KdocDiffRenderStateDependency,
+): boolean | number {
+  switch (dependency.kind) {
+    case "tableRows":
+      return setHas(options.expandedTableRowGroups, dependency.id);
+    case "codeLines":
+      return setHas(options.expandedCodeLineGroups, dependency.id);
+    case "tabs":
+      return setHas(options.expandedAllTabs, dependency.anchorId)
+        ? -1
+        : (lookupSelectedTab(options, dependency.anchorId) ?? -2);
+    case "snippets":
+      return setHas(options.expandedSnippets, dependency.anchorId);
   }
-  if (
-    (detail.kind === "codeBlock" || detail.kind === "mermaidBlock") &&
-    detail.segments
-  ) {
-    for (const seg of detail.segments) {
-      if (seg.kind === "collapsed_lines" && seg.id) out.codeLines.push(seg.id);
-    }
-  }
-  const visit = (children: readonly KdocBlockDiff[] | undefined) => {
-    for (const child of children ?? []) collectBlockExpansionIds(child, out);
-  };
-  visit(detail.children);
-  for (const item of detail.items ?? []) visit(item.blocks);
-  for (const tab of detail.tabs ?? []) visit(tab.children);
-  for (const column of detail.columns ?? []) visit(column.children);
-  return out;
 }
 
 function lookupSelectedTab(
@@ -1399,30 +1391,10 @@ function blockOptionsEqual(
   ) {
     return false;
   }
-  const anchorId = block.anchorId;
-  if (
-    setHas(a.expandedAllTabs, anchorId) !==
-      setHas(b.expandedAllTabs, anchorId) ||
-    setHas(a.expandedSnippets, anchorId) !==
-      setHas(b.expandedSnippets, anchorId) ||
-    lookupSelectedTab(a, anchorId) !== lookupSelectedTab(b, anchorId)
-  ) {
-    return false;
-  }
-  const ids = collectBlockExpansionIds(block);
-  for (const id of ids.tableRows) {
-    if (
-      setHas(a.expandedTableRowGroups, id) !==
-      setHas(b.expandedTableRowGroups, id)
-    ) {
-      return false;
-    }
-  }
-  for (const id of ids.codeLines) {
-    if (
-      setHas(a.expandedCodeLineGroups, id) !==
-      setHas(b.expandedCodeLineGroups, id)
-    ) {
+  // Every key the block's current HTML consulted, including those of blocks
+  // nested in table cells, list items, tabs and columns.
+  for (const dependency of stateDependenciesOf.get(block) ?? []) {
+    if (dependencyState(a, dependency) !== dependencyState(b, dependency)) {
       return false;
     }
   }
