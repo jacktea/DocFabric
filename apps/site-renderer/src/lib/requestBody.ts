@@ -109,12 +109,16 @@ function isTrustedProxyIp(blockList: net.BlockList, ip: string): boolean {
 }
 
 /**
- * 仅在明确配置 `DOCFABRIC_TRUSTED_PROXIES` 时解析受信任的代理链：
- * - 默认未配置可信代理时，由于 Astro `@astrojs/node` 会将客户端伪造的
- *   `x-forwarded-for` 首跳写入 `context.clientAddress`，凡是带有 `x-forwarded-for`
- *   的请求一律剥离，返回 `null`（不透传任何 `x-forwarded-for` 到 Core）；仅无该请求头
- *   时才允许透传 `clientAddress`。
- * - 配置 `DOCFABRIC_TRUSTED_PROXIES` 后，从右向左跳过可信代理，取最右侧首个合法非代理 IP。
+ * 解析转发给 Core 的客户端 IP（公开站 AI 限流键）：
+ * - 未配置 `DOCFABRIC_TRUSTED_PROXIES`：Astro `@astrojs/node` 会把请求里的
+ *   `x-forwarded-for` 首跳写入 `context.clientAddress`，该值可被客户端伪造，所以
+ *   带此头的请求一律返回 `null`（不透传任何 `x-forwarded-for` 到 Core）；仅无此头
+ *   时 `clientAddress` 才是套接字对端，允许透传。
+ * - 配置 `DOCFABRIC_TRUSTED_PROXIES`：从右向左跳过可信代理，取最右侧首个合法
+ *   非代理 IP。前提是 renderer 只能经可信代理访问，且代理会追加或覆盖
+ *   `x-forwarded-for`：standalone 模式下 Astro 不暴露套接字对端，`clientAddress`
+ *   本身可能来自该头，因此这里无法校验直连方是否为可信代理；若 renderer 可被
+ *   直连，客户端可以伪造限流键里的 IP。
  */
 export function resolveForwardedClientIp(
   request: Request,
