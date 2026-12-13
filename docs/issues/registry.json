@@ -1006,7 +1006,8 @@
       "issue_ids": [
         "P8-T024",
         "P8-T025",
-        "P8-T026"
+        "P8-T026",
+        "P8-T027"
       ],
       "path": "phase-8/README.md#p8-e09"
     }
@@ -6961,7 +6962,7 @@
       "review": "self_review_passed",
       "path": "phase-8/P8-T023.md",
       "evidence": "evidence/P8-T023.md",
-      "handoff": "handoffs/P8-T025-next-session.md"
+      "handoff": "handoffs/P8-E04-E09-closeout-next-session.md"
     },
     {
       "id": "P8-T024",
@@ -7017,7 +7018,22 @@
       "review": "self_review_passed",
       "path": "phase-8/P8-T026.md",
       "evidence": "evidence/P8-T026.md",
-      "handoff": "handoffs/P8-E04-E09-closeout-next-session.md"
+      "handoff": "handoffs/P8-T027-next-session.md"
+    },
+    {
+      "id": "P8-T027",
+      "phase": 8,
+      "epic": "P8-E09",
+      "title": "独立评审遗留项处置：升级迁移锁窗口、锁序与契约澄清、验收加固与修复后独立复审",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P8-T026"
+      ],
+      "owner": null,
+      "review": null,
+      "path": "phase-8/P8-T027.md",
+      "handoff": "handoffs/P8-T027-next-session.md"
     }
   ],
   "gates": [

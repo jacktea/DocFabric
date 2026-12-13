@@ -503,3 +503,4 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P8-T024](phase-8/P8-T024.md) | [P8-T018](phase-8/P8-T018.md), [P8-T021](phase-8/P8-T021.md) → **Planned** |
 | [P8-T025](phase-8/P8-T025.md) | [P8-T009](phase-8/P8-T009.md), [P8-T015](phase-8/P8-T015.md), [P8-T023](phase-8/P8-T023.md) → **Planned** |
 | [P8-T026](phase-8/P8-T026.md) | [P8-T020](phase-8/P8-T020.md), [P8-T021](phase-8/P8-T021.md), [P8-T022](phase-8/P8-T022.md), [P8-T023](phase-8/P8-T023.md), [P8-T024](phase-8/P8-T024.md), [P8-T025](phase-8/P8-T025.md) → **Planned** |
+| [P8-T027](phase-8/P8-T027.md) | [P8-T026](phase-8/P8-T026.md) → **Planned**（2026-12-13 独立评审遗留项登记，当前状态以 [registry.json](registry.json) 为准） |
