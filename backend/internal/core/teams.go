@@ -24,17 +24,19 @@ func teamETag(team coreapi.Team, version string) string {
 	return `"` + etagFromJSON(version, team) + `"`
 }
 
+// loadTeam locks in the order every grant writer does: Organization, then the
+// Project rows, then the Team. Grant writers reach the teams row last, through
+// the foreign key of project_team_role_grants / space_team_role_grants, so a
+// transaction that held the Team before the Organization waited on a writer
+// that held the Organization FOR UPDATE and wanted the Team.
 func (s *projectSession) loadTeam(id string, write bool) (teamRow, string, *projectResponse, error) {
 	var row teamRow
 	if !idPattern.MatchString(id) {
 		return row, "", invalid("/teamId"), nil
 	}
-	lock := " FOR SHARE"
-	if write {
-		lock = " FOR UPDATE"
-	}
-	err := s.tx.QueryRow(s.ctx, `SELECT id,organization_id,name,description,metadata_version
-  FROM teams WHERE id=$1`+lock, id).Scan(&row.id, &row.organization, &row.name, &row.description, &row.version)
+	// The owning Organization is resolved by identity only, as loadProject does,
+	// so that the teams row is never locked before the Organization row.
+	err := s.tx.QueryRow(s.ctx, `SELECT organization_id FROM teams WHERE id=$1`, id).Scan(&row.organization)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return row, "", problem("NOT_FOUND"), nil
 	}
@@ -47,6 +49,28 @@ func (s *projectSession) loadTeam(id string, write bool) (teamRow, string, *proj
 	}
 	if write && role != "administrator" {
 		return row, "", problem("FORBIDDEN"), nil
+	}
+	lock := " FOR SHARE"
+	if write {
+		// core_last_project_administrator locks, in this order, every Project
+		// the Team holds an administrator grant in whenever the teams row or a
+		// team_memberships row of the Team changes. Take them first: a writer
+		// that already holds a Project row and then reaches the Team through a
+		// foreign key must not wait on this transaction.
+		if _, err = s.tx.Exec(s.ctx, `SELECT 1 FROM projects WHERE id IN (
+  SELECT project_id FROM project_team_role_grants WHERE team_id=$1 AND role='administrator')
+  ORDER BY id FOR UPDATE`, id); err != nil {
+			return row, "", nil, err
+		}
+		lock = " FOR UPDATE"
+	}
+	err = s.tx.QueryRow(s.ctx, `SELECT id,organization_id,name,description,metadata_version
+  FROM teams WHERE id=$1`+lock, id).Scan(&row.id, &row.organization, &row.name, &row.description, &row.version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return row, "", problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return row, "", nil, err
 	}
 	return row, row.organization, nil, nil
 }

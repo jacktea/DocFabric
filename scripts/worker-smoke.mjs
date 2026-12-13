@@ -497,6 +497,10 @@ try {
     "TestTransferJobEmptyScopeFails",
     "TestTransferJobPDFWithoutRendererFails",
     "TestTransferJobSchedulerRespectsCancelAndExpiredLease",
+    // P8-T027: after a second instance reclaims the expired lease (attempts
+    // advances), the old instance's success commit changes zero rows and is
+    // reported as fenced instead of being logged as a success.
+    "TestTransferJobFencedCommitAfterTakeover",
     "TestTransferJobCleanupExpiresArtifacts",
     "TestTransferJobDeadLettersAfterMaxAttempts",
     // P2-T111 archive import pipeline: tree rebuild, image deduplication,

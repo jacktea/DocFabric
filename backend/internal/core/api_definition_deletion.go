@@ -66,7 +66,19 @@ func (s *projectSession) authorizeApiDefinitionIncludingTrashed(id string, allow
 	if !idPattern.MatchString(id) {
 		return p, row, invalid("/apiDefinitionId"), nil
 	}
-	row, err := s.loadApiDefinitionRowIncludingTrashed(id, write)
+	// Lock order is Organization, Project, API definition.
+	project, organization, err := s.lockOrganizationThrough(`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN api_definitions d ON d.project_id=p.id WHERE d.id=$1`, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p, row, problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return p, row, nil, err
+	}
+	p, _, reject, err := s.loadProjectOfOrganization(project, organization, write)
+	if reject != nil || err != nil {
+		return p, row, reject, err
+	}
+	row, err = s.loadApiDefinitionRowIncludingTrashed(id, write)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, row, problem("NOT_FOUND"), nil
 	}
@@ -75,10 +87,6 @@ func (s *projectSession) authorizeApiDefinitionIncludingTrashed(id string, allow
 	}
 	if !allowTrashed && row.deletedAt != nil {
 		return p, row, problem("NOT_FOUND"), nil
-	}
-	p, _, reject, err := s.loadProject(row.project, write)
-	if reject != nil || err != nil {
-		return p, row, reject, err
 	}
 	if !apiDefinitionAction(string(p.Authorization.Role), "edit") {
 		return p, row, problem("FORBIDDEN"), nil

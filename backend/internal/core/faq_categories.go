@@ -51,11 +51,23 @@ func (s *projectSession) loadFaqCategory(id string, write bool) (coreapi.Project
 	if !idPattern.MatchString(id) {
 		return p, row, invalid("/categoryId"), nil
 	}
+	// Lock order is Organization, Project, FAQ category.
+	project, organization, err := s.lockOrganizationThrough(`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN faq_categories c ON c.project_id=p.id WHERE c.id=$1`, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p, row, problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return p, row, nil, err
+	}
+	p, _, reject, err := s.loadProjectOfOrganization(project, organization, write)
+	if reject != nil || err != nil {
+		return p, row, reject, err
+	}
 	lock := ""
 	if write {
 		lock = " FOR UPDATE OF c"
 	}
-	err := s.tx.QueryRow(s.ctx, `SELECT c.id,c.project_id,c.name,c.sort_order,c.lifecycle,c.metadata_version
+	err = s.tx.QueryRow(s.ctx, `SELECT c.id,c.project_id,c.name,c.sort_order,c.lifecycle,c.metadata_version
  FROM faq_categories c WHERE c.id=$1`+lock, id).
 		Scan(&row.id, &row.project, &row.name, &row.sortOrder, &row.lifecycle, &row.version)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -63,10 +75,6 @@ func (s *projectSession) loadFaqCategory(id string, write bool) (coreapi.Project
 	}
 	if err != nil {
 		return p, row, nil, err
-	}
-	p, _, reject, err := s.loadProject(row.project, write)
-	if reject != nil || err != nil {
-		return p, row, reject, err
 	}
 	return p, row, nil, nil
 }

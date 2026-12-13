@@ -7746,6 +7746,7 @@ export interface components {
       audience: components["schemas"]["Audience"];
       answer: components["schemas"]["EditorialKDoc"];
     };
+    /** @description Immutable content snapshot summary or full snapshot in FaqRevisionList (answer omitted when includeBody=false). */
     FaqRevisionListItem: {
       faqId: components["schemas"]["Id"];
       locale: components["schemas"]["Locale"];
@@ -14796,6 +14797,7 @@ export interface operations {
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         revision?: components["schemas"]["RevisionNumber"];
+        /** @description Defaults to true: every item carries its body. Pass false to list summaries without bodies. Any other value than true or false is 422. */
         includeBody?: boolean;
       };
       header?: never;
@@ -15571,6 +15573,7 @@ export interface operations {
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
         revision?: components["schemas"]["RevisionNumber"];
+        /** @description Defaults to true: every item carries its body. Pass false to list summaries without bodies. Any other value than true or false is 422. */
         includeBody?: boolean;
       };
       header?: never;
@@ -17024,6 +17027,7 @@ export interface operations {
         /** @description Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         revision?: components["schemas"]["RevisionNumber"];
+        /** @description Defaults to true: every item carries its body. Pass false to list summaries without bodies. Any other value than true or false is 422. */
         includeBody?: boolean;
       };
       header?: never;

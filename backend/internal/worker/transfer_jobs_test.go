@@ -12,6 +12,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"testing"
@@ -615,3 +616,52 @@ func (f *failingTransferStore) Get(_ context.Context, _ string) ([]byte, error) 
 	return nil, io.ErrClosedPipe
 }
 func (f *failingTransferStore) Delete(_ context.Context, _ string) error { return nil }
+
+// TestTransferJobFencedCommitAfterTakeover proves the fencing token on the
+// commit path: after a second instance reclaims the expired lease (attempts
+// advances), the old instance's success commit changes exactly zero rows and
+// reports errTransferFenced, and only the new owner's commit is durable.
+func TestTransferJobFencedCommitAfterTakeover(t *testing.T) {
+	pool := requireDatabase(t)
+	f := seedTransferFixture(t, pool, "trjfence")
+	ctx := context.Background()
+	jobID := "trjfence-job"
+	insertTransferJob(t, pool, f, jobID, "export_space_markdown_zip", map[string]any{
+		"format": "markdown_zip", "locale": "en", "contentMode": "latest_draft",
+		"spaceId": f.space, "rootNodeId": nil, "pdfOptions": nil,
+	}, time.Now().Add(time.Hour))
+	scheduler := NewTransferScheduler(pool, TransferJobConfig{Store: &memoryTransferStore{}, Logger: NewLogger("error")})
+	// Attempt 1 owns the lease, then the lease expires and a second instance
+	// reclaims it as attempt 2.
+	if _, err := pool.Exec(ctx, `UPDATE document_transfer_jobs SET status='running',attempts=1,available_at=clock_timestamp() WHERE id=$1`, jobID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE document_transfer_jobs SET attempts=2,available_at=clock_timestamp() WHERE id=$1`, jobID); err != nil {
+		t.Fatal(err)
+	}
+	input := transferJobInput{Format: "markdown_zip", Locale: "en", ContentMode: "latest_draft"}
+	digestOf := func(body []byte) string {
+		sum := sha256.Sum256(body)
+		return hex.EncodeToString(sum[:])
+	}
+	artifact := transferArtifact{data: []byte("# old owner\n"), mediaType: "text/markdown", filename: "export.md"}
+	oldOwner := transferJobRecord{id: jobID, jobType: "export_space_markdown_zip", direction: "export", attempts: 1, maxAttempts: 3}
+	if err := scheduler.finishSucceeded(ctx, oldOwner, input, artifact, "transfer/exports/old/"+jobID+"/export.md", int64(len(artifact.data)), digestOf(artifact.data), nil, 1); !errors.Is(err, errTransferFenced) {
+		t.Fatalf("old attempt commit after takeover: err=%v, want errTransferFenced", err)
+	}
+	status, _, key, _, _, _, _, _ := transferJobStatus(t, pool, jobID)
+	if status != "running" || key != "" {
+		t.Fatalf("old attempt must not change the row: status=%s artifact=%q", status, key)
+	}
+	// The new owner commits with its attempt: the artifact and result are its own.
+	newOwner := oldOwner
+	newOwner.attempts = 2
+	artifact = transferArtifact{data: []byte("# new owner\n"), mediaType: "text/markdown", filename: "export.md"}
+	if err := scheduler.finishSucceeded(ctx, newOwner, input, artifact, "transfer/exports/new/"+jobID+"/export.md", int64(len(artifact.data)), digestOf(artifact.data), nil, 1); err != nil {
+		t.Fatalf("new owner commit: %v", err)
+	}
+	status, _, key, _, _, digest, size, _ := transferJobStatus(t, pool, jobID)
+	if status != "succeeded" || key != "transfer/exports/new/"+jobID+"/export.md" || digest != digestOf(artifact.data) || size != int64(len(artifact.data)) {
+		t.Fatalf("new owner commit not durable: status=%s key=%s digest=%s size=%d", status, key, digest, size)
+	}
+}

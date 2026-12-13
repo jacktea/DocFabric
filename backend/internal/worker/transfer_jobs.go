@@ -554,14 +554,20 @@ func (s *TransferScheduler) finishSucceeded(ctx context.Context, job transferJob
 	if err != nil {
 		return err
 	}
-	if _, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
+	tag, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
  SET status='succeeded',artifact_storage_key=$2,artifact_media_type=$3,artifact_filename=$4,
      artifact_size_bytes=$5,artifact_sha256=$6,result_payload=$7::jsonb,
      progress_current=$8,progress_total=$8,error_code=NULL,error_message=NULL,
      updated_at=clock_timestamp()
  WHERE id=$1 AND status='running' AND attempts=$9`,
-		job.id, key, artifact.mediaType, artifact.filename, size, digest, string(result), progressTotal, job.attempts); err != nil {
+		job.id, key, artifact.mediaType, artifact.filename, size, digest, string(result), progressTotal, job.attempts)
+	if err != nil {
 		return err
+	}
+	if tag.RowsAffected() == 0 {
+		// Another instance reclaimed the expired lease (attempts advanced) or the
+		// job was cancelled: the success must not be recorded as this attempt's.
+		return errTransferFenced
 	}
 	s.logger.Info("transfer job succeeded",
 		"job_id", job.id, "job_type", job.jobType, "documents", progressTotal,

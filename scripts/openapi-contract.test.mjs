@@ -84,7 +84,7 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
 
 test("0.97.0 keeps 272 operations and backward-compatibly extends ApiTokenAccessScope, accessScope, and mcpEnabled", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   assert.deepEqual(api.components.schemas.ApiTokenAccessScope?.enum, [
     "read_only",
     "read_write",
@@ -117,7 +117,7 @@ test("0.97.0 keeps 272 operations and backward-compatibly extends ApiTokenAccess
 
 test("0.98.0 additively defines the 18 outbound-webhook, delivery and SMTP operations", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   // Every new operation keeps its exact path, method and declared status set:
   // a status may not appear or disappear silently, because each declared >=400
   // answer owns one protocol fixture.
@@ -336,7 +336,7 @@ test("0.98.0 additively defines the 18 outbound-webhook, delivery and SMTP opera
 
 test("0.96.0 additively defines Site distribution settings, redirects, and RuntimeEntrypointResolution extensions", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   for (const name of [
     "SiteDistributionSettings",
     "ReplaceSiteDistributionSettings",
@@ -396,7 +396,7 @@ test("0.96.0 additively defines Site distribution settings, redirects, and Runti
 
 test("0.95.0 additively defines Drawing Board contracts and safety problems", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   for (const name of [
     "CreateProjectDrawingRequest",
     "CreateDrawingRevisionRequest",
@@ -447,7 +447,7 @@ test("0.95.0 additively defines Drawing Board contracts and safety problems", as
 
 test("0.92.0 additively defines Document annotation and inbox contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   for (const name of [
     "DocumentAnnotationThreadStatus",
     "DocumentAnnotationThreadStatusFilter",
@@ -526,7 +526,7 @@ test("0.92.0 additively defines Document annotation and inbox contracts", async 
 
 test("0.93.0 additively defines Phase 9 stage 2 cross-entity generation contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   for (const name of [
     "GenerateFaqDraftsRequest",
     "CommitAiFaqDraftItem",
@@ -577,7 +577,7 @@ test("0.93.0 additively defines Phase 9 stage 2 cross-entity generation contract
 
 test("0.88.0 additively defines document export and transfer job contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   for (const name of [
     "DocumentExportRequest",
     "DocumentExportFormat",
@@ -710,7 +710,7 @@ test("0.88.0 additively defines document export and transfer job contracts", asy
 
 test("0.89.0 freezes the four stage-2 import operations and their closed vocabularies", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   for (const [operationId, path, method] of [
     ["previewSpaceImport", "/spaces/{spaceId}/import/preview", "post"],
     ["commitSpaceImport", "/spaces/{spaceId}/import/commit", "post"],
@@ -820,7 +820,7 @@ test("0.89.0 freezes the four stage-2 import operations and their closed vocabul
 
 test("0.90.0 freezes deleteTransferJob and the not-deletable conflict problem", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   const operation = api.paths["/transfer-jobs/{jobId}"]?.delete;
   assert.ok(operation, "missing DELETE /transfer-jobs/{jobId}");
   assert.equal(operation.operationId, "deleteTransferJob");
@@ -878,7 +878,7 @@ test("0.90.0 freezes deleteTransferJob and the not-deletable conflict problem", 
 
 test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   assert.ok(api.components.schemas.ImportAssetFromUrl);
   assert.ok(api.paths["/projects/{projectId}/assets/import-url"]?.post);
   assert.equal(
@@ -889,7 +889,7 @@ test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema
 
 test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   for (const name of [
     "SearchMode",
     "AiAskHistoryRole",
@@ -935,7 +935,7 @@ test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", asy
 
 test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ variant contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   for (const name of [
     "LastActiveVariantProblem",
     "NotInTrashProblem",
@@ -990,7 +990,7 @@ test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ varia
 
 test("0.83.0 additively defines AI authoring SSE stream and variant translation/apply schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   for (const name of [
     "AiAuthoringTargetType",
     "AiAuthoringAction",
@@ -1033,7 +1033,7 @@ test("0.83.0 additively defines AI authoring SSE stream and variant translation/
 
 test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-only apiKey", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   for (const name of [
     "AiProviderType",
     "AiChatConfig",
@@ -1093,7 +1093,7 @@ test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-
 
 test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   for (const name of [
     "SiteColorMode",
     "SiteHomeMode",
@@ -1174,7 +1174,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -1198,7 +1198,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);
@@ -1211,7 +1211,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
 
 test("0.100.0 declares conditional GETs exactly where the server answers them", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.100.0");
+  assert.equal(api.info.version, "0.101.0");
   // One strong tag, answered without a body; a list, a weak tag and the
   // wildcard stay outside the contract and answer the full representation.
   assert.deepEqual(api.components.parameters.IfNoneMatchETag, {
@@ -1439,4 +1439,63 @@ test("API embeds the complete existing KDoc acceptance language without a privat
     const result = validate({ $ref: "#/components/schemas/KDoc" }, input);
     assert.equal(result.valid, entry.expect === "valid", entry.file);
   }
+});
+
+test("0.101.0 declares includeBody defaulting to true on every revision list", async () => {
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.101.0");
+  // The three revision lists omit bodies only when the caller passes false.
+  // The default is part of the contract: a client that sends nothing gets
+  // bodies, which is what the server has always answered, and the list item
+  // types keep the content optional because of that explicit false. The full
+  // snapshot types single-revision reads answer keep it required.
+  for (const [operationId, itemSchema, fullSchema, content] of [
+    ["listRevisions", "RevisionListItem", "Revision", "body"],
+    [
+      "listSnippetRevisions",
+      "SnippetRevisionListItem",
+      "SnippetRevision",
+      "body",
+    ],
+    ["listFaqRevisions", "FaqRevisionListItem", "FaqRevision", "answer"],
+  ]) {
+    const path = Object.entries(api.paths).find(
+      ([, item]) => item.get?.operationId === operationId,
+    )?.[0];
+    assert.ok(path, operationId);
+    const parameter = api.paths[path].get.parameters.find(
+      (/** @type {any} */ item) => item.name === "includeBody",
+    );
+    assert.equal(parameter?.in, "query", operationId);
+    assert.equal(parameter?.required, false, operationId);
+    assert.deepEqual(
+      parameter?.schema,
+      { type: "boolean", default: true },
+      operationId,
+    );
+    assert.equal(
+      api.components.schemas[itemSchema].required.includes(content),
+      false,
+      itemSchema,
+    );
+    assert.ok(
+      api.components.schemas[itemSchema].properties[content],
+      itemSchema,
+    );
+    assert.ok(
+      api.components.schemas[fullSchema].required.includes(content),
+      fullSchema,
+    );
+  }
+  // No other operation grew an includeBody parameter.
+  const carriers = Object.entries(api.paths)
+    .filter(([, item]) =>
+      Object.values(item).some((/** @type {any} */ op) =>
+        op?.parameters?.some(
+          (/** @type {any} */ parameter) => parameter.name === "includeBody",
+        ),
+      ),
+    )
+    .map(([path]) => path);
+  assert.equal(carriers.length, 3);
 });

@@ -149,15 +149,27 @@ func (s *projectSession) authorizeDocumentMutation(docID string, allowTrashed, w
 	var r documentRow
 	var reject *projectResponse
 	var err error
+	if !idPattern.MatchString(docID) {
+		return p, sp, r, invalid("/documentId"), nil
+	}
+	// Lock order is Organization, Project, Document, Space (a Document never
+	// changes Project).
+	project, organization, err := s.lockOrganizationThrough(`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN documents d ON d.project_id=p.id WHERE d.id=$1`, docID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p, sp, r, problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return p, sp, r, nil, err
+	}
+	p, _, reject, err = s.loadProjectOfOrganization(project, organization, write)
+	if reject != nil || err != nil {
+		return p, sp, r, reject, err
+	}
 	if allowTrashed {
 		r, reject, err = s.loadDocumentIncludingTrashed(docID, write)
 	} else {
 		r, reject, err = s.loadDocument(docID, write)
 	}
-	if reject != nil || err != nil {
-		return p, sp, r, reject, err
-	}
-	p, _, reject, err = s.loadProject(r.project, write)
 	if reject != nil || err != nil {
 		return p, sp, r, reject, err
 	}

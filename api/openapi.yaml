@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.100.0
+  version: 0.101.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -3861,7 +3861,10 @@ paths:
         - name: includeBody
           in: query
           required: false
-          schema: { type: boolean }
+          description: >-
+            Defaults to true: every item carries its body. Pass false to list
+            summaries without bodies. Any other value than true or false is 422.
+          schema: { type: boolean, default: true }
       responses:
         "400": { $ref: "#/components/responses/BadRequest" }
         "200":
@@ -4659,7 +4662,8 @@ paths:
                 "name": "includeBody",
                 "in": "query",
                 "required": false,
-                "schema": { "type": "boolean" },
+                "description": "Defaults to true: every item carries its body. Pass false to list summaries without bodies. Any other value than true or false is 422.",
+                "schema": { "type": "boolean", "default": true },
               },
             ],
           "responses":
@@ -6695,7 +6699,8 @@ paths:
                 "name": "includeBody",
                 "in": "query",
                 "required": false,
-                "schema": { "type": "boolean" },
+                "description": "Defaults to true: every item carries its body. Pass false to list summaries without bodies. Any other value than true or false is 422.",
+                "schema": { "type": "boolean", "default": true },
               },
             ],
           "responses":
@@ -20206,6 +20211,7 @@ components:
             "question",
             "audience",
           ],
+        "description": "Immutable content snapshot summary or full snapshot in FaqRevisionList (answer omitted when includeBody=false).",
         "properties":
           {
             "faqId": { "$ref": "#/components/schemas/Id" },

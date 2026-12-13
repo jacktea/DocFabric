@@ -428,22 +428,27 @@ func (s *projectSession) documentRepresentationsWithPlacements(rows []documentRo
 
 // document serves getDocument (read). Owner Project/Space are resolved
 // server-side; the identity itself never moves and no content is copied.
-// The handler issues five statements whatever the Space holds: the Document
-// row (which names its Project and Organization), the Organization scope, the
-// Project scope, the tree placement and the Locale variants.
+// The handler issues five statements whatever the Space holds: the Organization
+// row together with the Project and Organization the Document belongs to, the
+// Project scope, the Document row, the tree placement and the Locale variants.
 func (s *projectSession) document(id string, expectedProject string) (*projectResponse, error) {
-	r, reject, err := s.loadDocument(id, false)
-	if reject != nil || err != nil {
-		return reject, err
+	// Organization, Project, then the Document row (see lockOrganizationThrough).
+	project, organization, err := s.lockOrganizationThrough(`SELECT p.organization_id,p.id AS project_id FROM projects p JOIN documents d ON d.project_id=p.id WHERE d.id=$1`, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
 	}
-	if expectedProject != "" && r.project != expectedProject {
+	if err != nil {
+		return nil, err
+	}
+	if expectedProject != "" && project != expectedProject {
 		return problem("NOT_FOUND"), nil
 	}
 	// A caller without a Project role is masked exactly like a missing target.
-	if r.memberRole == "" {
-		return problem("NOT_FOUND"), nil
+	p, _, reject, err := s.loadProjectOfOrganization(project, organization, false)
+	if reject != nil || err != nil {
+		return reject, err
 	}
-	p, _, reject, err := s.loadProjectOfOrganization(r.project, r.organization, false)
+	r, reject, err := s.loadDocument(id, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}

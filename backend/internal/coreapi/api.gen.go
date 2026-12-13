@@ -12778,7 +12778,7 @@ type FaqRevisionList struct {
 	Total      *int                           `json:"total,omitempty"`
 }
 
-// FaqRevisionListItem defines model for FaqRevisionListItem.
+// FaqRevisionListItem Immutable content snapshot summary or full snapshot in FaqRevisionList (answer omitted when includeBody=false).
 type FaqRevisionListItem struct {
 	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Answer *EditorialKDoc `json:"answer,omitempty"`
@@ -18418,10 +18418,12 @@ type RestoreDocument409ApplicationProblemPlusJSONResponseBody struct {
 // ListRevisionsParams defines parameters for ListRevisions.
 type ListRevisionsParams struct {
 	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
-	Cursor      *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit       *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
-	Revision    *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
-	IncludeBody *bool           `form:"includeBody,omitempty" json:"includeBody,omitempty"`
+	Cursor   *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit    *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
+	Revision *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
+
+	// IncludeBody Defaults to true: every item carries its body. Pass false to list summaries without bodies. Any other value than true or false is 422.
+	IncludeBody *bool `form:"includeBody,omitempty" json:"includeBody,omitempty"`
 
 	// Locale Exact Locale variant; never silently fall back to a different variant
 	Locale Locale `form:"locale" json:"locale"`
@@ -18641,9 +18643,11 @@ type ListFaqRevisionsParams struct {
 	Limit  *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
-	Cursor      *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Revision    *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
-	IncludeBody *bool           `form:"includeBody,omitempty" json:"includeBody,omitempty"`
+	Cursor   *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Revision *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
+
+	// IncludeBody Defaults to true: every item carries its body. Pass false to list summaries without bodies. Any other value than true or false is 422.
+	IncludeBody *bool `form:"includeBody,omitempty" json:"includeBody,omitempty"`
 }
 
 // CreateFaqRevisionParams defines parameters for CreateFaqRevision.
@@ -19761,10 +19765,12 @@ type ListSnippetRevisionsParams struct {
 	Locale Locale `form:"locale" json:"locale"`
 
 	// Cursor Opaque Keyset continuation; bound to principal, scope, filters, limit and permission generation. Each page reads committed data at query time. Invalid/expired cursor is 400.
-	Cursor      *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit       *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
-	Revision    *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
-	IncludeBody *bool           `form:"includeBody,omitempty" json:"includeBody,omitempty"`
+	Cursor   *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit    *Limit          `form:"limit,omitempty" json:"limit,omitempty"`
+	Revision *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
+
+	// IncludeBody Defaults to true: every item carries its body. Pass false to list summaries without bodies. Any other value than true or false is 422.
+	IncludeBody *bool `form:"includeBody,omitempty" json:"includeBody,omitempty"`
 }
 
 // CreateSnippetRevisionParams defines parameters for CreateSnippetRevision.

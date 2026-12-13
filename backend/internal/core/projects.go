@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -58,6 +59,10 @@ type projectSession struct {
 	afterAbort     []func()
 	invalidated    map[string]bool
 	orgGenerations map[string]int64
+	// orgLocks remembers the mode (SHARE or UPDATE) this transaction already
+	// holds each Organization row in, so a second lockOrganization for the same
+	// row is not issued again.
+	orgLocks map[string]string
 	// aclMutation marks a transaction that writes an ACL-deriving table; see
 	// markAclMutation.
 	aclMutation bool
@@ -923,24 +928,79 @@ func (s *projectSession) organization(id string) (string, *projectResponse, erro
 // organization() is built on: FOR SHARE by default, FOR UPDATE once the
 // transaction is marked as an ACL mutation. Membership itself is left to the
 // caller's next statement, which then runs after any concurrent ACL mutation
-// committed.
+// committed. A row lockOrganizationThrough already took is not taken again;
+// an ACL mutation still upgrades a row held FOR SHARE.
 func (s *projectSession) lockOrganization(id string) (*projectResponse, error) {
-	lock := " FOR SHARE"
+	mode := "SHARE"
 	if s.aclMutation {
-		lock = " FOR UPDATE"
+		mode = "UPDATE"
+	}
+	if held := s.orgLocks[id]; held == "UPDATE" || held == mode {
+		return nil, nil
 	}
 	var generation int64
-	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1"+lock, id).Scan(&generation); err != nil {
+	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1"+organizationLockClause(mode), id).Scan(&generation); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return problem("NOT_FOUND"), nil
 		}
 		return nil, err
 	}
+	s.rememberOrganizationLock(id, mode, generation)
+	return nil, nil
+}
+
+// lockOrganizationThrough is lockOrganization for a caller that addresses a
+// Project through one of its rows (a Document, a FAQ, an AI job). ownerSQL is a
+// query over $1 whose single row names organization_id and project_id; the
+// Organization row is locked in the statement that resolves it, so the caller
+// then locks the Project row and its own resource row, in that order, without
+// an extra statement. A session scoped to another Organization gets no row and
+// no lock. pgx.ErrNoRows means the resource does not exist.
+//
+// This is what keeps the lock order Organization -> Project -> resource on
+// paths that used to lock their resource row first: such a transaction could
+// hold that row while waiting for a writer that already held the Organization
+// or Project row and wanted the resource (40P01 -> 500).
+func (s *projectSession) lockOrganizationThrough(ownerSQL, id string) (projectID, organizationID string, err error) {
+	mode := "SHARE"
+	if s.aclMutation {
+		mode = "UPDATE"
+	}
+	scope := ""
+	if s.auth != nil && s.auth.OrganizationScope != nil {
+		scope = *s.auth.OrganizationScope
+	}
+	var generation int64
+	err = s.tx.QueryRow(s.ctx, `WITH owner AS (`+ownerSQL+`)
+SELECT owner.project_id,o.id,o.permission_generation FROM owner
+ JOIN organizations o ON o.id=owner.organization_id WHERE ($2='' OR o.id=$2)`+organizationLockClause(mode)+" OF o", id, scope).
+		Scan(&projectID, &organizationID, &generation)
+	if err != nil {
+		return "", "", err
+	}
+	if s.orgLocks[organizationID] == "UPDATE" {
+		mode = "UPDATE"
+	}
+	s.rememberOrganizationLock(organizationID, mode, generation)
+	return projectID, organizationID, nil
+}
+
+func organizationLockClause(mode string) string {
+	if mode == "UPDATE" {
+		return " FOR UPDATE"
+	}
+	return " FOR SHARE"
+}
+
+func (s *projectSession) rememberOrganizationLock(id, mode string, generation int64) {
 	if s.orgGenerations == nil {
 		s.orgGenerations = make(map[string]int64, 1)
 	}
 	s.orgGenerations[id] = generation
-	return nil, nil
+	if s.orgLocks == nil {
+		s.orgLocks = make(map[string]string, 1)
+	}
+	s.orgLocks[id] = mode
 }
 
 // markAclMutation declares that this transaction writes an ACL-deriving table
@@ -959,11 +1019,14 @@ func (s *projectSession) markAclMutation() error {
 		return nil
 	}
 	s.aclMutation = true
-	// A late caller already holds rows FOR SHARE; upgrade them now.
-	held := make([]string, 0, len(s.orgGenerations))
-	for id := range s.orgGenerations {
-		held = append(held, id)
+	// A late caller already holds Organization rows FOR SHARE; upgrade them now.
+	held := make([]string, 0, len(s.orgLocks))
+	for id, mode := range s.orgLocks {
+		if mode != "UPDATE" {
+			held = append(held, id)
+		}
 	}
+	slices.Sort(held)
 	for _, id := range held {
 		if _, err := s.lockOrganization(id); err != nil {
 			return err
