@@ -789,6 +789,38 @@ test("sanitizeMermaidSvg enforces strict allowlist, strips XSS vectors, and scop
   assert.match(safe, /#km-test-arrow\s*\{/);
   assert.match(safe, /<a href="https:\/\/docs\.example\.com\/guide">/);
 
+  // P8-R2 P0/P1: CDATA breakout inside <style>, CSS hex escapes, and mixed-quote url()
+  const styleBreakout = sanitizeMermaidSvg(
+    `<svg xmlns="http://www.w3.org/2000/svg"><style><![CDATA[</style><script>alert(1)</script><svg onload="alert(1)"/><style>]]></style></svg>`,
+    "km-cdata",
+  );
+  assert.doesNotMatch(
+    styleBreakout,
+    /<script|<svg[^>]*onload|<\/style.*<style/i,
+  );
+  const cdataWin = new Window({ url: "https://example.test/" });
+  const xmlDoc = new cdataWin.DOMParser().parseFromString(
+    styleBreakout,
+    "image/svg+xml",
+  );
+  assert.equal(xmlDoc.querySelector("script"), null);
+  assert.equal(xmlDoc.querySelector("[onload]"), null);
+  const htmlDoc = new cdataWin.DOMParser().parseFromString(
+    styleBreakout,
+    "text/html",
+  );
+  assert.equal(htmlDoc.querySelector("script"), null);
+  assert.equal(htmlDoc.querySelector("[onload]"), null);
+
+  const escapedStyle = sanitizeMermaidSvg(
+    `<svg xmlns="http://www.w3.org/2000/svg"><defs><marker id="arrow"><path d="M0,0 L10,5 L0,10 z"/></marker></defs><style>@\\69 mport "https://evil.example/a.css"; rect{fill:\\75 rl(https://evil.example/b); stroke:url("https://evil.example/a'b"); marker-end:url(#arrow)}</style><rect fill="url(&quot;https://evil.example/a'b&quot;)" marker-end="url(#arrow)"/></svg>`,
+    "km-css",
+  );
+  assert.doesNotMatch(escapedStyle, /@import/i);
+  assert.doesNotMatch(escapedStyle, /evil\.example/i);
+  assert.match(escapedStyle, /marker-end:\s*url\(#km-css-arrow\)/i);
+  assert.match(escapedStyle, /marker-end="url\(#km-css-arrow\)"/);
+
   // O(N) performance smoke with 2,500 distinct IDs
   const manyDefs = Array.from(
     { length: 2500 },

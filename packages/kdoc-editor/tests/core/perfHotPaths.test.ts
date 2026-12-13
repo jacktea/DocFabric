@@ -219,3 +219,61 @@ test("incremental AI streaming render equals a full re-parse of the same markdow
   assert.ok(streamed === full);
   assert.equal(renderStreamingMarkdownToHtml(full, true), expected);
 });
+
+test("editorJSON omits undefined attrs (such as image altText) from ProseMirror JSON while preserving null for fail-closed validation", () => {
+  const doc = schema.nodeFromJSON({
+    type: "doc",
+    content: [
+      {
+        type: "image",
+        attrs: { id: "img_default_alt", assetId: "ast_1" },
+      },
+      {
+        type: "paragraph",
+        attrs: { id: "p_link" },
+        content: [
+          {
+            type: "text",
+            text: "doc",
+            marks: [
+              {
+                type: "documentLink",
+                attrs: {
+                  occurrenceId: "occ_1",
+                  documentId: "doc_2",
+                  blockId: null,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const fakeEditor = {
+    getJSON: () => doc.toJSON(),
+  } as unknown as Parameters<typeof editorJSON>[0];
+  const actual = editorJSON(fakeEditor);
+  const expected = toKdocInput(doc.toJSON());
+  assert.deepEqual(actual, expected);
+  assert.equal("altText" in (actual.content?.[0]?.attrs ?? {}), false);
+  const kdocRes = tiptapToKdoc(actual);
+  assert.equal(kdocRes.ok, true);
+
+  // Explicit null altText must remain unstripped so KDoc adapter fails closed.
+  const nullAltInput: JSONContent = {
+    type: "doc",
+    content: [
+      {
+        type: "image",
+        attrs: { id: "img_null_alt", assetId: "ast_2", altText: null },
+      },
+    ],
+  };
+  const nullNormalized = editorJSON({
+    getJSON: () => structuredClone(nullAltInput),
+  } as unknown as Parameters<typeof editorJSON>[0]);
+  assert.equal(nullNormalized.content?.[0]?.attrs?.altText, null);
+  const nullKdocRes = tiptapToKdoc(nullNormalized);
+  assert.equal(nullKdocRes.ok, false);
+});

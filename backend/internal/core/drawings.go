@@ -291,14 +291,7 @@ func (s *projectSession) storeDrawingArtifact(key string, body []byte, mediaType
 		slog.Default().Warn("drawing object write failed; no metadata committed", "operation", "put", "key", key, "error", err.Error())
 		return problem("STORAGE_UNAVAILABLE"), nil
 	}
-	store := s.storage
-	s.cleanup = append(s.cleanup, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		if err := store.Delete(ctx, key); err != nil {
-			slog.Default().Error("orphaned drawing object after failed commit; unreferenced and never served", "key", key, "error", err.Error())
-		}
-	})
+	s.stageObjectCleanup(key)
 	return nil, nil
 }
 

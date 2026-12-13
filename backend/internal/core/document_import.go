@@ -536,12 +536,7 @@ func (s *projectSession) stageArchiveImport(scope spaceImportScope, key string, 
 		}
 		return problem("STORAGE_UNAVAILABLE"), nil
 	}
-	store := s.storage
-	s.cleanup = append(s.cleanup, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		_ = store.Delete(ctx, storageKey)
-	})
+	s.stageObjectCleanup(storageKey)
 	preview := parsed.ToArchiveImportPreview(&jobID, &expiresAt)
 	summary := archiveStageSummary{
 		RequestKind: importPreviewRequest, IdempotencyKey: key, RequestFingerprint: fingerprint,

@@ -1,7 +1,10 @@
 package ai
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"net/netip"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -30,5 +33,39 @@ func TestSSRFSafeClientIsReusedPerPolicy(t *testing.T) {
 	}
 	if first.Transport == loopback.Transport {
 		t.Fatalf("different policies must use different pooled transports")
+	}
+}
+
+func TestSSRFSafeClientIgnoresAmbientProxyEnv(t *testing.T) {
+	var proxyHits atomic.Int32
+	proxySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proxyHits.Add(1)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer proxySrv.Close()
+
+	t.Setenv("HTTP_PROXY", proxySrv.URL)
+	t.Setenv("HTTPS_PROXY", proxySrv.URL)
+	t.Setenv("http_proxy", proxySrv.URL)
+	t.Setenv("https_proxy", proxySrv.URL)
+
+	targetSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer targetSrv.Close()
+
+	client := NewSSRFSafeHTTPClient(false, false, 2*time.Second)
+	transport, ok := client.Transport.(*http.Transport)
+	if !ok {
+		t.Fatalf("expected *http.Transport, got %T", client.Transport)
+	}
+	if transport.Proxy != nil {
+		t.Fatalf("SSRF-safe transport must set Proxy: nil")
+	}
+	if _, err := client.Get(targetSrv.URL); err == nil {
+		t.Fatalf("expected loopback target to be blocked even when HTTP_PROXY is set")
+	}
+	if proxyHits.Load() != 0 {
+		t.Fatalf("expected zero requests to ambient proxy, got %d", proxyHits.Load())
 	}
 }

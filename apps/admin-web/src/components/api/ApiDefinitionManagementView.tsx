@@ -527,7 +527,7 @@ export const ApiDefinitionManagementView: React.FC<
         },
       },
     ],
-    [onOpenDefinition],
+    [onOpenDefinition, projectLifecycle, role],
   );
 
   if (loading) {

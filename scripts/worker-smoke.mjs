@@ -524,6 +524,10 @@ try {
     "TestWebhookRetentionDeletesOnlyOldTerminalRows",
     "TestExpiryScanIsIdempotentAndRequiresSubscription",
     "TestFinishDeadBuildEmitsSiteBuildFailedNotification",
+    "TestWebhookDeliveryFencedAfterLeaseTakeoverAndShutdown",
+    "TestImportArchiveFencedBeforeCommitPreservesStagingAndWritesZeroDocs",
+    "TestImportArchiveRejectsSpaceArchivedBeforeCommit",
+    "TestAutoActivationVerifiesArchivesOutsideDBTransaction",
   ])
     assert.match(goTests.stdout, new RegExp(`--- PASS: ${name}`));
   console.log(

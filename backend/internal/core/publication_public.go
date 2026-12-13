@@ -110,9 +110,11 @@ func (c *publicHeadLRU) put(item cachedPublicHead) {
 }
 
 func (a *API) ensurePublicHeadCache() *publicHeadLRU {
-	if a.publicHeadCache == nil {
-		a.publicHeadCache = newPublicHeadLRU(maxPublicHeadCacheEntries)
-	}
+	a.publicHeadOnce.Do(func() {
+		if a.publicHeadCache == nil {
+			a.publicHeadCache = newPublicHeadLRU(maxPublicHeadCacheEntries)
+		}
+	})
 	return a.publicHeadCache
 }
 

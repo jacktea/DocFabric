@@ -178,46 +178,75 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 		// Completed business failures are persisted and acknowledged; explicit retry
 		// creates a new linked candidate. Database/claim failures use Outbox backoff.
 		finish := func(code, key, sha string, size int) error {
-			tx, e := conn.Begin(ctx)
-			if e != nil {
-				return e
-			}
-			defer tx.Rollback(ctx)
-			if code == "" {
-				code, e = core.BuildAdmission(ctx, tx, actor, site, publication)
+			for attempt := 0; attempt < 2; attempt++ {
+				finishCode := code
+				var verified map[string]bool
+				if finishCode == "" {
+					var candidate *core.PendingBuildArtifact
+					if key != "" && size > 0 {
+						candidate = &core.PendingBuildArtifact{
+							ObjectKey: key,
+							SHA256:    sha,
+							ByteSize:  int64(size),
+							Manifest:  manifest,
+							Theme:     theme,
+						}
+					}
+					var prepErr error
+					verified, prepErr = core.PrepareAutoActivationVerification(ctx, pool, store, actor, site, id, candidate)
+					if prepErr != nil {
+						return prepErr
+					}
+				}
+				tx, e := conn.Begin(ctx)
 				if e != nil {
 					return e
 				}
-			}
-			next := "failed"
-			var errorValue any = code
-			if code == "" {
-				next = "succeeded"
-				errorValue = nil
-				_, e = tx.Exec(ctx, `INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type) VALUES($1,$2,$3,$4,'application/zip')`, id, key, sha, size)
+				if finishCode == "" {
+					finishCode, e = core.BuildAdmission(ctx, tx, actor, site, publication)
+					if e != nil {
+						_ = tx.Rollback(ctx)
+						return e
+					}
+				}
+				next := "failed"
+				var errorValue any = finishCode
+				if finishCode == "" {
+					next = "succeeded"
+					errorValue = nil
+					_, e = tx.Exec(ctx, `INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type) VALUES($1,$2,$3,$4,'application/zip')`, id, key, sha, size)
+					if e != nil {
+						_ = tx.Rollback(ctx)
+						return e
+					}
+				}
+				_, e = tx.Exec(ctx, `UPDATE publication_builds SET state=$2,error=$3,updated_at=clock_timestamp(),history=history||jsonb_build_array(jsonb_build_object('state',$2::text,'at',clock_timestamp())) WHERE id=$1`, id, next, errorValue)
 				if e != nil {
+					_ = tx.Rollback(ctx)
 					return e
 				}
+				if next == "failed" {
+					// ADR-071/P3-T065: a terminal business failure emits one
+					// site.build_failed notification in this same transaction. The
+					// emission runs in a savepoint so a notification failure cannot
+					// roll back the failed terminal state.
+					emitSiteBuildFailedEventIsolated(ctx, tx, id, project, site, publication, actor)
+				}
+				if e = core.CompleteBuildActivationWithVerified(ctx, tx, store, actor, site, id, next == "succeeded", verified); e != nil {
+					_ = tx.Rollback(ctx)
+					if errors.Is(e, core.ErrActivationVerificationStale) && attempt == 0 {
+						continue
+					}
+					return e
+				}
+				_, e = tx.Exec(ctx, `INSERT INTO publication_build_inbox(consumer,event_id,build_id) VALUES($1,$2,$3)`, buildConsumer, event.ID, id)
+				if e != nil {
+					_ = tx.Rollback(ctx)
+					return e
+				}
+				return tx.Commit(ctx)
 			}
-			_, e = tx.Exec(ctx, `UPDATE publication_builds SET state=$2,error=$3,updated_at=clock_timestamp(),history=history||jsonb_build_array(jsonb_build_object('state',$2::text,'at',clock_timestamp())) WHERE id=$1`, id, next, errorValue)
-			if e != nil {
-				return e
-			}
-			if next == "failed" {
-				// ADR-071/P3-T065: a terminal business failure emits one
-				// site.build_failed notification in this same transaction. The
-				// emission runs in a savepoint so a notification failure cannot
-				// roll back the failed terminal state.
-				emitSiteBuildFailedEventIsolated(ctx, tx, id, project, site, publication, actor)
-			}
-			if e = core.CompleteBuildActivation(ctx, tx, store, actor, site, id, next == "succeeded"); e != nil {
-				return e
-			}
-			_, e = tx.Exec(ctx, `INSERT INTO publication_build_inbox(consumer,event_id,build_id) VALUES($1,$2,$3)`, buildConsumer, event.ID, id)
-			if e != nil {
-				return e
-			}
-			return tx.Commit(ctx)
+			return core.ErrActivationVerificationStale
 		}
 		tx, err := conn.Begin(ctx)
 		if err != nil {

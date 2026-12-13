@@ -548,12 +548,23 @@ func (s *projectSession) commitAiFaqDraftsJob(jobID string) (*projectResponse, e
 	if !idPattern.MatchString(jobID) {
 		return invalid("/jobId"), nil
 	}
+	scopedProjectID, _, err := s.lockOrganizationThrough(`SELECT organization_id, project_id FROM ai_jobs WHERE id=$1 AND project_id IS NOT NULL`, jobID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	p, _, reject, err := s.loadProject(scopedProjectID, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
 	var orgID string
 	var projectID *string
 	var jobType, status, targetKind, targetID string
 	var inputRaw, resultRaw []byte
 	var appliedAt *time.Time
-	err := s.tx.QueryRow(s.ctx, `
+	err = s.tx.QueryRow(s.ctx, `
 		SELECT organization_id, project_id, job_type, status, target_kind, target_id,
 		       input_payload, result_payload, applied_at
 		FROM ai_jobs WHERE id=$1 FOR UPDATE`, jobID,
@@ -564,12 +575,8 @@ func (s *projectSession) commitAiFaqDraftsJob(jobID string) (*projectResponse, e
 	if err != nil {
 		return nil, err
 	}
-	if projectID == nil {
+	if projectID == nil || *projectID != p.ProjectId {
 		return problem("NOT_FOUND"), nil
-	}
-	p, _, reject, err := s.loadProject(*projectID, false)
-	if reject != nil || err != nil {
-		return reject, err
 	}
 	if !slices.Contains(actionsFor(string(p.Authorization.Role)), coreapi.PermissionAction("edit")) {
 		return problem("FORBIDDEN"), nil
@@ -881,12 +888,23 @@ func (s *projectSession) commitAiApiGuideJob(jobID string) (*projectResponse, er
 	if !idPattern.MatchString(jobID) {
 		return invalid("/jobId"), nil
 	}
+	scopedProjectID, _, err := s.lockOrganizationThrough(`SELECT organization_id, project_id FROM ai_jobs WHERE id=$1 AND project_id IS NOT NULL`, jobID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	p, _, reject, err := s.loadProject(scopedProjectID, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
 	var orgID string
 	var projectID *string
 	var jobType, status, targetKind, targetID string
 	var inputRaw, resultRaw []byte
 	var appliedAt *time.Time
-	err := s.tx.QueryRow(s.ctx, `
+	err = s.tx.QueryRow(s.ctx, `
 		SELECT organization_id, project_id, job_type, status, target_kind, target_id,
 		       input_payload, result_payload, applied_at
 		FROM ai_jobs WHERE id=$1 FOR UPDATE`, jobID,
@@ -897,12 +915,8 @@ func (s *projectSession) commitAiApiGuideJob(jobID string) (*projectResponse, er
 	if err != nil {
 		return nil, err
 	}
-	if projectID == nil {
+	if projectID == nil || *projectID != p.ProjectId {
 		return problem("NOT_FOUND"), nil
-	}
-	p, _, reject, err := s.loadProject(*projectID, false)
-	if reject != nil || err != nil {
-		return reject, err
 	}
 	if !slices.Contains(actionsFor(string(p.Authorization.Role)), coreapi.PermissionAction("edit")) {
 		return problem("FORBIDDEN"), nil

@@ -573,6 +573,7 @@ export class PublicationMaterializer {
     Promise<MaterializedPublication>
   >();
   private readonly memory = new Map<string, MaterializedPublication>();
+  private gcRunning: Promise<number> | null = null;
 
   constructor(options: PublicationMaterializerOptions) {
     this.coreBaseUrl = options.coreBaseUrl.replace(/\/+$/, "");
@@ -600,7 +601,19 @@ export class PublicationMaterializer {
     return this.memory.size;
   }
 
-  async gcDisk(activeBuildId?: string): Promise<number> {
+  evict(buildId: string): void {
+    this.memory.delete(buildId);
+  }
+
+  gcDisk(activeBuildId?: string): Promise<number> {
+    if (this.gcRunning) return this.gcRunning;
+    this.gcRunning = this.runGcDisk(activeBuildId).finally(() => {
+      this.gcRunning = null;
+    });
+    return this.gcRunning;
+  }
+
+  private async runGcDisk(activeBuildId?: string): Promise<number> {
     let entries: fs.Dirent[];
     try {
       entries = await fs.promises.readdir(this.cacheRoot, {
@@ -609,13 +622,30 @@ export class PublicationMaterializer {
     } catch {
       return 0;
     }
+    const now = Date.now();
+    const staleTmpMs = 5 * 60_000;
+    const pinnedBuilds = new Set<string>([
+      ...this.memory.keys(),
+      ...this.inflight.keys(),
+    ]);
+    if (activeBuildId) pinnedBuilds.add(activeBuildId);
     const builds: Array<{ name: string; fullPath: string; mtimeMs: number }> =
       [];
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
-      if (entry.name.startsWith(".tmp-")) continue;
-      if (!BUILD_ID_PATTERN.test(entry.name)) continue;
       const fullPath = path.join(this.cacheRoot, entry.name);
+      if (entry.name.startsWith(".tmp-")) {
+        try {
+          const stat = await fs.promises.stat(fullPath);
+          if (now - stat.mtimeMs > staleTmpMs) {
+            await fs.promises.rm(fullPath, { recursive: true, force: true });
+          }
+        } catch {
+          // Ignore concurrent removals.
+        }
+        continue;
+      }
+      if (!BUILD_ID_PATTERN.test(entry.name)) continue;
       try {
         const stat = await fs.promises.stat(fullPath);
         builds.push({ name: entry.name, fullPath, mtimeMs: stat.mtimeMs });
@@ -628,7 +658,7 @@ export class PublicationMaterializer {
     let removed = 0;
     for (let i = this.maxDiskBuilds; i < builds.length; i += 1) {
       const candidate = builds[i];
-      if (!candidate || candidate.name === activeBuildId) continue;
+      if (!candidate || pinnedBuilds.has(candidate.name)) continue;
       try {
         await fs.promises.rm(candidate.fullPath, {
           recursive: true,
@@ -1136,10 +1166,14 @@ export async function servePublicResource(
       path.join(publication.directory, resourcePath),
     );
   } catch {
+    materializer.evict(publication.buildId);
     return genericStatusResponse(503);
   }
   const actual = crypto.createHash("sha256").update(bytes).digest("hex");
-  if (actual !== resource.sha256) return genericStatusResponse(503);
+  if (actual !== resource.sha256) {
+    materializer.evict(publication.buildId);
+    return genericStatusResponse(503);
+  }
   return new Response(new Uint8Array(bytes), {
     status: 200,
     headers: {
@@ -1156,31 +1190,62 @@ export async function servePublicResource(
 export function ifNoneMatchMatches(
   header: string | null,
   etag: string,
+  options?: { allowWildcard?: boolean },
 ): boolean {
   if (!header) return false;
+  const allowWildcard = options?.allowWildcard ?? true;
   return header
     .split(",")
     .map((value) => value.trim())
-    .some((value) => value === etag || value === "*" || value === `W/${etag}`);
+    .some(
+      (value) =>
+        value === etag ||
+        (allowWildcard && value === "*") ||
+        value === `W/${etag}`,
+    );
 }
 
-/** Page-level immutable-head validator: same renderer revision + build + path.
- * The revision changes on every renderer restart (`DOCFABRIC_RENDERER_REVISION`
- * makes deploys explicit), so a code/template deploy cannot keep serving a 304
- * for HTML produced by the previous renderer build. */
+export interface PublicPageValidatorVariant {
+  robotsDisallowAll?: boolean;
+  markdownEndpointsEnabled?: boolean;
+  canonicalBaseUrl?: string | null;
+  mountPrefix?: string | null;
+}
+
+/** Page-level immutable-head validator: same renderer revision + build + path +
+ * runtime site distribution/mount config. The revision changes on every
+ * renderer restart (`DOCFABRIC_RENDERER_REVISION` makes deploys explicit), so a
+ * code/template deploy or distribution toggle cannot keep serving a stale 304. */
 export function publicPageHeaders(
   buildId: string,
   innerPath: string,
   rendererRevision = "",
   readerQaEnabled = false,
+  variant?: PublicPageValidatorVariant,
 ): {
   etag: string;
   "cache-control": string;
 } {
   const prefix = rendererRevision ? `${rendererRevision}:` : "";
   const qaFlag = readerQaEnabled ? ":qa1" : "";
+  let variantFlag = "";
+  if (variant) {
+    const digest = crypto
+      .createHash("sha256")
+      .update(
+        JSON.stringify({
+          r: Boolean(variant.robotsDisallowAll),
+          m: Boolean(variant.markdownEndpointsEnabled),
+          c: variant.canonicalBaseUrl ?? "",
+          p: variant.mountPrefix ?? "",
+        }),
+      )
+      .digest("hex")
+      .slice(0, 12);
+    variantFlag = `:v=${digest}`;
+  }
   return {
-    etag: `"${prefix}${buildId}${qaFlag}:${innerPath}"`,
+    etag: `"${prefix}${buildId}${qaFlag}${variantFlag}:${innerPath}"`,
     "cache-control": "public, max-age=0, must-revalidate",
   };
 }

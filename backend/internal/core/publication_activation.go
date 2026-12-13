@@ -11,6 +11,7 @@ import (
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/oapi-codegen/nullable"
 )
@@ -424,10 +425,113 @@ func (s *projectSession) createActivationBuild(site, publication string) (*proje
 	return response, err
 }
 
+// ErrActivationVerificationStale reports that an auto-activation transaction
+// observed an active head or candidate artifact whose identity was not in the
+// pre-verified set, so the caller should re-prepare outside the transaction.
+var ErrActivationVerificationStale = errors.New("activation verification stale")
+
+// PendingBuildArtifact carries a newly built ZIP's committed metadata before
+// its transaction inserts publication_build_artifacts, letting Worker verify
+// the candidate archive outside any database transaction.
+type PendingBuildArtifact struct {
+	ObjectKey string
+	SHA256    string
+	ByteSize  int64
+	Manifest  []byte
+	Theme     []byte
+}
+
+// PrepareAutoActivationVerification checks whether build has a pending
+// auto_activate intent and verifies both the candidate archive and the current
+// active head's archive (if any) with NO database transaction open.
+func PrepareAutoActivationVerification(ctx context.Context, db *pgxpool.Pool, store ObjectStore, actor, site, build string, candidate *PendingBuildArtifact) (map[string]bool, error) {
+	verified := map[string]bool{}
+	if db == nil || store == nil {
+		return verified, nil
+	}
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var auto bool
+	var basis, status string
+	err = tx.QueryRow(ctx, `SELECT auto_activate,comparison_basis,status FROM publication_build_intents WHERE id=$1`, build).Scan(&auto, &basis, &status)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (!auto || status != "pending")) {
+		_ = tx.Rollback(ctx)
+		return verified, nil
+	}
+	if err != nil {
+		_ = tx.Rollback(ctx)
+		return nil, err
+	}
+	s := &projectSession{ctx: ctx, tx: tx, storage: store, principal: actor}
+	h, err := s.activationHead(site)
+	if err != nil {
+		_ = tx.Rollback(ctx)
+		return nil, err
+	}
+	var artifacts []activationArtifact
+	if candidate != nil && candidate.ObjectKey != "" && candidate.ByteSize >= 1 && candidate.ByteSize <= 128<<20 {
+		// Read manifest/effective_theme from PostgreSQL so identity hashes the exact
+		// jsonb-formatted bytes that activationCandidateMetadata will compute in tx.
+		manifestBytes := candidate.Manifest
+		themeBytes := candidate.Theme
+		if e := tx.QueryRow(ctx, `SELECT p.manifest, p.effective_theme FROM publication_builds b JOIN publications p ON p.id = b.publication_id WHERE b.id=$1 AND b.site_id=$2`, build, site).Scan(&manifestBytes, &themeBytes); e != nil {
+			_ = tx.Rollback(ctx)
+			return nil, e
+		}
+		artifacts = append(artifacts, activationArtifact{
+			row:  publicationRow{manifest: manifestBytes, theme: themeBytes},
+			key:  candidate.ObjectKey,
+			sha:  candidate.SHA256,
+			size: candidate.ByteSize,
+			identity: digest(candidate.ObjectKey + "\x00" + candidate.SHA256 + "\x00" + strconv.FormatInt(candidate.ByteSize, 10) + "\x00" +
+				digest(string(manifestBytes)) + "\x00" + digest(string(themeBytes))),
+		})
+	} else if cand, reject, e := s.activationCandidateMetadata(site, build); e == nil && reject == nil {
+		artifacts = append(artifacts, cand)
+	} else if e != nil {
+		_ = tx.Rollback(ctx)
+		return nil, e
+	}
+	if h.publication != "" && activationBasis(h) == basis {
+		if cur, reject, e := s.activationCandidateMetadata(site, h.build); e == nil && reject == nil {
+			artifacts = append(artifacts, cur)
+		} else if e != nil {
+			_ = tx.Rollback(ctx)
+			return nil, e
+		}
+	}
+	_ = tx.Rollback(ctx)
+	for _, artifact := range artifacts {
+		if verifyActivationArchive(ctx, store, artifact) == nil {
+			verified[artifact.identity] = true
+		}
+	}
+	return verified, nil
+}
+
 // Runs in the Worker's success/inbox transaction. SQL failures roll everything
 // back; business ineligibility keeps the successful build and records why skipped.
 func CompleteBuildActivation(ctx context.Context, tx pgx.Tx, store ObjectStore, actor, site, build string, succeeded bool) error {
-	s := &projectSession{ctx: ctx, tx: tx, storage: store, principal: actor}
+	return completeBuildActivation(ctx, tx, store, actor, site, build, succeeded, nil)
+}
+
+// CompleteBuildActivationWithVerified runs inside the Worker's finish
+// transaction using archive identities pre-verified outside any DB transaction,
+// so no storage.Get executes while holding sites FOR UPDATE.
+func CompleteBuildActivationWithVerified(ctx context.Context, tx pgx.Tx, store ObjectStore, actor, site, build string, succeeded bool, verified map[string]bool) error {
+	if verified == nil {
+		verified = map[string]bool{}
+	}
+	return completeBuildActivation(ctx, tx, store, actor, site, build, succeeded, &objectWriteState{
+		uploaded: map[string]bool{},
+		verified: verified,
+	})
+}
+
+func completeBuildActivation(ctx context.Context, tx pgx.Tx, store ObjectStore, actor, site, build string, succeeded bool, objects *objectWriteState) error {
+	s := &projectSession{ctx: ctx, tx: tx, storage: store, principal: actor, objects: objects}
 	var auto bool
 	var basis, status string
 	err := tx.QueryRow(ctx, `SELECT auto_activate,comparison_basis,status FROM publication_build_intents WHERE id=$1`, build).Scan(&auto, &basis, &status)
@@ -456,6 +560,9 @@ func CompleteBuildActivation(ctx context.Context, tx pgx.Tx, store ObjectStore, 
 			if activationBasis(h) == basis {
 				row, b, reject, e := s.activationCandidate(site, build)
 				if e != nil {
+					if errors.Is(e, errStagedObjectsChanged) {
+						return ErrActivationVerificationStale
+					}
 					return e
 				}
 				outcome = "unavailable"
@@ -472,6 +579,9 @@ func CompleteBuildActivation(ctx context.Context, tx pgx.Tx, store ObjectStore, 
 						if h.publication != "" {
 							cur, _, rej, e := s.activationCandidate(site, h.build)
 							if e != nil {
+								if errors.Is(e, errStagedObjectsChanged) {
+									return ErrActivationVerificationStale
+								}
 								return e
 							}
 							if rej != nil || cur.id != h.publication {

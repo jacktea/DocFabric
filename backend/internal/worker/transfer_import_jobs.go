@@ -96,19 +96,22 @@ func (s *TransferScheduler) runImportJob(ctx context.Context, job transferJobRec
 		return s.finishFailed(ctx, job, ErrorCodeImportArchiveUnsafe,
 			"the staged import archive can no longer be enumerated safely", false)
 	}
-	result, err := s.importArchive(ctx, job, input, parsedArchive)
+	_, err = s.importArchive(ctx, job, input, parsedArchive)
 	if err != nil {
+		if errors.Is(err, errTransferFenced) {
+			return err
+		}
 		code, message, retryable := classifyImportError(err)
 		s.logger.Warn("import archive failed", "job_id", job.id, "code", code, "error", err.Error())
 		return s.finishFailed(ctx, job, code, message, retryable)
 	}
-	// The staged package is consumed: delete it immediately so a long-running
-	// Worker never leaves an unused archive under transfer/imports/.
+	// The staged package is consumed ONLY after importArchive committed both the
+	// imported content and the succeeded job status under fencing.
 	if err := s.cfg.Store.Delete(ctx, input.StorageKey); err != nil {
 		s.logger.Warn("consumed import staging object could not be deleted; retention sweep will retry",
 			"job_id", job.id, "error", err.Error())
 	}
-	return s.finishImportSucceeded(ctx, job, result)
+	return nil
 }
 
 // idShape mirrors the Core id lexical rule without importing the domain package.
@@ -129,22 +132,17 @@ func idShape(value string) bool {
 	return true
 }
 
-// importArchive rebuilds the whole tree in one transaction: images first (they
-// only add metadata), then folders/documents parent-before-child, then the
-// rewritten bodies. Progress is committed as the work advances so the task
-// drawer shows real numbers.
+// importArchive prepares external images and object storage uploads OUTSIDE any
+// database transaction, then opens one short write transaction that acquires locks
+// in Core order (organizations -> projects -> spaces -> asset_folders), re-checks
+// archive status under lock, writes metadata, and atomically commits both content
+// and job completion with attempt fencing.
 func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRecord, input importJobInput, archive *markdown.ParsedArchive) (importJobOutput, error) {
 	output := importJobOutput{Warnings: core.ImportWarningsOrEmpty(archive.Warnings)}
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return output, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
 
-	// Re-check the live target: a Space archived after the preview must not
-	// receive Documents.
+	// 1) Short unlocked pre-check before touching external URLs or S3.
 	var project, lifecycle, spaceLifecycle string
-	if err := tx.QueryRow(ctx, `SELECT p.id,p.lifecycle,s.lifecycle FROM spaces s
+	if err := s.pool.QueryRow(ctx, `SELECT p.id,p.lifecycle,s.lifecycle FROM spaces s
  JOIN projects p ON p.id=s.project_id WHERE s.id=$1`, input.SpaceID).Scan(&project, &lifecycle, &spaceLifecycle); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return output, errImportScopeGone
@@ -157,29 +155,16 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 	if project != job.project {
 		return output, errImportScopeGone
 	}
-
-	// The Core change triggers need a complete context; without it the draft
-	// inserts would commit un-audited and the search projection would never run.
-	if _, err := tx.Exec(ctx, `SELECT set_config('docfabric.actor_id',$1,true),
- set_config('docfabric.operation','document-create',true),
- set_config('docfabric.mutation_id',$2,true)`,
-		derefOrEmpty(job.createdBy), core.NewImportVersionToken()); err != nil {
-		return output, err
+	if input.AssetFolderID != "" {
+		var folderExists bool
+		if err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM asset_folders WHERE id=$1 AND project_id=$2)`, input.AssetFolderID, project).Scan(&folderExists); err != nil {
+			return output, err
+		}
+		if !folderExists {
+			return output, errImportScopeGone
+		}
 	}
 
-	folder, reject, err := core.ResolveImportAssetFolder(ctx, tx, project, input.AssetFolderID)
-	if reject != nil {
-		return output, errImportScopeGone
-	}
-	if err != nil {
-		return output, err
-	}
-	pipeline := core.NewImportImagePipeline(ctx, tx, s.cfg.Store, nil)
-	images, err := pipeline.Resolve(project, folder, archive.Images, archive.ImageBytes, input.ImportExternalImages)
-	if err != nil {
-		pipeline.Rollback()
-		return output, err
-	}
 	drawingSpecs := make([]core.ImportDrawingSpec, 0, len(archive.Drawings))
 	for _, drw := range archive.Drawings {
 		drawingSpecs = append(drawingSpecs, core.ImportDrawingSpec{
@@ -191,6 +176,90 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 			SvgBytes:             drw.SvgBytes,
 			SchemaBytes:          drw.SchemaBytes,
 		})
+	}
+
+	// 2) External HTTP fetches and S3 object uploads run with ZERO DB transaction open.
+	pipeline := core.NewImportImagePipeline(ctx, nil, s.cfg.Store, nil)
+	pipeline.PrepareWorkerObjects(ctx, s.pool, project, archive.Images, archive.ImageBytes, input.ImportExternalImages, drawingSpecs)
+
+	// 3) Single short write transaction with strict lock order & fencing.
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		pipeline.Rollback()
+		return output, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	// Lock Organization -> Project -> Space in Core's canonical order so
+	// concurrent archive operations serialize cleanly instead of TOCTOU-writing
+	// into an archived Space or racing FK locks.
+	var orgGen int64
+	if err := tx.QueryRow(ctx, `SELECT o.permission_generation FROM projects p
+ JOIN organizations o ON o.id=p.organization_id WHERE p.id=$1 FOR SHARE OF o`, project).Scan(&orgGen); err != nil {
+		pipeline.Rollback()
+		if errors.Is(err, pgx.ErrNoRows) {
+			return output, errImportScopeGone
+		}
+		return output, err
+	}
+	if err := tx.QueryRow(ctx, `SELECT lifecycle FROM projects WHERE id=$1 FOR SHARE`, project).Scan(&lifecycle); err != nil {
+		pipeline.Rollback()
+		if errors.Is(err, pgx.ErrNoRows) {
+			return output, errImportScopeGone
+		}
+		return output, err
+	}
+	if err := tx.QueryRow(ctx, `SELECT lifecycle FROM spaces WHERE id=$1 AND project_id=$2 FOR SHARE`, input.SpaceID, project).Scan(&spaceLifecycle); err != nil {
+		pipeline.Rollback()
+		if errors.Is(err, pgx.ErrNoRows) {
+			return output, errImportScopeGone
+		}
+		return output, err
+	}
+	if lifecycle == "archived" || spaceLifecycle == "archived" {
+		pipeline.Rollback()
+		return output, errImportArchived
+	}
+
+	// Verify this attempt still holds the job before inserting metadata.
+	var currentStatus string
+	var currentAttempts int
+	if err := tx.QueryRow(ctx, `SELECT status, attempts FROM document_transfer_jobs WHERE id=$1`, job.id).Scan(&currentStatus, &currentAttempts); err != nil {
+		pipeline.Rollback()
+		if errors.Is(err, pgx.ErrNoRows) {
+			return output, errTransferFenced
+		}
+		return output, err
+	}
+	if currentStatus != "running" || currentAttempts != job.attempts {
+		pipeline.Rollback()
+		return output, errTransferFenced
+	}
+
+	// The Core change triggers need a complete context; without it the draft
+	// inserts would commit un-audited and the search projection would never run.
+	if _, err := tx.Exec(ctx, `SELECT set_config('docfabric.actor_id',$1,true),
+ set_config('docfabric.operation','document-create',true),
+ set_config('docfabric.mutation_id',$2,true)`,
+		derefOrEmpty(job.createdBy), core.NewImportVersionToken()); err != nil {
+		pipeline.Rollback()
+		return output, err
+	}
+
+	folder, reject, err := core.ResolveImportAssetFolder(ctx, tx, project, input.AssetFolderID)
+	if reject != nil {
+		pipeline.Rollback()
+		return output, errImportScopeGone
+	}
+	if err != nil {
+		pipeline.Rollback()
+		return output, err
+	}
+	pipeline.BindTx(ctx, tx)
+	images, err := pipeline.Resolve(project, folder, archive.Images, archive.ImageBytes, input.ImportExternalImages)
+	if err != nil {
+		pipeline.Rollback()
+		return output, err
 	}
 	drawingsOut, err := pipeline.ResolveDrawings(project, derefOrEmpty(job.createdBy), drawingSpecs)
 	if err != nil {
@@ -241,10 +310,18 @@ func (s *TransferScheduler) importArchive(ctx context.Context, job transferJobRe
 		pipeline.Rollback()
 		return output, err
 	}
+	if err := finishImportSucceededTx(ctx, tx, job, output); err != nil {
+		pipeline.Rollback()
+		return output, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		pipeline.Rollback()
 		return output, err
 	}
+	s.logger.Info("import job succeeded",
+		"job_id", job.id, "documents", output.DocumentsCreated, "folders", output.FoldersCreated,
+		"assets_uploaded", output.AssetsUploaded, "assets_reused", output.AssetsReused,
+		"warnings", len(output.Warnings))
 	return output, nil
 }
 
@@ -469,8 +546,9 @@ func (s *TransferScheduler) progressImport(ctx context.Context, jobID string, at
 	return true, nil
 }
 
-// finishImportSucceeded records the final statistics and the completed progress.
-func (s *TransferScheduler) finishImportSucceeded(ctx context.Context, job transferJobRecord, output importJobOutput) error {
+// finishImportSucceededTx records the final statistics and completed progress
+// inside the import write transaction so content and job completion commit atomically.
+func finishImportSucceededTx(ctx context.Context, tx pgx.Tx, job transferJobRecord, output importJobOutput) error {
 	if output.Warnings == nil {
 		output.Warnings = []coreapi.ImportWarning{}
 	}
@@ -482,7 +560,7 @@ func (s *TransferScheduler) finishImportSucceeded(ctx context.Context, job trans
 	if total < output.DocumentsCreated {
 		total = output.DocumentsCreated
 	}
-	tag, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
+	tag, err := tx.Exec(ctx, `UPDATE document_transfer_jobs
  SET status='succeeded',result_payload=$2::jsonb,progress_current=$3,progress_total=$3,
      error_code=NULL,error_message=NULL,updated_at=clock_timestamp()
  WHERE id=$1 AND status='running' AND attempts=$4`,
@@ -493,10 +571,6 @@ func (s *TransferScheduler) finishImportSucceeded(ctx context.Context, job trans
 	if tag.RowsAffected() == 0 {
 		return errTransferFenced
 	}
-	s.logger.Info("import job succeeded",
-		"job_id", job.id, "documents", output.DocumentsCreated, "folders", output.FoldersCreated,
-		"assets_uploaded", output.AssetsUploaded, "assets_reused", output.AssetsReused,
-		"warnings", len(output.Warnings))
 	return nil
 }
 

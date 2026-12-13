@@ -18,6 +18,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -94,6 +95,7 @@ type API struct {
 	// trustedProxies lists reverse-proxy IP/CIDR ranges whose X-Forwarded-For /
 	// X-Real-IP headers may be trusted when extracting public client IP.
 	trustedProxies  []netip.Prefix
+	publicHeadOnce  sync.Once
 	publicHeadCache *publicHeadLRU
 	cursorSecret    []byte
 	cursorTTL       atomic.Int64
@@ -232,9 +234,10 @@ func (a *API) WithIdentity(cfg IdentityConfig) *API {
 func New(pools ...*pgxpool.Pool) *API {
 	defaultAI := ai.DefaultEnvConfig()
 	api := &API{
-		aiConfig:  defaultAI,
-		aiClient:  ai.NewClient(defaultAI),
-		aiLimiter: ai.NewSlidingWindowLimiter(),
+		aiConfig:        defaultAI,
+		aiClient:        ai.NewClient(defaultAI),
+		aiLimiter:       ai.NewSlidingWindowLimiter(),
+		publicHeadCache: newPublicHeadLRU(maxPublicHeadCacheEntries),
 	}
 	if len(pools) > 0 {
 		api.db = pools[0]
@@ -251,14 +254,15 @@ func New(pools ...*pgxpool.Pool) *API {
 func NewWithStorage(pool *pgxpool.Pool, store ObjectStore) *API {
 	defaultAI := ai.DefaultEnvConfig()
 	api := &API{
-		db:        pool,
-		storage:   store,
-		metrics:   search.NewPostgresMetricWriter(pool),
-		events:    analytics.NewPostgresWriter(pool),
-		aiConfig:  defaultAI,
-		aiClient:  ai.NewClient(defaultAI),
-		aiUsage:   ai.NewPostgresUsageWriter(pool),
-		aiLimiter: ai.NewSlidingWindowLimiter(),
+		db:              pool,
+		storage:         store,
+		metrics:         search.NewPostgresMetricWriter(pool),
+		events:          analytics.NewPostgresWriter(pool),
+		aiConfig:        defaultAI,
+		aiClient:        ai.NewClient(defaultAI),
+		aiUsage:         ai.NewPostgresUsageWriter(pool),
+		aiLimiter:       ai.NewSlidingWindowLimiter(),
+		publicHeadCache: newPublicHeadLRU(maxPublicHeadCacheEntries),
 	}
 	api.authoringCtx = newCoreAuthoringContextProvider(api)
 	return api
@@ -268,15 +272,16 @@ func NewWithStorage(pool *pgxpool.Pool, store ObjectStore) *API {
 func NewWithStorageAndSearch(pool *pgxpool.Pool, store ObjectStore, searchClient SearchClient) *API {
 	defaultAI := ai.DefaultEnvConfig()
 	api := &API{
-		db:        pool,
-		storage:   store,
-		search:    searchClient,
-		metrics:   search.NewPostgresMetricWriter(pool),
-		events:    analytics.NewPostgresWriter(pool),
-		aiConfig:  defaultAI,
-		aiClient:  ai.NewClient(defaultAI),
-		aiUsage:   ai.NewPostgresUsageWriter(pool),
-		aiLimiter: ai.NewSlidingWindowLimiter(),
+		db:              pool,
+		storage:         store,
+		search:          searchClient,
+		metrics:         search.NewPostgresMetricWriter(pool),
+		events:          analytics.NewPostgresWriter(pool),
+		aiConfig:        defaultAI,
+		aiClient:        ai.NewClient(defaultAI),
+		aiUsage:         ai.NewPostgresUsageWriter(pool),
+		aiLimiter:       ai.NewSlidingWindowLimiter(),
+		publicHeadCache: newPublicHeadLRU(maxPublicHeadCacheEntries),
 	}
 	api.authoringCtx = newCoreAuthoringContextProvider(api)
 	return api

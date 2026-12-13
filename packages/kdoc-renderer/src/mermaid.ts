@@ -453,19 +453,31 @@ function isSafeLinkHref(raw: string): boolean {
   return /^(?:https?:|mailto:)/i.test(decoded);
 }
 
+function decodeCssEscapes(raw: string): string {
+  let current = raw;
+  for (let pass = 0; pass < 3; pass += 1) {
+    const next = current
+      .replace(/\\([0-9a-fA-F]{1,6})\s?/g, (_, hex: string) => {
+        const cp = Number.parseInt(hex, 16);
+        return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff
+          ? String.fromCodePoint(cp)
+          : "";
+      })
+      .replace(/\\([^\r\n\f0-9a-fA-F])/g, "$1");
+    if (next === current) break;
+    current = next;
+  }
+  return current;
+}
+
 function sanitizeSvgStyleText(raw: string): string {
-  // Strip CSS comments and CSS hex escapes before rule inspection.
-  const withoutComments = raw.replace(/\/\*[\s\S]*?\*\//g, "");
-  const deescaped = withoutComments.replace(
-    /\\([0-9a-fA-F]{1,6})\s?/g,
-    (_, hex: string) => {
-      const cp = Number.parseInt(hex, 16);
-      return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff
-        ? String.fromCodePoint(cp)
-        : "";
-    },
-  );
-  const compactLower = deescaped
+  // Strip CSS comments and iteratively decode CSS escapes before both
+  // inspection and output so escaped directives/tags cannot bypass stripping.
+  let text = decodeCssEscapes(raw.replace(/\/\*[\s\S]*?\*\//g, ""));
+  // Never emit `<` or `>` inside `<style>` (CDATA wrappers are stripped before
+  // reaching here, so a literal `</style>` would break out into raw SVG/HTML).
+  text = text.replace(/[<>]/g, "");
+  const compactLower = text
     .replace(/[\u0000-\u0020\u007f]+/g, "")
     .toLowerCase();
   if (
@@ -479,37 +491,42 @@ function sanitizeSvgStyleText(raw: string): string {
     compactLower.includes("data:image/svg+xml")
   ) {
     // Strip dangerous rules/declarations line/statement-wise.
-    return withoutComments
+    text = text
       .replace(/@import[^;\n]*;?/gi, "")
-      .replace(/url\s*\(\s*(['"]?)(?!#)[^)]*\)/gi, "none")
       .replace(
         /[a-z-]+\s*:\s*[^;{}]*(?:expression\s*\(|-moz-binding|behavior\s*:|javascript:|vbscript:|data\s*:\s*text\/html|data\s*:\s*image\/svg\+xml)[^;{}]*/gi,
         "",
       );
   }
-  return withoutComments.replace(
-    /url\s*\(\s*(['"]?)([^)'"]*)\1\s*\)/gi,
-    (_full, _q: string, target: string) => {
-      const trimmed = target.trim();
-      return LOCAL_FRAGMENT_RE.test(trimmed)
-        ? `url(#${trimmed.slice(1)})`
-        : "none";
-    },
+  text = text.replace(/url\s*\(([^)]*)\)/gi, (_full, inner: string) => {
+    const trimmed = inner
+      .trim()
+      .replace(/^(['"])([\s\S]*)\1$/, "$2")
+      .trim();
+    return LOCAL_FRAGMENT_RE.test(trimmed)
+      ? `url(#${trimmed.slice(1)})`
+      : "none";
+  });
+  // Neutralize any remaining unclosed `url(` calls.
+  return text.replace(
+    /url\s*\((?!#[A-Za-z_][A-Za-z0-9_.:-]*\))[^;\n}]*/gi,
+    "none",
   );
 }
 
 function hasUnsafeUrlFunction(value: string): boolean {
-  const decoded = decodeXmlEntities(value);
+  const decoded = decodeCssEscapes(decodeXmlEntities(value));
   let unsafe = false;
-  decoded.replace(
-    /url\s*\(\s*(['"]?)([^)'"]*)\1\s*\)/gi,
-    (_full, _q: string, target: string) => {
-      if (!LOCAL_FRAGMENT_RE.test(target.trim())) {
-        unsafe = true;
-      }
-      return "";
-    },
-  );
+  decoded.replace(/url\s*\(([^)]*)\)/gi, (_full, inner: string) => {
+    const trimmed = inner
+      .trim()
+      .replace(/^(['"])([\s\S]*)\1$/, "$2")
+      .trim();
+    if (!LOCAL_FRAGMENT_RE.test(trimmed)) {
+      unsafe = true;
+    }
+    return "";
+  });
   if (unsafe) return true;
   // Also catch unclosed/malformed url( attempts.
   if (/url\s*\(/i.test(decoded)) {

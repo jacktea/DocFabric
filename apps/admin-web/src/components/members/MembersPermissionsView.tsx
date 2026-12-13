@@ -1082,52 +1082,10 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     }
   };
 
-  if (loading && !projectView) {
-    return (
-      <AsyncState
-        state="loading"
-        variant="page"
-        loadingLabel="正在加载项目成员与权限…"
-      />
-    );
-  }
-
-  if (error && !projectView) {
-    return (
-      <AsyncState
-        state="error"
-        variant="page"
-        error={error}
-        title="无法打开成员与权限"
-        primaryAction={{
-          label: "重试加载",
-          onClick: () => {
-            void loadProjectPermissions();
-            void reloadRoster();
-          },
-        }}
-        secondaryAction={{
-          label: "重新登录",
-          onClick: () => {
-            window.location.hash = "#/login";
-          },
-        }}
-      />
-    );
-  }
-
-  if (!projectView) return null;
-
-  const canManageProject = projectView.actions.includes("manage_permissions");
-  const myProjectRole = highestRoleOfView(projectView);
-  const currentScopeTargetName =
-    scopeLevel === "space"
-      ? (spaceNameById.get(spaceId) ?? "知识空间")
-      : (docTitleById.get(documentId) ?? "目标文档");
-  const canManageScope = Boolean(
-    scopeView?.actions.includes("manage_permissions"),
+  const canManageProject = Boolean(
+    projectView?.actions.includes("manage_permissions"),
   );
-
+  const myProjectRole = projectView ? highestRoleOfView(projectView) : null;
   const memberColumns: readonly DataTableColumn<CoreProjectMember>[] = useMemo<
     readonly DataTableColumn<CoreProjectMember>[]
   >(
@@ -1257,6 +1215,50 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
       },
     ],
     [canManageProject, duplicateRosterNames, openExplainDrawer],
+  );
+
+  if (loading && !projectView) {
+    return (
+      <AsyncState
+        state="loading"
+        variant="page"
+        loadingLabel="正在加载项目成员与权限…"
+      />
+    );
+  }
+
+  if (error && !projectView) {
+    return (
+      <AsyncState
+        state="error"
+        variant="page"
+        error={error}
+        title="无法打开成员与权限"
+        primaryAction={{
+          label: "重试加载",
+          onClick: () => {
+            void loadProjectPermissions();
+            void reloadRoster();
+          },
+        }}
+        secondaryAction={{
+          label: "重新登录",
+          onClick: () => {
+            window.location.hash = "#/login";
+          },
+        }}
+      />
+    );
+  }
+
+  if (!projectView) return null;
+
+  const currentScopeTargetName =
+    scopeLevel === "space"
+      ? (spaceNameById.get(spaceId) ?? "知识空间")
+      : (docTitleById.get(documentId) ?? "目标文档");
+  const canManageScope = Boolean(
+    scopeView?.actions.includes("manage_permissions"),
   );
 
   const hasActiveMemberFilters = Boolean(search.trim()) || roleFilter !== "all";

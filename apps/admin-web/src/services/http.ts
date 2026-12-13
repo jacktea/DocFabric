@@ -172,6 +172,7 @@ export function setHttpPrincipal(principalId: string | null): void {
     currentPrincipal = principalId;
     responseCache.clear();
     inflight.clear();
+    globalEpoch += 1;
   }
 }
 
@@ -481,6 +482,10 @@ export async function requestJson<T = unknown>(
     ) {
       return (await consume(existing, options.signal)) as JsonResult<T>;
     }
+  }
+
+  if (options.signal?.aborted) {
+    throw abortError(options.signal);
   }
 
   const controller = new AbortController();

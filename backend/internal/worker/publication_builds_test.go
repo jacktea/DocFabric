@@ -3,6 +3,7 @@ package worker
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/jacktea/DocFabric/backend/internal/core"
@@ -251,4 +253,195 @@ func TestTransientStorageErrorClassification(t *testing.T) {
 			t.Fatalf("%s: transient=%v want %v", tc.name, got, tc.transient)
 		}
 	}
+}
+
+type trackingBuildObjectStore struct {
+	core.ObjectStore
+	getsDuringTx *atomic.Int32
+	inTx         *atomic.Bool
+}
+
+func (s *trackingBuildObjectStore) Get(ctx context.Context, key string) ([]byte, error) {
+	if s.inTx.Load() {
+		s.getsDuringTx.Add(1)
+	}
+	return s.ObjectStore.Get(ctx, key)
+}
+
+// P8-R2 P0: auto-activation verifies both the candidate archive and the current
+// active archive outside any database transaction, so CompleteBuildActivationWithVerified
+// performs zero storage.Get calls while holding the finish transaction / sites FOR UPDATE.
+func TestAutoActivationVerifiesArchivesOutsideDBTransaction(t *testing.T) {
+	pool := requireDatabase(t)
+	ctx := context.Background()
+	prefix := "autoact"
+	seedWebhookBase(t, pool, prefix)
+	exec := func(statement string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, statement, args...); err != nil {
+			t.Fatalf("exec %s: %v", statement, err)
+		}
+	}
+	actor := prefix + "-user"
+	siteID := prefix + "-site"
+	pubOld := prefix + "-pub1"
+	buildOld := prefix + "-bld1"
+	pubNew := prefix + "-pub2"
+	buildNew := prefix + "-bld2"
+
+	exec(`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES($1,$2,'administrator')`, prefix, actor)
+	exec(`INSERT INTO project_memberships(project_id,user_id,role) VALUES($1,$2,'administrator')`, prefix, actor)
+	exec(`INSERT INTO sites(id,project_id,organization_id,slug,lifecycle,owner_user_id,draft,metadata_version)
+ VALUES($1,$2,$2,$3,'active',$4,'{"name":"Auto Site","accessMode":"public"}'::jsonb,'s1')`, siteID, prefix, prefix, actor)
+
+	makeValidZip := func(pubID string) ([]byte, []byte, []byte) {
+		theme := []byte(`{"name":"Default","tokens":{"primaryColor":"#2563eb","backgroundColor":"#ffffff","textColor":"#111827","fontFamily":"system-sans"}}`)
+		manifestMap := map[string]any{
+			"schema": "publication", "version": 3, "publicationId": pubID,
+			"site":       map[string]any{"siteId": siteID, "projectId": prefix, "name": "Auto Site", "access": map[string]any{"mode": "public"}},
+			"theme":      json.RawMessage(theme),
+			"locales":    map[string]any{"default": "en", "targets": []string{"en"}, "missingTranslation": "hide"},
+			"navigation": []any{map[string]any{"targetLocale": "en", "items": []any{}}},
+			"documents":  []any{}, "snippets": []any{}, "faqs": []any{}, "apis": []any{}, "assets": []any{}, "drawings": []any{},
+		}
+		manifest, _ := json.Marshal(manifestMap)
+		zipBytes, err := buildArchive(map[string][]byte{
+			"manifest.json":        manifest,
+			"effective-theme.json": theme,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return manifest, theme, zipBytes
+	}
+
+	mOld, tOld, zOld := makeValidZip(pubOld)
+	mNew, tNew, zNew := makeValidZip(pubNew)
+	keyOld := "publication-builds/" + buildOld + "/" + buildDigest(zOld) + ".zip"
+	keyNew := "publication-builds/" + buildNew + "/" + buildDigest(zNew) + ".zip"
+
+	mem := &memoryTransferStore{objects: map[string][]byte{
+		keyOld: zOld,
+		keyNew: zNew,
+	}}
+	inTx := &atomic.Bool{}
+	getsDuringTx := &atomic.Int32{}
+	trackedStore := &trackingBuildObjectStore{ObjectStore: mem, getsDuringTx: getsDuringTx, inTx: inTx}
+
+	exec(`INSERT INTO publications(id,site_id,project_id,created_by,manifest,effective_theme,summary,metadata_version,snapshot_no)
+ VALUES($1,$2,$3,$4,$5::jsonb,$6::jsonb,'{}'::jsonb,'pm1',1)`, pubOld, siteID, prefix, actor, string(mOld), string(tOld))
+	exec(`INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version,state,build_no)
+ VALUES($1,$2,$3,$4,$5,'bm1','queued',1)`, buildOld, pubOld, siteID, prefix, actor)
+	for _, st := range []string{"resolving", "validating", "building"} {
+		exec(`UPDATE publication_builds SET state=$2 WHERE id=$1`, buildOld, st)
+	}
+	exec(`INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type)
+ VALUES($1,$2,$3,$4,'application/zip')`, buildOld, keyOld, buildDigest(zOld), len(zOld))
+	exec(`UPDATE publication_builds SET state='succeeded' WHERE id=$1`, buildOld)
+	headTx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := headTx.Exec(ctx, `UPDATE sites SET current_publication_id=$2 WHERE id=$1`, siteID, pubOld); err != nil {
+		_ = headTx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if _, err := headTx.Exec(ctx, `INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES($1,$2,'head1')`, siteID, buildOld); err != nil {
+		_ = headTx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if _, err := headTx.Exec(ctx, `INSERT INTO publication_activations(id,site_id,project_id,publication_id,build_id,mode,activated_by,metadata_version)
+ VALUES($1,$2,$3,$4,$5,'explicit',$6,'act1')`, prefix+"-act1", siteID, prefix, pubOld, buildOld, actor); err != nil {
+		_ = headTx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if err := headTx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	basis := buildDigest([]byte(pubOld + "/" + buildOld + "/head1"))
+	exec(`INSERT INTO publications(id,site_id,project_id,created_by,manifest,effective_theme,summary,metadata_version,snapshot_no)
+ VALUES($1,$2,$3,$4,$5::jsonb,$6::jsonb,'{}'::jsonb,'pm2',2)`, pubNew, siteID, prefix, actor, string(mNew), string(tNew))
+	exec(`INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version,state,build_no)
+ VALUES($1,$2,$3,$4,$5,'bm2','queued',2)`, buildNew, pubNew, siteID, prefix, actor)
+	exec(`INSERT INTO publication_build_intents(id,project_id,site_id,publication_id,principal_id,request_key,fingerprint,auto_activate,comparison_basis,status,response_body,metadata_version)
+ VALUES($1,$2,$3,$4,$5,'req-auto-1','fp-auto-1',true,$6,'pending','{}'::jsonb,'im1')`, buildNew, prefix, siteID, pubNew, actor, basis)
+	for _, st := range []string{"resolving", "validating", "building"} {
+		exec(`UPDATE publication_builds SET state=$2 WHERE id=$1`, buildNew, st)
+	}
+
+	candidate := &core.PendingBuildArtifact{
+		ObjectKey: keyNew,
+		SHA256:    buildDigest(zNew),
+		ByteSize:  int64(len(zNew)),
+		Manifest:  mNew,
+		Theme:     tNew,
+	}
+	verified, err := core.PrepareAutoActivationVerification(ctx, pool, trackedStore, actor, siteID, buildNew, candidate)
+	if err != nil {
+		t.Fatalf("PrepareAutoActivationVerification: %v", err)
+	}
+	if len(verified) != 2 {
+		t.Fatalf("expected 2 pre-verified archive identities (candidate + active head), got %d", len(verified))
+	}
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		inTx.Store(false)
+		_ = tx.Rollback(ctx)
+	}()
+	inTx.Store(true)
+	execTx := func(statement string, args ...any) {
+		t.Helper()
+		if _, err := tx.Exec(ctx, statement, args...); err != nil {
+			t.Fatalf("tx exec %s: %v", statement, err)
+		}
+	}
+	execTx(`INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type)
+ VALUES($1,$2,$3,$4,'application/zip')`, buildNew, keyNew, buildDigest(zNew), len(zNew))
+	execTx(`UPDATE publication_builds SET state='succeeded',updated_at=clock_timestamp() WHERE id=$1`, buildNew)
+	if err := core.CompleteBuildActivationWithVerified(ctx, tx, trackedStore, actor, siteID, buildNew, true, verified); err != nil {
+		t.Fatalf("CompleteBuildActivationWithVerified: %v", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	inTx.Store(false)
+
+	if getsDuringTx.Load() != 0 {
+		t.Fatalf("expected 0 storage.Get calls inside finish DB transaction, got %d", getsDuringTx.Load())
+	}
+	var intentStatus string
+	if err := pool.QueryRow(ctx, `SELECT status FROM publication_build_intents WHERE id=$1`, buildNew).Scan(&intentStatus); err != nil {
+		t.Fatal(err)
+	}
+	if intentStatus != "activated" {
+		t.Fatalf("expected auto-activation intent status 'activated', got %q", intentStatus)
+	}
+	// Clean up tables inserted outside seedWebhookBase (publications/sites/activations)
+	// before seedWebhookBase's t.Cleanup runs.
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `SET session_replication_role = replica`)
+		for _, stmt := range []string{
+			`DELETE FROM site_activation_heads WHERE site_id=$1`,
+			`DELETE FROM publication_activations WHERE site_id=$1`,
+			`DELETE FROM publication_build_intents WHERE site_id=$1`,
+			`DELETE FROM publication_build_artifacts WHERE build_id IN ($1,$2)`,
+			`DELETE FROM project_memberships WHERE project_id=$1`,
+			`DELETE FROM organization_memberships WHERE organization_id=$1`,
+		} {
+			switch stmt {
+			case `DELETE FROM publication_build_artifacts WHERE build_id IN ($1,$2)`:
+				_, _ = pool.Exec(context.Background(), stmt, buildOld, buildNew)
+			case `DELETE FROM project_memberships WHERE project_id=$1`, `DELETE FROM organization_memberships WHERE organization_id=$1`:
+				_, _ = pool.Exec(context.Background(), stmt, prefix)
+			default:
+				_, _ = pool.Exec(context.Background(), stmt, siteID)
+			}
+		}
+		_, _ = pool.Exec(context.Background(), `SET session_replication_role = origin`)
+	})
 }

@@ -7,6 +7,7 @@ package worker
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -694,5 +695,124 @@ WHERE project_id = $1 AND event_type = 'notification.event.v1' AND aggregate_id 
 		notification.Actor.DisplayName != "Smoke User" ||
 		notification.DeepLink != "/projects/"+prefix+"/sites?siteId="+siteID+"&siteTab=publications" {
 		t.Fatalf("unexpected build failure payload: %+v", notification)
+	}
+}
+
+// P8-R2 P0: Claim must capture LeaseUntil and Record/shutdown release must
+// fence on (attempts, available_at) so a reclaimed delivery never turns into a
+// zombie pending row with attempts == max_attempts and shutdown never breaks the
+// new owner's lease.
+func TestWebhookDeliveryFencedAfterLeaseTakeoverAndShutdown(t *testing.T) {
+	pool := requireDatabase(t)
+	ctx := context.Background()
+	prefix := "whfence"
+	seedWebhookBase(t, pool, prefix)
+	subID := prefix + "-sub"
+	delID := prefix + "-del"
+	insertWebhookSubscription(t, pool, subID, prefix, prefix, "webhook", "https://hooks.example.test/fence", nil, "", "revision.submitted")
+	insertNotificationDelivery(t, pool, delID, subID, prefix, prefix, "revision.submitted",
+		notificationPayload("revision.submitted", prefix, prefix+"-doc"), 2, time.Now().Add(-time.Minute))
+
+	store := NewWebhookStore()
+	tx1, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claimed1, err := store.Claim(ctx, tx1, 2)
+	if err != nil || claimed1 == nil || claimed1.ID != delID {
+		_ = tx1.Rollback(ctx)
+		t.Fatalf("worker 1 claim: delivery=%v err=%v", claimed1, err)
+	}
+	if err := tx1.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	// Simulate lease expiry and Worker B taking over the delivery.
+	if _, err := pool.Exec(ctx, `UPDATE webhook_deliveries SET available_at = clock_timestamp() - interval '1 second' WHERE id = $1`, delID); err != nil {
+		t.Fatal(err)
+	}
+	tx2, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claimed2, err := store.Claim(ctx, tx2, 2)
+	if err != nil || claimed2 == nil || claimed2.ID != delID {
+		_ = tx2.Rollback(ctx)
+		t.Fatalf("worker 2 claim: delivery=%v err=%v", claimed2, err)
+	}
+	if err := tx2.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	// Worker A finishes late and tries to record a retryable failure: fenced.
+	recTx1, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = store.Record(ctx, recTx1, *claimed1, webhookFailure(502, errorCodeChannelUnavailable, "stale attempt"), time.Second, nil)
+	_ = recTx1.Rollback(ctx)
+	if !errors.Is(err, errWebhookDeliveryFenced) {
+		t.Fatalf("expected errWebhookDeliveryFenced for stale worker 1 Record, got %v", err)
+	}
+
+	// Worker A shutdown release must NOT overwrite Worker B's lease.
+	if _, err := pool.Exec(ctx, `
+UPDATE webhook_deliveries
+SET available_at = clock_timestamp()
+WHERE id = $1 AND state = 'pending' AND attempts = $2 AND available_at = $3`,
+		claimed1.ID, claimed1.Attempts, claimed1.LeaseUntil); err != nil {
+		t.Fatal(err)
+	}
+	var currentLease time.Time
+	if err := pool.QueryRow(ctx, `SELECT available_at FROM webhook_deliveries WHERE id = $1`, delID).Scan(&currentLease); err != nil {
+		t.Fatal(err)
+	}
+	if !currentLease.Equal(claimed2.LeaseUntil) {
+		t.Fatalf("worker 2 lease %v overwritten to %v", claimed2.LeaseUntil, currentLease)
+	}
+
+	// Worker B records failure #1 -> pending retry (attempts=1), then fails #2 -> dead (never zombie pending).
+	recTx2, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Record(ctx, recTx2, *claimed2, webhookFailure(502, errorCodeChannelUnavailable, "attempt 1 failed"), time.Second, func(int) time.Duration { return 0 }); err != nil {
+		_ = recTx2.Rollback(ctx)
+		t.Fatalf("worker 2 record attempt 1: %v", err)
+	}
+	if err := recTx2.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	state, attempts, maxAttempts, _, _ := deliveryState(t, pool, delID)
+	if state != "pending" || attempts != 1 || maxAttempts != 2 {
+		t.Fatalf("after worker 2 failure 1: state=%s attempts=%d/%d", state, attempts, maxAttempts)
+	}
+
+	tx3, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claimed3, err := store.Claim(ctx, tx3, 2)
+	if err != nil || claimed3 == nil || claimed3.ID != delID {
+		_ = tx3.Rollback(ctx)
+		t.Fatalf("worker 2 re-claim: delivery=%v err=%v", claimed3, err)
+	}
+	if err := tx3.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	recTx3, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Record(ctx, recTx3, *claimed3, webhookFailure(502, errorCodeChannelUnavailable, "attempt 2 failed"), time.Second, nil); err != nil {
+		_ = recTx3.Rollback(ctx)
+		t.Fatalf("worker 2 record attempt 2: %v", err)
+	}
+	if err := recTx3.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	state, attempts, maxAttempts, _, _ = deliveryState(t, pool, delID)
+	if state != "dead" || attempts != 2 || maxAttempts != 2 {
+		t.Fatalf("expected clean dead terminal state after 2nd failure, got state=%s attempts=%d/%d", state, attempts, maxAttempts)
 	}
 }

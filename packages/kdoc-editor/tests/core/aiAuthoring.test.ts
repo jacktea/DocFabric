@@ -14,6 +14,7 @@ import {
   collapseAiSelection,
   createFaqEditorExtensions,
   editorExtensions,
+  editorJSON,
   editorStatePlugins,
   FAQ_ANSWER_RESTRICTION,
   KDOC_AI_DEFAULT_LOCALES,
@@ -24,6 +25,8 @@ import {
   resolveDefaultAiTargetLocale,
   setDocumentLiveStream,
 } from "../../src/core/index.ts";
+
+import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 
 const docSchema = getSchema(editorExtensions);
 const faqSchema = getSchema(createFaqEditorExtensions());
@@ -837,6 +840,71 @@ test("applyWholeDocumentKdocToEditor replaces or appends whole document in one u
   assert.equal(state.doc.child(0).textContent, "原始内容");
   assert.equal(state.doc.child(1).textContent, "追加段落");
   assert.notEqual(state.doc.child(1).attrs.id, "orig_1");
+});
+
+test("applyWholeDocumentKdocToEditor with image omitting altText round-trips cleanly through editorJSON and tiptapToKdoc", () => {
+  const initialDoc = docSchema.nodeFromJSON({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        attrs: { id: "orig_1" },
+        content: [{ type: "text", text: "原文" }],
+      },
+    ],
+  });
+  let state = EditorState.create({
+    doc: initialDoc,
+    schema: docSchema,
+    plugins: editorStatePlugins(),
+  });
+  const fakeEditor = {
+    isDestroyed: false,
+    get state() {
+      return state;
+    },
+    getJSON() {
+      return state.doc.toJSON();
+    },
+    view: {
+      dispatch(tr: Parameters<EditorState["apply"]>[0]) {
+        state = state.apply(tr);
+      },
+    },
+    commands: {
+      focus() {},
+    },
+  } as unknown as Parameters<typeof applyWholeDocumentKdocToEditor>[0] &
+    Parameters<typeof editorJSON>[0];
+
+  const translatedKdoc = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "paragraph",
+        id: "tr_p1",
+        content: [{ type: "text", text: "Translated" }],
+      },
+      {
+        type: "image",
+        id: "tr_img1",
+        attrs: { assetId: "ast_default_alt" },
+      },
+    ],
+  };
+
+  assert.equal(
+    applyWholeDocumentKdocToEditor(fakeEditor, translatedKdoc, "replace"),
+    true,
+  );
+  const normalized = editorJSON(fakeEditor);
+  const roundTrip = tiptapToKdoc(normalized);
+  assert.equal(roundTrip.ok, true);
+  if (roundTrip.ok) {
+    assert.deepEqual(roundTrip.value, translatedKdoc);
+  }
 });
 
 test("renderStreamingMarkdownToHtml renders streaming tables, 4-backtick code fences, tabs, and divider caret cleanly", () => {

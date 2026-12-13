@@ -295,7 +295,9 @@ func NewSSRFSafeHTTPClient(allowLoopback, allowPrivate bool, clientTimeout time.
 	// building (and leaking idle connections from) a fresh Transport per
 	// request.
 	transport := &http.Transport{
-		Proxy:                 http.ProxyFromEnvironment,
+		// Never obey HTTP_PROXY / HTTPS_PROXY: an ambient proxy would redirect
+		// dialing away from DialContextSSRF or let the proxy reach internal IPs.
+		Proxy:                 nil,
 		DialContext:           DialContextSSRF(allowLoopback, allowPrivate, dialTimeout),
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          64,

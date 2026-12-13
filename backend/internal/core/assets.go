@@ -14,7 +14,6 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -263,14 +262,7 @@ func (s *projectSession) store(key string, in assetUpload) (*projectResponse, er
 		slog.Default().Warn("asset object write failed; no metadata committed", "operation", "put", "error", err.Error())
 		return problem("STORAGE_UNAVAILABLE"), nil
 	}
-	store := s.storage
-	s.cleanup = append(s.cleanup, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		if err := store.Delete(ctx, key); err != nil {
-			slog.Default().Error("orphaned asset object after failed commit; unreferenced and never served", "key", key, "error", err.Error())
-		}
-	})
+	s.stageObjectCleanup(key)
 	return nil, nil
 }
 

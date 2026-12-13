@@ -469,4 +469,34 @@ test("analytics proxy forwards the exact method, body, query and credential", as
     mediaType: "",
     bytes: Buffer.alloc(0),
   });
+
+  // P8-R2 P1: fetchPrivateAnalytics enforces 16 KiB streaming body ceiling
+  // (including chunked requests without Content-Length).
+  let upstreamCalled = false;
+  const oversizedChunked = new Request(
+    "https://reader.example/api/v1/public/sites/site-1/analytics/page-views",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(10 * 1024).fill(97));
+          controller.enqueue(new Uint8Array(10 * 1024).fill(98));
+          controller.close();
+        },
+      }),
+      duplex: "half",
+    } as RequestInit,
+  );
+  const rejected = await fetchPrivateAnalytics(
+    config,
+    {},
+    oversizedChunked,
+    (async () => {
+      upstreamCalled = true;
+      return new Response(null, { status: 204 });
+    }) as typeof fetch,
+  );
+  assert.equal(rejected.status, 413);
+  assert.equal(upstreamCalled, false);
 });

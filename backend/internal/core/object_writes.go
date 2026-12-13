@@ -239,9 +239,33 @@ func (a *API) objectReferenced(ctx context.Context, key string) bool {
  OR EXISTS(SELECT 1 FROM drawing_revisions WHERE svg_object_key=$1 OR png_object_key=$1 OR schema_object_key=$1)
  OR EXISTS(SELECT 1 FROM mermaid_render_cache WHERE object_key=$1)
  OR EXISTS(SELECT 1 FROM asset_preview_attempts WHERE thumbnail_key=$1 OR large_key=$1)
- OR EXISTS(SELECT 1 FROM document_transfer_jobs WHERE artifact_storage_key=$1)
+ OR EXISTS(SELECT 1 FROM document_transfer_jobs WHERE artifact_storage_key=$1 OR preview_payload->>'storageKey'=$1)
  OR EXISTS(SELECT 1 FROM publication_build_artifacts WHERE object_key=$1)`, key).Scan(&referenced)
 	return err == nil && referenced
+}
+
+// stageObjectCleanup registers a reference-checked abort compensation for an
+// object key uploaded by the operation, so a failed commit never deletes a key
+// that a concurrent transaction adopted.
+func (s *projectSession) stageObjectCleanup(key string) {
+	if s == nil || key == "" {
+		return
+	}
+	if s.api != nil {
+		api := s.api
+		s.cleanup = append(s.cleanup, func() {
+			api.discardObjects(context.Background(), []objectWrite{{key: key}}, true)
+		})
+		return
+	}
+	if s.storage != nil {
+		store := s.storage
+		s.cleanup = append(s.cleanup, func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			defer cancel()
+			_ = store.Delete(ctx, key)
+		})
+	}
 }
 
 // deferredRead answers with a body produced after the transaction commits:

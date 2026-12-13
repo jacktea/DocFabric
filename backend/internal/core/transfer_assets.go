@@ -32,6 +32,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -93,29 +94,50 @@ type ImportImagePipeline struct {
 	// session is set when the pipeline runs inside projectOperation: its
 	// objects are then staged for the transaction-free write pass instead of
 	// being written inside the transaction, and both passes of the operation
-	// share the identities. images and drawings count them in call order,
-	// which is the same on both passes.
+	// share the identities by stable content/placeholder keys.
 	session          *projectSession
-	images, drawings int
+	preparedExternal map[string]fetchedImportImage
+	preparedAssets   map[string]string
+	preparedDrawings map[string]string
+	preuploaded      map[string]bool
+	preparedFailed   map[string]bool
 }
 
-// entityID names the next imported identity. Inside projectOperation both
-// passes of the operation share it, so an object key built from it is the
-// same in the validation and the authoritative transaction.
-func (p *ImportImagePipeline) entityID(counter *int, name, prefix string) string {
-	*counter++
+// plannedEntityID names one imported identity. Inside projectOperation both
+// passes of the operation share it by stable key (content digest or archive
+// placeholder id), so concurrent deduplication between passes cannot shift
+// subsequent identities. When PrepareWorkerObjects ran outside a transaction,
+// the pre-allocated identity is reused verbatim.
+func (p *ImportImagePipeline) plannedEntityID(key, prefix string) string {
 	if p.session == nil {
+		if strings.HasPrefix(key, "import-image-") && p.preparedAssets != nil {
+			if id := p.preparedAssets[strings.TrimPrefix(key, "import-image-")]; id != "" {
+				return id
+			}
+		}
+		if strings.HasPrefix(key, "import-drawing-") && p.preparedDrawings != nil {
+			if id := p.preparedDrawings[strings.TrimPrefix(key, "import-drawing-")]; id != "" {
+				return id
+			}
+		}
 		return newEntityID(prefix)
 	}
-	return p.session.plannedID(fmt.Sprintf("%s-%d", name, *counter), prefix)
+	return p.session.plannedID(key, prefix)
 }
 
 // writeObject stores one object. A pipeline inside projectOperation stages the
 // object: it is written once the validation transaction has closed, and the
 // authoritative transaction finds it stored or sees errObjectNotStored when the
-// store declined it.
+// store declined it. A Worker pipeline that ran PrepareWorkerObjects reuses
+// the already-uploaded object without performing storage I/O inside tx.
 func (p *ImportImagePipeline) writeObject(key string, in assetUpload) error {
 	if p.session == nil {
+		if p.preparedFailed != nil && p.preparedFailed[key] {
+			return errObjectNotStored
+		}
+		if p.preuploaded != nil && p.preuploaded[key] {
+			return nil
+		}
 		return p.store.Put(p.ctx, key, in.body, in.mediaType)
 	}
 	return p.session.putBestEffort(key, in.body, in.mediaType)
@@ -131,6 +153,13 @@ func NewImportImagePipeline(ctx context.Context, tx pgx.Tx, store ObjectStore, c
 		p.allowLoopback = true
 	}
 	return p
+}
+
+// BindTx attaches a database transaction and context after PrepareWorkerObjects
+// completed external HTTP and object storage writes outside any transaction.
+func (p *ImportImagePipeline) BindTx(ctx context.Context, tx pgx.Tx) {
+	p.ctx = ctx
+	p.tx = tx
 }
 
 // Rollback deletes every object this pipeline wrote; it is a no-op after a
@@ -204,7 +233,7 @@ func importAltText(ref coreapi.ImportImageRef) string {
 
 // FindImportAsset returns one live Asset of the Project whose newest version
 // carries exactly this content digest.
-func FindImportAsset(ctx context.Context, tx pgx.Tx, project, sha string) (string, bool, error) {
+func FindImportAsset(ctx context.Context, tx rowQuerier, project, sha string) (string, bool, error) {
 	var id string
 	err := tx.QueryRow(ctx, `SELECT a.id FROM assets a
  JOIN asset_versions v ON v.asset_id=a.id
@@ -266,7 +295,14 @@ func (p *ImportImagePipeline) storeObject(key string, in assetUpload) error {
 	}
 	// The validation pass of a staged operation stored nothing it would have
 	// to compensate for.
+	if p.preuploaded != nil && p.preuploaded[key] {
+		return nil
+	}
 	if p.session != nil && p.session.objects != nil && p.session.objects.uploaded == nil {
+		return nil
+	}
+	if p.session != nil && p.session.api != nil {
+		p.session.stageObjectCleanup(key)
 		return nil
 	}
 	store := p.store
@@ -282,7 +318,7 @@ func (p *ImportImagePipeline) storeObject(key string, in assetUpload) error {
 }
 
 func (p *ImportImagePipeline) createImportAsset(project string, folder *string, name, altText, mediaType, sha string, data []byte) (string, error) {
-	id := p.entityID(&p.images, "import-image", "a")
+	id := p.plannedEntityID("import-image-"+sha, "a")
 	key := importAssetObjectKey(p.store, project, id, 1, sha)
 	if err := p.storeObject(key, assetUpload{name: name, altText: altText, mediaType: mediaType, sha: sha, body: data}); err != nil {
 		return "", err
@@ -384,8 +420,147 @@ func (p *ImportImagePipeline) Resolve(project string, folder *string, refs []cor
 // fetchImage downloads one external image once per request: the validation
 // and the authoritative pass of a staged import must judge the same bytes.
 // A failed download is kept as well, so both passes degrade the image alike.
+// PrepareWorkerObjects fetches external images and uploads all new image and
+// drawing objects to object storage BEFORE opening the Worker's database write
+// transaction. Rollback checks whether committed metadata already references an
+// uploaded key so a fenced/aborted attempt never deletes a concurrently adopted object.
+func (p *ImportImagePipeline) PrepareWorkerObjects(ctx context.Context, db *pgxpool.Pool, project string, refs []coreapi.ImportImageRef, bytes map[string][]byte, fetchExternal bool, drawings []ImportDrawingSpec) {
+	if p.preparedExternal == nil {
+		p.preparedExternal = map[string]fetchedImportImage{}
+	}
+	if p.preparedAssets == nil {
+		p.preparedAssets = map[string]string{}
+	}
+	if p.preparedDrawings == nil {
+		p.preparedDrawings = map[string]string{}
+	}
+	if p.preuploaded == nil {
+		p.preuploaded = map[string]bool{}
+	}
+	if p.preparedFailed == nil {
+		p.preparedFailed = map[string]bool{}
+	}
+	registerWorkerCleanup := func(key string) {
+		store := p.store
+		p.cleanup = append(p.cleanup, func() {
+			if db != nil {
+				var referenced bool
+				checkCtx, checkCancel := context.WithTimeout(context.Background(), 5*time.Second)
+				err := db.QueryRow(checkCtx, `SELECT EXISTS(SELECT 1 FROM asset_versions WHERE object_key=$1)
+ OR EXISTS(SELECT 1 FROM drawing_revisions WHERE svg_object_key=$1 OR png_object_key=$1 OR schema_object_key=$1)`, key).Scan(&referenced)
+				checkCancel()
+				if err == nil && referenced {
+					return
+				}
+			}
+			delCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			defer cancel()
+			if err := store.Delete(delCtx, key); err != nil {
+				slog.Default().Error("orphaned import object after failed commit; unreferenced and never served",
+					"key", key, "error", err.Error())
+			}
+		})
+	}
+	for _, ref := range refs {
+		var data []byte
+		var mediaType string
+		switch ref.Kind {
+		case coreapi.ImportImageKindExternal:
+			if !fetchExternal {
+				continue
+			}
+			parsed, _, urlErr := validateExternalImageURL(ref.SourceRef, p.allowLoopback, false)
+			if urlErr != nil {
+				continue
+			}
+			targetURL := parsed.String()
+			cached, ok := p.preparedExternal[targetURL]
+			if !ok {
+				fetched, fetchErr := FetchExternalImportImage(ctx, p.fetcher(), targetURL)
+				cached = fetchedImportImage{image: fetched, err: fetchErr}
+				p.preparedExternal[targetURL] = cached
+			}
+			if cached.err != nil {
+				continue
+			}
+			data, mediaType = cached.image.Data, cached.image.MediaType
+		default:
+			data = bytes[string(ref.PlaceholderAssetId)]
+			if len(data) == 0 {
+				continue
+			}
+			detected, ok := ValidateImportImageBytes(data, ref.SourceRef)
+			if !ok {
+				continue
+			}
+			mediaType = detected
+		}
+		sum := sha256.Sum256(data)
+		sha := hex.EncodeToString(sum[:])
+		if p.preparedAssets[sha] != "" {
+			continue
+		}
+		if db != nil {
+			if _, hit, err := FindImportAsset(ctx, db, project, sha); err == nil && hit {
+				continue
+			}
+		}
+		if p.store == nil {
+			continue
+		}
+		id := newEntityID("a")
+		p.preparedAssets[sha] = id
+		key := importAssetObjectKey(p.store, project, id, 1, sha)
+		if err := p.store.Put(ctx, key, data, mediaType); err != nil {
+			p.preparedFailed[key] = true
+			continue
+		}
+		p.preuploaded[key] = true
+		registerWorkerCleanup(key)
+	}
+	for _, drw := range drawings {
+		placeholder := drw.PlaceholderDrawingID
+		if placeholder == "" || p.preparedDrawings[placeholder] != "" || p.store == nil {
+			continue
+		}
+		if len(drw.SchemaBytes) == 0 || len(drw.SchemaBytes) > maxDrawingSchemaBytes {
+			continue
+		}
+		if _, schemaErr := transfer.ValidateDrawingSchema(string(drw.SchemaBytes)); schemaErr != nil {
+			continue
+		}
+		if len(drw.SvgBytes) == 0 || len(drw.SvgBytes) > maxDrawingSvgBytes || transfer.ValidateDrawingSVG(drw.SvgBytes) != nil {
+			continue
+		}
+		schemaSha := transfer.SHA256Hex(drw.SchemaBytes)
+		svgSha := transfer.SHA256Hex(drw.SvgBytes)
+		drawingID := newEntityID("drw")
+		p.preparedDrawings[placeholder] = drawingID
+		relSchema, relSvg, _ := drawingObjectKeys(project, drawingID, 1, schemaSha, svgSha, "", false)
+		schemaKey := p.store.Key(relSchema)
+		svgKey := p.store.Key(relSvg)
+		if err := p.store.Put(ctx, schemaKey, drw.SchemaBytes, "application/json"); err != nil {
+			p.preparedFailed[schemaKey] = true
+			continue
+		}
+		p.preuploaded[schemaKey] = true
+		registerWorkerCleanup(schemaKey)
+		if err := p.store.Put(ctx, svgKey, drw.SvgBytes, "image/svg+xml"); err != nil {
+			p.preparedFailed[svgKey] = true
+			continue
+		}
+		p.preuploaded[svgKey] = true
+		registerWorkerCleanup(svgKey)
+	}
+}
+
 func (p *ImportImagePipeline) fetchImage(rawURL string) (ExternalImportImage, error) {
 	if p.session == nil {
+		if p.preparedExternal != nil {
+			if cached, ok := p.preparedExternal[rawURL]; ok {
+				return cached.image, cached.err
+			}
+		}
 		return FetchExternalImportImage(p.ctx, p.fetcher(), rawURL)
 	}
 	wire := p.session.wire
@@ -696,7 +871,7 @@ func (p *ImportImagePipeline) ResolveDrawings(project, actorID string, drawings 
 		schemaSha := transfer.SHA256Hex(drw.SchemaBytes)
 		svgSha := transfer.SHA256Hex(drw.SvgBytes)
 
-		drawingID := p.entityID(&p.drawings, "import-drawing", "drw")
+		drawingID := p.plannedEntityID("import-drawing-"+placeholder, "drw")
 		relSchema, relSvg, _ := drawingObjectKeys(project, drawingID, 1, schemaSha, svgSha, "", false)
 		schemaKey := p.store.Key(relSchema)
 		svgKey := p.store.Key(relSvg)

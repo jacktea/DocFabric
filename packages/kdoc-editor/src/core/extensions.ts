@@ -2627,6 +2627,20 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
   }
   return value;
 };
+function omitUndefinedAttrs(
+  attrs: Record<string, unknown>,
+  alreadyCopied: boolean,
+): Record<string, unknown> {
+  let copy = alreadyCopied ? attrs : null;
+  for (const key of Object.keys(attrs)) {
+    if (attrs[key] === undefined) {
+      if (!copy) copy = { ...attrs };
+      delete copy[key];
+    }
+  }
+  return copy ?? attrs;
+}
+
 /**
  * P8-T019: single-pass form of the four save-boundary normalizers.
  * `editor.getJSON()` shares node `attrs` objects with the live ProseMirror
@@ -2636,8 +2650,11 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
 function normalizeKdocInputInPlace(value: JSONContent): JSONContent {
   if (Array.isArray(value.content)) {
     value.content = value.content.map(normalizeKdocInputInPlace);
+  } else if ("content" in value && value.content === undefined) {
+    delete value.content;
   }
   const type = value.type;
+  let copiedAttrs = false;
   if ((type === "tableCell" || type === "tableHeader") && value.attrs) {
     const attrs: Record<string, unknown> = { ...value.attrs };
     if (attrs.colspan === displayOnlyCellAttrs.colspan) delete attrs.colspan;
@@ -2669,6 +2686,7 @@ function normalizeKdocInputInPlace(value: JSONContent): JSONContent {
         delete attrs[key];
     }
     value.attrs = attrs;
+    copiedAttrs = true;
   }
   if (type === "table" && value.attrs) {
     const attrs: Record<string, unknown> = { ...value.attrs };
@@ -2685,8 +2703,10 @@ function normalizeKdocInputInPlace(value: JSONContent): JSONContent {
       )
         delete attrs[key];
     }
+    omitUndefinedAttrs(attrs, true);
     if (Object.keys(attrs).length) value.attrs = attrs;
     else delete value.attrs;
+    copiedAttrs = true;
   }
   if (Array.isArray(value.marks)) {
     const marks: JSONContent["marks"] = [];
@@ -2701,10 +2721,16 @@ function normalizeKdocInputInPlace(value: JSONContent): JSONContent {
         if (Object.keys(attrs).length) marks.push({ ...mark, attrs });
         continue;
       }
-      if (mark.type === "documentLink" && mark.attrs?.blockId === null) {
-        const attrs = { ...mark.attrs };
-        delete attrs.blockId;
-        marks.push({ ...mark, attrs });
+      if (mark.type === "documentLink" && mark.attrs) {
+        let attrs = mark.attrs;
+        let copied = false;
+        if (attrs.blockId === null) {
+          attrs = { ...attrs };
+          delete attrs.blockId;
+          copied = true;
+        }
+        const cleaned = omitUndefinedAttrs(attrs, copied);
+        marks.push(cleaned === mark.attrs ? mark : { ...mark, attrs: cleaned });
         continue;
       }
       if (mark.type === "highlight" && mark.attrs) {
@@ -2725,9 +2751,19 @@ function normalizeKdocInputInPlace(value: JSONContent): JSONContent {
         );
         continue;
       }
-      marks.push(mark);
+      if (mark.attrs) {
+        const cleaned = omitUndefinedAttrs(mark.attrs, false);
+        marks.push(cleaned === mark.attrs ? mark : { ...mark, attrs: cleaned });
+      } else {
+        marks.push(mark);
+      }
     }
     value.marks = marks;
+  } else if ("marks" in value && value.marks === undefined) {
+    delete value.marks;
+  }
+  if ("text" in value && value.text === undefined) {
+    delete value.text;
   }
 
   if ((type === "paragraph" || type === "heading") && value.attrs) {
@@ -2749,24 +2785,31 @@ function normalizeKdocInputInPlace(value: JSONContent): JSONContent {
         delete attrs.numberingStart;
     }
     value.attrs = attrs;
+    copiedAttrs = true;
   }
   if (type === "image" && value.attrs) {
     const attrs: Record<string, unknown> = { ...value.attrs };
     for (const key of ["width", "height", "align", "src", "assetId"] as const)
       if (attrs[key] === null || attrs[key] === undefined) delete attrs[key];
+    // Preserve explicit `altText: null` for fail-closed KDoc validation, while
+    // omitting ProseMirror's default `undefined` when altText is inherited.
+    if (attrs.altText === undefined) delete attrs.altText;
     value.attrs = attrs;
+    copiedAttrs = true;
   }
   if (type === "mathBlock" && value.attrs) {
     const attrs: Record<string, unknown> = { ...value.attrs };
     if (attrs.align === null || attrs.align === undefined) delete attrs.align;
     if (typeof attrs.latex !== "string") attrs.latex = "";
     value.attrs = attrs;
+    copiedAttrs = true;
   }
   if (type === "mermaidBlock" && value.attrs) {
     const attrs: Record<string, unknown> = { ...value.attrs };
     if (attrs.align === null || attrs.align === undefined) delete attrs.align;
     if (typeof attrs.code !== "string") attrs.code = "";
     value.attrs = attrs;
+    copiedAttrs = true;
   }
   if (type === "drawingBlock" && value.attrs) {
     const attrs: Record<string, unknown> = { ...value.attrs };
@@ -2775,6 +2818,7 @@ function normalizeKdocInputInPlace(value: JSONContent): JSONContent {
     }
     if (attrs.title === "") delete attrs.title;
     value.attrs = attrs;
+    copiedAttrs = true;
   }
   if (type === "codeBlock" && value.attrs) {
     const attrs: Record<string, unknown> = { ...value.attrs };
@@ -2787,16 +2831,24 @@ function normalizeKdocInputInPlace(value: JSONContent): JSONContent {
     if (attrs.wrap === false || attrs.wrap === null || attrs.wrap === undefined)
       delete attrs.wrap;
     value.attrs = attrs;
+    copiedAttrs = true;
   }
   if (type === "columns" && value.attrs) {
     const attrs: Record<string, unknown> = { ...value.attrs };
     if (attrs.gap === null || attrs.gap === undefined) delete attrs.gap;
     value.attrs = attrs;
+    copiedAttrs = true;
   }
   if (type === "column" && value.attrs) {
     const attrs: Record<string, unknown> = { ...value.attrs };
     if (attrs.width === null || attrs.width === undefined) delete attrs.width;
     value.attrs = attrs;
+    copiedAttrs = true;
+  }
+  if (value.attrs) {
+    value.attrs = omitUndefinedAttrs(value.attrs, copiedAttrs);
+  } else if ("attrs" in value && value.attrs === undefined) {
+    delete value.attrs;
   }
   return value;
 }

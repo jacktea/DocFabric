@@ -1094,7 +1094,7 @@ func extractTrustedClientIP(r *http.Request, trustedProxies []netip.Prefix) stri
 	}
 	peerAddr, hasPeer := parseIPToken(r.RemoteAddr)
 	if hasPeer && isTrustedProxyAddr(peerAddr, trustedProxies) {
-		if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+		if xff := strings.TrimSpace(strings.Join(r.Header.Values("X-Forwarded-For"), ", ")); xff != "" {
 			parts := strings.Split(xff, ",")
 			var lastValid *netip.Addr
 			for i := len(parts) - 1; i >= 0; i-- {

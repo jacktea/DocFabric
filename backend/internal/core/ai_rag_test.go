@@ -131,6 +131,16 @@ func TestExtractTrustedClientIP_IgnoresSpoofedHeadersWithoutTrustedProxy(t *test
 		t.Fatalf("expected right-most non-proxy hop 198.51.100.77, got %q", got)
 	}
 
+	// Multiple X-Forwarded-For header lines must be joined rather than taking only
+	// the first spoofed header line.
+	reqMultiXFF, _ := http.NewRequest(http.MethodPost, "http://core.internal/api/v1/public/sites/s1/ai/ask", nil)
+	reqMultiXFF.RemoteAddr = "10.1.2.3:41234"
+	reqMultiXFF.Header.Add("X-Forwarded-For", "203.0.113.99")
+	reqMultiXFF.Header.Add("X-Forwarded-For", "198.51.100.88")
+	if got := extractTrustedClientIP(reqMultiXFF, otherProxy); got != "198.51.100.88" {
+		t.Fatalf("expected right-most client IP from multiple X-Forwarded-For headers, got %q", got)
+	}
+
 	// Rate limiter key by clientIP + siteID ignores anonymousSessionId rotation.
 	limiter := ai.NewSlidingWindowLimiter()
 	for i := 0; i < 2; i++ {

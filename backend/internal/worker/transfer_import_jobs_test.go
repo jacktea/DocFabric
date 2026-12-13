@@ -12,6 +12,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"strconv"
 	"strings"
 	"testing"
@@ -404,5 +405,84 @@ func TestImportMarkdownZipTooDeepArchiveFails(t *testing.T) {
 	}
 	if documents != 0 {
 		t.Fatalf("a too-deep archive created %d Documents", documents)
+	}
+}
+
+// P8-R2 P0: an import attempt whose lease was reclaimed (attempts incremented)
+// must roll back completely without writing duplicate documents or deleting the
+// new owner's staging ZIP.
+func TestImportArchiveFencedBeforeCommitPreservesStagingAndWritesZeroDocs(t *testing.T) {
+	pool := requireDatabase(t)
+	fOrg, fProject, fSpace, fOperator, _ := seedImportFixture(t, pool, "impfence")
+	ctx := context.Background()
+	archiveBytes := importArchive(t, nil)
+	stagingKey := "transfer/imports/" + fOrg + "/job-fence/upload.zip"
+	store := &memoryTransferStore{objects: map[string][]byte{stagingKey: archiveBytes}}
+	payload := map[string]any{
+		"locale": "en", "audience": "Internal", "spaceId": fSpace, "organizationId": fOrg,
+		"storageKey": stagingKey, "sourceSha256": transfer.SHA256Hex(archiveBytes), "progressTotal": 4,
+	}
+	jobID := enqueueImportJob(t, pool, fOrg, fProject, fSpace, fOperator, payload, stagingKey)
+	// Simulate attempt 2 taking over the running job before attempt 1 runs commit.
+	if _, err := pool.Exec(ctx, `UPDATE document_transfer_jobs SET status='running',attempts=2,available_at=clock_timestamp()+interval '2 minutes' WHERE id=$1`, jobID); err != nil {
+		t.Fatal(err)
+	}
+	rawInput, _ := json.Marshal(payload)
+	staleJob := transferJobRecord{
+		id: jobID, organization: fOrg, project: fProject, space: &fSpace,
+		createdBy: &fOperator, direction: "import", jobType: "import_markdown_zip",
+		input: rawInput, attempts: 1, maxAttempts: 3, progressTotal: 4,
+	}
+	scheduler := NewTransferScheduler(pool, TransferJobConfig{Store: store, Logger: NewLogger("error")})
+	if err := scheduler.runImportJob(ctx, staleJob); !errors.Is(err, errTransferFenced) {
+		t.Fatalf("expected errTransferFenced for stale import attempt, got %v", err)
+	}
+	var documents int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM documents WHERE space_id=$1`, fSpace).Scan(&documents); err != nil {
+		t.Fatal(err)
+	}
+	if documents != 0 {
+		t.Fatalf("fenced import attempt persisted %d documents, want 0", documents)
+	}
+	if _, ok := store.objects[stagingKey]; !ok {
+		t.Fatalf("fenced import attempt deleted staging object %q", stagingKey)
+	}
+	status, _, _, _, _, _, _, _ := transferJobStatus(t, pool, jobID)
+	if status != "running" {
+		t.Fatalf("fenced attempt changed job status to %q", status)
+	}
+}
+
+// P8-R2 P0: archiving the target Space before the import write transaction
+// acquires its locks must fail with ARCHIVED and commit zero documents.
+func TestImportArchiveRejectsSpaceArchivedBeforeCommit(t *testing.T) {
+	pool := requireDatabase(t)
+	fOrg, fProject, fSpace, fOperator, _ := seedImportFixture(t, pool, "imparch")
+	ctx := context.Background()
+	archiveBytes := importArchive(t, nil)
+	stagingKey := "transfer/imports/" + fOrg + "/job-arch/upload.zip"
+	store := &memoryTransferStore{objects: map[string][]byte{stagingKey: archiveBytes}}
+	payload := map[string]any{
+		"locale": "en", "audience": "Internal", "spaceId": fSpace, "organizationId": fOrg,
+		"storageKey": stagingKey, "sourceSha256": transfer.SHA256Hex(archiveBytes), "progressTotal": 4,
+	}
+	jobID := enqueueImportJob(t, pool, fOrg, fProject, fSpace, fOperator, payload, stagingKey)
+	if _, err := pool.Exec(ctx, `UPDATE spaces SET lifecycle='archived' WHERE id=$1`, fSpace); err != nil {
+		t.Fatal(err)
+	}
+	scheduler := NewTransferScheduler(pool, TransferJobConfig{Store: store, Logger: NewLogger("error")})
+	if claimed, err := scheduler.ProcessOne(ctx); err != nil || !claimed {
+		t.Fatalf("ProcessOne: claimed=%v err=%v", claimed, err)
+	}
+	status, code, _, _, _, _, _, _ := transferJobStatus(t, pool, jobID)
+	if status != "failed" || code != "ARCHIVED" {
+		t.Fatalf("expected failed/ARCHIVED when Space is archived, got status=%s code=%s", status, code)
+	}
+	var documents int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM documents WHERE space_id=$1`, fSpace).Scan(&documents); err != nil {
+		t.Fatal(err)
+	}
+	if documents != 0 {
+		t.Fatalf("archived Space import created %d Documents", documents)
 	}
 }

@@ -835,3 +835,133 @@ test("PublicationMaterializer enforces memory LRU, disk GC, and zero-read 304", 
     fs.rmSync(cacheRoot, { recursive: true, force: true });
   }
 });
+
+test("P8-R2 P1: gcDisk preserves all in-memory hot builds, cleans stale .tmp- dirs, and servePublicResource evicts missing disk build", async () => {
+  const cacheRoot = temporaryCacheRoot();
+  let currentSite = "site_1";
+  let currentPub = "pub_a";
+  let currentBuild = "bld_a";
+  const core = stubCore({
+    envelope: () => envelopeFor(currentSite, currentPub, currentBuild),
+  });
+  const materializer = new PublicationMaterializer({
+    coreBaseUrl: "http://core.example/api/v1",
+    cacheRoot,
+    fetchImpl: core.fetchImpl,
+    maxMemoryBuilds: 4,
+    maxDiskBuilds: 2,
+  });
+  try {
+    currentSite = "site_1";
+    currentPub = "pub_a";
+    currentBuild = "bld_a";
+    await materializer.load("site_1", "pub_a", "bld_a");
+    const oldTime = new Date(Date.now() - 10 * 60_000);
+    fs.utimesSync(path.join(cacheRoot, "bld_a"), oldTime, oldTime);
+    const staleTmp = path.join(cacheRoot, ".tmp-crashed-123");
+    fs.mkdirSync(staleTmp, { recursive: true });
+    fs.utimesSync(staleTmp, oldTime, oldTime);
+
+    currentSite = "site_2";
+    currentPub = "pub_b";
+    currentBuild = "bld_b";
+    await materializer.load("site_2", "pub_b", "bld_b");
+    currentSite = "site_3";
+    currentPub = "pub_c";
+    currentBuild = "bld_c";
+    await materializer.load("site_3", "pub_c", "bld_c");
+
+    await materializer.gcDisk("bld_c");
+    assert.equal(
+      fs.existsSync(path.join(cacheRoot, "bld_a")),
+      true,
+      "in-memory hot build bld_a for another site must not be deleted by gcDisk",
+    );
+    assert.equal(
+      fs.existsSync(staleTmp),
+      false,
+      "stale .tmp-* directories older than 5m must be reclaimed",
+    );
+
+    fs.rmSync(path.join(cacheRoot, "bld_a"), { recursive: true, force: true });
+    currentSite = "site_1";
+    currentPub = "pub_a";
+    currentBuild = "bld_a";
+    const resp = await servePublicResource({
+      materializer,
+      entrypoint: resolutionFor({
+        activePublicationId: "pub_a",
+        activeBuildId: "bld_a",
+      }),
+      requestedBuildId: "bld_a",
+      resourcePath: "assets/ast_1/v1.png",
+    });
+    assert.equal(resp.status, 503);
+    assert.equal(
+      materializer.peekResource("site_1", "bld_a", "assets/ast_1/v1.png"),
+      null,
+      "missing disk build must be evicted from hot memory cache",
+    );
+  } finally {
+    fs.rmSync(cacheRoot, { recursive: true, force: true });
+  }
+});
+
+test("P8-R2 P1: pre-304 disallows wildcard '*' and publicPageHeaders binds runtime distribution/mount config", () => {
+  const baseHeaders = publicPageHeaders("bld_1", "/en/guide", "rev-1", false, {
+    robotsDisallowAll: false,
+    markdownEndpointsEnabled: false,
+    canonicalBaseUrl: "https://docs.example.com",
+    mountPrefix: "",
+  });
+  assert.equal(
+    ifNoneMatchMatches("*", baseHeaders.etag, { allowWildcard: false }),
+    false,
+  );
+  assert.equal(
+    ifNoneMatchMatches(baseHeaders.etag, baseHeaders.etag, {
+      allowWildcard: false,
+    }),
+    true,
+  );
+
+  const robotsChanged = publicPageHeaders(
+    "bld_1",
+    "/en/guide",
+    "rev-1",
+    false,
+    {
+      robotsDisallowAll: true,
+      markdownEndpointsEnabled: false,
+      canonicalBaseUrl: "https://docs.example.com",
+      mountPrefix: "",
+    },
+  );
+  const markdownChanged = publicPageHeaders(
+    "bld_1",
+    "/en/guide",
+    "rev-1",
+    false,
+    {
+      robotsDisallowAll: false,
+      markdownEndpointsEnabled: true,
+      canonicalBaseUrl: "https://docs.example.com",
+      mountPrefix: "",
+    },
+  );
+  const canonicalChanged = publicPageHeaders(
+    "bld_1",
+    "/en/guide",
+    "rev-1",
+    false,
+    {
+      robotsDisallowAll: false,
+      markdownEndpointsEnabled: false,
+      canonicalBaseUrl: "https://help.example.com",
+      mountPrefix: "",
+    },
+  );
+  assert.notEqual(robotsChanged.etag, baseHeaders.etag);
+  assert.notEqual(markdownChanged.etag, baseHeaders.etag);
+  assert.notEqual(canonicalChanged.etag, baseHeaders.etag);
+});

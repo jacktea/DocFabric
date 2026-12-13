@@ -15,6 +15,8 @@ import {
   serveableEntrypoint,
   servePublicResource,
   type MaterializedPublication,
+  type PublicPageValidatorVariant,
+  type RuntimeEntrypoint,
 } from "./lib/multiSiteCache";
 import {
   PrivateAccessError,
@@ -245,20 +247,34 @@ function buildAiDistributionResponse(
   return { status: 404 };
 }
 
+function publicPageVariant(
+  entrypoint: RuntimeEntrypoint,
+): PublicPageValidatorVariant {
+  const dist = effectiveSiteDistribution(entrypoint.distribution);
+  return {
+    robotsDisallowAll: dist.robotsDisallowAll,
+    markdownEndpointsEnabled: dist.markdownEndpointsEnabled,
+    canonicalBaseUrl: entrypoint.canonicalBaseUrl,
+    mountPrefix: entrypoint.mountPrefix,
+  };
+}
+
 /** Public HTML answers are revalidated per request; the exact build identity
- * plus the Site-internal path is the strong validator. */
+ * plus the Site-internal path and runtime config is the strong validator. */
 function decoratePublicResponse(
   context: APIContext,
   response: Response,
   buildId: string,
   innerPath: string,
   readerQaEnabled = false,
+  variant?: PublicPageValidatorVariant,
 ): Response {
   const headers = publicPageHeaders(
     buildId,
     innerPath,
     rendererRevision,
     readerQaEnabled,
+    variant,
   );
   const etag = headers.etag;
   if (ifNoneMatchMatches(context.request.headers.get("if-none-match"), etag)) {
@@ -1062,6 +1078,7 @@ async function multiSiteRequest(
     // (build id, path, canonical base, mount prefix, byte budget), so a valid
     // If-None-Match answers 304 before materialization and without reading a
     // single cached resource from disk.
+    const pageVariant = publicPageVariant(entrypoint);
     if (lower === "/llms.txt" || lower === "/llms-full.txt") {
       const etagPath =
         lower === "/llms-full.txt"
@@ -1072,11 +1089,13 @@ async function multiSiteRequest(
         etagPath,
         rendererRevision,
         entrypoint.readerQaEnabled,
+        pageVariant,
       );
       if (
         ifNoneMatchMatches(
           context.request.headers.get("if-none-match"),
           headers.etag,
+          { allowWildcard: false },
         )
       ) {
         return new Response(null, { status: 304, headers });
@@ -1127,6 +1146,7 @@ async function multiSiteRequest(
       publication.buildId,
       etagPath,
       entrypoint.readerQaEnabled,
+      pageVariant,
     );
   }
 
@@ -1141,20 +1161,24 @@ async function multiSiteRequest(
   if (!activePublicationId || !activeBuildId) {
     return genericStatusResponse(404);
   }
+  const pageVariant = publicPageVariant(entrypoint);
   // P8-T020 pre-render conditional: the HTML validator binds the immutable
-  // build id, the renderer revision and the Site-internal path. A matching
-  // If-None-Match therefore answers 304 before SSR and before any cache read.
+  // build id, the renderer revision, runtime config and the Site-internal path.
+  // A matching exact ETag answers 304 before SSR; `*` is deferred until route
+  // existence and materialization are verified.
   {
     const headers = publicPageHeaders(
       activeBuildId,
       innerPath,
       rendererRevision,
       entrypoint.readerQaEnabled,
+      pageVariant,
     );
     if (
       ifNoneMatchMatches(
         context.request.headers.get("if-none-match"),
         headers.etag,
+        { allowWildcard: false },
       )
     ) {
       return new Response(null, { status: 304, headers });
@@ -1203,6 +1227,7 @@ async function multiSiteRequest(
     publication.buildId,
     innerPath,
     entrypoint.readerQaEnabled,
+    pageVariant,
   );
 }
 

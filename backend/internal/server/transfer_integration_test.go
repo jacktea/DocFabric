@@ -1015,3 +1015,91 @@ func importUploadDigest() string {
 func randomSuffix() string {
 	return strconv.FormatInt(time.Now().UnixNano(), 36)
 }
+
+// P8-R2 P0: a principal belonging to both Org A and Org B, authenticating with
+// an Org-A-scoped credential, must never export or enqueue export jobs for an
+// Org B Document (cross-organization isolation via lockOrganizationThrough).
+func TestDocumentExportCrossOrgIsolationIntegration(t *testing.T) {
+	if os.Getenv("DOCFABRIC_CORE_INTEGRATION") != "1" {
+		t.Skip("run pnpm core:integration")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	storeConfig, err := storage.LoadConfig(os.LookupEnv)
+	if err != nil {
+		t.Fatalf("object storage environment: %v", err)
+	}
+	store := storage.New(storeConfig)
+	if err := store.EnsureBucket(ctx); err != nil {
+		t.Fatalf("object storage bucket: %v", err)
+	}
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, sql, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	exec(`INSERT INTO organizations(id,name) VALUES('xco_a','Org A'),('xco_b','Org B');
+ INSERT INTO users(id,display_name) VALUES('xco_u','Dual Org Admin');
+ INSERT INTO organization_memberships VALUES('xco_a','xco_u','administrator'),('xco_b','xco_u','administrator');
+ INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES
+  ('xco_pa','xco_a','Project A','en','p1'),
+  ('xco_pb','xco_b','Project B','en','p1');
+ INSERT INTO project_memberships VALUES('xco_pa','xco_u','administrator'),('xco_pb','xco_u','administrator');
+ INSERT INTO spaces(id,project_id,name,permission_mode) VALUES('xco_sb','xco_pb','Docs B','inherit');
+ INSERT INTO documents(id,project_id,space_id,metadata_version,slug) VALUES('xco_docb','xco_pb','xco_sb','d1','secret-b');
+ INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version)
+  VALUES('xco_docb','xco_sb','document',NULL,1,'xco_docb','n1');
+ INSERT INTO document_variants(document_id,locale) VALUES('xco_docb','en');
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+  VALUES('xco_docb','en','wc1','Org B Doc','Customer','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"Confidential Org B"}]}]}'::jsonb);`)
+
+	tokenOrgA := "xco-org-a-scoped-" + strings.Repeat("a", 40)
+	sumA := sha256.Sum256([]byte(tokenOrgA))
+	exec("INSERT INTO identity_credentials(id,token_hash,user_id,organization_id,name,token_prefix,created_by,expires_at) VALUES('xco_tok_a',$1,$2,'xco_a','Org A Token','xco-org','xco_u',clock_timestamp()+interval '1 day')",
+		hex.EncodeToString(sumA[:]), "xco_u")
+
+	tokenOrgB := "xco-org-b-scoped-" + strings.Repeat("b", 40)
+	sumB := sha256.Sum256([]byte(tokenOrgB))
+	exec("INSERT INTO identity_credentials(id,token_hash,user_id,organization_id,name,token_prefix,created_by,expires_at) VALUES('xco_tok_b',$1,$2,'xco_b','Org B Token','xco-org','xco_u',clock_timestamp()+interval '1 day')",
+		hex.EncodeToString(sumB[:]), "xco_u")
+
+	server := httptest.NewServer(NewRouter(pool, core.NewWithStorage(pool, store), store))
+	defer server.Close()
+	client := &http.Client{Timeout: 30 * time.Second}
+
+	post := func(path, token, payload, idem string) int {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodPost, server.URL+"/api/v1"+path, bytes.NewBufferString(payload))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Content-Type", "application/json")
+		if idem != "" {
+			req.Header.Set("Idempotency-Key", idem)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		return resp.StatusCode
+	}
+
+	// Org-A-scoped token must be masked as 404 for both sync export and export-jobs of Org B document.
+	if st := post("/documents/xco_docb/export", tokenOrgA, `{"format":"markdown","locale":"en","source":"working_copy","revision":null}`, ""); st != 404 {
+		t.Fatalf("expected 404 on cross-org sync export, got %d", st)
+	}
+	if st := post("/documents/xco_docb/export-jobs", tokenOrgA, `{"locale":"en","source":"working_copy","revision":null,"pdfOptions":null}`, "xco-cross-org-export-job-0001"); st != 404 {
+		t.Fatalf("expected 404 on cross-org export job, got %d", st)
+	}
+	// Org-B-scoped token succeeds for the exact same document.
+	if st := post("/documents/xco_docb/export", tokenOrgB, `{"format":"markdown","locale":"en","source":"working_copy","revision":null}`, ""); st != 200 {
+		t.Fatalf("expected 200 on same-org sync export, got %d", st)
+	}
+}

@@ -9,6 +9,7 @@ import type {
 import { AUTH_OIDC_AUTHORIZE_PATH, safeReaderReturnTo } from "./authGateway.ts";
 import { publicationManifestProblem, type ReaderSource } from "./loader.ts";
 import { manifestIndexFor } from "./manifestIndex.ts";
+import { readRequestBodyWithinLimit } from "./requestBody.ts";
 import { mountAssetPrefix, withMountPrefix } from "./routes.ts";
 import type { Bindings } from "../types";
 
@@ -647,10 +648,23 @@ export async function fetchPrivateAnalytics(
     throw new Error("analytics path is outside the configured reader Site");
   }
   const suffix = url.pathname.slice(prefix.length);
-  const body =
-    request.method === "GET" || request.method === "HEAD"
-      ? undefined
-      : await request.text();
+  let body: string | undefined;
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    const bounded = await readRequestBodyWithinLimit(request, 16 * 1024);
+    if (bounded.tooLarge) {
+      return {
+        status: 413,
+        mediaType: "application/problem+json",
+        bytes: Buffer.from(
+          JSON.stringify({
+            code: "PAYLOAD_TOO_LARGE",
+            message: "request body exceeds limit",
+          }),
+        ),
+      };
+    }
+    body = bounded.bytes.toString("utf8");
+  }
   const forwardHeaders: Record<string, string> = { ...headers };
   const contentType = request.headers.get("content-type");
   if (body !== undefined && contentType)

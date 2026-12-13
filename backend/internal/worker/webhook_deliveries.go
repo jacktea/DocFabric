@@ -91,6 +91,7 @@ type webhookDelivery struct {
 	MaxAttempts    int
 	IsTest         bool
 	CreatedAt      time.Time
+	LeaseUntil     time.Time
 	Subscription   webhookSubscription
 	// SMTP carries the organization SMTP settings read inside the claim
 	// transaction. It is nil for HTTP channels and for unit tests that inject
@@ -113,6 +114,8 @@ type WebhookStore struct{}
 func NewWebhookStore() *WebhookStore { return &WebhookStore{} }
 
 const webhookDeliveryLease = 2 * time.Minute
+
+var errWebhookDeliveryFenced = errors.New("webhook delivery lease lost to another worker")
 
 // Claim selects one due delivery whose subscription has no earlier pending
 // delivery and extends its available_at by a short lease inside Tx1 so the
@@ -156,10 +159,11 @@ FOR UPDATE OF d SKIP LOCKED`, maxAttempts).
 	if err != nil {
 		return nil, fmt.Errorf("claim next webhook delivery: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `
+	if err := tx.QueryRow(ctx, `
 UPDATE webhook_deliveries
 SET available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond')
-WHERE id = $1 AND state = 'pending'`, delivery.ID, webhookDeliveryLease.Microseconds()); err != nil {
+WHERE id = $1 AND state = 'pending'
+RETURNING available_at`, delivery.ID, webhookDeliveryLease.Microseconds()).Scan(&delivery.LeaseUntil); err != nil {
 		return nil, fmt.Errorf("lease claimed webhook delivery: %w", err)
 	}
 	delivery.Subscription.ID = delivery.SubscriptionID
@@ -186,12 +190,13 @@ UPDATE webhook_deliveries
 SET state = 'succeeded', attempts = attempts + 1,
     last_attempt_at = clock_timestamp(), completed_at = clock_timestamp(),
     response_status = $2, error_code = NULL, error_message = NULL, duration_ms = $3
-WHERE id = $1 AND state = 'pending'`, delivery.ID, status, durationMs)
+WHERE id = $1 AND state = 'pending' AND attempts = $4 AND available_at = $5`,
+			delivery.ID, status, durationMs, delivery.Attempts, delivery.LeaseUntil)
 		if err != nil {
 			return fmt.Errorf("record webhook delivery success: %w", err)
 		}
 		if tag.RowsAffected() != 1 {
-			return fmt.Errorf("record webhook delivery success: delivery %s is no longer pending", delivery.ID)
+			return errWebhookDeliveryFenced
 		}
 		return nil
 	}
@@ -211,12 +216,13 @@ UPDATE webhook_deliveries
 SET state = 'dead', attempts = attempts + 1,
     last_attempt_at = clock_timestamp(), completed_at = clock_timestamp(),
     response_status = $2, error_code = $3, error_message = $4, duration_ms = $5
-WHERE id = $1 AND state = 'pending'`, delivery.ID, status, code, message, durationMs)
+WHERE id = $1 AND state = 'pending' AND attempts = $6 AND available_at = $7`,
+			delivery.ID, status, code, message, durationMs, delivery.Attempts, delivery.LeaseUntil)
 		if err != nil {
 			return fmt.Errorf("record webhook delivery dead letter: %w", err)
 		}
 		if tag.RowsAffected() != 1 {
-			return fmt.Errorf("record webhook delivery dead letter: delivery %s is no longer pending", delivery.ID)
+			return errWebhookDeliveryFenced
 		}
 		return nil
 	}
@@ -233,12 +239,13 @@ SET state = 'pending', attempts = attempts + 1,
     last_attempt_at = clock_timestamp(),
     available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond'),
     response_status = $3, error_code = $4, error_message = $5, duration_ms = $6
-WHERE id = $1 AND state = 'pending'`, delivery.ID, delay.Microseconds(), status, code, message, durationMs)
+WHERE id = $1 AND state = 'pending' AND attempts = $7 AND available_at = $8`,
+		delivery.ID, delay.Microseconds(), status, code, message, durationMs, delivery.Attempts, delivery.LeaseUntil)
 	if err != nil {
 		return fmt.Errorf("record webhook delivery retry: %w", err)
 	}
 	if tag.RowsAffected() != 1 {
-		return fmt.Errorf("record webhook delivery retry: delivery %s is no longer pending", delivery.ID)
+		return errWebhookDeliveryFenced
 	}
 	return nil
 }
@@ -395,12 +402,13 @@ func (r *WebhookRuntime) ProcessOne(ctx context.Context) (bool, error) {
 	defer func() { _ = recordTx.Rollback(recordCtx) }()
 
 	// A shutdown can cancel the in-flight attempt (HTTP or SMTP). Release the
-	// claim lease cleanly without counting an attempt or writing last_error.
+	// claim lease cleanly only if this worker still holds that exact lease.
 	if ctx.Err() != nil && !outcome.Succeeded {
 		if _, err := recordTx.Exec(recordCtx, `
 UPDATE webhook_deliveries
 SET available_at = clock_timestamp()
-WHERE id = $1 AND state = 'pending'`, delivery.ID); err != nil {
+WHERE id = $1 AND state = 'pending' AND attempts = $2 AND available_at = $3`,
+			delivery.ID, delivery.Attempts, delivery.LeaseUntil); err != nil {
 			return false, fmt.Errorf("release webhook delivery lease: %w", err)
 		}
 		if err := recordTx.Commit(recordCtx); err != nil {
@@ -410,6 +418,11 @@ WHERE id = $1 AND state = 'pending'`, delivery.ID); err != nil {
 	}
 
 	if err := r.store.Record(recordCtx, recordTx, *delivery, outcome, duration, r.backoff); err != nil {
+		if errors.Is(err, errWebhookDeliveryFenced) {
+			r.logger.Warn("webhook delivery lease lost to another worker",
+				"delivery_id", delivery.ID, "attempts", delivery.Attempts)
+			return false, nil
+		}
 		return false, err
 	}
 	if err := recordTx.Commit(recordCtx); err != nil {

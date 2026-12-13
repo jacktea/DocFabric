@@ -305,21 +305,32 @@ func (s *projectSession) applyAiJob(jobID string) (*projectResponse, error) {
 	if !idPattern.MatchString(jobID) {
 		return invalid("/jobId"), nil
 	}
-	var orgID string
-	var projectID *string
-	err := s.tx.QueryRow(s.ctx, `SELECT organization_id, project_id FROM ai_jobs WHERE id = $1`, jobID).Scan(&orgID, &projectID)
+	scopedProjectID, orgID, err := s.lockOrganizationThrough(`SELECT organization_id, project_id FROM ai_jobs WHERE id = $1 AND project_id IS NOT NULL`, jobID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	if projectID == nil {
-		return problem("NOT_FOUND"), nil
-	}
-	proj, _, reject, err := s.loadProject(*projectID, false)
+	proj, _, reject, err := s.loadProject(scopedProjectID, false)
 	if reject != nil || err != nil {
 		return reject, err
+	}
+
+	var preTargetKind, preTargetID string
+	err = s.tx.QueryRow(s.ctx, `SELECT target_kind, target_id FROM ai_jobs WHERE id = $1`, jobID).Scan(&preTargetKind, &preTargetID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var docRow documentRow
+	if preTargetKind == "document_variant" {
+		docRow, reject, err = s.loadDocument(preTargetID, true)
+		if reject != nil || err != nil {
+			return reject, err
+		}
 	}
 
 	var jobType, status, targetKind, targetID string
@@ -345,11 +356,12 @@ func (s *projectSession) applyAiJob(jobID string) (*projectResponse, error) {
 		return problem("AI_JOB_NOT_APPLICABLE"), nil
 	}
 
-	var docRow documentRow
 	if targetKind == "document_variant" {
-		docRow, reject, err = s.loadDocument(targetID, true)
-		if reject != nil || err != nil {
-			return reject, err
+		if preTargetKind != "document_variant" || preTargetID != targetID {
+			docRow, reject, err = s.loadDocument(targetID, true)
+			if reject != nil || err != nil {
+				return reject, err
+			}
 		}
 		if !slices.Contains(actionsFor(docRow.role()), coreapi.PermissionAction("edit")) {
 			return problem("FORBIDDEN"), nil
@@ -370,7 +382,7 @@ func (s *projectSession) applyAiJob(jobID string) (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	projRow, err := s.loadProjectAISettings(*projectID, orgID, false)
+	projRow, err := s.loadProjectAISettings(scopedProjectID, orgID, false)
 	if err != nil {
 		return nil, err
 	}
@@ -450,13 +462,13 @@ func (s *projectSession) applyAiJob(jobID string) (*projectResponse, error) {
 	if !s.validKDocForWrite(preview.Body) {
 		return problem("AI_JOB_NOT_APPLICABLE"), nil
 	}
-	if reject, err = s.validateInlineDocumentTargets(*projectID, preview.Body, "/body"); reject != nil || err != nil {
+	if reject, err = s.validateInlineDocumentTargets(scopedProjectID, preview.Body, "/body"); reject != nil || err != nil {
 		return reject, err
 	}
 	// P9-T006 follow-up: re-check exact Snippet approvals at apply time too.
 	// A job may have been staged before the target-Locale revision was revoked;
 	// never write a WorkingCopy the editor's own save path would reject.
-	if reject, err = s.validateSnippetRefsAt(*projectID, preview.TargetLocale, preview.Body, "/snippetRefs"); reject != nil || err != nil {
+	if reject, err = s.validateSnippetRefsAt(scopedProjectID, preview.TargetLocale, preview.Body, "/snippetRefs"); reject != nil || err != nil {
 		return reject, err
 	}
 

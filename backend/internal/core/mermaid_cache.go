@@ -10,9 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"image/png"
-	"log/slog"
 	"strings"
-	"time"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/transfer"
@@ -26,9 +24,6 @@ const (
 	mermaidCacheMaxHashes = 200
 	mermaidCacheMaxPut    = 20
 	mermaidCacheMaxDim    = 16384
-	// mermaidCacheCleanupTimeout bounds the compensating object delete that
-	// runs after the request transaction failed.
-	mermaidCacheCleanupTimeout = 10 * time.Second
 )
 
 // FindMissingMermaidRenders implements StrictServerInterface for probing
@@ -402,17 +397,7 @@ func (s *projectSession) putMermaidRenderCache(projectID string) (*projectRespon
 		}
 		if res.RowsAffected() > 0 {
 			stored++
-			objectKey := key
-			s.cleanup = append(s.cleanup, func() {
-				// Cleanup runs after the request context is gone, so give the
-				// compensating delete its own bounded context and never drop its
-				// failure silently.
-				cleanupCtx, cancel := context.WithTimeout(context.Background(), mermaidCacheCleanupTimeout)
-				defer cancel()
-				if err := s.storage.Delete(cleanupCtx, objectKey); err != nil {
-					slog.Error("mermaid cache object cleanup failed", "objectKey", objectKey, "error", err)
-				}
-			})
+			s.stageObjectCleanup(key)
 		} else {
 			skipped++
 		}

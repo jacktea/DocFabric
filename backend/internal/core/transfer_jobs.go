@@ -13,6 +13,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"strconv"
 	"strings"
 	"time"
@@ -188,18 +189,35 @@ func (s *projectSession) createDocumentExportJob(documentID string) (*projectRes
 		return reject, err
 	}
 	fingerprint := canonicalFingerprint(s.wire.body)
+	if !idPattern.MatchString(documentID) {
+		return invalid("/documentId"), nil
+	}
+	projectID, _, err := s.lockOrganizationThrough(`SELECT p.organization_id, d.project_id
+ FROM documents d JOIN projects p ON p.id=d.project_id
+ WHERE d.id=$1 AND d.deleted_at IS NULL`, documentID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if _, _, reject, err := s.loadProject(projectID, false); reject != nil || err != nil {
+		return reject, err
+	}
 	row, reject, err := s.loadDocument(documentID, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}
 	// One Document stays readable for Viewer/Reviewer and archived scopes (D6),
 	// so the admission probe uses read permission rather than the bulk rule.
-	loader := source.New(s.tx, s.storage, row.project, s.principal, request.locale, transfer.ContentModeLatestDraft)
+	// Validate admission against committed DB metadata only so no object store
+	// I/O runs inside the database transaction.
+	refusal := source.New(s.tx, nil, row.project, s.principal, request.locale, transfer.ContentModeLatestDraft)
 	meta := source.DocumentMeta{
 		DocumentID: row.id, ProjectID: row.project, SpaceID: row.space,
 		Slug: derefString(row.slug), Role: row.role(),
 	}
-	if _, err := loader.SingleBundle(s.ctx, meta, request.source, request.revision); err != nil {
+	if err := refusal.Exportable(s.ctx, meta, request.source, request.revision); err != nil {
 		return exportSourceFailure(err)
 	}
 	if reject := s.checkCoverAssets(row.project, request.pdfOptions); reject != nil {
@@ -920,19 +938,6 @@ func (s *projectSession) deleteTransferJob(jobID string) (*projectResponse, erro
 		(row.artifactKey == nil || preview.StorageKey != *row.artifactKey) {
 		keys = append(keys, preview.StorageKey)
 	}
-	if s.storage != nil {
-		// The objects are deleted before the authoritative transaction opens.
-		// A failed deletion answers here and leaves the row (and its retention
-		// sweep entry) untouched so it is retried instead of orphaning bytes.
-		for _, key := range keys {
-			if err := s.removeObject(key); err != nil {
-				if errors.Is(err, errStagedObjectsChanged) {
-					return nil, err
-				}
-				return problem("STORAGE_UNAVAILABLE"), nil
-			}
-		}
-	}
 	// The status guard is re-evaluated in the DELETE itself so a job that turns
 	// non-terminal between the reads above cannot be deleted by this caller.
 	cmd, err := s.tx.Exec(s.ctx, `DELETE FROM document_transfer_jobs
@@ -942,6 +947,21 @@ func (s *projectSession) deleteTransferJob(jobID string) (*projectResponse, erro
 	}
 	if cmd.RowsAffected() == 0 {
 		return problem("TRANSFER_JOB_NOT_DELETABLE"), nil
+	}
+	// Reclaim stored objects only after the authoritative transaction commits,
+	// preventing an unauthorized or failed-commit request from deleting live bytes.
+	if s.storage != nil && len(keys) > 0 {
+		store := s.storage
+		deleteKeys := append([]string(nil), keys...)
+		s.afterCommit = append(s.afterCommit, func() {
+			for _, key := range deleteKeys {
+				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+				if err := store.Delete(ctx, key); err != nil {
+					slog.Default().Warn("transfer job object deletion failed after record removal", "key", key, "error", err.Error())
+				}
+				cancel()
+			}
+		})
 	}
 	return &projectResponse{status: 204}, nil
 }
