@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "issue": "P8-T027",
+  "baseline": "53462f01bfbe9865cbe8e45187fce2246c930644",
+  "startedAt": "2026-12-13T14:5?:00.000Z",
+  "finishedAt": "2026-12-13T15:2?:00.000Z",
+  "passed": true,
+  "total": 10,
+  "passedCount": 10,
+  "notes": [
+    "第 1 轮：7/10。validate-contracts、codegen:check、test 失败，同一原因——prettier --write 改写了 api/openapi.yaml 的字节后未重跑 pnpm codegen，tools/codegen/manifest.json 仍记录格式化前的 SHA。",
+    "修复：重跑 pnpm codegen（0.101.0, 292 operations），再补跑上述三项，均退出码 0；其余七项沿用第 1 轮结果。",
+    "test 补跑耗时 299s（第 1 轮 66s 为失败中止前的耗时）。"
+  ],
+  "gates": [
+    {
+      "id": "toolchain:check",
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 1,
+      "logPath": "docs/issues/evidence/logs/P8-T027/gate-toolchain-check.log",
+      "tail": [
+        "$ node scripts/toolchain.mjs versions",
+        "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@12.21.0; TypeScript 5.9.3"
+      ]
+    },
+    {
+      "id": "validate-contracts",
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 21,
+      "logPath": "docs/issues/evidence/logs/P8-T027/gate-validate-contracts.log",
+      "tail": [
+        "KDoc cases/invalid-columns-gap-range.json: invalid",
+        "KDoc cases/invalid-column-empty.json: invalid",
+        "KDoc cases/invalid-column-orphan-top-level.json: invalid",
+        "KDoc cases/invalid-nested-columns-direct.json: invalid",
+        "KDoc cases/invalid-nested-columns-indirect.json: invalid",
+        "KDoc cases/invalid-columns-in-table.json: invalid",
+        "KDoc cases/invalid-columns-depth-exceeded.json: invalid",
+        "KDoc fixture matrix: 141 entries consistent with cases.json."
+      ]
+    },
+    {
+      "id": "codegen:check",
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 2,
+      "logPath": "docs/issues/evidence/logs/P8-T027/gate-codegen-check.log",
+      "tail": [
+        "$ node scripts/api-codegen.mjs check",
+        "Codegen check: 0.101.0, 292 operations, Go interface / TS paths / manifest reproducible"
+      ]
+    },
+    {
+      "id": "lint",
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 23,
+      "logPath": "docs/issues/evidence/logs/P8-T027/gate-lint.log",
+      "tail": [
+        "  packages/ui prefers-reduced-motion: true",
+        "  site-renderer prefers-reduced-motion: true",
+        "  site-renderer home Publication V* leaks: 0",
+        "  admin-web transition-all files (ratchet): 0",
+        "  admin-web legacy ListPage slot files (ratchet): 0",
+        "  admin-web legacy .console-* files (ratchet): 0",
+        "  admin-web direct <Section><Card> files (ratchet): 0",
+        "$ prettier --check \"package.json\" \"tsconfig.json\" \"tsconfig.node.json\" \"components.json\" \"vite.config.ts\" \"index.html\" \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" && tsc --noEmit && node ./scripts/check-ui-boundaries.mjs && node ./scripts/ui-hygiene-guard.mjs"
+      ]
+    },
+    {
+      "id": "test",
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 299,
+      "logPath": "docs/issues/evidence/logs/P8-T027/gate-test.log",
+      "tail": [
+        "ℹ suites 0",
+        "ℹ pass 258",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0",
+        "ℹ duration_ms 191672.1755",
+        "$ node --max-old-space-size=4096 --test-timeout=300000 --experimental-strip-types --test --test-concurrency=1 src/tests/*.test.ts"
+      ]
+    },
+    {
+      "id": "build",
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 33,
+      "logPath": "docs/issues/evidence/logs/P8-T027/gate-build.log",
+      "tail": [
+        "apps/site-renderer build: 15:00:29   └─ /search-index.json (+1ms) ",
+        "apps/site-renderer build: 15:00:29 ▶ src/pages/search.astro",
+        "apps/site-renderer build: 15:00:29   └─ /search/index.html (+1ms) ",
+        "apps/site-renderer build: 15:00:29 ✓ Completed in 118ms.",
+        "apps/site-renderer build: ",
+        "apps/site-renderer build: 15:00:29 [build] 10 page(s) built in 25.03s",
+        "apps/site-renderer build: 15:00:29 [build] Complete!",
+        "apps/site-renderer build: Done"
+      ]
+    },
+    {
+      "id": "db:smoke",
+      "command": "pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 7,
+      "logPath": "docs/issues/evidence/logs/P8-T027/gate-db-smoke.log",
+      "tail": [
+        "6|0006_document_expiry_indexes.sql|567142370172c054ebec1716e5ed5f40b42fe2e5440e74940208cc3912655796",
+        "7|0007_perf_indexes_and_projections.sql|636e7199339e1111b519872735fd6e34016c1e6e37771e27a4dfe2c12d7648c2",
+        "8|0008_analytics_incremental_and_cleanup_indexes.sql|58ea99948763d5e33cf249a16986540698855487e891613759562a259dc86b22",
+        "9|0009_ai_job_translation_checkpoint.sql|dc4322253590e2bc58a74be2425ae346d347bf7ea75999af5d141e41a4c25102",
+        "PASS: v1.0 baseline constraints, soft-delete/purge, AI/appearance checks, and forward incremental upgrade probe pass.",
+        "PASS: empty database, 9 ordered baseline version, 147 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, retained Asset/Snippet history with rotated Asset basis.",
+        "LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.",
+        "Disposable PostgreSQL container/anonymous volume removed."
+      ]
+    },
+    {
+      "id": "db:constraints",
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 62,
+      "logPath": "docs/issues/evidence/logs/P8-T027/gate-db-constraints.log",
+      "tail": [
+        "PASS: 0002_drawings enforces monotonic revisions, 4/8 MiB & sha256/dimension bounds, immutability, archive guard, and core_drawing_references tracking.",
+        "PASS: 0003_site_seo_and_redirects enforces distribution defaults/bounds, redirect uniqueness/status/path/note checks, SET NULL creator, ON DELETE CASCADE, and zero z_core_change triggers.",
+        "PASS: 0004_mcp_and_token_scopes enforces site_distribution_settings.mcp_enabled (DEFAULT true NOT NULL) and identity_credentials.access_scope (DEFAULT 'read_write' CHECK IN ('read_only','read_write')).",
+        "PASS: 0005 business emission expands editorial decisions and annotation mentions into notification events for subscribed kinds only, carrying target metadata, titles and deep links (no bodies; activation emission proven by P3-T069).",
+        "PASS: 0005_outbound_webhooks enforces subscription channel/target/recipient/secret checks, delivery state/attempt/error/kind checks, SMTP security/credential pairing, same-transaction fan-out for business kinds and optional raw core.change.v1 with unique-index idempotency, CASCADE cleanup, the extended organization audit whitelist, paired context-derived audit that never fans out, and rejection of a change a notification operation may not make.",
+        "PASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, tenant-only SiteEntrypoint restore with forced re-verification, terminal released state with a partial unreleased uniqueness index and reachable released addresses, and the 0055 managed_default one-per-Site/always-active-verified/in-place-address rules.",
+        "LIMIT: effective ACL/inheritance, archive write rejection, runtime transaction concurrency, durable idempotency and publication atomicity remain service/Phase 1+ obligations.",
+        "Disposable PostgreSQL container/anonymous volume removed."
+      ]
+    },
+    {
+      "id": "core:integration",
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 128,
+      "logPath": "docs/issues/evidence/logs/P8-T027/gate-core-integration.log",
+      "tail": [
+        "PASS",
+        "ok  \tgithub.com/jacktea/DocFabric/backend/internal/server\t52.498s",
+        "",
+        "PASS: 110 live Publication V1/V2/V3 manifests validate against the frozen Publication schema and snapshot-integrity checks.",
+        "PASS: 4308 actual HTTP responses (4194 predecessor + 114 joint) validated against formal OpenAPI schemas and headers; all 292/292 OpenAPI operations covered with zero exemptions; 112 from the P3-T014 publishing joint acceptance suite; 66 from the P4-T008 first-document closed-loop search-joint suite.",
+        "PASS: 44 Organization profile events with immutable paired audit rows satisfy the formal Organization-scoped schemas.",
+        "PASS: 3337 live Core events and paired audits validate against formal V1 schemas; all 41 source kinds and 103 mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.",
+        "PASS: 346 live notification events validate against the formal notification schema; all 6 Core-emitted kinds covered (3 Worker-emitted kinds exercised by the Worker suites); envelope columns match, none is processed and every delivery row is an exact snapshot."
+      ]
+    },
+    {
+      "id": "worker:smoke",
+      "command": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 24,
+      "logPath": "docs/issues/evidence/logs/P8-T027/gate-worker-smoke.log",
+      "tail": [
+        "PASS: worker started, claimed and recorded both probe successes (attempts 0, no last_error)",
+        "PASS: unknown event type recorded failures with last_error, retried with backoff and stayed dead at the cap",
+        "PASS: real worker binary delivered a signed webhook (headers + HMAC recomputed) and recorded succeeded/204",
+        "PASS: two concurrent workers processed 8 events, each exactly once",
+        "PASS: SIGTERM after a claim exited 0, the claimed event completed and no worker connections remain",
+        "PASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, signed outbound webhook delivery, graceful shutdown.",
+        "LIMIT: claim-loop smoke plus one loopback webhook delivery — Core producer/actor/transaction acceptance is in core:integration; channel-specific IM/SMTP mocks and retry/dead-letter/retention/expiry are covered by the real-database Go tests above; delivery is at-least-once.",
+        "Disposable PostgreSQL container and worker build directory removed."
+      ]
+    }
+  ]
+}
