@@ -79,6 +79,7 @@ import {
   nodesEqual,
   paletteDocuments,
   removeNode,
+  resolveFolderNavigationLabels,
   resolveSubtreeScopeLabel,
   setNodeLocaleLabel,
   slugify,
@@ -184,6 +185,9 @@ export function SiteNavigationTab({
   const [rawTreesBySpace, setRawTreesBySpace] = useState<
     Record<string, SpaceTreeImportNode[]>
   >({});
+  const [spaceDefaultLocales, setSpaceDefaultLocales] = useState<
+    Record<string, string>
+  >({});
   const [spaces, setSpaces] = useState<{ id: string; name: string }[]>([]);
   const [importOpen, setImportOpen] = useState(false);
   const [importSourceKey, setImportSourceKey] = useState("");
@@ -223,7 +227,14 @@ export function SiteNavigationTab({
       const perSpace = await Promise.all(
         [...needed].map(async (id) => {
           try {
-            return [id, await client.spaceTree(id)] as const;
+            return [
+              id,
+              await client.spaceTree(
+                id,
+                undefined,
+                site.value.draft.defaultLocale,
+              ),
+            ] as const;
           } catch (failure) {
             const message = optionalLoadFailure(failure, "空间导航目录树");
             if (message) auxiliaryFailures.push(message);
@@ -251,6 +262,18 @@ export function SiteNavigationTab({
       setRawTreesBySpace(
         Object.fromEntries(
           perSpace.map(([id, spaceTree]) => [id, spaceTree?.nodes ?? []]),
+        ),
+      );
+      setSpaceDefaultLocales(
+        Object.fromEntries(
+          perSpace
+            .filter(
+              (
+                entry,
+              ): entry is readonly [string, NonNullable<(typeof entry)[1]>] =>
+                Boolean(entry[1]),
+            )
+            .map(([id, spaceTree]) => [id, spaceTree.defaultLocale]),
         ),
       );
       setSelected(null);
@@ -338,6 +361,8 @@ export function SiteNavigationTab({
     const result = importSpaceTreeToNavigation({
       spaceId: source.spaceId,
       rootNodeId: source.rootNodeId,
+      siteDefaultLocale: site.value.draft.defaultLocale,
+      spaceDefaultLocale: spaceDefaultLocales[source.spaceId],
       spaceNodes,
       existingNodes: nodes,
       resolved: resolved.values(),
@@ -397,6 +422,17 @@ export function SiteNavigationTab({
       (s) => s.spaceId === spaceId && s.rootNodeId === rootNodeId,
     );
     if (!scope) return;
+    const rawNode = (rawTreesBySpace[spaceId] ?? []).find(
+      (n) => n.nodeId === rootNodeId,
+    );
+    const folderLabels =
+      rawNode?.kind === "folder"
+        ? resolveFolderNavigationLabels(
+            rawNode,
+            site.value.draft.defaultLocale,
+            spaceDefaultLocales[spaceId],
+          ).labels
+        : undefined;
     const id = nextId();
     setNodes((list) =>
       insertNode(
@@ -412,6 +448,7 @@ export function SiteNavigationTab({
           ),
           spaceId,
           rootNodeId,
+          folderLabels,
         ),
       ),
     );
@@ -1124,6 +1161,26 @@ export function SiteNavigationTab({
                           {generatedChildSelected.label}
                         </dd>
                       </div>
+                      {generatedChildSelected.labels &&
+                      Object.keys(generatedChildSelected.labels).length > 0 ? (
+                        <div>
+                          <dt className="text-[11px] text-muted-foreground">
+                            多语言显示标题
+                          </dt>
+                          <dd className="mt-1 space-y-0.5 text-foreground">
+                            {Object.entries(generatedChildSelected.labels)
+                              .sort(([a], [b]) => a.localeCompare(b))
+                              .map(([loc, val]) => (
+                                <div key={loc} className="flex gap-1.5">
+                                  <span className="font-mono text-[11px] text-muted-foreground">
+                                    {loc}:
+                                  </span>
+                                  <span>{val}</span>
+                                </div>
+                              ))}
+                          </dd>
+                        </div>
+                      ) : null}
                       <div>
                         <dt className="text-[11px] text-muted-foreground">
                           路由

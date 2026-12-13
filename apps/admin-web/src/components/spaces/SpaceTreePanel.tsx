@@ -68,7 +68,6 @@ interface SpaceTreePanelProps {
   nodes: SpaceTreeNodeItem[];
   selectedNodeId: string | null;
   activeLocale: string;
-  availableLocales: string[];
   canManageTree: boolean;
   canCreateDocument: boolean;
   canExportSubtree?: boolean;
@@ -79,7 +78,6 @@ interface SpaceTreePanelProps {
   actionFeedback?: string | null;
   onClearFeedback?: () => void;
   onRefreshTree: () => void;
-  onChangeTreeLocale?: (locale: string) => void;
   onSelectNode: (node: SpaceTreeNodeItem) => void;
   onCreateDocument: (parentNodeId: string | null) => void;
   onCreateFolder: (parentNodeId: string | null) => void;
@@ -871,7 +869,7 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                                     onSelect={() => onRenameFolder(node)}
                                   >
                                     <ConsoleIcon name="edit" size={14} />
-                                    重命名 / 编辑 Slug
+                                    编辑名称 / 多语言 / Slug
                                   </DropdownMenuItem>
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem

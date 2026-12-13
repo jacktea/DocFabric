@@ -1,8 +1,10 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/url"
 	"slices"
 	"sort"
@@ -29,15 +31,71 @@ func canManageSpaceTree(spaceRole string) bool {
 type spaceNodeRow struct {
 	id, space, project, kind, version string
 	parent, name, slug, documentID    *string
+	labels                            map[string]string
 	position                          int
 }
 
-const selectSpaceNode = `SELECT n.id,n.space_id,s.project_id,n.kind,n.parent_node_id,n.position,n.name,n.slug,n.document_id,n.metadata_version
+const selectSpaceNode = `SELECT n.id,n.space_id,s.project_id,n.kind,n.parent_node_id,n.position,n.name,n.labels,n.slug,n.document_id,n.metadata_version
  FROM space_nodes n JOIN spaces s ON s.id=n.space_id`
+
+func decodeFolderLabels(raw []byte) (map[string]string, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	var m map[string]string
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil, err
+	}
+	if len(m) == 0 {
+		return nil, nil
+	}
+	return m, nil
+}
+
+func encodeFolderLabels(labels map[string]string) ([]byte, error) {
+	if len(labels) == 0 {
+		return []byte("{}"), nil
+	}
+	return json.Marshal(labels)
+}
+
+func folderLabelsPtr(labels map[string]string) *map[string]string {
+	if len(labels) == 0 {
+		return nil
+	}
+	cloned := maps.Clone(labels)
+	return &cloned
+}
+
+func canonicalFolderLabelsString(labels map[string]string) string {
+	if len(labels) == 0 {
+		return ""
+	}
+	keys := make([]string, 0, len(labels))
+	for k := range labels {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	for i, k := range keys {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(k)
+		b.WriteByte('=')
+		b.WriteString(labels[k])
+	}
+	return b.String()
+}
 
 func scanSpaceNode(row pgx.Row) (spaceNodeRow, error) {
 	var r spaceNodeRow
-	err := row.Scan(&r.id, &r.space, &r.project, &r.kind, &r.parent, &r.position, &r.name, &r.slug, &r.documentID, &r.version)
+	var rawLabels []byte
+	err := row.Scan(&r.id, &r.space, &r.project, &r.kind, &r.parent, &r.position, &r.name, &rawLabels, &r.slug, &r.documentID, &r.version)
+	if err != nil {
+		return r, err
+	}
+	r.labels, err = decodeFolderLabels(rawLabels)
 	return r, err
 }
 
@@ -78,6 +136,7 @@ func spaceNodeETag(r spaceNodeRow, auth coreapi.AuthorizationContext) string {
 		parentKey(r.parent),
 		strconv.Itoa(r.position),
 		stringOrEmpty(r.name),
+		canonicalFolderLabelsString(r.labels),
 		stringOrEmpty(r.slug),
 		authDigest,
 	}, "|")
@@ -88,6 +147,10 @@ func spaceNodeOf(r spaceNodeRow, visibleParent *string, effectivePos int, auth c
 	name := nullable.NewNullNullable[coreapi.Name]()
 	if r.kind == "folder" && r.name != nil {
 		name = nullable.NewNullableWithValue(coreapi.Name(*r.name))
+	}
+	var labels *map[string]string
+	if r.kind == "folder" {
+		labels = folderLabelsPtr(r.labels)
 	}
 	var slug *coreapi.ContentSlug
 	if r.kind == "folder" && r.slug != nil {
@@ -102,6 +165,7 @@ func spaceNodeOf(r spaceNodeRow, visibleParent *string, effectivePos int, auth c
 		ParentNodeId:  nullableIDOf(visibleParent),
 		Position:      effectivePos,
 		Name:          name,
+		Labels:        labels,
 		Slug:          slug,
 		DocumentId:    nullableIDOf(r.documentID),
 		Authorization: auth,
@@ -119,6 +183,38 @@ func parseSpaceFolderName(raw json.RawMessage) (string, *projectResponse) {
 		return "", invalid("/name")
 	}
 	return trimmed, nil
+}
+
+func parseSpaceFolderLabels(raw json.RawMessage) (map[string]string, *projectResponse) {
+	if raw == nil || string(raw) == "null" {
+		return nil, invalid("/labels")
+	}
+	var incoming map[string]string
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&incoming) != nil || dec.More() || incoming == nil || len(incoming) > 50 {
+		return nil, invalid("/labels")
+	}
+	if len(incoming) == 0 {
+		return nil, nil
+	}
+	out := make(map[string]string, len(incoming))
+	for loc, val := range incoming {
+		if !localePattern.MatchString(loc) {
+			return nil, invalid("/labels")
+		}
+		norm := normalizeLocale(loc)
+		if _, dup := out[norm]; dup {
+			return nil, invalid("/labels")
+		}
+		trimmed := strings.TrimSpace(val)
+		runes := utf8.RuneCountInString(trimmed)
+		if runes < 1 || runes > maxSpaceFolderName || strings.ContainsRune(trimmed, 0) {
+			return nil, invalid("/labels")
+		}
+		out[norm] = trimmed
+	}
+	return out, nil
 }
 
 func parseSpacePosition(raw json.RawMessage) (int, *projectResponse) {
@@ -359,6 +455,41 @@ type rawTreeDocumentMeta struct {
 	variants          []coreapi.VariantSummary
 }
 
+func findFolderLabel(labels map[string]string, target string) (string, bool) {
+	if len(labels) == 0 || target == "" {
+		return "", false
+	}
+	if v, ok := labels[target]; ok && strings.TrimSpace(v) != "" {
+		return v, true
+	}
+	for loc, v := range labels {
+		if strings.EqualFold(loc, target) && strings.TrimSpace(v) != "" {
+			return v, true
+		}
+	}
+	return "", false
+}
+
+// selectFolderDisplayTitle resolves the folder display title for an optional
+// requestedLocale, marking missingRequestedLocale when requestedLocale differs
+// from the Space defaultLocale and has no localized entry in labels.
+func selectFolderDisplayTitle(name string, labels map[string]string, defaultLocale string, requestedLocale *string) (string, bool) {
+	defaultTitle := name
+	if v, ok := findFolderLabel(labels, defaultLocale); ok {
+		defaultTitle = v
+	}
+	if requestedLocale != nil && *requestedLocale != "" {
+		if v, ok := findFolderLabel(labels, *requestedLocale); ok {
+			return v, false
+		}
+		if defaultLocale != "" && strings.EqualFold(*requestedLocale, defaultLocale) {
+			return name, false
+		}
+		return defaultTitle, true
+	}
+	return defaultTitle, false
+}
+
 // selectDocumentDisplayTitle chooses the display title and editorial state for a
 // document node under the optional requestedLocale with deterministic fallback.
 func selectDocumentDisplayTitle(variants []coreapi.VariantSummary, defaultLocale string, requestedLocale *string) (string, bool, coreapi.EditorialState) {
@@ -430,6 +561,8 @@ func projectVisibleSpaceTree(
 				if n.name != nil {
 					name = coreapi.Name(*n.name)
 				}
+				displayTitle, missing := selectFolderDisplayTitle(string(name), n.labels, defaultLocale, requestedLocale)
+				defaultDisplayTitle, _ := selectFolderDisplayTitle(string(name), n.labels, defaultLocale, nil)
 				projected = append(projected, coreapi.SpaceTreeNode{
 					NodeId:                 n.id,
 					Kind:                   coreapi.SpaceNodeKind("folder"),
@@ -437,18 +570,19 @@ func projectVisibleSpaceTree(
 					Position:               pos,
 					Etag:                   spaceNodeETag(n, auth),
 					Name:                   nullable.NewNullableWithValue(name),
+					Labels:                 folderLabelsPtr(n.labels),
 					Slug:                   slug,
 					DocumentId:             nullable.NewNullNullable[coreapi.NullableId](),
 					OwnerUserId:            nullable.NewNullNullable[coreapi.NullableId](),
-					DisplayTitle:           nullable.NewNullNullable[coreapi.Name](),
-					MissingRequestedLocale: false,
+					DisplayTitle:           nullable.NewNullableWithValue(coreapi.Name(displayTitle)),
+					MissingRequestedLocale: missing,
 					EditorialState:         nullable.NewNullNullable[coreapi.EditorialState](),
 					Variants:               []coreapi.VariantSummary{},
 				})
 				nextTrail := append(slices.Clone(trail), coreapi.SpaceNodeAncestor{
 					NodeId: n.id,
 					Kind:   coreapi.SpaceNodeKind("folder"),
-					Title:  name,
+					Title:  coreapi.Name(defaultDisplayTitle),
 					Slug:   slug,
 				})
 				idCopy := n.id
@@ -611,7 +745,7 @@ members AS (
   SELECT c.id,TRUE AS in_chain FROM chain c
   UNION
   SELECT w.id,FALSE FROM walk w)
-SELECT n.id,n.space_id,s.project_id,n.kind,n.parent_node_id,n.position,n.name,n.slug,n.document_id,n.metadata_version,
+SELECT n.id,n.space_id,s.project_id,n.kind,n.parent_node_id,n.position,n.name,n.labels,n.slug,n.document_id,n.metadata_version,
  x.in_chain,d.slug,
  CASE WHEN n.kind<>'document' THEN NULL WHEN d.id IS NULL THEN FALSE ELSE (d.project_id=$4 AND `+readable+`) END,
  (SELECT CASE WHEN core_project_role(sp.project_id,$2) IS NULL THEN '' ELSE COALESCE(core_space_role(sp.id,$2),'') END
@@ -629,10 +763,14 @@ ORDER BY n.position,n.id COLLATE "C"`, r.space, s.principal, r.id, r.project)
 	in := &documentPlacementInput{visibleDocs: map[string]rawTreeDocumentMeta{}}
 	for rows.Next() {
 		var n spaceNodeRow
+		var rawLabels []byte
 		var inChain, isReadable *bool
 		var documentSlug, locale *string
-		if err = rows.Scan(&n.id, &n.space, &n.project, &n.kind, &n.parent, &n.position, &n.name, &n.slug, &n.documentID, &n.version,
+		if err = rows.Scan(&n.id, &n.space, &n.project, &n.kind, &n.parent, &n.position, &n.name, &rawLabels, &n.slug, &n.documentID, &n.version,
 			&inChain, &documentSlug, &isReadable, &in.spaceRole, &locale); err != nil {
+			return nil, err
+		}
+		if n.labels, err = decodeFolderLabels(rawLabels); err != nil {
 			return nil, err
 		}
 		in.nodes = append(in.nodes, n)
@@ -930,13 +1068,21 @@ func (s *projectSession) createSpaceFolder(spaceID string) (*projectResponse, er
 
 	body := s.wire.body
 	for k := range body {
-		if k != "name" && k != "slug" && k != "parentNodeId" && k != "position" {
+		if k != "name" && k != "labels" && k != "slug" && k != "parentNodeId" && k != "position" {
 			return invalid(""), nil
 		}
 	}
 	name, reject := parseSpaceFolderName(body["name"])
 	if reject != nil {
 		return reject, nil
+	}
+	var labels map[string]string
+	if rawLabels, hasLabels := body["labels"]; hasLabels {
+		var labelsReject *projectResponse
+		labels, labelsReject = parseSpaceFolderLabels(rawLabels)
+		if labelsReject != nil {
+			return labelsReject, nil
+		}
 	}
 	explicitSlug, reject := requestedContentSlug(body)
 	if reject != nil {
@@ -982,10 +1128,14 @@ func (s *projectSession) createSpaceFolder(spaceID string) (*projectResponse, er
 			return nil, err
 		}
 	}
+	labelsJSON, err := encodeFolderLabels(labels)
+	if err != nil {
+		return nil, err
+	}
 	id := newEntityID("f")
 	version := randomSecretToken()
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,document_id,metadata_version)
- VALUES($1,$2,'folder',$3,$4,$5,$6,NULL,$7)`, id, spaceID, parentID, pos, name, slug, version); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,labels,slug,document_id,metadata_version)
+ VALUES($1,$2,'folder',$3,$4,$5,$6::jsonb,$7,NULL,$8)`, id, spaceID, parentID, pos, name, string(labelsJSON), slug, version); err != nil {
 		return contentSlugWriteError(err)
 	}
 	row, err := scanSpaceNode(s.tx.QueryRow(s.ctx, selectSpaceNode+" WHERE n.id=$1 AND n.space_id=$2", id, spaceID))
@@ -1059,7 +1209,7 @@ func (s *projectSession) updateSpaceNode(spaceID, nodeID string) (*projectRespon
 		return invalid(""), nil
 	}
 	for k := range body {
-		if k != "name" && k != "slug" && k != "parentNodeId" && k != "position" {
+		if k != "name" && k != "labels" && k != "slug" && k != "parentNodeId" && k != "position" {
 			return invalid(""), nil
 		}
 	}
@@ -1074,6 +1224,17 @@ func (s *projectSession) updateSpaceNode(spaceID, nodeID string) (*projectRespon
 			return reject, nil
 		}
 		newName = &parsed
+	}
+	newLabels := row.labels
+	if rawLabels, hasLabels := body["labels"]; hasLabels {
+		if row.kind != "folder" {
+			return invalid("/labels"), nil
+		}
+		parsed, reject := parseSpaceFolderLabels(rawLabels)
+		if reject != nil {
+			return reject, nil
+		}
+		newLabels = parsed
 	}
 	newSlug := row.slug
 	if _, hasSlug := body["slug"]; hasSlug {
@@ -1138,17 +1299,24 @@ func (s *projectSession) updateSpaceNode(spaceID, nodeID string) (*projectRespon
 	}
 
 	nameChanged := stringOrEmpty(newName) != stringOrEmpty(row.name)
+	labelsChanged := !maps.Equal(newLabels, row.labels)
 	slugChanged := stringOrEmpty(newSlug) != stringOrEmpty(row.slug)
-	if !moving && targetPos == row.position && !nameChanged && !slugChanged {
+	if !moving && targetPos == row.position && !nameChanged && !labelsChanged && !slugChanged {
 		return s.spaceNodeResponse(row, auth, currentTag, p.OrganizationId)
+	}
+
+	labelsJSON, err := encodeFolderLabels(newLabels)
+	if err != nil {
+		return nil, err
 	}
 
 	if !moving && targetPos == row.position {
 		row.name = newName
+		row.labels = newLabels
 		row.slug = newSlug
 		row.version = randomSecretToken()
-		if _, err = s.tx.Exec(s.ctx, `UPDATE space_nodes SET name=$2,slug=$3,metadata_version=$4 WHERE id=$1`,
-			row.id, row.name, row.slug, row.version); err != nil {
+		if _, err = s.tx.Exec(s.ctx, `UPDATE space_nodes SET name=$2,labels=$3::jsonb,slug=$4,metadata_version=$5 WHERE id=$1`,
+			row.id, row.name, string(labelsJSON), row.slug, row.version); err != nil {
 			return contentSlugWriteError(err)
 		}
 		return s.spaceNodeResponse(row, auth, spaceNodeETag(row, auth), p.OrganizationId)
@@ -1176,10 +1344,11 @@ func (s *projectSession) updateSpaceNode(spaceID, nodeID string) (*projectRespon
 	row.parent = newParent
 	row.position = targetPos
 	row.name = newName
+	row.labels = newLabels
 	row.slug = newSlug
 	row.version = randomSecretToken()
-	if _, err = s.tx.Exec(s.ctx, `UPDATE space_nodes SET parent_node_id=$2,position=$3,name=$4,slug=$5,metadata_version=$6 WHERE id=$1`,
-		row.id, row.parent, row.position, row.name, row.slug, row.version); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `UPDATE space_nodes SET parent_node_id=$2,position=$3,name=$4,labels=$5::jsonb,slug=$6,metadata_version=$7 WHERE id=$1`,
+		row.id, row.parent, row.position, row.name, string(labelsJSON), row.slug, row.version); err != nil {
 		return contentSlugWriteError(err)
 	}
 	return s.spaceNodeResponse(row, auth, spaceNodeETag(row, auth), p.OrganizationId)

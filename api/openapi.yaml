@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.101.0
+  version: 0.102.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -182,6 +182,10 @@ info:
     `If-Match` precondition (`428`/`412`) and a stale metadata basis answers
     `412 RESOURCE_CONFLICT`; notification payloads never carry
     content, comments, tokens or asset URLs.
+    Space folder localization additively extends `SpaceNode`, `SpaceTreeNode`,
+    `CreateSpaceFolder`, and `UpdateSpaceNode` with optional per-locale folder
+    display names (`labels`) and allows folder `SpaceTreeNode` entries to
+    project locale-resolved `displayTitle` and `missingRequestedLocale`.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -14969,6 +14973,14 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/Name" }
             - { type: "null" }
+        labels:
+          type: object
+          maxProperties: 50
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 200
+          description: Optional per-locale display names for folder nodes.
         slug: { $ref: "#/components/schemas/ContentSlug" }
         documentId: { $ref: "#/components/schemas/NullableId" }
         authorization: { $ref: "#/components/schemas/AuthorizationContext" }
@@ -15017,6 +15029,14 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/Name" }
             - { type: "null" }
+        labels:
+          type: object
+          maxProperties: 50
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 200
+          description: Optional per-locale display names for folder nodes.
         slug: { $ref: "#/components/schemas/ContentSlug" }
         documentId: { $ref: "#/components/schemas/NullableId" }
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
@@ -15039,8 +15059,11 @@ components:
               name: { $ref: "#/components/schemas/Name" }
               documentId: { type: "null" }
               ownerUserId: { type: "null" }
-              displayTitle: { type: "null" }
-              missingRequestedLocale: { const: false }
+              displayTitle:
+                anyOf:
+                  - { $ref: "#/components/schemas/Name" }
+                  - { type: "null" }
+              missingRequestedLocale: { type: boolean }
               editorialState: { type: "null" }
               variants: { type: array, maxItems: 0 }
         - if: { properties: { kind: { const: document } } }
@@ -15095,6 +15118,14 @@ components:
         in the same Space (folders may not be placed under documents).
       properties:
         name: { $ref: "#/components/schemas/Name" }
+        labels:
+          type: object
+          maxProperties: 50
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 200
+          description: Optional per-locale display names keyed by BCP-47 locale.
         slug:
           $ref: "#/components/schemas/ContentSlug"
           description: Omit to allocate from name. Explicit values must be unique among folders in the Space.
@@ -15108,11 +15139,19 @@ components:
       additionalProperties: false
       minProperties: 1
       description: >-
-        Rename/re-slug a folder or move/reorder any node in the Space. name and
-        slug apply to folder nodes only. Moving a folder under a document or
-        forming a cycle is rejected.
+        Rename/re-slug/re-localize a folder or move/reorder any node in the Space.
+        name, slug and labels apply to folder nodes only. Moving a folder under a
+        document or forming a cycle is rejected.
       properties:
         name: { $ref: "#/components/schemas/Name" }
+        labels:
+          type: object
+          maxProperties: 50
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 200
+          description: Optional complete replacement map of per-locale folder display names ({} clears all; folder nodes only).
         slug:
           $ref: "#/components/schemas/ContentSlug"
           description: Omit to preserve the current slug (folder nodes only).

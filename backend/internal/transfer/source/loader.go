@@ -9,6 +9,7 @@ package source
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
@@ -316,10 +317,11 @@ type spaceNode struct {
 	parent     *string
 	position   int
 	name, slug *string
+	labels     map[string]string
 	documentID *string
 }
 
-const selectSpaceNodes = `SELECT n.id,n.kind,n.parent_node_id,n.position,n.name,n.slug,n.document_id
+const selectSpaceNodes = `SELECT n.id,n.kind,n.parent_node_id,n.position,n.name,n.labels,n.slug,n.document_id
  FROM space_nodes n WHERE n.space_id=$1 ORDER BY n.position ASC,n.id COLLATE "C" ASC`
 
 type spaceInfo struct {
@@ -446,9 +448,19 @@ func (l *Loader) nodes(ctx context.Context, spaceID string) ([]spaceNode, error)
 	var nodes []spaceNode
 	for rows.Next() {
 		var node spaceNode
+		var rawLabels []byte
 		if err := rows.Scan(&node.id, &node.kind, &node.parent, &node.position,
-			&node.name, &node.slug, &node.documentID); err != nil {
+			&node.name, &rawLabels, &node.slug, &node.documentID); err != nil {
 			return nil, err
+		}
+		if len(rawLabels) > 0 {
+			var parsed map[string]string
+			if err := json.Unmarshal(rawLabels, &parsed); err != nil {
+				return nil, err
+			}
+			if len(parsed) > 0 {
+				node.labels = parsed
+			}
 		}
 		nodes = append(nodes, node)
 	}
@@ -516,6 +528,18 @@ func (l *Loader) SpaceBundle(ctx context.Context, spaceID, rootNodeID string) (*
 			input := &transfer.TreeNodeInput{ID: node.id, Kind: transfer.NodeKind(node.kind), Position: node.position}
 			if node.name != nil {
 				input.Title = *node.name
+			}
+			if node.kind == string(transfer.NodeKindFolder) && len(node.labels) > 0 && l.Locale != "" {
+				if localized, ok := node.labels[l.Locale]; ok && strings.TrimSpace(localized) != "" {
+					input.Title = localized
+				} else {
+					for loc, val := range node.labels {
+						if strings.EqualFold(loc, l.Locale) && strings.TrimSpace(val) != "" {
+							input.Title = val
+							break
+						}
+					}
+				}
 			}
 			if node.slug != nil {
 				input.Slug = *node.slug

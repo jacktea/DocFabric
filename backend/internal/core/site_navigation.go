@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"maps"
 	"sort"
 	"strconv"
 	"strings"
@@ -62,15 +63,74 @@ type subtreeSpaceNode struct {
 	ParentNodeID *string
 	Position     int
 	Name         *string
+	Labels       map[string]string
 	Slug         *string
 	DocumentID   *string
 	Children     []*subtreeSpaceNode
 }
 
 type navigationSubtree struct {
-	Root        *subtreeSpaceNode
-	ExpandSeeds []*subtreeSpaceNode // folder => Root.Children; document => [Root]
-	Documents   []*subtreeSpaceNode // pre-order documents inside ExpandSeeds
+	SpaceDefaultLocale string
+	Root               *subtreeSpaceNode
+	ExpandSeeds        []*subtreeSpaceNode // folder => Root.Children; document => [Root]
+	Documents          []*subtreeSpaceNode // pre-order documents inside ExpandSeeds
+}
+
+func resolveSubtreeFolderLabel(name *string, labels map[string]string, targetLocale, spaceDefaultLocale, fallbackLocale, nodeID string) string {
+	if v, ok := findFolderLabel(labels, targetLocale); ok {
+		return v
+	}
+	if spaceDefaultLocale != "" && strings.EqualFold(targetLocale, spaceDefaultLocale) && name != nil && *name != "" {
+		return *name
+	}
+	if fallbackLocale != "" {
+		if v, ok := findFolderLabel(labels, fallbackLocale); ok {
+			return v
+		}
+		if spaceDefaultLocale != "" && strings.EqualFold(fallbackLocale, spaceDefaultLocale) && name != nil && *name != "" {
+			return *name
+		}
+	}
+	if name != nil && *name != "" {
+		return *name
+	}
+	if spaceDefaultLocale != "" {
+		if v, ok := findFolderLabel(labels, spaceDefaultLocale); ok {
+			return v
+		}
+	}
+	if len(labels) > 0 {
+		keys := make([]string, 0, len(labels))
+		for k := range labels {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			if strings.TrimSpace(labels[k]) != "" {
+				return labels[k]
+			}
+		}
+	}
+	return nodeID
+}
+
+func previewFolderLabels(name *string, labels map[string]string, spaceDefaultLocale, siteDefaultLocale string) *map[string]string {
+	if len(labels) == 0 && (name == nil || *name == "" || spaceDefaultLocale == "" || strings.EqualFold(spaceDefaultLocale, siteDefaultLocale)) {
+		return nil
+	}
+	out := maps.Clone(labels)
+	if out == nil {
+		out = make(map[string]string)
+	}
+	if name != nil && *name != "" && spaceDefaultLocale != "" && !strings.EqualFold(spaceDefaultLocale, siteDefaultLocale) {
+		if _, ok := findFolderLabel(out, spaceDefaultLocale); !ok {
+			out[spaceDefaultLocale] = *name
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return &out
 }
 
 func buildNavigationSubtree(rootID string, nodes []*subtreeSpaceNode) *navigationSubtree {
@@ -130,19 +190,22 @@ func buildNavigationSubtree(rootID string, nodes []*subtreeSpaceNode) *navigatio
 // for preview and Publication snapshot generation. Archived Spaces resolve to nil.
 func (s *projectSession) loadNavigationSubtree(spaceID, rootNodeID string) (*navigationSubtree, error) {
 	rows, err := s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
-  SELECT n.id, n.kind, n.parent_node_id, n.position, n.name, n.slug AS folder_slug, n.document_id, 1 AS depth
+  SELECT n.id, n.kind, n.parent_node_id, n.position, n.name, n.labels, n.slug AS folder_slug, n.document_id,
+         COALESCE(NULLIF(sp.default_locale,''), pr.default_locale) AS space_default_locale, 1 AS depth
     FROM space_nodes n
     JOIN spaces sp ON sp.id = n.space_id
+    JOIN projects pr ON pr.id = sp.project_id
    WHERE n.id = $2 AND n.space_id = $1 AND sp.lifecycle <> 'archived'
   UNION ALL
-  SELECT c.id, c.kind, c.parent_node_id, c.position, c.name, c.slug AS folder_slug, c.document_id, sub.depth + 1
+  SELECT c.id, c.kind, c.parent_node_id, c.position, c.name, c.labels, c.slug AS folder_slug, c.document_id,
+         sub.space_default_locale, sub.depth + 1
     FROM space_nodes c
     JOIN sub ON c.space_id = $1 AND c.parent_node_id = sub.id
    WHERE sub.depth < 32
 )
-SELECT sub.id, sub.kind, sub.parent_node_id, sub.position, sub.name,
+SELECT sub.id, sub.kind, sub.parent_node_id, sub.position, sub.name, sub.labels,
        CASE WHEN sub.kind = 'document' THEN d.slug ELSE sub.folder_slug END AS slug,
-       sub.document_id
+       sub.document_id, sub.space_default_locale
   FROM sub
   LEFT JOIN documents d ON d.id = sub.document_id
  WHERE sub.kind <> 'document' OR d.deleted_at IS NULL
@@ -152,9 +215,14 @@ SELECT sub.id, sub.kind, sub.parent_node_id, sub.position, sub.name,
 	}
 	defer rows.Close()
 	var nodes []*subtreeSpaceNode
+	var spaceDefaultLocale string
 	for rows.Next() {
 		var n subtreeSpaceNode
-		if err := rows.Scan(&n.ID, &n.Kind, &n.ParentNodeID, &n.Position, &n.Name, &n.Slug, &n.DocumentID); err != nil {
+		var rawLabels []byte
+		if err := rows.Scan(&n.ID, &n.Kind, &n.ParentNodeID, &n.Position, &n.Name, &rawLabels, &n.Slug, &n.DocumentID, &spaceDefaultLocale); err != nil {
+			return nil, err
+		}
+		if n.Labels, err = decodeFolderLabels(rawLabels); err != nil {
 			return nil, err
 		}
 		nodes = append(nodes, &n)
@@ -162,7 +230,11 @@ SELECT sub.id, sub.kind, sub.parent_node_id, sub.position, sub.name,
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return buildNavigationSubtree(rootNodeID, nodes), nil
+	tree := buildNavigationSubtree(rootNodeID, nodes)
+	if tree != nil && spaceDefaultLocale != "" {
+		tree.SpaceDefaultLocale = normalizeLocale(spaceDefaultLocale)
+	}
+	return tree, nil
 }
 
 // Reserve authored paths before allocating derived document paths. Documents
@@ -889,15 +961,22 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 				default:
 					tree := generated[string(n.NodeId)]
 					var seeds []*subtreeSpaceNode
+					spaceDefault := ""
 					if tree != nil {
 						seeds = tree.ExpandSeeds
+						spaceDefault = tree.SpaceDefaultLocale
+					}
+					folderLabel := func(fn *subtreeSpaceNode) (string, *map[string]string) {
+						label := resolveSubtreeFolderLabel(fn.Name, fn.Labels, defaultKey, spaceDefault, fallbackKey, fn.ID)
+						labels := previewFolderLabels(fn.Name, fn.Labels, spaceDefault, defaultKey)
+						return label, labels
 					}
 					prefix := strings.TrimRight(string(n.Route), "/")
 					children, stats, ok := expandSubtreeForPreview(
 						string(n.NodeId), prefix, depth+1, seeds,
 						subtreeRoutes[string(n.NodeId)], previewClaimed,
 						seenNode, reservedIDs, &remainingBudget,
-						content, navLabel, claim,
+						content, navLabel, folderLabel, claim,
 					)
 					if !ok {
 						return nil, false, nil
@@ -1005,6 +1084,7 @@ func expandSubtreeForPreview(
 	budget *int,
 	content func(string) navContent,
 	navLabel func(string) string,
+	folderLabel func(*subtreeSpaceNode) (string, *map[string]string),
 	claim func(route, nodeID string),
 ) ([]coreapi.ResolvedNavigationNode, previewSubtreeStats, bool) {
 	var flatten func(list []*subtreeSpaceNode) ([]coreapi.ResolvedNavigationNode, previewSubtreeStats, bool)
@@ -1080,7 +1160,7 @@ func expandSubtreeForPreview(
 				children, subStats, ok := expandSubtreeForPreview(
 					subtreeNodeID, prefix, curDepth+1, node.Children,
 					docRoutes, previewClaimed, seenNode, reservedIDs, budget,
-					content, navLabel, claim,
+					content, navLabel, folderLabel, claim,
 				)
 				if !ok {
 					return nil, previewSubtreeStats{}, false
@@ -1096,12 +1176,16 @@ func expandSubtreeForPreview(
 				}
 				claim(route, groupID)
 				label := stringOrEmpty(node.Name)
+				var labels *map[string]string
+				if folderLabel != nil {
+					label, labels = folderLabel(node)
+				}
 				if label == "" {
 					label = node.ID
 				}
 				out = append(out, coreapi.ResolvedNavigationNode{
 					Kind: coreapi.ResolvedNavigationNodeKindGroup, NodeId: coreapi.Id(groupID),
-					Label: label, Route: coreapi.NavigationRoute(route),
+					Label: label, Labels: labels, Route: coreapi.NavigationRoute(route),
 					DocumentId:       nullable.NewNullNullable[coreapi.NullableId](),
 					SpaceId:          nullable.NewNullNullable[coreapi.NullableId](),
 					RootNodeId:       nullable.NewNullNullable[coreapi.NullableId](),
@@ -1142,7 +1226,7 @@ func expandSubtreeForPreview(
 			children, subStats, ok = expandSubtreeForPreview(
 				subtreeNodeID, prefix, curDepth+1, node.Children,
 				docRoutes, previewClaimed, seenNode, reservedIDs, budget,
-				content, navLabel, claim,
+				content, navLabel, folderLabel, claim,
 			)
 			if !ok {
 				return nil, previewSubtreeStats{}, false

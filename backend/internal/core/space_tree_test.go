@@ -140,3 +140,52 @@ func TestProjectVisibleSpaceTreeMaskingAndFloating(t *testing.T) {
 		t.Fatalf("unexpected floated_to_root placement: %+v", fp)
 	}
 }
+
+func TestSpaceFolderLabelsParsingAndProjection(t *testing.T) {
+	for _, bad := range []string{`null`, `[]`, `"Guides"`, `{"bad locale":"x"}`, `{"en-US":""}`, `{"en-US":"   "}`, `{"en-us":"A","en-US":"B"}`} {
+		if _, rej := parseSpaceFolderLabels(json.RawMessage(bad)); rej == nil {
+			t.Fatalf("expected invalid labels for %s", bad)
+		}
+	}
+	empty, rej := parseSpaceFolderLabels(json.RawMessage(`{}`))
+	if rej != nil || len(empty) != 0 {
+		t.Fatalf("expected empty map for {}, got %v / %v", empty, rej)
+	}
+	parsed, rej := parseSpaceFolderLabels(json.RawMessage(`{"en-us":"  Getting Started  ","ja":"スタート"}`))
+	if rej != nil {
+		t.Fatalf("unexpected error parsing labels: %+v", rej)
+	}
+	if parsed["en-US"] != "Getting Started" || parsed["ja"] != "スタート" {
+		t.Fatalf("unexpected normalized labels: %+v", parsed)
+	}
+
+	str := func(s string) *string { return &s }
+	nodes := []spaceNodeRow{
+		{
+			id: "f_1", space: "s1", project: "p1", kind: "folder", parent: nil, position: 1,
+			name: str("快速上手"), labels: map[string]string{"en-US": "Quick Start"}, slug: str("quick-start"), version: "v1",
+		},
+		{
+			id: "f_2", space: "s1", project: "p1", kind: "folder", parent: nil, position: 2,
+			name: str("进阶指南"), slug: str("advanced"), version: "v2",
+		},
+	}
+
+	reqEn := "en-US"
+	projected, _ := projectVisibleSpaceTree(nodes, map[string]rawTreeDocumentMeta{}, "org1", "u1", "viewer", "zh-CN", &reqEn)
+	if projected[0].DisplayTitle.MustGet() != "Quick Start" || projected[0].MissingRequestedLocale {
+		t.Fatalf("expected f_1 en-US projection Quick Start without missing flag, got %+v", projected[0])
+	}
+	if projected[0].Labels == nil || (*projected[0].Labels)["en-US"] != "Quick Start" {
+		t.Fatalf("expected f_1 labels preserved, got %+v", projected[0].Labels)
+	}
+	if projected[1].DisplayTitle.MustGet() != "进阶指南" || !projected[1].MissingRequestedLocale {
+		t.Fatalf("expected f_2 en-US fallback 进阶指南 with missingRequestedLocale=true, got %+v", projected[1])
+	}
+
+	reqZh := "zh-CN"
+	projectedZh, _ := projectVisibleSpaceTree(nodes, map[string]rawTreeDocumentMeta{}, "org1", "u1", "viewer", "zh-CN", &reqZh)
+	if projectedZh[1].DisplayTitle.MustGet() != "进阶指南" || projectedZh[1].MissingRequestedLocale {
+		t.Fatalf("expected f_2 default locale zh-CN not marked missing, got %+v", projectedZh[1])
+	}
+}

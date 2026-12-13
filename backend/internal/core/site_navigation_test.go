@@ -172,7 +172,7 @@ func TestExpandSubtreeHierarchyPruningAndPromotion(t *testing.T) {
 		return true
 	}
 
-	items, ok := expandSubtreeForManifest("sub1", "Docs", 1, tree, visible, routes["sub1"], "/", "en", seen, reserved, &budget, claimRoute)
+	items, ok := expandSubtreeForManifest("sub1", "Docs", 1, tree, visible, routes["sub1"], "/", "en", "", seen, reserved, &budget, claimRoute)
 	if !ok || len(items) != 1 {
 		t.Fatalf("expected 1 top-level subtree group, got ok=%v items=%v", ok, items)
 	}
@@ -224,7 +224,7 @@ func TestExpandSubtreeDocumentRootVisibleAndPromoted(t *testing.T) {
 		"d_sub2": {document: "d_sub2", title: "Sub 2"},
 	}
 	budget := maxNavigationNodes
-	items, ok := expandSubtreeForManifest("subdoc", "Guide", 1, tree, visibleAll, routes["subdoc"], "/", "en", map[string]bool{"subdoc": true}, map[string]bool{"subdoc": true}, &budget, func(_, _, _ string) bool { return true })
+	items, ok := expandSubtreeForManifest("subdoc", "Guide", 1, tree, visibleAll, routes["subdoc"], "/", "en", "", map[string]bool{"subdoc": true}, map[string]bool{"subdoc": true}, &budget, func(_, _, _ string) bool { return true })
 	if !ok || len(items) != 1 {
 		t.Fatalf("case 1 failed: ok=%v items=%v", ok, items)
 	}
@@ -242,7 +242,7 @@ func TestExpandSubtreeDocumentRootVisibleAndPromoted(t *testing.T) {
 		"d_sub2": {document: "d_sub2", title: "Sub 2"},
 	}
 	budget = maxNavigationNodes
-	items, ok = expandSubtreeForManifest("subdoc", "Guide", 1, tree, visibleKidsOnly, routes["subdoc"], "/", "zh-CN", map[string]bool{"subdoc": true}, map[string]bool{"subdoc": true}, &budget, func(_, _, _ string) bool { return true })
+	items, ok = expandSubtreeForManifest("subdoc", "Guide", 1, tree, visibleKidsOnly, routes["subdoc"], "/", "zh-CN", "", map[string]bool{"subdoc": true}, map[string]bool{"subdoc": true}, &budget, func(_, _, _ string) bool { return true })
 	if !ok || len(items) != 1 {
 		t.Fatalf("case 2 failed: ok=%v items=%v", ok, items)
 	}
@@ -283,7 +283,7 @@ func TestExpandSubtreeDeepFlatteningAtDepth4(t *testing.T) {
 
 	// Subtree at depth 1: f_2 (depth 3) must flatten d_3..d_6 at depth 4 in pre-order.
 	budget := maxNavigationNodes
-	items, ok := expandSubtreeForManifest("deep", "Deep", 1, tree, visible, routes["deep"], "/", "en", map[string]bool{"deep": true}, map[string]bool{"deep": true}, &budget, func(_, _, _ string) bool { return true })
+	items, ok := expandSubtreeForManifest("deep", "Deep", 1, tree, visible, routes["deep"], "/", "en", "", map[string]bool{"deep": true}, map[string]bool{"deep": true}, &budget, func(_, _, _ string) bool { return true })
 	if !ok {
 		t.Fatal("manifest depth=1 expansion failed")
 	}
@@ -307,7 +307,7 @@ func TestExpandSubtreeDeepFlatteningAtDepth4(t *testing.T) {
 
 	// Subtree itself placed at depth 4 (inside 3 nested manual groups): flattens into leaves directly.
 	budget = maxNavigationNodes
-	at4, ok := expandSubtreeForManifest("deep", "Deep", 4, tree, visible, routes["deep"], "/", "en", map[string]bool{"deep": true}, map[string]bool{"deep": true}, &budget, func(_, _, _ string) bool { return true })
+	at4, ok := expandSubtreeForManifest("deep", "Deep", 4, tree, visible, routes["deep"], "/", "en", "", map[string]bool{"deep": true}, map[string]bool{"deep": true}, &budget, func(_, _, _ string) bool { return true })
 	if !ok || len(at4) != 5 {
 		t.Fatalf("expected 5 flat pages when subtree sits at depth 4, got ok=%v len=%d (%v)", ok, len(at4), at4)
 	}
@@ -327,6 +327,7 @@ func TestExpandSubtreeDeepFlatteningAtDepth4(t *testing.T) {
 		pSeen, map[string]bool{"deep": true}, &previewBudget,
 		func(string) navContent { return usableNav(false) },
 		func(doc string) string { return doc },
+		nil,
 		func(route, _ string) {
 			if pConflicts[route] {
 				t.Fatalf("duplicate preview route %s", route)
@@ -379,7 +380,7 @@ func TestExpandSubtree200NodeBudgetCapAndRoutePriority(t *testing.T) {
 	}
 
 	budget := maxNavigationNodes
-	items, ok := expandSubtreeForManifest("big", "Big", 1, tree, visible, routes["big"], "/", "en", map[string]bool{"big": true}, map[string]bool{"big": true}, &budget, func(_, _, _ string) bool { return true })
+	items, ok := expandSubtreeForManifest("big", "Big", 1, tree, visible, routes["big"], "/", "en", "", map[string]bool{"big": true}, map[string]bool{"big": true}, &budget, func(_, _, _ string) bool { return true })
 	if !ok {
 		t.Fatal("manifest 200-cap expansion failed")
 	}
@@ -398,6 +399,7 @@ func TestExpandSubtree200NodeBudgetCapAndRoutePriority(t *testing.T) {
 		pSeen, map[string]bool{"big": true}, &previewBudget,
 		func(string) navContent { return usableNav(false) },
 		func(doc string) string { return doc },
+		nil,
 		func(route, nodeID string) {
 			if nodeID == generatedNavigationID("big", "f_guide") {
 				folderRoute = route
@@ -429,5 +431,53 @@ func TestResolvedNavigationLabel(t *testing.T) {
 	}
 	if got := resolvedNavigationLabel(nil, "en-US", "zh-CN", "指南分组", "ignored", false); got != "指南分组" {
 		t.Fatalf("group without override should keep baseLabel: got %q", got)
+	}
+}
+
+func TestResolveSubtreeFolderLabelAndManifestLocalization(t *testing.T) {
+	fGuides := testFolderNode("f_guides", "f_root", 1, "快速上手", testStrPtr("quick-start"))
+	fGuides.Labels = map[string]string{"en-US": "Quick Start", "ja": "クイックスタート"}
+	nodes := []*subtreeSpaceNode{
+		testFolderNode("f_root", "", 1, "根目录", nil),
+		fGuides,
+		testDocNode("d_intro", "f_guides", 1, testStrPtr("intro")),
+	}
+	tree := buildNavigationSubtree("f_root", nodes)
+	tree.SpaceDefaultLocale = "zh-CN"
+	stored := []navEntry{{
+		node: &coreapi.SiteNavigationNode{
+			Kind:   "subtree",
+			NodeId: "sub1",
+			Label:  "Docs",
+			Route:  "/docs",
+		},
+		depth: 1,
+	}}
+	routes, _, ok := assignSubtreeRoutes(stored, map[string]*navigationSubtree{"sub1": tree})
+	if !ok {
+		t.Fatal("assignSubtreeRoutes failed")
+	}
+	visible := map[string]*pinnedDocument{
+		"d_intro": {document: "d_intro", title: "Introduction"},
+	}
+
+	budget := maxNavigationNodes
+	enItems, ok := expandSubtreeForManifest("sub1", "Docs", 1, tree, visible, routes["sub1"], "/", "en-US", "zh-CN", map[string]bool{"sub1": true}, map[string]bool{"sub1": true}, &budget, func(_, _, _ string) bool { return true })
+	if !ok || len(enItems) != 1 {
+		t.Fatalf("en-US manifest failed: ok=%v items=%v", ok, enItems)
+	}
+	enGroup := enItems[0]["children"].([]map[string]any)[0]
+	if enGroup["label"] != "Quick Start" {
+		t.Fatalf("expected en-US folder label Quick Start, got %v", enGroup["label"])
+	}
+
+	budget = maxNavigationNodes
+	frItems, ok := expandSubtreeForManifest("sub1", "Docs", 1, tree, visible, routes["sub1"], "/", "fr-FR", "zh-CN", map[string]bool{"sub1": true}, map[string]bool{"sub1": true}, &budget, func(_, _, _ string) bool { return true })
+	if !ok || len(frItems) != 1 {
+		t.Fatalf("fr-FR manifest failed: ok=%v items=%v", ok, frItems)
+	}
+	frGroup := frItems[0]["children"].([]map[string]any)[0]
+	if frGroup["label"] != "快速上手" {
+		t.Fatalf("expected fr-FR folder fallback label 快速上手, got %v", frGroup["label"])
 	}
 }

@@ -34,6 +34,8 @@ interface SpaceFolderViewProps {
   space: SpaceItem;
   folder: SpaceTreeNodeItem;
   allNodes: SpaceTreeNodeItem[];
+  activeLocale?: string;
+  availableLocales?: string[];
   canManageTree: boolean;
   leftToolbarSlot?: React.ReactNode;
   onSelectNode: (node: SpaceTreeNodeItem) => void;
@@ -49,6 +51,8 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
   space,
   folder,
   allNodes,
+  activeLocale,
+  availableLocales = [],
   canManageTree,
   leftToolbarSlot,
   onSelectNode,
@@ -117,14 +121,27 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
       {
         id: "locales",
         header: "语言覆盖",
-        cell: (item) =>
-          item.kind === "folder" ? (
-            <span className="text-xs text-muted-foreground">—</span>
-          ) : (
+        cell: (item) => {
+          if (item.kind === "folder") {
+            const folderLocales = Array.from(
+              new Set(
+                [space.defaultLocale, ...Object.keys(item.labels ?? {})].filter(
+                  (l): l is string => Boolean(l),
+                ),
+              ),
+            );
+            return (
+              <span className="text-xs text-muted-foreground">
+                {folderLocales.join(" · ") || "—"}
+              </span>
+            );
+          }
+          return (
             <span className="text-xs text-muted-foreground">
               {item.variants.map((v) => v.locale).join(" · ") || "—"}
             </span>
-          ),
+          );
+        },
       },
       {
         id: "state",
@@ -161,8 +178,25 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
         ),
       },
     ],
-    [onSelectNode],
+    [onSelectNode, space.defaultLocale],
   );
+
+  const folderDisplayName = nodeLabel(folder);
+  const labelEntries = useMemo(
+    () =>
+      Object.entries(folder.labels ?? {}).sort(([a], [b]) =>
+        a.localeCompare(b),
+      ),
+    [folder.labels],
+  );
+  const missingSpaceLocales = useMemo(() => {
+    const existing = new Set(
+      [space.defaultLocale, ...Object.keys(folder.labels ?? {})]
+        .filter((l): l is string => Boolean(l))
+        .map((l) => l.toLowerCase()),
+    );
+    return availableLocales.filter((loc) => !existing.has(loc.toLowerCase()));
+  }, [availableLocales, folder.labels, space.defaultLocale]);
 
   const getRowKey = useCallback((item: SpaceTreeNodeItem) => item.nodeId, []);
 
@@ -213,7 +247,7 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
             })}
             <span aria-hidden="true">/</span>
             <span className="font-medium text-foreground">
-              {folder.name ?? folder.nodeId}
+              {folderDisplayName}
             </span>
           </nav>
 
@@ -228,11 +262,20 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-xl font-bold tracking-tight text-foreground">
-                        {folder.name ?? folder.nodeId}
+                        {folderDisplayName}
                       </h2>
                       <StatusBadge tone="neutral" variant="outline">
                         文件夹容器
                       </StatusBadge>
+                      {folder.missingRequestedLocale && activeLocale && (
+                        <StatusBadge
+                          tone="warning"
+                          variant="outline"
+                          title={`暂无 ${activeLocale} 译文，当前回退显示默认名称`}
+                        >
+                          {activeLocale} 未译
+                        </StatusBadge>
+                      )}
                       {folder.slug && (
                         <StatusBadge
                           tone="neutral"
@@ -247,6 +290,28 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
                       {children.length} 个。
                     </p>
                   </div>
+                </div>
+                <div
+                  className="flex flex-wrap items-center gap-1.5 pt-1 text-xs"
+                  data-testid="folder-localized-labels"
+                >
+                  <StatusBadge tone="neutral" variant="outline">
+                    默认 ({space.defaultLocale}): {folder.name ?? folder.nodeId}
+                  </StatusBadge>
+                  {labelEntries.map(([loc, val]) => (
+                    <StatusBadge key={loc} tone="info" variant="outline">
+                      {loc}: {val}
+                    </StatusBadge>
+                  ))}
+                  {missingSpaceLocales.map((loc) => (
+                    <StatusBadge
+                      key={loc}
+                      tone="neutral"
+                      className="text-muted-foreground"
+                    >
+                      {loc}: 未译
+                    </StatusBadge>
+                  ))}
                 </div>
               </div>
 
@@ -276,7 +341,7 @@ export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
                     onClick={() => onRenameFolder(folder)}
                   >
                     <ConsoleIcon name="edit" size={14} />
-                    编辑名称 / Slug
+                    编辑名称 / 多语言 / Slug
                   </Button>
                   <Button
                     type="button"

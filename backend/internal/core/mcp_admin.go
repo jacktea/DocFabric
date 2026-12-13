@@ -498,8 +498,13 @@ func (a *API) newAdminMCPServer() *mcp.Server {
 				Name:        "create_space_folder",
 				Description: "Create a new folder node in a Space tree (max depth 10). Folders may only be created at the Space root (omit parentNodeId) or under an existing kind='folder' node—never under a 'document' node. If a section has its own body content, create a parent Document instead and nest child Documents under it.",
 				InputSchema: mcpObjectSchema(map[string]any{
-					"spaceId":        mcpStringSchema("Target Space ID."),
-					"name":           mcpStringSchema("Folder name (1..200 characters)."),
+					"spaceId": mcpStringSchema("Target Space ID."),
+					"name":    mcpStringSchema("Folder name (1..200 characters)."),
+					"labels": map[string]any{
+						"type":                 "object",
+						"description":          "Optional per-locale display names keyed by BCP-47 locale (e.g. {\"en-US\": \"Guides\"}).",
+						"additionalProperties": mcpStringSchema("Localized folder display name (1..200 characters)."),
+					},
 					"parentNodeId":   mcpStringSchema("Optional parent folder nodeId (must be kind='folder'; omitting places the folder at the Space root; passing a 'document' nodeId fails with VALIDATION_FAILED)."),
 					"slug":           mcpStringSchema("Optional lowercase URL slug."),
 					"position":       mcpIntSchema(1, 1000000, "Optional 1-based sibling position under parentNodeId."),
@@ -3827,24 +3832,26 @@ func (a *API) mcpCreateSpace(ctx context.Context, caller mcp.CallerContext, raw 
 // ---- Tool 23: create_space_folder (P3-T072, ReadOnly: false) ----
 
 type mcpCreateSpaceFolderResult struct {
-	NodeID       string  `json:"nodeId"`
-	SpaceID      string  `json:"spaceId"`
-	Kind         string  `json:"kind"`
-	ParentNodeID *string `json:"parentNodeId"`
-	Position     int     `json:"position"`
-	Name         string  `json:"name"`
-	Slug         string  `json:"slug"`
-	ETag         string  `json:"etag"`
+	NodeID       string            `json:"nodeId"`
+	SpaceID      string            `json:"spaceId"`
+	Kind         string            `json:"kind"`
+	ParentNodeID *string           `json:"parentNodeId"`
+	Position     int               `json:"position"`
+	Name         string            `json:"name"`
+	Labels       map[string]string `json:"labels,omitempty"`
+	Slug         string            `json:"slug"`
+	ETag         string            `json:"etag"`
 }
 
 func (a *API) mcpCreateSpaceFolder(ctx context.Context, caller mcp.CallerContext, raw json.RawMessage) (any, error) {
 	var args struct {
-		SpaceID        string  `json:"spaceId"`
-		Name           string  `json:"name"`
-		ParentNodeID   *string `json:"parentNodeId"`
-		Slug           *string `json:"slug"`
-		Position       *int    `json:"position"`
-		IdempotencyKey *string `json:"idempotencyKey"`
+		SpaceID        string            `json:"spaceId"`
+		Name           string            `json:"name"`
+		Labels         map[string]string `json:"labels"`
+		ParentNodeID   *string           `json:"parentNodeId"`
+		Slug           *string           `json:"slug"`
+		Position       *int              `json:"position"`
+		IdempotencyKey *string           `json:"idempotencyKey"`
 	}
 	if err := decodeStrictToolArgs(raw, &args); err != nil {
 		return nil, err
@@ -3875,6 +3882,9 @@ func (a *API) mcpCreateSpaceFolder(ctx context.Context, caller mcp.CallerContext
 		s.wire.request.Header.Set("Idempotency-Key", idempotencyKey)
 		body := map[string]json.RawMessage{
 			"name": mustMarshalRaw(trimmedName),
+		}
+		if args.Labels != nil {
+			body["labels"] = mustMarshalRaw(args.Labels)
 		}
 		if args.ParentNodeID != nil {
 			body["parentNodeId"] = mustMarshalRaw(*args.ParentNodeID)
@@ -3910,6 +3920,10 @@ func (a *API) mcpCreateSpaceFolder(ctx context.Context, caller mcp.CallerContext
 		if created.Slug != nil {
 			folderSlug = string(*created.Slug)
 		}
+		var folderLabels map[string]string
+		if created.Labels != nil && len(*created.Labels) > 0 {
+			folderLabels = *created.Labels
+		}
 		return &projectResponse{
 			status: resp.status,
 			body: mcpCreateSpaceFolderResult{
@@ -3919,6 +3933,7 @@ func (a *API) mcpCreateSpaceFolder(ctx context.Context, caller mcp.CallerContext
 				ParentNodeID: parentID,
 				Position:     created.Position,
 				Name:         folderName,
+				Labels:       folderLabels,
 				Slug:         folderSlug,
 				ETag:         resp.etag,
 			},

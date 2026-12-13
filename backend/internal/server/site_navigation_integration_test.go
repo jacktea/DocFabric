@@ -46,7 +46,7 @@ func TestSiteNavigationIntegration(t *testing.T) {
 		}
 		return n
 	}
-	body := `{"schema":"kdoc","version":1,"content":[]}`
+	body := `{"schema":"kdoc","version":1,"type":"document","content":[]}`
 	exec(`INSERT INTO organizations(id,name) VALUES('nvo','Navigation');
  INSERT INTO users(id,display_name) VALUES('nvad','Admin'),('nvown','Owner'),('nvviewer','Viewer'),('nveditor','Editor');
  INSERT INTO organization_memberships VALUES('nvo','nvad','administrator'),('nvo','nvown','viewer'),('nvo','nvviewer','viewer'),('nvo','nveditor','editor');
@@ -598,6 +598,35 @@ func TestSiteNavigationIntegration(t *testing.T) {
 		clearedNav := request("PUT", path+"/navigation", "nvown", nav(subtreeNode("sub_tree", "Tree", "/tree", "nvsub", "nvf_root")), tag(updNav))
 		want(clearedNav, 200, "")
 		want(request("DELETE", "/spaces/nvsub/nodes/nvf_ref_empty", "nvad", nil, map[string]string{"If-Match": emptyETag}), 204, "")
+	})
+
+	t.Run("subtree_folder_localized_labels_in_preview", func(t *testing.T) {
+		tree := request("GET", "/spaces/nvsub/tree", "nvad", nil, nil)
+		want(tree, 200, "")
+		var secETag string
+		for _, rawNode := range tree.body["nodes"].([]any) {
+			n := rawNode.(map[string]any)
+			if n["nodeId"] == "nvf_sec" {
+				secETag = n["etag"].(string)
+			}
+		}
+		if secETag == "" {
+			t.Fatal("missing nvf_sec etag")
+		}
+		updFolder := request("PATCH", "/spaces/nvsub/nodes/nvf_sec", "nvad", map[string]any{
+			"labels": map[string]any{"zh-CN": "核心章节"},
+		}, map[string]string{"If-Match": secETag})
+		want(updFolder, 200, "")
+
+		// Verify preview carries localized labels on generated folder group.
+		res := request("GET", path+"/navigation/resolution", "nvown", nil, nil)
+		want(res, 200, "")
+		topSub := res.body["nodes"].([]any)[0].(map[string]any)
+		secGroup := topSub["children"].([]any)[0].(map[string]any)
+		secLabels, _ := secGroup["labels"].(map[string]any)
+		if secGroup["label"] != "Section" || secLabels == nil || secLabels["zh-CN"] != "核心章节" {
+			t.Fatalf("expected generated Section group with zh-CN label 核心章节, got %+v", secGroup)
+		}
 	})
 
 	t.Run("navigation_is_draft_only_and_survives_project_archive_reads", func(t *testing.T) {

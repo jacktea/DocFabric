@@ -408,6 +408,7 @@ function adaptTreeNode(
     position: node.position,
     etag: node.etag,
     name: node.name,
+    labels: node.labels,
     slug: node.slug,
     documentId: node.documentId,
     ownerUserId: node.ownerUserId,

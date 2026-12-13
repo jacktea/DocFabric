@@ -224,7 +224,7 @@ func TestSpaceBundlePropagatesUnexpectedDBErrorAndResolveDocumentRefPinsLocale(t
 			if strings.Contains(sql, "FROM space_nodes") {
 				return &mockRows{
 					items: [][]any{
-						{"node_1", "document", nil, 1, nil, nil, "doc_boom"},
+						{"node_1", "document", nil, 1, nil, []byte("{}"), nil, "doc_boom"},
 					},
 				}, nil
 			}

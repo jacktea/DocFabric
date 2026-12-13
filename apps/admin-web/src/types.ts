@@ -130,6 +130,7 @@ export interface SpaceTreeNodeItem {
   position: number;
   etag: string;
   name: string | null;
+  labels?: Record<string, string>;
   slug?: string;
   documentId: string | null;
   ownerUserId: string | null;

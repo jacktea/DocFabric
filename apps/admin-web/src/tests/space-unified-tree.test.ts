@@ -759,3 +759,117 @@ test("UI invariants: sidebar single 知识空间 menu + degraded 全部文档, w
   assert.match(navTabSrc, /kind === "subtree"/);
   assert.match(navTabSrc, /rootNodeId/);
 });
+
+test("spaceTreeModel & fixture: localized folder labels project displayTitle, filter across locales, and persist on create/update", async () => {
+  const { nodeLabel } = await import("../components/spaces/spaceTreeModel.ts");
+  const { DefaultSpaceService } =
+    await import("../fixtures/services/spaceServiceFixture.ts");
+
+  const folderNode = node({
+    nodeId: "f-i18n",
+    kind: "folder",
+    name: "快速上手",
+    labels: { "en-US": "Quick Start", ja: "クイックスタート" },
+    displayTitle: "Quick Start",
+  });
+  assert.equal(nodeLabel(folderNode), "Quick Start");
+  const { filteredNodes } = filterSpaceTree([folderNode], "クイック");
+  assert.equal(filteredNodes.length, 1);
+
+  const fixture = new DefaultSpaceService();
+  const created = await fixture.createSpaceFolder("space-user-guide", {
+    name: "部署指南",
+    labels: { "en-US": "Deployment Guide" },
+  });
+  assert.deepEqual(created.labels, { "en-US": "Deployment Guide" });
+
+  const enTree = await fixture.getSpaceTree("space-user-guide", "en-US");
+  const foundEn = enTree.nodes.find(
+    (n: SpaceTreeNodeItem) => n.nodeId === created.nodeId,
+  );
+  assert.equal(foundEn?.displayTitle, "Deployment Guide");
+  assert.equal(foundEn?.missingRequestedLocale, false);
+
+  const frTree = await fixture.getSpaceTree("space-user-guide", "fr-FR");
+  const foundFr = frTree.nodes.find(
+    (n: SpaceTreeNodeItem) => n.nodeId === created.nodeId,
+  );
+  assert.equal(foundFr?.displayTitle, "部署指南");
+  assert.equal(foundFr?.missingRequestedLocale, true);
+
+  const cleared = await fixture.updateSpaceNode(
+    "space-user-guide",
+    created.nodeId,
+    { labels: {} },
+    created.etag,
+  );
+  assert.equal(cleared.labels, undefined);
+});
+
+test("space top-level global locale switcher & folder modal presets: routes, global catalog, and folder selection switching", async () => {
+  const { buildLocaleOptions, LOCALE_PRESETS } =
+    await import("../components/common/localeCatalog.ts");
+
+  assert.equal(
+    buildSpaceWorkspaceHash("proj-1", "sp-1", {
+      tab: "workspace",
+      locale: "en-US",
+    }),
+    "/projects/proj-1/spaces/sp-1?locale=en-US",
+  );
+  assert.equal(
+    buildSpaceWorkspaceHash("proj-1", "sp-1", {
+      tab: "overview",
+      locale: "en-US",
+    }),
+    "/projects/proj-1/spaces/sp-1/overview?locale=en-US",
+  );
+
+  const localeOptions = buildLocaleOptions(["zh-CN", "pt-BR"]);
+  assert.equal(localeOptions.length, LOCALE_PRESETS.length + 1);
+  assert.equal(
+    localeOptions.filter((o) => o.value.toLowerCase() === "zh-cn").length,
+    1,
+  );
+  const customOpt = localeOptions.find((o) => o.value === "pt-BR");
+  assert.ok(customOpt);
+  assert.equal(customOpt.isPreset, false);
+
+  const treePanelSrc = fs.readFileSync(
+    path.join(srcRoot, "components/spaces/SpaceTreePanel.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(treePanelSrc, /space-tree-locale-select/);
+  assert.doesNotMatch(treePanelSrc, /目录语言/);
+
+  const workspaceSrc = fs.readFileSync(
+    path.join(srcRoot, "components/spaces/SpaceWorkspaceView.tsx"),
+    "utf8",
+  );
+  assert.match(workspaceSrc, /data-testid="space-locale-select"/);
+  assert.match(workspaceSrc, /buildLocaleOptions/);
+  assert.match(
+    workspaceSrc,
+    /data-testid="space-compact-header"[\s\S]*?renderSpaceLocaleSelect\("compact"\)/,
+  );
+  assert.match(
+    workspaceSrc,
+    /handleChangeSpaceLocale[\s\S]*?selectedFolderId[\s\S]*?onSelectFolder\(selectedFolderId,\s*\{\s*locale:\s*nextLocale\s*\}\)/,
+  );
+
+  const slotSrc = fs.readFileSync(
+    path.join(srcRoot, "components/shell/WorkspaceSlot.tsx"),
+    "utf8",
+  );
+  assert.match(
+    slotSrc,
+    /onSelectFolder=\{\(folderId,\s*opts\)\s*=>[\s\S]*?locale:\s*opts\?\.locale\s*\?\?\s*editorParams\.get\("locale"\)/,
+  );
+
+  const modalsSrc = fs.readFileSync(
+    path.join(srcRoot, "components/spaces/SpaceNodeModals.tsx"),
+    "utf8",
+  );
+  assert.match(modalsSrc, /LOCALE_PRESETS/);
+  assert.doesNotMatch(modalsSrc, /folder-label-custom-locale/);
+});

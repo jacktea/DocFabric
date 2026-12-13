@@ -226,6 +226,7 @@ export interface SiteService {
   spaceTree(
     spaceId: string,
     signal?: AbortSignal,
+    locale?: string,
   ): Promise<Schemas["SpaceTreeResponse"]>;
 }
 
@@ -675,9 +676,10 @@ export class HttpSiteService implements SiteService {
       signal,
     );
   }
-  async spaceTree(id: string, signal?: AbortSignal) {
+  async spaceTree(id: string, signal?: AbortSignal, locale?: string) {
+    const query = locale ? `?locale=${encodeURIComponent(locale)}` : "";
     const res = await this.request<Schemas["SpaceTreeResponse"]>(
-      `/spaces/${encodeURIComponent(id)}/tree`,
+      `/spaces/${encodeURIComponent(id)}/tree${query}`,
       "GET",
       undefined,
       {},

@@ -164,7 +164,9 @@ export function subtreeHeight(
 }
 
 export function nodeLabel(node: SpaceTreeNodeItem): string {
-  if (node.kind === "folder") return node.name ?? node.nodeId;
+  if (node.kind === "folder") {
+    return node.displayTitle ?? node.name ?? node.nodeId;
+  }
   return (
     node.displayTitle ?? node.variants[0]?.title ?? node.slug ?? node.nodeId
   );
@@ -190,6 +192,7 @@ export function filterSpaceTree(
       node.name,
       node.displayTitle,
       node.slug,
+      ...Object.values(node.labels ?? {}),
       ...node.variants.map((v) => v.title),
     ]
       .filter((item): item is string => Boolean(item))

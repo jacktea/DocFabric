@@ -11,12 +11,18 @@ import {
   Button,
   Card,
   ConsoleIcon,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Sheet,
   SheetContent,
   SheetTitle,
   toast,
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
+import { buildLocaleOptions } from "../common/localeCatalog.ts";
 import {
   DEFAULT_SPACE_TREE_WIDTH,
   useLayoutPreferencesOptional,
@@ -124,7 +130,7 @@ export interface SpaceWorkspaceViewProps {
   trashService?: TrashService;
   registerSpaceSettingsLeave?: (check: (() => boolean) | null) => void;
   onBackToList: () => void;
-  onSelectTab: (tab: SpaceWorkspaceTab) => void;
+  onSelectTab: (tab: SpaceWorkspaceTab, options?: { locale?: string }) => void;
   onSelectDocument: (
     documentId: string,
     options?: {
@@ -139,8 +145,11 @@ export interface SpaceWorkspaceViewProps {
       view?: string;
     },
   ) => void;
-  onSelectFolder: (folderId: string, options?: { replace?: boolean }) => void;
-  onSelectSpaceRoot: (options?: { replace?: boolean }) => void;
+  onSelectFolder: (
+    folderId: string,
+    options?: { locale?: string; replace?: boolean },
+  ) => void;
+  onSelectSpaceRoot: (options?: { locale?: string; replace?: boolean }) => void;
   onNavigateSpaceDoc?: (
     targetSpaceId: string,
     documentId: string,
@@ -182,6 +191,12 @@ function collectTreeLocales(
   }
   const rest: string[] = [];
   for (const node of nodes) {
+    for (const loc of Object.keys(node.labels ?? {})) {
+      if (!seen.has(loc)) {
+        seen.add(loc);
+        rest.push(loc);
+      }
+    }
     for (const v of node.variants) {
       if (!seen.has(v.locale)) {
         seen.add(v.locale);
@@ -405,17 +420,20 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
   const selectedLocaleRef = useRef(selectedLocale);
   selectedLocaleRef.current = selectedLocale;
 
-  const effectiveTreeLocale =
+  const effectiveSpaceLocale =
     selectedLocale ||
+    treeLocale ||
     space?.defaultLocale ||
     currentProject.defaultLocale ||
-    treeLocale;
+    "zh-CN";
 
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
   const treeNodesRef = useRef<SpaceTreeNodeItem[]>(treeNodes);
   treeNodesRef.current = treeNodes;
   const workspaceLoadSeqRef = useRef(0);
+  const treeRefreshSeqRef = useRef(0);
+  const lastLoadedTreeLocaleRef = useRef<string | null>(null);
   const permsLoadedSpaceRef = useRef<string | null>(null);
   const docsLoadedSpaceRef = useRef<string | null>(null);
 
@@ -460,6 +478,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
             : treeRes;
         if (seq !== workspaceLoadSeqRef.current) return;
 
+        lastLoadedTreeLocaleRef.current = preferredLocale;
         setTreeNodes(effectiveTree.nodes);
         setAvailableLocales(
           collectTreeLocales(effectiveTree.nodes, effectiveTree.defaultLocale),
@@ -579,8 +598,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
 
   const refreshTreeOnly = useCallback(
     async (overrideLocale?: string) => {
+      const reqSeq = ++treeRefreshSeqRef.current;
       try {
-        const targetLocale = overrideLocale ?? effectiveTreeLocale;
+        const targetLocale = overrideLocale ?? effectiveSpaceLocale;
         const needDocs = activeTabRef.current === "overview";
         const [treeRes, docsRes, trashList] = await Promise.all([
           spaceService.getSpaceTree(spaceId, targetLocale),
@@ -591,6 +611,8 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
             : Promise.resolve(null),
           trashService.listSpaceTrash(spaceId).catch(() => null),
         ]);
+        if (reqSeq !== treeRefreshSeqRef.current) return;
+        lastLoadedTreeLocaleRef.current = targetLocale;
         setTreeNodes(treeRes.nodes);
         setAvailableLocales(
           collectTreeLocales(treeRes.nodes, treeRes.defaultLocale),
@@ -607,6 +629,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         }
         setTreeConflict(null);
       } catch (err) {
+        if (reqSeq !== treeRefreshSeqRef.current) return;
         setActionFeedback(
           err instanceof Error ? err.message : "刷新目录树失败，请稍后重试",
         );
@@ -618,7 +641,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       trashService,
       spaceId,
       currentProject.id,
-      effectiveTreeLocale,
+      effectiveSpaceLocale,
     ],
   );
 
@@ -637,23 +660,24 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
 
   // 同空间切换语言时仅静默刷新目录树标题投影，不重新置 loading 卸载左树
   useEffect(() => {
-    if (
-      loading ||
-      !space ||
-      spaceAccessMasked ||
-      !selectedLocale ||
-      selectedLocale === treeLocale
-    ) {
+    if (selectedLocale && selectedLocale !== treeLocale) {
+      setTreeLocale(selectedLocale);
+    }
+    if (loading || !space || spaceAccessMasked) {
       return;
     }
-    setTreeLocale(selectedLocale);
-    void refreshTreeOnly(selectedLocale);
+    if (lastLoadedTreeLocaleRef.current === effectiveSpaceLocale) {
+      return;
+    }
+    lastLoadedTreeLocaleRef.current = effectiveSpaceLocale;
+    void refreshTreeOnly(effectiveSpaceLocale);
   }, [
     loading,
     space,
     spaceAccessMasked,
     selectedLocale,
     treeLocale,
+    effectiveSpaceLocale,
     refreshTreeOnly,
   ]);
 
@@ -674,18 +698,17 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       treeNodes.find((n) => n.kind === "document" && n.documentId) ?? null;
     if (firstDoc?.documentId) {
       onSelectDocument(firstDoc.documentId, {
-        locale:
-          selectedLocale ??
-          space?.defaultLocale ??
-          currentProject.defaultLocale ??
-          undefined,
+        locale: effectiveSpaceLocale,
         replace: true,
       });
       return;
     }
     const firstFolder = treeNodes.find((n) => n.kind === "folder") ?? null;
     if (firstFolder) {
-      onSelectFolder(firstFolder.nodeId, { replace: true });
+      onSelectFolder(firstFolder.nodeId, {
+        locale: effectiveSpaceLocale,
+        replace: true,
+      });
     }
   }, [
     loading,
@@ -694,12 +717,28 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     selectedDocumentId,
     selectedFolderId,
     treeNodes,
-    selectedLocale,
-    space?.defaultLocale,
-    currentProject.defaultLocale,
+    effectiveSpaceLocale,
     onSelectDocument,
     onSelectFolder,
   ]);
+
+  const spaceDefaultLocale =
+    space?.defaultLocale || currentProject.defaultLocale || "zh-CN";
+  const spaceLocaleOptions = useMemo(
+    () =>
+      buildLocaleOptions([
+        space?.defaultLocale,
+        currentProject.defaultLocale,
+        effectiveSpaceLocale,
+        ...availableLocales,
+      ]),
+    [
+      space?.defaultLocale,
+      currentProject.defaultLocale,
+      effectiveSpaceLocale,
+      availableLocales,
+    ],
+  );
 
   const selectedTreeNode = useMemo(() => {
     if (selectedDocumentId) {
@@ -972,11 +1011,67 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           ? "account_tree"
           : "folder_shared";
 
-  const effectiveEditorLocale =
-    selectedLocale ||
-    space.defaultLocale ||
-    currentProject.defaultLocale ||
-    "zh-CN";
+  const handleChangeSpaceLocale = (nextLocale: string) => {
+    if (!nextLocale || nextLocale === effectiveSpaceLocale) return;
+    const applyLocale = () => {
+      setTreeLocale(nextLocale);
+      if (selectedDocumentId) {
+        onSelectDocument(selectedDocumentId, {
+          locale: nextLocale,
+          reviewMode,
+        });
+      } else if (selectedFolderId) {
+        onSelectFolder(selectedFolderId, { locale: nextLocale });
+      } else if (activeTab !== "workspace") {
+        onSelectTab(activeTab, { locale: nextLocale });
+      } else {
+        onSelectSpaceRoot({ locale: nextLocale });
+      }
+    };
+    if (selectedDocumentId) {
+      requestWithDirtyGuard(`切换到语言 ${nextLocale}`, applyLocale);
+    } else {
+      applyLocale();
+    }
+  };
+
+  const selectedLocaleValue =
+    spaceLocaleOptions.find(
+      (opt) => opt.value.toLowerCase() === effectiveSpaceLocale.toLowerCase(),
+    )?.value ?? effectiveSpaceLocale;
+
+  const renderSpaceLocaleSelect = (size: "compact" | "default") => (
+    <Select value={selectedLocaleValue} onValueChange={handleChangeSpaceLocale}>
+      <SelectTrigger
+        aria-label="切换知识库语言"
+        data-testid="space-locale-select"
+        className={
+          size === "compact"
+            ? "h-7 w-auto min-w-[7.5rem] max-w-[11rem] gap-1.5 px-2 text-xs"
+            : "h-8 w-auto min-w-[8.5rem] max-w-[13rem] gap-1.5 px-2.5 text-xs"
+        }
+      >
+        <ConsoleIcon
+          name="language"
+          size={13}
+          className="shrink-0 text-muted-foreground"
+        />
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {spaceLocaleOptions.map((opt) => (
+          <SelectItem key={opt.value} value={opt.value} className="text-xs">
+            <span className="flex items-center gap-1.5">
+              <span>{opt.label}</span>
+              {opt.value.toLowerCase() === spaceDefaultLocale.toLowerCase() && (
+                <span className="text-[10px] text-muted-foreground">默认</span>
+              )}
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 
   const handleAfterDocumentDeleted = (
     deletedDocumentId: string,
@@ -1001,11 +1096,11 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     if (selectedDocumentId && affectedIds.has(selectedDocumentId)) {
       if (nextDoc) {
         onSelectDocument(nextDoc.documentId, {
-          locale: nextDoc.locale ?? effectiveEditorLocale,
+          locale: nextDoc.locale ?? effectiveSpaceLocale,
           replace: true,
         });
       } else {
-        onSelectSpaceRoot({ replace: true });
+        onSelectSpaceRoot({ locale: effectiveSpaceLocale, replace: true });
       }
     }
   };
@@ -1018,8 +1113,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     <SpaceTreePanel
       nodes={treeNodes}
       selectedNodeId={activeNodeId}
-      activeLocale={effectiveTreeLocale}
-      availableLocales={availableLocales}
+      activeLocale={effectiveSpaceLocale}
       canManageTree={canAuthor}
       canCreateDocument={canAuthor}
       canExportSubtree={canBulkExport}
@@ -1048,10 +1142,6 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         setTreeConflict(null);
       }}
       onRefreshTree={() => void refreshTreeOnly()}
-      onChangeTreeLocale={(loc) => {
-        setTreeLocale(loc);
-        void refreshTreeOnly(loc);
-      }}
       onSelectNode={(node) => {
         if (node.nodeId === activeNodeId && activeTab === "workspace") {
           setMobileTreeOpen(false);
@@ -1063,10 +1153,10 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
             setMobileTreeOpen(false);
             if (node.kind === "document" && node.documentId) {
               onSelectDocument(node.documentId, {
-                locale: effectiveEditorLocale,
+                locale: effectiveSpaceLocale,
               });
             } else {
-              onSelectFolder(node.nodeId);
+              onSelectFolder(node.nodeId, { locale: effectiveSpaceLocale });
             }
           },
         );
@@ -1101,7 +1191,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       trashCount={trashCount}
       onOpenTrash={() => {
         setMobileTreeOpen(false);
-        requestWithDirtyGuard("进入空间回收站", () => onSelectTab("trash"));
+        requestWithDirtyGuard("进入空间回收站", () =>
+          onSelectTab("trash", { locale: effectiveSpaceLocale }),
+        );
       }}
       onDuplicateDocument={(node) => {
         setMobileTreeOpen(false);
@@ -1112,14 +1204,14 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         requestWithDirtyGuard("进入文档审阅视图", () => {
           setMobileTreeOpen(false);
           onSelectDocument(node.documentId!, {
-            locale: effectiveEditorLocale,
+            locale: effectiveSpaceLocale,
             reviewMode: true,
           });
         });
       }}
       onCopyDocumentLink={(node) => {
         if (!node.documentId) return;
-        const link = `${window.location.origin}${window.location.pathname}#/projects/${encodeURIComponent(currentProject.id)}/spaces/${encodeURIComponent(space.id)}/docs/${encodeURIComponent(node.documentId)}?locale=${encodeURIComponent(effectiveEditorLocale)}`;
+        const link = `${window.location.origin}${window.location.pathname}#/projects/${encodeURIComponent(currentProject.id)}/spaces/${encodeURIComponent(space.id)}/docs/${encodeURIComponent(node.documentId)}?locale=${encodeURIComponent(effectiveSpaceLocale)}`;
         void copyTextToClipboard(link).then((ok) => {
           if (ok) setActionFeedback("已复制规范文档链接到剪贴板");
         });
@@ -1175,7 +1267,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     if (tab === activeTab) return;
     requestWithDirtyGuard(`切换到「${tab}」`, () => {
       if (settingsLeaveCheck.current?.() !== false) {
-        onSelectTab(tab);
+        onSelectTab(tab, { locale: effectiveSpaceLocale });
       }
     });
   };
@@ -1252,6 +1344,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
               </div>
 
               <div className="flex w-full min-w-0 shrink items-center justify-end gap-1.5 sm:w-auto sm:shrink-0 xl:gap-2">
+                {renderSpaceLocaleSelect("compact")}
                 {canImportSpace && (
                   <Button
                     type="button"
@@ -1372,41 +1465,40 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 </>
               }
               actions={
-                canImportSpace || canBulkExport ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {canImportSpace && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={Boolean(importDisabledReason)}
-                        title={
-                          importDisabledReason ??
-                          "导入 Markdown / Word / Markdown 压缩包"
-                        }
-                        data-testid="space-detail-import-btn"
-                        onClick={() =>
-                          setImportWizardState({ parentNodeId: null })
-                        }
-                      >
-                        <ConsoleIcon name="file_upload" size={14} />
-                        导入文档
-                      </Button>
-                    )}
-                    {canBulkExport && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        data-testid="space-detail-export-btn"
-                        onClick={() => setExportScope({ rootNode: null })}
-                      >
-                        <ConsoleIcon name="download" size={14} />
-                        导出知识库
-                      </Button>
-                    )}
-                  </div>
-                ) : undefined
+                <div className="flex flex-wrap items-center gap-2">
+                  {renderSpaceLocaleSelect("default")}
+                  {canImportSpace && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={Boolean(importDisabledReason)}
+                      title={
+                        importDisabledReason ??
+                        "导入 Markdown / Word / Markdown 压缩包"
+                      }
+                      data-testid="space-detail-import-btn"
+                      onClick={() =>
+                        setImportWizardState({ parentNodeId: null })
+                      }
+                    >
+                      <ConsoleIcon name="file_upload" size={14} />
+                      导入文档
+                    </Button>
+                  )}
+                  {canBulkExport && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      data-testid="space-detail-export-btn"
+                      onClick={() => setExportScope({ rootNode: null })}
+                    >
+                      <ConsoleIcon name="download" size={14} />
+                      导出知识库
+                    </Button>
+                  )}
+                </div>
               }
             />
 
@@ -1476,9 +1568,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 }
               >
                 <DocumentEditor
-                  key={`${selectedDocumentId}:${effectiveEditorLocale}:${reviewMode ? "review" : "edit"}:${docMetaVersion}`}
+                  key={`${selectedDocumentId}:${effectiveSpaceLocale}:${reviewMode ? "review" : "edit"}:${docMetaVersion}`}
                   documentId={selectedDocumentId}
-                  locale={effectiveEditorLocale}
+                  locale={effectiveSpaceLocale}
                   projectId={currentProject.id}
                   demo={demo}
                   scenario={routeQuery?.get("scenario") ?? ""}
@@ -1518,10 +1610,10 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                     void refreshTreeOnly();
                     const nextLoc =
                       created.variants.find(
-                        (v) => v.locale === effectiveEditorLocale,
+                        (v) => v.locale === effectiveSpaceLocale,
                       )?.locale ??
                       created.variants[0]?.locale ??
-                      effectiveEditorLocale;
+                      effectiveSpaceLocale;
                     if (created.spaceId === space.id) {
                       onSelectDocument(created.documentId, { locale: nextLoc });
                     } else if (onNavigateSpaceDoc) {
@@ -1539,16 +1631,22 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 space={space}
                 folder={selectedTreeNode}
                 allNodes={treeNodes}
+                activeLocale={effectiveSpaceLocale}
+                availableLocales={availableLocales}
                 canManageTree={canAuthor}
                 leftToolbarSlot={treeToggleControl}
-                onSelectRoot={() => onSelectSpaceRoot()}
+                onSelectRoot={() =>
+                  onSelectSpaceRoot({ locale: effectiveSpaceLocale })
+                }
                 onSelectNode={(node) => {
                   if (node.kind === "document" && node.documentId) {
                     onSelectDocument(node.documentId, {
-                      locale: effectiveEditorLocale,
+                      locale: effectiveSpaceLocale,
                     });
                   } else {
-                    onSelectFolder(node.nodeId);
+                    onSelectFolder(node.nodeId, {
+                      locale: effectiveSpaceLocale,
+                    });
                   }
                 }}
                 onCreateDocumentInFolder={(folderId) =>
@@ -1649,10 +1747,12 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 treeNodes={treeNodes}
                 documents={documents}
                 contractMode={contractMode}
-                onNavigateTab={(tab) => onSelectTab(tab)}
+                onNavigateTab={(tab) =>
+                  onSelectTab(tab, { locale: effectiveSpaceLocale })
+                }
                 onOpenDocument={(docId) => {
-                  onSelectTab("workspace");
-                  onSelectDocument(docId, { locale: effectiveEditorLocale });
+                  onSelectTab("workspace", { locale: effectiveSpaceLocale });
+                  onSelectDocument(docId, { locale: effectiveSpaceLocale });
                 }}
                 onCreateDocument={
                   canAuthor ? () => setCreateDocParentId(null) : undefined
@@ -1801,12 +1901,13 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           onSuccess={(newDoc) => {
             setCreateDocParentId(undefined);
             void refreshTreeOnly();
-            onSelectTab("workspace");
+            const targetLocale =
+              newDoc.locales[0] ||
+              newDoc.variants[0]?.locale ||
+              effectiveSpaceLocale;
+            onSelectTab("workspace", { locale: targetLocale });
             onSelectDocument(newDoc.id, {
-              locale:
-                newDoc.locales[0] ||
-                newDoc.variants[0]?.locale ||
-                effectiveEditorLocale,
+              locale: targetLocale,
             });
           }}
         />
@@ -1817,13 +1918,15 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           spaceId={space.id}
           nodes={treeNodes}
           defaultParentNodeId={createFolderParentId}
+          defaultLocale={space.defaultLocale ?? undefined}
+          availableLocales={availableLocales}
           spaceService={spaceService}
           onClose={() => setCreateFolderParentId(undefined)}
           onSuccess={(created) => {
             setCreateFolderParentId(undefined);
             void refreshTreeOnly();
-            onSelectTab("workspace");
-            onSelectFolder(created.nodeId);
+            onSelectTab("workspace", { locale: effectiveSpaceLocale });
+            onSelectFolder(created.nodeId, { locale: effectiveSpaceLocale });
           }}
         />
       )}
@@ -1832,6 +1935,8 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         <RenameFolderModal
           spaceId={space.id}
           folder={renameFolderTarget}
+          defaultLocale={space.defaultLocale ?? undefined}
+          availableLocales={availableLocales}
           spaceService={spaceService}
           onClose={() => setRenameFolderTarget(null)}
           onRefreshTree={() => refreshTreeOnly()}
@@ -1876,7 +1981,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
             setDeleteFolderTarget(null);
             void refreshTreeOnly();
             if (selectedFolderId === removedId) {
-              onSelectSpaceRoot();
+              onSelectSpaceRoot({ locale: effectiveSpaceLocale });
             }
           }}
         />
@@ -1923,11 +2028,11 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           }
           sourceSpaceId={space.id}
           sourceParentNodeId={duplicateDocTarget.parentNodeId}
-          currentLocale={effectiveEditorLocale}
+          currentLocale={effectiveSpaceLocale}
           variantLocales={
             duplicateDocTarget.variants.length > 0
               ? duplicateDocTarget.variants.map((v) => v.locale)
-              : [effectiveEditorLocale]
+              : [effectiveSpaceLocale]
           }
           editorService={editorService}
           spaceService={spaceService}
@@ -1937,10 +2042,10 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
             setDuplicateDocTarget(null);
             void refreshTreeOnly();
             const nextLoc =
-              created.variants.find((v) => v.locale === effectiveEditorLocale)
+              created.variants.find((v) => v.locale === effectiveSpaceLocale)
                 ?.locale ??
               created.variants[0]?.locale ??
-              effectiveEditorLocale;
+              effectiveSpaceLocale;
             if (created.spaceId === space.id) {
               onSelectDocument(created.documentId, { locale: nextLoc });
             } else if (onNavigateSpaceDoc) {
@@ -1957,7 +2062,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           spaceId={space.id}
           spaceName={space.name}
           spaceCoverImageAssetId={space.coverImageAssetId ?? null}
-          defaultLocale={effectiveEditorLocale}
+          defaultLocale={effectiveSpaceLocale}
           availableLocales={availableLocales}
           rootNode={exportScope.rootNode}
           demo={demo}
@@ -1980,7 +2085,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
             void refreshTreeOnly();
           }}
           onNavigateDocument={(_spcId, docId, loc) => {
-            onSelectTab("workspace");
+            onSelectTab("workspace", { locale: loc });
             onSelectDocument(docId, { locale: loc });
           }}
         />

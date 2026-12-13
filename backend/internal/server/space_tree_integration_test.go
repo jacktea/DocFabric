@@ -756,6 +756,90 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		want(request("POST", "/spaces/sutsa/folders", "suta", map[string]any{"name": "Proj Frozen"}, map[string]string{"Idempotency-Key": "del-arch-proj-001"}), 409, "ARCHIVED")
 	})
 
+	t.Run("folder_localized_labels_and_tree_projection", func(t *testing.T) {
+		exec(`INSERT INTO spaces(id,project_id,name,default_locale) VALUES('suti18n','sutp','Localized Space','zh-CN');`)
+		created := request("POST", "/spaces/suti18n/folders", "sute", map[string]any{
+			"name":   "快速上手",
+			"slug":   "quick-start",
+			"labels": map[string]any{"en-us": "  Quick Start  ", "ja": "クイックスタート"},
+		}, map[string]string{"Idempotency-Key": "folder-i18n-0001"})
+		want(created, 201, "")
+		fid := created.body["nodeId"].(string)
+		labelsMap, ok := created.body["labels"].(map[string]any)
+		if !ok || labelsMap["en-US"] != "Quick Start" || labelsMap["ja"] != "クイックスタート" {
+			t.Fatalf("unexpected folder labels on create: %s", created.raw)
+		}
+
+		// Untranslated sibling folder
+		plain := request("POST", "/spaces/suti18n/folders", "sute", map[string]any{
+			"name": "进阶指南",
+			"slug": "advanced",
+		}, map[string]string{"Idempotency-Key": "folder-i18n-0002"})
+		want(plain, 201, "")
+		plainID := plain.body["nodeId"].(string)
+
+		// GET /tree?locale=en-US projects localized displayTitle and missingRequestedLocale
+		enTree := request("GET", "/spaces/suti18n/tree?locale=en-US", "sute", nil, nil)
+		want(enTree, 200, "")
+		byID := map[string]map[string]any{}
+		for _, item := range enTree.body["nodes"].([]any) {
+			n := item.(map[string]any)
+			byID[n["nodeId"].(string)] = n
+		}
+		if byID[fid]["displayTitle"] != "Quick Start" || byID[fid]["missingRequestedLocale"] != false {
+			t.Fatalf("expected translated folder displayTitle=Quick Start, got %+v", byID[fid])
+		}
+		if byID[plainID]["displayTitle"] != "进阶指南" || byID[plainID]["missingRequestedLocale"] != true {
+			t.Fatalf("expected untranslated folder fallback=进阶指南 with missingRequestedLocale=true, got %+v", byID[plainID])
+		}
+
+		// PATCH updates labels and rotates ETag; stale If-Match returns 412; clearing with {} removes labels
+		updated := request("PATCH", "/spaces/suti18n/nodes/"+fid, "sute", map[string]any{
+			"labels": map[string]any{"en-US": "Getting Started"},
+		}, map[string]string{"If-Match": created.etag})
+		want(updated, 200, "")
+		if updated.etag == created.etag {
+			t.Fatal("updating folder labels must rotate ETag")
+		}
+		want(request("PATCH", "/spaces/suti18n/nodes/"+fid, "sute", map[string]any{
+			"labels": map[string]any{"en-US": "Stale"},
+		}, map[string]string{"If-Match": created.etag}), 412, "RESOURCE_CONFLICT")
+
+		// Invalid labels (blank value / duplicate normalized locale) -> 422
+		want(request("PATCH", "/spaces/suti18n/nodes/"+fid, "sute", map[string]any{
+			"labels": map[string]any{"en-US": "   "},
+		}, map[string]string{"If-Match": updated.etag}), 422, "VALIDATION_FAILED")
+		want(request("PATCH", "/spaces/suti18n/nodes/"+fid, "sute", map[string]any{
+			"labels": map[string]any{"en-us": "A", "en-US": "B"},
+		}, map[string]string{"If-Match": updated.etag}), 422, "VALIDATION_FAILED")
+
+		// Clearing with {} removes labels
+		cleared := request("PATCH", "/spaces/suti18n/nodes/"+fid, "sute", map[string]any{
+			"labels": map[string]any{},
+		}, map[string]string{"If-Match": updated.etag})
+		want(cleared, 200, "")
+		if _, hasLabels := cleared.body["labels"]; hasLabels {
+			t.Fatalf("expected labels omitted after clearing with {}, got %s", cleared.raw)
+		}
+
+		// Labels on document node -> 422
+		d := createDoc("suti18n", "i18n-doc-0000001", "sute", "Doc", nil, nil)
+		want(d, 201, "")
+		dID := d.body["documentId"].(string)
+		docTree := request("GET", "/spaces/suti18n/tree", "sute", nil, nil)
+		want(docTree, 200, "")
+		var docETag string
+		for _, item := range docTree.body["nodes"].([]any) {
+			n := item.(map[string]any)
+			if n["nodeId"] == dID {
+				docETag = n["etag"].(string)
+			}
+		}
+		want(request("PATCH", "/spaces/suti18n/nodes/"+dID, "sute", map[string]any{
+			"labels": map[string]any{"en-US": "Nope"},
+		}, map[string]string{"If-Match": docETag}), 422, "VALIDATION_FAILED")
+	})
+
 	t.Run("outbox_events_and_paired_audit", func(t *testing.T) {
 		for _, op := range []string{"space-folder-create", "space-node-update", "space-folder-delete", "document-create"} {
 			events := count(`SELECT count(*) FROM outbox_events WHERE project_id='sutp' AND event_type='core.change.v1' AND payload->>'operation'=$1 AND payload->'target'->>'kind'='space_node'`, op)

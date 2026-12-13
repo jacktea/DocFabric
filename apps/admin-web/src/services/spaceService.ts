@@ -372,6 +372,7 @@ function adaptSpaceTreeNode(
     position: node.position,
     etag: node.etag,
     name: node.name,
+    labels: node.labels,
     slug: node.slug,
     documentId: node.documentId,
     ownerUserId: node.ownerUserId,
@@ -400,6 +401,7 @@ function adaptSpaceNodeMutation(
     position: node.position,
     etag,
     name: node.name,
+    labels: node.labels,
     slug: node.slug,
     documentId: node.documentId,
     ownerUserId: null,
@@ -686,6 +688,9 @@ export class HttpSpaceService implements SpaceService {
   ): Promise<SpaceTreeNodeItem> {
     if (!input.name?.trim()) throw new Error("422: 文件夹名称不能为空");
     const body: Record<string, unknown> = { name: input.name.trim() };
+    if (input.labels !== undefined && Object.keys(input.labels).length > 0) {
+      body.labels = input.labels;
+    }
     if (input.slug !== undefined) body.slug = input.slug;
     if (input.parentNodeId !== undefined)
       body.parentNodeId = input.parentNodeId;
@@ -709,6 +714,7 @@ export class HttpSpaceService implements SpaceService {
   ): Promise<SpaceTreeNodeItem> {
     const body: Record<string, unknown> = {};
     if (input.name !== undefined) body.name = input.name.trim();
+    if (input.labels !== undefined) body.labels = input.labels;
     if (input.slug !== undefined) body.slug = input.slug;
     if (input.parentNodeId !== undefined)
       body.parentNodeId = input.parentNodeId;

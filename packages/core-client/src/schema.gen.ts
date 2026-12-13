@@ -5753,6 +5753,10 @@ export interface components {
       /** @description Dense 1-based sibling slot under (spaceId, parentNodeId) */
       position: number;
       name: components["schemas"]["Name"] | null;
+      /** @description Optional per-locale display names for folder nodes. */
+      labels?: {
+        [key: string]: string;
+      };
       slug?: components["schemas"]["ContentSlug"];
       documentId: components["schemas"]["NullableId"];
       authorization: components["schemas"]["AuthorizationContext"];
@@ -5765,6 +5769,10 @@ export interface components {
       position: number;
       etag: components["schemas"]["StrongETag"];
       name: components["schemas"]["Name"] | null;
+      /** @description Optional per-locale display names for folder nodes. */
+      labels?: {
+        [key: string]: string;
+      };
       slug?: components["schemas"]["ContentSlug"];
       documentId: components["schemas"]["NullableId"];
       ownerUserId: components["schemas"]["NullableId"];
@@ -5790,15 +5798,23 @@ export interface components {
     /** @description New folder in the path Space. Omitted or null parentNodeId creates at the Space root; a present parentNodeId must reference an existing folder in the same Space (folders may not be placed under documents). */
     CreateSpaceFolder: {
       name: components["schemas"]["Name"];
+      /** @description Optional per-locale display names keyed by BCP-47 locale. */
+      labels?: {
+        [key: string]: string;
+      };
       /** @description Omit to allocate from name. Explicit values must be unique among folders in the Space. */
       slug?: components["schemas"]["ContentSlug"];
       parentNodeId?: components["schemas"]["NullableId"];
       /** @description Optional 1-based target slot among siblings; omitted appends at the end */
       position?: number;
     };
-    /** @description Rename/re-slug a folder or move/reorder any node in the Space. name and slug apply to folder nodes only. Moving a folder under a document or forming a cycle is rejected. */
+    /** @description Rename/re-slug/re-localize a folder or move/reorder any node in the Space. name, slug and labels apply to folder nodes only. Moving a folder under a document or forming a cycle is rejected. */
     UpdateSpaceNode: {
       name?: components["schemas"]["Name"];
+      /** @description Optional complete replacement map of per-locale folder display names ({} clears all; folder nodes only). */
+      labels?: {
+        [key: string]: string;
+      };
       /** @description Omit to preserve the current slug (folder nodes only). */
       slug?: components["schemas"]["ContentSlug"];
       parentNodeId?: components["schemas"]["NullableId"];

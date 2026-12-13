@@ -623,7 +623,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("附件", "Attachment")), escapeTypstMarkup(g.t("附件不可用", "Attachment unavailable")))
 			return
 		}
-		fmt.Fprintf(b, "#df-card(%s, [#raw(%s, block: false) (%s, %s)])\n\n",
+		fmt.Fprintf(b, "#df-card(%s, [#raw(%s, block: false); (%s, %s)])\n\n",
 			typstString(g.t("附件", "Attachment")),
 			typstString(blk.Asset.Filename),
 			escapeTypstMarkup(blk.Asset.MediaType),
@@ -1327,16 +1327,16 @@ func (g *generator) renderInlines(doc *transfer.ExportNode, inlines []transfer.R
 			if name == "" {
 				name = inl.UserID
 			}
-			fmt.Fprintf(&b, "#text(weight: \"semibold\", fill: rgb(\"#1D4ED8\"))[\\@%s]", escapeTypstMarkup(name))
+			fmt.Fprintf(&b, "#text(weight: \"semibold\", fill: rgb(\"#1D4ED8\"))[\\@%s];", escapeTypstMarkup(name))
 		case "inlineMath":
 			if ok, _ := isSupportedMitexLatex(inl.Latex); ok {
 				g.usesMitex = true
-				fmt.Fprintf(&b, "#mi(%s)", typstString(strings.TrimSpace(inl.Latex)))
+				fmt.Fprintf(&b, "#mi(%s);", typstString(strings.TrimSpace(inl.Latex)))
 			} else {
 				if g.bundle != nil {
 					g.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex inlineMath degraded to monospace text in PDF", doc.DocumentID)
 				}
-				fmt.Fprintf(&b, "#raw(%s, block: false)", typstString(strings.TrimSpace(inl.Latex)))
+				fmt.Fprintf(&b, "#raw(%s, block: false);", typstString(strings.TrimSpace(inl.Latex)))
 			}
 		case "text":
 			if inl.Text == "" {
@@ -1412,6 +1412,9 @@ func (g *generator) renderTextRun(doc *transfer.ExportNode, text string, marks [
 				}
 			}
 		}
+	}
+	if strings.HasPrefix(out, "#") {
+		out += ";"
 	}
 	return out
 }
@@ -1533,6 +1536,9 @@ func sanitizeLabelPart(s string) string {
 	out := strings.Trim(b.String(), "-")
 	if out == "" {
 		return "x"
+	}
+	if strings.HasPrefix(out, "#") {
+		out += ";"
 	}
 	return out
 }

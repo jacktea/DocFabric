@@ -11628,6 +11628,8 @@ type CreateSpace struct {
 
 // CreateSpaceFolder New folder in the path Space. Omitted or null parentNodeId creates at the Space root; a present parentNodeId must reference an existing folder in the same Space (folders may not be placed under documents).
 type CreateSpaceFolder struct {
+	// Labels Optional per-locale display names keyed by BCP-47 locale.
+	Labels       *map[string]string            `json:"labels,omitempty"`
 	Name         Name                          `json:"name"`
 	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
 
@@ -16882,9 +16884,12 @@ type SpaceNode struct {
 	Authorization AuthorizationContext          `json:"authorization"`
 	DocumentId    nullable.Nullable[NullableId] `json:"documentId"`
 	Kind          SpaceNodeKind                 `json:"kind"`
-	Name          nullable.Nullable[Name]       `json:"name"`
-	NodeId        Id                            `json:"nodeId"`
-	ParentNodeId  nullable.Nullable[NullableId] `json:"parentNodeId"`
+
+	// Labels Optional per-locale display names for folder nodes.
+	Labels       *map[string]string            `json:"labels,omitempty"`
+	Name         nullable.Nullable[Name]       `json:"name"`
+	NodeId       Id                            `json:"nodeId"`
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId"`
 
 	// Position Dense 1-based sibling slot under (spaceId, parentNodeId)
 	Position  int `json:"position"`
@@ -16934,17 +16939,20 @@ type SpaceTrashList struct {
 
 // SpaceTreeNode Permission-masked node entry returned by GET /spaces/{spaceId}/tree. Carries strong ETag for If-Match operations and optional locale-projected summary metadata for document nodes.
 type SpaceTreeNode struct {
-	DisplayTitle           nullable.Nullable[Name]           `json:"displayTitle"`
-	DocumentId             nullable.Nullable[NullableId]     `json:"documentId"`
-	EditorialState         nullable.Nullable[EditorialState] `json:"editorialState"`
-	Etag                   StrongETag                        `json:"etag"`
-	Kind                   SpaceNodeKind                     `json:"kind"`
-	MissingRequestedLocale bool                              `json:"missingRequestedLocale"`
-	Name                   nullable.Nullable[Name]           `json:"name"`
-	NodeId                 Id                                `json:"nodeId"`
-	OwnerUserId            nullable.Nullable[NullableId]     `json:"ownerUserId"`
-	ParentNodeId           nullable.Nullable[NullableId]     `json:"parentNodeId"`
-	Position               int                               `json:"position"`
+	DisplayTitle   nullable.Nullable[Name]           `json:"displayTitle"`
+	DocumentId     nullable.Nullable[NullableId]     `json:"documentId"`
+	EditorialState nullable.Nullable[EditorialState] `json:"editorialState"`
+	Etag           StrongETag                        `json:"etag"`
+	Kind           SpaceNodeKind                     `json:"kind"`
+
+	// Labels Optional per-locale display names for folder nodes.
+	Labels                 *map[string]string            `json:"labels,omitempty"`
+	MissingRequestedLocale bool                          `json:"missingRequestedLocale"`
+	Name                   nullable.Nullable[Name]       `json:"name"`
+	NodeId                 Id                            `json:"nodeId"`
+	OwnerUserId            nullable.Nullable[NullableId] `json:"ownerUserId"`
+	ParentNodeId           nullable.Nullable[NullableId] `json:"parentNodeId"`
+	Position               int                           `json:"position"`
 
 	// Slug Readable identity-level route segment, unique per entity kind within a Space.
 	Slug     *ContentSlug     `json:"slug,omitempty"`
@@ -17511,8 +17519,10 @@ type UpdateSpace struct {
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
 }
 
-// UpdateSpaceNode Rename/re-slug a folder or move/reorder any node in the Space. name and slug apply to folder nodes only. Moving a folder under a document or forming a cycle is rejected.
+// UpdateSpaceNode Rename/re-slug/re-localize a folder or move/reorder any node in the Space. name, slug and labels apply to folder nodes only. Moving a folder under a document or forming a cycle is rejected.
 type UpdateSpaceNode struct {
+	// Labels Optional complete replacement map of per-locale folder display names ({} clears all; folder nodes only).
+	Labels       *map[string]string            `json:"labels,omitempty"`
 	Name         *Name                         `json:"name,omitempty"`
 	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
 

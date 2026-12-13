@@ -24,6 +24,7 @@ export function kindLabel(kind: SiteSource["kind"]): string {
 export interface SpaceSubtreeOption {
   id: string;
   name: string;
+  labels?: Record<string, string>;
   slug?: string;
   kind: "folder" | "document";
   depth: number;
@@ -37,6 +38,7 @@ export function flattenSpaceTreeOptions(
     parentNodeId: string | null;
     position: number;
     name?: string | null;
+    labels?: Record<string, string>;
     displayTitle?: string | null;
     slug?: string;
   }[],
@@ -58,15 +60,15 @@ export function flattenSpaceTreeOptions(
       (a, b) => a.position - b.position || a.nodeId.localeCompare(b.nodeId),
     );
     for (const node of children) {
-      const name =
-        (node.kind === "folder" ? node.name : node.displayTitle) ??
-        node.name ??
-        node.nodeId;
+      const name = node.displayTitle ?? node.name ?? node.nodeId;
       const prefix = depth > 1 ? `${"　".repeat(depth - 1)}└ ` : "";
       const kindTag = node.kind === "folder" ? "[文件夹] " : "[文档] ";
       out.push({
         id: node.nodeId,
         name,
+        ...(node.labels && Object.keys(node.labels).length > 0
+          ? { labels: { ...node.labels } }
+          : {}),
         slug: node.slug,
         kind: node.kind,
         depth,

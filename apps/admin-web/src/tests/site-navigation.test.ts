@@ -507,3 +507,94 @@ test("setNodeLocaleLabel sets, updates and clears per-locale labels cleanly", ()
   const cleared = setNodeLocaleLabel(withEn, "en-US", "   ");
   assert.equal(cleared.labels, undefined);
 });
+
+test("importSpaceTreeToNavigation and convertToManual preserve localized folder labels", () => {
+  let seq = 0;
+  const nextId = () => `loc-${++seq}`;
+  const spaceNodes = [
+    {
+      nodeId: "f_guides",
+      kind: "folder" as const,
+      parentNodeId: null,
+      position: 1,
+      name: "快速上手",
+      labels: { "en-US": "Quick Start", ja: "クイックスタート" },
+      displayTitle: "快速上手",
+      slug: "quick-start",
+    },
+    {
+      nodeId: "d_intro",
+      kind: "document" as const,
+      parentNodeId: "f_guides",
+      position: 1,
+      displayTitle: "简介",
+      slug: "intro",
+      documentId: "d_intro",
+    },
+  ];
+
+  // Site default zh-CN matches Space default zh-CN -> label uses 快速上手, labels keeps en-US & ja.
+  const manualSameDefault = importSpaceTreeToNavigation({
+    spaceId: "s_1",
+    siteDefaultLocale: "zh-CN",
+    spaceDefaultLocale: "zh-CN",
+    spaceNodes,
+    existingNodes: [],
+    resolved: [],
+    mode: "manual",
+    merge: "replace",
+    nextId,
+  });
+  assert.equal(manualSameDefault.nodes[0]?.kind, "group");
+  assert.equal(manualSameDefault.nodes[0]?.label, "快速上手");
+  assert.deepEqual(manualSameDefault.nodes[0]?.labels, {
+    "en-US": "Quick Start",
+    ja: "クイックスタート",
+  });
+
+  // Site default en-US differs from Space default zh-CN -> label switches to Quick Start, labels keeps zh-CN & ja.
+  const subtreeDiffDefault = importSpaceTreeToNavigation({
+    spaceId: "s_1",
+    siteDefaultLocale: "en-US",
+    spaceDefaultLocale: "zh-CN",
+    spaceNodes,
+    existingNodes: [],
+    resolved: [],
+    mode: "subtree",
+    merge: "replace",
+    nextId,
+  });
+  assert.equal(subtreeDiffDefault.nodes[0]?.kind, "subtree");
+  assert.equal(subtreeDiffDefault.nodes[0]?.label, "Quick Start");
+  assert.deepEqual(subtreeDiffDefault.nodes[0]?.labels, {
+    "zh-CN": "快速上手",
+    ja: "クイックスタート",
+  });
+
+  // convertToManual carries resolved child folder labels onto generated groups.
+  const subNode = makeSubtree("sub-1", "Docs", "/docs", "s_1", "f_root");
+  const resolvedSub = resolved({
+    nodeId: "sub-1",
+    kind: "subtree",
+    children: [
+      resolved({
+        nodeId: "gen-f",
+        kind: "group",
+        label: "快速上手",
+        labels: { "en-US": "Quick Start" },
+        route: "/docs/quick-start",
+        children: [
+          resolved({
+            nodeId: "gen-d",
+            kind: "page",
+            label: "简介",
+            route: "/docs/intro",
+            documentId: "d_intro",
+          }),
+        ],
+      }),
+    ],
+  });
+  const converted = convertToManual(subNode, resolvedSub, nextId);
+  assert.deepEqual(converted.children?.[0]?.labels, { "en-US": "Quick Start" });
+});

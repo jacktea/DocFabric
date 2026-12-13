@@ -8,6 +8,12 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0011 — Space folder localized labels (`0011_space_folder_labels.sql`)
+
+Forward `0011_space_folder_labels.sql` preserves `0001_core.sql` through `0010_cleanup_tombstones_and_indexes.sql` byte-for-byte and brings the manifest to **11 migrations / 148 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no tables or triggers added). It adds:
+
+- `public.space_nodes.labels`: `jsonb NOT NULL DEFAULT '{}'::jsonb` storing per-locale folder display names (`{ "<locale>": "<name>" }`), constrained by `space_nodes_labels_check` (`jsonb_typeof(labels) = 'object'` and `labels = '{}'::jsonb` for non-folder nodes).
+
 ## 0010 — Cleanup tombstones and operational history indexes (`0010_cleanup_tombstones_and_indexes.sql`)
 
 Forward `0010_cleanup_tombstones_and_indexes.sql` (`P8-T028`) preserves `0001_core.sql` through `0009_ai_job_translation_checkpoint.sql` byte-for-byte and brings the manifest to **10 migrations / 148 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no `z_core_change` trigger added). It adds:

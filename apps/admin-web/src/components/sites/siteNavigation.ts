@@ -57,11 +57,13 @@ export function makeGroup(
   label: string,
   route: string,
   children: SiteNavigationNode[] = [],
+  labels?: Record<string, string>,
 ): SiteNavigationNode {
   return {
     kind: "group",
     nodeId,
     label,
+    ...(labels && Object.keys(labels).length > 0 ? { labels } : {}),
     route,
     children,
     documentId: null,
@@ -76,11 +78,13 @@ export function makePage(
   route: string,
   documentId: string,
   children: SiteNavigationNode[] = [],
+  labels?: Record<string, string>,
 ): SiteNavigationNode {
   return {
     kind: "page",
     nodeId,
     label,
+    ...(labels && Object.keys(labels).length > 0 ? { labels } : {}),
     route,
     children: children.length > 0 ? children : null,
     documentId,
@@ -95,11 +99,13 @@ export function makeSubtree(
   route: string,
   spaceId: string,
   rootNodeId: string,
+  labels?: Record<string, string>,
 ): SiteNavigationNode {
   return {
     kind: "subtree",
     nodeId,
     label,
+    ...(labels && Object.keys(labels).length > 0 ? { labels } : {}),
     route,
     children: null,
     documentId: null,
@@ -355,6 +361,10 @@ function convertResolvedChild(
   const nested = (child.children ?? []).map((item) =>
     convertResolvedChild(item, nextId),
   );
+  const labels =
+    child.labels && Object.keys(child.labels).length > 0
+      ? { ...child.labels }
+      : undefined;
   if (child.documentId) {
     return makePage(
       nextId(),
@@ -362,9 +372,10 @@ function convertResolvedChild(
       child.route,
       child.documentId,
       nested,
+      labels,
     );
   }
-  return makeGroup(nextId(), child.label, child.route, nested);
+  return makeGroup(nextId(), child.label, child.route, nested, labels);
 }
 
 export function convertToManual(
@@ -375,7 +386,11 @@ export function convertToManual(
   const children = (resolved?.children ?? []).map((child) =>
     convertResolvedChild(child, nextId),
   );
-  return makeGroup(node.nodeId, node.label, node.route, children);
+  const labels =
+    node.labels && Object.keys(node.labels).length > 0
+      ? { ...node.labels }
+      : undefined;
+  return makeGroup(node.nodeId, node.label, node.route, children, labels);
 }
 
 export type PaletteDocument = {
@@ -585,10 +600,65 @@ export type SpaceTreeImportNode = {
   parentNodeId: string | null;
   position: number;
   name?: string | null;
+  labels?: Record<string, string>;
   displayTitle?: string | null;
   slug?: string;
   documentId?: string | null;
 };
+
+/** Resolve default-locale label and per-locale labels map for an imported folder. */
+export function resolveFolderNavigationLabels(
+  item: Pick<
+    SpaceTreeImportNode,
+    "nodeId" | "name" | "displayTitle" | "labels"
+  >,
+  siteDefaultLocale?: string,
+  spaceDefaultLocale?: string,
+): { label: string; labels?: Record<string, string> } {
+  const findInMap = (
+    map: Record<string, string> | undefined,
+    locale: string | undefined,
+  ): string | undefined => {
+    if (!map || !locale) return undefined;
+    if (map[locale]?.trim()) return map[locale].trim();
+    const match = Object.entries(map).find(
+      ([k, v]) => k.toLowerCase() === locale.toLowerCase() && v.trim() !== "",
+    );
+    return match?.[1]?.trim();
+  };
+
+  const defaultLabel =
+    findInMap(item.labels, siteDefaultLocale) ??
+    item.displayTitle?.trim() ??
+    item.name?.trim() ??
+    item.nodeId;
+
+  const extra: Record<string, string> = {};
+  for (const [loc, val] of Object.entries(item.labels ?? {})) {
+    const trimmed = val.trim();
+    if (!trimmed) continue;
+    if (
+      siteDefaultLocale &&
+      loc.toLowerCase() === siteDefaultLocale.toLowerCase()
+    ) {
+      continue;
+    }
+    extra[loc] = trimmed;
+  }
+  if (
+    spaceDefaultLocale &&
+    siteDefaultLocale &&
+    spaceDefaultLocale.toLowerCase() !== siteDefaultLocale.toLowerCase() &&
+    item.name?.trim() &&
+    !findInMap(extra, spaceDefaultLocale)
+  ) {
+    extra[spaceDefaultLocale] = item.name.trim();
+  }
+  return {
+    label: defaultLabel,
+    ...(Object.keys(extra).length > 0 ? { labels: extra } : {}),
+  };
+}
 
 export type SpaceNavigationImportMode = "manual" | "subtree";
 export type SpaceNavigationMergeMode = "append" | "replace";
@@ -606,6 +676,8 @@ export interface SpaceNavigationImportResult {
 export function importSpaceTreeToNavigation(input: {
   spaceId: string;
   rootNodeId?: string | null;
+  siteDefaultLocale?: string;
+  spaceDefaultLocale?: string;
   spaceNodes: readonly SpaceTreeImportNode[];
   existingNodes: SiteNavigationNode[];
   resolved: Iterable<ResolvedNavigationNode>;
@@ -692,13 +764,26 @@ export function importSpaceTreeToNavigation(input: {
         skippedDuplicates++;
         continue;
       }
-      const label =
-        (seed.kind === "folder" ? seed.name : seed.displayTitle) ??
-        seed.name ??
-        seed.nodeId;
-      const route = claimUniqueRoute(label, seed.slug);
+      const resolvedSeed =
+        seed.kind === "folder"
+          ? resolveFolderNavigationLabels(
+              seed,
+              input.siteDefaultLocale,
+              input.spaceDefaultLocale,
+            )
+          : {
+              label: seed.displayTitle ?? seed.name ?? seed.nodeId,
+            };
+      const route = claimUniqueRoute(resolvedSeed.label, seed.slug);
       imported.push(
-        makeSubtree(input.nextId(), label, route, input.spaceId, seed.nodeId),
+        makeSubtree(
+          input.nextId(),
+          resolvedSeed.label,
+          route,
+          input.spaceId,
+          seed.nodeId,
+          resolvedSeed.labels,
+        ),
       );
       existingSubtreeKeys.add(key);
       budget--;
@@ -789,10 +874,22 @@ export function importSpaceTreeToNavigation(input: {
           budget++;
           continue;
         }
-        const label = item.name ?? item.nodeId;
-        const route = claimUniqueRoute(label, item.slug);
+        const resolvedFolder = resolveFolderNavigationLabels(
+          item,
+          input.siteDefaultLocale,
+          input.spaceDefaultLocale,
+        );
+        const route = claimUniqueRoute(resolvedFolder.label, item.slug);
         addedCount++;
-        out.push(makeGroup(input.nextId(), label, route, children));
+        out.push(
+          makeGroup(
+            input.nextId(),
+            resolvedFolder.label,
+            route,
+            children,
+            resolvedFolder.labels,
+          ),
+        );
         continue;
       }
 

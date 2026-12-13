@@ -16233,6 +16233,172 @@
       "expect": "invalid"
     },
     {
+      "id": "createSpaceFolder-with-labels-request",
+      "operationId": "createSpaceFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-labels-0001"
+        },
+        "body": {
+          "name": "快速上手",
+          "labels": {
+            "en-US": "Quick Start",
+            "ja": "クイックスタート"
+          },
+          "slug": "quick-start",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-with-labels-response",
+      "operationId": "createSpaceFolder",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"node-fl1\""
+        },
+        "body": {
+          "nodeId": "f_quickstart",
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "kind": "folder",
+          "parentNodeId": null,
+          "position": 1,
+          "name": "快速上手",
+          "labels": {
+            "en-US": "Quick Start",
+            "ja": "クイックスタート"
+          },
+          "slug": "quick-start",
+          "documentId": null,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-with-labels-request",
+      "operationId": "updateSpaceNode",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_quickstart"
+        },
+        "headers": {
+          "if-match": "\"node-fl1\""
+        },
+        "body": {
+          "labels": {
+            "en-US": "Getting Started"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-invalid-empty-label-value",
+      "operationId": "updateSpaceNode",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_quickstart"
+        },
+        "headers": {
+          "if-match": "\"node-fl1\""
+        },
+        "body": {
+          "labels": {
+            "en-US": ""
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getSpaceTree-folder-localized-response",
+      "operationId": "getSpaceTree",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "defaultLocale": "zh-CN",
+          "requestedLocale": "en-US",
+          "nodes": [
+            {
+              "nodeId": "f_quickstart",
+              "kind": "folder",
+              "parentNodeId": null,
+              "position": 1,
+              "etag": "\"node-fl1\"",
+              "name": "快速上手",
+              "labels": {
+                "en-US": "Quick Start"
+              },
+              "slug": "quick-start",
+              "documentId": null,
+              "ownerUserId": null,
+              "displayTitle": "Quick Start",
+              "missingRequestedLocale": false,
+              "editorialState": null,
+              "variants": []
+            },
+            {
+              "nodeId": "f_untranslated",
+              "kind": "folder",
+              "parentNodeId": null,
+              "position": 2,
+              "etag": "\"node-fl2\"",
+              "name": "进阶指南",
+              "slug": "advanced",
+              "documentId": null,
+              "ownerUserId": null,
+              "displayTitle": "进阶指南",
+              "missingRequestedLocale": true,
+              "editorialState": null,
+              "variants": []
+            }
+          ],
+          "summary": {
+            "totalNodes": 2,
+            "folderCount": 2,
+            "documentCount": 0
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "duplicateDocument-single-requires-sourceLocale",
       "operationId": "duplicateDocument",
       "direction": "request",

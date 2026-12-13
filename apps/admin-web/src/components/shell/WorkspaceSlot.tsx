@@ -327,12 +327,13 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                 demo: pageDemo,
               });
             }}
-            onSelectTab={(tab) => {
+            onSelectTab={(tab, opts) => {
               window.location.hash = buildSpaceWorkspaceHash(
                 currentProject.id,
                 effectiveSpaceId,
                 {
                   tab,
+                  locale: opts?.locale ?? editorParams.get("locale"),
                   demo: pageDemo,
                 },
               );
@@ -371,7 +372,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                 folderId,
                 {
                   demo: pageDemo,
-                  locale: editorParams.get("locale"),
+                  locale: opts?.locale ?? editorParams.get("locale"),
                 },
               );
               if (opts?.replace) {
@@ -392,6 +393,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
                 effectiveSpaceId,
                 {
                   tab: "workspace",
+                  locale: opts?.locale ?? editorParams.get("locale"),
                   demo: pageDemo,
                 },
               );

@@ -2368,3 +2368,116 @@ func TestTypstMathBlockAlignmentLeftCenterRightAndCompile(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerate_InlineExpressionsFollowedByPunctuationAndParens(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "paragraph",
+				"id":   "p-vtable",
+				"content": []any{
+					map[string]any{"type": "text", "text": "In C++, every virtual function in a class has a pointer in a table called "},
+					map[string]any{"type": "text", "text": "vtable", "marks": []any{map[string]any{"type": "code"}}},
+					map[string]any{"type": "text", "text": "(virtual function table). Also check "},
+					map[string]any{"type": "text", "text": "config", "marks": []any{map[string]any{"type": "code"}}},
+					map[string]any{"type": "text", "text": ".yaml; next item "},
+					map[string]any{"type": "text", "text": "arr", "marks": []any{map[string]any{"type": "code"}}},
+					map[string]any{"type": "text", "text": "[0]."},
+				},
+			},
+			map[string]any{
+				"type": "paragraph",
+				"id":   "p-marks",
+				"content": []any{
+					map[string]any{"type": "text", "text": "Bold", "marks": []any{map[string]any{"type": "bold"}}},
+					map[string]any{"type": "text", "text": "(note) and "},
+					map[string]any{"type": "text", "text": "Italic", "marks": []any{map[string]any{"type": "italic"}}},
+					map[string]any{"type": "text", "text": ".field; "},
+					map[string]any{
+						"type":  "text",
+						"text":  "Docs",
+						"marks": []any{map[string]any{"type": "link", "attrs": map[string]any{"href": "https://example.org"}}},
+					},
+					map[string]any{"type": "text", "text": "(external) and "},
+					map[string]any{
+						"type": "mention",
+						"attrs": map[string]any{
+							"userId": "u1",
+						},
+					},
+					map[string]any{"type": "text", "text": "(owner). Nested "},
+					map[string]any{
+						"type":  "text",
+						"text":  "boldCode",
+						"marks": []any{map[string]any{"type": "code"}, map[string]any{"type": "bold"}},
+					},
+					map[string]any{"type": "text", "text": "(nested) and degraded math "},
+					map[string]any{"type": "inlineMath", "attrs": map[string]any{"latex": `\newcommand{\foo}{1}`}},
+					map[string]any{"type": "text", "text": "(fallback); ok."},
+				},
+			},
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(ctx, &transfer.DocumentContent{
+		DocumentID: "doc-inline-term",
+		Locale:     "en-US",
+		Title:      "Inline Termination",
+		Body:       body,
+	}, transfer.FuncResolver{
+		User: func(_ context.Context, userID string) (string, bool) {
+			if userID == "u1" {
+				return "Alice", true
+			}
+			return "", false
+		},
+	})
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true, CoverDate: "2026-12-13"})
+	if err != nil {
+		t.Fatalf("typst.Generate: %v", err)
+	}
+
+	for _, want := range []string{
+		`#raw("vtable", block: false);(virtual function table)`,
+		`#raw("config", block: false);.yaml; next item`,
+		`#raw("arr", block: false);\[0\].`,
+		`#strong[Bold];(note)`,
+		`#emph[Italic];.field;`,
+		`#link("https://example.org")[Docs];(external)`,
+		`#text(weight: "semibold", fill: rgb("#1D4ED8"))[\@Alice];(owner)`,
+		`#strong[#raw("boldCode", block: false)];(nested)`,
+		`#raw("\\newcommand{\\foo}{1}", block: false);(fallback); ok.`,
+	} {
+		if !strings.Contains(pkg.MainTypst, want) {
+			t.Fatalf("MainTypst missing %q:\n%s", want, pkg.MainTypst)
+		}
+	}
+
+	binPath, err := exec.LookPath("typst")
+	if err != nil {
+		t.Skip("typst binary not installed; skipping real Typst PDF compile check")
+	}
+	compiler := typst.NewCompiler(typst.CompilerConfig{
+		BinPath:         binPath,
+		FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+		PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+		Timeout:         60 * time.Second,
+	})
+	res, err := typst.ExportPDF(ctx, bundle, typst.Options{SingleDocument: true, CoverDate: "2026-12-13"}, nil, compiler)
+	if err != nil {
+		t.Fatalf("typst.ExportPDF failed: %v\nmain.typ:\n%s", err, pkg.MainTypst)
+	}
+	if !bytes.HasPrefix(res.PDF, []byte("%PDF-")) || len(res.PDF) == 0 {
+		t.Fatalf("ExportPDF returned invalid PDF (%d bytes)", len(res.PDF))
+	}
+}

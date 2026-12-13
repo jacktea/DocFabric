@@ -175,6 +175,7 @@ export function buildSpaceWorkspaceHash(
   options: {
     tab?: SpaceWorkspaceTab;
     demo?: boolean;
+    locale?: string | null;
     extraQuery?: URLSearchParams;
   } = {},
 ): string {
@@ -182,6 +183,7 @@ export function buildSpaceWorkspaceHash(
   const tabSegment =
     options.tab && options.tab !== "workspace" ? `/${options.tab}` : "";
   const params = new URLSearchParams(options.extraQuery ?? undefined);
+  if (options.locale) params.set("locale", options.locale);
   if (options.demo) params.set("demo", "fixture");
   const qs = params.toString();
   return `${base}${tabSegment}${qs ? `?${qs}` : ""}`;

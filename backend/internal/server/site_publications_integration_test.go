@@ -886,6 +886,40 @@ func TestSitePublicationsIntegration(t *testing.T) {
 			docRoutes["psd_doc_root_child@zh-CN"] != "/zh-CN/standalone/doc-root-child" {
 			t.Fatalf("unexpected readable subtree routes: %v", docRoutes)
 		}
+
+		// Localize psf_guides for zh-CN via Space tree PATCH, then rebuild and verify
+		// each targetLocale in manifest.navigation uses its localized folder label.
+		pbsubTree := request("GET", "/spaces/pbsub/tree", "pbad", nil, nil)
+		want(pbsubTree, 200, "")
+		var guidesETag string
+		for _, rawNode := range pbsubTree.body["nodes"].([]any) {
+			n := rawNode.(map[string]any)
+			if n["nodeId"] == "psf_guides" {
+				guidesETag = n["etag"].(string)
+			}
+		}
+		if guidesETag == "" {
+			t.Fatal("missing psf_guides etag")
+		}
+		want(request("PATCH", "/spaces/pbsub/nodes/psf_guides", "pbad", map[string]any{
+			"labels": map[string]any{"zh-CN": "指南目录"},
+		}, map[string]string{"If-Match": guidesETag}), 200, "")
+
+		locSnap := request("POST", subBase+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-subtree-snap-i18n-1"})
+		want(locSnap, 201, "")
+		locDetail := request("GET", subBase+"/publications/"+locSnap.body["publicationId"].(string), "pbad", nil, nil)
+		want(locDetail, 200, "")
+		locManifest := locDetail.body["manifest"].(map[string]any)
+		locNav := map[string]string{}
+		for _, rawTree := range locManifest["navigation"].([]any) {
+			tree := rawTree.(map[string]any)
+			items, _ := tree["items"].([]any)
+			folderKids := items[0].(map[string]any)["children"].([]any)
+			locNav[tree["targetLocale"].(string)] = folderKids[0].(map[string]any)["label"].(string)
+		}
+		if locNav["en"] != "Guides" || locNav["zh-CN"] != "指南目录" {
+			t.Fatalf("expected localized folder group labels (en=Guides, zh-CN=指南目录), got %+v", locNav)
+		}
 	})
 
 	t.Run("historical_long_id_manifest_read", func(t *testing.T) {

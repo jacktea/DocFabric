@@ -1070,10 +1070,32 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					}
 					out = append(out, entry)
 				case "subtree":
+					tree := subtrees[string(n.NodeId)]
+					rootLabel := resolvedNavigationLabel(n.Labels, target, draft.DefaultLocale, string(n.Label), "", false)
+					if normalizeLocale(target) != normalizeLocale(draft.DefaultLocale) && tree != nil && tree.Root != nil && tree.Root.Kind == "folder" {
+						// Explicit SiteNavigationNode.labels takes priority; otherwise fall back to
+						// the underlying Space folder's localized name for targetLocale.
+						hasOverride := false
+						if n.Labels != nil {
+							for loc, val := range *n.Labels {
+								if normalizeLocale(loc) == normalizeLocale(target) && strings.TrimSpace(val) != "" {
+									hasOverride = true
+									break
+								}
+							}
+						}
+						if !hasOverride {
+							if v, ok := findFolderLabel(tree.Root.Labels, target); ok {
+								rootLabel = v
+							} else if tree.SpaceDefaultLocale != "" && strings.EqualFold(target, tree.SpaceDefaultLocale) && tree.Root.Name != nil && *tree.Root.Name != "" {
+								rootLabel = *tree.Root.Name
+							}
+						}
+					}
 					expanded, ok := expandSubtreeForManifest(
-						string(n.NodeId), resolvedNavigationLabel(n.Labels, target, draft.DefaultLocale, string(n.Label), "", false), depth,
-						subtrees[string(n.NodeId)], pinned[key], subtreeRoutes[string(n.NodeId)],
-						draft.BasePath, target, seenNode, reservedIDs, &subtreeBudget, claimRoute,
+						string(n.NodeId), rootLabel, depth,
+						tree, pinned[key], subtreeRoutes[string(n.NodeId)],
+						draft.BasePath, target, fallbackLocale, seenNode, reservedIDs, &subtreeBudget, claimRoute,
 					)
 					if !ok {
 						return nil, false
@@ -2214,7 +2236,7 @@ func expandSubtreeForManifest(
 	tree *navigationSubtree,
 	visible map[string]*pinnedDocument,
 	docRoutes map[string]string,
-	basePath, targetLocale string,
+	basePath, targetLocale, fallbackLocale string,
 	seenNode, reservedIDs map[string]bool,
 	budget *int,
 	claimRoute func(document, target, route string) bool,
@@ -2301,10 +2323,7 @@ func expandSubtreeForManifest(
 						continue
 					}
 					gid := uniqueGeneratedNavID(seenNode, reservedIDs, subtreeNodeID, node.ID)
-					label := stringOrEmpty(node.Name)
-					if label == "" {
-						label = node.ID
-					}
+					label := resolveSubtreeFolderLabel(node.Name, node.Labels, targetLocale, tree.SpaceDefaultLocale, fallbackLocale, node.ID)
 					out = append(out, map[string]any{
 						"kind":     "group",
 						"id":       gid,

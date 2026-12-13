@@ -14,3 +14,33 @@ export const LOCALE_PRESETS = [
   { value: "de-DE", label: "Deutsch (de-DE)" },
   { value: "es-ES", label: "Español (es-ES)" },
 ] as const;
+
+export interface LocaleOption {
+  value: string;
+  label: string;
+  isPreset: boolean;
+}
+
+export function buildLocaleOptions(
+  extraLocales: readonly (string | null | undefined)[] = [],
+): LocaleOption[] {
+  const out: LocaleOption[] = LOCALE_PRESETS.map((preset) => ({
+    value: preset.value,
+    label: preset.label,
+    isPreset: true,
+  }));
+  const seenLower = new Set(out.map((item) => item.value.toLowerCase()));
+  for (const raw of extraLocales) {
+    const trimmed = raw?.trim();
+    if (!trimmed) continue;
+    const lower = trimmed.toLowerCase();
+    if (seenLower.has(lower)) continue;
+    seenLower.add(lower);
+    out.push({
+      value: trimmed,
+      label: `${trimmed}（自定义）`,
+      isPreset: false,
+    });
+  }
+  return out;
+}

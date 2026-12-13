@@ -77,10 +77,35 @@ export class DefaultSpaceService implements SpaceService {
     const space = this.spaces.find((s) => s.id === spaceId);
     const defaultLocale = space?.defaultLocale ?? "zh-CN";
     const targetLocale = requestedLocale ?? defaultLocale;
-    const folders = (this.foldersBySpace.get(spaceId) ?? []).map((f) => ({
-      ...f,
-      variants: [],
-    }));
+    const folders = (this.foldersBySpace.get(spaceId) ?? []).map((f) => {
+      const labels = f.labels ? { ...f.labels } : undefined;
+      const findLabel = (loc: string): string | undefined => {
+        if (!labels) return undefined;
+        if (labels[loc]) return labels[loc];
+        const match = Object.entries(labels).find(
+          ([k]) => k.toLowerCase() === loc.toLowerCase(),
+        );
+        return match?.[1];
+      };
+      const defaultDisplay = findLabel(defaultLocale) ?? f.name ?? f.nodeId;
+      const requestedMatch = requestedLocale
+        ? findLabel(requestedLocale)
+        : undefined;
+      const isDefaultRequested =
+        Boolean(requestedLocale) &&
+        requestedLocale!.toLowerCase() === defaultLocale.toLowerCase();
+      return {
+        ...f,
+        labels,
+        displayTitle:
+          requestedMatch ??
+          (isDefaultRequested ? (f.name ?? defaultDisplay) : defaultDisplay),
+        missingRequestedLocale: Boolean(
+          requestedLocale && !requestedMatch && !isDefaultRequested,
+        ),
+        variants: [],
+      };
+    });
     const docNodes: SpaceTreeNodeItem[] = this.documents
       .filter((d) => d.spaceId === spaceId)
       .map((d) => {
@@ -474,6 +499,10 @@ export class DefaultSpaceService implements SpaceService {
       }
     }
 
+    const labels =
+      input.labels && Object.keys(input.labels).length > 0
+        ? { ...input.labels }
+        : undefined;
     const nodeId = `f_${Date.now().toString(36)}_${this.etagSeq}`;
     const created: SpaceTreeNodeItem = {
       nodeId,
@@ -482,6 +511,7 @@ export class DefaultSpaceService implements SpaceService {
       position: targetPos,
       etag: this.nextEtag(nodeId),
       name,
+      ...(labels ? { labels } : {}),
       slug,
       documentId: null,
       ownerUserId: null,
@@ -536,12 +566,14 @@ export class DefaultSpaceService implements SpaceService {
 
     if (
       target.kind === "document" &&
-      (input.name !== undefined || input.slug !== undefined)
+      (input.name !== undefined ||
+        input.slug !== undefined ||
+        input.labels !== undefined)
     ) {
       throw makeProblemError(
         422,
         "VALIDATION_FAILED",
-        "422: 文档节点不支持通过目录节点接口修改名称或 Slug",
+        "422: 文档节点不支持通过目录节点接口修改名称、多语言或 Slug",
       );
     }
 
@@ -566,6 +598,27 @@ export class DefaultSpaceService implements SpaceService {
       }
       folderTarget.name = input.name.trim();
       folderTarget.displayTitle = folderTarget.name;
+    }
+    if (input.labels !== undefined && folderTarget) {
+      const cleaned: Record<string, string> = {};
+      for (const [loc, val] of Object.entries(input.labels)) {
+        const trimmed = val.trim();
+        if (!trimmed) {
+          throw makeProblemError(
+            422,
+            "VALIDATION_FAILED",
+            "422: 文件夹多语言名称不能为空",
+            "/labels",
+          );
+        }
+        cleaned[loc] = trimmed;
+      }
+      if (Object.keys(cleaned).length > 0) {
+        folderTarget.labels = cleaned;
+      } else {
+        delete folderTarget.labels;
+      }
+      folderTarget.etag = this.nextEtag(folderTarget.nodeId);
     }
     if (input.slug !== undefined && folderTarget) {
       const slug = input.slug.trim();
