@@ -1,12 +1,15 @@
 package worker
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -1055,5 +1058,252 @@ func TestDecodeTranslateCheckpointResumesCompletedBatches(t *testing.T) {
 	}
 	if got := decodeTranslateCheckpoint(nil); got.Translations == nil {
 		t.Fatalf("nil checkpoint must carry an empty map")
+	}
+}
+
+// P8 独立评审回归：断点里的单元键是位置序号（u<N>），而每次重试都会重新读取源草稿。
+// 首次尝试中断后源文档被编辑时，旧断点会把译文按位置套到新内容上。源未变化时仍从
+// 断点续传，不重复请求已完成的批次。
+func TestAIJobTranslateCheckpointRestartsWhenSourceChanges(t *testing.T) {
+	pool := requireDatabase(t)
+	secretKey := make([]byte, 32)
+
+	type llmCall struct {
+		ids   []string
+		texts []string
+	}
+	var mu sync.Mutex
+	var calls []llmCall
+	mockLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Messages []ai.ChatMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var input struct {
+			Items []ai.TranslationUnit `json:"items"`
+		}
+		_ = json.Unmarshal([]byte(req.Messages[1].Content), &input)
+		call := llmCall{}
+		for _, item := range input.Items {
+			call.ids = append(call.ids, item.ID)
+			call.texts = append(call.texts, item.Text)
+		}
+		mu.Lock()
+		calls = append(calls, call)
+		n := len(calls)
+		mu.Unlock()
+		// 第 2、4 次调用（前两次尝试的后续批次）返回可重试的 503，任务带断点重新入队。
+		if n == 2 || n == 4 {
+			http.Error(w, `{"error":{"message":"temporary overload"}}`, http.StatusServiceUnavailable)
+			return
+		}
+		out := map[string]string{}
+		for _, item := range input.Items {
+			out[item.ID] = "[DE] " + item.Text
+		}
+		raw, _ := json.Marshal(map[string]any{"translations": out})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model":   "mock-worker-translate",
+			"choices": []map[string]any{{"message": map[string]string{"content": string(raw)}, "finish_reason": "stop"}},
+		})
+	}))
+	defer mockLLM.Close()
+	snapshot := func() []llmCall {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]llmCall(nil), calls...)
+	}
+	idsOf := func(history []llmCall) []string {
+		out := []string{}
+		for _, c := range history {
+			out = append(out, strings.Join(c.ids, "+"))
+		}
+		return out
+	}
+
+	docID, orgID, projID := seedAIJobFixture(t, pool, "aiwcps", mockLLM.URL, secretKey, "")
+	jobID := "aij_w_cps_1"
+	enqueueWorkerAIJob(t, pool, jobID, orgID, projID, docID, "en", "de")
+
+	envAI := ai.EnvConfig{AllowLoopback: true, RequestTimeout: 5 * time.Second, ProbeTimeout: time.Second}
+	w := New(pool, testConfig(), NewLogger("error"), map[string]Handler{
+		AIJobEventType:   AIJobHandler(pool, AIJobConfig{EnvAI: envAI, SecretKey: secretKey, BatchSize: 1, RetryBackoff: 10 * time.Millisecond}),
+		"core.change.v1": func(context.Context, Event) error { return nil },
+	})
+	runAttempt := func(wantStatus string, wantAttempts int) {
+		t.Helper()
+		// 每次失败都会让 outbox 事件按退避重新投递；等到它再次可领取为止。
+		var claimed bool
+		var err error
+		for i := 0; i < 250 && !claimed; i++ {
+			time.Sleep(20 * time.Millisecond)
+			if claimed, err = w.ProcessOne(context.Background()); err != nil {
+				t.Fatalf("ProcessOne failed: %v", err)
+			}
+		}
+		if !claimed {
+			t.Fatalf("the retried outbox event never became claimable again")
+		}
+		var status string
+		var attempts int
+		if err := pool.QueryRow(context.Background(), `SELECT status, attempts FROM ai_jobs WHERE id = $1`, jobID).Scan(&status, &attempts); err != nil {
+			t.Fatal(err)
+		}
+		if status != wantStatus || attempts != wantAttempts {
+			t.Fatalf("status=%s attempts=%d, want %s/%d", status, attempts, wantStatus, wantAttempts)
+		}
+	}
+
+	// 尝试 1：第 1 批完成并写入断点，第 2 批 503 后重新入队。
+	runAttempt("queued", 1)
+	history := snapshot()
+	if len(history) != 2 {
+		t.Fatalf("attempt 1 made %d upstream calls, want 2: %v", len(history), idsOf(history))
+	}
+	batch0, batch1 := strings.Join(history[0].ids, "+"), strings.Join(history[1].ids, "+")
+
+	// 尝试 2（源未变化）：从断点续传，不重复请求第 1 批；第 3 批 503 后再次入队。
+	runAttempt("queued", 2)
+	history = snapshot()
+	batch2 := ""
+	if len(history) == 4 {
+		batch2 = strings.Join(history[3].ids, "+")
+	}
+	if len(history) != 4 || strings.Join(history[2].ids, "+") != batch1 || batch2 == "" || batch2 == batch1 || batch2 == batch0 {
+		t.Fatalf("an unchanged source must resume after the checkpoint: calls=%v (b0=%s b1=%s)", idsOf(history), batch0, batch1)
+	}
+
+	// 用户在重试等待期间保存了源草稿（标题与正文都变了）。
+	changedBody := map[string]any{
+		"schema":  "kdoc",
+		"version": 1,
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":    "heading",
+				"id":      "h1",
+				"attrs":   map[string]any{"level": 1},
+				"content": []any{map[string]any{"type": "text", "text": "Changed Heading"}},
+			},
+			map[string]any{
+				"type":  "codeBlock",
+				"id":    "cb1",
+				"attrs": map[string]any{"language": "bash"},
+				"content": []any{
+					map[string]any{"type": "text", "text": "echo \"keep verbatim\""},
+				},
+			},
+			map[string]any{
+				"type":    "paragraph",
+				"id":      "p1",
+				"content": []any{map[string]any{"type": "text", "text": "Changed paragraph text"}},
+			},
+		},
+	}
+	changedBytes, _ := json.Marshal(changedBody)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `UPDATE document_working_copies SET version = 'wc_en_2', title = 'Changed Title', body = $2::jsonb WHERE document_id = $1 AND locale = 'en'`, docID, string(changedBytes)); err != nil {
+		t.Fatal(err)
+	}
+
+	// 尝试 3（源已变化）：旧断点作废，按当前源从第 1 批重新翻译。
+	runAttempt("succeeded", 3)
+	history = snapshot()
+	want := []string{batch0, batch1, batch1, batch2, batch0, batch1, batch2}
+	if got := idsOf(history); strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("a changed source must restart from the first batch: calls=%v, want %v", got, want)
+	}
+	if !strings.Contains(strings.Join(history[6].texts, "|"), "Changed paragraph text") {
+		t.Fatalf("the last batch was not built from the changed source: %v", history[6].texts)
+	}
+	var stagedTitle string
+	var stagedBody []byte
+	if err := pool.QueryRow(ctx, `SELECT title, body FROM document_working_copies WHERE document_id = $1 AND locale = 'de'`, docID).Scan(&stagedTitle, &stagedBody); err != nil {
+		t.Fatal(err)
+	}
+	if stagedTitle != "[DE] Changed Title" ||
+		!bytes.Contains(stagedBody, []byte("[DE] Changed paragraph text")) ||
+		bytes.Contains(stagedBody, []byte("[DE] Run the setup script.")) {
+		t.Fatalf("staged draft mixes translations of the old source: title=%q body=%s", stagedTitle, stagedBody)
+	}
+	// 断点携带源指纹，且等于当前源的指纹。
+	var sourceBody []byte
+	if err := pool.QueryRow(ctx, `SELECT body FROM document_working_copies WHERE document_id = $1 AND locale = 'en'`, docID).Scan(&sourceBody); err != nil {
+		t.Fatal(err)
+	}
+	var decoded any
+	if err := json.Unmarshal(sourceBody, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	var stored string
+	if err := pool.QueryRow(ctx, `SELECT checkpoint_payload->>'sourceFingerprint' FROM ai_jobs WHERE id = $1`, jobID).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if stored == "" || stored != translationSourceFingerprint("Changed Title", decoded) {
+		t.Fatalf("checkpoint fingerprint = %q, want the changed source fingerprint", stored)
+	}
+}
+
+// P8 独立评审回归：翻译批次的看护此前只认 status='cancelled'，不校验 attempts。
+// 任务被另一个 attempt 接管后，旧实例既不中止上游 HTTP，心跳还会改写新实例的租约。
+func TestAIJobTranslateWatcherStopsTakenOverAttempt(t *testing.T) {
+	pool := requireDatabase(t)
+	previousCancel, previousHeartbeat := aiJobCancelCheckInterval, aiJobHeartbeatInterval
+	aiJobCancelCheckInterval, aiJobHeartbeatInterval = 20*time.Millisecond, 20*time.Millisecond
+	t.Cleanup(func() {
+		aiJobCancelCheckInterval, aiJobHeartbeatInterval = previousCancel, previousHeartbeat
+	})
+
+	jobID := "aij_w_fence_1"
+	tookOver := make(chan time.Time, 1)
+	aborted := make(chan time.Time, 1)
+	mockLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// 读完请求体，net/http 才会启动后台读并在客户端断开时取消 r.Context()。
+		_, _ = io.Copy(io.Discard, r.Body)
+		// 模拟接管：租约过期后调度器把任务交给新的 attempt（attempts+1，仍为 running）。
+		_, _ = pool.Exec(context.Background(), `UPDATE ai_jobs SET attempts = attempts + 1, available_at = clock_timestamp() + interval '1 hour', updated_at = clock_timestamp() WHERE id = $1`, jobID)
+		tookOver <- time.Now()
+		select {
+		case <-r.Context().Done():
+			aborted <- time.Now()
+		case <-time.After(3 * time.Second):
+			// 旧实例若不中止，上游会正常返回，测试随后断言它本应早已中止。
+		}
+	}))
+	defer mockLLM.Close()
+
+	secretKey := make([]byte, 32)
+	docID, orgID, projID := seedAIJobFixture(t, pool, "aiwfence", mockLLM.URL, secretKey, "")
+	enqueueWorkerAIJob(t, pool, jobID, orgID, projID, docID, "en", "de")
+	envAI := ai.EnvConfig{AllowLoopback: true, RequestTimeout: 20 * time.Second, ProbeTimeout: time.Second}
+	w := New(pool, testConfig(), NewLogger("error"), map[string]Handler{
+		AIJobEventType: AIJobHandler(pool, AIJobConfig{EnvAI: envAI, SecretKey: secretKey}),
+	})
+	if claimed, err := w.ProcessOne(context.Background()); err != nil || !claimed {
+		t.Fatalf("ProcessOne failed: claimed=%v err=%v", claimed, err)
+	}
+
+	select {
+	case at := <-aborted:
+		if since := at.Sub(<-tookOver); since > time.Second {
+			t.Fatalf("upstream call aborted %s after the takeover, want well under 1s", since)
+		}
+	default:
+		t.Fatal("the taken-over attempt kept its upstream HTTP call open")
+	}
+
+	// 旧实例不得改动新实例拥有的任务行：状态与 attempts 不变，租约没有被缩短。
+	var status string
+	var attempts int
+	var availableAt time.Time
+	if err := pool.QueryRow(context.Background(), `SELECT status, attempts, available_at FROM ai_jobs WHERE id = $1`, jobID).Scan(&status, &attempts, &availableAt); err != nil {
+		t.Fatal(err)
+	}
+	if status != "running" || attempts != 2 {
+		t.Fatalf("taken-over job must stay untouched, got status=%s attempts=%d", status, attempts)
+	}
+	if remaining := time.Until(availableAt); remaining < 30*time.Minute {
+		t.Fatalf("a lost attempt renewed the new owner's lease: %s left, want about 1h", remaining)
 	}
 }

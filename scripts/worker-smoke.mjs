@@ -475,6 +475,14 @@ try {
     "TestAIJobTranslateVariantCreatesDraftVariant",
     "TestAIJobTranslateVariantExistingVariantStagesWithoutOverwrite",
     "TestAIJobTranslateVariantRetriesAndCancelsSafely",
+    // Independent review fix: the translation watcher is bound to its attempt —
+    // a job taken over by another attempt aborts the upstream call and the
+    // lost attempt never renews the new owner's lease.
+    "TestAIJobTranslateWatcherStopsTakenOverAttempt",
+    // Independent review fix: the resume checkpoint is bound to the source it
+    // was produced from — a retry after the source draft changed restarts from
+    // the first batch instead of mapping stale translations by position.
+    "TestAIJobTranslateCheckpointRestartsWhenSourceChanges",
     // P9-T013 cross-entity generation consumers: staged FAQ candidates, staged
     // API guide with apiRef whitelist, and cancellation mid-call.
     "TestAIJobGenerateFaqDraftsStagesCandidates",

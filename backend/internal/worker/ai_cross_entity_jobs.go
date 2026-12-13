@@ -381,8 +381,11 @@ func usedModelOr(primary, fallback string) string {
 	return fallback
 }
 
-// runCrossEntityChat executes one Chat call while polling for cancellation and
-// extending the lease. A cancelled job aborts the in-flight HTTP request.
+// runCrossEntityChat executes one upstream AI call (a cross-entity Chat call or
+// a translation batch) while polling for cancellation and extending the lease.
+// Both are bound to `attempts`: a job that is cancelled, no longer running or
+// taken over by another attempt aborts the in-flight HTTP request, and a worker
+// that lost its lease never renews the new owner's.
 func runCrossEntityChat[T any](
 	ctx context.Context,
 	pool *pgxpool.Pool,
@@ -426,7 +429,7 @@ func runCrossEntityChat[T any](
 					SET available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond'),
 					    updated_at = clock_timestamp()
 					WHERE id = $1 AND status = 'running' AND attempts = $3`, jobID, lease.Microseconds(), attempts); err != nil {
-					logger.Warn("ai cross-entity job lease heartbeat renewal failed",
+					logger.Warn("ai job lease heartbeat renewal failed",
 						"jobId", jobID, "error", err.Error())
 				}
 				hCancel()

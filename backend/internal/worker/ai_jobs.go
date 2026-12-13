@@ -3,6 +3,7 @@ package worker
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -75,6 +76,25 @@ type aiJobRecord struct {
 type translateCheckpoint struct {
 	CompletedBatches int               `json:"completedBatches"`
 	Translations     map[string]string `json:"translations"`
+	// SourceFingerprint binds the resume state to the source content it was
+	// produced from. Unit ids are positional (u<N>) and every attempt re-reads
+	// the source, so a checkpoint written for other content must not be reused.
+	SourceFingerprint string `json:"sourceFingerprint,omitempty"`
+}
+
+// translationSourceFingerprint hashes the title and KDoc body the plan was
+// extracted from. json.Marshal sorts map keys, so equal content is always
+// equal bytes.
+func translationSourceFingerprint(title string, body any) string {
+	raw, err := json.Marshal(struct {
+		Title string
+		Body  any
+	}{title, body})
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(raw)
+	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
 
 func decodeTranslateCheckpoint(raw []byte) translateCheckpoint {
@@ -536,7 +556,19 @@ func executeClaimedAIJob(
 		return nil
 	}
 
+	fingerprint := translationSourceFingerprint(src.title, src.body)
 	checkpoint := decodeTranslateCheckpoint(job.checkpointRaw)
+	if checkpoint.SourceFingerprint != fingerprint {
+		// First attempt, a checkpoint from before fingerprints existed, or the
+		// source working copy changed while the job was queued for a retry:
+		// the positional resume state cannot be trusted, so translate the
+		// current source from the first batch. Already billed batches stay billed.
+		if len(checkpoint.Translations) > 0 {
+			logger.Warn("ai translate_variant checkpoint discarded because the source changed",
+				"jobId", jobID, "attempt", job.attempts, "completedBatches", checkpoint.CompletedBatches)
+		}
+		checkpoint = translateCheckpoint{Translations: map[string]string{}, SourceFingerprint: fingerprint}
+	}
 	startIdx := min(checkpoint.CompletedBatches, len(batches))
 	allTranslations := make(map[string]string, len(checkpoint.Translations))
 	for k, v := range checkpoint.Translations {
@@ -638,7 +670,7 @@ func executeClaimedAIJob(
 			}
 		}
 		billedPrompt += int64(max(res.Usage.PromptTokens, 0))
-		if persistErr := persistTranslationCheckpoint(ctx, pool, jobID, job.attempts, idx+1, allTranslations, billedPrompt, lease); persistErr != nil {
+		if persistErr := persistTranslationCheckpoint(ctx, pool, jobID, job.attempts, idx+1, allTranslations, billedPrompt, fingerprint, lease); persistErr != nil {
 			if errors.Is(persistErr, errTransferFenced) {
 				// Cancelled or reclaimed while the batch was in flight. Completed
 				// batches were already billed; the job keeps its terminal state.
@@ -1213,14 +1245,24 @@ func translationSnippetRefsApproved(
 	return true, nil
 }
 
+// Watch cadence of the shared AI-job watcher (cancellation poll and lease
+// heartbeat). Variables so tests can tighten them.
+var (
+	aiJobCancelCheckInterval = 2 * time.Second
+	aiJobHeartbeatInterval   = 5 * time.Second
+)
+
 const (
-	aiJobCancelCheckInterval     = 2 * time.Second
-	aiJobHeartbeatInterval       = 5 * time.Second
 	DefaultAIJobLease            = 2 * time.Minute
 	DefaultAIJobStaleAfter       = 3 * time.Minute
 	DefaultAIJobWatchdogInterval = 30 * time.Second
 )
 
+// translateBatchWithCancelAndHeartbeat runs one translation batch under the
+// shared AI-job watcher: the lease heartbeat is bound to this attempt, and the
+// upstream HTTP call is aborted as soon as the job is cancelled, requeued,
+// failed or taken over by another attempt. A taken-over job is reported as
+// context.Canceled so the caller records it as cancelled and writes nothing.
 func translateBatchWithCancelAndHeartbeat(
 	ctx context.Context,
 	pool *pgxpool.Pool,
@@ -1234,51 +1276,12 @@ func translateBatchWithCancelAndHeartbeat(
 	batch ai.TranslationBatch,
 	logger *slog.Logger,
 ) (ai.BatchTranslationResult, error) {
-	if logger == nil {
-		logger = slog.Default()
+	res, cancelled, err := runCrossEntityChat(ctx, pool, jobID, jobAttempts, lease, logger, func(callCtx context.Context) (ai.BatchTranslationResult, error) {
+		return ai.TranslateBatchWithChat(callCtx, client, ep, sourceLocale, targetLocale, batch)
+	})
+	if cancelled {
+		return res, context.Canceled
 	}
-	batchCtx, cancelBatch := context.WithCancel(ctx)
-	watchDone := make(chan struct{})
-	go func() {
-		defer close(watchDone)
-		cancelTicker := time.NewTicker(aiJobCancelCheckInterval)
-		heartbeatTicker := time.NewTicker(aiJobHeartbeatInterval)
-		defer cancelTicker.Stop()
-		defer heartbeatTicker.Stop()
-		for {
-			select {
-			case <-batchCtx.Done():
-				return
-			case <-cancelTicker.C:
-				qCtx, qCancel := context.WithTimeout(batchCtx, 2*time.Second)
-				var status string
-				err := pool.QueryRow(qCtx, `SELECT status FROM ai_jobs WHERE id = $1`, jobID).Scan(&status)
-				qCancel()
-				if errors.Is(err, pgx.ErrNoRows) || (err == nil && status == "cancelled") {
-					cancelBatch()
-					return
-				}
-			case <-heartbeatTicker.C:
-				hCtx, hCancel := context.WithTimeout(batchCtx, 2*time.Second)
-				if _, err := pool.Exec(hCtx, `
-					UPDATE ai_jobs
-					SET available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond'),
-					    updated_at = clock_timestamp()
-					WHERE id = $1 AND status = 'running'`, jobID, lease.Microseconds()); err != nil {
-					// A missed renewal only endangers the lease once it lapses (default
-					// 2min); sustained failures mean the DB is unreachable and the
-					// watchdog plus commit guards take over — but never stay silent.
-					logger.Warn("ai job lease heartbeat renewal failed",
-						"jobId", jobID, "error", err.Error())
-				}
-				hCancel()
-			}
-		}
-	}()
-
-	res, err := ai.TranslateBatchWithChat(batchCtx, client, ep, sourceLocale, targetLocale, batch)
-	cancelBatch()
-	<-watchDone
 	return res, err
 }
 
@@ -1500,8 +1503,9 @@ func derefStr(p *string) string {
 }
 
 // persistTranslationCheckpoint stores the completed batch count, translated
-// units so far and cumulative billed prompt tokens. The attempts predicate is
-// the fencing token: a reclaiming worker's checkpoint is never overwritten.
+// units so far, the source fingerprint and cumulative billed prompt tokens. The
+// attempts predicate is the fencing token: a reclaiming worker's checkpoint is
+// never overwritten.
 func persistTranslationCheckpoint(
 	ctx context.Context,
 	pool *pgxpool.Pool,
@@ -1509,9 +1513,14 @@ func persistTranslationCheckpoint(
 	attempts, completed int,
 	translations map[string]string,
 	billedPrompt int64,
+	sourceFingerprint string,
 	lease time.Duration,
 ) error {
-	raw, err := json.Marshal(translateCheckpoint{CompletedBatches: completed, Translations: translations})
+	raw, err := json.Marshal(translateCheckpoint{
+		CompletedBatches:  completed,
+		Translations:      translations,
+		SourceFingerprint: sourceFingerprint,
+	})
 	if err != nil {
 		return err
 	}
