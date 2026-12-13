@@ -372,20 +372,15 @@ try {
     );
     return JSON.parse(text);
   }
+  // ADR-056: Collections are retired; a document created at the Space root
+  // takes its single parent position from the unified tree.
   const space = await create(`/projects/${projectId}/spaces`, {
     name: "Library Space",
-  });
-  const collection = await create(`/spaces/${space.spaceId}/collections`, {
-    name: "Primary",
   });
   const document = await create(`/spaces/${space.spaceId}/documents`, {
     locale: "zh-CN",
     title: "素材选择器验收文档",
     audience: "Customer",
-    membership: {
-      collectionIds: [collection.collectionId],
-      primaryCollectionId: collection.collectionId,
-    },
     body: {
       schema: "kdoc",
       version: 1,
@@ -528,7 +523,15 @@ try {
         /** @type {Record<string, string | string[]>} */
         const responseHeaders = {};
         upstream.headers.forEach((value, key) => {
-          if (key === "set-cookie" || key === "content-encoding") return;
+          // fetch() already decoded the gzip body and dropped its
+          // content-encoding; the upstream content-length describes the
+          // compressed bytes and would truncate the decoded body.
+          if (
+            key === "set-cookie" ||
+            key === "content-encoding" ||
+            key === "content-length"
+          )
+            return;
           responseHeaders[key] = value;
         });
         const cookies = upstream.headers.getSetCookie?.() ?? [];
@@ -677,7 +680,17 @@ try {
   const sortedStart = requests.length;
   await page.getByLabel("排序方式").click();
   await page.getByRole("option", { name: "文件名 A-Z" }).click();
+  // P2-T141: the right rail stays collapsed until a card is opened, so the
+  // "opening the detail" read below needs that explicit open.
+  const sortedFirstCard = page.locator("[data-asset-card]").first();
+  await sortedFirstCard.waitFor();
+  await sortedFirstCard.click();
   await page.waitForTimeout(1400);
+  assert.equal(
+    await sortedFirstCard.getAttribute("data-asset-card-selected"),
+    "true",
+    "opening the first sorted card selects it",
+  );
   const sortedQueries = since(sortedStart, queryPattern);
   assert.equal(sortedQueries.length, 1, "sort change issues one query");
   assert(
@@ -804,7 +817,7 @@ try {
   const searchNames = await page
     .locator("[data-asset-card]")
     .evaluateAll((nodes) =>
-      nodes.map((node) => (node.querySelector("h3")?.textContent ?? "").trim()),
+      nodes.map((node) => (node.querySelector("h2")?.textContent ?? "").trim()),
     );
   assert(
     searchNames.length === 1 && searchNames[0] === "asset-2040.png",
@@ -830,7 +843,7 @@ try {
   const staleNames = await page
     .locator("[data-asset-card]")
     .evaluateAll((nodes) =>
-      nodes.map((node) => (node.querySelector("h3")?.textContent ?? "").trim()),
+      nodes.map((node) => (node.querySelector("h2")?.textContent ?? "").trim()),
     );
   assert(
     staleNames.length === 1 && staleNames[0] === "asset-2042.png",
@@ -890,7 +903,7 @@ try {
 
   // ---- 11. Keyboard entry and narrow layout ----
   await page.getByLabel("素材类型过滤").click();
-  await page.getByRole("option", { name: "全部类型 (图片, SVG, PDF)" }).click();
+  await page.getByRole("option", { name: "全部类型" }).click();
   await page.waitForTimeout(700);
   const card = page.locator("[data-asset-card]").first();
   await card.focus();
@@ -909,13 +922,24 @@ try {
   await page.waitForTimeout(400);
   await page.locator("[data-asset-card]").first().click();
   await page.waitForTimeout(300);
-  const inspectorPosition = await page
-    .locator('aside[aria-label="素材详情面板"]')
-    .evaluate((node) => getComputedStyle(node).position);
+  // P2-T141: below the inline-rail breakpoint the inspector is the right-hand
+  // drawer instead of an <aside>; it must be that drawer and an overlay.
+  const narrowInspector = page.getByTestId("asset-inspector-drawer");
+  await narrowInspector.waitFor();
   assert.equal(
-    inspectorPosition,
+    await narrowInspector.getAttribute("aria-label"),
+    "素材详情面板",
+    "narrow screens render the inspector drawer",
+  );
+  assert.equal(
+    await narrowInspector.evaluate((node) => getComputedStyle(node).position),
     "fixed",
     "narrow screens render the inspector as an overlay",
+  );
+  assert.equal(
+    await page.locator('aside[aria-label="素材详情面板"]').count(),
+    0,
+    "narrow screens do not render the inline inspector rail",
   );
   await page.screenshot({
     path: path.join(screenshotDir, "p2-t040-management-narrow.png"),
@@ -1042,8 +1066,10 @@ try {
   // Replace through the real modal with a new PNG; a new immutable version.
   const replaceStart = requests.length;
   await page.getByRole("button", { name: /替换此素材/ }).click();
+  // Radix names a dialog by its visible title, so these dialogs are matched
+  // on the title text rather than the aria-label.
   const replaceDialog = page.getByRole("dialog", {
-    name: "替换素材生成新版本",
+    name: /^替换素材 · 生成 v\d+ 版本$/,
   });
   await replaceDialog.waitFor();
   const replaceInput = replaceDialog.locator('input[type="file"]');
@@ -1090,15 +1116,20 @@ try {
 
   // ---- 15. Version history and exact download ----
   await page.getByRole("button", { name: /版本历史/ }).click();
-  const historyDialog = page.getByRole("dialog", { name: "版本历史" });
+  const historyDialog = page.getByRole("dialog", {
+    name: /^不可变版本历史 · \S+$/,
+  });
   await historyDialog.waitFor();
   await historyDialog.getByText(/版本 #2/).waitFor({ timeout: 10000 });
   const historyText = await historyDialog.innerText();
   assert(/版本 #2/.test(historyText), "history lists the current version");
   assert(/版本 #1/.test(historyText), "history keeps the prior version");
   assert(/sha256:/.test(historyText), "history exposes exact digests");
+  // The shared dialog chrome adds a header close button named "关闭" after
+  // the body; the footer button is still the first match.
   await historyDialog
     .getByRole("button", { name: "关闭", exact: true })
+    .first()
     .click();
   const downloadStart = requests.length;
   const [download] = await Promise.all([
@@ -1139,7 +1170,10 @@ try {
     .locator('[data-upload-status="completed"]')
     .first()
     .waitFor({ timeout: 15000 });
-  await uploadDialog.getByRole("button", { name: "关闭", exact: true }).click();
+  await uploadDialog
+    .getByRole("button", { name: "关闭", exact: true })
+    .first()
+    .click();
   await page.waitForTimeout(1200);
   const uploadPosts = since(uploadStart, /\/projects\/[^/]+\/assets$/).filter(
     (url) => !url.includes("/query"),
@@ -1157,7 +1191,7 @@ try {
     since(cleanupStart, /\/asset-cleanup/).length >= 1,
     "cleanup control reads its latest job from Core",
   );
-  await cleanupDialog.getByRole("button", { name: "关闭" }).click();
+  await cleanupDialog.getByRole("button", { name: "关闭" }).first().click();
   markPass("PASS: cleanup entry still reads the latest job from Core");
 
   // ---- 17. Picker walkthroughs ----
@@ -1168,7 +1202,10 @@ try {
   await page.locator(".tiptap p").first().hover();
   await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
-  const imagePicker = page.getByRole("dialog", { name: "选择图片素材" });
+  const imagePicker = page.getByRole("dialog", {
+    name: "从项目素材库插入图片",
+    exact: true,
+  });
   await imagePicker.waitFor();
   const imageCards = imagePicker.locator("[data-asset-picker-item]");
   await imageCards.first().waitFor();
@@ -1259,7 +1296,10 @@ try {
   await page.locator(".tiptap p").first().hover();
   await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "附件 (Asset)" }).click();
-  const attachmentPicker = page.getByRole("dialog", { name: "选择附件素材" });
+  const attachmentPicker = page.getByRole("dialog", {
+    name: "从项目素材库插入PDF 附件",
+    exact: true,
+  });
   await attachmentPicker.waitFor();
   const attachmentCards = attachmentPicker.locator("[data-asset-picker-item]");
   await attachmentCards.first().waitFor();
@@ -1357,7 +1397,10 @@ try {
   await page.locator(".tiptap p").first().hover();
   await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
-  const faqPicker = page.getByRole("dialog", { name: "选择图片素材" });
+  const faqPicker = page.getByRole("dialog", {
+    name: "从项目素材库插入图片",
+    exact: true,
+  });
   await faqPicker.waitFor();
   const faqCards = faqPicker.locator("[data-asset-picker-item]");
   await faqCards.first().waitFor();
@@ -1583,7 +1626,9 @@ try {
   await page.waitForTimeout(800);
   const historyStart = requests.length;
   await page.getByRole("button", { name: /版本历史/ }).click();
-  const viewerHistory = page.getByRole("dialog", { name: "版本历史" });
+  const viewerHistory = page.getByRole("dialog", {
+    name: /^不可变版本历史 · \S+$/,
+  });
   await viewerHistory.waitFor();
   const exactHistoryPath = `**/api/v1/assets/${viewerAssetId}/versions/${viewerVersion}`;
   const historyGate = Promise.withResolvers();
@@ -1873,7 +1918,7 @@ try {
     sameName[0].currentVersion.version >= 3,
     "explicit replacement appends to the bound Asset",
   );
-  await strictUpload.getByRole("button", { name: /关闭/ }).click();
+  await strictUpload.getByRole("button", { name: /关闭/ }).first().click();
   markPass(
     "PASS: strict batch reports per-file progress and failure reasons; same-name replace binds the existing ID",
   );
@@ -1930,9 +1975,7 @@ try {
       `UPDATE asset_preview_jobs SET available_at=clock_timestamp()-interval '1 day' WHERE asset_id='${assetId}'`,
     );
     await page.goto(`${consoleOrigin}/#/project/airplm/assets`);
-    await page
-      .getByPlaceholder("搜索素材名称或默认替代文字（服务端筛选）...")
-      .fill("viewer-pending.png");
+    await page.getByLabel("搜索素材").fill("viewer-pending.png");
     await page
       .locator(`[data-asset-card="${assetId}"], [data-asset-row="${assetId}"]`)
       .click();
@@ -1966,7 +2009,7 @@ try {
     await viewer.waitFor({ state: "detached" });
     await page.getByRole("button", { name: /替换此素材/ }).click();
     const retryReplacement = page.getByRole("dialog", {
-      name: "替换素材生成新版本",
+      name: /^替换素材 · 生成 v\d+ 版本$/,
     });
     const replaceRoute = `**/api/v1/assets/${assetId}/versions`;
     const keys = [];
@@ -2051,7 +2094,10 @@ try {
   await page.locator(".tiptap p").first().hover();
   await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "附件 (Asset)" }).click();
-  const pdfPicker = page.getByRole("dialog", { name: "选择附件素材" });
+  const pdfPicker = page.getByRole("dialog", {
+    name: "从项目素材库插入PDF 附件",
+    exact: true,
+  });
   await pdfPicker.waitFor();
   await pdfPicker.getByLabel("筛选可用素材").fill("manual-");
   const pdfCards = pdfPicker
@@ -2093,7 +2139,10 @@ try {
   await page.locator(".tiptap p").first().hover();
   await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
-  const altPicker = page.getByRole("dialog", { name: "选择图片素材" });
+  const altPicker = page.getByRole("dialog", {
+    name: "从项目素材库插入图片",
+    exact: true,
+  });
   await altPicker.waitFor();
   await altPicker.locator("[data-asset-picker-item]").first().waitFor();
   const altValue = `草稿替代文本-P2T040-${Date.now()}`;
@@ -2260,7 +2309,8 @@ try {
       .getByRole("menuitem", { name: "图片引用 (Asset)" })
       .click();
     const retiringPicker = pickerPage.getByRole("dialog", {
-      name: "选择图片素材",
+      name: "从项目素材库插入图片",
+      exact: true,
     });
     await retiringPicker.getByLabel("筛选可用素材").fill("joint-retire.png");
     const retiringCard = retiringPicker.locator(
@@ -2272,9 +2322,7 @@ try {
       .fill("清理期间未提交的替代文字");
 
     await page.locator('[data-asset-scope="all"]').click();
-    await page
-      .getByPlaceholder("搜索素材名称或默认替代文字（服务端筛选）...")
-      .fill("joint-retire.png");
+    await page.getByLabel("搜索素材").fill("joint-retire.png");
     const managementTarget = page.locator(
       `[data-asset-card="${cleanupTarget.assetId}"]`,
     );
@@ -2294,6 +2342,7 @@ try {
     await realCleanupDialog.getByText("清理已完成").waitFor({ timeout: 30000 });
     await realCleanupDialog
       .getByRole("button", { name: "关闭", exact: true })
+      .first()
       .click();
     await managementTarget.waitFor({ state: "detached" });
     const retiredInspector = page.getByRole("complementary", {

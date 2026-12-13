@@ -2,7 +2,8 @@
 // PostgreSQL + RustFS + real Core server + real Outbox Worker, an API
 // Definition imported through the formal contract, a Site with an
 // `api_definition` source, snapshot/build/activation, anonymous public read,
-// a real remote-mode Astro export and headless Chrome journeys.
+// the default Multi-Site runtime (ADR-053 §5.1), a real remote-mode Astro
+// export and headless Chrome journeys.
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -67,6 +68,8 @@ let server;
 let worker;
 /** @type {import("node:http").Server | undefined} */
 let frontend;
+/** @type {import("node:child_process").ChildProcess | undefined} */
+let renderer;
 /** @type {import("playwright").Browser | undefined} */
 let browser;
 let captures = 0;
@@ -79,6 +82,16 @@ function command(bin, args, options = {}) {
 }
 /** @param {...string} args */
 const docker = (...args) => command("docker", args);
+/** Reserve and release a loopback port for a child server. */
+async function freePort() {
+  const reserve = http.createServer();
+  reserve.listen(0, "127.0.0.1");
+  await once(reserve, "listening");
+  const address = reserve.address();
+  assert(address && typeof address !== "string");
+  await new Promise((r) => reserve.close(r));
+  return address.port;
+}
 /** @param {string} sql */
 const query = (sql) =>
   command(
@@ -263,6 +276,10 @@ try {
   console.log(
     `PASS: disposable PostgreSQL + RustFS + Meilisearch ready (${storage.endpoint}).`,
   );
+  // The default Multi-Site runtime (ADR-053 §5.1) gets its own loopback port.
+  const rendererPort = await freePort();
+  const rendererBase = `http://127.0.0.1:${rendererPort}`;
+  const rendererSecret = crypto.randomBytes(24).toString("hex");
   const env = {
     ...process.env,
     PGHOST: "127.0.0.1",
@@ -275,6 +292,15 @@ try {
     ...storage.env,
     DOCFABRIC_S3_BUCKET: "developer-test",
     DOCFABRIC_S3_PREFIX: "developer-test/",
+    // P7-T003/ADR-040: Core requires an identity secret key; the disposable
+    // stack provisions its own.
+    DOCFABRIC_OIDC_SECRET_KEY: crypto.randomBytes(32).toString("hex"),
+    // Path-routed Multi-Site runtime, reached over loopback only.
+    DOCFABRIC_RENDERER_PUBLIC_URL: rendererBase,
+    DOCFABRIC_RENDERER_INTERNAL_URL: rendererBase,
+    DOCFABRIC_RENDERER_ROUTING_MODE: "path",
+    DOCFABRIC_RENDERER_SECRET: rendererSecret,
+    DOCFABRIC_RENDERER_ALLOW_LOOPBACK: "true",
   };
   const credential = JSON.parse(
     command(
@@ -297,13 +323,7 @@ try {
   query(
     "INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('developer-project','dev-org','Developer Demo','en','developer-project-v1'); INSERT INTO project_memberships VALUES('developer-project','dev-user','administrator');",
   );
-  const reserve = http.createServer();
-  reserve.listen(0, "127.0.0.1");
-  await once(reserve, "listening");
-  const address = reserve.address();
-  assert(address && typeof address !== "string");
-  const port = address.port;
-  await new Promise((r) => reserve.close(r));
+  const port = await freePort();
   const base = `http://127.0.0.1:${port}/api/v1`;
   command("go", ["build", "-o", path.join(temp, "server"), "./cmd/server"], {
     cwd: path.join(root, "backend"),
@@ -452,7 +472,7 @@ try {
           kind: "api_definition",
           label: "Users API",
           spaceId: null,
-          collectionId: null,
+          rootNodeId: null,
           categoryId: null,
           apiDefinitionId: definitionId,
         },
@@ -460,7 +480,7 @@ try {
           kind: "api_definition",
           label: "Empty API",
           spaceId: null,
-          collectionId: null,
+          rootNodeId: null,
           categoryId: null,
           apiDefinitionId: emptyDefinitionId,
         },
@@ -561,21 +581,152 @@ try {
     "PASS: anonymous head pins the exact Revision 1 payload and contract.",
   );
 
-  // ---- Real remote Astro export -----------------------------------------
+  // ---- Default Multi-Site Runtime: zero siteId / coreBaseUrl ------------
+  // ADR-047 / ADR-053 §5.1: the default delivery mode reports analytics
+  // through the same-origin gateway, so public HTML and its client scripts
+  // carry neither the Site id nor the Core base URL.
+  const portalRoutes = [
+    "/v1/en/api",
+    "/v1/en/api/airplm-users",
+    "/v1/en/api/empty-api",
+    "/v1/zh-CN/api",
+    "/v1/zh-CN/api/airplm-users",
+    "/v1/zh-CN/api/empty-api",
+  ];
+  const identities = [
+    definitionId,
+    emptyDefinitionId,
+    publicationId,
+    site,
+    "developer-project",
+    "definitionRevision",
+  ];
+  const coreOrigin = `http://127.0.0.1:${port}`;
+  const analyticsIsland =
+    /<script\b[^>]*\bdata-reader-analytics-config\b[^>]*>([\s\S]*?)<\/script>/g;
+  const siteSlug = siteRead.body.slug;
+  assert(siteSlug, "site slug for the managed entrypoint");
+  const mountPrefix = `/s/${siteSlug}`;
   const dist = path.join(root, "apps/site-renderer/dist");
-  const buildSite = () => {
+  const rendererEnv = {
+    DOCFABRIC_CORE_URL: base,
+    DOCFABRIC_RENDERER_SECRET: rendererSecret,
+    DOCFABRIC_RENDERER_CACHE_DIR: path.join(temp, "renderer-cache"),
+    DOCFABRIC_RENDERER_MODE: "multi-site",
+  };
+  const buildRenderer = (/** @type {NodeJS.ProcessEnv} */ extra) => {
     fs.rmSync(dist, { recursive: true, force: true });
     const astro = spawnSync("pnpm", ["exec", "astro", "build"], {
       cwd: path.join(root, "apps/site-renderer"),
       encoding: "utf8",
-      env: {
-        ...process.env,
-        DOCFABRIC_SITE_ID: site,
-        DOCFABRIC_CORE_URL: base,
-      },
+      env: { ...process.env, ...extra },
     });
     assert.equal(astro.status, 0, astro.stdout + astro.stderr);
   };
+  buildRenderer(rendererEnv);
+  renderer = spawn(process.execPath, [path.join(dist, "server", "entry.mjs")], {
+    cwd: path.join(root, "apps/site-renderer"),
+    env: {
+      ...process.env,
+      HOST: "127.0.0.1",
+      PORT: String(rendererPort),
+      ...rendererEnv,
+    },
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  let rendererError = "";
+  assert(renderer.stderr);
+  renderer.stderr.on("data", (chunk) => {
+    rendererError += chunk;
+  });
+  ready = false;
+  for (let i = 0; i < 300; i++) {
+    try {
+      if ((await fetch(`${rendererBase}/_healthz`)).ok) {
+        ready = true;
+        break;
+      }
+    } catch {}
+    if (renderer.exitCode !== null) break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  assert(ready, "Multi-Site renderer not ready: " + rendererError);
+  const scriptUrls = new Set();
+  for (const route of portalRoutes) {
+    const response = await fetch(`${rendererBase}${mountPrefix}${route}`);
+    assert.equal(
+      response.status,
+      200,
+      `Multi-Site ${route} -> ${response.status}`,
+    );
+    const html = await response.text();
+    // One analytics island per page, and it names only the same-origin gateway.
+    const islands = [...html.matchAll(analyticsIsland)];
+    assert.equal(
+      islands.length,
+      1,
+      `Multi-Site ${route}: one analytics config island`,
+    );
+    assert.deepEqual(JSON.parse(islands[0][1]), {
+      analyticsEndpoint: `${mountPrefix}/_gateway/analytics`,
+    });
+    for (const internal of [
+      ...identities,
+      coreOrigin,
+      "siteId",
+      "coreBaseUrl",
+    ]) {
+      assert.ok(
+        !html.includes(internal),
+        `Multi-Site ${route} leaks ${internal}`,
+      );
+    }
+    for (const match of html.matchAll(/<script[^>]+src="([^"]+)"/g)) {
+      scriptUrls.add(
+        new URL(match[1], `${rendererBase}${mountPrefix}/`).toString(),
+      );
+    }
+  }
+  assert.ok(scriptUrls.size > 0, "Multi-Site pages reference client scripts");
+  for (const url of scriptUrls) {
+    const script = await (await fetch(url)).text();
+    for (const internal of [site, coreOrigin]) {
+      assert.ok(
+        !script.includes(internal),
+        `Multi-Site script leaks ${internal}: ${url}`,
+      );
+    }
+  }
+  // The gateway reports for a page that never learned the Site id.
+  const pageView = await fetch(
+    `${rendererBase}${mountPrefix}/_gateway/analytics/page-views`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        route: portalRoutes[1],
+        anonymousSessionId: crypto.randomBytes(16).toString("hex"),
+      }),
+    },
+  );
+  assert.equal(
+    pageView.status,
+    204,
+    `Multi-Site gateway page view -> ${pageView.status}`,
+  );
+  assert.equal(
+    query(`SELECT count(*) FROM analytics_page_views WHERE site_id='${site}'`),
+    "1",
+    "the same-origin gateway records the page view against the resolved Site",
+  );
+  renderer.kill("SIGTERM");
+  console.log(
+    `PASS: Multi-Site Developer Portal (${portalRoutes.length} routes + ${scriptUrls.size} scripts) has 0 siteId/coreBaseUrl and reports through the same-origin gateway.`,
+  );
+
+  // ---- Real remote Astro export -----------------------------------------
+  const buildSite = () =>
+    buildRenderer({ DOCFABRIC_SITE_ID: site, DOCFABRIC_CORE_URL: base });
   buildSite();
   for (const route of [
     "/v1/en/api",
@@ -591,35 +742,37 @@ try {
   }
   // The anonymous search page legitimately carries its gateway siteId; the
   // Developer Portal surfaces under test must not expose any platform identity.
+  // ADR-047: a static export has no same-origin gateway, so each page carries
+  // exactly one analytics island with { siteId, coreBaseUrl }. That island is
+  // the whole exception: it is verified and removed narrowly, and the strict
+  // zero-leak rule below applies to everything else on the page.
   let exported = "";
-  for (const route of [
-    "/v1/en/api",
-    "/v1/en/api/airplm-users",
-    "/v1/en/api/empty-api",
-    "/v1/zh-CN/api",
-    "/v1/zh-CN/api/airplm-users",
-    "/v1/zh-CN/api/empty-api",
-  ]) {
-    exported += fs.readFileSync(
+  for (const route of portalRoutes) {
+    const html = fs.readFileSync(
       path.join(dist, route.replace(/^\//, ""), "index.html"),
       "utf8",
     );
+    const islands = [...html.matchAll(analyticsIsland)];
+    assert.equal(
+      islands.length,
+      1,
+      `${route}: exactly one analytics config island`,
+    );
+    assert.deepEqual(
+      JSON.parse(islands[0][1]),
+      { siteId: site, coreBaseUrl: coreOrigin },
+      `${route}: the analytics island binds only this Site and Core origin`,
+    );
+    exported += html.replace(analyticsIsland, "");
   }
-  for (const internal of [
-    definitionId,
-    emptyDefinitionId,
-    publicationId,
-    site,
-    "developer-project",
-    "definitionRevision",
-  ]) {
+  for (const internal of [...identities, coreOrigin]) {
     assert.ok(
       !exported.includes(internal),
       `exported pages leak internal identity ${internal}`,
     );
   }
   console.log(
-    "PASS: remote Astro export contains API detail/catalog and no internal ids.",
+    "PASS: remote Astro export contains API detail/catalog and no internal ids outside the ADR-047 analytics island.",
   );
 
   // ---- Browser journeys --------------------------------------------------
@@ -906,6 +1059,7 @@ try {
   );
   worker?.kill("SIGTERM");
   server?.kill("SIGTERM");
+  renderer?.kill("SIGTERM");
   spawnSync("docker", ["rm", "-fv", container], { stdio: "ignore" });
   spawnSync("docker", ["rm", "-fv", storageContainer], { stdio: "ignore" });
   spawnSync("docker", ["rm", "-fv", meiliContainer], { stdio: "ignore" });
