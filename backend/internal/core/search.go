@@ -403,7 +403,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		orgRow, orgErr = s.loadOrgAISettings(p.OrganizationId, false)
 		projRow, projErr = s.loadProjectAISettings(r.ProjectId, p.OrganizationId, false)
 	}
-	// Release read-only transaction (and organizations FOR UPDATE lock from s.organization)
+	// Release read-only transaction (and the organizations row lock from s.organization)
 	// before performing external Meilisearch / Embedding HTTP calls or inserting usage telemetry.
 	_ = tx.Rollback(ctx)
 

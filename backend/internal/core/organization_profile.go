@@ -20,6 +20,13 @@ func organizationProfileETag(profile coreapi.OrganizationProfile, version string
 }
 
 func (s *projectSession) organizationProfile(id string, write bool) (*projectResponse, error) {
+	if write {
+		// The PATCH UPDATEs the organizations row and needs its exclusive lock
+		// from the start, exactly like an ACL trigger would.
+		if err := s.markAclMutation(); err != nil {
+			return nil, err
+		}
+	}
 	// Keep the current admission, role and metadata condition under the same
 	// Organization row lock used by membership mutations.
 	role, reject, err := s.organization(id)

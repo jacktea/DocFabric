@@ -58,6 +58,9 @@ type projectSession struct {
 	afterAbort     []func()
 	invalidated    map[string]bool
 	orgGenerations map[string]int64
+	// aclMutation marks a transaction that writes an ACL-deriving table; see
+	// markAclMutation.
+	aclMutation bool
 	// objects carries the staged object writes between the validation and the
 	// authoritative pass of the operation; nil keeps the in-transaction
 	// behavior for callers that run their own transaction.
@@ -888,9 +891,10 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 }
 
 // The Organization generation row synchronizes API authorization transactions
-// with ACL mutations: readers/writers take FOR SHARE so concurrent API calls on
-// the same Organization do not serialize behind one another, while ACL triggers
-// take an exclusive row UPDATE lock and bump permission_generation before commit.
+// with ACL mutations: readers and ACL-neutral writers take FOR SHARE so
+// concurrent API calls on the same Organization do not serialize behind one
+// another, while ACL mutations take FOR UPDATE up front (see markAclMutation)
+// and bump permission_generation before commit.
 func (s *projectSession) organization(id string) (string, *projectResponse, error) {
 	if !idPattern.MatchString(id) {
 		return "", invalid("/organizationId"), nil
@@ -914,13 +918,19 @@ func (s *projectSession) organization(id string) (string, *projectResponse, erro
 	return role, nil, err
 }
 
-// lockOrganization takes the Organization generation row FOR SHARE for the
-// rest of the transaction and remembers its generation, the synchronization
-// point organization() is built on. Membership itself is left to the caller's
-// next statement, which then runs after any concurrent ACL mutation committed.
+// lockOrganization takes the Organization generation row for the rest of the
+// transaction and remembers its generation, the synchronization point
+// organization() is built on: FOR SHARE by default, FOR UPDATE once the
+// transaction is marked as an ACL mutation. Membership itself is left to the
+// caller's next statement, which then runs after any concurrent ACL mutation
+// committed.
 func (s *projectSession) lockOrganization(id string) (*projectResponse, error) {
+	lock := " FOR SHARE"
+	if s.aclMutation {
+		lock = " FOR UPDATE"
+	}
 	var generation int64
-	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1 FOR SHARE", id).Scan(&generation); err != nil {
+	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1"+lock, id).Scan(&generation); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return problem("NOT_FOUND"), nil
 		}
@@ -931,6 +941,35 @@ func (s *projectSession) lockOrganization(id string) (*projectResponse, error) {
 	}
 	s.orgGenerations[id] = generation
 	return nil, nil
+}
+
+// markAclMutation declares that this transaction writes an ACL-deriving table
+// (Organization, Project or Team memberships, Space, Document or Team role
+// grants, the permission_mode of a Space or Document) or the organizations row
+// itself. Every trigger on those tables UPDATEs
+// organizations.permission_generation and so needs an exclusive row lock: two
+// transactions that each reach the trigger holding only FOR SHARE wait for the
+// other to release it and deadlock (40P01 -> 500). An ACL mutation therefore
+// takes every Organization row FOR UPDATE from its first lock, which serializes
+// ACL writers on the Organization and also restores the optimistic-concurrency
+// guarantee of permission ETags, while read paths and ACL-neutral writes keep
+// FOR SHARE. Call it before the transaction's first Organization lock.
+func (s *projectSession) markAclMutation() error {
+	if s.aclMutation {
+		return nil
+	}
+	s.aclMutation = true
+	// A late caller already holds rows FOR SHARE; upgrade them now.
+	held := make([]string, 0, len(s.orgGenerations))
+	for id := range s.orgGenerations {
+		held = append(held, id)
+	}
+	for _, id := range held {
+		if _, err := s.lockOrganization(id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *projectSession) invalidatePermissionGeneration(organizationID string) {
@@ -1135,6 +1174,10 @@ func validateBody(body map[string]json.RawMessage, create bool) *projectResponse
 }
 
 func (s *projectSession) create() (*projectResponse, error) {
+	// Creating a Project inserts its administrator project_memberships row.
+	if err := s.markAclMutation(); err != nil {
+		return nil, err
+	}
 	body := s.wire.body
 	org := field(body, "organizationId")
 	role, reject, err := s.organization(org)

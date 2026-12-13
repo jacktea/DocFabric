@@ -167,6 +167,13 @@ func (s *projectSession) permissionViewFor(scope permissionScope, user string) (
 }
 
 func (s *projectSession) permissions(project string, q url.Values, write bool) (*projectResponse, error) {
+	if write {
+		// Grants and permission_mode changes fire the generation triggers, so
+		// the Organization row must be exclusive before permissionScope locks it.
+		if err := s.markAclMutation(); err != nil {
+			return nil, err
+		}
+	}
 	scope, reject, err := s.permissionScope(project, q)
 	if reject != nil || err != nil {
 		return reject, err

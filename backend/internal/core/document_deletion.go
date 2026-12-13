@@ -1096,6 +1096,10 @@ func (s *projectSession) purgeTrashedDocumentRows(docID string) error {
 }
 
 func (s *projectSession) purgeDocument(docID string) (*projectResponse, error) {
+	// Purging deletes the Document's role grants, which fires a generation trigger.
+	if err := s.markAclMutation(); err != nil {
+		return nil, err
+	}
 	p, sp, docRow, reject, err := s.authorizeDocumentMutation(docID, true, true)
 	if reject != nil || err != nil {
 		return reject, err
@@ -1598,6 +1602,10 @@ func (s *projectSession) listSpaceTrash(spaceID string) (*projectResponse, error
 }
 
 func (s *projectSession) emptySpaceTrash(spaceID string) (*projectResponse, error) {
+	// Every purged Document deletes its role grants (generation trigger).
+	if err := s.markAclMutation(); err != nil {
+		return nil, err
+	}
 	project, reject, err := s.spaceProject(spaceID)
 	if reject != nil || err != nil {
 		return reject, err

@@ -138,6 +138,10 @@ func pageLimit(q url.Values) (int, error) {
 }
 
 func (s *projectSession) createTeam(org string) (*projectResponse, error) {
+	// Creating a Team inserts its initial team_memberships rows.
+	if err := s.markAclMutation(); err != nil {
+		return nil, err
+	}
 	if !idPattern.MatchString(org) {
 		return invalid("/organizationId"), nil
 	}
@@ -285,6 +289,10 @@ func (s *projectSession) requireOrganizationMembers(org string, ids []string, pa
 }
 
 func (s *projectSession) replaceTeamMembers(id string) (*projectResponse, error) {
+	// Replacing the member list inserts and deletes team_memberships rows.
+	if err := s.markAclMutation(); err != nil {
+		return nil, err
+	}
 	row, _, reject, err := s.loadTeam(id, true)
 	if reject != nil || err != nil {
 		return reject, err

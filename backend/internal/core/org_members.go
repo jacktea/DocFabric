@@ -86,37 +86,18 @@ func loadMemberProfile(ctx context.Context, q rowQuerier, org, user string, forU
 	return &profile, nil
 }
 
-// organizationForMutation is organization() with the Organization row taken
-// FOR UPDATE instead of FOR SHARE. Any organization_memberships write fires
-// advance_organization_permissions(), which itself UPDATEs the organizations
-// row; two concurrent writers that each hold FOR SHARE would both wait for the
-// other's FOR SHARE before the trigger can take its exclusive lock (40P01).
-// Membership mutations therefore serialize on the Organization row up front
-// while read paths keep the cheaper FOR SHARE.
+// organizationForMutation is organization() for Organization membership
+// mutations. Every organization_memberships write fires
+// advance_organization_permissions(), which UPDATEs the organizations row; two
+// concurrent writers that each hold only FOR SHARE deadlock before the trigger
+// can take its exclusive lock (40P01). Marking the transaction makes every
+// Organization lock it takes FOR UPDATE, so membership mutations serialize on
+// the Organization row while read paths keep FOR SHARE.
 func (s *projectSession) organizationForMutation(id string) (string, *projectResponse, error) {
-	if !idPattern.MatchString(id) {
-		return "", invalid("/organizationId"), nil
-	}
-	if s.auth != nil && s.auth.OrganizationScope != nil && *s.auth.OrganizationScope != id {
-		return "", problem("NOT_FOUND"), nil
-	}
-	var generation int64
-	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1 FOR UPDATE", id).Scan(&generation); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", problem("NOT_FOUND"), nil
-		}
+	if err := s.markAclMutation(); err != nil {
 		return "", nil, err
 	}
-	if s.orgGenerations == nil {
-		s.orgGenerations = make(map[string]int64, 1)
-	}
-	s.orgGenerations[id] = generation
-	var role string
-	err := s.tx.QueryRow(s.ctx, `SELECT role FROM organization_memberships WHERE organization_id=$1 AND user_id=$2 `, id, s.principal).Scan(&role)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", problem("NOT_FOUND"), nil
-	}
-	return role, nil, err
+	return s.organization(id)
 }
 
 func (s *projectSession) organizationMemberCounts(org string) (int64, error) {
