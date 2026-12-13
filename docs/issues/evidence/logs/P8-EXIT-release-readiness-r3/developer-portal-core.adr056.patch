@@ -1,0 +1,35 @@
+--- scripts/developer-portal-core.mjs	2026-12-01 09:46:47
++++ logs/P8-EXIT-r3/developer-portal-core.adr056.mjs	2026-12-13 18:35:23
+@@ -12,10 +12,10 @@
+ import { spawn, spawnSync } from "node:child_process";
+ import { once } from "node:events";
+ import { chromium } from "playwright";
+-import { loadMigrations, migrationSQL } from "./db-migrate.mjs";
+-import { startObjectStorage } from "./object-storage.mjs";
+-import { loadOpenAPI, compileAPI } from "./openapi-contract.mjs";
+-import { createPublicationValidator } from "./publication-contract.mjs";
++import { loadMigrations, migrationSQL } from "../../scripts/db-migrate.mjs";
++import { startObjectStorage } from "../../scripts/object-storage.mjs";
++import { loadOpenAPI, compileAPI } from "../../scripts/openapi-contract.mjs";
++import { createPublicationValidator } from "../../scripts/publication-contract.mjs";
+ 
+ const root = process.cwd();
+ const container = `docfabric-developer-${process.pid}`;
+@@ -452,7 +452,7 @@
+           kind: "api_definition",
+           label: "Users API",
+           spaceId: null,
+-          collectionId: null,
++          rootNodeId: null,
+           categoryId: null,
+           apiDefinitionId: definitionId,
+         },
+@@ -460,7 +460,7 @@
+           kind: "api_definition",
+           label: "Empty API",
+           spaceId: null,
+-          collectionId: null,
++          rootNodeId: null,
+           categoryId: null,
+           apiDefinitionId: emptyDefinitionId,
+         },

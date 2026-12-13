@@ -1,0 +1,240 @@
+--- scripts/asset-viewer-core.mjs	2026-11-17 14:43:16
++++ logs/P8-EXIT-r3/asset-viewer-core.adr056.mjs	2026-12-13 18:49:41
+@@ -23,8 +23,8 @@
+ import { once } from "node:events";
+ import { randomUUID } from "node:crypto";
+ import { chromium } from "playwright";
+-import { loadMigrations, migrationSQL } from "./db-migrate.mjs";
+-import { startObjectStorage } from "./object-storage.mjs";
++import { loadMigrations, migrationSQL } from "../../scripts/db-migrate.mjs";
++import { startObjectStorage } from "../../scripts/object-storage.mjs";
+ 
+ async function openInsertMenu(page) {
+   const handle = page.getByRole("button", { name: /^(插入内容块|块菜单)$/ });
+@@ -375,17 +375,10 @@
+   const space = await create(`/projects/${projectId}/spaces`, {
+     name: "Library Space",
+   });
+-  const collection = await create(`/spaces/${space.spaceId}/collections`, {
+-    name: "Primary",
+-  });
+   const document = await create(`/spaces/${space.spaceId}/documents`, {
+     locale: "zh-CN",
+     title: "素材选择器验收文档",
+     audience: "Customer",
+-    membership: {
+-      collectionIds: [collection.collectionId],
+-      primaryCollectionId: collection.collectionId,
+-    },
+     body: {
+       schema: "kdoc",
+       version: 1,
+@@ -528,7 +521,7 @@
+         /** @type {Record<string, string | string[]>} */
+         const responseHeaders = {};
+         upstream.headers.forEach((value, key) => {
+-          if (key === "set-cookie" || key === "content-encoding") return;
++          if (key === "set-cookie" || key === "content-encoding" || key === "content-length") return;
+           responseHeaders[key] = value;
+         });
+         const cookies = upstream.headers.getSetCookie?.() ?? [];
+@@ -677,6 +670,8 @@
+   const sortedStart = requests.length;
+   await page.getByLabel("排序方式").click();
+   await page.getByRole("option", { name: "文件名 A-Z" }).click();
++  await page.locator("[data-asset-card]").first().waitFor();
++  await page.locator("[data-asset-card]").first().click();
+   await page.waitForTimeout(1400);
+   const sortedQueries = since(sortedStart, queryPattern);
+   assert.equal(sortedQueries.length, 1, "sort change issues one query");
+@@ -804,7 +799,7 @@
+   const searchNames = await page
+     .locator("[data-asset-card]")
+     .evaluateAll((nodes) =>
+-      nodes.map((node) => (node.querySelector("h3")?.textContent ?? "").trim()),
++      nodes.map((node) => (node.querySelector("h2, h3")?.textContent ?? "").trim()),
+     );
+   assert(
+     searchNames.length === 1 && searchNames[0] === "asset-2040.png",
+@@ -830,7 +825,7 @@
+   const staleNames = await page
+     .locator("[data-asset-card]")
+     .evaluateAll((nodes) =>
+-      nodes.map((node) => (node.querySelector("h3")?.textContent ?? "").trim()),
++      nodes.map((node) => (node.querySelector("h2, h3")?.textContent ?? "").trim()),
+     );
+   assert(
+     staleNames.length === 1 && staleNames[0] === "asset-2042.png",
+@@ -890,7 +885,7 @@
+ 
+   // ---- 11. Keyboard entry and narrow layout ----
+   await page.getByLabel("素材类型过滤").click();
+-  await page.getByRole("option", { name: "全部类型 (图片, SVG, PDF)" }).click();
++  await page.getByRole("option", { name: "全部类型" }).click();
+   await page.waitForTimeout(700);
+   const card = page.locator("[data-asset-card]").first();
+   await card.focus();
+@@ -910,7 +905,7 @@
+   await page.locator("[data-asset-card]").first().click();
+   await page.waitForTimeout(300);
+   const inspectorPosition = await page
+-    .locator('aside[aria-label="素材详情面板"]')
++    .locator('[aria-label="素材详情面板"]')
+     .evaluate((node) => getComputedStyle(node).position);
+   assert.equal(
+     inspectorPosition,
+@@ -1043,7 +1038,7 @@
+   const replaceStart = requests.length;
+   await page.getByRole("button", { name: /替换此素材/ }).click();
+   const replaceDialog = page.getByRole("dialog", {
+-    name: "替换素材生成新版本",
++    name: /替换素材/,
+   });
+   await replaceDialog.waitFor();
+   const replaceInput = replaceDialog.locator('input[type="file"]');
+@@ -1090,7 +1085,7 @@
+ 
+   // ---- 15. Version history and exact download ----
+   await page.getByRole("button", { name: /版本历史/ }).click();
+-  const historyDialog = page.getByRole("dialog", { name: "版本历史" });
++  const historyDialog = page.getByRole("dialog", { name: /版本历史/ });
+   await historyDialog.waitFor();
+   await historyDialog.getByText(/版本 #2/).waitFor({ timeout: 10000 });
+   const historyText = await historyDialog.innerText();
+@@ -1098,8 +1093,7 @@
+   assert(/版本 #1/.test(historyText), "history keeps the prior version");
+   assert(/sha256:/.test(historyText), "history exposes exact digests");
+   await historyDialog
+-    .getByRole("button", { name: "关闭", exact: true })
+-    .click();
++    .getByRole("button", { name: "关闭", exact: true }).first().click();
+   const downloadStart = requests.length;
+   const [download] = await Promise.all([
+     page.waitForEvent("download"),
+@@ -1139,7 +1133,7 @@
+     .locator('[data-upload-status="completed"]')
+     .first()
+     .waitFor({ timeout: 15000 });
+-  await uploadDialog.getByRole("button", { name: "关闭", exact: true }).click();
++  await uploadDialog.getByRole("button", { name: "关闭", exact: true }).first().click();
+   await page.waitForTimeout(1200);
+   const uploadPosts = since(uploadStart, /\/projects\/[^/]+\/assets$/).filter(
+     (url) => !url.includes("/query"),
+@@ -1157,7 +1151,7 @@
+     since(cleanupStart, /\/asset-cleanup/).length >= 1,
+     "cleanup control reads its latest job from Core",
+   );
+-  await cleanupDialog.getByRole("button", { name: "关闭" }).click();
++  await cleanupDialog.getByRole("button", { name: "关闭" }).first().click();
+   markPass("PASS: cleanup entry still reads the latest job from Core");
+ 
+   // ---- 17. Picker walkthroughs ----
+@@ -1168,7 +1162,7 @@
+   await page.locator(".tiptap p").first().hover();
+   await openInsertMenu(page);
+   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
+-  const imagePicker = page.getByRole("dialog", { name: "选择图片素材" });
++  const imagePicker = page.getByRole("dialog", { name: /选择图片素材|从项目素材库插入图片/ });
+   await imagePicker.waitFor();
+   const imageCards = imagePicker.locator("[data-asset-picker-item]");
+   await imageCards.first().waitFor();
+@@ -1259,7 +1253,7 @@
+   await page.locator(".tiptap p").first().hover();
+   await openInsertMenu(page);
+   await page.getByRole("menuitem", { name: "附件 (Asset)" }).click();
+-  const attachmentPicker = page.getByRole("dialog", { name: "选择附件素材" });
++  const attachmentPicker = page.getByRole("dialog", { name: /选择附件素材|从项目素材库插入.*附件/ });
+   await attachmentPicker.waitFor();
+   const attachmentCards = attachmentPicker.locator("[data-asset-picker-item]");
+   await attachmentCards.first().waitFor();
+@@ -1357,7 +1351,7 @@
+   await page.locator(".tiptap p").first().hover();
+   await openInsertMenu(page);
+   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
+-  const faqPicker = page.getByRole("dialog", { name: "选择图片素材" });
++  const faqPicker = page.getByRole("dialog", { name: /选择图片素材|从项目素材库插入图片/ });
+   await faqPicker.waitFor();
+   const faqCards = faqPicker.locator("[data-asset-picker-item]");
+   await faqCards.first().waitFor();
+@@ -1583,7 +1577,7 @@
+   await page.waitForTimeout(800);
+   const historyStart = requests.length;
+   await page.getByRole("button", { name: /版本历史/ }).click();
+-  const viewerHistory = page.getByRole("dialog", { name: "版本历史" });
++  const viewerHistory = page.getByRole("dialog", { name: /版本历史/ });
+   await viewerHistory.waitFor();
+   const exactHistoryPath = `**/api/v1/assets/${viewerAssetId}/versions/${viewerVersion}`;
+   const historyGate = Promise.withResolvers();
+@@ -1873,7 +1867,7 @@
+     sameName[0].currentVersion.version >= 3,
+     "explicit replacement appends to the bound Asset",
+   );
+-  await strictUpload.getByRole("button", { name: /关闭/ }).click();
++  await strictUpload.getByRole("button", { name: /关闭/ }).first().click();
+   markPass(
+     "PASS: strict batch reports per-file progress and failure reasons; same-name replace binds the existing ID",
+   );
+@@ -1931,7 +1925,7 @@
+     );
+     await page.goto(`${consoleOrigin}/#/project/airplm/assets`);
+     await page
+-      .getByPlaceholder("搜索素材名称或默认替代文字（服务端筛选）...")
++      .getByLabel("搜索素材")
+       .fill("viewer-pending.png");
+     await page
+       .locator(`[data-asset-card="${assetId}"], [data-asset-row="${assetId}"]`)
+@@ -1966,7 +1960,7 @@
+     await viewer.waitFor({ state: "detached" });
+     await page.getByRole("button", { name: /替换此素材/ }).click();
+     const retryReplacement = page.getByRole("dialog", {
+-      name: "替换素材生成新版本",
++      name: /替换素材/,
+     });
+     const replaceRoute = `**/api/v1/assets/${assetId}/versions`;
+     const keys = [];
+@@ -2051,7 +2045,7 @@
+   await page.locator(".tiptap p").first().hover();
+   await openInsertMenu(page);
+   await page.getByRole("menuitem", { name: "附件 (Asset)" }).click();
+-  const pdfPicker = page.getByRole("dialog", { name: "选择附件素材" });
++  const pdfPicker = page.getByRole("dialog", { name: /选择附件素材|从项目素材库插入.*附件/ });
+   await pdfPicker.waitFor();
+   await pdfPicker.getByLabel("筛选可用素材").fill("manual-");
+   const pdfCards = pdfPicker
+@@ -2093,7 +2087,7 @@
+   await page.locator(".tiptap p").first().hover();
+   await openInsertMenu(page);
+   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
+-  const altPicker = page.getByRole("dialog", { name: "选择图片素材" });
++  const altPicker = page.getByRole("dialog", { name: /选择图片素材|从项目素材库插入图片/ });
+   await altPicker.waitFor();
+   await altPicker.locator("[data-asset-picker-item]").first().waitFor();
+   const altValue = `草稿替代文本-P2T040-${Date.now()}`;
+@@ -2260,7 +2254,7 @@
+       .getByRole("menuitem", { name: "图片引用 (Asset)" })
+       .click();
+     const retiringPicker = pickerPage.getByRole("dialog", {
+-      name: "选择图片素材",
++      name: /选择图片素材|从项目素材库插入图片/,
+     });
+     await retiringPicker.getByLabel("筛选可用素材").fill("joint-retire.png");
+     const retiringCard = retiringPicker.locator(
+@@ -2273,7 +2267,7 @@
+ 
+     await page.locator('[data-asset-scope="all"]').click();
+     await page
+-      .getByPlaceholder("搜索素材名称或默认替代文字（服务端筛选）...")
++      .getByLabel("搜索素材")
+       .fill("joint-retire.png");
+     const managementTarget = page.locator(
+       `[data-asset-card="${cleanupTarget.assetId}"]`,
+@@ -2293,8 +2287,7 @@
+       .click();
+     await realCleanupDialog.getByText("清理已完成").waitFor({ timeout: 30000 });
+     await realCleanupDialog
+-      .getByRole("button", { name: "关闭", exact: true })
+-      .click();
++      .getByRole("button", { name: "关闭", exact: true }).first().click();
+     await managementTarget.waitFor({ state: "detached" });
+     const retiredInspector = page.getByRole("complementary", {
+       name: "素材详情面板",

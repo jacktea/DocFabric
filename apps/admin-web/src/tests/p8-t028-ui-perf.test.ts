@@ -296,3 +296,161 @@ test("P8-T028: DataTable 业务调用方稳定依赖、SplitBlockRow HTML memo �
     setHttpPrincipal(null);
   }
 });
+
+test("P8-EXIT: AssetPreview 对 previewState=ready 的 SVG 只取衍生预览不读原件，且卸载后中止延迟回调", async () => {
+  const { AssetPreview, LazyAssetPreview } = (await viteServer.ssrLoadModule(
+    "/src/components/assets/AssetPreview.tsx",
+  )) as {
+    AssetPreview: ReactMod.ComponentType<Record<string, unknown>>;
+    LazyAssetPreview: ReactMod.ComponentType<Record<string, unknown>>;
+  };
+
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = ReactDomClientMod.createRoot(container);
+
+  let readyPreviewCalls = 0;
+  let readyVectorCalls = 0;
+  let unavailPreviewCalls = 0;
+  let unavailVectorCalls = 0;
+
+  await ReactMod.act(async () => {
+    root.render(
+      ReactMod.createElement(
+        ReactMod.Fragment,
+        null,
+        ReactMod.createElement(AssetPreview, {
+          assetId: "ast-svg-ready",
+          version: 1,
+          mediaType: "image/svg+xml",
+          alt: "ready svg",
+          image: {
+            inspection: {
+              kind: "vector",
+              contentStatus: "verified",
+              canInsertImage: true,
+              width: 24,
+              height: 12,
+            },
+            previewState: "ready",
+          },
+          loadPreview: async () => {
+            readyPreviewCalls += 1;
+            return {
+              preview: {
+                mediaType: "image/png",
+                content:
+                  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+              },
+            };
+          },
+          loadVector: async () => {
+            readyVectorCalls += 1;
+            return { mediaType: "image/svg+xml", content: "PHN2Zy8+" };
+          },
+        }),
+        ReactMod.createElement(AssetPreview, {
+          assetId: "ast-svg-unavail",
+          version: 1,
+          mediaType: "image/svg+xml",
+          alt: "unavail svg",
+          image: {
+            inspection: {
+              kind: "vector",
+              contentStatus: "verified",
+              canInsertImage: true,
+            },
+            previewState: "unavailable",
+          },
+          loadPreview: async () => {
+            unavailPreviewCalls += 1;
+            return {};
+          },
+          loadVector: async () => {
+            unavailVectorCalls += 1;
+            return { mediaType: "image/svg+xml", content: "PHN2Zy8+" };
+          },
+        }),
+      ),
+    );
+  });
+
+  assert.equal(
+    readyPreviewCalls,
+    1,
+    "previewState=ready SVG must request derived preview",
+  );
+  assert.equal(
+    readyVectorCalls,
+    0,
+    "previewState=ready SVG must not fetch original /content bytes",
+  );
+  assert.equal(unavailPreviewCalls, 0);
+  assert.equal(
+    unavailVectorCalls,
+    1,
+    "previewState=unavailable SVG falls back to direct vector read",
+  );
+
+  // LazyAssetPreview: if IntersectionObserver delivers after unmount (folder switch),
+  // it must not mount AssetPreview or trigger loadVector.
+  const origIO = globalThis.IntersectionObserver;
+  let capturedCb:
+    ((entries: Array<{ isIntersecting: boolean }>) => void) | null = null;
+  globalThis.IntersectionObserver = class FakeIO {
+    constructor(cb: (entries: Array<{ isIntersecting: boolean }>) => void) {
+      capturedCb = cb;
+    }
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+    takeRecords() {
+      return [];
+    }
+  } as unknown as typeof IntersectionObserver;
+
+  let lazyVectorCalls = 0;
+  try {
+    await ReactMod.act(async () => {
+      root.render(
+        ReactMod.createElement(LazyAssetPreview, {
+          assetId: "ast-svg-stale",
+          version: 1,
+          mediaType: "image/svg+xml",
+          alt: "stale svg",
+          image: {
+            inspection: {
+              kind: "vector",
+              contentStatus: "verified",
+              canInsertImage: true,
+            },
+            previewState: "unavailable",
+          },
+          loadVector: async () => {
+            lazyVectorCalls += 1;
+            return { mediaType: "image/svg+xml", content: "PHN2Zy8+" };
+          },
+        }),
+      );
+    });
+    // Unmount (simulating immediate folder switch).
+    await ReactMod.act(async () => {
+      root.render(null);
+    });
+    // Fire late IntersectionObserver notification after unmount.
+    await ReactMod.act(async () => {
+      capturedCb?.([{ isIntersecting: true }]);
+    });
+    assert.equal(
+      lazyVectorCalls,
+      0,
+      "unmounted LazyAssetPreview must ignore late IntersectionObserver callbacks",
+    );
+  } finally {
+    globalThis.IntersectionObserver = origIO;
+    await ReactMod.act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  }
+});

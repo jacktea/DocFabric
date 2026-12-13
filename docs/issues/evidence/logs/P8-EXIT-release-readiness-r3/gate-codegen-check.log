@@ -1,0 +1,8 @@
+# pnpm codegen:check
+# cwd=/Users/xiaogang/github/jacktea/DocFabric
+# exit=0
+
+Codegen check: 0.101.0, 292 operations, Go interface / TS paths / manifest reproducible
+
+--- stderr ---
+$ node scripts/api-codegen.mjs check

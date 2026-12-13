@@ -7254,12 +7254,13 @@
       "review": "self_review_passed",
       "release_readiness": {
         "status": "Done",
-        "owner": "ZCode 子代理（deepseek-v4.1-flash-eco）",
-        "baseline": "a89686c8e4be304e3a2ed95fd52c4afcf19c41f3",
+        "owner": "Codex",
+        "baseline": "5f175db0873a1285141fb17cc8579ad9c4ecbb7d",
         "result": "not_ready",
         "review": "self_review_passed",
-        "evidence": "evidence/P8-T026.md",
-        "commands": "evidence/P8-T026-gates.json"
+        "evidence": "evidence/P8-EXIT-release-readiness-r3.md",
+        "commands": "evidence/P8-EXIT-release-readiness-r3-gates.json",
+        "handoff": "handoffs/V1-merge-and-release-next-session.md"
       }
     }
   ]

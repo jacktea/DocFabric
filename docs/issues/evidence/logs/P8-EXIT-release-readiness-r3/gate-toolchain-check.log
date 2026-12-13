@@ -1,0 +1,8 @@
+# pnpm toolchain:check
+# cwd=/Users/xiaogang/github/jacktea/DocFabric
+# exit=0
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@12.21.0; TypeScript 5.9.3
+
+--- stderr ---
+$ node scripts/toolchain.mjs versions

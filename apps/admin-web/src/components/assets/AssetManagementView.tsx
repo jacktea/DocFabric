@@ -717,6 +717,7 @@ const ProjectAssetLibrary: React.FC<
     scope.kind === "folder" ? `folder:${scope.folderId}` : scope.kind;
   const queryKey = `${currentProject.id}|${search}|${typeFilter}|${sortBy}|${scopeKey}|${projectSearch}`;
   const [cursorScope, setCursorScope] = useState(queryKey);
+  const isScopePending = cursorScope !== queryKey;
   useEffect(() => {
     if (cursorScope === queryKey) return;
     setCursorScope(queryKey);
@@ -1901,7 +1902,7 @@ const ProjectAssetLibrary: React.FC<
               {/* Scrollable Canvas */}
               <div className="mx-auto w-full max-w-[1680px] flex-1 space-y-3 px-4 py-3.5 sm:px-5 2xl:px-8">
                 {/* Asset Grid / List Mode — one page of summaries, no per-row fetch */}
-                {loading ? (
+                {loading || isScopePending ? (
                   <AsyncState
                     state="loading"
                     variant="page"

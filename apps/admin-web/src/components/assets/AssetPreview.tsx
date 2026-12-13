@@ -57,8 +57,12 @@ function useDerivedPreview(input: {
   const loadVectorRef = useRef(input.loadVector);
   loadVectorRef.current = input.loadVector;
   const { mode, label, title, icon } = describeImagePreview(image);
+  // 服务端已产出栅格衍生图（previewState=ready）时，网格与预览统一消费
+  // thumbnail/large，避免隐式请求精确版本原件（SVG 仅在无可用栅格衍生时直览）。
   const directVector =
-    Boolean(input.loadVector) && isDirectVectorPreview(image, mediaType);
+    mode !== "preview" &&
+    Boolean(input.loadVector) &&
+    isDirectVectorPreview(image, mediaType);
   const key = directVector
     ? vectorPreviewKey(assetId, version)
     : previewKey(assetId, version, variant);
@@ -291,8 +295,10 @@ export const LazyAssetPreview: React.FC<
       setVisible(true);
       return;
     }
+    let cancelled = false;
     const observer = new IntersectionObserver(
       (entries) => {
+        if (cancelled) return;
         if (entries.some((entry) => entry.isIntersecting)) {
           setVisible(true);
           observer.disconnect();
@@ -301,7 +307,10 @@ export const LazyAssetPreview: React.FC<
       { rootMargin },
     );
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
   }, [visible, rootMargin]);
 
   if (visible) return <AssetPreview {...preview} />;

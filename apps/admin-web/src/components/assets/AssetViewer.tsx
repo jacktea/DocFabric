@@ -274,7 +274,9 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
   const hasNewerVersion =
     latestVersion !== undefined && latestVersion > version;
   const effectiveImage = refreshedImage ?? image;
-  const directVector = isDirectVectorPreview(effectiveImage, mediaType);
+  const directVector =
+    effectiveImage?.previewState !== "ready" &&
+    isDirectVectorPreview(effectiveImage, mediaType);
 
   return (
     <Dialog

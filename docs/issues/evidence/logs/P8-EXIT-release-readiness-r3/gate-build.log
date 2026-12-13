@@ -1,0 +1,416 @@
+# pnpm build
+# cwd=/Users/xiaogang/github/jacktea/DocFabric
+# exit=0
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@12.21.0; TypeScript 5.9.3
+RUN pnpm -r --filter ./apps/* --filter ./packages/* run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+RUN go build ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)
+Scope: 9 of 10 workspace projects
+packages/core-client build$ tsc
+packages/kdoc-tiptap build$ tsc
+packages/kdoc-markdown build$ tsc
+packages/ui build$ tsc
+packages/kdoc-markdown build: Done
+packages/kdoc-renderer build$ tsc
+packages/kdoc-tiptap build: Done
+packages/core-client build: Done
+packages/ui build: Done
+packages/kdoc-renderer build: Done
+apps/site-renderer build$ astro build
+packages/kdoc-diff build$ tsc
+apps/site-renderer build: 19:12:42 [content] Syncing content
+apps/site-renderer build: 19:12:42 [content] Synced content
+apps/site-renderer build: 19:12:42 [types] Generated 35ms
+apps/site-renderer build: 19:12:42 [build] output: "static"
+apps/site-renderer build: 19:12:42 [build] mode: "static"
+apps/site-renderer build: 19:12:42 [build] directory: /Users/xiaogang/github/jacktea/DocFabric/apps/site-renderer/dist/
+apps/site-renderer build: 19:12:42 [build] Collecting build info...
+apps/site-renderer build: 19:12:42 [build] ✓ Completed in 43ms.
+apps/site-renderer build: 19:12:42 [build] Building static entrypoints...
+packages/kdoc-diff build: Done
+packages/kdoc-editor build$ tsc
+packages/kdoc-editor build: Done
+apps/admin-web build$ tsc && vite build
+apps/site-renderer build: 19:12:51 [vite] ✓ built in 9.02s
+apps/site-renderer build: 19:12:51 [build] ✓ Completed in 9.04s.
+apps/site-renderer build: 
+apps/site-renderer build:  building client (vite) 
+apps/site-renderer build: 19:12:51 [vite] transforming...
+apps/admin-web build: vite v8.3.8 building client environment for production...
+apps/admin-web build: 
+apps/admin-web build:  WARN  advancedChunks option is deprecated, please use codeSplitting instead.
+apps/admin-web build: 
+apps/admin-web build: transforming...
+apps/admin-web build: ✓ 5609 modules transformed.
+apps/admin-web build: rendering chunks...
+apps/admin-web build: computing gzip size...
+apps/admin-web build: dist/index.html                                                                                                                   1.16 kB │ gzip:     0.52 kB
+apps/admin-web build: dist/assets/KaTeX_Size3-Regular-CTq5MqoE.woff                                                                                     4.42 kB
+apps/admin-web build: dist/assets/KaTeX_Size4-Regular-Dl5lxZxV.woff2                                                                                    4.92 kB
+apps/admin-web build: dist/assets/inter-vietnamese-400-normal-DMkecbls.woff2                                                                            4.97 kB
+apps/admin-web build: dist/assets/inter-vietnamese-600-normal-Cc8MFFhd.woff2                                                                            5.10 kB
+apps/admin-web build: dist/assets/inter-vietnamese-700-normal-DlLaEgI2.woff2                                                                            5.10 kB
+apps/admin-web build: dist/assets/inter-vietnamese-500-normal-DOriooB6.woff2                                                                            5.11 kB
+apps/admin-web build: dist/assets/KaTeX_Size2-Regular-Dy4dx90m.woff2                                                                                    5.20 kB
+apps/admin-web build: dist/assets/inter-greek-ext-400-normal-DGGRlc-M.woff2                                                                             5.26 kB
+apps/admin-web build: dist/assets/inter-greek-ext-500-normal-C4iEst2y.woff2                                                                             5.42 kB
+apps/admin-web build: dist/assets/inter-greek-ext-600-normal-DRtmH8MT.woff2                                                                             5.43 kB
+apps/admin-web build: dist/assets/inter-greek-ext-700-normal-qfdV9bQt.woff2                                                                             5.44 kB
+apps/admin-web build: dist/assets/KaTeX_Size1-Regular-mCD8mA8B.woff2                                                                                    5.46 kB
+apps/admin-web build: dist/assets/KaTeX_Size4-Regular-BF-4gkZK.woff                                                                                     5.98 kB
+apps/admin-web build: dist/assets/KaTeX_Size2-Regular-oD1tc_U0.woff                                                                                     6.18 kB
+apps/admin-web build: dist/assets/KaTeX_Size1-Regular-C195tn64.woff                                                                                     6.49 kB
+apps/admin-web build: dist/assets/inter-vietnamese-400-normal-Bbgyi5SW.woff                                                                             6.50 kB
+apps/admin-web build: dist/assets/inter-vietnamese-500-normal-mJboJaSs.woff                                                                             6.59 kB
+apps/admin-web build: dist/assets/inter-vietnamese-700-normal-BZaoP0fm.woff                                                                             6.63 kB
+apps/admin-web build: dist/assets/inter-vietnamese-600-normal-BuLX-rYi.woff                                                                             6.64 kB
+apps/admin-web build: dist/assets/KaTeX_Caligraphic-Regular-Di6jR-x-.woff2                                                                              6.90 kB
+apps/admin-web build: dist/assets/KaTeX_Caligraphic-Bold-Dq_IR9rO.woff2                                                                                 6.91 kB
+apps/admin-web build: dist/assets/inter-greek-ext-400-normal-KugGGMne.woff                                                                              7.06 kB
+apps/admin-web build: dist/assets/inter-greek-ext-500-normal-2j5mBUwD.woff                                                                              7.19 kB
+apps/admin-web build: dist/assets/inter-greek-ext-600-normal-B8X0CLgF.woff                                                                              7.21 kB
+apps/admin-web build: dist/assets/inter-greek-ext-700-normal-BoQ6DsYi.woff                                                                              7.21 kB
+apps/admin-web build: dist/assets/KaTeX_Size3-Regular-DgpXs0kz.ttf                                                                                      7.58 kB
+apps/admin-web build: dist/assets/KaTeX_Caligraphic-Regular-CTRA-rTL.woff                                                                               7.65 kB
+apps/admin-web build: dist/assets/inter-cyrillic-400-normal-obahsSVq.woff2                                                                              7.71 kB
+apps/admin-web build: dist/assets/KaTeX_Caligraphic-Bold-BEiXGLvX.woff                                                                                  7.71 kB
+apps/admin-web build: dist/assets/inter-greek-400-normal-B4URO6DV.woff2                                                                                 7.77 kB
+apps/admin-web build: dist/assets/inter-cyrillic-500-normal-BasfLYem.woff2                                                                              7.90 kB
+apps/admin-web build: dist/assets/inter-cyrillic-700-normal-CjBOestx.woff2                                                                              7.90 kB
+apps/admin-web build: dist/assets/inter-greek-500-normal-BIZE56-Y.woff2                                                                                 7.92 kB
+apps/admin-web build: dist/assets/inter-greek-700-normal-C3JjAnD8.woff2                                                                                 7.92 kB
+apps/admin-web build: dist/assets/inter-greek-600-normal-plRanbMR.woff2                                                                                 7.94 kB
+apps/admin-web build: dist/assets/inter-cyrillic-600-normal-CWCymEST.woff2                                                                              7.97 kB
+apps/admin-web build: dist/assets/KaTeX_Script-Regular-D3wIWfF6.woff2                                                                                   9.64 kB
+apps/admin-web build: dist/assets/inter-cyrillic-400-normal-HOLc17fK.woff                                                                               9.78 kB
+apps/admin-web build: dist/assets/inter-cyrillic-700-normal-DrXBdSj3.woff                                                                               9.91 kB
+apps/admin-web build: dist/assets/inter-greek-400-normal-q2sYcFCs.woff                                                                                  9.92 kB
+apps/admin-web build: dist/assets/inter-cyrillic-600-normal-4D_pXhcN.woff                                                                               9.93 kB
+apps/admin-web build: dist/assets/inter-cyrillic-500-normal-CxZf_p3X.woff                                                                               9.94 kB
+apps/admin-web build: dist/assets/inter-greek-500-normal-Xzm54t5V.woff                                                                                  9.98 kB
+apps/admin-web build: dist/assets/inter-greek-700-normal-BUv2fZ6O.woff                                                                                  9.98 kB
+apps/admin-web build: dist/assets/inter-greek-600-normal-BZpKdvQh.woff                                                                                 10.03 kB
+apps/admin-web build: dist/assets/inter-cyrillic-ext-400-normal-BQZuk6qB.woff2                                                                         10.23 kB
+apps/admin-web build: dist/assets/KaTeX_SansSerif-Regular-DDBCnlJ7.woff2                                                                               10.34 kB
+apps/admin-web build: dist/assets/KaTeX_Size4-Regular-DWFBv043.ttf                                                                                     10.36 kB
+apps/admin-web build: dist/assets/inter-cyrillic-ext-500-normal-B0yAr1jD.woff2                                                                         10.43 kB
+apps/admin-web build: dist/assets/inter-cyrillic-ext-600-normal-Dfes3d0z.woff2                                                                         10.48 kB
+apps/admin-web build: dist/assets/inter-cyrillic-ext-700-normal-BjwYoWNd.woff2                                                                         10.49 kB
+apps/admin-web build: dist/assets/KaTeX_Script-Regular-D5yQViql.woff                                                                                   10.58 kB
+apps/admin-web build: dist/assets/KaTeX_Fraktur-Regular-CTYiF6lA.woff2                                                                                 11.31 kB
+apps/admin-web build: dist/assets/KaTeX_Fraktur-Bold-CL6g_b3V.woff2                                                                                    11.34 kB
+apps/admin-web build: dist/assets/KaTeX_Size2-Regular-B7gKUWhC.ttf                                                                                     11.50 kB
+apps/admin-web build: dist/assets/KaTeX_SansSerif-Italic-C3H0VqGB.woff2                                                                                12.02 kB
+apps/admin-web build: dist/assets/KaTeX_SansSerif-Bold-D1sUS0GD.woff2                                                                                  12.21 kB
+apps/admin-web build: dist/assets/KaTeX_Size1-Regular-Dbsnue_I.ttf                                                                                     12.22 kB
+apps/admin-web build: dist/assets/KaTeX_SansSerif-Regular-CS6fqUqJ.woff                                                                                12.31 kB
+apps/admin-web build: dist/assets/KaTeX_Caligraphic-Regular-wX97UBjC.ttf                                                                               12.34 kB
+apps/admin-web build: dist/assets/KaTeX_Caligraphic-Bold-ATXxdsX0.ttf                                                                                  12.36 kB
+apps/admin-web build: dist/assets/KaTeX_Fraktur-Regular-Dxdc4cR9.woff                                                                                  13.20 kB
+apps/admin-web build: dist/assets/KaTeX_Fraktur-Bold-BsDP51OF.woff                                                                                     13.29 kB
+apps/admin-web build: dist/assets/inter-cyrillic-ext-400-normal-DQukG94-.woff                                                                          13.33 kB
+apps/admin-web build: dist/assets/inter-cyrillic-ext-700-normal-LO58E6JB.woff                                                                          13.40 kB
+apps/admin-web build: dist/assets/inter-cyrillic-ext-500-normal-BmqWE9Dz.woff                                                                          13.45 kB
+apps/admin-web build: dist/assets/inter-cyrillic-ext-600-normal-Bcila6Z-.woff                                                                          13.46 kB
+apps/admin-web build: dist/assets/KaTeX_Typewriter-Regular-CO6r4hn1.woff2                                                                              13.56 kB
+apps/admin-web build: dist/assets/KaTeX_SansSerif-Italic-DN2j7dab.woff                                                                                 14.11 kB
+apps/admin-web build: dist/assets/KaTeX_SansSerif-Bold-DbIhKOiC.woff                                                                                   14.40 kB
+apps/admin-web build: dist/assets/KaTeX_Typewriter-Regular-C0xS9mPB.woff                                                                               16.02 kB
+apps/admin-web build: dist/assets/KaTeX_Math-BoldItalic-CZnvNsCZ.woff2                                                                                 16.40 kB
+apps/admin-web build: dist/assets/KaTeX_Math-Italic-t53AETM-.woff2                                                                                     16.44 kB
+apps/admin-web build: dist/assets/KaTeX_Script-Regular-C5JkGWo-.ttf                                                                                    16.64 kB
+apps/admin-web build: dist/assets/KaTeX_Main-BoldItalic-DxDJ3AOS.woff2                                                                                 16.78 kB
+apps/admin-web build: dist/assets/KaTeX_Main-Italic-NWA7e6Wa.woff2                                                                                     16.98 kB
+apps/admin-web build: dist/assets/KaTeX_Math-BoldItalic-iY-2wyZ7.woff                                                                                  18.66 kB
+apps/admin-web build: dist/assets/KaTeX_Math-Italic-DA0__PXp.woff                                                                                      18.74 kB
+apps/admin-web build: dist/assets/KaTeX_Main-BoldItalic-SpSLRI95.woff                                                                                  19.41 kB
+apps/admin-web build: dist/assets/KaTeX_SansSerif-Regular-BNo7hRIc.ttf                                                                                 19.43 kB
+apps/admin-web build: dist/assets/KaTeX_Fraktur-Regular-CB_wures.ttf                                                                                   19.57 kB
+apps/admin-web build: dist/assets/KaTeX_Fraktur-Bold-BdnERNNW.ttf                                                                                      19.58 kB
+apps/admin-web build: dist/assets/KaTeX_Main-Italic-BMLOBm91.woff                                                                                      19.67 kB
+apps/admin-web build: dist/assets/KaTeX_SansSerif-Italic-YYjJ1zSn.ttf                                                                                  22.36 kB
+apps/admin-web build: dist/assets/inter-latin-400-normal-C38fXH4l.woff2                                                                                23.66 kB
+apps/admin-web build: dist/assets/inter-latin-500-normal-Cerq10X2.woff2                                                                                24.27 kB
+apps/admin-web build: dist/assets/inter-latin-700-normal-Yt3aPRUw.woff2                                                                                24.35 kB
+apps/admin-web build: dist/assets/inter-latin-600-normal-LgqL8muc.woff2                                                                                24.45 kB
+apps/admin-web build: dist/assets/KaTeX_SansSerif-Bold-CFMepnvq.ttf                                                                                    24.50 kB
+apps/admin-web build: dist/assets/KaTeX_Main-Bold-Cx986IdX.woff2                                                                                       25.32 kB
+apps/admin-web build: dist/assets/KaTeX_Main-Regular-B22Nviop.woff2                                                                                    26.27 kB
+apps/admin-web build: dist/assets/KaTeX_Typewriter-Regular-D3Ib7_Hf.ttf                                                                                27.55 kB
+apps/admin-web build: dist/assets/KaTeX_AMS-Regular-BQhdFMY1.woff2                                                                                     28.07 kB
+apps/admin-web build: dist/assets/KaTeX_Main-Bold-Jm3AIy58.woff                                                                                        29.91 kB
+apps/admin-web build: dist/assets/inter-latin-400-normal-CyCys3Eg.woff                                                                                 30.69 kB
+apps/admin-web build: dist/assets/KaTeX_Main-Regular-Dr94JaBh.woff                                                                                     30.77 kB
+apps/admin-web build: dist/assets/KaTeX_Math-BoldItalic-B3XSjfu4.ttf                                                                                   31.19 kB
+apps/admin-web build: dist/assets/inter-latin-600-normal-CiBQ2DWP.woff                                                                                 31.26 kB
+apps/admin-web build: dist/assets/inter-latin-500-normal-BL9OpVg8.woff                                                                                 31.28 kB
+apps/admin-web build: dist/assets/KaTeX_Math-Italic-flOr_0UB.ttf                                                                                       31.30 kB
+apps/admin-web build: dist/assets/inter-latin-700-normal-BLAVimhd.woff                                                                                 31.32 kB
+apps/admin-web build: dist/assets/KaTeX_Main-BoldItalic-DzxPMmG6.ttf                                                                                   32.96 kB
+apps/admin-web build: dist/assets/KaTeX_AMS-Regular-DMm9YOAa.woff                                                                                      33.51 kB
+apps/admin-web build: dist/assets/KaTeX_Main-Italic-3WenGoN9.ttf                                                                                       33.58 kB
+apps/admin-web build: dist/assets/inter-latin-ext-400-normal-C1nco2VV.woff2                                                                            35.00 kB
+apps/admin-web build: dist/assets/inter-latin-ext-500-normal-CV4jyFjo.woff2                                                                            36.02 kB
+apps/admin-web build: dist/assets/inter-latin-ext-700-normal-Ca8adRJv.woff2                                                                            36.24 kB
+apps/admin-web build: dist/assets/inter-latin-ext-600-normal-D2bJ5OIk.woff2                                                                            36.26 kB
+apps/admin-web build: dist/assets/inter-latin-ext-400-normal-77YHD8bZ.woff                                                                             47.56 kB
+apps/admin-web build: dist/assets/inter-latin-ext-500-normal-BxGbmqWO.woff                                                                             48.49 kB
+apps/admin-web build: dist/assets/inter-latin-ext-700-normal-TidjK2hL.woff                                                                             48.63 kB
+apps/admin-web build: dist/assets/inter-latin-ext-600-normal-CIVaiw4L.woff                                                                             48.66 kB
+apps/admin-web build: dist/assets/KaTeX_Main-Bold-waoOVXN0.ttf                                                                                         51.33 kB
+apps/admin-web build: dist/assets/sequence-product-worker-BvZQBQzf-tCSsX7O8.js                                                                         53.25 kB
+apps/admin-web build: dist/assets/KaTeX_Main-Regular-ypZvNtVU.ttf                                                                                      53.58 kB
+apps/admin-web build: dist/assets/KaTeX_AMS-Regular-DRggAlZN.ttf                                                                                       63.63 kB
+apps/admin-web build: dist/assets/legacy-product-worker-D6oSmqEI-BF945zwv.js                                                                           69.40 kB
+apps/admin-web build: dist/assets/tiered-product-worker-lIHXN3CE-BZoxlhEq.js                                                                           69.81 kB
+apps/admin-web build: dist/assets/flow-product-worker-Cj4KhTQP-C6N_5mOw.js                                                                             92.09 kB
+apps/admin-web build: dist/assets/worker-entry-BcuK_yqV-D59bXzg9.js                                                                                 2,231.90 kB
+apps/admin-web build: dist/assets/vendor-shared~index-BnxOVfrc.css                                                                                      8.96 kB │ gzip:     1.22 kB
+apps/admin-web build: dist/assets/index-B71zGb15.css                                                                                                  145.36 kB │ gzip:    23.03 kB
+apps/admin-web build: dist/assets/editor-core--UZlaCvo.css                                                                                            250.01 kB │ gzip:    39.27 kB
+apps/admin-web build: dist/assets/vendor-shared~pie-XZMESJXO-rsYvREQo.js                                                                                0.15 kB │ gzip:     0.14 kB
+apps/admin-web build: dist/assets/vendor-shared~info-OHQRW6UA-1qnt6_Kc.js                                                                               0.15 kB │ gzip:     0.14 kB
+apps/admin-web build: dist/assets/vendor-shared~radar-ABXABTNO-Ce9f7Mbr.js                                                                              0.15 kB │ gzip:     0.14 kB
+apps/admin-web build: dist/assets/vendor-shared~packet-JDAUHWVQ-Bq1xASRG.js                                                                             0.15 kB │ gzip:     0.14 kB
+apps/admin-web build: dist/assets/vendor-shared~cynefin-EF2NZ3EQ-CoJT2-ek.js                                                                            0.15 kB │ gzip:     0.14 kB
+apps/admin-web build: dist/assets/vendor-shared~treemap-SAJKECNS-_sDGPo4U.js                                                                            0.15 kB │ gzip:     0.14 kB
+apps/admin-web build: dist/assets/vendor-shared~wardley-7MLQ67FV-Ii-Uduj5.js                                                                            0.15 kB │ gzip:     0.14 kB
+apps/admin-web build: dist/assets/vendor-shared~gitGraph-VSP46ZUC-CG-Hjbr4.js                                                                           0.15 kB │ gzip:     0.14 kB
+apps/admin-web build: dist/assets/vendor-shared~railroad-I3PHUGI6-BRZJWe5Q.js                                                                           0.15 kB │ gzip:     0.14 kB
+apps/admin-web build: dist/assets/vendor-shared~treeView-D4JQ5SDB-DsXIGpaw.js                                                                           0.15 kB │ gzip:     0.14 kB
+apps/admin-web build: dist/assets/vendor-shared~railroad-peg-JR7BVNR7-Bs3wvgfD.js                                                                       0.15 kB │ gzip:     0.15 kB
+apps/admin-web build: dist/assets/dist-qNIdj4jE.js                                                                                                      0.15 kB │ gzip:     0.15 kB
+apps/admin-web build: dist/assets/vendor-shared~architecture-WOLXFQ4H-BEzCC1H3.js                                                                       0.15 kB │ gzip:     0.15 kB
+apps/admin-web build: dist/assets/vendor-shared~railroad-abnf-LNEFI6M7-DqsKtiG4.js                                                                      0.15 kB │ gzip:     0.15 kB
+apps/admin-web build: dist/assets/vendor-shared~railroad-ebnf-DWYD2UWJ-DndqA-Au.js                                                                      0.15 kB │ gzip:     0.15 kB
+apps/admin-web build: dist/assets/vendor-shared~eventmodeling-K75KTNOO-CeP_krox.js                                                                      0.16 kB │ gzip:     0.15 kB
+apps/admin-web build: dist/assets/canonicalJson-CyRjKjcN.js                                                                                             0.25 kB │ gzip:     0.20 kB
+apps/admin-web build: dist/assets/optionalLoad-DRyWJUyA.js                                                                                              0.39 kB │ gzip:     0.32 kB
+apps/admin-web build: dist/assets/useDialogFocus-ZwghEJKz.js                                                                                            0.45 kB │ gzip:     0.30 kB
+apps/admin-web build: dist/assets/AuxiliaryNotice-C0Z99N0l.js                                                                                           0.62 kB │ gzip:     0.46 kB
+apps/admin-web build: dist/assets/vendor-ui~ProjectAppShell~IdentityIntegration~OrganizationNotificationsView~OrganizationSet~gc8qal0a-CkutIR-h.js      0.83 kB │ gzip:     0.49 kB
+apps/admin-web build: dist/assets/editorialSync-E_bPZ_ty.js                                                                                             0.89 kB │ gzip:     0.39 kB
+apps/admin-web build: dist/assets/SelectControl-CF-CFeHm.js                                                                                             0.98 kB │ gzip:     0.54 kB
+apps/admin-web build: dist/assets/rolldown-runtime-COiEfhsA.js                                                                                          1.11 kB │ gzip:     0.62 kB
+apps/admin-web build: dist/assets/SnippetBodyPreview--SEtIgfK.js                                                                                        1.24 kB │ gzip:     0.80 kB
+apps/admin-web build: dist/assets/adaptivePoll-F-ai5gdp.js                                                                                              1.30 kB │ gzip:     0.68 kB
+apps/admin-web build: dist/assets/DialogTitleWithHelp-BOfsAXMe.js                                                                                       1.33 kB │ gzip:     0.71 kB
+apps/admin-web build: dist/assets/governanceService--kMJqL0y.js                                                                                         1.38 kB │ gzip:     0.85 kB
+apps/admin-web build: dist/assets/vendor-tslib-BbIzMmoM.js                                                                                              1.40 kB │ gzip:     0.66 kB
+apps/admin-web build: dist/assets/vite-preload-7y9sWmk5.js                                                                                              1.61 kB │ gzip:     0.82 kB
+apps/admin-web build: dist/assets/governanceModel-lbNwodoF.js                                                                                           1.83 kB │ gzip:     0.84 kB
+apps/admin-web build: dist/assets/siteAccess-04_duw22.js                                                                                                1.90 kB │ gzip:     1.10 kB
+apps/admin-web build: dist/assets/vendor-ui~UiShowcasePage-DLxlqFA8.js                                                                                  1.95 kB │ gzip:     0.85 kB
+apps/admin-web build: dist/assets/trashFormatters-ZgWnTIzB.js                                                                                           2.06 kB │ gzip:     0.94 kB
+apps/admin-web build: dist/assets/projectAdminService-D-7Krzor.js                                                                                       2.22 kB │ gzip:     1.35 kB
+apps/admin-web build: dist/assets/teamService-AKHgUxQo.js                                                                                               2.64 kB │ gzip:     1.33 kB
+apps/admin-web build: dist/assets/vendor-ui~ProjectAppShell~UiShowcasePage-C434h7pF.js                                                                  2.64 kB │ gzip:     1.27 kB
+apps/admin-web build: dist/assets/TranslationProgressCard-CgxqzDEM.js                                                                                   2.85 kB │ gzip:     1.48 kB
+apps/admin-web build: dist/assets/vendor-ui~AppRoot~ProjectAppShell~FaqEditorView~MembersPermissionsView~SnippetEditorView~Si~byg0v6rs-BX4gPF8N.js      2.86 kB │ gzip:     1.03 kB
+apps/admin-web build: dist/assets/TrashConfirmDialogs-B3dyHfcE.js                                                                                       2.95 kB │ gzip:     1.61 kB
+apps/admin-web build: dist/assets/useContainerBreakpoint-BvJlyrAR.js                                                                                    3.20 kB │ gzip:     1.56 kB
+apps/admin-web build: dist/assets/FaqAiJobsBanner-B5rjMkEA.js                                                                                           3.34 kB │ gzip:     1.43 kB
+apps/admin-web build: dist/assets/drawingService-BU_jL4PN.js                                                                                            3.41 kB │ gzip:     1.52 kB
+apps/admin-web build: dist/assets/identityService-Diq6iwc-.js                                                                                           3.43 kB │ gzip:     1.84 kB
+apps/admin-web build: dist/assets/organizationMemberService-CdjvraI-.js                                                                                 3.50 kB │ gzip:     2.01 kB
+apps/admin-web build: dist/assets/createKdocAiAssistant-Bh4QDbmy.js                                                                                     3.88 kB │ gzip:     2.01 kB
+apps/admin-web build: dist/assets/ApiDefinitionChips-DLqAnDF9.js                                                                                        4.01 kB │ gzip:     1.80 kB
+apps/admin-web build: dist/assets/CreateProjectModal-DD4e7orh.js                                                                                        4.47 kB │ gzip:     2.22 kB
+apps/admin-web build: dist/assets/vendor-ui~ProjectAppShell~OrganizationNotificationsView~OrganizationSiteRuntimesView~Organi~itsgnejz-DTp5kDFf.js      4.79 kB │ gzip:     2.03 kB
+apps/admin-web build: dist/assets/projectService-CvKchzv9.js                                                                                            5.07 kB │ gzip:     2.59 kB
+apps/admin-web build: dist/assets/permissionService-uGPkKIhD.js                                                                                         5.09 kB │ gzip:     2.54 kB
+apps/admin-web build: dist/assets/vendor-ui~FaqEditorView~ApiDefinitionDetailView~ApiDefinitionManagementView~FaqManagementVi~m17ktq7z-DI9bxH-P.js      5.13 kB │ gzip:     2.10 kB
+apps/admin-web build: dist/assets/vendor-ui~FaqEditorView~FaqManagementView~ProjectSettingsView~SiteManagementView~SpaceWorks~kwozxfl4-NPXag7Mn.js      5.48 kB │ gzip:     2.08 kB
+apps/admin-web build: dist/assets/spaceTreeModel-DeCN1UTt.js                                                                                            5.72 kB │ gzip:     1.91 kB
+apps/admin-web build: dist/assets/vendor-ui~MembersPermissionsView~UiShowcasePage-CmDhCSkw.js                                                           5.81 kB │ gzip:     2.45 kB
+apps/admin-web build: dist/assets/apiDefinitionService-DbdPjRF5.js                                                                                      6.06 kB │ gzip:     2.60 kB
+apps/admin-web build: dist/assets/AiUsageSummaryCard-BOr8ZKSg.js                                                                                        6.20 kB │ gzip:     2.06 kB
+apps/admin-web build: dist/assets/snippetService-k4SmSomF.js                                                                                            6.32 kB │ gzip:     2.78 kB
+apps/admin-web build: dist/assets/vendor-shared~ProjectAppShell~OrganizationNotificationsView~OrganizationSiteRuntimesView~Or~f6icadlz-_cW_oqVY.js      6.47 kB │ gzip:     2.53 kB
+apps/admin-web build: dist/assets/editorService-BIwGGcCh.js                                                                                             6.50 kB │ gzip:     2.68 kB
+apps/admin-web build: dist/assets/vendor-ui~AppRoot~ProjectAppShell~AnalyticsDashboardView~MembersPermissionsView~DocumentEdi~e1zh6tb7-DI-rna6-.js      6.54 kB │ gzip:     2.44 kB
+apps/admin-web build: dist/assets/vendor-ui~CreateProjectModal~FaqEditorView~ApiDefinitionDetailView~ApiDefinitionManagementV~jd4bba4o-CDTh4dJl.js      6.74 kB │ gzip:     2.65 kB
+apps/admin-web build: dist/assets/faqService-Dm_dxNLD.js                                                                                                7.04 kB │ gzip:     2.58 kB
+apps/admin-web build: dist/assets/previewHost-BUl3_TwW.js                                                                                               7.38 kB │ gzip:     2.83 kB
+apps/admin-web build: dist/assets/assetService-DF0nt6MQ.js                                                                                              7.54 kB │ gzip:     2.98 kB
+apps/admin-web build: dist/assets/trashService-BS54JVbF.js                                                                                              7.76 kB │ gzip:     2.43 kB
+apps/admin-web build: dist/assets/ConsoleRoot-DnRxHooM.js                                                                                               8.31 kB │ gzip:     3.24 kB
+apps/admin-web build: dist/assets/SpaceMetadataFields-CAC3MbPd.js                                                                                       8.39 kB │ gzip:     3.51 kB
+apps/admin-web build: dist/assets/DuplicateDocumentModal-BCQiR4jh.js                                                                                    8.59 kB │ gzip:     3.69 kB
+apps/admin-web build: dist/assets/siteRuntimeService-Dx315k6g.js                                                                                        8.63 kB │ gzip:     3.89 kB
+apps/admin-web build: dist/assets/aiCrossEntityService-CcILS38S.js                                                                                      8.72 kB │ gzip:     3.48 kB
+apps/admin-web build: dist/assets/ImportWarningsPanel-CtUXTKCs.js                                                                                       8.92 kB │ gzip:     3.54 kB
+apps/admin-web build: dist/assets/OpenLiveSiteButton-RSRONlA3.js                                                                                        9.20 kB │ gzip:     3.67 kB
+apps/admin-web build: dist/assets/ProjectSearchView-_3pe7yDn.js                                                                                        10.12 kB │ gzip:     3.85 kB
+apps/admin-web build: dist/assets/vendor-ui~AppRoot~CreateProjectModal~ProjectAppShell~GovernanceDashboardView~AnalyticsDashb~i74zgtx8-CRzBv2k2.js     10.59 kB │ gzip:     3.53 kB
+apps/admin-web build: dist/assets/TeamsHub-BgTSkNwm.js                                                                                                 11.31 kB │ gzip:     4.52 kB
+apps/admin-web build: dist/assets/AnalyticsDashboardView-D9_aqrzZ.js                                                                                   11.55 kB │ gzip:     4.60 kB
+apps/admin-web build: dist/assets/DocumentDeepLinkResolver-C3K8xxoL.js                                                                                 11.95 kB │ gzip:     4.78 kB
+apps/admin-web build: dist/assets/IdentityIntegration-CcoIlhqw.js                                                                                      12.47 kB │ gzip:     4.88 kB
+apps/admin-web build: dist/assets/vendor-ui~AppRoot~CreateProjectModal~ProjectAppShell~GovernanceDashboardView~AnalyticsDashb~b38bzpyp-CSk6F7Uj.js     12.90 kB │ gzip:     4.99 kB
+apps/admin-web build: dist/assets/PageHeader-eVki_TWL.js                                                                                               13.32 kB │ gzip:     4.19 kB
+apps/admin-web build: dist/assets/aiService-Dr00DEtO.js                                                                                                13.83 kB │ gzip:     4.43 kB
+apps/admin-web build: dist/assets/onboardingService-DpOtwSKl.js                                                                                        14.50 kB │ gzip:     5.07 kB
+apps/admin-web build: dist/assets/AssetPickerModal-DF3Hs228.js                                                                                         14.51 kB │ gzip:     5.27 kB
+apps/admin-web build: dist/assets/patterns-CKl_qHjn.js                                                                                                 14.67 kB │ gzip:     5.55 kB
+apps/admin-web build: dist/assets/mockData-Db10-oB3.js                                                                                                 15.03 kB │ gzip:     4.07 kB
+apps/admin-web build: dist/assets/vendor-ui~index-jS9zUhu_.js                                                                                          15.10 kB │ gzip:     5.06 kB
+apps/admin-web build: dist/assets/siteDistributionService-Di5v6Ebj.js                                                                                  15.25 kB │ gzip:     5.93 kB
+apps/admin-web build: dist/assets/DeleteDocumentModal-QQTS3OCK.js                                                                                      15.74 kB │ gzip:     4.81 kB
+apps/admin-web build: dist/assets/AssetViewer-B0QQv0Bo.js                                                                                              15.82 kB │ gzip:     5.96 kB
+apps/admin-web build: dist/assets/vendor-ui~AppRoot-BSfj8g5y.js                                                                                        15.91 kB │ gzip:     4.99 kB
+apps/admin-web build: dist/assets/ProjectHub-CIAmXi8R.js                                                                                               16.40 kB │ gzip:     4.55 kB
+apps/admin-web build: dist/assets/ApiDefinitionManagementView-B_MK8Zo2.js                                                                              17.09 kB │ gzip:     6.28 kB
+apps/admin-web build: dist/assets/siteService-jSrY9OXf.js                                                                                              17.57 kB │ gzip:     6.01 kB
+apps/admin-web build: dist/assets/webhookService-DsgxiQnE.js                                                                                           17.65 kB │ gzip:     5.75 kB
+apps/admin-web build: dist/assets/ApiTokensView-C7a800Gj.js                                                                                            17.71 kB │ gzip:     6.68 kB
+apps/admin-web build: dist/assets/SnippetManagementView-CwCVtFMb.js                                                                                    18.38 kB │ gzip:     7.12 kB
+apps/admin-web build: dist/assets/OrganizationMembersView-zajYsTuv.js                                                                                  18.94 kB │ gzip:     6.33 kB
+apps/admin-web build: dist/assets/ProjectSettingsView-B6ntTITV.js                                                                                      19.03 kB │ gzip:     6.98 kB
+apps/admin-web build: dist/assets/GovernanceDashboardView-DVUiCMkD.js                                                                                  20.48 kB │ gzip:     6.66 kB
+apps/admin-web build: dist/assets/SpaceListView-Dqns2Ara.js                                                                                            20.80 kB │ gzip:     7.43 kB
+apps/admin-web build: dist/assets/ProjectOverviewView-B_u38cH0.js                                                                                      20.94 kB │ gzip:     6.90 kB
+apps/admin-web build: dist/assets/DocumentManagementView-CbIzWjdG.js                                                                                   21.55 kB │ gzip:     8.21 kB
+apps/admin-web build: dist/assets/OrganizationSiteRuntimesView-GIztJ4di.js                                                                             24.72 kB │ gzip:     8.02 kB
+apps/admin-web build: dist/assets/ImportSpaceWizardModal-Ck9BS9U_.js                                                                                   26.01 kB │ gzip:     8.52 kB
+apps/admin-web build: dist/assets/OrganizationSettings-C_wW_yRP.js                                                                                     28.49 kB │ gzip:     8.85 kB
+apps/admin-web build: dist/assets/GenerateFaqDraftsModal-D9CsZVA_.js                                                                                   28.86 kB │ gzip:     9.53 kB
+apps/admin-web build: dist/assets/vendor-ui~ProjectAppShell~ApiTokensView~IdentityIntegration~OrganizationNotificationsView~O~b1eophdj-CSIssl1H.js     29.81 kB │ gzip:     7.86 kB
+apps/admin-web build: dist/assets/index-BNhkT2eK.js                                                                                                    33.27 kB │ gzip:    11.58 kB
+apps/admin-web build: dist/assets/FaqManagementView-D0_aUFhM.js                                                                                        33.37 kB │ gzip:    11.04 kB
+apps/admin-web build: dist/assets/vendor-ui~CreateProjectModal~ProjectAppShell~ApiTokensView~IdentityIntegration~Organization~owc8rpcw-B5f-rJpR.js     36.55 kB │ gzip:    11.89 kB
+apps/admin-web build: dist/assets/SnippetEditorView-B3FhYHpy.js                                                                                        38.90 kB │ gzip:    13.22 kB
+apps/admin-web build: dist/assets/OrganizationNotificationsView-D51yOzbM.js                                                                            39.18 kB │ gzip:    12.48 kB
+apps/admin-web build: dist/assets/vendor-shared~UiShowcasePage-rfLqhxR2.js                                                                             40.42 kB │ gzip:    12.10 kB
+apps/admin-web build: dist/assets/AppRoot-D0vVmfuE.js                                                                                                  41.32 kB │ gzip:    12.05 kB
+apps/admin-web build: dist/assets/GenerateApiGuideModal-DYzUYP5x.js                                                                                    44.49 kB │ gzip:    13.34 kB
+apps/admin-web build: dist/assets/MembersPermissionsView-DJrjdXiw.js                                                                                   47.86 kB │ gzip:    14.12 kB
+apps/admin-web build: dist/assets/UiShowcasePage-Mm98Jtw9.js                                                                                           48.28 kB │ gzip:    15.03 kB
+apps/admin-web build: dist/assets/annotationService-B52Hs38E.js                                                                                        48.45 kB │ gzip:    15.21 kB
+apps/admin-web build: dist/assets/FaqEditorView-SYs5YrY6.js                                                                                            62.05 kB │ gzip:    20.20 kB
+apps/admin-web build: dist/assets/ApiDefinitionDetailView-CVjmkEys.js                                                                                  67.51 kB │ gzip:    17.83 kB
+apps/admin-web build: dist/assets/vendor-ui~index~ConsoleRoot~AppRoot~CreateProjectModal~ProjectAppShell~GovernanceDashboardV~jnxqykvw-B0AyhvIX.js     70.92 kB │ gzip:    23.50 kB
+apps/admin-web build: dist/assets/AssetManagementView-BbjIncip.js                                                                                      73.66 kB │ gzip:    21.16 kB
+apps/admin-web build: dist/assets/vendor-ui~AnalyticsDashboardView~DocumentEditor~UiShowcasePage-DuGPDDPd.js                                           83.10 kB │ gzip:    25.08 kB
+apps/admin-web build: dist/assets/vendor-ui~ConsoleRoot-B5MSC2IQ.js                                                                                    89.96 kB │ gzip:    28.73 kB
+apps/admin-web build: dist/assets/ProjectAppShell-DYhVoKwG.js                                                                                         105.31 kB │ gzip:    30.80 kB
+apps/admin-web build: dist/assets/ContentReviewWorkbench-BlM3gRjk.js                                                                                  136.18 kB │ gzip:    38.94 kB
+apps/admin-web build: dist/assets/SpaceWorkspaceView-6YbvfNqt.js                                                                                      143.64 kB │ gzip:    37.36 kB
+apps/admin-web build: dist/assets/DocumentEditor-BLbGtMx4.js                                                                                          203.89 kB │ gzip:    58.13 kB
+apps/admin-web build: dist/assets/vendor-react-C-U61RdZ.js                                                                                            218.75 kB │ gzip:    68.27 kB
+apps/admin-web build: dist/assets/demoServices-BVKQxKtq.js                                                                                            266.59 kB │ gzip:    70.64 kB
+apps/admin-web build: dist/assets/SiteManagementView-DJAC0hK-.js                                                                                      354.71 kB │ gzip:    93.71 kB
+apps/admin-web build: dist/assets/editor-katex-4dqd38Yl.js                                                                                            519.12 kB │ gzip:   155.05 kB
+apps/admin-web build: dist/assets/editor-core-CvTzVllc.js                                                                                           1,604.81 kB │ gzip:   420.35 kB
+apps/admin-web build: dist/assets/editor-drawing-sh7reTIn.js                                                                                        2,059.43 kB │ gzip:   545.31 kB
+apps/admin-web build: dist/assets/editor-mermaid-BSL56fZ3.js                                                                                        6,568.21 kB │ gzip: 1,904.27 kB
+apps/admin-web build: 
+apps/admin-web build: [plugin builtin:vite-reporter] 
+apps/admin-web build: (!) Some chunks are larger than 500 kB after minification. Consider:
+apps/admin-web build: - Using dynamic import() to code-split the application
+apps/admin-web build: - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+apps/admin-web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+apps/admin-web build: ✓ built in 1.39s
+apps/admin-web build: Done
+apps/site-renderer build: 19:13:05 [vite] ✓ 1713 modules transformed.
+apps/site-renderer build: 19:13:05 [vite] rendering chunks...
+apps/site-renderer build: 19:13:05 [vite] computing gzip size...
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/chunk-2Q5K7J3B.DSw9ZUSV.js                                           0.20 kB │ gzip:   0.16 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/chunk-JWPE2WC7.B32Mw-8_.js                                           0.23 kB │ gzip:   0.17 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/chunk-XXDRQBXY.DQH2Rfmr.js                                           0.23 kB │ gzip:   0.21 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/chunk-5VM5RSS4.gsW150gY.js                                           0.37 kB │ gzip:   0.27 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/chunk-KTR4FSNJ.C1NoUeNO.js                                           0.47 kB │ gzip:   0.33 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/chunk-CNRTWJTD.BGXfInxz.js                                           0.51 kB │ gzip:   0.36 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/swimlanesDiagram-UCCPES4V.CmRaPBiJ.js                                0.70 kB │ gzip:   0.45 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/infoDiagram-EZ3ZOAHP.CDUFSUqm.js                                     0.73 kB │ gzip:   0.48 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/sizeCapture-2Q2CQKSF.DtMIgpUj.js                                     1.57 kB │ gzip:   0.79 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/railroadDiagram-JIZHGYPL.Cg1r-2KS.js                                 1.75 kB │ gzip:   0.83 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/chunk-D5HYT7QG.CB2eW-U3.js                                           1.88 kB │ gzip:   0.83 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/abnfDiagram-XWFEHMT6.C6FhaUza.js                                     1.95 kB │ gzip:   0.97 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/pegDiagram-D4NLKWP3.BN5eCPHZ.js                                      2.10 kB │ gzip:   1.00 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/ebnfDiagram-N527522P.-Q9n2hK3.js                                     2.15 kB │ gzip:   0.95 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/ReaderFeedback.astro_astro_type_script_index_0_lang.F5H5bR3Z.js      2.34 kB │ gzip:   0.98 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/readerAnalytics.BLx_wCy0.js                                          2.43 kB │ gzip:   1.12 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/ApiReference.astro_astro_type_script_index_0_lang.B4Z8UBYl.js        2.51 kB │ gzip:   0.97 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/search.Dv_NEs_q.js                                                   3.05 kB │ gzip:   1.42 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/diagram-WERXNKYE.DnpB9ZMQ.js                                         4.42 kB │ gzip:   1.97 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/bpmnIcons-APHXDYXF.ByGoYv9M.js                                       5.21 kB │ gzip:   1.16 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/pieDiagram-36ENHN4W.B1PchaPO.js                                      5.24 kB │ gzip:   2.24 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/chunk-3GCGMST5.DtRwnU-T.js                                           5.73 kB │ gzip:   2.66 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/diagram-7YQZDPLS.Dp5KjtYQ.js                                         6.22 kB │ gzip:   2.71 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/diagram-RJJCUUZO.DRwTV9DE.js                                         8.30 kB │ gzip:   3.76 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/search.astro_astro_type_script_index_0_lang.DigP6swm.js              8.79 kB │ gzip:   2.69 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/cynefinDiagram-NJNITYFG.Db_1uPfg.js                                 10.23 kB │ gzip:   3.71 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/chunk-EBZ3SEQC.CAJAQ0Z_.js                                          10.57 kB │ gzip:   4.38 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/diagram-YHHI257C.Ce6Fq8yn.js                                        11.16 kB │ gzip:   4.36 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/chunk-7U7NFRK5.t7rd_WhD.js                                          15.73 kB │ gzip:   4.40 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/diagram-YR4HJLHV.CXS9wzf9.js                                        16.44 kB │ gzip:   5.89 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/ishikawaDiagram-S3EKX5GW.kRgWfu2o.js                                17.61 kB │ gzip:   6.73 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/kanban-definition-BH5XI6FM.gwf_50E6.js                              20.44 kB │ gzip:   7.29 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/mindmap-definition-WVAN44T4.Dn-E9pbF.js                             22.93 kB │ gzip:   7.70 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/journeyDiagram-POQNLL5X.LoZW7XqH.js                                 23.68 kB │ gzip:   8.42 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/graph.D8UmR1vK.js                                                   23.89 kB │ gzip:   8.30 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/wardleyDiagram-F3OXNVQS.BFP9g_L0.js                                 25.65 kB │ gzip:   6.88 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/gitGraphDiagram-VXDFKS5L.BAbona7W.js                                29.56 kB │ gzip:   8.78 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/erDiagram-K3K3BIDK.DpW4g8JY.js                                      30.83 kB │ gzip:  10.64 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/timeline-definition-7Z437IG3.BomEeji0.js                            31.00 kB │ gzip:  10.25 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/requirementDiagram-AXW2TVFA.C9_T5aoy.js                             31.19 kB │ gzip:   9.86 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/readerI18n.CNAaFwg-.js                                              31.56 kB │ gzip:  13.14 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/quadrantDiagram-ZQUDMS73.B5TWE49F.js                                34.09 kB │ gzip:  10.02 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/sankeyDiagram-FBCJTAIF.BLkD0miB.js                                  40.06 kB │ gzip:  15.19 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/d3-scale.4DPf7zan.js                                                41.33 kB │ gzip:  15.14 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/stateDiagram-v2-ATKHQDJO.Cx_PKEPd.js                                41.88 kB │ gzip:  14.06 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/vennDiagram-SHRQU5PJ.BiAww5QP.js                                    42.13 kB │ gzip:  15.78 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/blockDiagram-BEDRHYPZ.t8WdpqeK.js                                   42.85 kB │ gzip:  14.13 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/xychartDiagram-GDYJKCDI.BXyrfREa.js                                 43.65 kB │ gzip:  12.19 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/dagre-KIHZ2IZ3.BtBam2Lx.js                                          46.33 kB │ gzip:  16.56 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/classDiagram-v2-KXABOMEV.DJWazDQb.js                                50.01 kB │ gzip:  16.12 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/ganttDiagram-3PRQTZWP.hpjKd9e3.js                                   53.30 kB │ gzip:  18.38 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/render-VIF2ZAQL.0DHA1mYM.js                                         63.43 kB │ gzip:  26.65 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/c4Diagram-M2UUVUY5.8nsbknwM.js                                      65.96 kB │ gzip:  18.96 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/flowDiagram-Z6JWZHQI.3J-0QqdU.js                                    66.35 kB │ gzip:  21.43 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/diagram-QBROCOUO.CF1P_elS.js                                        81.24 kB │ gzip:  25.20 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/cose-bilkent-JH36ORCC.BaFxp-kZ.js                                   81.85 kB │ gzip:  22.55 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/sequenceDiagram-3LA2ROMG.D6uebDam.js                               119.07 kB │ gzip:  32.07 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/swimlanes-YQL5WMAO.CZFP6btU.js                                     129.05 kB │ gzip:  47.47 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/grid-E2QIVN74.TzCM6zgZ.js                                          132.96 kB │ gzip:  42.90 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/architectureDiagram-CSQXQB3N.ByWoD7Cw.js                           151.97 kB │ gzip:  43.21 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/usecaseDiagram-RDK6N6HP.CEJg687R.js                                190.03 kB │ gzip:  50.77 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/katex.CQL9J12G.js                                                  259.01 kB │ gzip:  77.92 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/cytoscape.esm.Cm0uQArZ.js                                          451.13 kB │ gzip: 144.51 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/cynefin-EF2NZ3EQ.BRl6KKGU.js                                       653.77 kB │ gzip: 136.57 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/mermaid.core.DDHBTp11.js                                           681.89 kB │ gzip: 169.14 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/elk-O5DQBFGD.Bl4zHpyk.js                                         1,515.82 kB │ gzip: 465.27 kB
+apps/site-renderer build: 19:13:05 [vite] dist/_astro/ReaderLayout.astro_astro_type_script_index_0_lang.DjSjlvTy.js    1,982.92 kB │ gzip: 603.00 kB
+apps/site-renderer build: 19:13:05 [WARN] [vite] 
+apps/site-renderer build: (!) Some chunks are larger than 500 kB after minification. Consider:
+apps/site-renderer build: - Using dynamic import() to code-split the application
+apps/site-renderer build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+apps/site-renderer build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+apps/site-renderer build: 19:13:05 [vite] ✓ built in 14.28s
+apps/site-renderer build: 
+apps/site-renderer build:  generating static routes 
+apps/site-renderer build: 19:13:05 ▶ src/pages/404.astro
+apps/site-renderer build: 19:13:05   └─ /404.html (+8ms) 
+apps/site-renderer build: 19:13:05 ▶ src/pages/[...slug].astro
+apps/site-renderer build: 19:13:05   ├─ /en/v1/getting-started/index.html (+3ms) 
+apps/site-renderer build: 19:13:05   ├─ /en/v1/user-guide/index.html (+2ms) 
+apps/site-renderer build: 19:13:05   ├─ /en/v1/create-user/index.html (+1ms) 
+apps/site-renderer build: 19:13:05   ├─ /zh-CN/v1/getting-started/index.html (+1ms) 
+apps/site-renderer build: 19:13:05   ├─ /zh-CN/v1/user-guide/index.html (+1ms) 
+apps/site-renderer build: 19:13:05   ├─ /zh-CN/v1/create-user/index.html (+1ms) 
+apps/site-renderer build: 19:13:05   └─ /en/v1/api-users/index.html (+21ms) 
+apps/site-renderer build: 19:13:05 ▶ src/pages/index.astro
+apps/site-renderer build: 19:13:05   └─ /index.html (+2ms) 
+apps/site-renderer build: 19:13:05 λ src/pages/search-index.json.ts
+apps/site-renderer build: 19:13:05   └─ /search-index.json (+1ms) 
+apps/site-renderer build: 19:13:05 ▶ src/pages/search.astro
+apps/site-renderer build: 19:13:05   └─ /search/index.html (+1ms) 
+apps/site-renderer build: 19:13:05 ✓ Completed in 98ms.
+apps/site-renderer build: 
+apps/site-renderer build: 19:13:05 [build] 10 page(s) built in 23.46s
+apps/site-renderer build: 19:13:05 [build] Complete!
+apps/site-renderer build: Done
+
+--- stderr ---
+$ node scripts/toolchain.mjs build

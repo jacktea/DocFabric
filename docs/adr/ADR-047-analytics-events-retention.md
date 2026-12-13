@@ -81,3 +81,11 @@ OpenAPI 0.57.0 新增只读 `getProjectAnalytics`。认证沿用 console session
 - **热门访问内容。** 先从当前 serving Publication V1 manifest 映射 document、FAQ 和 API 的 route 与标题，再对可映射的 route 按窗口 PV 降序取前 5 项。站点汇总仍计入其余站点页面访问，未知 route 不作为榜单项目返回。旧 Publication 访问沿用相同 route 归属，因此排名使用当前发布标题。无当前 serving Publication 时榜单为空，历史站点汇总仍可读取。
 - **未命中检索。** 认证管理端在所选日期和精确滚动 90 天保留窗口的交集内，按 `search_query_metrics.query_text` 已保存的原始副本精确分组。只列出现过零结果的前 10 个词，每词分母为同一明细窗口的全部同词 reader 检索。响应返回明细保留下界 `queryDetailsSince`。长期总数仍依赖日聚合，明细可用范围及前 10 项会影响词条列表覆盖。文本不写日志，不发布匿名热门词或搜索别名。
 - **控制台。** 保留原型筛选、五张指标卡、趋势与双榜单布局。去掉样例数字、未定义的上期对比以及变更内容的操作，详情表可键盘展开。无需更新迁移、事件、Retention 或 Reader 行为。
+
+## V1 发布就绪口径对齐：Reader 分析寻址与 P6-T006 制品无内部标识（2026-12-13）
+
+为对齐 [P6-T006](../issues/phase-6/P6-T006.md)「Developer Portal 公开制品无内部标识」与本 ADR §4 `/public/sites/{siteId}/analytics/*` 寻址口径，正式确认如下交付边界：
+
+1. **默认 Multi-Site Runtime（[ADR-053](ADR-053-unified-site-runtime-and-entrypoints.md) §5.1，`source.managed === true`）**：`ReaderLayout.astro` 与 `search.astro` 仅输出同源相对网关端点（`analyticsEndpoint` / `searchEndpoint`，即 `{mountPrefix}/_gateway/*`），由服务端基于内部解析上下文转发 Core；公开与受限 HTML 及客户端脚本 **100% 零 `siteId`、零 `coreBaseUrl`**。
+2. **独立纯静态 `export` 模式（`DOCFABRIC_RENDERER_MODE=export` 或单站 `DOCFABRIC_SITE_ID` + `DOCFABRIC_CORE_URL`，无 Node 同源网关）**：因现行 OpenAPI 的 `recordSitePageView`、`getSiteFeedback`、`submitSiteFeedback` 均以 `/public/sites/{siteId}/analytics/*` 寻址（`sites.slug` 仅组织内唯一，静态 CDN 站点无反代解析服务端上下文），`<script type="application/json" data-reader-analytics-config>` 内嵌 `{ siteId, coreBaseUrl }` 与 `P6-T006` 已明确豁免的 `/search` `data-search-config`（`siteId`）属**同一静态跨域寻址正式设计例外**。
+3. **不变红线**：Portal 页面的可见内容、Hero、面包屑、导航与 API 契约正文仍严格禁止展示或泄露 `definitionId`、`emptyDefinitionId`、`publicationId`、`siteId`、`projectId` 或 `definitionRevision`。原版 `scripts/developer-portal-core.mjs` 维持原断言不放宽（不改写历史脚本以绕过断言）。
