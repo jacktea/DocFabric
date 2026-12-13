@@ -44,6 +44,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  ErrorBoundary,
   Field,
   FieldDescription,
   FieldError,
@@ -903,6 +904,81 @@ test("DialogContent size='full' removes sm:max-w-md clamp for fullscreen unposit
     assert.equal(tokens.includes("sm:max-w-none"), true);
     assert.equal(tokens.includes("max-w-none"), true);
   } finally {
+    await dom.cleanup();
+  }
+});
+
+test("ErrorBoundary contains render errors, re-captures after a resetKeys change, and recovers through reset()", async () => {
+  const consoleError = console.error;
+  const reported: string[] = [];
+  console.error = (...args: unknown[]) => {
+    reported.push(args.map(String).join(" "));
+  };
+  let shouldThrow = true;
+  const captured: unknown[] = [];
+  const Bomb = (): React.ReactElement => {
+    if (shouldThrow) {
+      throw new Error("demo services requested before loadDemoServices()");
+    }
+    return React.createElement("p", null, "recovered content");
+  };
+  const tree = (resetKeys: readonly unknown[]) =>
+    React.createElement(ErrorBoundary, {
+      fallback: (error: unknown, reset: () => void) =>
+        React.createElement(
+          "div",
+          { role: "alert" },
+          React.createElement(
+            "span",
+            null,
+            `页面渲染出错：${(error as Error).message}`,
+          ),
+          React.createElement(
+            "button",
+            { type: "button", onClick: reset },
+            "重新加载",
+          ),
+        ),
+      onError: (error: unknown) => {
+        captured.push(error);
+      },
+      resetKeys,
+      children: React.createElement(Bomb),
+    });
+  const dom = await mountInDom(tree(["/a"]));
+  try {
+    const text = () => dom.container.textContent ?? "";
+    assert.match(
+      text(),
+      /页面渲染出错：demo services requested before loadDemoServices\(\)/,
+    );
+    assert.doesNotMatch(text(), /recovered content/);
+    assert.equal(captured.length, 1);
+    assert.ok(
+      reported.some((line) => line.includes("Bomb")),
+      "React still reports the captured error with its component stack",
+    );
+
+    // A resetKeys change remounts children; while the fault persists the
+    // boundary captures again instead of letting the error escape.
+    await dom.render(tree(["/b"]));
+    assert.match(text(), /页面渲染出错/);
+    assert.equal(captured.length, 2);
+
+    shouldThrow = false;
+    const resetButton = dom.container.querySelector("button");
+    assert.ok(resetButton);
+    await act(async () => {
+      resetButton.click();
+    });
+    assert.match(text(), /recovered content/);
+    assert.equal(
+      dom.container.querySelector('[role="alert"]'),
+      null,
+      "the fallback is gone once children render again",
+    );
+  } finally {
+    console.error = consoleError;
     await dom.cleanup();
   }
 });

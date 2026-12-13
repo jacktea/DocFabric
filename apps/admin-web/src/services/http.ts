@@ -222,20 +222,48 @@ interface CacheEntry {
   url: string;
 }
 
+/**
+ * Invalidation generations a read started under. They only ever increase: a
+ * read that was already in flight when a write committed must neither be
+ * cached afterwards nor be joined by callers that asked after the write,
+ * because its payload predates the write.
+ */
+interface ReadEpoch {
+  /** Principal-wide / whole-layer invalidation counter. */
+  global: number;
+  /** Exact Project/Organization scope invalidation counter. */
+  scope: number;
+}
+
 interface InFlightEntry {
   promise: Promise<JsonPayload>;
   controller: AbortController;
   consumers: number;
   settled: boolean;
+  epoch: ReadEpoch;
 }
 
 const responseCache = new Map<string, CacheEntry>();
 const inflight = new Map<string, InFlightEntry>();
+let globalEpoch = 0;
+const scopeEpochs = new Map<string, number>();
+
+function readEpoch(scopeKey: string): ReadEpoch {
+  return { global: globalEpoch, scope: scopeEpochs.get(scopeKey) ?? 0 };
+}
+
+function isCurrentEpoch(epoch: ReadEpoch, scopeKey: string): boolean {
+  return (
+    epoch.global === globalEpoch &&
+    epoch.scope === (scopeEpochs.get(scopeKey) ?? 0)
+  );
+}
 
 /** Clears the whole shared layer (tests and logout/principal changes). */
 export function clearHttpCache(): void {
   responseCache.clear();
   inflight.clear();
+  globalEpoch += 1;
 }
 
 /**
@@ -243,6 +271,7 @@ export function clearHttpCache(): void {
  * automatically and by `NAV_COUNTS_CHANGED_EVENT` handlers.
  */
 function clearPrincipalCache(principal: string): void {
+  globalEpoch += 1;
   for (const [key, entry] of responseCache) {
     if (entry.principal === principal) responseCache.delete(key);
   }
@@ -250,6 +279,7 @@ function clearPrincipalCache(principal: string): void {
 
 export function invalidateHttpCache(scope: HttpScope, urlPart?: string): void {
   const scopeKey = httpScopeKey(scope);
+  scopeEpochs.set(scopeKey, (scopeEpochs.get(scopeKey) ?? 0) + 1);
   for (const [key, entry] of responseCache) {
     if (entry.scope !== scopeKey) continue;
     if (urlPart && !entry.url.includes(urlPart)) continue;
@@ -427,6 +457,8 @@ export async function requestJson<T = unknown>(
   const authEndpoint = url.includes("/auth/");
   const cacheable = isGet && !authEndpoint && (options.cacheTtlMs ?? 0) > 0;
   const ttl = options.cacheTtlMs ?? 0;
+  const scopeKey = httpScopeKey(scope);
+  const epoch = readEpoch(scopeKey);
 
   if (cacheable && !options.bypassCache) {
     const cached = responseCache.get(key);
@@ -438,7 +470,15 @@ export async function requestJson<T = unknown>(
 
   if (isGet && !authEndpoint) {
     const existing = inflight.get(key);
-    if (existing && !options.bypassCache) {
+    // Never join a doomed read: an entry whose last consumer aborted is still
+    // in the map until its rejected fetch settles, and an entry that started
+    // before an invalidation carries pre-write data.
+    if (
+      existing &&
+      !options.bypassCache &&
+      !existing.controller.signal.aborted &&
+      isCurrentEpoch(existing.epoch, scopeKey)
+    ) {
       return (await consume(existing, options.signal)) as JsonResult<T>;
     }
   }
@@ -448,6 +488,7 @@ export async function requestJson<T = unknown>(
     controller,
     consumers: 0,
     settled: false,
+    epoch,
     promise: fetchJsonPayload(url, options, controller),
   };
   if (isGet && !authEndpoint) inflight.set(key, entry);
@@ -474,7 +515,7 @@ export async function requestJson<T = unknown>(
   }
 
   const payload = await consume(entry, options.signal);
-  if (cacheable && ttl > 0) {
+  if (cacheable && ttl > 0 && isCurrentEpoch(entry.epoch, scopeKey)) {
     responseCache.set(key, {
       payload,
       expiresAt: Date.now() + ttl,

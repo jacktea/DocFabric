@@ -78,6 +78,11 @@ const STATUS_CODE_OPTIONS = SITE_REDIRECT_STATUS_CODES.map((code) => ({
           : "308 — 永久重定向（保留请求方法）",
 }));
 
+// DataTable 的行级 memo 比较 getRowProps 引用，不能在渲染里内联新建。
+const redirectRowProps = (row: SiteRedirectList["items"][number]) => ({
+  "data-testid": `redirect-row-${row.redirectId}`,
+});
+
 function statusCodeTone(
   code: SiteRedirectStatusCode,
 ): "accent" | "info" | "neutral" {
@@ -608,9 +613,7 @@ export function SiteRedirectsSection({
             columns={columns}
             rows={list?.items ?? []}
             getRowKey={(row) => row.redirectId}
-            getRowProps={(row) => ({
-              "data-testid": `redirect-row-${row.redirectId}`,
-            })}
+            getRowProps={redirectRowProps}
             loading={loading}
             loadingLabel="正在加载重定向规则…"
             error={!list && error ? { message: error, err: null } : null}

@@ -10,6 +10,7 @@ export * from "./date-picker.tsx";
 export * from "./date-picker-model.ts";
 export * from "./dialog.tsx";
 export * from "./dropdown-menu.tsx";
+export * from "./error-boundary.tsx";
 export * from "./field.tsx";
 export * from "./icon.tsx";
 export * from "./input.tsx";

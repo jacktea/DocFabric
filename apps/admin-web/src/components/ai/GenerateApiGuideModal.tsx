@@ -44,9 +44,15 @@ import {
 import type { AiJob } from "../../services/aiService.ts";
 import type { ApiDefinitionContract } from "../../services/apiContractTypes.ts";
 import type { ApiDefinitionService } from "../../services/apiDefinitionService.ts";
-import { type AssetService } from "../../services/assetService.ts";
+import {
+  HttpAssetService,
+  type AssetService,
+} from "../../services/assetService.ts";
 import { contentSlugHint } from "../../services/contentSlug.ts";
-import { type SnippetService } from "../../services/snippetService.ts";
+import {
+  HttpSnippetService,
+  type SnippetService,
+} from "../../services/snippetService.ts";
 import type { SpaceService } from "../../services/spaceService.ts";
 import type { Project, SpaceItem, SpaceTreeNodeItem } from "../../types.ts";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
@@ -77,7 +83,10 @@ import {
   validateGuideCommitInput,
   validateGuideOperationSelection,
 } from "./apiGuideGenerationModel.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import {
+  demoServices,
+  demoServicesReady,
+} from "../../services/demoServices.ts";
 
 const ROOT_PARENT_VALUE = "__space_root__";
 
@@ -646,7 +655,13 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
   };
 
   // KDoc V1 只读预览宿主（支持真实解析 apiRef 端点卡片）
-  const fallbackAssetService = useMemo(() => demoServices().asset(), []);
+  // P8 评审修复：fallback 只在演示会话读 fixture；真实会话回退到 HTTP 服务。
+  // useMemo 工厂在首次渲染必然执行，不能无守卫地调用 demoServices()。
+  const fallbackAssetService = useMemo<AssetService>(
+    () =>
+      demoServicesReady() ? demoServices().asset() : new HttpAssetService(),
+    [],
+  );
   const effectiveAssetService = assetService ?? fallbackAssetService;
   const fallbackImageDisplay = useMemo(
     () => createImageDisplayRef(effectiveAssetService),
@@ -656,8 +671,12 @@ export const GenerateApiGuideModal: React.FC<GenerateApiGuideModalProps> = ({
     () => createAttachmentDisplayRef(effectiveAssetService),
     [effectiveAssetService],
   );
-  const fallbackSnippetService = useMemo(
-    () => snippetService ?? demoServices().snippet(),
+  const fallbackSnippetService = useMemo<SnippetService>(
+    () =>
+      snippetService ??
+      (demoServicesReady()
+        ? demoServices().snippet()
+        : new HttpSnippetService()),
     [snippetService],
   );
   const previewHost = useMemo<KdocPreviewHostRef>(

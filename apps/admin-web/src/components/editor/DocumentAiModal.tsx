@@ -47,11 +47,21 @@ import type {
   ProjectAiSettings,
 } from "../../services/aiService.ts";
 import { isOrgEmbeddingReady } from "./createKdocAiAssistant.ts";
-import { type AssetService } from "../../services/assetService.ts";
+import {
+  HttpAssetService,
+  type AssetService,
+} from "../../services/assetService.ts";
+import {
+  HttpSnippetService,
+  type SnippetService,
+} from "../../services/snippetService.ts";
 
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import { HelpTip, ModalDialog, StatusBadge } from "../patterns/index.ts";
-import { demoServices } from "../../services/demoServices.ts";
+import {
+  demoServices,
+  demoServicesReady,
+} from "../../services/demoServices.ts";
 
 export const DOCUMENT_AI_ACTIONS: readonly {
   action: KdocAiAction;
@@ -208,7 +218,13 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
   const abortRef = useRef<AbortController | null>(null);
   const instructionRef = useRef<HTMLTextAreaElement>(null);
 
-  const fallbackAssetService = useMemo(() => demoServices().asset(), []);
+  // P8 评审修复：fallback 只在演示会话读 fixture；真实会话回退到 HTTP 服务。
+  // useMemo 工厂在首次渲染必然执行，不能无守卫地调用 demoServices()。
+  const fallbackAssetService = useMemo<AssetService>(
+    () =>
+      demoServicesReady() ? demoServices().asset() : new HttpAssetService(),
+    [],
+  );
   const effectiveAssetService = assetService ?? fallbackAssetService;
   const fallbackImageDisplay = useMemo(
     () => createImageDisplayRef(effectiveAssetService),
@@ -218,7 +234,11 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
     () => createAttachmentDisplayRef(effectiveAssetService),
     [effectiveAssetService],
   );
-  const fallbackSnippetService = useMemo(() => demoServices().snippet(), []);
+  const fallbackSnippetService = useMemo<SnippetService>(
+    () =>
+      demoServicesReady() ? demoServices().snippet() : new HttpSnippetService(),
+    [],
+  );
   const fallbackPreviewHost = useMemo<KdocPreviewHostRef>(
     () =>
       previewHost ?? {

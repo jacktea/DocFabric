@@ -48,13 +48,11 @@ interface OneTimeSecret {
 
 export function useNotificationsData({
   scope,
-  title,
   canManage,
   archived = false,
   service,
 }: {
   scope: WebhookScope;
-  title: string;
   canManage?: boolean;
   archived?: boolean;
   service?: WebhookService;
@@ -521,6 +519,11 @@ export function useNotificationsData({
     deliveryFilter.subscriptionId,
   );
 
+  // 两个列定义都被 memo（行级 memo 依赖列数组引用稳定）。闭包里读到的状态必须进
+  // 依赖，否则拿到的是首次渲染的空值；每次渲染都新建的操作函数经 ref 转发，
+  // 既不破坏列数组稳定性，也不会调用过期的闭包。
+  const subscriptionActions = useRef({ toggleEnabled, runTest });
+  subscriptionActions.current = { toggleEnabled, runTest };
   const subscriptionColumns: DataTableColumn<WebhookSubscription>[] = useMemo<
     DataTableColumn<WebhookSubscription>[]
   >(
@@ -586,7 +589,9 @@ export function useNotificationsData({
               archivedReadOnly ||
               busySubscriptionId === subscription.subscriptionId
             }
-            onCheckedChange={() => void toggleEnabled(subscription)}
+            onCheckedChange={() =>
+              void subscriptionActions.current.toggleEnabled(subscription)
+            }
             aria-label={`${subscription.enabled ? "停用" : "启用"}订阅 ${subscription.name}`}
           />
         ),
@@ -627,7 +632,8 @@ export function useNotificationsData({
                 {
                   id: "test",
                   label: "测试",
-                  onClick: () => void runTest(subscription),
+                  onClick: () =>
+                    void subscriptionActions.current.runTest(subscription),
                   loading: busySubscriptionId === subscription.subscriptionId,
                   loadingText: "测试中…",
                   disabled: busySubscriptionId !== null,
@@ -654,7 +660,7 @@ export function useNotificationsData({
           ),
       },
     ],
-    [archivedReadOnly],
+    [archivedReadOnly, busySubscriptionId, deliveries],
   );
 
   const subscriptionPageCount = Math.max(
@@ -785,7 +791,7 @@ export function useNotificationsData({
           ),
       },
     ],
-    [title],
+    [subscriptions],
   );
 
   return {

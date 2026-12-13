@@ -104,7 +104,6 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
     subscriptionsLoading,
   } = useNotificationsData({
     scope,
-    title,
     canManage,
     archived,
     service,

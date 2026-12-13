@@ -1920,6 +1920,14 @@
       "baseline_sha256": "d176baf54e43e47496df13377428aee456e51538b99e53689ddf925c220d3c7d",
       "evidence": "docs/issues/evidence/P8-T024.md",
       "note": "P8-T024 slice A: extracted from FaqEditorView.tsx without changing exported props or behavior."
+    },
+    {
+      "path": "packages/ui/src/components/error-boundary.tsx",
+      "issue": "P8-T026",
+      "status": "Done",
+      "baseline_sha256": "028db5973735a5ed796c49527aff44cb6dd995546901a142cc4b76f2690237aa",
+      "evidence": "docs/issues/evidence/P8-independent-review-fixes.md",
+      "note": "Independent review fix: render-phase error boundary so one broken subtree no longer unmounts the console root."
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",

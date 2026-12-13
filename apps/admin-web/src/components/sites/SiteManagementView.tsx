@@ -190,6 +190,9 @@ function CopySiteAddressButton({
  * 成员下拉选项兜底：当前值（当前账号 / 既有负责人）不在成员名单时补一项，
  * 避免负责人是已移除成员或名单加载失败时下拉框显示为空。
  */
+// DataTable 的行级 memo 比较 getRowProps 引用，不能在渲染里内联新建。
+const siteRowProps = () => ({ "data-testid": "site-row" });
+
 function ensureOption(
   options: { value: string; label: string }[],
   value: string,
@@ -919,7 +922,7 @@ export function SiteManagementView({
               columns={columns}
               rows={filtered}
               getRowKey={(s) => s.siteId}
-              getRowProps={() => ({ "data-testid": "site-row" })}
+              getRowProps={siteRowProps}
               emptyTitle="还没有发布站点"
               emptyDescription="创建统一 Site，使用模板初始化草稿配置。"
               filtered={filtered.length === 0 && context.sites.length > 0}
