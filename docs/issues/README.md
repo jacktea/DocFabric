@@ -30,8 +30,8 @@ Created: 2026-10-17
 | [Phase 5](phase-5/README.md) | 5/5 Done + P5-EXIT | outline（后为 execution） |
 | [Phase 6](phase-6/README.md) | 7/7 Done + P6-EXIT | execution |
 | [Phase 7](phase-7/README.md) | 9/9 Done（含 P7-E03）+ P7-EXIT | execution |
-| [Phase 8](phase-8/README.md) | 7/7 Done + P8-EXIT | execution |
-| [Phase 9](phase-9/README.md) | `P9-E01`（Yjs 协同）维持 Deferred；`P9-E02`～`P9-E04` AI 能力（10 项，`P9-T001` Ready，其余 Planned）待逐项授权 | execution（AI）/ Deferred（Yjs） |
+| [Phase 8](phase-8/README.md) | 原批 8/8 + `P8-E04`～`P8-E09`（`P8-T009`～`P8-T028` 共 20 项）全部 Done + P8-EXIT | execution |
+| [Phase 9](phase-9/README.md) | `P9-E01`（Yjs 协同）维持 Deferred；`P9-E02`～`P9-E06`（`P9-T001`～`P9-T017` AI 能力，17 项）全部 Done | execution（AI）/ Deferred（Yjs） |
 
 | Status | 含义 |
 |---|---|

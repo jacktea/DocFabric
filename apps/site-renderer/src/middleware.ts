@@ -51,8 +51,11 @@ import type {
 import {
   buildRobotsTxt,
   buildSitemapXml,
+  getCachedSitemapXml,
   isStaticAsset,
   resolveRedirectLocationWithQuery,
+  setCachedSitemapXml,
+  sitemapCacheKey,
 } from "./lib/seo";
 import {
   buildAiDistributionCached,
@@ -100,25 +103,7 @@ const rendererRevision =
   (process.env.DOCFABRIC_RENDERER_REVISION ?? "").trim().slice(0, 32) ||
   randomUUID().slice(0, 12);
 
-// P8-T020: public /sitemap.xml is a pure function of one immutable build and
-// its runtime distribution/canonical base. Cache the generated XML per build
-// instead of rebuilding route lists on every crawler request.
-const SITEMAP_CACHE_MAX = 16;
-const sitemapCache = new Map<string, string | null>();
-
-function sitemapCacheKey(
-  buildId: string,
-  canonicalBaseUrl: string,
-  distribution: RuntimeSiteDistribution | undefined,
-): string {
-  const dist = effectiveSiteDistribution(distribution);
-  return [
-    buildId,
-    canonicalBaseUrl,
-    dist.robotsDisallowAll ? "robots1" : "robots0",
-    dist.robotsExtraRules,
-  ].join("\u0000");
-}
+// (sitemapCache moved to ./lib/seo so /_internal/invalidate evicts it too.)
 
 // P3-T021 mode dispatch: the static fixture/export builds have no runtime
 // middleware; legacy `DOCFABRIC_SITE_MODE=private` keeps the P7-T004 single
@@ -967,8 +952,9 @@ async function multiSiteRequest(
       activeBuildId,
       entrypoint.canonicalBaseUrl,
       entrypoint.distribution,
+      entrypoint.siteId,
     );
-    let xml = sitemapCache.get(cacheKey);
+    let xml = getCachedSitemapXml(cacheKey);
     if (xml === undefined) {
       let publication: MaterializedPublication;
       try {
@@ -996,11 +982,7 @@ async function multiSiteRequest(
         canonicalBaseUrl: entrypoint.canonicalBaseUrl,
       });
       if (xml !== null) {
-        if (sitemapCache.size >= SITEMAP_CACHE_MAX) {
-          const oldest = sitemapCache.keys().next().value;
-          if (oldest !== undefined) sitemapCache.delete(oldest);
-        }
-        sitemapCache.set(cacheKey, xml);
+        setCachedSitemapXml(cacheKey, xml);
       }
     }
     if (!xml) {

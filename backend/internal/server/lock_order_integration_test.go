@@ -332,3 +332,362 @@ INSERT INTO project_memberships VALUES('clop','cloadmin','administrator');`)
 		}
 	}
 }
+
+// TestAuthLockOrderInterleavingIntegration deterministically interleaves all 5
+// auth-domain 40P01 deadlock cycles (P8-T028 Scope #1) using PG gate locks:
+// 1) ordinary read/write vs disable member
+// 2) cookie request vs remove member (ON DELETE CASCADE on auth_sessions)
+// 3) ACL write vs revoke API token / reset password
+// 4) self-service password change vs disable member / reset password (users FOR UPDATE)
+// 5) two administrators concurrently disabling each other
+func TestAuthLockOrderInterleavingIntegration(t *testing.T) {
+	if os.Getenv("DOCFABRIC_CORE_INTEGRATION") != "1" {
+		t.Skip("run pnpm core:integration for disposable real PostgreSQL + HTTP")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, sql, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+
+	exec(`INSERT INTO organizations(id,name) VALUES('alo','Auth Lock Order Org');
+INSERT INTO users(id,display_name) VALUES('aloadmin','Auth Lock Admin');
+INSERT INTO organization_memberships VALUES('alo','aloadmin','administrator');
+INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('alop','alo','Auth Lock Project','en','alom1');
+INSERT INTO project_memberships VALUES('alop','aloadmin','administrator');
+INSERT INTO spaces(id,project_id,name) VALUES('alos','alop','Auth Lock Space');`)
+
+	adminToken := strings.Repeat("aloadmin", 24)
+	sum := sha256.Sum256([]byte(adminToken))
+	exec("INSERT INTO identity_credentials(id,token_hash,user_id,organization_id,name,token_prefix,created_by,expires_at) VALUES('tok_aloadmin',$1,'aloadmin','alo','Admin Token','tokaload','aloadmin',clock_timestamp()+interval '1 day')",
+		hex.EncodeToString(sum[:]))
+
+	server := httptest.NewServer(NewRouter(pool, core.New(pool)))
+	defer server.Close()
+	client := &http.Client{Timeout: 60 * time.Second}
+
+	type reply struct {
+		status  int
+		body    map[string]any
+		raw     string
+		etag    string
+		cookies []*http.Cookie
+	}
+	callWithAuth := func(method, path, body, authHeader, cookieVal string, headers map[string]string) (reply, error) {
+		req, e := http.NewRequest(method, server.URL+"/api/v1"+path, strings.NewReader(body))
+		if e != nil {
+			return reply{}, e
+		}
+		if authHeader != "" {
+			req.Header.Set("Authorization", authHeader)
+		}
+		if cookieVal != "" {
+			req.Header.Set("Cookie", "docfabric_session="+cookieVal)
+		}
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
+		res, e := client.Do(req)
+		if e != nil {
+			return reply{}, e
+		}
+		defer res.Body.Close()
+		raw, _ := io.ReadAll(res.Body)
+		decoded := map[string]any{}
+		if len(raw) > 0 {
+			if e = json.Unmarshal(raw, &decoded); e != nil {
+				return reply{}, fmt.Errorf("%d %s: %s", res.StatusCode, path, raw)
+			}
+		}
+		return reply{status: res.StatusCode, body: decoded, raw: string(raw), etag: res.Header.Get("ETag"), cookies: res.Cookies()}, nil
+	}
+	mustAdmin := func(method, path, body string, headers map[string]string, status int, what string) reply {
+		t.Helper()
+		r, e := callWithAuth(method, path, body, "Bearer "+adminToken, "", headers)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if r.status != status {
+			t.Fatalf("%s: want %d, got %d: %s", what, status, r.status, r.raw)
+		}
+		return r
+	}
+	getTag := func(path string) map[string]string {
+		t.Helper()
+		return map[string]string{"If-Match": mustAdmin("GET", path, "", nil, 200, "get "+path).etag}
+	}
+	getMemberTag := func(userID string) map[string]string {
+		t.Helper()
+		list := mustAdmin("GET", "/organizations/alo/members?limit=100", "", nil, 200, "list members")
+		for _, raw := range list.body["items"].([]any) {
+			item := raw.(map[string]any)
+			if item["userId"] == userID {
+				return map[string]string{"If-Match": item["etag"].(string)}
+			}
+		}
+		t.Fatalf("member %s missing from list", userID)
+		return nil
+	}
+	kdoc := func(id, text string) map[string]any {
+		return map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{
+			map[string]any{"type": "paragraph", "id": id, "content": []any{map[string]any{"type": "text", "text": text}}},
+		}}
+	}
+	docPayload, _ := json.Marshal(map[string]any{
+		"locale": "en", "title": "Auth Lock Doc", "audience": "Public", "body": kdoc("alo-doc-1", "auth lock"),
+	})
+	docRes := mustAdmin("POST", "/spaces/alos/documents", string(docPayload), map[string]string{
+		"Idempotency-Key": "auth-lock-doc-create-0000000001",
+	}, 201, "create alo doc")
+	docID := docRes.body["documentId"].(string)
+
+	type authRequest struct {
+		name, method, path, body, bearer, cookie string
+		headers                                  map[string]string
+	}
+	type authCase struct {
+		name       string
+		holderSQL  string
+		holderArgs []any
+		first      authRequest
+		second     authRequest
+	}
+	runInterleave := func(c authCase) {
+		t.Helper()
+		holder, e := pool.Acquire(ctx)
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer holder.Release()
+		if _, e = holder.Exec(ctx, "BEGIN"); e != nil {
+			t.Fatal(e)
+		}
+		defer func() { _, _ = holder.Exec(ctx, "ROLLBACK") }()
+		if _, e = holder.Exec(ctx, c.holderSQL, c.holderArgs...); e != nil {
+			t.Fatal(e)
+		}
+		var holderPID int
+		if e = holder.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&holderPID); e != nil {
+			t.Fatal(e)
+		}
+		type outcome struct {
+			reply
+			request authRequest
+			err     error
+		}
+		launch := func(r authRequest) <-chan outcome {
+			done := make(chan outcome, 1)
+			go func() {
+				authHdr := ""
+				if r.bearer != "" {
+					authHdr = "Bearer " + r.bearer
+				}
+				res, e := callWithAuth(r.method, r.path, r.body, authHdr, r.cookie, r.headers)
+				done <- outcome{res, r, e}
+			}()
+			return done
+		}
+		firstDone := launch(c.first)
+		var secondDone <-chan outcome
+		waitLocked := func(count, blocker int) {
+			t.Helper()
+			deadline := time.Now().Add(15 * time.Second)
+			for {
+				var blocked, byHolder int
+				e := pool.QueryRow(ctx, `SELECT count(*),count(*) FILTER (WHERE $2 = ANY(pg_blocking_pids(a.pid)))
+  FROM pg_stat_activity a WHERE a.datname=current_database() AND a.wait_event_type='Lock' AND a.pid<>$1`, holderPID, blocker).Scan(&blocked, &byHolder)
+				if e != nil {
+					t.Fatal(e)
+				}
+				if blocked >= count && (blocker == 0 || byHolder >= 1) {
+					return
+				}
+				if time.Now().After(deadline) {
+					finished := ""
+					for _, p := range []struct {
+						name string
+						done <-chan outcome
+					}{{c.first.name, firstDone}, {c.second.name, secondDone}} {
+						if p.done == nil {
+							continue
+						}
+						select {
+						case out := <-p.done:
+							finished += fmt.Sprintf(" %s finished: status=%d err=%v body=%.200s", p.name, out.status, out.err, out.raw)
+						default:
+						}
+					}
+					t.Fatalf("%s: interleave did not form (waiting=%d, blocked by holder=%d, want %d/%d)%s", c.name, blocked, byHolder, count, count, finished)
+				}
+				time.Sleep(20 * time.Millisecond)
+			}
+		}
+		waitLocked(1, holderPID)
+		secondDone = launch(c.second)
+		waitLocked(2, 0)
+		if _, e = holder.Exec(ctx, "ROLLBACK"); e != nil {
+			t.Fatal(e)
+		}
+		results := make([]outcome, 0, 2)
+		for _, done := range []<-chan outcome{firstDone, secondDone} {
+			select {
+			case out := <-done:
+				results = append(results, out)
+			case <-time.After(45 * time.Second):
+				t.Fatalf("%s: request did not finish", c.name)
+			}
+		}
+		summary := make([]string, 0, 2)
+		for _, out := range results {
+			if out.err != nil {
+				t.Errorf("%s: %s -> %v", c.name, out.request.name, out.err)
+				continue
+			}
+			summary = append(summary, fmt.Sprintf("%s:%d", out.request.name, out.status))
+			if out.status >= 500 {
+				t.Errorf("%s: %s %s %s -> %d: %.300s", c.name, out.request.name, out.request.method, out.request.path, out.status, out.raw)
+			}
+		}
+		t.Logf("AUTH LOCK ORDER %s statuses=%s", c.name, strings.Join(summary, " "))
+	}
+
+	createPasswordMember := func(email, name, role, initialPass string) (userID, sessionCookie string) {
+		t.Helper()
+		payload, _ := json.Marshal(map[string]any{
+			"email": email, "displayName": name, "role": role, "initialPassword": initialPass,
+		})
+		created := mustAdmin("POST", "/organizations/alo/members", string(payload), nil, 201, "create member "+email)
+		userID = created.body["userId"].(string)
+		loginBody, _ := json.Marshal(map[string]any{
+			"email": email, "password": initialPass, "organizationId": "alo",
+		})
+		loginRes, e := callWithAuth("POST", "/auth/login", string(loginBody), "", "", nil)
+		if e != nil || loginRes.status != 200 {
+			t.Fatalf("login %s: err=%v status=%d body=%s", email, e, loginRes.status, loginRes.raw)
+		}
+		for _, c := range loginRes.cookies {
+			if c.Name == "docfabric_session" {
+				sessionCookie = c.Value
+			}
+		}
+		if sessionCookie == "" {
+			t.Fatalf("login %s: missing docfabric_session cookie", email)
+		}
+		// Satisfy mustChangePassword so regular endpoints aren't blocked by PASSWORD_CHANGE_REQUIRED.
+		newPass := initialPass + "!9"
+		chBody, _ := json.Marshal(map[string]any{
+			"currentPassword": initialPass, "newPassword": newPass,
+		})
+		chRes, e := callWithAuth("POST", "/auth/password", string(chBody), "", sessionCookie, nil)
+		if e != nil || chRes.status != 200 {
+			t.Fatalf("initial password change %s: err=%v status=%d body=%s", email, e, chRes.status, chRes.raw)
+		}
+		for _, c := range chRes.cookies {
+			if c.Name == "docfabric_session" {
+				sessionCookie = c.Value
+			}
+		}
+		return userID, sessionCookie
+	}
+
+	// Cycle 1: ordinary read & write vs disable member
+	exec(`INSERT INTO users(id,display_name) VALUES('alom1','Auth Member 1'),('alom1w','Auth Member 1W');
+INSERT INTO organization_memberships VALUES('alo','alom1','administrator'),('alo','alom1w','administrator');
+INSERT INTO project_memberships VALUES('alop','alom1','administrator'),('alop','alom1w','administrator');`)
+	tok1 := strings.Repeat("alom1tok", 16)
+	sum1 := sha256.Sum256([]byte(tok1))
+	exec("INSERT INTO identity_credentials(id,token_hash,user_id,organization_id,name,token_prefix,created_by,expires_at) VALUES('tok_alom1',$1,'alom1','alo','M1','tokalom1','aloadmin',clock_timestamp()+interval '1 day')",
+		hex.EncodeToString(sum1[:]))
+	tok1w := strings.Repeat("alom1wtk", 16)
+	sum1w := sha256.Sum256([]byte(tok1w))
+	exec("INSERT INTO identity_credentials(id,token_hash,user_id,organization_id,name,token_prefix,created_by,expires_at) VALUES('tok_alom1w',$1,'alom1w','alo','M1W','tokalo1w','aloadmin',clock_timestamp()+interval '1 day')",
+		hex.EncodeToString(sum1w[:]))
+	draftPayload, _ := json.Marshal(map[string]any{
+		"title": "Auth Lock Doc Updated", "audience": "Public", "expectedApprovedRevision": nil,
+		"body": kdoc("alo-doc-1", "auth lock updated"),
+	})
+	runInterleave(authCase{
+		name: "readVsDisableMember", holderSQL: "SELECT 1 FROM users WHERE id=$1 FOR UPDATE", holderArgs: []any{"alom1"},
+		first:  authRequest{name: "disableMember", method: "PUT", path: "/organizations/alo/members/alom1", body: `{"status":"disabled"}`, bearer: adminToken, headers: getMemberTag("alom1")},
+		second: authRequest{name: "readDocument", method: "GET", path: "/documents/" + docID, bearer: tok1},
+	})
+	runInterleave(authCase{
+		name: "writeDraftVsDisableMember", holderSQL: "SELECT 1 FROM users WHERE id=$1 FOR UPDATE", holderArgs: []any{"alom1w"},
+		first:  authRequest{name: "disableMember", method: "PUT", path: "/organizations/alo/members/alom1w", body: `{"status":"disabled"}`, bearer: adminToken, headers: getMemberTag("alom1w")},
+		second: authRequest{name: "saveDraft", method: "PUT", path: "/documents/" + docID + "/draft?locale=en", body: string(draftPayload), bearer: tok1w, headers: getTag("/documents/" + docID + "/draft?locale=en")},
+	})
+
+	// Cycle 2: cookie request vs remove member (ON DELETE CASCADE on auth_sessions)
+	u2, sess2 := createPasswordMember("alom2@example.test", "Auth Member 2", "administrator", "AloPass2#Strong")
+	exec("INSERT INTO project_memberships VALUES('alop',$1,'administrator')", u2)
+	runInterleave(authCase{
+		name: "cookieReadVsRemoveMember", holderSQL: "SELECT 1 FROM organization_memberships WHERE organization_id=$1 AND user_id=$2 FOR UPDATE", holderArgs: []any{"alo", u2},
+		first:  authRequest{name: "removeMember", method: "DELETE", path: "/organizations/alo/members/" + u2, bearer: adminToken},
+		second: authRequest{name: "cookieRead", method: "GET", path: "/documents/" + docID, cookie: sess2},
+	})
+
+	// Cycle 3a: ACL write vs revoke API token
+	exec(`INSERT INTO users(id,display_name) VALUES('alom3a','Auth Member 3A');
+INSERT INTO organization_memberships VALUES('alo','alom3a','administrator');
+INSERT INTO project_memberships VALUES('alop','alom3a','administrator');`)
+	tok3a := strings.Repeat("alom3atk", 16)
+	sum3a := sha256.Sum256([]byte(tok3a))
+	exec("INSERT INTO identity_credentials(id,token_hash,user_id,organization_id,name,token_prefix,created_by,expires_at) VALUES('tok_alom3a',$1,'alom3a','alo','M3A','tokalo3a','aloadmin',clock_timestamp()+interval '1 day')",
+		hex.EncodeToString(sum3a[:]))
+	runInterleave(authCase{
+		name: "aclWriteVsRevokeToken", holderSQL: "SELECT 1 FROM identity_credentials WHERE id=$1 FOR SHARE", holderArgs: []any{"tok_alom3a"},
+		first:  authRequest{name: "revokeToken", method: "DELETE", path: "/organizations/alo/api-tokens/tok_alom3a", bearer: adminToken},
+		second: authRequest{name: "aclWrite", method: "PUT", path: "/projects/alop/permissions?spaceId=alos", body: `{"mode":"custom"}`, bearer: tok3a, headers: getTag("/projects/alop/permissions?spaceId=alos")},
+	})
+
+	// Cycle 3b: ACL write vs reset member password
+	u3b, sess3b := createPasswordMember("alom3b@example.test", "Auth Member 3B", "administrator", "AloPass3b#Strong")
+	exec("INSERT INTO project_memberships VALUES('alop',$1,'administrator')", u3b)
+	runInterleave(authCase{
+		name: "aclWriteVsResetPassword", holderSQL: "SELECT 1 FROM users WHERE id=$1 FOR UPDATE", holderArgs: []any{u3b},
+		first:  authRequest{name: "resetPassword", method: "POST", path: "/organizations/alo/members/" + u3b + "/password-reset", body: `{}`, bearer: adminToken},
+		second: authRequest{name: "aclWrite", method: "PUT", path: "/projects/alop/permissions?spaceId=alos", body: `{"mode":"inherited"}`, cookie: sess3b, headers: getTag("/projects/alop/permissions?spaceId=alos")},
+	})
+
+	// Cycle 4a & 4b: change own password vs disable member / reset password (users FOR UPDATE vs auth_sessions)
+	u4a, sess4a := createPasswordMember("alom4a@example.test", "Auth Member 4A", "viewer", "AloPass4a#Strong")
+	ch4aBody, _ := json.Marshal(map[string]any{"currentPassword": "AloPass4a#Strong!9", "newPassword": "AloPass4a#Next99"})
+	runInterleave(authCase{
+		name: "changePasswordVsDisableMember", holderSQL: "SELECT 1 FROM auth_sessions WHERE user_id=$1 AND revoked_at IS NULL FOR SHARE", holderArgs: []any{u4a},
+		first:  authRequest{name: "disableMember", method: "PUT", path: "/organizations/alo/members/" + u4a, body: `{"status":"disabled"}`, bearer: adminToken, headers: getMemberTag(u4a)},
+		second: authRequest{name: "changePassword", method: "POST", path: "/auth/password", body: string(ch4aBody), cookie: sess4a},
+	})
+
+	u4b, sess4b := createPasswordMember("alom4b@example.test", "Auth Member 4B", "viewer", "AloPass4b#Strong")
+	ch4bBody, _ := json.Marshal(map[string]any{"currentPassword": "AloPass4b#Strong!9", "newPassword": "AloPass4b#Next99"})
+	runInterleave(authCase{
+		name: "changePasswordVsResetPassword", holderSQL: "SELECT 1 FROM auth_sessions WHERE user_id=$1 AND revoked_at IS NULL FOR SHARE", holderArgs: []any{u4b},
+		first:  authRequest{name: "resetPassword", method: "POST", path: "/organizations/alo/members/" + u4b + "/password-reset", body: `{}`, bearer: adminToken},
+		second: authRequest{name: "changePassword", method: "POST", path: "/auth/password", body: string(ch4bBody), cookie: sess4b},
+	})
+
+	// Cycle 5: two administrators concurrently disabling each other
+	exec(`INSERT INTO users(id,display_name) VALUES('aloadm_a','Auth Admin A'),('aloadm_b','Auth Admin B');
+INSERT INTO organization_memberships VALUES('alo','aloadm_a','administrator'),('alo','aloadm_b','administrator');`)
+	tokA := strings.Repeat("aloadma_", 16)
+	sumA := sha256.Sum256([]byte(tokA))
+	tokB := strings.Repeat("aloadmb_", 16)
+	sumB := sha256.Sum256([]byte(tokB))
+	exec("INSERT INTO identity_credentials(id,token_hash,user_id,organization_id,name,token_prefix,created_by,expires_at) VALUES('tok_aloadma',$1,'aloadm_a','alo','AdmA','tokadma1','aloadmin',clock_timestamp()+interval '1 day'),('tok_aloadmb',$2,'aloadm_b','alo','AdmB','tokadmb1','aloadmin',clock_timestamp()+interval '1 day')",
+		hex.EncodeToString(sumA[:]), hex.EncodeToString(sumB[:]))
+	runInterleave(authCase{
+		name: "twoAdminsMutualDisable", holderSQL: "SELECT 1 FROM users WHERE id=$1 FOR UPDATE", holderArgs: []any{"aloadm_b"},
+		first:  authRequest{name: "adminADisablesB", method: "PUT", path: "/organizations/alo/members/aloadm_b", body: `{"status":"disabled"}`, bearer: tokA, headers: getMemberTag("aloadm_b")},
+		second: authRequest{name: "adminBDisablesA", method: "PUT", path: "/organizations/alo/members/aloadm_a", body: `{"status":"disabled"}`, bearer: tokB, headers: getMemberTag("aloadm_a")},
+	})
+}

@@ -460,26 +460,42 @@ func (s *projectSession) switchAuthOrganization() (*projectResponse, error) {
 	if !idPattern.MatchString(organizationID) {
 		return invalid("/organizationId"), nil
 	}
-	var organizationName, role string
-	err := s.tx.QueryRow(s.ctx, `SELECT o.name,m.role::text
-  FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id
-  WHERE m.organization_id=$1 AND m.user_id=$2`, organizationID, s.principal).
-		Scan(&organizationName, &role)
+	// Lock the target Organization and membership before updating auth_sessions
+	// so concurrent membership removal follows org -> membership -> auth_sessions.
+	if reject, err := s.lockOrganization(organizationID); reject != nil || err != nil {
+		if reject != nil && reject.status == http.StatusNotFound {
+			return problem("ORGANIZATION_ACCESS_DENIED"), nil
+		}
+		return reject, err
+	}
+	var organizationName, role, status string
+	var email, loginName *string
+	var displayName string
+	var sessionActive bool
+	err := s.tx.QueryRow(s.ctx, `SELECT o.name,m.role::text,u.display_name,u.email,u.username,u.status,
+  EXISTS (SELECT 1 FROM auth_sessions a WHERE a.id=$3 AND a.revoked_at IS NULL AND a.expires_at>clock_timestamp())
+  FROM organization_memberships m
+  JOIN organizations o ON o.id=m.organization_id
+  JOIN users u ON u.id=m.user_id
+  WHERE m.organization_id=$1 AND m.user_id=$2
+  FOR SHARE OF m`, organizationID, s.principal, s.auth.SessionID).
+		Scan(&organizationName, &role, &displayName, &email, &loginName, &status, &sessionActive)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("ORGANIZATION_ACCESS_DENIED"), nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.tx.Exec(s.ctx, `UPDATE auth_sessions SET revoked_at=clock_timestamp()
-  WHERE id=$1 AND revoked_at IS NULL`, s.auth.SessionID); err != nil {
+	if status != "active" || !sessionActive {
+		return problem("UNAUTHENTICATED"), nil
+	}
+	tag, err := s.tx.Exec(s.ctx, `UPDATE auth_sessions SET revoked_at=clock_timestamp()
+  WHERE id=$1 AND revoked_at IS NULL`, s.auth.SessionID)
+	if err != nil {
 		return nil, err
 	}
-	var email, loginName *string
-	var displayName string
-	if err := s.tx.QueryRow(s.ctx, "SELECT display_name,email,username FROM users WHERE id=$1", s.principal).
-		Scan(&displayName, &email, &loginName); err != nil {
-		return nil, err
+	if tag.RowsAffected() == 0 {
+		return problem("UNAUTHENTICATED"), nil
 	}
 	token, session, err := s.api.createPasswordSession(s.ctx, s.tx,
 		s.principal, displayName, email, loginName, organizationID, organizationName, role, false)
@@ -511,10 +527,22 @@ func (s *projectSession) changeAuthPassword() (*projectResponse, error) {
 		return invalid("/currentPassword"), nil
 	}
 	var hash *string
-	var displayName string
+	var displayName, status string
 	var email, loginName *string
-	err := s.tx.QueryRow(s.ctx, `SELECT password_hash,display_name,email,username FROM users
-  WHERE id=$1 FOR UPDATE`, s.principal).Scan(&hash, &displayName, &email, &loginName)
+	err := s.tx.QueryRow(s.ctx, `SELECT password_hash,display_name,email,username,status FROM users
+  WHERE id=$1 FOR UPDATE`, s.principal).Scan(&hash, &displayName, &email, &loginName, &status)
+	if err != nil {
+		return nil, err
+	}
+	if status != "active" {
+		return problem("UNAUTHENTICATED"), nil
+	}
+	var sessionActive bool
+	err = s.tx.QueryRow(s.ctx, `SELECT true FROM auth_sessions
+  WHERE id=$1 AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR UPDATE`, s.auth.SessionID).Scan(&sessionActive)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("UNAUTHENTICATED"), nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -545,9 +573,12 @@ func (s *projectSession) changeAuthPassword() (*projectResponse, error) {
 	token := randomSecretToken()
 	var expires time.Time
 	err = s.tx.QueryRow(s.ctx, `UPDATE auth_sessions SET token_hash=$1,expires_at=clock_timestamp()+$2::interval
-  WHERE id=$3 RETURNING expires_at`,
+  WHERE id=$3 AND revoked_at IS NULL RETURNING expires_at`,
 		digest(token), fmt.Sprintf("%d seconds", int(s.api.sessionTTL().Seconds())), s.auth.SessionID).
 		Scan(&expires)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("UNAUTHENTICATED"), nil
+	}
 	if err != nil {
 		return nil, err
 	}

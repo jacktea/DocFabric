@@ -1287,16 +1287,19 @@ function SplitBlockRow({
   options: KdocDiffRenderOptions;
   missingInSideLabel: string;
 }) {
-  const { left, right } = useMemo(() => {
+  const { leftHtml, rightHtml } = useMemo(() => {
     const tracked = renderTrackingStateDependencies(() => ({
       left: renderSplitSideBlockHtml(block, "left", options),
       right: renderSplitSideBlockHtml(block, "right", options),
     }));
     stateDependenciesOf.set(block, tracked.dependencies);
-    return tracked.result;
+    return {
+      leftHtml:
+        tracked.result.left === null ? null : { __html: tracked.result.left },
+      rightHtml:
+        tracked.result.right === null ? null : { __html: tracked.result.right },
+    };
   }, [block, options]);
-  const leftHtml = left === null ? null : { __html: left };
-  const rightHtml = right === null ? null : { __html: right };
 
   return (
     <div

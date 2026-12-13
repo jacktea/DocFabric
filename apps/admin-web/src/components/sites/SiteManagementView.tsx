@@ -192,6 +192,7 @@ function CopySiteAddressButton({
  */
 // DataTable 的行级 memo 比较 getRowProps 引用，不能在渲染里内联新建。
 const siteRowProps = () => ({ "data-testid": "site-row" });
+const getSiteRowKey = (s: Site) => s.siteId;
 
 function ensureOption(
   options: { value: string; label: string }[],
@@ -312,16 +313,24 @@ export function SiteManagementView({
     void (async () => {
       try {
         const items = [];
+        const seenCursors = new Set<string>();
         let cursor: string | undefined;
-        do {
+        for (let pages = 0; pages < 20; pages += 1) {
           const result = await teamService.listProjectMembers(
             currentProject.id,
             { limit: 100, cursor },
           );
           items.push(...result.items);
-          if (!result.nextCursor || result.nextCursor === cursor) break;
+          if (
+            !result.nextCursor ||
+            result.nextCursor === cursor ||
+            seenCursors.has(result.nextCursor)
+          ) {
+            break;
+          }
+          seenCursors.add(result.nextCursor);
           cursor = result.nextCursor;
-        } while (cursor);
+        }
         if (n === seq.current) setMembers(items);
       } catch {
         // 名单不可用时保持空列表，选项由 ensureOption 兜底。
@@ -495,6 +504,13 @@ export function SiteManagementView({
     () => context?.pins.value.siteIds ?? [],
     [context?.pins.value.siteIds],
   );
+  const resetFilters = useCallback(() => {
+    setSearch("");
+    setAccess("all");
+  }, []);
+  const handleRetryLoad = useCallback(() => {
+    void load();
+  }, [load]);
   const openSiteRef = useRef(openSite);
   openSiteRef.current = openSite;
   const togglePinRef = useRef<(site: Site) => void>(() => {});
@@ -680,7 +696,7 @@ export function SiteManagementView({
         variant="page"
         error={viewErrorFrom(error ?? new Error("加载失败"))}
         title="无法打开发布站点"
-        primaryAction={{ label: "重试加载", onClick: () => void load() }}
+        primaryAction={{ label: "重试加载", onClick: handleRetryLoad }}
         secondaryAction={{
           label: "重新登录",
           onClick: () => (window.location.hash = "#/login"),
@@ -929,17 +945,14 @@ export function SiteManagementView({
               ariaLabel="全部发布站点"
               columns={columns}
               rows={filtered}
-              getRowKey={(s) => s.siteId}
+              getRowKey={getSiteRowKey}
               getRowProps={siteRowProps}
               emptyTitle="还没有发布站点"
               emptyDescription="创建统一 Site，使用模板初始化草稿配置。"
               filtered={filtered.length === 0 && context.sites.length > 0}
               noResultsTitle="没有匹配的站点"
               noResultsDescription="调整关键词或访问模式筛选。"
-              onResetFilters={() => {
-                setSearch("");
-                setAccess("all");
-              }}
+              onResetFilters={resetFilters}
             />
           </Section>
         </ListPage>

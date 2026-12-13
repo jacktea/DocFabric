@@ -442,15 +442,24 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
       fetch: (
         cursor: string | undefined,
       ) => Promise<{ items: T[]; nextCursor: string | null }>,
+      maxPages = 20,
     ): Promise<T[]> => {
       const items: T[] = [];
+      const seenCursors = new Set<string>();
       let cursor: string | undefined;
-      do {
+      for (let pages = 0; pages < maxPages; pages += 1) {
         const page = await fetch(cursor);
         items.push(...page.items);
-        if (!page.nextCursor || page.nextCursor === cursor) break;
+        if (
+          !page.nextCursor ||
+          page.nextCursor === cursor ||
+          seenCursors.has(page.nextCursor)
+        ) {
+          break;
+        }
+        seenCursors.add(page.nextCursor);
         cursor = page.nextCursor;
-      } while (cursor);
+      }
       return items;
     };
     try {

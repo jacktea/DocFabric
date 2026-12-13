@@ -662,7 +662,7 @@ func (a *API) verifySiteEntrypoint(ctx context.Context, r coreapi.VerifySiteEntr
 		return nil, err
 	}
 	readSess := &projectSession{ctx: ctx, tx: tx, wire: wire, api: a, storage: a.storage}
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, true)
+	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
 	if reject != nil || err != nil {
 		_ = tx.Rollback(ctx)
 		return reject, err
@@ -769,7 +769,7 @@ func (a *API) verifySiteEntrypoint(ctx context.Context, r coreapi.VerifySiteEntr
 	}
 	defer func() { _ = writeTx.Rollback(ctx) }()
 	s := &projectSession{ctx: ctx, tx: writeTx, wire: wire, api: a, storage: a.storage}
-	wAuth, wReject, err := readRequestPrincipal(ctx, writeTx, wire.request, true)
+	wAuth, wReject, err := readRequestPrincipal(ctx, writeTx, wire.request, false)
 	if wReject != nil || err != nil {
 		return wReject, err
 	}

@@ -8,6 +8,7 @@ import { apiIndexRoute } from "./api.ts";
 import {
   DEFAULT_SITE_DISTRIBUTION,
   effectiveSiteDistribution,
+  registerCacheInvalidator,
 } from "./multiSiteCache.ts";
 import { withMountPrefix } from "./routes.ts";
 import { faqEntriesForLocale, faqIndexRoute } from "./site.ts";
@@ -536,3 +537,55 @@ export function buildPageSeoMeta(
     jsonLdScripts: jsonLdItems.map((item) => safeJsonLdStringify(item)),
   };
 }
+
+const SITEMAP_CACHE_MAX = 16;
+const sitemapCache = new Map<string, string | null>();
+
+export function sitemapCacheKey(
+  buildId: string,
+  canonicalBaseUrl: string,
+  distribution: RuntimeSiteDistribution | undefined,
+  siteId = "",
+): string {
+  const dist = effectiveSiteDistribution(distribution);
+  return [
+    buildId,
+    siteId,
+    canonicalBaseUrl,
+    dist.robotsDisallowAll ? "robots1" : "robots0",
+    dist.robotsExtraRules,
+  ].join("\u0000");
+}
+
+export function getCachedSitemapXml(key: string): string | null | undefined {
+  return sitemapCache.get(key);
+}
+
+export function setCachedSitemapXml(key: string, xml: string): void {
+  if (sitemapCache.size >= SITEMAP_CACHE_MAX) {
+    const oldest = sitemapCache.keys().next().value;
+    if (oldest !== undefined) sitemapCache.delete(oldest);
+  }
+  sitemapCache.set(key, xml);
+}
+
+export function clearSitemapCache(buildId?: string, siteId?: string): number {
+  if (!buildId && !siteId) {
+    const count = sitemapCache.size;
+    sitemapCache.clear();
+    return count;
+  }
+  let removed = 0;
+  for (const key of sitemapCache.keys()) {
+    const parts = key.split("\u0000");
+    if ((buildId && parts[0] === buildId) || (siteId && parts[1] === siteId)) {
+      sitemapCache.delete(key);
+      removed += 1;
+    }
+  }
+  return removed;
+}
+
+registerCacheInvalidator(({ buildId, siteId }) => {
+  clearSitemapCache(buildId, siteId);
+});

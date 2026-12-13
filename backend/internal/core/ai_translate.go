@@ -794,7 +794,7 @@ func (a *API) prepareTranslateVariantStream(ctx context.Context, docID string, w
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, true)
+	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
 	if reject != nil || err != nil {
 		return out, reject, err
 	}

@@ -152,4 +152,15 @@ func TestExtractTrustedClientIP_IgnoresSpoofedHeadersWithoutTrustedProxy(t *test
 	if d := limiter.Allow("ask-site:s1:198.51.100.42", 2); d.Allowed {
 		t.Fatal("expected 3rd call from same IP to be rate limited regardless of session")
 	}
+
+	// IPv6 addresses within the same /64 allocation collapse to the same key.
+	if a, b := normalizeRateLimitIP("2001:db8:abcd:1234::1"), normalizeRateLimitIP("2001:db8:abcd:1234:ffff:0:0:99"); a != "2001:db8:abcd:1234::/64" || a != b {
+		t.Fatalf("IPv6 /64 normalization mismatch: %q vs %q", a, b)
+	}
+	if other64 := normalizeRateLimitIP("2001:db8:abcd:5678::1"); other64 != "2001:db8:abcd:5678::/64" {
+		t.Fatalf("distinct IPv6 /64 normalized to %q", other64)
+	}
+	if mapped4 := normalizeRateLimitIP("::ffff:198.51.100.42"); mapped4 != "198.51.100.42" {
+		t.Fatalf("IPv4-mapped IPv6 expected unmapped IPv4, got %q", mapped4)
+	}
 }

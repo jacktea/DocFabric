@@ -467,11 +467,13 @@ export class HttpSpaceService implements SpaceService {
     signal?: AbortSignal,
     cacheTtlMs = 0,
     extraParams?: Record<string, string>,
+    maxPages = 50,
   ): Promise<{ items: T[]; total?: number }> {
     const items: T[] = [];
+    const seenCursors = new Set<string>();
     let cursor: string | null = null;
     let total: number | undefined;
-    do {
+    for (let pages = 0; pages < maxPages; pages += 1) {
       signal?.throwIfAborted();
       const query = new URLSearchParams({ limit: "100", ...extraParams });
       if (cursor) query.set("cursor", cursor);
@@ -482,8 +484,11 @@ export class HttpSpaceService implements SpaceService {
       );
       items.push(...((data[key] as T[]) ?? []));
       if (typeof data.total === "number") total = data.total;
-      cursor = (data.nextCursor as string | null) ?? null;
-    } while (cursor);
+      const next = (data.nextCursor as string | null) ?? null;
+      if (!next || next === cursor || seenCursors.has(next)) break;
+      seenCursors.add(next);
+      cursor = next;
+    }
     return { items, total };
   }
 
@@ -586,8 +591,10 @@ export class HttpSpaceService implements SpaceService {
     const params = new URLSearchParams({ kind: query.kind, limit: "100" });
     if (query.spaceId) params.set("spaceId", query.spaceId);
     if (query.candidateId) params.set("candidateId", query.candidateId);
+    const seenCursors = new Set<string>();
     let cursor: string | null = null;
-    do {
+    for (let pages = 0; pages < 50; pages += 1) {
+      signal?.throwIfAborted();
       if (cursor) params.set("cursor", cursor);
       const { data } = await this.request<
         components["schemas"]["SpaceOwnerCandidateList"]
@@ -596,8 +603,11 @@ export class HttpSpaceService implements SpaceService {
         { signal },
       );
       items.push(...data.items);
-      cursor = data.nextCursor;
-    } while (cursor);
+      const next = data.nextCursor ?? null;
+      if (!next || next === cursor || seenCursors.has(next)) break;
+      seenCursors.add(next);
+      cursor = next;
+    }
     return items;
   }
 

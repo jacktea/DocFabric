@@ -643,21 +643,24 @@ func TestAIJobLiveCancelAndRecoverStaleAIJobs(t *testing.T) {
 		t.Fatal("expected ProcessOne to finish promptly after live cancel")
 	}
 
-	// Part B: RecoverStaleAIJobs marks orphaned running jobs (past available_at) failed while
-	// keeping active outbox jobs, queued jobs, and future available_at jobs untouched.
+	// Part B: RecoverStaleAIJobs requeues orphaned running jobs with remaining
+	// attempts, marks exhausted jobs failed (JOB_STALLED), and keeps active
+	// outbox jobs, queued jobs, and future available_at jobs untouched.
+	staleRetryJob := "aij_w_stale_retry_1"
 	staleJob := "aij_w_stale_1"
 	activeJob := "aij_w_active_1"
 	queuedOrphanJob := "aij_w_queued_1"
 	backedOffJob := "aij_w_backoff_1"
 	inputJSON, _ := json.Marshal(map[string]any{"sourceLocale": "en", "targetLocale": "ko", "basis": "working_copy"})
 	if _, err := pool.Exec(context.Background(), `
-		INSERT INTO ai_jobs (id, organization_id, project_id, created_by_user_id, job_type, status, target_kind, target_id, input_payload, available_at, updated_at)
+		INSERT INTO ai_jobs (id, organization_id, project_id, created_by_user_id, job_type, status, target_kind, target_id, input_payload, attempts, max_attempts, available_at, updated_at)
 		VALUES
-			($1, $5, $6, $7, 'translate_variant', 'running', 'document_variant', $8, $9::jsonb, clock_timestamp() - interval '10 minutes', clock_timestamp() - interval '10 minutes'),
-			($2, $5, $6, $7, 'translate_variant', 'queued', 'document_variant', $8, $9::jsonb, clock_timestamp() - interval '10 minutes', clock_timestamp() - interval '10 minutes'),
-			($3, $5, $6, $7, 'translate_variant', 'queued', 'document_variant', $8, $9::jsonb, clock_timestamp() - interval '10 minutes', clock_timestamp() - interval '10 minutes'),
-			($4, $5, $6, $7, 'translate_variant', 'running', 'document_variant', $8, $9::jsonb, clock_timestamp() + interval '10 minutes', clock_timestamp() - interval '10 minutes')`,
-		staleJob, activeJob, queuedOrphanJob, backedOffJob, orgID, projID, orgID[:len(orgID)-4]+"-usr", docID, string(inputJSON)); err != nil {
+			($1, $6, $7, $8, 'translate_variant', 'running', 'document_variant', $9, $10::jsonb, 1, 3, clock_timestamp() - interval '10 minutes', clock_timestamp() - interval '10 minutes'),
+			($2, $6, $7, $8, 'translate_variant', 'running', 'document_variant', $9, $10::jsonb, 3, 3, clock_timestamp() - interval '10 minutes', clock_timestamp() - interval '10 minutes'),
+			($3, $6, $7, $8, 'translate_variant', 'queued', 'document_variant', $9, $10::jsonb, 0, 3, clock_timestamp() - interval '10 minutes', clock_timestamp() - interval '10 minutes'),
+			($4, $6, $7, $8, 'translate_variant', 'queued', 'document_variant', $9, $10::jsonb, 0, 3, clock_timestamp() - interval '10 minutes', clock_timestamp() - interval '10 minutes'),
+			($5, $6, $7, $8, 'translate_variant', 'running', 'document_variant', $9, $10::jsonb, 1, 3, clock_timestamp() + interval '10 minutes', clock_timestamp() - interval '10 minutes')`,
+		staleRetryJob, staleJob, activeJob, queuedOrphanJob, backedOffJob, orgID, projID, orgID[:len(orgID)-4]+"-usr", docID, string(inputJSON)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(context.Background(), `
@@ -670,16 +673,20 @@ func TestAIJobLiveCancelAndRecoverStaleAIJobs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RecoverStaleAIJobs failed: %v", err)
 	}
-	if recovered < 1 {
-		t.Fatalf("expected at least 1 recovered stale job, got %d", recovered)
+	if recovered < 2 {
+		t.Fatalf("expected at least 2 recovered stale jobs, got %d", recovered)
 	}
-	var staleStatus, staleCode, activeStatus, queuedStatus, backoffStatus string
+	var staleRetryStatus, staleStatus, staleCode, activeStatus, queuedStatus, backoffStatus string
+	_ = pool.QueryRow(context.Background(), `SELECT status FROM ai_jobs WHERE id = $1`, staleRetryJob).Scan(&staleRetryStatus)
 	_ = pool.QueryRow(context.Background(), `SELECT status, COALESCE(error_code, '') FROM ai_jobs WHERE id = $1`, staleJob).Scan(&staleStatus, &staleCode)
 	_ = pool.QueryRow(context.Background(), `SELECT status FROM ai_jobs WHERE id = $1`, activeJob).Scan(&activeStatus)
 	_ = pool.QueryRow(context.Background(), `SELECT status FROM ai_jobs WHERE id = $1`, queuedOrphanJob).Scan(&queuedStatus)
 	_ = pool.QueryRow(context.Background(), `SELECT status FROM ai_jobs WHERE id = $1`, backedOffJob).Scan(&backoffStatus)
+	if staleRetryStatus != "queued" {
+		t.Fatalf("retryable stale job status = %s, want queued", staleRetryStatus)
+	}
 	if staleStatus != "failed" || staleCode != "JOB_STALLED" {
-		t.Fatalf("stale job = (%s, %s), want (failed, JOB_STALLED)", staleStatus, staleCode)
+		t.Fatalf("exhausted stale job = (%s, %s), want (failed, JOB_STALLED)", staleStatus, staleCode)
 	}
 	if activeStatus != "queued" || queuedStatus != "queued" || backoffStatus != "running" {
 		t.Fatalf("non-stalled jobs were touched: active=%s queued=%s backoff=%s", activeStatus, queuedStatus, backoffStatus)
@@ -1306,4 +1313,93 @@ func TestAIJobTranslateWatcherStopsTakenOverAttempt(t *testing.T) {
 	if remaining := time.Until(availableAt); remaining < 30*time.Minute {
 		t.Fatalf("a lost attempt renewed the new owner's lease: %s left, want about 1h", remaining)
 	}
+}
+
+// TestAIJobTranslateTerminalFailureDoesNotDoubleBillUsage verifies a terminal
+// commit failure after completed translation batches does not re-bill totalUsage.
+func TestAIJobTranslateTerminalFailureDoesNotDoubleBillUsage(t *testing.T) {
+	pool := requireDatabase(t)
+	ctx := context.Background()
+	mockLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Messages []ai.ChatMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var input struct {
+			TargetLocale string               `json:"targetLocale"`
+			Items        []ai.TranslationUnit `json:"items"`
+		}
+		_ = json.Unmarshal([]byte(req.Messages[1].Content), &input)
+		out := map[string]string{}
+		for _, item := range input.Items {
+			out[item.ID] = "[" + input.TargetLocale + "] " + item.Text
+		}
+		raw, _ := json.Marshal(map[string]any{"translations": out})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model":   "mock-translate",
+			"choices": []map[string]any{{"message": map[string]string{"content": string(raw)}, "finish_reason": "stop"}},
+			"usage":   map[string]int{"prompt_tokens": 11, "completion_tokens": 7, "total_tokens": 18},
+		})
+	}))
+	defer mockLLM.Close()
+
+	secretKey := make([]byte, 32)
+	docID, orgID, projID := seedAIJobFixture(t, pool, "aiwnodup", mockLLM.URL, secretKey, "")
+	jobID := "aij_w_nodup_1"
+	enqueueWorkerAIJob(t, pool, jobID, orgID, projID, docID, "en", "fr")
+
+	// Soft-delete the document on the very first translation batch commit check
+	// so commitTranslationOutcome fails terminally after batch 1 already billed.
+	recorder := &recordingUsageWriter{}
+	hookedPool := pool
+	origDocBody := `{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"Hello"}]}]}`
+	_, _ = hookedPool.Exec(ctx, `UPDATE document_working_copies SET body=$1::jsonb WHERE document_id=$2`, origDocBody, docID)
+
+	// Delete the target document once the LLM responds (inside a wrapped transport)
+	// so loadTranslationSource succeeds but commitTranslationOutcome fails terminally.
+	wrappedLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mockLLM.Config.Handler.ServeHTTP(w, r)
+		_, _ = pool.Exec(context.Background(), `UPDATE documents SET deleted_at = clock_timestamp() WHERE id = $1`, docID)
+	}))
+	defer wrappedLLM.Close()
+	cfgJSON, _ := json.Marshal(map[string]any{
+		"providerType": "openai_compatible", "baseUrl": wrappedLLM.URL, "model": "mock-translate",
+	})
+	_, _ = pool.Exec(ctx, `UPDATE organization_ai_settings SET chat_config=$1::jsonb WHERE organization_id=$2`, string(cfgJSON), orgID)
+
+	envAI := ai.EnvConfig{AllowLoopback: true, RequestTimeout: 10 * time.Second, ProbeTimeout: time.Second}
+	w := New(pool, testConfig(), NewLogger("error"), map[string]Handler{
+		AIJobEventType: AIJobHandler(pool, AIJobConfig{EnvAI: envAI, SecretKey: secretKey, Usage: recorder}),
+	})
+	if claimed, err := w.ProcessOne(ctx); err != nil || !claimed {
+		t.Fatalf("ProcessOne: claimed=%v err=%v", claimed, err)
+	}
+	var totalPrompt, totalCompletion int
+	for _, ev := range recorder.events() {
+		totalPrompt += ev.PromptTokens
+		totalCompletion += ev.CompletionTokens
+	}
+	if totalPrompt != 11 || totalCompletion != 7 {
+		t.Fatalf("double-billed usage on terminal commit failure: prompt=%d completion=%d (want 11/7), events=%+v",
+			totalPrompt, totalCompletion, recorder.events())
+	}
+}
+
+type recordingUsageWriter struct {
+	mu  sync.Mutex
+	evs []ai.UsageEvent
+}
+
+func (r *recordingUsageWriter) Record(_ context.Context, ev ai.UsageEvent) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.evs = append(r.evs, ev)
+	return nil
+}
+
+func (r *recordingUsageWriter) events() []ai.UsageEvent {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]ai.UsageEvent(nil), r.evs...)
 }

@@ -267,11 +267,11 @@ export function privatePayloadPlan(
   };
   const normalized = innerPath.replace(/^\/+|\/+$/g, "");
   const lower = `/${normalized}`.toLowerCase();
-  const aiSurface =
-    lower === "/llms.txt" ||
-    lower === "/llms-full.txt" ||
-    (lower.endsWith(".md") && lower.length > 4);
-  if (aiSurface) {
+  if (lower === "/llms.txt") {
+    // /llms.txt reads summaries and links strictly from the manifest.
+    return plan;
+  }
+  if (lower === "/llms-full.txt") {
     const faqPaths = new Set(manifest.faqs.map((faq) => faq.payload.path));
     for (const pin of allPrivatePayloadPins(manifest)) {
       if (faqPaths.has(pin.path)) seeFaq(pin);
@@ -279,6 +279,14 @@ export function privatePayloadPlan(
     }
     plan.resolveFaqApiRefs = plan.faqPins.length > 0;
     return plan;
+  }
+  if (lower.endsWith(".md") && lower.length > 4) {
+    const targetRoute = normalized.slice(0, -3).replace(/^\/+|\/+$/g, "");
+    if (!targetRoute || targetRoute.toLowerCase() === "index") {
+      // /index.md summarizes manifest links only.
+      return plan;
+    }
+    return privatePayloadPlan(manifest, targetRoute);
   }
   if (lower === "/search") {
     for (const faq of manifest.faqs) {

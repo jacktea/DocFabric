@@ -142,12 +142,13 @@ func ProcessDrawingCleanup(ctx context.Context, pool Pool, store DrawingCleanupS
 	rows.Close()
 
 	if len(candidates) == 0 {
-		return false, nil
+		_ = tx.Rollback(ctx)
+		return ProcessObjectTombstones(ctx, pool, store, logger, "drawing")
 	}
 
 	cleaned := 0
 	var lastErr error
-	var keysToDelete []string
+	var entries []objectTombstoneEntry
 	for _, cand := range candidates {
 		keys, ok, err := cleanSingleOrphanDrawingRevision(ctx, tx, cand)
 		if err != nil {
@@ -156,34 +157,34 @@ func ProcessDrawingCleanup(ctx context.Context, pool Pool, store DrawingCleanupS
 		}
 		if ok {
 			cleaned++
-			keysToDelete = append(keysToDelete, keys...)
+			for _, k := range keys {
+				if k != "" {
+					entries = append(entries, objectTombstoneEntry{key: k, sourceID: cand.drawingID})
+				}
+			}
 		}
 	}
 
+	if store != nil && len(entries) > 0 {
+		if err := stageObjectTombstonesTx(ctx, tx, "drawing", entries); err != nil {
+			return false, err
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, err
 	}
 	// Delete S3 artifacts strictly AFTER DB deletion commits so DB transactions
 	// never hold locks across external storage I/O and failed DB commits never
-	// leave live DB rows pointing at missing S3 objects.
-	if store != nil {
-		for _, key := range keysToDelete {
-			if key == "" {
-				continue
-			}
-			delCtx, cancel := context.WithTimeout(ctx, drawingCleanupStorageTimeout)
-			delErr := store.Delete(delCtx, key)
-			cancel()
-			if delErr != nil {
-				logger.Warn("orphan drawing object delete failed after db commit",
-					"key", key,
-					"error", delErr.Error(),
-				)
-				lastErr = fmt.Errorf("delete drawing artifact %s: %w", key, delErr)
-			}
-		}
+	// leave live DB rows pointing at missing S3 objects. Staged tombstones ensure
+	// transient S3 delete errors are retried on subsequent sweeps.
+	if err := reclaimCommittedObjects(ctx, pool, store, logger, "drawing", entries); err != nil {
+		lastErr = err
 	}
-	return cleaned > 0, lastErr
+	retried, retryErr := ProcessObjectTombstones(ctx, pool, store, logger, "drawing")
+	if retryErr != nil && lastErr == nil {
+		lastErr = retryErr
+	}
+	return cleaned > 0 || retried, lastErr
 }
 
 func cleanSingleOrphanDrawingRevision(

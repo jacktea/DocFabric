@@ -108,8 +108,9 @@ func (s *TransferScheduler) runImportJob(ctx context.Context, job transferJobRec
 	// The staged package is consumed ONLY after importArchive committed both the
 	// imported content and the succeeded job status under fencing.
 	if err := s.cfg.Store.Delete(ctx, input.StorageKey); err != nil {
-		s.logger.Warn("consumed import staging object could not be deleted; retention sweep will retry",
+		s.logger.Warn("consumed import staging object could not be deleted; tombstone recorded for retry",
 			"job_id", job.id, "error", err.Error())
+		recordObjectTombstone(ctx, s.pool, "transfer", job.id, input.StorageKey, err)
 	}
 	return nil
 }

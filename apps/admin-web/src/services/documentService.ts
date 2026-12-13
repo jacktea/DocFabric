@@ -472,10 +472,13 @@ export class HttpDocumentService implements DocumentService {
     pick: (page: { items: T[]; nextCursor: string | null }) => T[],
     signal?: AbortSignal,
     extraParams?: Record<string, string>,
+    maxPages = 50,
   ): Promise<T[]> {
     const items: T[] = [];
+    const seenCursors = new Set<string>();
     let cursor: string | null = null;
-    do {
+    for (let pages = 0; pages < maxPages; pages += 1) {
+      signal?.throwIfAborted();
       const query = new URLSearchParams({ limit: "100", ...extraParams });
       if (cursor) query.set("cursor", cursor);
       const page = await this.request<{
@@ -483,8 +486,11 @@ export class HttpDocumentService implements DocumentService {
         nextCursor: string | null;
       }>(`${endpoint}?${query.toString()}`, { signal });
       items.push(...pick(page));
-      cursor = page.nextCursor;
-    } while (cursor);
+      const next = page.nextCursor ?? null;
+      if (!next || next === cursor || seenCursors.has(next)) break;
+      seenCursors.add(next);
+      cursor = next;
+    }
     return items;
   }
 

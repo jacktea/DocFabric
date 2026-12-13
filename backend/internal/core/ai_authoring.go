@@ -332,7 +332,7 @@ func (a *API) prepareAuthoringStream(ctx context.Context, projectID string, wire
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, true)
+	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
 	if reject != nil || err != nil {
 		return out, reject, err
 	}

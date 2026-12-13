@@ -1724,7 +1724,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b147\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 4 to 146; 0008 analytics dirty-day tracking adds 1 to 147.
+      /\b148\b/, // 0001 baseline 137 tables; 0002_drawings adds 3 to 140; 0003_site_seo_and_redirects adds 2 to 142; 0004_mcp_and_token_scopes adds 0; 0005_outbound_webhooks adds 4 to 146; 0008 analytics dirty-day tracking adds 1 to 147; 0010 cleanup tombstones adds 1 to 148.
     );
     assert.equal(
       query(

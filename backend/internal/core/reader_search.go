@@ -339,7 +339,7 @@ func (a *API) tryHybridSearchSite(
 	}
 
 	chunkFilter := filter + fmt.Sprintf(" AND embeddingModelKey = %q", embCfg.ModelKey)
-	hits, err := collectHybridRecall(ctx, chunkClient.SearchReaderChunks, search.HybridChunkQueryParams{
+	hits, hasMoreChunks, err := collectHybridRecallFiltered(ctx, chunkClient.SearchReaderChunks, search.HybridChunkQueryParams{
 		Q:                     q,
 		Filter:                chunkFilter,
 		Embedder:              embCfg.Embedder,
@@ -348,7 +348,7 @@ func (a *API) tryHybridSearchSite(
 		AttributesToHighlight: []string{"title", "bodyText"},
 		AttributesToCrop:      []string{"bodyText"},
 		CropLength:            searchSiteCropLength,
-	}, offset+limit)
+	}, hybridRecallWindow(offset, limit), nil)
 	if err != nil {
 		return nil, false
 	}
@@ -477,9 +477,12 @@ func (a *API) tryHybridSearchSite(
 	}
 
 	total := len(allItems)
+	if hasMoreChunks && total == offset+limit {
+		total = offset + limit + 1
+	}
 	paged := []coreapi.SiteSearchHit{}
-	if offset < total {
-		end := min(offset+limit, total)
+	if offset < len(allItems) {
+		end := min(offset+limit, len(allItems))
 		paged = allItems[offset:end]
 	}
 

@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useState, useMemo } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useState,
+  useMemo,
+  useRef,
+} from "react";
 import {
   Alert,
   AlertDescription,
@@ -47,6 +53,10 @@ export interface SpaceTrashTabProps {
   onTrashChanged?: (nextCount: number) => void;
 }
 
+const getTrashedDocRowKey = (item: TrashedDocumentItem) => item.documentId;
+const getTrashedVariantRowKey = (item: TrashedDocumentVariantItem) =>
+  `${item.documentId}:${item.locale}`;
+
 export const SpaceTrashTab: React.FC<SpaceTrashTabProps> = ({
   spaceId,
   spaceName,
@@ -56,8 +66,11 @@ export const SpaceTrashTab: React.FC<SpaceTrashTabProps> = ({
   onRestoredDocument,
   onTrashChanged,
 }) => {
-  const service =
-    injectedService ?? new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS);
+  const service = useMemo(
+    () =>
+      injectedService ?? new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [injectedService],
+  );
   const [subTab, setSubTab] = useState<"documents" | "variants">("documents");
   const [trash, setTrash] = useState<SpaceTrashList | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,6 +78,11 @@ export const SpaceTrashTab: React.FC<SpaceTrashTabProps> = ({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const busyKeyRef = useRef(busyKey);
+  busyKeyRef.current = busyKey;
+  const loadTrashRef = useRef<() => Promise<void>>(async () => {});
+  const onRestoredDocumentRef = useRef(onRestoredDocument);
+  onRestoredDocumentRef.current = onRestoredDocument;
 
   const [purgeDocTarget, setPurgeDocTarget] =
     useState<TrashedDocumentItem | null>(null);
@@ -91,58 +109,66 @@ export const SpaceTrashTab: React.FC<SpaceTrashTabProps> = ({
     }
   }, [onTrashChanged, service, spaceId]);
 
+  loadTrashRef.current = loadTrash;
+
   useEffect(() => {
     void loadTrash();
   }, [loadTrash]);
 
   const totalCount = spaceTrashCount(trash);
 
-  const handleRestoreDocument = async (item: TrashedDocumentItem) => {
-    if (busyKey) return;
-    setBusyKey(`restore-doc:${item.documentId}`);
-    setActionError(null);
-    try {
-      const restored = await service.restoreDocument(
-        item.documentId,
-        item.etag,
-      );
-      const msg = restoreDocumentFeedbackMessage(restored.value, item);
-      setFeedback(msg);
-      toast.success(msg);
-      notifyNavCountsChanged("documents");
-      await loadTrash();
-      onRestoredDocument?.(
-        restored.value.documentId,
-        restored.value.variants[0]?.locale,
-      );
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : "还原文档失败");
-    } finally {
-      setBusyKey(null);
-    }
-  };
+  const handleRestoreDocument = useCallback(
+    async (item: TrashedDocumentItem) => {
+      if (busyKeyRef.current) return;
+      setBusyKey(`restore-doc:${item.documentId}`);
+      setActionError(null);
+      try {
+        const restored = await service.restoreDocument(
+          item.documentId,
+          item.etag,
+        );
+        const msg = restoreDocumentFeedbackMessage(restored.value, item);
+        setFeedback(msg);
+        toast.success(msg);
+        notifyNavCountsChanged("documents");
+        await loadTrashRef.current();
+        onRestoredDocumentRef.current?.(
+          restored.value.documentId,
+          restored.value.variants[0]?.locale,
+        );
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "还原文档失败");
+      } finally {
+        setBusyKey(null);
+      }
+    },
+    [service],
+  );
 
-  const handleRestoreVariant = async (item: TrashedDocumentVariantItem) => {
-    if (busyKey) return;
-    setBusyKey(`restore-var:${item.documentId}:${item.locale}`);
-    setActionError(null);
-    try {
-      await service.restoreDocumentVariant(
-        item.documentId,
-        item.locale,
-        item.etag,
-      );
-      const msg = `已恢复「${item.documentTitle}」的 ${item.locale} 语言变体（状态已回落为草稿，需重新提审批准）。`;
-      setFeedback(msg);
-      toast.success(msg);
-      await loadTrash();
-      onRestoredDocument?.(item.documentId, item.locale);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : "恢复语种失败");
-    } finally {
-      setBusyKey(null);
-    }
-  };
+  const handleRestoreVariant = useCallback(
+    async (item: TrashedDocumentVariantItem) => {
+      if (busyKeyRef.current) return;
+      setBusyKey(`restore-var:${item.documentId}:${item.locale}`);
+      setActionError(null);
+      try {
+        await service.restoreDocumentVariant(
+          item.documentId,
+          item.locale,
+          item.etag,
+        );
+        const msg = `已恢复「${item.documentTitle}」的 ${item.locale} 语言变体（状态已回落为草稿，需重新提审批准）。`;
+        setFeedback(msg);
+        toast.success(msg);
+        await loadTrashRef.current();
+        onRestoredDocumentRef.current?.(item.documentId, item.locale);
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "恢复语种失败");
+      } finally {
+        setBusyKey(null);
+      }
+    },
+    [service],
+  );
 
   const handlePurgeDocument = async () => {
     if (!purgeDocTarget || purging) return;
@@ -306,7 +332,7 @@ export const SpaceTrashTab: React.FC<SpaceTrashTabProps> = ({
         },
       },
     ],
-    [canWrite, handleRestoreDocument],
+    [busyKey, canWrite, handleRestoreDocument],
   );
 
   const variantColumns: DataTableColumn<TrashedDocumentVariantItem>[] = useMemo<
@@ -390,7 +416,7 @@ export const SpaceTrashTab: React.FC<SpaceTrashTabProps> = ({
         },
       },
     ],
-    [canWrite, handleRestoreVariant],
+    [busyKey, canWrite, handleRestoreVariant],
   );
 
   return (
@@ -497,7 +523,7 @@ export const SpaceTrashTab: React.FC<SpaceTrashTabProps> = ({
               <DataTable
                 columns={documentColumns}
                 rows={trash?.documents ?? []}
-                getRowKey={(item) => item.documentId}
+                getRowKey={getTrashedDocRowKey}
                 ariaLabel="已删除文档表格"
                 minWidthClassName="min-w-[760px]"
                 emptyTitle="回收站暂无已删除文档"
@@ -509,7 +535,7 @@ export const SpaceTrashTab: React.FC<SpaceTrashTabProps> = ({
               <DataTable
                 columns={variantColumns}
                 rows={trash?.variants ?? []}
-                getRowKey={(item) => `${item.documentId}:${item.locale}`}
+                getRowKey={getTrashedVariantRowKey}
                 ariaLabel="已删除语种表格"
                 minWidthClassName="min-w-[700px]"
                 emptyTitle="暂无已删除语种"

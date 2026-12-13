@@ -87,11 +87,54 @@ func ProcessAssetCleanup(ctx context.Context, pool Pool, store AssetCleanupStora
 	}
 
 	if job.state == "scanning" {
-		err = scanAssetCleanup(ctx, tx, job)
-	} else {
-		err = runAssetCleanup(ctx, tx, job, store, logger)
+		if err = scanAssetCleanup(ctx, tx, job); err != nil {
+			return true, fmt.Errorf("cleanup %s: %w", job.id, err)
+		}
+		if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_jobs SET updated_at=clock_timestamp() WHERE id=$1`, job.id); err != nil {
+			return true, err
+		}
+		return true, tx.Commit(ctx)
+	}
+
+	var asset, key string
+	var version, attempts int
+	err = tx.QueryRow(ctx, `SELECT asset_id,version,object_key,attempts FROM asset_cleanup_objects
+ WHERE job_id=$1 AND deleted_at IS NULL AND attempts<3 AND available_at<=clock_timestamp()
+ ORDER BY available_at,asset_id,version,variant,generation_attempt LIMIT 1 FOR UPDATE SKIP LOCKED`, job.id).Scan(&asset, &version, &key, &attempts)
+	if err == nil {
+		// Claim a short lease and commit BEFORE calling store.Delete so no DB
+		// connection or row lock is held across external object storage I/O.
+		if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects SET available_at=clock_timestamp() + interval '30 seconds' WHERE object_key=$1`, key); err != nil {
+			return true, fmt.Errorf("cleanup %s: %w", job.id, err)
+		}
+		if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_jobs SET updated_at=clock_timestamp() WHERE id=$1`, job.id); err != nil {
+			return true, err
+		}
+		if err = tx.Commit(ctx); err != nil {
+			return true, err
+		}
+		if err = reclaimAssetObject(ctx, pool, job.id, asset, version, key, attempts, store, logger); err != nil {
+			return true, fmt.Errorf("cleanup %s: %w", job.id, err)
+		}
+		return true, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return true, fmt.Errorf("cleanup %s: %w", job.id, err)
+	}
+
+	var basis string
+	err = tx.QueryRow(ctx, `SELECT asset_id,metadata_version FROM asset_cleanup_candidates
+ WHERE job_id=$1 AND state='pending' ORDER BY asset_id LIMIT 1`, job.id).Scan(&asset, &basis)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_jobs SET state='completed',updated_at=clock_timestamp() WHERE id=$1`, job.id); err != nil {
+			return true, fmt.Errorf("cleanup %s: %w", job.id, err)
+		}
+		return true, tx.Commit(ctx)
 	}
 	if err != nil {
+		return true, fmt.Errorf("cleanup %s: %w", job.id, err)
+	}
+	if err = retireAsset(ctx, tx, job, asset, basis); err != nil {
 		return true, fmt.Errorf("cleanup %s: %w", job.id, err)
 	}
 	if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_jobs SET updated_at=clock_timestamp() WHERE id=$1`, job.id); err != nil {
@@ -131,31 +174,6 @@ func scanAssetCleanup(ctx context.Context, tx pgx.Tx, job assetCleanupClaim) err
    ELSE 'completed' END
  ELSE 'scanning' END WHERE id=$1`, job.id, count, lastID, assetScanBatch)
 	return err
-}
-
-func runAssetCleanup(ctx context.Context, tx pgx.Tx, job assetCleanupClaim, store AssetCleanupStorage, logger *slog.Logger) error {
-	var asset, key string
-	var version, attempts int
-	err := tx.QueryRow(ctx, `SELECT asset_id,version,object_key,attempts FROM asset_cleanup_objects
- WHERE job_id=$1 AND deleted_at IS NULL AND attempts<3 AND available_at<=clock_timestamp()
- ORDER BY available_at,asset_id,version,variant,generation_attempt LIMIT 1`, job.id).Scan(&asset, &version, &key, &attempts)
-	if err == nil {
-		return reclaimAssetObject(ctx, tx, job.id, asset, version, key, attempts, store, logger)
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return err
-	}
-	var basis string
-	err = tx.QueryRow(ctx, `SELECT asset_id,metadata_version FROM asset_cleanup_candidates
- WHERE job_id=$1 AND state='pending' ORDER BY asset_id LIMIT 1`, job.id).Scan(&asset, &basis)
-	if errors.Is(err, pgx.ErrNoRows) {
-		_, err = tx.Exec(ctx, `UPDATE asset_cleanup_jobs SET state='completed' WHERE id=$1`, job.id)
-		return err
-	}
-	if err != nil {
-		return err
-	}
-	return retireAsset(ctx, tx, job, asset, basis)
 }
 
 func retireAsset(ctx context.Context, tx pgx.Tx, job assetCleanupClaim, asset, basis string) error {
@@ -246,41 +264,54 @@ func retireAsset(ctx context.Context, tx pgx.Tx, job assetCleanupClaim, asset, b
 	return err
 }
 
-func reclaimAssetObject(ctx context.Context, tx pgx.Tx, job, asset string, version int, key string, attempts int, store AssetCleanupStorage, logger *slog.Logger) error {
-	// These keys only become claimable after their retirement commits. A
-	// crash or failed commit during this step repeats the idempotent DELETE.
+func reclaimAssetObject(ctx context.Context, pool Pool, job, asset string, version int, key string, attempts int, store AssetCleanupStorage, logger *slog.Logger) error {
+	// Object deletion runs strictly outside any DB transaction. A crash or
+	// failed commit before finalizing repeats the idempotent DELETE after lease expiry.
 	request, cancel := context.WithTimeout(ctx, 3*time.Second)
-	err := store.Delete(request, key)
+	delErr := store.Delete(request, key)
 	cancel()
+
+	dbCtx, dbCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer dbCancel()
+	tx, err := pool.Begin(dbCtx)
 	if err != nil {
+		return err
+	}
+	defer tx.Rollback(dbCtx)
+
+	if delErr != nil {
 		logger.Warn("asset object reclamation failed", "job_id", job, "asset_id", asset, "version", version, "attempt", attempts+1)
-		_, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects SET attempts=attempts+1,failed_attempts=failed_attempts+1,
+		if _, err = tx.Exec(dbCtx, `UPDATE asset_cleanup_objects SET attempts=attempts+1,failed_attempts=failed_attempts+1,
  available_at=clock_timestamp() + $2::integer * interval '1 second'
- WHERE object_key=$1`, key, 1<<attempts)
-		if err != nil {
+ WHERE object_key=$1 AND deleted_at IS NULL AND attempts=$3`, key, 1<<attempts, attempts); err != nil {
 			return err
 		}
-	} else if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects SET deleted_at=clock_timestamp()
- WHERE object_key=$1`, key); err != nil {
+	} else if _, err = tx.Exec(dbCtx, `UPDATE asset_cleanup_objects SET deleted_at=clock_timestamp()
+ WHERE object_key=$1 AND deleted_at IS NULL AND attempts=$2`, key, attempts); err != nil {
 		return err
 	}
 	var outstanding, failed bool
-	err = tx.QueryRow(ctx, `SELECT coalesce(bool_or(deleted_at IS NULL AND attempts<$3),false),
+	err = tx.QueryRow(dbCtx, `SELECT coalesce(bool_or(deleted_at IS NULL AND attempts<$3),false),
  coalesce(bool_or(deleted_at IS NULL AND attempts=$3),false)
  FROM asset_cleanup_objects WHERE job_id=$1 AND asset_id=$2`, job, asset, assetDeleteAttempts).Scan(&outstanding, &failed)
-	if err != nil || outstanding {
+	if err != nil {
 		return err
+	}
+	if outstanding {
+		return tx.Commit(dbCtx)
 	}
 	state := "deleted"
 	if failed {
 		state = "failed"
-		if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_jobs SET state='failed' WHERE id=$1`, job); err != nil {
+		if _, err = tx.Exec(dbCtx, `UPDATE asset_cleanup_jobs SET state='failed',updated_at=clock_timestamp() WHERE id=$1`, job); err != nil {
 			return err
 		}
 	}
-	_, err = tx.Exec(ctx, `UPDATE asset_cleanup_candidates SET state=$3,finished_at=clock_timestamp()
- WHERE job_id=$1 AND asset_id=$2`, job, asset, state)
-	return err
+	if _, err = tx.Exec(dbCtx, `UPDATE asset_cleanup_candidates SET state=$3,finished_at=clock_timestamp()
+ WHERE job_id=$1 AND asset_id=$2`, job, asset, state); err != nil {
+		return err
+	}
+	return tx.Commit(dbCtx)
 }
 
 // A request lost after sending its PUT can complete after the first DELETE,
@@ -304,19 +335,35 @@ func recheckRetiredAssetPreview(ctx context.Context, pool Pool, store AssetClean
 	if err != nil {
 		return err
 	}
-	request, cancel := context.WithTimeout(ctx, 3*time.Second)
-	deleteErr := store.Delete(request, key)
-	cancel()
-	if deleteErr != nil {
-		if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects
- SET recheck_at=clock_timestamp() + interval '5 minutes' WHERE object_key=$1`, key); err != nil {
-			return err
-		}
-	} else if _, err = tx.Exec(ctx, `DELETE FROM asset_cleanup_objects
- WHERE object_key=$1 AND recheck_at IS NOT NULL`, key); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects
+ SET recheck_at=clock_timestamp() + interval '1 minute' WHERE object_key=$1`, key); err != nil {
 		return err
 	}
 	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+
+	request, cancel := context.WithTimeout(ctx, 3*time.Second)
+	deleteErr := store.Delete(request, key)
+	cancel()
+
+	finCtx, finCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer finCancel()
+	finTx, err := pool.Begin(finCtx)
+	if err != nil {
+		return err
+	}
+	defer finTx.Rollback(finCtx)
+	if deleteErr != nil {
+		if _, err = finTx.Exec(finCtx, `UPDATE asset_cleanup_objects
+ SET recheck_at=clock_timestamp() + interval '5 minutes' WHERE object_key=$1`, key); err != nil {
+			return err
+		}
+	} else if _, err = finTx.Exec(finCtx, `DELETE FROM asset_cleanup_objects
+ WHERE object_key=$1 AND recheck_at IS NOT NULL`, key); err != nil {
+		return err
+	}
+	if err = finTx.Commit(finCtx); err != nil {
 		return err
 	}
 	return deleteErr

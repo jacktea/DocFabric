@@ -183,21 +183,11 @@ func (a *API) runProjectOperation(ctx context.Context, operation, id string, req
 			undo()
 		}
 	}()
-	// Organization profile and SiteRuntime operations take the authorization row
-	// before the credential lock, matching membership removal and token revocation.
-	profileOperation := operation == organizationProfileGet || operation == organizationProfileUpdate ||
-		operation == organizationCountsOp ||
-		operation == "site-runtime-list" || operation == "site-runtime-create" ||
-		operation == "site-runtime-get" || operation == "site-runtime-update" ||
-		operation == opOrgAiSettingsGet || operation == opOrgAiSettingsReplace || operation == opOrgAiUsage
-	// Organization-scoped notification operations share their audit operation
-	// name with the Project-scoped ones and are told apart by the request scope;
-	// they take the authorization row before the credential lock like the other
-	// Organization administrator operations.
-	if scope, ok := request.(notificationScope); ok && !scope.project() {
-		profileOperation = true
-	}
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, !profileOperation)
+	// Read principal metadata without taking credential/session row locks up front:
+	// credential and user status are verified after the Organization (or User) lock
+	// so concurrent member disablement, removal, token revocation or password reset
+	// never forms a reverse lock order with auth_sessions / identity_credentials.
+	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -912,15 +902,35 @@ func (s *projectSession) organization(id string) (string, *projectResponse, erro
 	if reject, err := s.lockOrganization(id); reject != nil || err != nil {
 		return "", reject, err
 	}
-	// The membership is read in a statement of its own, after the Organization
-	// lock above has been granted, so a concurrent ACL mutation is committed
-	// and visible before the role decides anything.
+	// The membership and live credential/user check run in one statement after
+	// the Organization lock above has been granted, so a concurrent ACL or
+	// credential/member mutation is committed and visible without inverting lock order.
+	credID, sessID := "", ""
+	checkAuth := s.auth != nil
+	if s.auth != nil {
+		credID = s.auth.CredentialID
+		sessID = s.auth.SessionID
+	}
 	var role string
-	err := s.tx.QueryRow(s.ctx, `SELECT role FROM organization_memberships WHERE organization_id=$1 AND user_id=$2 `, id, s.principal).Scan(&role)
+	var active bool
+	err := s.tx.QueryRow(s.ctx, `SELECT m.role,
+  (NOT $3::boolean OR (
+    u.status='active'
+    AND ($4='' OR EXISTS (SELECT 1 FROM identity_credentials c WHERE c.id=$4 AND c.revoked_at IS NULL AND c.expires_at>clock_timestamp()))
+    AND ($5='' OR EXISTS (SELECT 1 FROM auth_sessions a WHERE a.id=$5 AND a.revoked_at IS NULL AND a.expires_at>clock_timestamp()))
+  ))
+ FROM organization_memberships m JOIN users u ON u.id=m.user_id
+ WHERE m.organization_id=$1 AND m.user_id=$2`, id, s.principal, checkAuth, credID, sessID).Scan(&role, &active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", problem("NOT_FOUND"), nil
 	}
-	return role, nil, err
+	if err != nil {
+		return "", nil, err
+	}
+	if !active {
+		return "", problem("UNAUTHENTICATED"), nil
+	}
+	return role, nil, nil
 }
 
 // lockOrganization takes the Organization generation row for the rest of the
@@ -1069,6 +1079,15 @@ func (s *projectSession) projectPermissionGeneration(projectID string) (int64, e
 const selectProject = `SELECT p.id,p.organization_id,p.name,p.lifecycle,p.default_locale,p.metadata_version,core_project_role(p.id,$2)
  FROM projects p JOIN organization_memberships o ON o.organization_id=p.organization_id AND o.user_id=$2`
 
+func scanProjectWithActive(row pgx.Row, principal string) (coreapi.Project, string, bool, error) {
+	var p coreapi.Project
+	var version, role string
+	var active bool
+	err := row.Scan(&p.ProjectId, &p.OrganizationId, &p.Name, &p.Lifecycle, &p.DefaultLocale, &version, &role, &active)
+	p.Authorization = coreapi.AuthorizationContext{PrincipalId: principal, OrganizationId: p.OrganizationId, ProjectId: p.ProjectId, Role: coreapi.AuthorizationContextRole(role), SpaceId: nullable.NewNullNullable[string]()}
+	return p, version, active, err
+}
+
 func scanProject(row pgx.Row, principal string) (coreapi.Project, string, error) {
 	var p coreapi.Project
 	var version, role string
@@ -1129,11 +1148,32 @@ func (s *projectSession) loadProjectOfOrganization(id, org string, write bool) (
 	if write {
 		lock = " FOR UPDATE OF p"
 	}
-	result, version, err := scanProject(s.tx.QueryRow(s.ctx, selectProject+" WHERE p.id=$1 AND core_project_role(p.id,$2) IS NOT NULL"+lock, id, s.principal), s.principal)
+	credID, sessID := "", ""
+	checkAuth := s.auth != nil
+	if s.auth != nil {
+		credID = s.auth.CredentialID
+		sessID = s.auth.SessionID
+	}
+	result, version, active, err := scanProjectWithActive(s.tx.QueryRow(s.ctx, `SELECT p.id,p.organization_id,p.name,p.lifecycle,p.default_locale,p.metadata_version,core_project_role(p.id,$2),
+  (NOT $3::boolean OR (
+    u.status='active'
+    AND ($4='' OR EXISTS (SELECT 1 FROM identity_credentials c WHERE c.id=$4 AND c.revoked_at IS NULL AND c.expires_at>clock_timestamp()))
+    AND ($5='' OR EXISTS (SELECT 1 FROM auth_sessions a WHERE a.id=$5 AND a.revoked_at IS NULL AND a.expires_at>clock_timestamp()))
+  ))
+ FROM projects p
+ JOIN organization_memberships o ON o.organization_id=p.organization_id AND o.user_id=$2
+ JOIN users u ON u.id=o.user_id
+ WHERE p.id=$1 AND core_project_role(p.id,$2) IS NOT NULL`+lock, id, s.principal, checkAuth, credID, sessID), s.principal)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return zero, "", problem("NOT_FOUND"), nil
 	}
-	return result, version, nil, err
+	if err != nil {
+		return zero, "", nil, err
+	}
+	if !active {
+		return zero, "", problem("UNAUTHENTICATED"), nil
+	}
+	return result, version, nil, nil
 }
 func (s *projectSession) project(id string, write bool) (*projectResponse, error) {
 	p, version, reject, err := s.loadProject(id, write)

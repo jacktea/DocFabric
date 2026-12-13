@@ -29,6 +29,15 @@ import { RENDERER_VERSION, type RendererMode } from "./runtime.ts";
 
 export type { RuntimeRedirectDirective, RuntimeSiteDistribution };
 
+type CacheInvalidator = (scope: { siteId?: string; buildId?: string }) => void;
+
+const cacheInvalidators = new Set<CacheInvalidator>();
+
+/** Register a module-level derived cache invalidator for `/_internal/invalidate`. */
+export function registerCacheInvalidator(fn: CacheInvalidator): void {
+  cacheInvalidators.add(fn);
+}
+
 export const DEFAULT_SITE_DISTRIBUTION: RuntimeSiteDistribution = {
   robotsDisallowAll: false,
   robotsExtraRules: "",
@@ -353,7 +362,7 @@ export class RuntimeResolver {
     return value;
   }
 
-  /** Evict routing entries for one Site and/or one build id. */
+  /** Evict routing entries (including negative cache) for one Site and/or build id. */
   invalidate(options: { siteId?: string; buildId?: string }): number {
     let removed = 0;
     for (const [key, entry] of this.positiveEntries) {
@@ -369,6 +378,10 @@ export class RuntimeResolver {
         this.positiveEntries.delete(key);
         removed += 1;
       }
+    }
+    if (options.siteId || options.buildId) {
+      removed += this.negativeEntries.size;
+      this.negativeEntries.clear();
     }
     return removed;
   }
@@ -1341,6 +1354,12 @@ export async function handleRendererControlRequest(
     options.materializer?.invalidateBuild(buildId);
     options.resolver?.invalidate({ buildId });
     clearManifestIndexes(buildId);
+  }
+  for (const invalidator of cacheInvalidators) {
+    invalidator({
+      siteId: siteId ?? undefined,
+      buildId: buildId ?? undefined,
+    });
   }
   return new Response(null, {
     status: 204,

@@ -8,6 +8,14 @@ Prior to the initial v1.0 release (with no live production deployments), the 70 
 - The resulting schema was verified with `pg_dump --schema-only` to be semantically identical to running the historical `0001`–`0070` chain.
 - **From v1.0 onward, `0001_core.sql` is frozen**: all subsequent schema changes must be delivered as strict forward-only incremental migrations (`0002_*`, `0003_*`, ...).
 
+## 0010 — Cleanup tombstones and operational history indexes (`0010_cleanup_tombstones_and_indexes.sql`)
+
+Forward `0010_cleanup_tombstones_and_indexes.sql` (`P8-T028`) preserves `0001_core.sql` through `0009_ai_job_translation_checkpoint.sql` byte-for-byte and brings the manifest to **10 migrations / 148 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no `z_core_change` trigger added). It adds:
+
+- `public.object_cleanup_tombstones`: durable retry tombstones (`object_key`, `source_kind` in `'drawing'`|`'transfer'`, `attempts`, `last_error`, `available_at`) for drawing/transfer object deletions executed strictly outside DB transactions.
+- 13 `completed_at` indexes on the remaining idempotency `*_requests` tables (`faq_requests`, `publication_{activation,build,create,rollback}_requests`, `site_{audience_confirmation,create,deactivate,entrypoint_create,preview,runtime_create}_requests`, `snippet_requests`, `webhook_subscription_create_requests`).
+- `auth_sessions_revoked_expiry` partial index (`revoked_at` where not null) and `search_query_metrics_occurred_at_idx` leading `(occurred_at)` index for history/analytics retention sweeps.
+
 ## 0009 — AI translation checkpoint and token billing ledger (`0009_ai_job_translation_checkpoint.sql`)
 
 Forward `0009_ai_job_translation_checkpoint.sql` (Wave 4 `P8-T023`; originally authored as `0008`, renumbered when merged after `P8-T022`) preserves `0001_core.sql` through `0008_analytics_incremental_and_cleanup_indexes.sql` byte-for-byte and brings the manifest to **9 migrations / 147 public tables including `schema_migrations` / 42 `z_core_change` triggers** (no tables or triggers added). It adds two columns to `ai_jobs` so a worker that loses its lease or restarts can resume after the last completed batch without re-billing the whole document:

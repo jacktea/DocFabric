@@ -430,6 +430,9 @@ func (s *projectSession) bindIdentityAccount(org, userID string) (*projectRespon
 }
 
 func (s *projectSession) unbindIdentityAccount(org, userID string) (*projectResponse, error) {
+	if err := s.markAclMutation(); err != nil {
+		return nil, err
+	}
 	row, reject, err := s.loadIdentityProvider(org, false)
 	if reject != nil || err != nil {
 		return reject, err

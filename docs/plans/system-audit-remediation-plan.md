@@ -3,7 +3,7 @@
 - Date: 2026-12-12
 - Baseline: 分支 `codex/perf-bugfix` @ `fef139c7`（含 18 个未提交改动与 2 个未跟踪文件，保留至 Wave 0 实施时吸收）
 - Phase / Epics: Phase 8 退出后专项整改（`P8-E04`～`P8-E09` / `P8-T009`～`P8-T026`；不重开历史 `P8-EXIT` 本地退出判定，于 `P8-T026` 重新复判 V1 发布就绪）
-- Status: **Wave 0～5 全部 Done / `self_review_passed`（`P8-T009`～`P8-T026` 共 18 项，均只在本地分支 `codex/perf-bugfix` 提交，未 push、未合并 `main`）。2026-12-13 独立评审判定的合并阻断项（1 个 P0 + 3 个 P1）及同类 P2 已修复，有两轮 `10/10` 根门禁与真实浏览器修复前后对照（[修复证据](../issues/evidence/P8-independent-review-fixes.md)）；未修遗留项登记为 `P8-T027`（`Planned`，待明确调度）。OpenAPI 为 `0.100.0` / 迁移为 `0001`～`0009`；V1 发布就绪复判 `not_ready`，仅余 `P8-EXIT` r2 两项残余**（状态权威来源为 [registry.json](../issues/registry.json)）
+- Status: **Wave 0～5 与独立评审遗留收口全部 Done / `self_review_passed`（`P8-T009`～`P8-T028` 共 20 项，均只在本地分支 `codex/perf-bugfix` 提交，未 push、未合并 `main`）。OpenAPI 为 `0.101.0` / 迁移为 `0001`～`0010`（148 表）；此前 `P8-T027` 与 `P8-T028` 已补充实测全部降级声明项（含 50MB+ 构建与 S3 503 退避重试、Analytics 线性度与历史表上限、RAG 真实网关防绕过压测、`DataTable` render counter、全页面 `?demo=fixture`）；V1 发布就绪复判仍为 `not_ready`，仅余 `P8-EXIT` r2 两项残余（[P8-T026 证据](../issues/evidence/P8-T026.md) · [P8-T027 证据](../issues/evidence/P8-T027.md) · [P8-T028 证据](../issues/evidence/P8-T028.md)）**（状态权威来源为 [registry.json](../issues/registry.json)）
 
 ---
 
@@ -73,26 +73,28 @@ flowchart TD
 
 ### 批次与任务列表（6 个 Epic / 18 个 Issue）
 
-| Wave / Epic | Issue ID | 标题 | Specification | 初始状态 | 核心依赖 |
+| Wave / Epic | Issue ID | 标题 | Specification | 状态（权威见 `registry.json`） | 核心依赖 |
 |---|---|---|---|---|---|
-| Wave 0 / [P8-E04](../issues/phase-8/README.md#p8-e04) | [P8-T009](../issues/phase-8/P8-T009.md) | Wave 0 安全红线：受限站 OIDC 防泄露越权、Mermaid SVG 净化、RAG 限流防绕过与 CLI 防注入 | `execution` | `Ready` | `P8-T008`, `P3-T074` |
-| Wave 0 / [P8-E04](../issues/phase-8/README.md#p8-e04) | [P8-T010](../issues/phase-8/P8-T010.md) | Wave 0 后端止血：组织锁降 `FOR SHARE`、连接池/Server 加固、Transfer 翻页/导出修补与工作区 `backend/` diff 吸收 | `execution` | `Ready` | `P8-T008`, `P3-T074` |
-| Wave 0 / [P8-E04](../issues/phase-8/README.md#p8-e04) | [P8-T011](../issues/phase-8/P8-T011.md) | Wave 0 Worker 止血：消除自死锁、Webhook 锁泄露、AI Watchdog 误杀、Meili Settings 缓存与清理顺序 | `execution` | `Ready` | `P8-T008`, `P3-T074` |
-| Wave 0 / [P8-E04](../issues/phase-8/README.md#p8-e04) | [P8-T012](../issues/phase-8/P8-T012.md) | Wave 0 读者与前端止血：`site-renderer` 双缓存 OOM、`publication_public` 读盘与 `admin-web` 未提交 diff 纠偏吸收 | `execution` | `Ready` | `P8-T008`, `P3-T074` |
-| Wave 1 / [P8-E05](../issues/phase-8/README.md#p8-e05) | [P8-T013](../issues/phase-8/P8-T013.md) | 契约与迁移演进：数据库 `0007` 缺失索引/投影列与 OpenAPI `0.99.0` 计数/筛选/摘要增强 | `outline` | `Planned` | `P8-T010` |
-| Wave 1 / [P8-E05](../issues/phase-8/README.md#p8-e05) | [P8-T014](../issues/phase-8/P8-T014.md) | 废除 17 张 `*_list_snapshots` 全量快照复制表，迁为 SQL 权限下推与无状态 Keyset 分页 | `outline` | `Planned` | `P8-T013` |
-| Wave 1 / [P8-E05](../issues/phase-8/README.md#p8-e05) | [P8-T015](../issues/phase-8/P8-T015.md) | 消除后端高频 N+1 SQL、将全部 S3 I/O 移出 DB 事务并支持 GET 304 与不可变缓存 | `outline` | `Planned` | `P8-T010`, `P8-T013` |
-| Wave 2 / [P8-E06](../issues/phase-8/README.md#p8-e06) | [P8-T016](../issues/phase-8/P8-T016.md) | `admin-web` `http.ts` 共享缓存/去重、14 Service 全量 `AbortSignal` 与侧栏/总览 `counts` 接入 | `outline` | `Planned` | `P8-T012`, `P8-T014` |
-| Wave 2 / [P8-E06](../issues/phase-8/README.md#p8-e06) | [P8-T017](../issues/phase-8/P8-T017.md) | 列表/选择器真服务端分页与 300ms 防抖、消灭 `listAll`/`4N` 风暴与 18+ 处 `limit=100` 静默截断 | `outline` | `Planned` | `P8-T014`, `P8-T015`, `P8-T016` |
-| Wave 2 / [P8-E06](../issues/phase-8/README.md#p8-e06) | [P8-T018](../issues/phase-8/P8-T018.md) | 8 处轮询统一收口、SSE 异常断流修复、`AssetViewer` Blob URL 泄漏与 20+ 处静默吞错治理 | `outline` | `Planned` | `P8-T012`, `P8-T016` |
-| Wave 3 / [P8-E07](../issues/phase-8/README.md#p8-e07) | [P8-T019](../issues/phase-8/P8-T019.md) | 编辑器、`kdoc-editor`、`kdoc-diff` 与 `kdoc-renderer` 击键/对齐/解析热路径优化 | `outline` | `Planned` | `P8-T009`, `P8-T012` |
-| Wave 3 / [P8-E07](../issues/phase-8/README.md#p8-e07) | [P8-T020](../issues/phase-8/P8-T020.md) | `site-renderer` `ManifestIndex` 预索引、前置 304、单导航树、按需 `.md`/payload 与 `apiRef` 对称修复 | `outline` | `Planned` | `P8-T009`, `P8-T012` |
-| Wave 3 / [P8-E07](../issues/phase-8/README.md#p8-e07) | [P8-T021](../issues/phase-8/P8-T021.md) | `admin-web` 路由懒加载拆包、Fixture 动态剥离、18/18 `DataTable` memo 生效与树/表虚拟滚动 | `outline` | `Planned` | `P8-T016`, `P8-T017`, `P8-T019` |
-| Wave 4 / [P8-E08](../issues/phase-8/README.md#p8-e08) | [P8-T022](../issues/phase-8/P8-T022.md) | Analytics 增量重算/分批写入与 30+ 幂等/会话/Outbox/Tombstone 历史表定期清理 | `outline` | `Planned` | `P8-T011`, `P8-T015` |
-| Wave 4 / [P8-E08](../issues/phase-8/README.md#p8-e08) | [P8-T023](../issues/phase-8/P8-T023.md) | 流式 Storage/Transfer、Meili 批写入与 Hybrid 召回修复、AI 翻译合批、Fencing Token 与 SSRF Transport 复用 | `outline` | `Planned` | `P8-T011`, `P8-T015` |
-| Wave 5 / [P8-E09](../issues/phase-8/README.md#p8-e09) | [P8-T024](../issues/phase-8/P8-T024.md) | 前 6 大巨型单体组件拆分、三套 Markdown 序列化器收口、空壳包处置与旧 Hash/硬编码清理 | `outline` | `Planned` | `P8-T018`, `P8-T021` |
-| Wave 5 / [P8-E09](../issues/phase-8/README.md#p8-e09) | [P8-T025](../issues/phase-8/P8-T025.md) | CLI/MCP 工具名与版本对齐、`tx.Exec`/JSON 吞错清理、`site-entrypoint` 事务化与基线文档同步 | `outline` | `Planned` | `P8-T009`, `P8-T015`, `P8-T023` |
-| Wave 5 / [P8-E09](../issues/phase-8/README.md#p8-e09) | [P8-T026](../issues/phase-8/P8-T026.md) | 大数据集（1,000+ 文档 / 50 空间 / 高并发）真实隔离全栈压力验收、10/10 根级门禁与 V1 发布就绪复判 | `outline` | `Planned` | `P8-T020`, `P8-T021`, `P8-T022`, `P8-T023`, `P8-T024`, `P8-T025` |
+| Wave 0 / [P8-E04](../issues/phase-8/README.md#p8-e04) | [P8-T009](../issues/phase-8/P8-T009.md) | Wave 0 安全红线：受限站 OIDC 防泄露越权、Mermaid SVG 净化、RAG 限流防绕过与 CLI 防注入 | `execution` | `Done` | `P8-T008`, `P3-T074` |
+| Wave 0 / [P8-E04](../issues/phase-8/README.md#p8-e04) | [P8-T010](../issues/phase-8/P8-T010.md) | Wave 0 后端止血：组织锁降 `FOR SHARE`、连接池/Server 加固、Transfer 翻页/导出修补与工作区 `backend/` diff 吸收 | `execution` | `Done` | `P8-T008`, `P3-T074` |
+| Wave 0 / [P8-E04](../issues/phase-8/README.md#p8-e04) | [P8-T011](../issues/phase-8/P8-T011.md) | Wave 0 Worker 止血：消除自死锁、Webhook 锁泄露、AI Watchdog 误杀、Meili Settings 缓存与清理顺序 | `execution` | `Done` | `P8-T008`, `P3-T074` |
+| Wave 0 / [P8-E04](../issues/phase-8/README.md#p8-e04) | [P8-T012](../issues/phase-8/P8-T012.md) | Wave 0 读者与前端止血：`site-renderer` 双缓存 OOM、`publication_public` 读盘与 `admin-web` 未提交 diff 纠偏吸收 | `execution` | `Done` | `P8-T008`, `P3-T074` |
+| Wave 1 / [P8-E05](../issues/phase-8/README.md#p8-e05) | [P8-T013](../issues/phase-8/P8-T013.md) | 契约与迁移演进：数据库 `0007` 缺失索引/投影列与 OpenAPI `0.99.0` 计数/筛选/摘要增强 | `execution` | `Done` | `P8-T010` |
+| Wave 1 / [P8-E05](../issues/phase-8/README.md#p8-e05) | [P8-T014](../issues/phase-8/P8-T014.md) | 废除 17 张 `*_list_snapshots` 全量快照复制表，迁为 SQL 权限下推与无状态 Keyset 分页 | `execution` | `Done` | `P8-T013` |
+| Wave 1 / [P8-E05](../issues/phase-8/README.md#p8-e05) | [P8-T015](../issues/phase-8/P8-T015.md) | 消除后端高频 N+1 SQL、将全部 S3 I/O 移出 DB 事务并支持 GET 304 与不可变缓存 | `execution` | `Done` | `P8-T010`, `P8-T013` |
+| Wave 2 / [P8-E06](../issues/phase-8/README.md#p8-e06) | [P8-T016](../issues/phase-8/P8-T016.md) | `admin-web` `http.ts` 共享缓存/去重、14 Service 全量 `AbortSignal` 与侧栏/总览 `counts` 接入 | `execution` | `Done` | `P8-T012`, `P8-T014` |
+| Wave 2 / [P8-E06](../issues/phase-8/README.md#p8-e06) | [P8-T017](../issues/phase-8/P8-T017.md) | 列表/选择器真服务端分页与 300ms 防抖、消灭 `listAll`/`4N` 风暴与 18+ 处 `limit=100` 静默截断 | `execution` | `Done` | `P8-T014`, `P8-T015`, `P8-T016` |
+| Wave 2 / [P8-E06](../issues/phase-8/README.md#p8-e06) | [P8-T018](../issues/phase-8/P8-T018.md) | 8 处轮询统一收口、SSE 异常断流修复、`AssetViewer` Blob URL 泄漏与 20+ 处静默吞错治理 | `execution` | `Done` | `P8-T012`, `P8-T016` |
+| Wave 3 / [P8-E07](../issues/phase-8/README.md#p8-e07) | [P8-T019](../issues/phase-8/P8-T019.md) | 编辑器、`kdoc-editor`、`kdoc-diff` 与 `kdoc-renderer` 击键/对齐/解析热路径优化 | `execution` | `Done` | `P8-T009`, `P8-T012` |
+| Wave 3 / [P8-E07](../issues/phase-8/README.md#p8-e07) | [P8-T020](../issues/phase-8/P8-T020.md) | `site-renderer` `ManifestIndex` 预索引、前置 304、单导航树、按需 `.md`/payload 与 `apiRef` 对称修复 | `execution` | `Done` | `P8-T009`, `P8-T012` |
+| Wave 3 / [P8-E07](../issues/phase-8/README.md#p8-e07) | [P8-T021](../issues/phase-8/P8-T021.md) | `admin-web` 路由懒加载拆包、Fixture 动态剥离、18/18 `DataTable` memo 生效与树/表虚拟滚动 | `execution` | `Done` | `P8-T016`, `P8-T017`, `P8-T019` |
+| Wave 4 / [P8-E08](../issues/phase-8/README.md#p8-e08) | [P8-T022](../issues/phase-8/P8-T022.md) | Analytics 增量重算/分批写入与 30+ 幂等/会话/Outbox/Tombstone 历史表定期清理 | `execution` | `Done` | `P8-T011`, `P8-T015` |
+| Wave 4 / [P8-E08](../issues/phase-8/README.md#p8-e08) | [P8-T023](../issues/phase-8/P8-T023.md) | 流式 Storage/Transfer、Meili 批写入与 Hybrid 召回修复、AI 翻译合批、Fencing Token 与 SSRF Transport 复用 | `execution` | `Done` | `P8-T011`, `P8-T015` |
+| Wave 5 / [P8-E09](../issues/phase-8/README.md#p8-e09) | [P8-T024](../issues/phase-8/P8-T024.md) | 前 6 大巨型单体组件拆分、三套 Markdown 序列化器收口、空壳包处置与旧 Hash/硬编码清理 | `execution` | `Done` | `P8-T018`, `P8-T021` |
+| Wave 5 / [P8-E09](../issues/phase-8/README.md#p8-e09) | [P8-T025](../issues/phase-8/P8-T025.md) | CLI/MCP 工具名与版本对齐、`tx.Exec`/JSON 吞错清理、`site-entrypoint` 事务化与基线文档同步 | `execution` | `Done` | `P8-T009`, `P8-T015`, `P8-T023` |
+| Wave 5 / [P8-E09](../issues/phase-8/README.md#p8-e09) | [P8-T026](../issues/phase-8/P8-T026.md) | 大数据集（1,000+ 文档 / 50 空间 / 高并发）真实隔离全栈压力验收、10/10 根级门禁与 V1 发布就绪复判 | `execution` | `Done` | `P8-T020`, `P8-T021`, `P8-T022`, `P8-T023`, `P8-T024`, `P8-T025` |
+| 复审收口 / [P8-E09](../issues/phase-8/README.md#p8-e09) | [P8-T027](../issues/phase-8/P8-T027.md) | 独立评审遗留项处置：升级迁移锁窗口、锁序与契约澄清、验收加固与修复后独立复审 | `execution` | `Done` | `P8-T026` |
+| 治理收口 / [P8-E09](../issues/phase-8/README.md#p8-e09) | [P8-T028](../issues/phase-8/P8-T028.md) | 治理与验收遗留收口：认证域锁序、清理与检索 P1、T026 出口指标实测与工程收尾 | `execution` | `Done` | `P8-T027` |
 
 ---
 
@@ -179,7 +181,7 @@ flowchart TD
 - **Wave 3 出口**：5 万字长文档连续打字 P99 < 16ms（击键零全树深拷贝、零根组件同步重渲染）；`DataTable` 18/18 生效；`site-renderer` 单页 SSR 零重复读盘、`304` 在毫秒级命中；`admin-web` 登录首屏 JS 从 **5MB+ → < 400KB** 且剔除 211KB KaTeX CSS。
 - **Wave 4 出口**：Analytics 保留任务按天独立短事务可线性扩展；30+ 历史表有上限不膨胀；Worker 1,000 文档构建/投影零自死锁、零超时死信、无 OOM。
 - **Wave 5 出口**：全仓 10/10 根门禁绿灯、大模型压测报告落库、规则与 `STATUS.md` 一致，具备 V1 发布就绪重新复判资格。
-- **出口指标核对（2026-12-13，`P8-T027`）**：Wave 0/3/4 的部分出口指标不在 T026 验收数据集的断言范围内，按「未验收」降级声明而非「已达标」：RAG 限流绕过（Wave 0，`P8-T009` 单测覆盖修复，无压测场景）、`DataTable` 18/18 零重渲染（Wave 3，只有结构断言）、`demo=fixture` 全页面（Wave 3，单测/截图覆盖）、Analytics 保留任务线性扩展与 30+ 历史表上限（Wave 4）、`P8-T023` 的 50MB+ 构建与 S3 503 注入。已补断言的只有 Fencing 提交竞态（`P8-T027`）与锁等待观测（持续采样 + 死锁差值）。口径详见 [P8-T026.md §9](../../issues/evidence/P8-T026.md#9-独立评审口径修正2026-12-13)。
+- **出口指标核对与补全（2026-12-13，`P8-T027` / `P8-T028`）**：此前因 T026 数据集未包含而降级声明为「未验收」的 6 项出口指标已全数完成真栈/实测验证——Fencing 提交竞态与锁等待持续采样由 `P8-T027` 补测（[P8-T027 证据](../issues/evidence/P8-T027.md)）；RAG 限流真实网关 9,000-IP 压测、`DataTable` 运行期 render counter、25 页 `?demo=fixture` 无错巡检、Analytics 按天保留线性扩展与 30+ 历史表上限，以及 `P8-T023` 的 50MB+（56.01 MiB）构建与 S3 503 退避重试由 `P8-T028` 实测通过（[P8-T028 证据](../issues/evidence/P8-T028.md)）。口径背景详见 [P8-T026.md §9](../issues/evidence/P8-T026.md#9-独立评审口径修正2026-12-13)。
 
 ---
 

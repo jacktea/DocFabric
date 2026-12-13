@@ -40,7 +40,10 @@ import {
   resolveSnippet,
   type ReaderSource,
 } from "./loader.ts";
-import { effectiveSiteDistribution } from "./multiSiteCache.ts";
+import {
+  effectiveSiteDistribution,
+  registerCacheInvalidator,
+} from "./multiSiteCache.ts";
 import { readerMessages, resolveUiLocale } from "./readerI18n.ts";
 import {
   legacySnapshotBasePath,
@@ -1280,22 +1283,30 @@ export function buildAiDistributionCached(
   return result;
 }
 
-/** Drop cached text surfaces for one build (Core invalidation). */
-export function clearAiDistributionCache(buildId?: string): number {
-  if (!buildId) {
+/** Drop cached text surfaces for one build and/or site (Core invalidation). */
+export function clearAiDistributionCache(
+  buildId?: string,
+  siteId?: string,
+): number {
+  if (!buildId && !siteId) {
     const count = aiDistributionCache.size;
     aiDistributionCache.clear();
     return count;
   }
   let removed = 0;
   for (const key of aiDistributionCache.keys()) {
-    if (key.split("\u0000")[1] === buildId) {
+    const parts = key.split("\u0000");
+    if ((buildId && parts[1] === buildId) || (siteId && parts[2] === siteId)) {
       aiDistributionCache.delete(key);
       removed += 1;
     }
   }
   return removed;
 }
+
+registerCacheInvalidator(({ buildId, siteId }) => {
+  clearAiDistributionCache(buildId, siteId);
+});
 
 /** Format Cloudflare Pages / Netlify `_redirects` lines (spec §3.2). */
 export function formatStaticRedirectsFile(

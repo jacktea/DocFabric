@@ -632,7 +632,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     audienceFilter !== "all" ||
     localeFilter !== "all";
 
-  const resetFilters = () => {
+  const resetFilters = React.useCallback(() => {
     setSearch("");
     setAppliedSearch("");
     setSearchOffset(0);
@@ -642,38 +642,66 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     setLocaleFilter("all");
     setCursorStack([null]);
     setPageIndex(0);
-  };
+  }, []);
 
-  const categoryChips = (items: { id: string; label: string }[]) =>
-    items.length ? (
-      <div className="flex min-w-32 flex-wrap gap-1">
-        {items.map(({ id, label }) => (
-          <StatusBadge key={id}>{label}</StatusBadge>
-        ))}
-      </div>
-    ) : (
-      <span className="text-muted-foreground">未分类</span>
-    );
+  const onOpenEditorRef = useRef(onOpenEditor);
+  onOpenEditorRef.current = onOpenEditor;
+  const faqsRef = useRef(faqs);
+  faqsRef.current = faqs;
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const loadTrashRef = useRef(loadTrash);
+  loadTrashRef.current = loadTrash;
+  const getFaqRowKey = React.useCallback((row: FaqRow) => row.faqId, []);
+  const getSearchHitRowKey = React.useCallback(
+    (hit: ProjectSearchHit) => hit.documentKey,
+    [],
+  );
+  const getTrashedFaqRowKey = React.useCallback(
+    (item: TrashedFaqItem) => item.faqId,
+    [],
+  );
+  const getTrashedFaqVariantRowKey = React.useCallback(
+    (item: TrashedFaqVariantItem) => `${item.faqId}:${item.locale}`,
+    [],
+  );
 
-  const questionCell = (title: string, detail: string, id?: string | null) => (
-    <div className="min-w-56 max-w-96 whitespace-normal">
-      {id ? (
-        <Button
-          variant="link"
-          onClick={() => onOpenEditor(id)}
-          className="h-auto justify-start whitespace-normal px-0 py-0.5 text-left [overflow-wrap:anywhere]"
-        >
-          Q: {title}
-        </Button>
+  const categoryChips = React.useCallback(
+    (items: { id: string; label: string }[]) =>
+      items.length ? (
+        <div className="flex min-w-32 flex-wrap gap-1">
+          {items.map(({ id, label }) => (
+            <StatusBadge key={id}>{label}</StatusBadge>
+          ))}
+        </div>
       ) : (
-        <p className="[overflow-wrap:anywhere]">{title}</p>
-      )}
-      {detail && (
-        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">
-          {detail}
-        </p>
-      )}
-    </div>
+        <span className="text-muted-foreground">未分类</span>
+      ),
+    [],
+  );
+
+  const questionCell = React.useCallback(
+    (title: string, detail: string, id?: string | null) => (
+      <div className="min-w-56 max-w-96 whitespace-normal">
+        {id ? (
+          <Button
+            variant="link"
+            onClick={() => onOpenEditorRef.current(id)}
+            className="h-auto justify-start whitespace-normal px-0 py-0.5 text-left [overflow-wrap:anywhere]"
+          >
+            Q: {title}
+          </Button>
+        ) : (
+          <p className="[overflow-wrap:anywhere]">{title}</p>
+        )}
+        {detail && (
+          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+            {detail}
+          </p>
+        )}
+      </div>
+    ),
+    [],
   );
 
   const columns: DataTableColumn<FaqRow>[] = useMemo<DataTableColumn<FaqRow>[]>(
@@ -742,7 +770,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                 {
                   id: "open-faq",
                   label: "编辑",
-                  onClick: () => onOpenEditor(row.faqId),
+                  onClick: () => onOpenEditorRef.current(row.faqId),
                 },
               ]}
               overflowAriaLabel={`更多操作：${question}`}
@@ -752,7 +780,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                   id: "edit-faq",
                   label: "编辑 FAQ",
                   icon: "edit",
-                  onSelect: () => onOpenEditor(row.faqId),
+                  onSelect: () => onOpenEditorRef.current(row.faqId),
                 },
                 {
                   id: "delete-faq",
@@ -763,7 +791,9 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                   disabledReason,
                   dataTestId: `faq-delete-${row.faqId}`,
                   onSelect: () => {
-                    const found = faqs.find((f) => f.faqId === row.faqId);
+                    const found = faqsRef.current.find(
+                      (f) => f.faqId === row.faqId,
+                    );
                     if (found) {
                       setDeleteFaqTarget({ faq: found, question });
                     }
@@ -775,7 +805,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         },
       },
     ],
-    [canWrite, categoryChips, currentProject, onOpenEditor, questionCell],
+    [canWrite, categoryChips, currentProject.status, questionCell],
   );
   const searchColumns: DataTableColumn<ProjectSearchHit>[] = useMemo<
     DataTableColumn<ProjectSearchHit>[]
@@ -837,7 +867,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                 {
                   id: "open-faq",
                   label: "编辑",
-                  onClick: () => onOpenEditor(targetFaqId),
+                  onClick: () => onOpenEditorRef.current(targetFaqId),
                 },
               ]}
               overflowAriaLabel={`更多操作：${question}`}
@@ -847,7 +877,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                   id: "edit-faq",
                   label: "编辑 FAQ",
                   icon: "edit",
-                  onSelect: () => onOpenEditor(targetFaqId),
+                  onSelect: () => onOpenEditorRef.current(targetFaqId),
                 },
                 {
                   id: "delete-faq",
@@ -858,7 +888,9 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                   disabledReason,
                   dataTestId: `faq-delete-${targetFaqId}`,
                   onSelect: () => {
-                    const found = faqs.find((f) => f.faqId === targetFaqId);
+                    const found = faqsRef.current.find(
+                      (f) => f.faqId === targetFaqId,
+                    );
                     if (found) {
                       setDeleteFaqTarget({ faq: found, question });
                     }
@@ -874,8 +906,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
       canWrite,
       categoryChips,
       categoryNames,
-      currentProject,
-      onOpenEditor,
+      currentProject.status,
       questionCell,
     ],
   );
@@ -995,7 +1026,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         },
       },
     ],
-    [canWrite, load, loadTrash, trashService],
+    [canWrite, trashService],
   );
 
   const trashedFaqVariantColumns: DataTableColumn<TrashedFaqVariantItem>[] =
@@ -1074,7 +1105,10 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                                 const msg = `已恢复 FAQ 语种 ${item.locale}（状态已回落为草稿）。`;
                                 setTrashFeedback(msg);
                                 toast.success(msg);
-                                await Promise.all([load(), loadTrash()]);
+                                await Promise.all([
+                                  loadRef.current(),
+                                  loadTrashRef.current(),
+                                ]);
                               } catch (err) {
                                 setTrashError(
                                   err instanceof Error
@@ -1108,6 +1142,26 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
       ],
       [canWrite, load, loadTrash, trashService],
     );
+
+  const listPagination = useMemo(
+    () => ({
+      itemCount: pageRows.length,
+      total: listTotal,
+      pageNumber: pageIndex + 1,
+      pageSize: PAGE_SIZE,
+      prevDisabled: pageIndex <= 0,
+      nextDisabled: !nextCursor,
+      onPrev: () => {
+        if (pageIndex > 0) setPageIndex(pageIndex - 1);
+      },
+      onNext: () => {
+        if (!nextCursor) return;
+        setCursorStack((prev) => [...prev.slice(0, pageIndex + 1), nextCursor]);
+        setPageIndex(pageIndex + 1);
+      },
+    }),
+    [listTotal, nextCursor, pageIndex, pageRows.length],
+  );
 
   const contextBanners: ContextBannerProps[] = [];
   if (aiSettingsError) {
@@ -1481,7 +1535,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                 <DataTable
                   columns={trashedFaqColumns}
                   rows={trash?.faqs ?? []}
-                  getRowKey={(item) => item.faqId}
+                  getRowKey={getTrashedFaqRowKey}
                   ariaLabel="已删除 FAQ 表格"
                   minWidthClassName="min-w-[680px]"
                   emptyTitle="回收站暂无已删除 FAQ"
@@ -1491,7 +1545,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                 <DataTable
                   columns={trashedFaqVariantColumns}
                   rows={trash?.variants ?? []}
-                  getRowKey={(item) => `${item.faqId}:${item.locale}`}
+                  getRowKey={getTrashedFaqVariantRowKey}
                   ariaLabel="已删除 FAQ 语种表格"
                   minWidthClassName="min-w-[680px]"
                   emptyTitle="暂无已删除 FAQ 语种"
@@ -1518,7 +1572,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
               <DataTable
                 columns={searchColumns}
                 rows={searchRows}
-                getRowKey={(hit) => hit.documentKey}
+                getRowKey={getSearchHitRowKey}
                 ariaLabel="FAQ 检索结果表格"
                 minWidthClassName="min-w-[720px]"
                 loading={searchLoading || !searchResult}
@@ -1549,7 +1603,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
             <DataTable
               columns={columns}
               rows={pageRows}
-              getRowKey={(row) => row.faqId}
+              getRowKey={getFaqRowKey}
               ariaLabel="FAQ 表格"
               minWidthClassName="min-w-[720px]"
               loading={loading}
@@ -1558,25 +1612,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
               emptyTitle="尚无 FAQ"
               noResultsTitle="没有匹配的 FAQ"
               onResetFilters={resetFilters}
-              pagination={{
-                itemCount: pageRows.length,
-                total: listTotal,
-                pageNumber: pageIndex + 1,
-                pageSize: PAGE_SIZE,
-                prevDisabled: pageIndex <= 0,
-                nextDisabled: !nextCursor,
-                onPrev: () => {
-                  if (pageIndex > 0) setPageIndex(pageIndex - 1);
-                },
-                onNext: () => {
-                  if (!nextCursor) return;
-                  setCursorStack((prev) => [
-                    ...prev.slice(0, pageIndex + 1),
-                    nextCursor,
-                  ]);
-                  setPageIndex(pageIndex + 1);
-                },
-              }}
+              pagination={listPagination}
             />
           )}
         </Section>

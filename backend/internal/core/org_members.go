@@ -65,12 +65,23 @@ func organizationMember(org string, profile memberProfile, administratorCount in
 }
 
 func loadMemberProfile(ctx context.Context, q rowQuerier, org, user string, forUpdate bool) (*memberProfile, error) {
-	query := `SELECT m.role::text,u.display_name,u.email,u.username,u.status,u.must_change_password,
+	var query string
+	if forUpdate {
+		// Lock users before organization_memberships so passwordLogin /
+		// changeAuthPassword (which lock users before touching auth_sessions or
+		// membership FK checks) cannot invert lock order with member updates.
+		query = `WITH u AS MATERIALIZED (
+  SELECT id,display_name,email,username,status,must_change_password,(password_hash IS NOT NULL) AS has_password
+  FROM users WHERE id=$2 FOR UPDATE
+)
+SELECT m.role::text,u.display_name,u.email,u.username,u.status,u.must_change_password,u.has_password
+FROM organization_memberships m JOIN u ON u.id=m.user_id
+WHERE m.organization_id=$1 AND m.user_id=$2 FOR UPDATE OF m`
+	} else {
+		query = `SELECT m.role::text,u.display_name,u.email,u.username,u.status,u.must_change_password,
   (u.password_hash IS NOT NULL)
   FROM organization_memberships m JOIN users u ON u.id=m.user_id
   WHERE m.organization_id=$1 AND m.user_id=$2`
-	if forUpdate {
-		query += " FOR UPDATE OF m,u"
 	}
 	var profile memberProfile
 	err := q.QueryRow(ctx, query, org, user).Scan(
@@ -508,7 +519,7 @@ func (s *projectSession) resetOrganizationMemberPassword(org, user string) (*pro
 	if !idPattern.MatchString(user) {
 		return invalid("/userId"), nil
 	}
-	role, reject, err := s.organization(org)
+	role, reject, err := s.organizationForMutation(org)
 	if reject != nil || err != nil {
 		return reject, err
 	}

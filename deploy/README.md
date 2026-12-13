@@ -134,9 +134,9 @@ curl -fsSL https://raw.githubusercontent.com/jacktea/DocFabric/main/deploy/insta
 - `DOCFABRIC_RENDERER_PUBLIC_URL`（`deploy/.env`）必须等于浏览器实际访问 renderer 的 origin（含端口）；托管入口按 Host 精确匹配，改端口/域名时必须同时改它并重新 `up -d`。
 - `DOCFABRIC_RENDERER_INTERNAL_URL` 固定为 `http://renderer:4321`，走容器网络；因此生产默认 `DOCFABRIC_RENDERER_ALLOW_LOOPBACK=false` 不需要放开环回。把它改成 `http://127.0.0.1:4321` 会被 SSRF 守卫拒绝（这正是该守卫的正例场景）。
 
-### 升级停机窗口（`0005` → `0009`）
+### 升级停机窗口（`0005` → `0010`）
 
-- 迁移运行器把**全部待应用迁移放在同一个事务**（`docfabric-server migrate` / `scripts/db-migrate.mjs`），迁移文件内禁止事务控制；`CREATE INDEX CONCURRENTLY` 与分批回填因此都不适用于既有迁移。从已发布的 `0005` 基线升级到 `0009` 时，`documents` 与 `document_working_copies` 从各自的 `ALTER TABLE` 起被排他锁住直到提交，其余建索引的表在 `CREATE INDEX` 期间阻塞写。
+- 迁移运行器把**全部待应用迁移放在同一个事务**（`docfabric-server migrate` / `scripts/db-migrate.mjs`），迁移文件内禁止事务控制；`CREATE INDEX CONCURRENTLY` 与分批回填因此都不适用于既有迁移。从已发布的 `0005` 基线升级到当前 `0010`（其中 `0007` 为表结构扩展与索引构建，`0010` 仅新增轻量幂等索引与 `object_cleanup_tombstones` 清理墓碑表）时，`documents` 与 `document_working_copies` 从 `0007` 各自的 `ALTER TABLE` 起被排他锁住直到提交，其余建索引的表在 `CREATE INDEX` 期间阻塞写。
 - 实测（2026-12-13，PG 17.2，正文平均 6.5KB）：约 960 万行 / 5.26GB / 10 万文档的库单事务升级 **51.1 秒**（其中 `0007` 48.2 秒，WAL 约 480MB）；约 192 万行 / 2 万文档的库 **6.0 秒**（WAL 约 96MB）。保守按「每 10 万文档约 1 分钟」估算停机窗口，并预留迁移前的长事务等待时间。
 - 升级期间旧实例若仍在服务，文档读/草稿写会在其 `lock_timeout`（默认 10 秒）后被取消（`55P03`），其它表读 P99 约 20ms。因此**升级必须显式停机**，不要让 `migrate` 与旧 `server`/`worker` 并行：
 
@@ -149,6 +149,21 @@ docker compose up -d --wait                # 启动新版本 server / worker / r
 ```
 
 - 迁移前确认没有长事务（长读事务会持 `documents` 的共享锁，使 `ALTER TABLE` 排队，并让排队期间新到的普通读也被阻塞）；迁移失败会整体回滚且库保持升级前的版本（实测 `lock_timeout=5s` 时 5.0 秒干净回滚、`schema_migrations` 保持不变、无列/索引残留），可修复原因后重试。升级前请备份数据库并确认 WAL 磁盘余量（10 万文档规模约需 0.5GB WAL）。
+
+### 发布与镜像构建前检查单
+
+在本地直接构建/运行 `docfabric-server`、打包发行二进制或准备发布分支前，请逐项核对：
+
+1. **刷新内嵌管理控制台（`pnpm console:embed`）**：
+   - `backend/internal/console/dist/` 处于 `.gitignore`；仅执行 `pnpm build` 或 `go build ./...` **不会**自动检测并更新 `docfabric-server` 内嵌的 `/admin` 前端资产。
+   - 每当修改 `apps/admin-web` 或 `packages/*` 后，构建服务端或验证 `/admin/` 前必须显式执行：
+     ```sh
+     pnpm console:embed
+     ```
+     该命令会构建 `@docfabric/admin-web`（base `/admin/`）、同步资产到 `backend/internal/console/dist/` 并执行 `go build ./...` 校验嵌入编译。
+2. **确认迁移序与停机窗口**：仅允许前向增量迁移（不得修改 `0001`～`0010` 已发布校验和）；包含 `0007` 的存量升级需遵循上方「停止旧实例 → `migrate` → 启动新版本」顺序并预留 WAL 空间与停机窗口。
+3. **验证代理与密钥配置**：确认已配置非泛化私网的 `DOCFABRIC_TRUSTED_PROXIES`、`DOCFABRIC_OIDC_SECRET_KEY`（32 字节 hex）与 `DOCFABRIC_RENDERER_SECRET`，且不暴露直连渲染器端口（见下节）。
+4. **全仓根门禁**：确认 `pnpm toolchain:check && pnpm validate-contracts && pnpm codegen:check && pnpm db:smoke && pnpm db:constraints && pnpm worker:smoke && pnpm lint && pnpm test && pnpm build && pnpm core:integration` 全部通过（退出码 `0`）。
 
 ### renderer 转发 IP 的信任前提
 

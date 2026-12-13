@@ -155,7 +155,8 @@ func TestAdminMCPAuthoringAndAssetsIntegration(t *testing.T) {
 		hashOf([]byte(orgViewerToken)),
 		hashOf([]byte(org2AdminToken)))
 
-	coreAPI := core.NewWithStorage(pool, store).WithAssetFetchHTTPClient(imgServer.Client())
+	probeStore := &mcpOutOfTxStoreProbe{base: store, pool: pool, t: t}
+	coreAPI := core.NewWithStorage(pool, probeStore).WithAssetFetchHTTPClient(imgServer.Client())
 	srv := httptest.NewServer(NewRouter(pool, coreAPI, store))
 	defer srv.Close()
 
@@ -454,6 +455,9 @@ func TestAdminMCPAuthoringAndAssetsIntegration(t *testing.T) {
 	if n := count(`SELECT count(*) FROM core_change_audit WHERE project_id=$1 AND operation='mcp.import_asset_from_url'`, projectID); n == 0 {
 		t.Fatal("missing core_change_audit row for mcp.import_asset_from_url")
 	}
+	if probeStore.putCalls < 2 {
+		t.Fatalf("expected at least 2 out-of-tx storage Put calls (upload_asset + import_asset_from_url), got %d", probeStore.putCalls)
+	}
 
 	// Create foreign project asset for cross-project security assertions.
 	isErr, foreignUp := callTool(org2AdminToken, "upload_asset", map[string]any{
@@ -674,4 +678,35 @@ func TestAdminMCPAuthoringAndAssetsIntegration(t *testing.T) {
 	if revs := count(`SELECT count(*) FROM document_revisions r JOIN documents d ON d.id=r.document_id WHERE d.project_id=$1`, projectID); revs != 0 {
 		t.Fatalf("expected 0 document_revisions for draft-only authoring, got %d", revs)
 	}
+}
+
+type mcpOutOfTxStoreProbe struct {
+	base     core.ObjectStore
+	pool     *pgxpool.Pool
+	t        *testing.T
+	putCalls int
+}
+
+func (p *mcpOutOfTxStoreProbe) Key(relative string) string { return p.base.Key(relative) }
+func (p *mcpOutOfTxStoreProbe) Get(ctx context.Context, key string) ([]byte, error) {
+	return p.base.Get(ctx, key)
+}
+func (p *mcpOutOfTxStoreProbe) Delete(ctx context.Context, key string) error {
+	return p.base.Delete(ctx, key)
+}
+func (p *mcpOutOfTxStoreProbe) Put(ctx context.Context, key string, body []byte, mediaType string) error {
+	p.putCalls++
+	var openTx int
+	if err := p.pool.QueryRow(ctx, `
+SELECT count(*) FROM pg_stat_activity
+WHERE datname = current_database()
+  AND backend_type = 'client backend'
+  AND pid <> pg_backend_pid()
+  AND xact_start IS NOT NULL`).Scan(&openTx); err != nil {
+		p.t.Fatalf("probe pg_stat_activity during MCP storage.Put: %v", err)
+	}
+	if openTx != 0 {
+		p.t.Fatalf("MCP storage.Put(%s) ran while %d DB client transaction(s) remained open", key, openTx)
+	}
+	return p.base.Put(ctx, key, body, mediaType)
 }

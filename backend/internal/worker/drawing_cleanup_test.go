@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -388,5 +389,91 @@ func TestImportMarkdownZipRoundtripDrawingBlock(t *testing.T) {
 	}
 	if refCount == 0 {
 		t.Fatalf("expected drawing_content_references row created for imported drawing %s", drawingID)
+	}
+}
+
+type failingDrawingDeleteStore struct {
+	fail bool
+	keys []string
+}
+
+func (s *failingDrawingDeleteStore) Delete(_ context.Context, key string) error {
+	s.keys = append(s.keys, key)
+	if s.fail {
+		return errors.New("simulated s3 503")
+	}
+	return nil
+}
+
+// TestDrawingCleanupTombstoneRetriesAfterStorageFailure proves a post-commit S3
+// deletion failure leaves durable tombstones in object_cleanup_tombstones and
+// succeeds on the subsequent sweep.
+func TestDrawingCleanupTombstoneRetriesAfterStorageFailure(t *testing.T) {
+	pool := requireDatabase(t)
+	_, fProject, _, fOperator, _ := seedImportFixture(t, pool, "dclt")
+	ctx := context.Background()
+	drawingID := "drw_dclt_1"
+	schemaKey := "drawings/" + fProject + "/" + drawingID + "/v1/schema.json"
+	svgKey := "drawings/" + fProject + "/" + drawingID + "/v1/preview.svg"
+
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO drawings(id, project_id, title, current_version, created_by_user_id)
+		VALUES ($1, $2, 'Tombstone Drawing', 1, $3)
+	`, drawingID, fProject, fOperator); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO drawing_revisions(
+			drawing_id, version, project_id,
+			schema_object_key, schema_sha256, schema_byte_size,
+			svg_object_key, svg_sha256, svg_byte_size,
+			width_px, height_px, extracted_text, created_by_user_id, created_at
+		) VALUES (
+			$1, 1, $2,
+			$3, $4, 10,
+			$5, $6, 10,
+			100, 100, '', $7, clock_timestamp() - interval '48 hours'
+		)
+	`, drawingID, fProject, schemaKey, strings.Repeat("a", 64), svgKey, strings.Repeat("b", 64), fOperator); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM object_cleanup_tombstones WHERE object_key IN ($1, $2)`, schemaKey, svgKey)
+		_, _ = pool.Exec(ctx, `SELECT set_config('docfabric.drawing_cleanup', 'true', true)`)
+		_, _ = pool.Exec(ctx, `DELETE FROM drawing_revisions WHERE project_id = $1`, fProject)
+		_, _ = pool.Exec(ctx, `DELETE FROM drawings WHERE project_id = $1`, fProject)
+	})
+
+	store := &failingDrawingDeleteStore{fail: true}
+	worked, err := ProcessDrawingCleanup(ctx, pool, store, NewLogger("error"), DefaultDrawingGracePeriod)
+	if !worked || err == nil {
+		t.Fatalf("expected worked=true with s3 failure error, got worked=%v err=%v", worked, err)
+	}
+
+	var remainingRevs int
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM drawing_revisions WHERE drawing_id=$1`, drawingID).Scan(&remainingRevs)
+	if remainingRevs != 0 {
+		t.Fatalf("expected DB revision deleted, got %d", remainingRevs)
+	}
+	var tombCount int
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM object_cleanup_tombstones WHERE object_key IN ($1, $2)`, schemaKey, svgKey).Scan(&tombCount)
+	if tombCount != 2 {
+		t.Fatalf("expected 2 tombstones staged after S3 delete failure, got %d", tombCount)
+	}
+
+	// Make tombstones immediately due and recover storage.
+	_, _ = pool.Exec(ctx, `UPDATE object_cleanup_tombstones SET available_at = clock_timestamp() - interval '1 second' WHERE object_key IN ($1, $2)`, schemaKey, svgKey)
+	store.fail = false
+	store.keys = nil
+	worked, err = ProcessDrawingCleanup(ctx, pool, store, NewLogger("error"), DefaultDrawingGracePeriod)
+	if !worked || err != nil {
+		t.Fatalf("expected retry sweep to succeed, got worked=%v err=%v", worked, err)
+	}
+	if len(store.keys) != 2 {
+		t.Fatalf("expected 2 retried S3 deletions, got %v", store.keys)
+	}
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM object_cleanup_tombstones WHERE object_key IN ($1, $2)`, schemaKey, svgKey).Scan(&tombCount)
+	if tombCount != 0 {
+		t.Fatalf("expected tombstones cleared after retry, got %d", tombCount)
 	}
 }

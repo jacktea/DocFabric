@@ -10,6 +10,7 @@ const (
 	defaultWindowDuration = time.Minute
 	maxBucketEntries      = 8192
 	tailEvictProbeLimit   = 8
+	activeEvictScanLimit  = 64
 )
 
 // RateLimitDecision describes the outcome of a sliding-window admission check.
@@ -22,30 +23,34 @@ type RateLimitDecision struct {
 }
 
 type bucketEntry struct {
-	key        string
-	timestamps []time.Time
-	lastSeen   time.Time
+	key          string
+	scope        string
+	timestamps   []time.Time
+	lastSeen     time.Time
+	limitedUntil time.Time
 }
 
 // SlidingWindowLimiter enforces per-key requests-per-minute (RPM) quotas using
 // a bounded-capacity LRU map with O(1) amortized eviction. Safe for concurrent use.
 type SlidingWindowLimiter struct {
-	mu         sync.Mutex
-	window     time.Duration
-	maxEntries int
-	now        func() time.Time
-	buckets    map[string]*list.Element
-	lru        *list.List
+	mu          sync.Mutex
+	window      time.Duration
+	maxEntries  int
+	now         func() time.Time
+	buckets     map[string]*list.Element
+	scopeCounts map[string]int
+	lru         *list.List
 }
 
 // NewSlidingWindowLimiter creates a 1-minute sliding window limiter with bounded capacity.
 func NewSlidingWindowLimiter() *SlidingWindowLimiter {
 	return &SlidingWindowLimiter{
-		window:     defaultWindowDuration,
-		maxEntries: maxBucketEntries,
-		now:        func() time.Time { return time.Now().UTC() },
-		buckets:    make(map[string]*list.Element),
-		lru:        list.New(),
+		window:      defaultWindowDuration,
+		maxEntries:  maxBucketEntries,
+		now:         func() time.Time { return time.Now().UTC() },
+		buckets:     make(map[string]*list.Element),
+		scopeCounts: make(map[string]int),
+		lru:         list.New(),
 	}
 }
 
@@ -95,6 +100,9 @@ func (l *SlidingWindowLimiter) Allow(key string, limitRPM int) RateLimitDecision
 	if l.buckets == nil {
 		l.buckets = make(map[string]*list.Element)
 	}
+	if l.scopeCounts == nil {
+		l.scopeCounts = make(map[string]int)
+	}
 	if l.lru == nil {
 		l.lru = list.New()
 	}
@@ -111,12 +119,28 @@ func (l *SlidingWindowLimiter) Allow(key string, limitRPM int) RateLimitDecision
 		entry = elem.Value.(*bucketEntry)
 		l.lru.MoveToFront(elem)
 	} else {
+		scope := limiterScopeKey(key)
 		for len(l.buckets) >= l.maxEntries {
-			l.evictBackLocked()
+			victim, shed := l.pickEvictionCandidateLocked(scope, now, cutoff)
+			if shed {
+				return RateLimitDecision{
+					Allowed:    false,
+					Limit:      limitRPM,
+					Remaining:  0,
+					RetryAfter: time.Second,
+					ResetAt:    now.Add(l.window),
+				}
+			}
+			if victim == nil {
+				l.evictBackLocked()
+			} else {
+				l.removeElementLocked(victim)
+			}
 		}
-		entry = &bucketEntry{key: key}
+		entry = &bucketEntry{key: key, scope: scope}
 		elem = l.lru.PushFront(entry)
 		l.buckets[key] = elem
+		l.scopeCounts[scope]++
 	}
 	entry.lastSeen = now
 
@@ -131,6 +155,7 @@ func (l *SlidingWindowLimiter) Allow(key string, limitRPM int) RateLimitDecision
 		entry.timestamps = pruned
 		oldest := pruned[0]
 		resetAt := oldest.Add(l.window)
+		entry.limitedUntil = resetAt
 		retryAfter := resetAt.Sub(now)
 		if retryAfter < time.Second {
 			retryAfter = time.Second
@@ -147,6 +172,11 @@ func (l *SlidingWindowLimiter) Allow(key string, limitRPM int) RateLimitDecision
 	pruned = append(pruned, now)
 	entry.timestamps = pruned
 	resetAt := pruned[0].Add(l.window)
+	if len(pruned) >= limitRPM {
+		entry.limitedUntil = resetAt
+	} else {
+		entry.limitedUntil = time.Time{}
+	}
 	return RateLimitDecision{
 		Allowed:   true,
 		Limit:     limitRPM,
@@ -165,8 +195,7 @@ func (l *SlidingWindowLimiter) evictExpiredTailLocked(cutoff time.Time) {
 		if entry.lastSeen.After(cutoff) {
 			return
 		}
-		l.lru.Remove(back)
-		delete(l.buckets, entry.key)
+		l.removeElementLocked(back)
 	}
 }
 
@@ -175,7 +204,94 @@ func (l *SlidingWindowLimiter) evictBackLocked() {
 	if back == nil {
 		return
 	}
-	entry := back.Value.(*bucketEntry)
-	l.lru.Remove(back)
+	l.removeElementLocked(back)
+}
+
+func (l *SlidingWindowLimiter) removeElementLocked(elem *list.Element) {
+	if elem == nil {
+		return
+	}
+	entry := elem.Value.(*bucketEntry)
+	l.lru.Remove(elem)
 	delete(l.buckets, entry.key)
+	if entry.scope != "" {
+		if n := l.scopeCounts[entry.scope] - 1; n > 0 {
+			l.scopeCounts[entry.scope] = n
+		} else {
+			delete(l.scopeCounts, entry.scope)
+		}
+	}
+}
+
+// pickEvictionCandidateLocked protects unexpired active/rate-limited buckets
+// and isolates scopes against single-scope flood eviction bypass.
+func (l *SlidingWindowLimiter) pickEvictionCandidateLocked(incomingScope string, now, cutoff time.Time) (*list.Element, bool) {
+	fairShare := max(1, l.maxEntries/4)
+	var noisyOtherUnsat *list.Element
+	var sameUnsat *list.Element
+	var otherUnsat *list.Element
+	var noisyOtherFallback *list.Element
+
+	scanned := 0
+	for elem := l.lru.Back(); elem != nil && scanned < activeEvictScanLimit; elem = elem.Prev() {
+		scanned++
+		entry := elem.Value.(*bucketEntry)
+		if !entry.lastSeen.After(cutoff) {
+			return elem, false
+		}
+		isLimited := entry.limitedUntil.After(now)
+		isOtherScope := entry.scope != incomingScope
+		scopeCount := l.scopeCounts[entry.scope]
+		if !isLimited {
+			if isOtherScope && scopeCount > fairShare && noisyOtherUnsat == nil {
+				noisyOtherUnsat = elem
+			} else if !isOtherScope && sameUnsat == nil {
+				sameUnsat = elem
+			} else if otherUnsat == nil {
+				otherUnsat = elem
+			}
+		} else if isOtherScope && scopeCount > fairShare && noisyOtherFallback == nil {
+			noisyOtherFallback = elem
+		}
+	}
+	// If the caller's own noisy scope filled the table past fairShare with
+	// saturated buckets, fail closed on new unseen keys rather than evicting
+	// active victim buckets.
+	if l.maxEntries >= 32 && l.scopeCounts[incomingScope] >= fairShare && sameUnsat == nil && noisyOtherUnsat == nil {
+		return nil, true
+	}
+	switch {
+	case noisyOtherUnsat != nil:
+		return noisyOtherUnsat, false
+	case l.scopeCounts[incomingScope] > fairShare && sameUnsat != nil:
+		return sameUnsat, false
+	case sameUnsat != nil:
+		return sameUnsat, false
+	case otherUnsat != nil:
+		return otherUnsat, false
+	case noisyOtherFallback != nil:
+		return noisyOtherFallback, false
+	default:
+		if l.maxEntries >= 32 && l.scopeCounts[incomingScope] >= max(16, fairShare/2) {
+			return nil, true
+		}
+		return l.lru.Back(), false
+	}
+}
+
+func limiterScopeKey(key string) string {
+	first := -1
+	for i := 0; i < len(key); i++ {
+		if key[i] == ':' {
+			if first < 0 {
+				first = i
+				continue
+			}
+			return key[:i]
+		}
+	}
+	if first >= 0 {
+		return key[:first]
+	}
+	return "default"
 }

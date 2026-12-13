@@ -438,22 +438,28 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	}
 
 	// 7. Fallback / standard BM25 Meilisearch query on docfabric_admin_v1.
-	queryParams := search.SearchQueryParams{
-		Q:                     qStr,
-		Filter:                scope.filter,
-		Offset:                offset,
-		Limit:                 limit,
-		Facets:                []string{"kind", "editorialState", "locale", "spaceId"},
-		AttributesToHighlight: []string{"title", "bodyText"},
-		AttributesToCrop:      []string{"bodyText"},
-		CropLength:            160,
+	var searchResult *search.AdminSearchResult
+	if len(scope.postFilterDocIDs) > 0 {
+		searchResult, err = collectFilteredAdminBM25(ctx, a.search, qStr, scope.filter, scope.postFilterDocIDs, offset, limit)
+		if err != nil {
+			return problem("SEARCH_UNAVAILABLE"), nil
+		}
+	} else {
+		queryParams := search.SearchQueryParams{
+			Q:                     qStr,
+			Filter:                scope.filter,
+			Offset:                offset,
+			Limit:                 limit,
+			Facets:                []string{"kind", "editorialState", "locale", "spaceId"},
+			AttributesToHighlight: []string{"title", "bodyText"},
+			AttributesToCrop:      []string{"bodyText"},
+			CropLength:            160,
+		}
+		searchResult, err = a.search.SearchAdmin(ctx, queryParams)
+		if err != nil {
+			return problem("SEARCH_UNAVAILABLE"), nil
+		}
 	}
-
-	searchResult, err := a.search.SearchAdmin(ctx, queryParams)
-	if err != nil {
-		return problem("SEARCH_UNAVAILABLE"), nil
-	}
-	searchResult.Hits = filterForbiddenDocumentHits(searchResult.Hits, scope.postFilterDocIDs)
 
 	// 8. Hydrate readable metadata (spaces, API definitions, FAQ categories)
 	spaceNames := map[string]string{}
@@ -677,11 +683,11 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	if total < len(items) {
 		total = len(items)
 	}
-	if len(scope.postFilterDocIDs) > 0 {
-		// The expression only carried the first maxInlineNotInIDs exclusions;
-		// Meilisearch's own total/facets would count the remaining unreadable
-		// custom documents. Recompute both from the filtered page so no
-		// unauthorized count leaves the permission boundary.
+	if len(scope.postFilterDocIDs) > 0 && searchResult.TotalHits > 0 {
+		// Filtered BM25 recall already recomputed exact filtered TotalHits and
+		// FacetDistribution over all collected accessible items.
+		total = searchResult.TotalHits
+	} else if len(scope.postFilterDocIDs) > 0 {
 		total = len(items)
 		kindsMap = map[string]int{"api_contract": 0, "document": 0, "faq": 0, "snippet": 0}
 		editorialStatesMap = map[string]int{"draft": 0, "in_review": 0, "approved": 0, "archived": 0}
@@ -746,11 +752,117 @@ const (
 
 type chunkFetcher func(context.Context, search.HybridChunkQueryParams) (*search.HybridChunkSearchResult, error)
 
+func collectFilteredAdminBM25(
+	ctx context.Context,
+	client SearchClient,
+	qStr, filter string,
+	postFilterDocIDs []string,
+	offset, limit int,
+) (*search.AdminSearchResult, error) {
+	want := hybridRecallWindow(offset, limit)
+	pageSize := max(limit, 100)
+	if pageSize > hybridRecallPageSize {
+		pageSize = hybridRecallPageSize
+	}
+	var allFiltered []search.AdminSearchResultHit
+	fetched := 0
+	rawOffset := 0
+	exhausted := false
+	for fetched < hybridMaxRecallChunks {
+		res, err := client.SearchAdmin(ctx, search.SearchQueryParams{
+			Q:                     qStr,
+			Filter:                filter,
+			Offset:                rawOffset,
+			Limit:                 pageSize,
+			AttributesToHighlight: []string{"title", "bodyText"},
+			AttributesToCrop:      []string{"bodyText"},
+			CropLength:            160,
+		})
+		if err != nil {
+			return nil, err
+		}
+		if res == nil || len(res.Hits) == 0 {
+			exhausted = true
+			break
+		}
+		allFiltered = append(allFiltered, filterForbiddenDocumentHits(res.Hits, postFilterDocIDs)...)
+		fetched += len(res.Hits)
+		rawOffset += len(res.Hits)
+		if len(res.Hits) < pageSize {
+			exhausted = true
+			break
+		}
+		if len(allFiltered) >= want {
+			break
+		}
+	}
+	kindsMap := map[string]int{"api_contract": 0, "document": 0, "faq": 0, "snippet": 0}
+	statesMap := map[string]int{"draft": 0, "in_review": 0, "approved": 0, "archived": 0}
+	localesMap := map[string]int{}
+	spacesMap := map[string]int{}
+	for _, hit := range allFiltered {
+		kindsMap[hit.Kind]++
+		if hit.EditorialState != "" {
+			statesMap[hit.EditorialState]++
+		}
+		if hit.Locale != "" {
+			localesMap[hit.Locale]++
+		}
+		if hit.SpaceID != "" {
+			spacesMap[hit.SpaceID]++
+		}
+	}
+	total := len(allFiltered)
+	if !exhausted && total == offset+limit {
+		total = offset + limit + 1
+	}
+	paged := []search.AdminSearchResultHit{}
+	if offset < len(allFiltered) {
+		end := min(offset+limit, len(allFiltered))
+		paged = allFiltered[offset:end]
+	}
+	return &search.AdminSearchResult{
+		Hits:      paged,
+		TotalHits: total,
+		FacetDistribution: map[string]map[string]int{
+			"kind":           kindsMap,
+			"editorialState": statesMap,
+			"locale":         localesMap,
+			"spaceId":        spacesMap,
+		},
+	}, nil
+}
+
+func hybridRecallWindow(offset, limit int) int {
+	if offset < 0 {
+		offset = 0
+	}
+	if limit < 0 {
+		limit = 0
+	}
+	return offset + limit + 1
+}
+
 // collectHybridRecall pages through chunk results until the requested number
 // of unique (kind, entity, locale) hits is reached or the staged budget is
 // exhausted. The previous single 400-chunk request truncated pages 2..5 when
 // long documents produced many chunks per entity.
 func collectHybridRecall(ctx context.Context, fetch chunkFetcher, params search.HybridChunkQueryParams, want int) ([]search.HybridChunkHit, error) {
+	hits, _, err := collectHybridRecallFiltered(ctx, fetch, params, want, nil)
+	return hits, err
+}
+
+// collectHybridRecallFiltered extends collectHybridRecall by filtering excluded
+// entities (such as unreadable documents beyond the inline NOT IN limit)
+// before counting unique items toward want, and reports whether more chunk
+// pages remain unconsumed in the index.
+func collectHybridRecallFiltered(
+	ctx context.Context,
+	fetch chunkFetcher,
+	params search.HybridChunkQueryParams,
+	want int,
+	exclude func(search.HybridChunkHit) bool,
+) ([]search.HybridChunkHit, bool, error) {
 	if want < 0 {
 		want = 0
 	}
@@ -758,18 +870,23 @@ func collectHybridRecall(ctx context.Context, fetch chunkFetcher, params search.
 	hits := make([]search.HybridChunkHit, 0, min(want, hybridRecallPageSize))
 	fetched := 0
 	offset := params.Offset
+	exhausted := false
 	for fetched < hybridMaxRecallChunks {
 		pageParams := params
 		pageParams.Offset = offset
 		pageParams.Limit = hybridRecallPageSize
 		page, err := fetch(ctx, pageParams)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		if page == nil || len(page.Hits) == 0 {
+			exhausted = true
 			break
 		}
 		for _, hit := range page.Hits {
+			if exclude != nil && exclude(hit) {
+				continue
+			}
 			key := hit.Kind + "\x00" + hit.EntityID + "\x00" + hit.Locale
 			if seen[key] {
 				continue
@@ -779,11 +896,15 @@ func collectHybridRecall(ctx context.Context, fetch chunkFetcher, params search.
 		}
 		fetched += len(page.Hits)
 		offset += len(page.Hits)
-		if len(hits) >= want || len(page.Hits) < hybridRecallPageSize {
+		if len(page.Hits) < hybridRecallPageSize {
+			exhausted = true
+			break
+		}
+		if len(hits) >= want {
 			break
 		}
 	}
-	return hits, nil
+	return hits, !exhausted, nil
 }
 
 // filterForbiddenDocumentHits removes unreadable custom documents that were
@@ -826,7 +947,16 @@ func (a *API) tryHybridSearchProject(
 		forbiddenDocSet[id] = true
 	}
 	chunkFilter := filter + fmt.Sprintf(" AND embeddingModelKey = %q", embCfg.ModelKey)
-	hits, err := collectHybridRecall(ctx, chunkClient.SearchAdminChunks, search.HybridChunkQueryParams{
+	excludeForbidden := func(h search.HybridChunkHit) bool {
+		if h.Kind != "document" || len(forbiddenDocSet) == 0 {
+			return false
+		}
+		if forbiddenDocSet[h.EntityID] {
+			return true
+		}
+		return h.DocumentID != nil && forbiddenDocSet[*h.DocumentID]
+	}
+	hits, hasMoreChunks, err := collectHybridRecallFiltered(ctx, chunkClient.SearchAdminChunks, search.HybridChunkQueryParams{
 		Q:                     qStr,
 		Filter:                chunkFilter,
 		Embedder:              embCfg.Embedder,
@@ -835,7 +965,7 @@ func (a *API) tryHybridSearchProject(
 		AttributesToHighlight: []string{"title", "bodyText"},
 		AttributesToCrop:      []string{"bodyText"},
 		CropLength:            160,
-	}, offset+limit)
+	}, hybridRecallWindow(offset, limit), excludeForbidden)
 	if err != nil {
 		return nil, false, nil
 	}
@@ -1245,9 +1375,12 @@ func (a *API) tryHybridSearchProject(
 	}
 
 	total := len(allItems)
+	if hasMoreChunks && total == offset+limit {
+		total = offset + limit + 1
+	}
 	paged := []coreapi.ProjectSearchHit{}
-	if offset < total {
-		end := min(offset+limit, total)
+	if offset < len(allItems) {
+		end := min(offset+limit, len(allItems))
 		paged = allItems[offset:end]
 	}
 

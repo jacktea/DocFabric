@@ -9,7 +9,17 @@ import {
 import {
   buildAiDistributionCached,
   buildLlmsFullTxt,
+  clearAiDistributionCache,
 } from "../lib/aiDistribution.ts";
+import {
+  RuntimeResolver,
+  handleRendererControlRequest,
+} from "../lib/multiSiteCache.ts";
+import {
+  getCachedSitemapXml,
+  setCachedSitemapXml,
+  sitemapCacheKey,
+} from "../lib/seo.ts";
 import {
   loadApiPayload,
   loadFaqPayload,
@@ -461,4 +471,146 @@ test("valid If-None-Match answers HTML, published resources and llms-full.txt be
   );
   assert.equal(conditionalFull.status, 304);
   assert.equal(conditionalFull.body, "");
+});
+
+test("P8-T028: /llms.txt 和单页 *.md 不在受限站过度拉取全站 FAQ/API payload", () => {
+  const manifest = syntheticManifest();
+
+  const llmsPlan = privatePayloadPlan(manifest, "/llms.txt");
+  assert.deepEqual(llmsPlan.faqPins, []);
+  assert.deepEqual(llmsPlan.apiPins, []);
+  assert.equal(llmsPlan.resolveFaqApiRefs, false);
+
+  const indexMdPlan = privatePayloadPlan(manifest, "/index.md");
+  assert.deepEqual(indexMdPlan.faqPins, []);
+  assert.deepEqual(indexMdPlan.apiPins, []);
+
+  const docMdPlan = privatePayloadPlan(manifest, "/en/guide.md");
+  assert.deepEqual(docMdPlan.faqPins, []);
+  assert.deepEqual(docMdPlan.apiPins, []);
+
+  const faqMdPlan = privatePayloadPlan(manifest, "/en/faq/faq_1.md");
+  assert.equal(faqMdPlan.faqPins.length, 1);
+  assert.equal(faqMdPlan.apiPins.length, 0);
+
+  const llmsFullPlan = privatePayloadPlan(manifest, "/llms-full.txt");
+  assert.equal(llmsFullPlan.faqPins.length, manifest.faqs.length);
+  assert.equal(llmsFullPlan.apiPins.length, manifest.apis.length);
+});
+
+test("P8-T028: /_internal/invalidate 同时清理 negative cache、aiDistributionCache 与 sitemapCache", async () => {
+  // 1. Negative cache cleared by RuntimeResolver.invalidate.
+  let resolveCount = 0;
+  let available = false;
+  const resolver = new RuntimeResolver({
+    coreBaseUrl: "http://core.example/api/v1",
+    rendererSecret: "0123456789abcdef",
+    ttlMs: 60_000,
+    fetchImpl: (async () => {
+      resolveCount += 1;
+      if (!available) {
+        return new Response(JSON.stringify({ status: "not_found" }), {
+          status: 404,
+        });
+      }
+      return Response.json({
+        matched: true,
+        entrypointId: "ept_neg",
+        siteId: "site_neg",
+        organizationId: "org_neg",
+        servingState: "serving",
+        accessMode: "public",
+        mountPrefix: "/s/neg",
+        activePublicationId: "pub_neg",
+        activeBuildId: "bld_neg",
+        canonicalBaseUrl: "https://docs.example/s/neg",
+        readerQaEnabled: false,
+      });
+    }) as typeof fetch,
+  });
+
+  const miss1 = await resolver.resolve("docs.example", "/s/neg/en");
+  assert.equal(miss1.available, false);
+  const miss2 = await resolver.resolve("docs.example", "/s/neg/en");
+  assert.equal(miss2.available, false);
+  assert.equal(resolveCount, 1, "404 response is served from negative cache");
+
+  // 2. Populate aiDistributionCache + sitemapCache for build bld_neg / site_neg.
+  const manifest = syntheticManifest();
+  manifest.site.siteId = "site_neg";
+  const source: ReaderSource = {
+    mode: "remote",
+    manifest,
+    effectiveTheme: manifestIndex({
+      mode: "remote",
+      manifest,
+      publicationId: "pub_neg",
+      buildId: "bld_neg",
+    }).routeProps("")
+      ? (loadPublicationFixture() as unknown as ReaderSource["effectiveTheme"])
+      : ({} as ReaderSource["effectiveTheme"]),
+    publicationId: "pub_neg",
+    buildId: "bld_neg",
+    assetPrefix: "/",
+    payloads: new Map(),
+  };
+  let aiHits = 0;
+  buildAiDistributionCached(source, "/llms.txt", {
+    onCache: (hit) => {
+      if (hit) aiHits += 1;
+    },
+  });
+  buildAiDistributionCached(source, "/llms.txt", {
+    onCache: (hit) => {
+      if (hit) aiHits += 1;
+    },
+  });
+  assert.equal(aiHits, 1, "warm llms.txt hits aiDistributionCache");
+
+  const smKey = sitemapCacheKey(
+    "bld_neg",
+    "https://docs.example/s/neg",
+    undefined,
+    "site_neg",
+  );
+  setCachedSitemapXml(smKey, "<urlset/>");
+  assert.equal(getCachedSitemapXml(smKey), "<urlset/>");
+
+  // 3. Invalidate via /_internal/invalidate.
+  available = true;
+  const invRes = await handleRendererControlRequest(
+    new Request("http://renderer.example/_internal/invalidate", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-docfabric-renderer-token": "0123456789abcdef",
+      },
+      body: JSON.stringify({ siteId: "site_neg", buildId: "bld_neg" }),
+    }),
+    {
+      rendererSecret: "0123456789abcdef",
+      resolver,
+    },
+  );
+  assert.equal(invRes?.status, 204);
+
+  // Negative cache must be gone; resolver hits core and sees activated site.
+  const hitAfter = await resolver.resolve("docs.example", "/s/neg/en");
+  assert.equal(hitAfter.available, true);
+  assert.equal(resolveCount, 2);
+
+  // Both aiDistributionCache and sitemapCache must be evicted.
+  assert.equal(getCachedSitemapXml(smKey), undefined);
+  let missedAfter = false;
+  buildAiDistributionCached(source, "/llms.txt", {
+    onCache: (hit) => {
+      if (!hit) missedAfter = true;
+    },
+  });
+  assert.equal(
+    missedAfter,
+    true,
+    "aiDistributionCache must miss after invalidate",
+  );
+  clearAiDistributionCache("bld_neg", "site_neg");
 });

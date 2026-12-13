@@ -285,3 +285,41 @@ func TestSlidingWindowLimiter_BoundedLRUEvictionAndScale(t *testing.T) {
 		t.Fatalf("expected O(1) 50k Allow calls under 2s, took %s", elapsed)
 	}
 }
+
+func TestSlidingWindowLimiter_ProtectsUnexpiredActiveBucketsAndIsolatesScopes(t *testing.T) {
+	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	limiter := NewSlidingWindowLimiter().WithClock(func() time.Time { return now }).WithMaxEntries(64)
+
+	// 1. Saturate victim bucket on site-a.
+	victimKey := "ask-site:site-a:2001:db8:abcd:1234::/64"
+	for i := 0; i < 3; i++ {
+		if d := limiter.Allow(victimKey, 3); !d.Allowed {
+			t.Fatalf("victim pre-limit call %d blocked unexpectedly", i)
+		}
+	}
+	if d := limiter.Allow(victimKey, 3); d.Allowed {
+		t.Fatal("victim expected blocked at limit")
+	}
+
+	// 2. Flood from a separate noisy scope (site-b) with 2,000 keys.
+	for i := 0; i < 2000; i++ {
+		limiter.Allow(fmt.Sprintf("ask-site:site-b:198.51.100.%d-%d", i%250, i), 5)
+	}
+	if d := limiter.Allow(victimKey, 3); d.Allowed {
+		t.Fatal("victim bucket was evicted by cross-site flood (rate-limit bypass)")
+	}
+
+	// 3. Flood unsaturated single-hit churn within the SAME victim scope.
+	for i := 0; i < 500; i++ {
+		limiter.Allow(fmt.Sprintf("ask-site:site-a:churn-%d", i), 5)
+	}
+	if d := limiter.Allow(victimKey, 3); d.Allowed {
+		t.Fatal("victim saturated bucket was evicted by same-scope 1-hit churn")
+	}
+
+	// 4. Advance past 1-minute window -> victim is reset normally.
+	now = now.Add(61 * time.Second)
+	if d := limiter.Allow(victimKey, 3); !d.Allowed {
+		t.Fatal("victim expected allowed after window expiry")
+	}
+}

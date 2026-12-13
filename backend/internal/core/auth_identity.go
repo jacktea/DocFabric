@@ -35,11 +35,10 @@ type rowQuerier interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }
 
-// authenticateRequest resolves exactly one credential. A present but
-// malformed Authorization header fails closed and never falls back to the
-// cookie (ADR-040). Disabled accounts are rejected for both credential types.
+// authenticateRequest resolves one credential without taking credential row
+// locks up front so callers acquire Organization / User locks first.
 func authenticateRequest(ctx context.Context, q rowQuerier, request *http.Request) (*authPrincipal, *projectResponse, error) {
-	return readRequestPrincipal(ctx, q, request, true)
+	return readRequestPrincipal(ctx, q, request, false)
 }
 
 func readRequestPrincipal(ctx context.Context, q rowQuerier, request *http.Request, lockCredential bool) (*authPrincipal, *projectResponse, error) {

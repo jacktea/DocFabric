@@ -665,3 +665,75 @@ func TestTransferJobFencedCommitAfterTakeover(t *testing.T) {
 		t.Fatalf("new owner commit not durable: status=%s key=%s digest=%s size=%d", status, key, digest, size)
 	}
 }
+
+type failingDeleteTransferStore struct {
+	memoryTransferStore
+	failDelete bool
+}
+
+func (s *failingDeleteTransferStore) Delete(ctx context.Context, key string) error {
+	if s.failDelete {
+		return errors.New("simulated s3 503")
+	}
+	return s.memoryTransferStore.Delete(ctx, key)
+}
+
+// TestTransferCleanupReclaimsFailedImportAndTombstoneRetries verifies failed
+// import staging ZIPs are reclaimed, S3 delete failures stage durable tombstones,
+// and subsequent sweeps finish the deletion and remove the tombstone.
+func TestTransferCleanupReclaimsFailedImportAndTombstoneRetries(t *testing.T) {
+	pool := requireDatabase(t)
+	f := seedTransferFixture(t, pool, "trjft")
+	ctx := context.Background()
+	jobID := "trjft-failed-imp"
+	stagingKey := "transfer/imports/" + f.org + "/" + jobID + "/upload.zip"
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM object_cleanup_tombstones WHERE object_key=$1`, stagingKey)
+		_, _ = pool.Exec(ctx, `DELETE FROM document_transfer_jobs WHERE id=$1`, jobID)
+	})
+	if _, err := pool.Exec(ctx, `INSERT INTO document_transfer_jobs(
+ id,organization_id,project_id,space_id,created_by_user_id,direction,job_type,status,
+ input_payload,preview_payload,error_code,error_message,expires_at)
+ VALUES($1,$2,$3,$4,$5,'import','import_markdown_zip','failed',
+ jsonb_build_object('storageKey',$6::text),jsonb_build_object('storageKey',$6::text),
+ 'IMPORT_ARCHIVE_UNSAFE','bad zip',clock_timestamp()+interval '12 hours')`,
+		jobID, f.org, f.project, f.space, f.operator, stagingKey); err != nil {
+		t.Fatal(err)
+	}
+
+	store := &failingDeleteTransferStore{
+		memoryTransferStore: memoryTransferStore{objects: map[string][]byte{stagingKey: []byte("zip-bytes")}},
+		failDelete:          true,
+	}
+	worked, err := ProcessTransferCleanup(ctx, pool, store, NewLogger("error"))
+	if err != nil || !worked {
+		t.Fatalf("first cleanup step: worked=%v err=%v", worked, err)
+	}
+	var hasPreviewKey bool
+	_ = pool.QueryRow(ctx, `SELECT COALESCE(preview_payload ? 'storageKey', false) FROM document_transfer_jobs WHERE id=$1`, jobID).Scan(&hasPreviewKey)
+	if hasPreviewKey {
+		t.Fatalf("expected preview_payload.storageKey cleared")
+	}
+	var tombCount int
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM object_cleanup_tombstones WHERE object_key=$1`, stagingKey).Scan(&tombCount)
+	if tombCount != 1 {
+		t.Fatalf("expected 1 tombstone after failed S3 delete, got %d", tombCount)
+	}
+	if _, stillExists := store.objects[stagingKey]; !stillExists {
+		t.Fatalf("object should still exist after simulated failure")
+	}
+
+	_, _ = pool.Exec(ctx, `UPDATE object_cleanup_tombstones SET available_at=clock_timestamp() - interval '1 second' WHERE object_key=$1`, stagingKey)
+	store.failDelete = false
+	worked, err = ProcessTransferCleanup(ctx, pool, store, NewLogger("error"))
+	if err != nil || !worked {
+		t.Fatalf("retry cleanup step: worked=%v err=%v", worked, err)
+	}
+	if _, stillExists := store.objects[stagingKey]; stillExists {
+		t.Fatalf("staging object still exists after tombstone retry")
+	}
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM object_cleanup_tombstones WHERE object_key=$1`, stagingKey).Scan(&tombCount)
+	if tombCount != 0 {
+		t.Fatalf("expected tombstone removed after successful retry, got %d", tombCount)
+	}
+}

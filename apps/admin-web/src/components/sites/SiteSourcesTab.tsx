@@ -72,6 +72,8 @@ const sourceRows = (list: SiteSource[]): Row[] =>
     apiDefinitionId: s.apiDefinitionId ?? null,
   }));
 
+const getSourceRowKey = (row: Row) => row.rowId;
+
 /** Draft content sources (ADR-021): configuration plus a read-only resolution
  * preview. Saving never touches the current Publication or source content. */
 export function SiteSourcesTab({
@@ -277,6 +279,10 @@ export function SiteSourcesTab({
   onSpaceChangeRef.current = onSpaceChange;
   const ensureSpaceTreeRef = useRef(ensureSpaceTree);
   ensureSpaceTreeRef.current = ensureSpaceTree;
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const resolutionRef = useRef(resolution);
+  resolutionRef.current = resolution;
   const columns: readonly DataTableColumn<Row>[] = useMemo<
     readonly DataTableColumn<Row>[]
   >(
@@ -285,7 +291,7 @@ export function SiteSourcesTab({
         id: "label",
         header: "来源名称",
         cell: (row) => {
-          const index = rows.indexOf(row);
+          const index = rowsRef.current.indexOf(row);
           return (
             <>
               <label className="sr-only" htmlFor={`source-label-${index}`}>
@@ -299,7 +305,9 @@ export function SiteSourcesTab({
                 value={row.label}
                 disabled={busy}
                 onChange={(e) =>
-                  patchRef.current(index, { label: e.target.value })
+                  patchRef.current(rowsRef.current.indexOf(row), {
+                    label: e.target.value,
+                  })
                 }
               />
             </>
@@ -310,7 +318,7 @@ export function SiteSourcesTab({
         id: "kind",
         header: "类型",
         cell: (row) => {
-          const index = rows.indexOf(row);
+          const index = rowsRef.current.indexOf(row);
           const kind = row.kind;
           return (
             <>
@@ -381,7 +389,7 @@ export function SiteSourcesTab({
         id: "scope",
         header: "范围",
         cell: (row) => {
-          const index = rows.indexOf(row);
+          const index = rowsRef.current.indexOf(row);
           if (row.kind === "api_definition")
             return (
               <div className="min-w-44 space-y-1">
@@ -505,7 +513,8 @@ export function SiteSourcesTab({
         id: "resolution",
         header: "本次草稿解析结果",
         cell: (row) => {
-          const resolved = resolution?.sources[rows.indexOf(row)];
+          const resolved =
+            resolutionRef.current?.sources[rowsRef.current.indexOf(row)];
           return (
             <span className="text-secondary-foreground">
               {resolved ? sourceRowSummary(resolved) : "保存后更新"}
@@ -518,7 +527,6 @@ export function SiteSourcesTab({
         header: "操作",
         align: "right",
         cell: (row) => {
-          const index = rows.indexOf(row);
           return (
             <TableRowActions
               inlineActions={[
@@ -527,8 +535,10 @@ export function SiteSourcesTab({
                   label: "移除",
                   tone: "destructive",
                   disabled: busy,
-                  onClick: () =>
-                    setRows((list) => list.filter((_, j) => j !== index)),
+                  onClick: () => {
+                    const index = rowsRef.current.indexOf(row);
+                    setRows((list) => list.filter((_, j) => j !== index));
+                  },
                 },
               ]}
             />
@@ -536,15 +546,7 @@ export function SiteSourcesTab({
         },
       },
     ],
-    [
-      apiDefinitions,
-      busy,
-      faqCategories,
-      resolution,
-      rows,
-      spaces,
-      treeOptions,
-    ],
+    [apiDefinitions, busy, faqCategories, spaces, treeOptions],
   );
   const conflict =
     (error as (Error & { status?: number }) | null)?.status === 412;
@@ -700,7 +702,7 @@ export function SiteSourcesTab({
           ariaLabel="站点内容来源"
           columns={columns}
           rows={rows}
-          getRowKey={(row) => row.rowId}
+          getRowKey={getSourceRowKey}
           minWidthClassName="min-w-[720px]"
           emptyTitle="尚未配置内容来源"
           emptyDescription="添加知识空间、目录子树、FAQ 分类或 API 定义后可查看解析预览。"

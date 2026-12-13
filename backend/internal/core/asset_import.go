@@ -311,7 +311,7 @@ func (a *API) importAssetFromURL(ctx context.Context, r coreapi.ImportAssetFromU
 		return nil, err
 	}
 	readSess := &projectSession{ctx: ctx, tx: readTx, wire: wire, api: a, storage: a.storage}
-	auth, reject, err := readRequestPrincipal(ctx, readTx, wire.request, true)
+	auth, reject, err := readRequestPrincipal(ctx, readTx, wire.request, false)
 	if reject != nil || err != nil {
 		_ = readTx.Rollback(ctx)
 		return reject, err
@@ -415,7 +415,7 @@ func (a *API) importAssetFromURL(ctx context.Context, r coreapi.ImportAssetFromU
 			undo()
 		}
 	}()
-	wAuth, wReject, err := readRequestPrincipal(ctx, writeTx, wire.request, true)
+	wAuth, wReject, err := readRequestPrincipal(ctx, writeTx, wire.request, false)
 	if wReject != nil || err != nil {
 		return wReject, err
 	}

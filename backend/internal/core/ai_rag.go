@@ -249,7 +249,7 @@ func (a *API) streamProjectAiAskHTTP(ctx context.Context, w http.ResponseWriter,
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, true)
+	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, false)
 	if err != nil {
 		_ = problem("INTERNAL_ERROR").write(w)
 		return
@@ -670,8 +670,9 @@ func (a *API) streamPublicSiteAiAskHTTP(ctx context.Context, w http.ResponseWrit
 	sessionSum := sha256.Sum256([]byte("site:" + siteID + ":" + clientIP + ":" + anonSession))
 	sessionHash := hex.EncodeToString(sessionSum[:])
 	// Rate-limit key never trusts client-controlled anonymousSessionId: public
-	// asks are keyed by verified clientIP, restricted asks by authenticated user.
-	limiterKey := "ask-site:" + siteID + ":" + clientIP
+	// asks are keyed by verified clientIP (with IPv6 normalized to /64 to prevent
+	// SLAAC address-rotation bypass), restricted asks by authenticated user.
+	limiterKey := "ask-site:" + siteID + ":" + normalizeRateLimitIP(clientIP)
 	if restrictedActorID != nil && *restrictedActorID != "" {
 		limiterKey = "ask-site:" + siteID + ":user:" + *restrictedActorID
 	}
@@ -1131,6 +1132,21 @@ func extractTrustedClientIP(r *http.Request, trustedProxies []netip.Prefix) stri
 		return strings.TrimSpace(r.RemoteAddr)
 	}
 	return "unknown"
+}
+
+func normalizeRateLimitIP(raw string) string {
+	addr, ok := parseIPToken(raw)
+	if !ok {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" {
+			return "unknown"
+		}
+		return trimmed
+	}
+	if addr.Is6() {
+		return netip.PrefixFrom(addr, 64).Masked().String()
+	}
+	return addr.String()
 }
 
 func parseIPToken(raw string) (netip.Addr, bool) {

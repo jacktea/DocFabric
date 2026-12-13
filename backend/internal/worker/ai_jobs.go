@@ -696,7 +696,8 @@ func executeClaimedAIJob(
 
 	translatedTitle, translatedBody, applyErr := plan.Apply(src.title, allTranslations)
 	if applyErr != nil {
-		return failPermanent("KDOC_VALIDATION_FAILED", applyErr.Error(), usedModel, totalUsage, elapsedMs(started))
+		// Completed batches were already billed per-batch; avoid double-counting totalUsage.
+		return failPermanent("KDOC_VALIDATION_FAILED", applyErr.Error(), usedModel, ai.TokenUsage{}, elapsedMs(started))
 	}
 
 	outcomeCode, outcomeMsg, cancelledInTx, err := commitTranslationOutcome(
@@ -710,11 +711,11 @@ func executeClaimedAIJob(
 	}
 	if cancelledInTx {
 		cancelCode := "JOB_CANCELLED"
-		recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+		recordUsage(usedModel, ai.TokenUsage{}, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
 		return nil
 	}
 	if outcomeCode != "" {
-		recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusFailed, &outcomeCode)
+		recordUsage(usedModel, ai.TokenUsage{}, elapsedMs(started), ai.UsageStatusFailed, &outcomeCode)
 		logger.Warn("ai translate_variant failed in commit", "jobId", jobID, "code", outcomeCode, "message", outcomeMsg)
 		return nil
 	}
@@ -1285,10 +1286,11 @@ func translateBatchWithCancelAndHeartbeat(
 	return res, err
 }
 
-// RecoverStaleAIJobs marks orphaned running ai_jobs rows whose outbox event is
-// no longer pending/eligible, whose updated_at is older than staleAfter, and whose
-// retry/lease available_at is not in the future as failed (JOB_STALLED). Queued jobs
-// or jobs waiting for retry backoff (available_at > clock_timestamp()) are never killed.
+// RecoverStaleAIJobs recovers orphaned running ai_jobs rows whose outbox event
+// is no longer pending/eligible, whose updated_at is older than staleAfter, and
+// whose retry/lease available_at is not in the future. Jobs with remaining
+// attempts (attempts < max_attempts) are requeued for retry instead of being
+// permanently killed as JOB_STALLED; exhausted jobs are marked failed.
 func RecoverStaleAIJobs(ctx context.Context, pool *pgxpool.Pool, staleAfter time.Duration, maxOutboxAttempts int, logger *slog.Logger) (int, error) {
 	if pool == nil || staleAfter <= 0 {
 		return 0, nil
@@ -1296,13 +1298,15 @@ func RecoverStaleAIJobs(ctx context.Context, pool *pgxpool.Pool, staleAfter time
 	if maxOutboxAttempts < 1 {
 		maxOutboxAttempts = DefaultMaxAttempts
 	}
-	tag, err := pool.Exec(ctx, `
+	requeueTag, err := pool.Exec(ctx, `
 		UPDATE ai_jobs j
-		SET status = 'failed',
-		    error_code = COALESCE(j.error_code, 'JOB_STALLED'),
-		    error_message = COALESCE(j.error_message, 'translation job stalled without an active worker event; please retry'),
+		SET status = 'queued',
+		    available_at = clock_timestamp(),
+		    error_code = COALESCE(j.error_code, 'JOB_STALLED_RETRY'),
+		    error_message = COALESCE(j.error_message, 'stalled job returned to queue for retry'),
 		    updated_at = clock_timestamp()
 		WHERE j.status = 'running'
+		  AND j.attempts < j.max_attempts
 		  AND j.available_at <= clock_timestamp()
 		  AND j.updated_at < clock_timestamp() - ($1::bigint * interval '1 microsecond')
 		  AND NOT EXISTS (
@@ -1316,11 +1320,33 @@ func RecoverStaleAIJobs(ctx context.Context, pool *pgxpool.Pool, staleAfter time
 	if err != nil {
 		return 0, err
 	}
-	n := int(tag.RowsAffected())
-	if n > 0 && logger != nil {
-		logger.Warn("recovered stale ai_jobs", "count", n, "staleAfter", staleAfter.String())
+	failTag, err := pool.Exec(ctx, `
+		UPDATE ai_jobs j
+		SET status = 'failed',
+		    error_code = COALESCE(j.error_code, 'JOB_STALLED'),
+		    error_message = COALESCE(j.error_message, 'translation job stalled without an active worker event; please retry'),
+		    updated_at = clock_timestamp()
+		WHERE j.status = 'running'
+		  AND j.attempts >= j.max_attempts
+		  AND j.available_at <= clock_timestamp()
+		  AND j.updated_at < clock_timestamp() - ($1::bigint * interval '1 microsecond')
+		  AND NOT EXISTS (
+			SELECT 1
+			FROM outbox_events e
+			WHERE e.event_type = $2
+			  AND e.aggregate_id = j.id
+			  AND e.processed_at IS NULL
+			  AND e.attempts < $3
+		  )`, staleAfter.Microseconds(), AIJobEventType, maxOutboxAttempts)
+	if err != nil {
+		return int(requeueTag.RowsAffected()), err
 	}
-	return n, nil
+	requeued := int(requeueTag.RowsAffected())
+	failed := int(failTag.RowsAffected())
+	if (requeued > 0 || failed > 0) && logger != nil {
+		logger.Warn("recovered stale ai_jobs", "requeued", requeued, "failed", failed, "staleAfter", staleAfter.String())
+	}
+	return requeued + failed, nil
 }
 
 // RunAIJobWatchdog periodically recovers orphaned/stalled ai_jobs until ctx ends.

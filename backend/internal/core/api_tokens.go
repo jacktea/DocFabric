@@ -194,7 +194,7 @@ func (s *projectSession) revokeOrganizationApiToken(org, tokenID string) (*proje
 	if !idPattern.MatchString(tokenID) {
 		return invalid("/tokenId"), nil
 	}
-	role, reject, err := s.organization(org)
+	role, reject, err := s.organizationForMutation(org)
 	if reject != nil || err != nil {
 		return reject, err
 	}

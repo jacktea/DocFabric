@@ -663,9 +663,12 @@ func (a *API) runMCPReadTx(
 	query url.Values,
 	fn func(s *projectSession) (*projectResponse, error),
 ) (any, error) {
-	return a.runMCPTx(ctx, caller, operation, http.MethodGet, query, fn)
+	return a.runMCPTx(ctx, caller, operation, http.MethodGet, query, fn, nil)
 }
 
+// runMCPWriteTx executes an MCP write handler and runs any staged object
+// storage writes strictly between a rolled-back validation transaction and the
+// final authoritative transaction (never holding DB locks across S3 requests).
 func (a *API) runMCPWriteTx(
 	ctx context.Context,
 	caller mcp.CallerContext,
@@ -673,7 +676,52 @@ func (a *API) runMCPWriteTx(
 	query url.Values,
 	fn func(s *projectSession) (*projectResponse, error),
 ) (any, error) {
-	return a.runMCPTx(ctx, caller, operation, http.MethodPost, query, fn)
+	state := &objectWriteState{planned: map[string]string{}}
+	for attempt := 1; ; attempt++ {
+		out, err := a.runMCPTx(ctx, caller, operation, http.MethodPost, query, fn, state)
+		switch {
+		case errors.Is(err, errObjectsStaged):
+			reject, unstored, writeErr := a.writeObjects(ctx, state.staged, state.removals, state.verifications)
+			if writeErr != nil {
+				return nil, mapProjectResponseToToolError(problem("STORAGE_UNAVAILABLE"))
+			}
+			if reject != nil {
+				return nil, mapProjectResponseToToolError(reject)
+			}
+			state.uploaded, state.used = map[string]bool{}, map[string]bool{}
+			state.verified = map[string]bool{}
+			state.failed = map[string]bool{}
+			for _, key := range unstored {
+				state.failed[key] = true
+			}
+			for _, pending := range state.verifications {
+				state.verified[pending.identity] = true
+			}
+			state.verifications = nil
+			for _, object := range state.staged {
+				state.uploaded[object.key] = true
+			}
+			state.removed = map[string]bool{}
+			for _, key := range state.removals {
+				state.removed[key] = true
+			}
+			state.staged, state.removals = nil, nil
+		case errors.Is(err, errStagedObjectsChanged):
+			a.discardObjects(ctx, unconfirmedObjects(state), true)
+			if attempt >= maxObjectWriteAttempts {
+				return nil, mapProjectResponseToToolError(problem("RESOURCE_CONFLICT"))
+			}
+			settleBackoff()
+			state = &objectWriteState{planned: map[string]string{}}
+		default:
+			if state.uploaded != nil && err != nil {
+				a.discardObjects(ctx, unconfirmedObjects(state), true)
+			} else if state.uploaded != nil && len(unconfirmedObjects(state)) > 0 {
+				a.discardObjects(ctx, unconfirmedObjects(state), true)
+			}
+			return out, err
+		}
+	}
 }
 
 func (a *API) runMCPTx(
@@ -683,6 +731,7 @@ func (a *API) runMCPTx(
 	httpMethod string,
 	query url.Values,
 	fn func(s *projectSession) (*projectResponse, error),
+	state *objectWriteState,
 ) (any, error) {
 	if a.db == nil {
 		return nil, errors.New("core database unavailable")
@@ -693,8 +742,8 @@ func (a *API) runMCPTx(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// Re-verify credential inside the transaction with FOR SHARE OF c so concurrent
-	// revocation or user disablement cannot leak past the HTTP auth gate.
+	// Verify credential/session inside the transaction without upfront credential
+	// locking so Organization locks always precede credential rows.
 	token, _ := ctx.Value(mcpTokenContextKey{}).(string)
 	if token == "" {
 		return nil, &mcp.ToolError{
@@ -703,7 +752,7 @@ func (a *API) runMCPTx(
 			Retryable: false,
 		}
 	}
-	freshCaller, httpErr, err := a.lookupBearerCaller(ctx, tx, token, true)
+	freshCaller, httpErr, err := a.lookupBearerCaller(ctx, tx, token, false)
 	if err != nil {
 		return nil, err
 	}
@@ -760,10 +809,12 @@ func (a *API) runMCPTx(
 		wire:      wire,
 		api:       a,
 		storage:   a.storage,
+		objects:   state,
 	}
 	committed := false
+	var staged error
 	defer func() {
-		if committed {
+		if committed || errors.Is(staged, errObjectsStaged) {
 			return
 		}
 		for _, undo := range s.cleanup {
@@ -779,6 +830,10 @@ func (a *API) runMCPTx(
 	}
 	if resp.status >= 400 {
 		return nil, mapProjectResponseToToolError(resp)
+	}
+	if state != nil && state.uploaded == nil && len(state.staged)+len(state.removals)+len(state.verifications) > 0 {
+		staged = errObjectsStaged
+		return nil, staged
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return nil, err
@@ -3190,13 +3245,20 @@ func (a *API) mcpListOrganizations(ctx context.Context, caller mcp.CallerContext
 		if s.auth != nil && s.auth.OrganizationScope != nil {
 			scopeOrg = *s.auth.OrganizationScope
 		}
+		credID := ""
+		if s.auth != nil {
+			credID = s.auth.CredentialID
+		}
 		rows, err := s.tx.Query(s.ctx, `SELECT o.id, o.name, o.description, m.role::text, o.created_at
   FROM organization_memberships m
   JOIN organizations o ON o.id = m.organization_id
+  JOIN users u ON u.id = m.user_id
   WHERE m.user_id = $1
+    AND u.status = 'active'
+    AND ($3 = '' OR EXISTS (SELECT 1 FROM identity_credentials c WHERE c.id = $3 AND c.revoked_at IS NULL AND c.expires_at > clock_timestamp()))
     AND ($2::text IS NULL OR o.id = $2::text)
   ORDER BY o.name COLLATE "C", o.id COLLATE "C"
-  FOR SHARE OF o`, s.principal, scopeOrg)
+  FOR SHARE OF o`, s.principal, scopeOrg, credID)
 		if err != nil {
 			return nil, err
 		}
@@ -4000,7 +4062,7 @@ func (s *projectSession) commitOrReuseMCPAsset(
 		return &projectResponse{status: http.StatusOK, body: res}, nil
 	}
 
-	id := newEntityID("a")
+	id := s.plannedID("mcp-asset-create", "a")
 	key := s.storageKey(projectID, id, 1, upload.sha)
 	if reject, err := s.store(key, upload); reject != nil || err != nil {
 		return reject, err

@@ -74,7 +74,8 @@ Wave 5：巨型组件拆分、工程/基线收口与大规模压力验收复判�
 - [P8-T024 — 前 6 大巨型单体组件拆分、三套 Markdown 序列化器收口、空壳包处置与旧 Hash/硬编码清理](P8-T024.md)（Done / [证据](../evidence/P8-T024.md)）
 - [P8-T025 — CLI/MCP 工具名与版本对齐、tx.Exec/JSON 吞错清理、site-entrypoint 事务化与基线文档同步](P8-T025.md)（Done / [证据](../evidence/P8-T025.md)）
 - [P8-T026 — 大数据集（1,000+ 文档 / 50 空间 / 高并发）真实隔离全栈压力验收、10/10 根级门禁与 V1 发布就绪复判](P8-T026.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T026.md)；两轮各 `19` checks / `0` fail / `0` unverified / `0` pageerror / axe `0`，根门禁 `10/10`；V1 复判 `not_ready`，仅余 P8-EXIT r2 两项残余未关闭）
-- [P8-T027 — 独立评审遗留项处置：升级迁移锁窗口、锁序与契约澄清、验收加固与修复后独立复审](P8-T027.md)（`Planned` / 待明确调度；2026-12-13 独立评审的合并阻断项已修复，见 [修复证据](../evidence/P8-independent-review-fixes.md)）
+- [P8-T027 — 独立评审遗留项处置：升级迁移锁窗口、锁序与契约澄清、验收加固与修复后独立复审](P8-T027.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T027.md)；迁移 `0007` 实测、锁序统一与并发矩阵、OpenAPI `0.101.0` `includeBody`、`RowsAffected` Fencing）
+- [P8-T028 — 治理与验收遗留收口：认证域锁序、清理与检索 P1、T026 出口指标实测与工程收尾](P8-T028.md)（Done / `self_review_passed`（自审）· [证据](../evidence/P8-T028.md)；迁移 `0010`、认证域 5 死锁环修复、Worker 清理/Fencing/AI 计费、Core 检索/RAG 限流、UI/Renderer 收口、50MB/Analytics/RAG/`demo=fixture` 实测与 `console:embed`）
 
 ## Exit
 

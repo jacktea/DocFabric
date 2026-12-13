@@ -481,7 +481,7 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 
 ## 2026-12-12 P8-E04～P8-E09 全系统性能、实现偏差与架构缺陷专项整改
 
-基于 `codex/perf-bugfix`（`fef139c7` + 18 个未提交改动待 Wave 0 吸收）完成全仓只读审查后，立项登记 Phase 8 退出后专项整改批次 `P8-E04`～`P8-E09`（Wave 0～5，[全系统整改计划](../plans/system-audit-remediation-plan.md)）。其中 Wave 0 四项（`P8-T009`～`P8-T012`）为 **`Ready`**（交接 [P8-T009-next-session.md](handoffs/P8-T009-next-session.md)），Wave 1～5（`P8-T013`～`P8-T026`）为 **`Planned`** 待前置交付后复核启动；历史 `P8-EXIT` 本地退出判定不变，于 `P8-T026` 重新复判 V1 发布就绪。
+基于 `codex/perf-bugfix` 完成全仓只读审查后，立项登记 Phase 8 退出后专项整改批次 `P8-E04`～`P8-E09`（Wave 0～5，[全系统整改计划](../plans/system-audit-remediation-plan.md)）及后续独立评审收口 `P8-T027` / `P8-T028`。以上 20 项已在 `codex/perf-bugfix` 本地分支全部完成并标 `Done`（以 [registry.json](registry.json) 为准）；历史 `P8-EXIT` 本地退出判定不变，V1 发布就绪复判仍为 `not_ready`（仅余 `P8-EXIT` r2 两项残余）。
 
 | Issue | Depends on |
 | --- | --- |
@@ -492,15 +492,16 @@ P9-T006 验收记录的两个遗留缺陷：AI 选区 Enter 内容丢失、`tran
 | [P8-T013](phase-8/P8-T013.md) | [P8-T010](phase-8/P8-T010.md) → **Done** |
 | [P8-T014](phase-8/P8-T014.md) | [P8-T013](phase-8/P8-T013.md) → **Done** |
 | [P8-T015](phase-8/P8-T015.md) | [P8-T010](phase-8/P8-T010.md), [P8-T013](phase-8/P8-T013.md), [P8-T014](phase-8/P8-T014.md) → **Done** |
-| [P8-T016](phase-8/P8-T016.md) | [P8-T012](phase-8/P8-T012.md), [P8-T014](phase-8/P8-T014.md) → **Planned** |
-| [P8-T017](phase-8/P8-T017.md) | [P8-T014](phase-8/P8-T014.md), [P8-T015](phase-8/P8-T015.md), [P8-T016](phase-8/P8-T016.md) → **Planned** |
-| [P8-T018](phase-8/P8-T018.md) | [P8-T012](phase-8/P8-T012.md), [P8-T016](phase-8/P8-T016.md) → **Planned** |
-| [P8-T019](phase-8/P8-T019.md) | [P8-T009](phase-8/P8-T009.md), [P8-T012](phase-8/P8-T012.md) → **Planned** |
-| [P8-T020](phase-8/P8-T020.md) | [P8-T009](phase-8/P8-T009.md), [P8-T012](phase-8/P8-T012.md) → **Planned** |
-| [P8-T021](phase-8/P8-T021.md) | [P8-T016](phase-8/P8-T016.md), [P8-T017](phase-8/P8-T017.md), [P8-T019](phase-8/P8-T019.md) → **Planned** |
-| [P8-T022](phase-8/P8-T022.md) | [P8-T011](phase-8/P8-T011.md), [P8-T015](phase-8/P8-T015.md) → **Planned** |
-| [P8-T023](phase-8/P8-T023.md) | [P8-T011](phase-8/P8-T011.md), [P8-T015](phase-8/P8-T015.md) → **Planned** |
-| [P8-T024](phase-8/P8-T024.md) | [P8-T018](phase-8/P8-T018.md), [P8-T021](phase-8/P8-T021.md) → **Planned** |
-| [P8-T025](phase-8/P8-T025.md) | [P8-T009](phase-8/P8-T009.md), [P8-T015](phase-8/P8-T015.md), [P8-T023](phase-8/P8-T023.md) → **Planned** |
-| [P8-T026](phase-8/P8-T026.md) | [P8-T020](phase-8/P8-T020.md), [P8-T021](phase-8/P8-T021.md), [P8-T022](phase-8/P8-T022.md), [P8-T023](phase-8/P8-T023.md), [P8-T024](phase-8/P8-T024.md), [P8-T025](phase-8/P8-T025.md) → **Planned** |
-| [P8-T027](phase-8/P8-T027.md) | [P8-T026](phase-8/P8-T026.md) → **Planned**（2026-12-13 独立评审遗留项登记，当前状态以 [registry.json](registry.json) 为准） |
+| [P8-T016](phase-8/P8-T016.md) | [P8-T012](phase-8/P8-T012.md), [P8-T014](phase-8/P8-T014.md) → **Done** |
+| [P8-T017](phase-8/P8-T017.md) | [P8-T014](phase-8/P8-T014.md), [P8-T015](phase-8/P8-T015.md), [P8-T016](phase-8/P8-T016.md) → **Done** |
+| [P8-T018](phase-8/P8-T018.md) | [P8-T012](phase-8/P8-T012.md), [P8-T016](phase-8/P8-T016.md) → **Done** |
+| [P8-T019](phase-8/P8-T019.md) | [P8-T009](phase-8/P8-T009.md), [P8-T012](phase-8/P8-T012.md) → **Done** |
+| [P8-T020](phase-8/P8-T020.md) | [P8-T009](phase-8/P8-T009.md), [P8-T012](phase-8/P8-T012.md) → **Done** |
+| [P8-T021](phase-8/P8-T021.md) | [P8-T016](phase-8/P8-T016.md), [P8-T017](phase-8/P8-T017.md), [P8-T019](phase-8/P8-T019.md) → **Done** |
+| [P8-T022](phase-8/P8-T022.md) | [P8-T011](phase-8/P8-T011.md), [P8-T015](phase-8/P8-T015.md) → **Done** |
+| [P8-T023](phase-8/P8-T023.md) | [P8-T011](phase-8/P8-T011.md), [P8-T015](phase-8/P8-T015.md) → **Done** |
+| [P8-T024](phase-8/P8-T024.md) | [P8-T018](phase-8/P8-T018.md), [P8-T021](phase-8/P8-T021.md) → **Done** |
+| [P8-T025](phase-8/P8-T025.md) | [P8-T009](phase-8/P8-T009.md), [P8-T015](phase-8/P8-T015.md), [P8-T023](phase-8/P8-T023.md) → **Done** |
+| [P8-T026](phase-8/P8-T026.md) | [P8-T020](phase-8/P8-T020.md), [P8-T021](phase-8/P8-T021.md), [P8-T022](phase-8/P8-T022.md), [P8-T023](phase-8/P8-T023.md), [P8-T024](phase-8/P8-T024.md), [P8-T025](phase-8/P8-T025.md) → **Done** |
+| [P8-T027](phase-8/P8-T027.md) | [P8-T026](phase-8/P8-T026.md) → **Done** |
+| [P8-T028](phase-8/P8-T028.md) | [P8-T027](phase-8/P8-T027.md) → **Done** |

@@ -105,6 +105,7 @@ func main() {
 	chunkCfg := worker.ChunkProjectionConfig{
 		EnvAI:        cfg.AI,
 		SecretKey:    cfg.OIDCSecretKey,
+		Locker:       worker.NewChunkKeyLocker(),
 		RetryBackoff: cfg.RetryBackoff,
 		MaxAttempts:  cfg.MaxAttempts,
 		PollInterval: cfg.PollInterval,

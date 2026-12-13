@@ -7044,16 +7044,17 @@
       "id": "P8-T028",
       "phase": 8,
       "epic": "P8-E09",
-      "title": "治理与验收遗留收口：认证域/Worker 锁序复核、T026 出口指标实测与 50MB 构建",
-      "status": "Planned",
+      "title": "治理与验收遗留收口：认证域锁序、清理与检索 P1、T026 出口指标实测与工程收尾",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P8-T027"
       ],
-      "owner": null,
-      "review": null,
+      "owner": "Gemini 4 Hydrogen (T3 Code)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T028.md",
       "path": "phase-8/P8-T028.md",
-      "handoff": "handoffs/P8-T028-next-session.md"
+      "handoff": "handoffs/P8-E04-E09-closeout-next-session.md"
     }
   ],
   "gates": [

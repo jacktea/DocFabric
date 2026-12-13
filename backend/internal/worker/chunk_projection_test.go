@@ -354,3 +354,82 @@ func TestChunkProjectionDeduplicatesCacheAndSkipsUnconfigured(t *testing.T) {
 		t.Fatalf("expected 0 chunks remaining after soft-delete, got %d", remaining)
 	}
 }
+
+// TestProcessDueChunkRetriesFencedAndShutdownReleasesLease verifies attempt
+// fencing prevents a stale worker from overwriting a newer owner's retry row
+// and graceful shutdown releases claimed retry leases back to the queue.
+func TestProcessDueChunkRetriesFencedAndShutdownReleasesLease(t *testing.T) {
+	pool := requireDatabase(t)
+	ctx := context.Background()
+	prefix := fmt.Sprintf("p8t028cr%d", time.Now().UnixNano())
+	orgID, projID := prefix+"-org", prefix+"-proj"
+	evtFence, evtShut := prefix+"-evt-fence", prefix+"-evt-shut"
+	cleanup := func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM ai_chunk_projection_inbox WHERE project_id=$1`, projID)
+		_, _ = pool.Exec(ctx, `UPDATE outbox_events SET processed_at=COALESCE(processed_at,clock_timestamp()) WHERE project_id=$1`, projID)
+		_, _ = pool.Exec(ctx, `DELETE FROM outbox_events WHERE project_id=$1`, projID)
+		_, _ = pool.Exec(ctx, `DELETE FROM projects WHERE id=$1`, projID)
+		_, _ = pool.Exec(ctx, `DELETE FROM organizations WHERE id=$1`, orgID)
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+
+	if _, err := pool.Exec(ctx, `INSERT INTO organizations(id,name) VALUES($1,$2)`, orgID, orgID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES($1,$2,$3,'en','cr1')`, projID, orgID, projID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO outbox_events(id,project_id,event_type,aggregate_id,payload,processed_at) VALUES($1,$2,'core.change.v1',$3,'{}'::jsonb,clock_timestamp()),($4,$2,'core.change.v1',$3,'{}'::jsonb,clock_timestamp())`,
+		evtFence, projID, projID, evtShut); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO ai_chunk_projection_inbox(consumer,event_id,project_id,attempts,available_at)
+VALUES ($1,$2,$3,1,clock_timestamp() - interval '1 minute')`,
+		search.AdminChunkConsumer, evtFence, projID); err != nil {
+		t.Fatal(err)
+	}
+
+	// Simulate lease takeover while old handler runs: attempts bumps from 2 -> 3.
+	fencedHandler := func(hCtx context.Context, event Event) error {
+		if _, e := pool.Exec(hCtx, `UPDATE ai_chunk_projection_inbox SET attempts=3,last_error='taken over',available_at=clock_timestamp() + interval '1 hour' WHERE consumer=$1 AND event_id=$2`,
+			search.AdminChunkConsumer, event.ID); e != nil {
+			return e
+		}
+		return fmt.Errorf("old owner failed")
+	}
+	ProcessDueChunkRetries(ctx, pool, fencedHandler, nil, 10*time.Millisecond, 5, slog.Default())
+	var attempts int
+	var lastErr string
+	if err := pool.QueryRow(ctx, `SELECT attempts, last_error FROM ai_chunk_projection_inbox WHERE consumer=$1 AND event_id=$2`,
+		search.AdminChunkConsumer, evtFence).Scan(&attempts, &lastErr); err != nil {
+		t.Fatal(err)
+	}
+	if attempts != 3 || lastErr != "taken over" {
+		t.Fatalf("fenced retry row was overwritten: attempts=%d lastErr=%q", attempts, lastErr)
+	}
+
+	// Shutdown lease release: 2 due items, cancel ctx during the first item; the
+	// second claimed item must have its lease released (attempts restored and due now).
+	_, _ = pool.Exec(ctx, `DELETE FROM ai_chunk_projection_inbox WHERE project_id=$1`, projID)
+	if _, err := pool.Exec(ctx, `INSERT INTO ai_chunk_projection_inbox(consumer,event_id,project_id,attempts,available_at)
+VALUES ($1,$2,$4,0,clock_timestamp() - interval '2 minutes'),($1,$3,$4,0,clock_timestamp() - interval '1 minute')`,
+		search.AdminChunkConsumer, evtFence, evtShut, projID); err != nil {
+		t.Fatal(err)
+	}
+	shutCtx, cancelShut := context.WithCancel(ctx)
+	shutHandler := func(_ context.Context, _ Event) error {
+		cancelShut()
+		return context.Canceled
+	}
+	ProcessDueChunkRetries(shutCtx, pool, shutHandler, nil, 10*time.Millisecond, 5, slog.Default())
+	var shutAttempts int
+	var shutDue bool
+	if err := pool.QueryRow(ctx, `SELECT attempts, (available_at <= clock_timestamp()) FROM ai_chunk_projection_inbox WHERE consumer=$1 AND event_id=$2`,
+		search.AdminChunkConsumer, evtShut).Scan(&shutAttempts, &shutDue); err != nil {
+		t.Fatal(err)
+	}
+	if shutAttempts != 0 || !shutDue {
+		t.Fatalf("shutdown did not release second item's lease: attempts=%d due=%v", shutAttempts, shutDue)
+	}
+}

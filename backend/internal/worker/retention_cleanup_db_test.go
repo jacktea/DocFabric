@@ -8,6 +8,7 @@ package worker
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -719,4 +720,280 @@ func scalarString(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) str
 		t.Fatalf("scalar %s: %v", sql, err)
 	}
 	return value
+}
+
+// TestHistoryCleanupMaxConns1AndAllSnapshotTables verifies CleanupHistory does
+// not self-deadlock on a MaxConns=1 pool (closes discovery cursors before
+// running batched deletes) and drains legacy *_snapshots tables beyond
+// faq_list_snapshots as well as revoked auth_sessions.
+func TestHistoryCleanupMaxConns1AndAllSnapshotTables(t *testing.T) {
+	basePool := requireDatabase(t)
+	ctx := context.Background()
+
+	cfg := basePool.Config().Copy()
+	cfg.MaxConns = 1
+	singlePool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatalf("single-conn pool: %v", err)
+	}
+	defer singlePool.Close()
+
+	const prefix = "p8t028-hc1"
+	user, org, project := prefix+"-u", prefix+"-o", prefix+"-p"
+	cleanup := func() {
+		_, _ = basePool.Exec(ctx, `DELETE FROM project_create_requests WHERE project_id=$1`, project)
+		_, _ = basePool.Exec(ctx, `DELETE FROM auth_sessions WHERE organization_id=$1`, org)
+		_, _ = basePool.Exec(ctx, `DELETE FROM document_list_snapshots WHERE handle LIKE $1`, prefix+"-%")
+		_, _ = basePool.Exec(ctx, `DELETE FROM space_list_snapshots WHERE handle LIKE $1`, prefix+"-%")
+		_, _ = basePool.Exec(ctx, `DELETE FROM faq_list_snapshots WHERE handle LIKE $1`, prefix+"-%")
+		_, _ = basePool.Exec(ctx, `DELETE FROM organization_memberships WHERE organization_id=$1`, org)
+		_, _ = basePool.Exec(ctx, `DELETE FROM projects WHERE id=$1`, project)
+		_, _ = basePool.Exec(ctx, `DELETE FROM organizations WHERE id=$1`, org)
+		_, _ = basePool.Exec(ctx, `DELETE FROM users WHERE id=$1`, user)
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := basePool.Exec(ctx, sql, args...); e != nil {
+			t.Fatalf("exec %s: %v", sql, e)
+		}
+	}
+	exec(`INSERT INTO users(id,display_name) VALUES ($1,$2) ON CONFLICT DO NOTHING`, user, user)
+	exec(`INSERT INTO organizations(id,name) VALUES ($1,$2) ON CONFLICT DO NOTHING`, org, org)
+	exec(`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES ($1,$2,'administrator') ON CONFLICT DO NOTHING`, org, user)
+	exec(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ($1,$2,$3,'en','hc1') ON CONFLICT DO NOTHING`, project, org, project)
+
+	exec(`INSERT INTO project_create_requests(principal_id,request_key,fingerprint,project_id,response_body,response_etag,completed_at)
+VALUES ($1,'old-1','fp',$2,'{}'::jsonb,'etag',clock_timestamp() - interval '40 days')`, user, project)
+	exec(`INSERT INTO auth_sessions(id,organization_id,user_id,token_hash,created_at,expires_at,revoked_at,auth_method)
+VALUES ($1||'-rev',$2,$3,repeat('a',64),clock_timestamp() - interval '3 days',clock_timestamp() + interval '1 day',clock_timestamp() - interval '2 days','password')`,
+		prefix, org, user)
+	exec(`INSERT INTO document_list_snapshots(handle,principal_id,project_id,scope,page_limit,permission_generation,items,page_offset,expires_at)
+VALUES ($1||'-doc',$2,$3,'scope',10,1,'[]'::jsonb,0,clock_timestamp() - interval '1 hour')`, prefix, user, project)
+	exec(`INSERT INTO space_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at)
+VALUES ($1||'-sp',$2,$3,10,1,'[]'::jsonb,0,clock_timestamp() - interval '1 hour')`, prefix, user, project)
+	exec(`INSERT INTO faq_list_snapshots(handle,principal_id,scope,page_limit,permission_generation,items,page_offset,expires_at,kind)
+VALUES ($1||'-faq',$2,'scope',10,1,'[]'::jsonb,0,clock_timestamp() - interval '1 hour','faq')`, prefix, user)
+
+	runCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	report, err := CleanupHistory(runCtx, singlePool, time.Now().UTC(), 30)
+	if err != nil {
+		t.Fatalf("CleanupHistory on MaxConns=1 failed: %v", err)
+	}
+	if report.RequestsDeleted < 1 || report.AuthSessions < 1 || report.LegacySnapshotsDeleted < 3 || report.LegacyFaqSnapshots < 1 {
+		t.Fatalf("unexpected cleanup report: %+v", report)
+	}
+	if got := scalarString(t, basePool, `SELECT count(*)::text FROM document_list_snapshots WHERE handle LIKE $1`, prefix+"-%"); got != "0" {
+		t.Fatalf("document_list_snapshots remaining = %s, want 0", got)
+	}
+	if got := scalarString(t, basePool, `SELECT count(*)::text FROM space_list_snapshots WHERE handle LIKE $1`, prefix+"-%"); got != "0" {
+		t.Fatalf("space_list_snapshots remaining = %s, want 0", got)
+	}
+}
+
+// TestAssetCleanupDeletesObjectsOutsideTransaction verifies ProcessAssetCleanup
+// and recheckRetiredAssetPreview invoke store.Delete strictly with zero open DB
+// transaction holding locks on asset_cleanup_jobs / asset_cleanup_objects.
+func TestAssetCleanupDeletesObjectsOutsideTransaction(t *testing.T) {
+	pool := requireDatabase(t)
+	ctx := context.Background()
+	const prefix = "p8t028-ac-outtx"
+	user, org, proj, job, asset := prefix+"-u", prefix+"-o", prefix+"-p", prefix+"-job", prefix+"-asset"
+	cleanup := func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM asset_cleanup_objects WHERE job_id=$1`, job)
+		_, _ = pool.Exec(ctx, `DELETE FROM asset_cleanup_candidates WHERE job_id=$1`, job)
+		_, _ = pool.Exec(ctx, `DELETE FROM asset_cleanup_jobs WHERE id=$1`, job)
+		_, _ = pool.Exec(ctx, `DELETE FROM projects WHERE id=$1`, proj)
+		_, _ = pool.Exec(ctx, `DELETE FROM organizations WHERE id=$1`, org)
+		_, _ = pool.Exec(ctx, `DELETE FROM users WHERE id=$1`, user)
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, sql, args...); e != nil {
+			t.Fatalf("exec %s: %v", sql, e)
+		}
+	}
+	exec(`INSERT INTO users(id,display_name) VALUES ($1,$2)`, user, user)
+	exec(`INSERT INTO organizations(id,name) VALUES ($1,$2)`, org, org)
+	exec(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ($1,$2,$3,'en','ac1')`, proj, org, proj)
+	exec(`INSERT INTO asset_cleanup_jobs(id,project_id,started_by,confirmed_by,confirmed_at,state,updated_at) VALUES ($1,$2,$3,$3,clock_timestamp(),'running',clock_timestamp())`, job, proj, user)
+	exec(`INSERT INTO asset_cleanup_candidates(job_id,asset_id,name,metadata_version,state,retired_at) VALUES ($1,$2,'img','m1','reclaiming',clock_timestamp())`, job, asset)
+	objKey := prefix + "/v1/image.png"
+	exec(`INSERT INTO asset_cleanup_objects(job_id,asset_id,version,object_key,attempts,available_at) VALUES ($1,$2,1,$3,0,clock_timestamp() - interval '1 minute')`, job, asset, objKey)
+
+	probeStore := &outOfTxProbeStore{pool: pool, t: t, targetJob: job, targetKey: objKey}
+	worked, err := ProcessAssetCleanup(ctx, pool, probeStore, NewLogger("error"))
+	if err != nil || !worked {
+		t.Fatalf("ProcessAssetCleanup: worked=%v err=%v", worked, err)
+	}
+	if probeStore.calls != 1 {
+		t.Fatalf("store.Delete calls = %d, want 1", probeStore.calls)
+	}
+	if got := scalarString(t, pool, `SELECT state FROM asset_cleanup_candidates WHERE job_id=$1 AND asset_id=$2`, job, asset); got != "deleted" {
+		t.Fatalf("candidate state = %s, want deleted", got)
+	}
+}
+
+type outOfTxProbeStore struct {
+	pool      *pgxpool.Pool
+	t         *testing.T
+	targetJob string
+	targetKey string
+	calls     int
+}
+
+func (s *outOfTxProbeStore) Delete(ctx context.Context, key string) error {
+	s.calls++
+	if key != s.targetKey {
+		return nil
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		s.t.Fatalf("probe begin: %v", err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '200ms'`); err != nil {
+		s.t.Fatalf("probe lock_timeout: %v", err)
+	}
+	// If ProcessAssetCleanup still held FOR NO KEY UPDATE on asset_cleanup_jobs
+	// or a lock on asset_cleanup_objects during store.Delete, this would block/fail.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM asset_cleanup_jobs WHERE id=$1 FOR UPDATE`, s.targetJob); err != nil {
+		s.t.Fatalf("asset_cleanup_jobs still locked during store.Delete: %v", err)
+	}
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM asset_cleanup_objects WHERE object_key=$1 FOR UPDATE`, s.targetKey); err != nil {
+		s.t.Fatalf("asset_cleanup_objects still locked during store.Delete: %v", err)
+	}
+	return nil
+}
+
+// TestP8T028AnalyticsLinearityAndHistoryCap measures real-DB per-day retention
+// scaling across 5/20/60 dirty UTC days and verifies history cleanup drains
+// expired records across consecutive cycles so operational tables stay capped.
+func TestP8T028AnalyticsLinearityAndHistoryCap(t *testing.T) {
+	pool := requireDatabase(t)
+	ctx := context.Background()
+	const prefix = "p8t028-lin"
+	org, proj, site, pub, user := prefix+"-o", prefix+"-p", prefix+"-s", prefix+"-pub", prefix+"-u"
+	cleanup := func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM analytics_page_views WHERE site_id=$1`, site)
+		_, _ = pool.Exec(ctx, `DELETE FROM analytics_daily_page_views WHERE site_id=$1`, site)
+		_, _ = pool.Exec(ctx, `DELETE FROM analytics_daily_visitors WHERE site_id=$1`, site)
+		_, _ = pool.Exec(ctx, `DELETE FROM analytics_daily_feedback WHERE site_id=$1`, site)
+		_, _ = pool.Exec(ctx, `DELETE FROM analytics_daily_searches WHERE site_id=$1`, site)
+		_, _ = pool.Exec(ctx, `DELETE FROM analytics_feedback_votes WHERE site_id=$1`, site)
+		_, _ = pool.Exec(ctx, `DELETE FROM search_query_metrics WHERE site_id=$1`, site)
+		_, _ = pool.Exec(ctx, `DELETE FROM analytics_event_days`)
+		_, _ = pool.Exec(ctx, `DELETE FROM project_create_requests WHERE principal_id=$1`, user)
+		_, _ = pool.Exec(ctx, `DELETE FROM auth_sessions WHERE organization_id=$1`, org)
+		_, _ = pool.Exec(ctx, `DELETE FROM document_list_snapshots WHERE principal_id=$1`, user)
+		_, _ = pool.Exec(ctx, `DELETE FROM publication_activations WHERE site_id=$1`, site)
+		_, _ = pool.Exec(ctx, `DELETE FROM publications WHERE id=$1`, pub)
+		_, _ = pool.Exec(ctx, `DELETE FROM sites WHERE id=$1`, site)
+		_, _ = pool.Exec(ctx, `DELETE FROM projects WHERE id=$1`, proj)
+		_, _ = pool.Exec(ctx, `DELETE FROM organization_memberships WHERE organization_id=$1`, org)
+		_, _ = pool.Exec(ctx, `DELETE FROM organizations WHERE id=$1`, org)
+		_, _ = pool.Exec(ctx, `DELETE FROM users WHERE id=$1`, user)
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatalf("exec %s: %v", sql, err)
+		}
+	}
+	exec(`INSERT INTO users(id,display_name) VALUES ($1,$2)`, user, user)
+	exec(`INSERT INTO organizations(id,name) VALUES ($1,$2)`, org, org)
+	exec(`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES ($1,$2,'administrator')`, org, user)
+	exec(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ($1,$2,$3,'en','m1')`, proj, org, proj)
+	exec(`INSERT INTO sites(id,project_id,organization_id,owner_user_id,slug,draft,metadata_version) VALUES ($1,$2,$3,$4,$5,'{}'::jsonb,'s1')`, site, proj, org, user, site)
+	exec(`INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version) VALUES ($1,$2,$3,'{}'::jsonb,'{}'::jsonb,'{}'::jsonb,$4,'p1')`, pub, site, proj, user)
+
+	now := time.Now().UTC()
+	measureDays := func(days int) (total time.Duration, maxTx time.Duration, processedDays int) {
+		_, _ = pool.Exec(ctx, `DELETE FROM analytics_page_views WHERE site_id=$1`, site)
+		_, _ = pool.Exec(ctx, `DELETE FROM analytics_event_days`)
+		for d := 0; d < days; d++ {
+			dayStart := time.Date(now.Year(), now.Month(), now.Day(), 12, 0, 0, 0, time.UTC).AddDate(0, 0, -d)
+			exec(`INSERT INTO analytics_event_days(day,page_views,marked_at)
+VALUES ($1::date,true,clock_timestamp())
+ON CONFLICT (day) DO UPDATE SET page_views=true,marked_at=clock_timestamp()`, dayStart.Format(time.DateOnly))
+			for j := 0; j < 4; j++ {
+				exec(`INSERT INTO analytics_page_views(site_id,publication_id,route,visitor_day_key,occurred_at)
+VALUES ($1,$2,'/en/doc',lpad(to_hex($3::bigint),32,'0'),$4)`, site, pub, j+1, dayStart)
+			}
+		}
+		tb := &timedBeginner{pool: pool}
+		start := time.Now()
+		rep, err := analytics.Retention(ctx, tb, now)
+		total = time.Since(start)
+		if err != nil {
+			t.Fatalf("Retention(%d days): %v", days, err)
+		}
+		return total, tb.maximum(), rep.Days
+	}
+
+	// Warm up planner/connection pool before comparing scaling across day counts.
+	_, _, _ = measureDays(2)
+	d5, max5, n5 := measureDays(5)
+	d20, max20, n20 := measureDays(20)
+	d60, max60, n60 := measureDays(60)
+	if n5 < 5 || n20 < 20 || n60 < 60 {
+		t.Fatalf("unexpected processed days: n5=%d n20=%d n60=%d", n5, n20, n60)
+	}
+	if max60 > 500*time.Millisecond {
+		t.Fatalf("60-day run single-day tx exceeded budget: %s", max60)
+	}
+	if d60 > 600*time.Millisecond && d20 > 0 && d60 > d20*8 {
+		t.Fatalf("non-linear retention scaling detected: d20=%s d60=%s", d20, d60)
+	}
+
+	// History table steady-state cap across consecutive cleanup cycles:
+	// keep 10 live rows, insert expired waves across multiple history tables.
+	for i := 0; i < 10; i++ {
+		exec(`INSERT INTO auth_sessions(id,organization_id,user_id,token_hash,created_at,expires_at,auth_method)
+VALUES ($1,$2,$3,$4,clock_timestamp(),clock_timestamp() + interval '7 days','password')`,
+			fmt.Sprintf("%s-live-%d", prefix, i), org, user, fmt.Sprintf("%064x", i+1))
+	}
+	insertExpiredWave := func(wave int) {
+		for i := 0; i < 120; i++ {
+			exec(`INSERT INTO project_create_requests(principal_id,request_key,fingerprint,project_id,response_body,response_etag,completed_at)
+VALUES ($1,$2,'fp',$3,'{}'::jsonb,'etag',clock_timestamp() - interval '40 days')`,
+				user, fmt.Sprintf("%s-req-%d-%d", prefix, wave, i), proj)
+			exec(`INSERT INTO auth_sessions(id,organization_id,user_id,token_hash,created_at,expires_at,auth_method)
+VALUES ($1,$2,$3,$4,clock_timestamp() - interval '40 days',clock_timestamp() - interval '35 days','password')`,
+				fmt.Sprintf("%s-exp-%d-%d", prefix, wave, i), org, user, fmt.Sprintf("%064x", 1000*wave+i+1))
+			exec(`INSERT INTO document_list_snapshots(handle,principal_id,project_id,scope,page_limit,permission_generation,items,page_offset,expires_at)
+VALUES ($1,$2,$3,'scope',10,1,'[]'::jsonb,0,clock_timestamp() - interval '2 hours')`,
+				fmt.Sprintf("%s-snap-%d-%d", prefix, wave, i), user, proj)
+		}
+	}
+	insertExpiredWave(1)
+	if _, err := CleanupHistory(ctx, pool, now, 30); err != nil {
+		t.Fatalf("CleanupHistory wave 1: %v", err)
+	}
+	insertExpiredWave(2)
+	if _, err := CleanupHistory(ctx, pool, now, 30); err != nil {
+		t.Fatalf("CleanupHistory wave 2: %v", err)
+	}
+	if rem := scalarString(t, pool, `SELECT count(*)::text FROM auth_sessions WHERE organization_id=$1`, org); rem != "10" {
+		t.Fatalf("auth_sessions remaining after waves = %s, want 10 (capped at live rows)", rem)
+	}
+	if rem := scalarString(t, pool, `SELECT count(*)::text FROM project_create_requests WHERE principal_id=$1`, user); rem != "0" {
+		t.Fatalf("project_create_requests remaining = %s, want 0", rem)
+	}
+	if rem := scalarString(t, pool, `SELECT count(*)::text FROM document_list_snapshots WHERE principal_id=$1`, user); rem != "0" {
+		t.Fatalf("document_list_snapshots remaining = %s, want 0", rem)
+	}
+	t.Logf("PASS P8-T028 ANALYTICS_LINEARITY: d5=%s(max=%s,n=%d) d20=%s(max=%s,n=%d) d60=%s(max=%s,n=%d) HISTORY_CAP_LIVE_ONLY=10",
+		d5.Round(time.Millisecond), max5.Round(time.Millisecond), n5,
+		d20.Round(time.Millisecond), max20.Round(time.Millisecond), n20,
+		d60.Round(time.Millisecond), max60.Round(time.Millisecond), n60)
 }

@@ -45,15 +45,16 @@ type HistoryCleanupReport struct {
 	RetentionDays int
 	// RequestsDeleted covers every discovered *_requests table with a
 	// completed_at column.
-	RequestsDeleted      int64
-	AssetCleanupRequests int64
-	AuthSessions         int64
-	AuthLoginSelections  int64
-	OIDCLoginStates      int64
-	AuthLoginThrottles   int64
-	OutboxEvents         int64
-	LegacyFaqSnapshots   int64
-	Batches              int
+	RequestsDeleted        int64
+	AssetCleanupRequests   int64
+	AuthSessions           int64
+	AuthLoginSelections    int64
+	OIDCLoginStates        int64
+	AuthLoginThrottles     int64
+	OutboxEvents           int64
+	LegacyFaqSnapshots     int64
+	LegacySnapshotsDeleted int64
+	Batches                int
 }
 
 // CleanupHistory runs one history sweep. Tables are independent: a failure in
@@ -73,7 +74,9 @@ func CleanupHistory(ctx context.Context, pool *pgxpool.Pool, now time.Time, rete
 
 	// 26 idempotency replay tables. Discovery by catalog avoids a hardcoded
 	// list drifting behind new operations; only tables ending in _requests with
-	// a completed_at timestamp participate.
+	// a completed_at timestamp participate. Collect table names and close rows
+	// before calling runBatchedDelete so MaxConns=1 pools cannot self-deadlock.
+	var requestTables []string
 	rows, err := pool.Query(ctx, `SELECT table_name FROM information_schema.columns
 WHERE table_schema='public' AND table_name ~ '^[a-z0-9_]+_requests$'
   AND column_name='completed_at' ORDER BY table_name`)
@@ -86,23 +89,26 @@ WHERE table_schema='public' AND table_name ~ '^[a-z0-9_]+_requests$'
 				failures = append(failures, fmt.Errorf("discover idempotency request tables: %w", scanErr))
 				break
 			}
-			quoted := pgx.Identifier{table}.Sanitize()
-			deleted, batches, deleteErr := runBatchedDelete(ctx, pool, "requests:"+table,
-				fmt.Sprintf(`WITH expired AS (
-  SELECT ctid FROM %s WHERE completed_at < $1 LIMIT $2
-)
-DELETE FROM %s t USING expired e WHERE t.ctid=e.ctid`, quoted, quoted),
-				[]any{cutoff, HistoryCleanupBatchSize})
-			report.RequestsDeleted += deleted
-			report.Batches += batches
-			if deleteErr != nil {
-				failures = append(failures, fmt.Errorf("cleanup %s: %w", table, deleteErr))
-			}
+			requestTables = append(requestTables, table)
 		}
 		if err = rows.Err(); err != nil {
 			failures = append(failures, fmt.Errorf("discover idempotency request tables: %w", err))
 		}
 		rows.Close()
+	}
+	for _, table := range requestTables {
+		quoted := pgx.Identifier{table}.Sanitize()
+		deleted, batches, deleteErr := runBatchedDelete(ctx, pool, "requests:"+table,
+			fmt.Sprintf(`WITH expired AS (
+  SELECT ctid FROM %s WHERE completed_at < $1 LIMIT $2
+)
+DELETE FROM %s t USING expired e WHERE t.ctid=e.ctid`, quoted, quoted),
+			[]any{cutoff, HistoryCleanupBatchSize})
+		report.RequestsDeleted += deleted
+		report.Batches += batches
+		if deleteErr != nil {
+			failures = append(failures, fmt.Errorf("cleanup %s: %w", table, deleteErr))
+		}
 	}
 
 	// asset_cleanup_requests has no timestamp; it becomes reclaimable once the
@@ -132,9 +138,18 @@ DELETE FROM asset_cleanup_requests r USING expired e WHERE r.ctid=e.ctid`,
 		count     *int64
 	}{
 		{
-			label: "auth_sessions",
+			label: "auth_sessions_expired",
 			statement: `WITH expired AS (
-  SELECT ctid FROM auth_sessions WHERE expires_at < $1 OR revoked_at < $1 LIMIT $2
+  SELECT ctid FROM auth_sessions WHERE expires_at < $1 LIMIT $2
+)
+DELETE FROM auth_sessions s USING expired e WHERE s.ctid=e.ctid`,
+			args:  []any{now.Add(-authHistoryGrace), HistoryCleanupBatchSize},
+			count: &report.AuthSessions,
+		},
+		{
+			label: "auth_sessions_revoked",
+			statement: `WITH expired AS (
+  SELECT ctid FROM auth_sessions WHERE revoked_at IS NOT NULL AND revoked_at < $1 LIMIT $2
 )
 DELETE FROM auth_sessions s USING expired e WHERE s.ctid=e.ctid`,
 			args:  []any{now.Add(-authHistoryGrace), HistoryCleanupBatchSize},
@@ -198,20 +213,45 @@ DELETE FROM outbox_events o USING expired e WHERE o.ctid=e.ctid`,
 		failures = append(failures, fmt.Errorf("cleanup outbox_events: %w", err))
 	}
 
-	// P8-T014 stopped all writers to faq_list_snapshots and the other 16
-	// snapshot tables, so the leak cannot grow. Existing pre-refactor rows are
-	// still expired detail and are removed here instead of requiring another
-	// migration on live data.
-	deleted, batches, err = runBatchedDelete(ctx, pool, "snapshots:faq_list",
-		`WITH expired AS (
-  SELECT ctid FROM faq_list_snapshots WHERE expires_at < $1 LIMIT $2
+	// P8-T014 stopped all writers to all 17 legacy *_snapshots tables, so the
+	// leak cannot grow. Existing pre-refactor rows are still expired detail and
+	// are removed here instead of requiring another migration on live data.
+	var snapshotTables []string
+	snapRows, snapErr := pool.Query(ctx, `SELECT table_name FROM information_schema.columns
+WHERE table_schema='public' AND table_name ~ '^[a-z0-9_]+_snapshots$'
+  AND column_name='expires_at' ORDER BY table_name`)
+	if snapErr != nil {
+		failures = append(failures, fmt.Errorf("discover legacy snapshot tables: %w", snapErr))
+	} else {
+		for snapRows.Next() {
+			var table string
+			if scanErr := snapRows.Scan(&table); scanErr != nil {
+				failures = append(failures, fmt.Errorf("discover legacy snapshot tables: %w", scanErr))
+				break
+			}
+			snapshotTables = append(snapshotTables, table)
+		}
+		if snapErr = snapRows.Err(); snapErr != nil {
+			failures = append(failures, fmt.Errorf("discover legacy snapshot tables: %w", snapErr))
+		}
+		snapRows.Close()
+	}
+	for _, table := range snapshotTables {
+		quoted := pgx.Identifier{table}.Sanitize()
+		deleted, batches, deleteErr := runBatchedDelete(ctx, pool, "snapshots:"+table,
+			fmt.Sprintf(`WITH expired AS (
+  SELECT ctid FROM %s WHERE expires_at < $1 LIMIT $2
 )
-DELETE FROM faq_list_snapshots s USING expired e WHERE s.ctid=e.ctid`,
-		[]any{now, HistoryCleanupBatchSize})
-	report.LegacyFaqSnapshots += deleted
-	report.Batches += batches
-	if err != nil {
-		failures = append(failures, fmt.Errorf("cleanup faq_list_snapshots: %w", err))
+DELETE FROM %s s USING expired e WHERE s.ctid=e.ctid`, quoted, quoted),
+			[]any{now, HistoryCleanupBatchSize})
+		report.LegacySnapshotsDeleted += deleted
+		if table == "faq_list_snapshots" {
+			report.LegacyFaqSnapshots += deleted
+		}
+		report.Batches += batches
+		if deleteErr != nil {
+			failures = append(failures, fmt.Errorf("cleanup %s: %w", table, deleteErr))
+		}
 	}
 
 	return report, errors.Join(failures...)
@@ -289,6 +329,7 @@ func RunHistoryCleanup(ctx context.Context, pool *pgxpool.Pool, logger *slog.Log
 			"auth_login_throttles_deleted", report.AuthLoginThrottles,
 			"outbox_events_deleted", report.OutboxEvents,
 			"faq_list_snapshots_deleted", report.LegacyFaqSnapshots,
+			"legacy_snapshots_deleted", report.LegacySnapshotsDeleted,
 			"batches", report.Batches)
 	}
 	run()

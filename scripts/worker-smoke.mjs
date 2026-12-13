@@ -483,12 +483,18 @@ try {
     // was produced from — a retry after the source draft changed restarts from
     // the first batch instead of mapping stale translations by position.
     "TestAIJobTranslateCheckpointRestartsWhenSourceChanges",
+    "TestAIJobTranslateTerminalFailureDoesNotDoubleBillUsage",
     // P9-T013 cross-entity generation consumers: staged FAQ candidates, staged
     // API guide with apiRef whitelist, and cancellation mid-call.
     "TestAIJobGenerateFaqDraftsStagesCandidates",
     "TestAIJobGenerateApiGuideStagesGuide",
     "TestAIJobCrossEntityRespectsCancelled",
     "TestChunkProjectionDeduplicatesCacheAndSkipsUnconfigured",
+    "TestProcessDueChunkRetriesFencedAndShutdownReleasesLease",
+    "TestHistoryCleanupMaxConns1AndAllSnapshotTables",
+    "TestAssetCleanupDeletesObjectsOutsideTransaction",
+    "TestDrawingCleanupTombstoneRetriesAfterStorageFailure",
+    "TestTransferCleanupReclaimsFailedImportAndTombstoneRetries",
     // P2-T106 export pipeline: permission-trimmed whole-Space ZIP, approved-mode
     // warnings, empty scope, missing renderer, lease reclaim, 24h cleanup sweep
     // and the retry/dead-letter bound.

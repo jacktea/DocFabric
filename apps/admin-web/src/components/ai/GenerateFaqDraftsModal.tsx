@@ -149,8 +149,18 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
   const [docsLoading, setDocsLoading] = useState(
     allowDocumentPicker && !initialJob,
   );
+  const [docsLoadingMore, setDocsLoadingMore] = useState(false);
+  const [docsNextCursor, setDocsNextCursor] = useState<string | null>(null);
   const [docsError, setDocsError] = useState("");
   const [docSearch, setDocSearch] = useState("");
+  const [appliedDocSearch, setAppliedDocSearch] = useState("");
+  const [knownDocsById, setKnownDocsById] = useState<
+    Record<string, SourceDocumentSummary>
+  >(() => {
+    const initial: Record<string, SourceDocumentSummary> = {};
+    for (const d of initialSourceDocuments) initial[d.id] = d;
+    return initial;
+  });
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>(() =>
     initialSourceDocuments.slice(0, MAX_FAQ_SOURCE_DOCUMENTS).map((d) => d.id),
   );
@@ -236,7 +246,14 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
     };
   }, [faqService, preloadedCategories, projectId]);
 
-  // 加载项目文档供 FAQ 管理页入口检索多选
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setAppliedDocSearch(docSearch.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [docSearch]);
+
+  // 分页按需加载项目文档供 FAQ 管理页入口检索多选（禁止全量拉取）
   useEffect(() => {
     if (!allowDocumentPicker && initialSourceDocuments.length > 0) return;
     let live = true;
@@ -244,7 +261,15 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
     setDocsLoading(true);
     setDocsError("");
     void documentService
-      .listDocuments(projectId, { view: "all" }, controller.signal)
+      .listDocumentsPage(
+        projectId,
+        {
+          view: "all",
+          limit: 50,
+          ...(appliedDocSearch ? { search: appliedDocSearch } : {}),
+        },
+        controller.signal,
+      )
       .then((res) => {
         if (!live) return;
         const activeDocs = res.documents
@@ -254,11 +279,12 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
               doc.spaceLifecycle !== "archived",
           )
           .map(toSourceSummary);
-        setAvailableDocs((prev) => {
-          const byId = new Map<string, SourceDocumentSummary>();
-          for (const d of prev) byId.set(d.id, d);
-          for (const d of activeDocs) byId.set(d.id, d);
-          return [...byId.values()];
+        setAvailableDocs(activeDocs);
+        setDocsNextCursor(res.nextCursor ?? null);
+        setKnownDocsById((prev) => {
+          const next = { ...prev };
+          for (const d of activeDocs) next[d.id] = d;
+          return next;
         });
       })
       .catch((err) => {
@@ -276,10 +302,53 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
     };
   }, [
     allowDocumentPicker,
+    appliedDocSearch,
     documentService,
     initialSourceDocuments.length,
     projectId,
   ]);
+
+  const loadMoreDocs = async () => {
+    if (!docsNextCursor || docsLoadingMore) return;
+    setDocsLoadingMore(true);
+    setDocsError("");
+    try {
+      const res = await documentService.listDocumentsPage(projectId, {
+        view: "all",
+        limit: 50,
+        cursor: docsNextCursor,
+        ...(appliedDocSearch ? { search: appliedDocSearch } : {}),
+      });
+      const activeDocs = res.documents
+        .filter(
+          (doc) =>
+            doc.editorialState !== "archived" &&
+            doc.spaceLifecycle !== "archived",
+        )
+        .map(toSourceSummary);
+      setAvailableDocs((prev) => {
+        const seen = new Set(prev.map((d) => d.id));
+        const merged = [...prev];
+        for (const d of activeDocs) {
+          if (!seen.has(d.id)) {
+            seen.add(d.id);
+            merged.push(d);
+          }
+        }
+        return merged;
+      });
+      setDocsNextCursor(res.nextCursor ?? null);
+      setKnownDocsById((prev) => {
+        const next = { ...prev };
+        for (const d of activeDocs) next[d.id] = d;
+        return next;
+      });
+    } catch (err) {
+      setDocsError(err instanceof Error ? err.message : "加载更多项目文档失败");
+    } finally {
+      setDocsLoadingMore(false);
+    }
+  };
 
   // 轮询异步生成任务进度直到终态
   const pollingJobId =
@@ -348,14 +417,17 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
     [selectedDocIds],
   );
   const selectedDocDetails = useMemo(
-    () => availableDocs.filter((d) => selectedDocSet.has(d.id)),
-    [availableDocs, selectedDocSet],
+    () =>
+      selectedDocIds
+        .map((id) => knownDocsById[id])
+        .filter((d): d is SourceDocumentSummary => Boolean(d)),
+    [knownDocsById, selectedDocIds],
   );
   const docTitleById = useMemo(() => {
     const map = new Map<string, string>();
-    for (const d of availableDocs) map.set(d.id, d.title);
+    for (const d of Object.values(knownDocsById)) map.set(d.id, d.title);
     return map;
-  }, [availableDocs]);
+  }, [knownDocsById]);
 
   const filteredDocs = useMemo(() => {
     const q = docSearch.trim().toLowerCase();
@@ -913,6 +985,19 @@ export const GenerateFaqDraftsModal: React.FC<GenerateFaqDraftsModalProps> = ({
                       })
                     )}
                   </div>
+                  {docsNextCursor && (
+                    <div className="pt-1 text-center">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={docsLoadingMore}
+                        onClick={() => void loadMoreDocs()}
+                      >
+                        {docsLoadingMore ? "加载中…" : "加载更多文档"}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div
