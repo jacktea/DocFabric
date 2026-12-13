@@ -1,0 +1,15 @@
+START 2026-12-13T20:03:05+0800
+PASS: disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:38909).
+PASS: real Core server and Outbox Worker running.
+PASS: API definition r1 imported and validated.
+PASS: Developer Portal draft and API source configured.
+PASS: publication pub_06h6yj99qbh88fxh built and activated (build bld_06h6yj99snpydqwj).
+PASS: anonymous head pins the exact Revision 1 payload and contract.
+PASS: Multi-Site Developer Portal (6 routes + 2 scripts) has 0 siteId/coreBaseUrl and reports through the same-origin gateway.
+PASS: remote Astro export contains API detail/catalog and no internal ids outside the ADR-047 analytics island.
+PASS: desktop API detail, filters, code tabs, copy and catalog.
+PASS: 1024/768/375 responsive API reference without page overflow.
+PASS: r2 import does not rewrite the activated r1 reader.
+PASS: P6-T006 Developer Portal API Reference; 19 contract-validated HTTP exchanges.
+EXIT=0
+END 2026-12-13T20:04:32+0800

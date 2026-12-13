@@ -1,0 +1,65 @@
+START 2026-12-13T20:04:49+0800
+P2-T040 asset viewer acceptance: cwd=/Users/xiaogang/github/jacktea/DocFabric; container=docfabric-assets-61998
+Stack ready: db=asset_library_test; migrations=10; core=http://127.0.0.1:64922/api/v1; worker running
+Seeded 2400 images + 24 PDFs in 5620ms
+First page previews ready in 4342ms; library states: pending=2375 ready=25 unavailable=24
+Chromium 158.0.8127.108, viewport 1440x1000
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+auth response: 401 http://127.0.0.1:64921/api/v1/auth/session
+console error: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+auth response: 200 http://127.0.0.1:64921/api/v1/auth/login
+auth response: 200 http://127.0.0.1:64921/api/v1/auth/organizations
+PASS: real password login (docfabric_session) through the console UI
+PASS: first screen — 1 queryAssets page, 12 viewport thumbnails, 0 original reads, 1 selected-detail read, dimensions from inspection
+PASS: list mode renders metadata only — no preview/original reads
+PASS: cursor paging — 1 query per page, 9 new thumbnails, previous cursor reused
+PASS: debounced server search — one query, exact server match
+PASS: out-of-order responses — the delayed asset-2041 result never replaces asset-2042
+console error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)
+PASS: failed query shows an error state and retry recovers
+PASS: empty search result renders the no-results state
+PASS: keyboard focuses/selects cards; 768px inspector is an overlay
+PASS: project switch — queries only the new project, no stale results
+PASS: outsiders cannot discover assets — preview 404, query 404
+PASS: inspector binds one exact-version detail + one large preview; replace creates v2 without leaking v1 dimensions/preview
+PASS: version history lists exact digests; explicit download reads the exact original once
+PASS: upload still creates a new asset from real file bytes
+PASS: cleanup entry still reads the latest job from Core
+PASS: document image picker — no PDF, cross-page pick asset-0179.png, AltText override persisted
+PASS: attachment node persists after autosave
+PASS: document attachment mode — PDF filter and attachment insert
+console error: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+PASS: corrupt direct upload returns Core 422 without creating an Asset
+PASS: FAQ persists the picked image with AltText and the strict directly uploaded image
+PASS: full-screen viewer fits/zooms/pans/resets with mouse and keyboard; Esc restores focus; preview reads no original
+PASS: explicit original/download read exact bytes; concurrent replacement keeps the open viewer on v1
+auth response: 200 http://127.0.0.1:64921/api/v1/auth/session
+auth response: 200 http://127.0.0.1:64921/api/v1/auth/organizations
+PASS: version history selection switches preview/metadata/download to the exact version
+console error: Failed to load resource: net::ERR_FAILED
+PASS: ambiguous upload retries the same idempotency key and original AltText even after the form changes
+PASS: a same-name PDF can be kept independently and cannot replace the image
+console error: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+console error: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+PASS: strict batch reports per-file progress and failure reasons; same-name replace binds the existing ID
+PASS: legacy clients keep the generic upload contract; existing other media types remain readable
+PASS: open pending viewer renders the same v1 derivative as soon as the Worker finishes
+console error: Failed to load resource: net::ERR_FAILED
+PASS: replacement after a dropped 201 replays the same key and appends exactly one version
+console error: Failed to load resource: net::ERR_FAILED
+PASS: PDF attachment shows exact-version information, downloads once and inserts; typed body survives the picker
+PASS: nested picker viewer traps keyboard at 390px and restores focus and unsaved AltText without reading originals
+PASS: unsubmitted AltText override survives search/list refresh; editor body remains
+auth response: 200 http://127.0.0.1:64921/api/v1/auth/session
+auth response: 200 http://127.0.0.1:64921/api/v1/auth/organizations
+PASS: after failed autosave and reload, local draft recovery retains the edited body and leaves Core WorkingCopy unchanged
+auth response: 200 http://127.0.0.1:64921/api/v1/auth/session
+auth response: 200 http://127.0.0.1:64921/api/v1/auth/organizations
+PASS: 2,400-Asset library keeps one-page folder paging, server dimensions and visible-only thumbnails
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+PASS: real console cleanup refreshes the library and picker; stale confirmation is rejected and AltText is retained
+PASS: zero uncaught page errors across the journey
+P2-T040: 36 passing groups
+EXIT=0
+END 2026-12-13T20:06:40+0800

@@ -7254,13 +7254,13 @@
       "review": "self_review_passed",
       "release_readiness": {
         "status": "Done",
-        "owner": "Codex",
-        "baseline": "5f175db0873a1285141fb17cc8579ad9c4ecbb7d",
-        "result": "not_ready",
+        "owner": "ZCode（GLM-5.4）",
+        "baseline": "1160cd375007ede2479235739dc7170b3d1f6792",
+        "result": "ready",
         "review": "self_review_passed",
-        "evidence": "evidence/P8-EXIT-release-readiness-r3.md",
-        "commands": "evidence/P8-EXIT-release-readiness-r3-gates.json",
-        "handoff": "handoffs/V1-merge-and-release-next-session.md"
+        "evidence": "evidence/P8-EXIT-release-readiness-r4.md",
+        "commands": "evidence/P8-EXIT-release-readiness-r4-gates.json",
+        "handoff": "handoffs/V1-merge-to-main-next-session.md"
       }
     }
   ]

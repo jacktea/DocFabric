@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "issue": "P8-EXIT",
+  "stage": "release_readiness_r4",
+  "baseline": "1160cd375007ede2479235739dc7170b3d1f6792",
+  "startedAt": "2026-12-13T12:03:05Z",
+  "finishedAt": "2026-12-13T12:15:49Z",
+  "passed": true,
+  "total": 3,
+  "passedCount": 3,
+  "gates": [
+    {
+      "id": "developer-portal-core",
+      "command": "node scripts/developer-portal-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 87,
+      "startedAtLocal": "2026-12-13T20:03:05+0800",
+      "finishedAtLocal": "2026-12-13T20:04:32+0800",
+      "logPath": "docs/issues/evidence/logs/P8-EXIT-release-readiness-r4/developer-portal-core.log",
+      "tail": [
+        "PASS: disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:38909).",
+        "PASS: real Core server and Outbox Worker running.",
+        "PASS: API definition r1 imported and validated.",
+        "PASS: Developer Portal draft and API source configured.",
+        "PASS: publication pub_06h6yj99qbh88fxh built and activated (build bld_06h6yj99snpydqwj).",
+        "PASS: anonymous head pins the exact Revision 1 payload and contract.",
+        "PASS: Multi-Site Developer Portal (6 routes + 2 scripts) has 0 siteId/coreBaseUrl and reports through the same-origin gateway.",
+        "PASS: remote Astro export contains API detail/catalog and no internal ids outside the ADR-047 analytics island.",
+        "PASS: desktop API detail, filters, code tabs, copy and catalog.",
+        "PASS: 1024/768/375 responsive API reference without page overflow.",
+        "PASS: r2 import does not rewrite the activated r1 reader.",
+        "PASS: P6-T006 Developer Portal API Reference; 19 contract-validated HTTP exchanges.",
+        "EXIT=0"
+      ]
+    },
+    {
+      "id": "asset-viewer-core",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=/tmp/docfabric-p8-exit-r4/asset-1 node scripts/asset-viewer-core.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 111,
+      "startedAtLocal": "2026-12-13T20:04:49+0800",
+      "finishedAtLocal": "2026-12-13T20:06:40+0800",
+      "logPath": "docs/issues/evidence/logs/P8-EXIT-release-readiness-r4/asset-viewer-core.log",
+      "tail": ["P2-T040: 36 passing groups", "EXIT=0"]
+    },
+    {
+      "id": "lint",
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "seconds": 22,
+      "startedAtLocal": "2026-12-13T20:15:27+0800",
+      "finishedAtLocal": "2026-12-13T20:15:49+0800",
+      "logPath": "docs/issues/evidence/logs/P8-EXIT-release-readiness-r4/gate-lint.log",
+      "tail": [
+        "@docfabric/ui boundary check passed.",
+        "admin-web UI boundary check passed (247 TSX files verified in inventory).",
+        "ui-hygiene-guard: ok=true",
+        "EXIT=0"
+      ]
+    }
+  ],
+  "notRerun": [
+    {
+      "id": "10/10 root gates",
+      "reason": "Not rerun on user confirmation: none of the 10 root gates executes these two scripts, only lint reads them (rerun here), and product code is unchanged since the r3 gate run.",
+      "evidence": "docs/issues/evidence/P8-EXIT-release-readiness-r3-gates.json"
+    }
+  ],
+  "isolation": {
+    "containers": "docfabric-developer-<pid> / docfabric-assets-<pid> with -storage and -meili, random host ports",
+    "devStackUntouched": "docfabric-dev-{postgres,rustfs,meilisearch}-1 up before and after; :5173 (node 49638) and :8080 (server 49599) listeners unchanged"
+  },
+  "lintRuns": [
+    {
+      "atLocal": "2026-12-13T20:08:11+0800 .. 2026-12-13T20:08:32+0800",
+      "exitCode": 0,
+      "tree": "final scripts, before docs"
+    },
+    {
+      "atLocal": "2026-12-13T20:15:27+0800 .. 2026-12-13T20:15:49+0800",
+      "exitCode": 0,
+      "tree": "final tree including docs (archived)"
+    }
+  ]
+}
