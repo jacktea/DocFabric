@@ -63,6 +63,8 @@
 5) 在契约中显式声明 includeBody 默认值，并核对文档修订与 FAQ 修订两处口径一致。
 6) 构造 P8-T023「双实例接管后旧实例提交被 Fencing 拒绝」的竞态测试；成立才勾选对应验收项。
 7) 对独立评审修复做一次独立复审并记录结论；如实写明是否发现新问题。
+8) 补齐或降级 T026 中未断言的出口指标（Analytics 增量/历史表上限、RAG 限流绕过、Fencing 提交竞态、DataTable 0 重渲染、demo 模式、50MB 构建），并在计划与证据中写明口径；
+9) 逐项核对 T013/T017/T021/T024 与 T019/T023 未勾选的验收复选框，已验证的勾选并注明证据，未验证的注明原因。
 
 硬性要求：任务完成后本地提交本次任务代码与文档（按任务范围 git add，不用 git add -A / -u，不 push），同步 P8-T027 的 Execution Record、registry.json 与 STATUS.md 快照；并生成下一任务的 docs/issues/handoffs/<NEXT-ID>-next-session.md（含可直接复制的启动提示词），该提示词同样必须写入本条「本地提交、不 push、再生成下一份 handoff」的要求。下一任务保持 Planned / Ready，不自动开始。
 验证只用一次性隔离环境，不触碰 docfabric-dev-* 容器与 :5173 / :8080 进程。

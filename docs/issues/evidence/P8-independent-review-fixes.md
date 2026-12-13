@@ -78,13 +78,16 @@ Go 使用仓库钉死的 `go1.25.5`（`GOTOOLCHAIN=local`），Node `v24.12.0` /
 
 ## 5. 未修复项与对评审结论的纠正
 
-未修复项已登记于 [P8-T027](../phase-8/P8-T027.md)（`Planned`）：迁移 `0007` 的升级锁窗口、两处预存在的锁序窗口、T026 锁等待断言仅 2 次瞬时采样、renderer 转发 IP 的部署前提、`includeBody` 默认值的契约声明、`P8-T023` 未勾选的双实例接管提交竞态，以及修复后的独立复审。
+未修复项已登记于 [P8-T027](../phase-8/P8-T027.md)（`Planned`，共 9 项）：迁移 `0007` 的升级锁窗口、两处预存在的锁序窗口、T026 锁等待断言仅 2 次瞬时采样、renderer 转发 IP 的部署前提、`includeBody` 默认值的契约声明、`P8-T023` 未勾选的双实例接管提交竞态、修复后的独立复审、T026 未断言的出口指标（补断言或降级声明）、`P8-T013`/`P8-T017`/`P8-T021`/`P8-T024` 等全部未勾的验收项（逐项核对）。
 
 对上一轮评审结论的纠正：
 
-1. **renderer 转发 IP**：「配置可信代理后校验直连 peer」在 Astro standalone 层不可实现——`clientAddress` 即 `X-Forwarded-For` 首跳，应用层拿不到真实套接字对端。本轮只澄清前提；真正的加固需要自定义 Node 启动器注入对端地址，属单独的设计改动。
-2. **ACL 死锁的覆盖面**：评审只点名了若干入口，实际逐类并发后 13/14 类入口都会 `500`，只有组织成员一处被 `P8-T026` 修过。修复按「写触发表或 `UPDATE organizations` 的事务一律取排他锁」的统一规则落地，而非逐点打补丁。
-3. **T026 的并发回归测试此前不在门禁内**：`TestConcurrentOrganizationMemberCreateDoesNotDeadlock` 不在 `core:integration` 的 `-run` 白名单，门禁从未运行它。
+1. **T026 证据口径**：原文「Plan §5 全部定量 SLA 实测达标」夸大——Analytics 增量/历史表上限、RAG 限流绕过、Fencing 提交竞态、`DataTable` 18/18 零重渲染、`demo` 模式与 50MB 构建均无断言；总览「≤ 6」只计聚合端点，锁等待仅 2 次瞬时采样。已在 [P8-T026.md §9](./P8-T026.md#9-独立评审口径修正2026-12-13) 写入口径修正、把对应验收项改回未勾选，补验收登记于 [P8-T027](../phase-8/P8-T027.md) 第 8 项。
+
+
+2. **renderer 转发 IP**：「配置可信代理后校验直连 peer」在 Astro standalone 层不可实现——`clientAddress` 即 `X-Forwarded-For` 首跳，应用层拿不到真实套接字对端。本轮只澄清前提；真正的加固需要自定义 Node 启动器注入对端地址，属单独的设计改动。
+3. **ACL 死锁的覆盖面**：评审只点名了若干入口，实际逐类并发后 13/14 类入口都会 `500`，只有组织成员一处被 `P8-T026` 修过。修复按「写触发表或 `UPDATE organizations` 的事务一律取排他锁」的统一规则落地，而非逐点打补丁。
+4. **T026 的并发回归测试此前不在门禁内**：`TestConcurrentOrganizationMemberCreateDoesNotDeadlock` 不在 `core:integration` 的 `-run` 白名单，门禁从未运行它。
 
 ## 6. 限制与未验证
 
