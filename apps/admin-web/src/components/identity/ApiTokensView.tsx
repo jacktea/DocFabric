@@ -46,6 +46,7 @@ import {
 } from "../../services/mcpClientConfig.ts";
 import { McpTransportSelector } from "../common/McpTransportSelector.tsx";
 import { CliDownloadPanel } from "../common/CliDownloadPanel.tsx";
+import { AgentInstallGuide } from "../common/AgentInstallGuide.tsx";
 import {
   errorStatus,
   viewErrorFrom,
@@ -79,15 +80,18 @@ export function ApiTokenScopeBadge({
   );
 }
 
+/** Copy targets of the admin MCP guide: endpoint, manual config, install command. */
+type GuideCopyTarget = "endpoint" | "config" | "install";
+
 export interface AdminMcpGuideSectionProps {
   open: boolean;
   onToggle: () => void;
   endpointUrl: string;
   /** Transport selected when the guide first renders; HTTP stays the default. */
   defaultTransport?: McpClientTransport;
-  copiedTarget: "endpoint" | "config" | null;
+  copiedTarget: GuideCopyTarget | null;
   announcement: string;
-  onCopy: (target: "endpoint" | "config", text: string) => void;
+  onCopy: (target: GuideCopyTarget, text: string) => void;
   /** Demo mode: the embedded CLI download list uses the fixture service. */
   demo?: boolean;
 }
@@ -109,7 +113,7 @@ export function AdminMcpGuideSection({
     <Section
       id="admin-mcp-guide-heading"
       title="管理侧 MCP 接入指引"
-      description="通过无状态 Streamable HTTP 端点（/mcp/v1）在 AI IDE 中盘点知识空间、检索全编校状态或起草/提审文档草稿；支持 HTTP 直连，或经 docfabric CLI 以 stdio 接入。"
+      description="通过无状态 Streamable HTTP 端点（/mcp/v1）在 AI Agent 中盘点知识空间、检索全编校状态或起草/提审文档草稿。推荐用 docfabric CLI 一条命令安装 Agent Skill 并接入；也可手动配置 HTTP 直连或 stdio 桥接。"
       actions={
         <Button
           type="button"
@@ -138,6 +142,13 @@ export function AdminMcpGuideSection({
           data-testid="admin-mcp-guide-panel"
           className="min-w-0 space-y-4"
         >
+          <AgentInstallGuide
+            endpointUrl={endpointUrl}
+            copied={copiedTarget === "install"}
+            onCopyCommand={(text) => onCopy("install", text)}
+            demo={demo}
+          />
+
           <Alert variant="info" role="status">
             <ConsoleIcon name="shield" size={16} />
             <AlertDescription className="space-y-1">
@@ -148,12 +159,25 @@ export function AdminMcpGuideSection({
               </p>
               <p>
                 <strong>权限范围约束：</strong>
-                只读（read_only）令牌在 /mcp/v1 仅可见 11 个只读工具，并在
+                只读（read_only）令牌在 /mcp/v1 仅可见 14 个只读工具，并在
                 /api/v1/*
                 全局阻断写操作（403）；读写（read_write）令牌实时继承所属成员在当前组织的权限与归档冻结约束。
               </p>
             </AlertDescription>
           </Alert>
+
+          <div
+            className="min-w-0 space-y-1 border-t border-border pt-4"
+            data-testid="admin-mcp-manual-config"
+          >
+            <span className="text-sm font-medium text-foreground">
+              手动配置（备用）
+            </span>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              不便运行命令行时，选择接入方式，再把下面的客户端配置粘贴到 Agent
+              客户端。
+            </p>
+          </div>
 
           <div className="min-w-0 space-y-1.5">
             <span className="text-xs font-medium text-foreground">
@@ -182,14 +206,13 @@ export function AdminMcpGuideSection({
                   <p>
                     使用前需在本机安装{" "}
                     <code className="font-mono">docfabric</code> CLI
-                    并确保它位于 PATH；否则请把{" "}
+                    并确保它位于 PATH，下载入口见上方「一条命令安装」；否则请把{" "}
                     <code className="font-mono">command</code>{" "}
                     改为可执行文件的绝对路径（Windows 为{" "}
                     <code className="font-mono">docfabric.exe</code>）。
                   </p>
                 </AlertDescription>
               </Alert>
-              <CliDownloadPanel variant="inline" demo={demo} />
             </div>
           )}
 
@@ -314,9 +337,8 @@ export const ApiTokensView: React.FC<{
   const [formError, setFormError] = useState<string | null>(null);
 
   const [guideOpen, setGuideOpen] = useState(false);
-  const [guideCopiedTarget, setGuideCopiedTarget] = useState<
-    "endpoint" | "config" | null
-  >(null);
+  const [guideCopiedTarget, setGuideCopiedTarget] =
+    useState<GuideCopyTarget | null>(null);
   const [guideAnnouncement, setGuideAnnouncement] = useState("");
   const guideTimerRef = useRef<number | null>(null);
 
@@ -497,7 +519,7 @@ export const ApiTokensView: React.FC<{
     [mcpOrigin],
   );
 
-  const copyGuideText = async (target: "endpoint" | "config", text: string) => {
+  const copyGuideText = async (target: GuideCopyTarget, text: string) => {
     if (guideTimerRef.current !== null) {
       window.clearTimeout(guideTimerRef.current);
       guideTimerRef.current = null;
@@ -508,7 +530,9 @@ export const ApiTokensView: React.FC<{
       setGuideAnnouncement(
         target === "endpoint"
           ? "已复制管理侧 MCP 端点地址"
-          : "已复制管理侧 MCP 客户端配置",
+          : target === "config"
+            ? "已复制管理侧 MCP 客户端配置"
+            : "已复制 Agent 安装命令",
       );
       guideTimerRef.current = window.setTimeout(() => {
         setGuideCopiedTarget(null);

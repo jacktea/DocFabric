@@ -4,9 +4,9 @@
 - ADR: [ADR-070](../adr/ADR-070-go-cli-and-ci-integration.md)
 - Spec: [cli-and-ci-spec.md](../design/cli-and-ci-spec.md)
 - Plan: [cli-and-ci-plan.md](../plans/cli-and-ci-plan.md)
-- 冻结契约：OpenAPI `0.97.0` / 272 操作；双端 MCP `/mcp/v1`、`/{mountPrefix}/_mcp`
+- 冻结契约：OpenAPI `0.104.0` / 295 操作；双端 MCP `/mcp/v1`、`/{mountPrefix}/_mcp`
 
-`docfabric` 是仅使用 Go 标准库的单静态二进制，作为 DocFabric Core API 与 MCP 的瘦客户端。它不读取 Git 历史、不创建 PR、不批准/激活/回滚/删除任何内容；所有写操作仍受服务端 API Token 范围与 RBAC 约束。
+`docfabric` 是仅使用 Go 标准库的单静态二进制，作为 DocFabric Core API 与 MCP 的瘦客户端。它不读取 Git 历史、不创建 PR、不批准/激活/回滚/删除任何内容；所有写操作仍受服务端 API Token 范围与 RBAC 约束。二进制内嵌 DocFabric Agent Skill，`docfabric agent install` 用一条命令完成 Agent 接入（见 [3.6](#36-agent)）。
 
 ---
 
@@ -31,6 +31,18 @@ docfabric --version
 - GitHub Release（`v*` tag）附件提供同版本的同名二进制与 `SHA256SUMS`；镜像内文件与附件由同一脚本、同一版本构建。
 - 六个目标：`linux` / `darwin` / `windows` × `amd64` / `arm64`（`CGO_ENABLED=0` 静态链接）。平台矩阵唯一来源为 `scripts/cli-dist.sh <输出目录> [版本]`，CI、Release 与镜像构建共用；脚本固定 `-trimpath -buildvcs=false`，因此带 `.git` 的 CI checkout 与不含 `.git` 的 Docker 构建产出**相同字节**，部署内页面显示的 SHA-256 可直接与 Release 的 `SHA256SUMS` 互验。
 - 下载后先核对 SHA-256，再 `chmod +x` 安装为 `docfabric`（Windows 重命名为 `docfabric.exe`）并放入 PATH。
+
+### 1.2 首次运行（二进制未签名）
+
+CLI 制品不做代码签名与公证。浏览器下载的文件首次运行会被系统拦截，按平台处理一次即可，CLI 不会自动执行这些步骤：
+
+| 平台 | 处理 |
+| --- | --- |
+| macOS | 去除隔离属性后再安装：`xattr -d com.apple.quarantine ./docfabric-<os>-<arch>` |
+| Windows | 首次运行出现「Windows 已保护你的电脑」时选「更多信息 → 仍要运行」 |
+| Linux | 无额外步骤 |
+
+管理端「API 令牌 → 管理侧 MCP 接入指引」的「一条命令安装」卡片内嵌同一份下载列表（默认收起，展开后对每个平台给出同样的提示）。
 
 ---
 
@@ -162,6 +174,39 @@ DOCFABRIC_TOKEN=... docfabric mcp --endpoint https://docs.example.com/help/_mcp
 
 管理端「API 令牌 → 管理侧 MCP 接入指引」与站点「SEO 与 AI 分发 → 读者侧 MCP 接入」都提供「接入方式」切换：`HTTP 直连（推荐）` 是上面的 `url` + `headers` 形态，`stdio 命令` 是 `command: "docfabric"` + `args: ["mcp", "--endpoint", ...]`（需令牌时用 `env.DOCFABRIC_TOKEN`）。两者连接的是**同一个**服务端端点——服务端只有无状态 Streamable HTTP，stdio 只是给仅支持 stdio 的客户端兜底，权限范围与审批红线完全一致；指引内直接给出当前部署的 CLI 下载入口。
 
+### 3.5 `asset upload`
+
+```bash
+# 上传本地图片或 PDF 到项目素材库
+docfabric asset upload ./hero.png --project prj_123 --alt "产品界面截图"
+```
+
+- 一般文件 ≤ 8 MiB；`.gif` 与 `.avif` 先在本机转成 PNG 再上传（原文件 ≤ 64 MiB，转换后 ≤ 8 MiB；`.avif` 需要 `sips`、`avifdec`、`magick` 或 `ffmpeg` 之一）。
+- 素材按 SHA-256 去重，已存在时返回已有素材。可选 `--name`、`--alt`（≤ 2000 字节）、`--folder`、`--idempotency-key`。
+
+### 3.6 `agent`
+
+```bash
+# 一条命令安装 Agent Skill、写入本机配置并注册 MCP（stdio 桥接），按提示粘贴 API 令牌
+docfabric agent install --base-url https://docs.example.com
+
+# 复查部署地址、令牌范围、工具集以及 skill 与链接是否完好
+docfabric agent doctor
+
+# 清理 skill、链接与 MCP 注册；--purge 同时删除本命令写入的令牌文件与对应配置项
+docfabric agent uninstall --purge
+```
+
+`agent install` 依次做五件事：
+
+1. 把内嵌的 Agent Skill 写入 `~/.agents/skills/docfabric/`（Codex 等原生读取），并为根目录已存在的客户端建相对符号链接：Claude Code、ZCode、Cursor、Gemini CLI、GitHub Copilot CLI、OpenCode、Windsurf、Goose。符号链接不可用（Windows 未开开发者模式）时回退为复制。目标位置已有非 DocFabric 的同名 skill 时拒绝覆盖（退出码 `5`）。
+2. 读-改-写 `~/.config/docfabric/config.json`，只设置 `baseUrl` 与 `tokenFile`，其余字段原样保留。
+3. 令牌写入配置目录下的 `token`（权限 `0600`）。令牌可来自 `--token-stdin`、全局 `--token-file`、`DOCFABRIC_TOKEN` 或配置文件已有的 `tokenFile`；**不接受以命令行参数传入**。环境变量里的令牌也会落盘，因为桥接进程由 Agent 客户端启动，不继承用户 shell 的环境。
+4. 对已安装且提供官方命令的客户端（Claude Code、Codex、Gemini CLI、pi）依次执行其 `mcp remove docfabric` 与 `mcp add`，注册 `docfabric` 可执行文件的**绝对路径**与 `--endpoint <部署地址>/mcp/v1`；Agent 客户端的配置里不含令牌。其余客户端只输出可粘贴的 `mcpServers` 片段，CLI 不解析、不改写任何客户端配置文件。`--client a,b` 限定客户端，`--no-register` 跳过注册，`--skills-dir` 覆盖 skill 目录。
+5. 向 `/mcp/v1` 执行 `initialize` + `tools/list` 自检，报告服务端版本、令牌范围与工具数，并提示部署与 CLI 的工具集差异（`--no-verify` 跳过）。
+
+安装清单 `~/.config/docfabric/agent-install.json` 记录 skill 位置、链接与注册情况，供 `doctor` 与 `uninstall` 使用，不含令牌。`401` / `403` 返回退出码 `4`。
+
 ---
 
 ## 4. GitHub Actions
@@ -210,6 +255,7 @@ Gitea 模板使用 `${{ gitea.sha }}` 注入版本；若 runner 对 `actions/set
 - `read_only` Token 在服务端 `/api/v1/*` 与 `/mcp/v1` 双重阻断写操作；CLI 如实透传 `403`（退出码 `4`）。
 - `--json` 输出不包含 Token、`Authorization`、Cookie 或完整请求体。
 - MCP 桥接不读取浏览器 Cookie、不自动重试写请求、不缓存工具结果。
+- `agent install` 只调用各 Agent 客户端官方的 `mcp add` / `mcp remove`，不改写其配置文件；令牌只经标准输入、文件或环境变量提供，永不进入命令行参数、输出或 Agent 客户端配置；非 DocFabric 的同名 skill 与非本命令写入的令牌文件一律不覆盖、不删除。
 
 ---
 
@@ -224,3 +270,6 @@ Gitea 模板使用 `${{ gitea.sha }}` 注入版本；若 runner 对 `actions/set
 | `412` | 文档/设置乐观锁冲突；重新读取后重试 |
 | 归档导入超时 | 增大 `--timeout`；检查 Worker 与对象存储 |
 | MCP 无输出 | 确认输入为 NDJSON；通知本身不产生 stdout；查看 stderr |
+| macOS 提示无法验证开发者 | 浏览器下载的文件带隔离属性，按 [1.2](#12-首次运行二进制未签名) 执行 `xattr -d com.apple.quarantine` |
+| `agent install` 退出码 `4` | 令牌无效或已吊销：重新签发后用 `--token-stdin` 粘贴，再运行 `docfabric agent doctor` |
+| `agent install` 退出码 `5` | 目标位置已有非 DocFabric 的同名 skill；移走它或改用 `--skills-dir` |

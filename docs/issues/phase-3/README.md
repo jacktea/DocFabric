@@ -203,5 +203,5 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 - [P3-T078](P3-T078.md)：`P3-E17` 立项冻结、Agent Skill 源包（`SKILL.md` + `references/`）与工具清单钉住，**Done / `self_review_passed`**（自审；`skills-ref validate` 通过，速查表工具名钉到注册表 14 只读 + 11 写 + `upload_local_asset` 并经 overlay 红测确认；证据 [P3-T078](../evidence/P3-T078.md)）
 - [P3-T079](P3-T079.md)：`docfabric agent install / doctor / uninstall` 一条命令安装，**Done / `self_review_passed`**（自审；CLI 包 71 顶层 + 32 子用例全过，真实二进制隔离 `HOME` 冒烟通过；证据 [P3-T079](../evidence/P3-T079.md)）
-- [P3-T080](P3-T080.md)：管理端一条命令安装指引、未签名首次运行指引与文档同步，**In Progress**
-- [P3-T081](P3-T081.md)：`P3-E17` 真实环境端到端验收、根级门禁与批次收口，**Planned**
+- [P3-T080](P3-T080.md)：管理端一条命令安装指引、未签名首次运行指引与文档同步，**Done / `self_review_passed`**（自审；管理端 lint 0、相关测试 58/58，真实管理端 12 项界面实测——实测后卡片内下载清单改为默认收起，安装命令距卡片顶部由 1035px 降到 181px；证据 [P3-T080](../evidence/P3-T080.md)）
+- [P3-T081](P3-T081.md)：`P3-E17` 真实环境端到端验收、根级门禁与批次收口，**In Progress**（[交接](../handoffs/P3-T081-next-session.md)）

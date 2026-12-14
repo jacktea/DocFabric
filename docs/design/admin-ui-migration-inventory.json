@@ -1958,6 +1958,14 @@
       "baseline_sha256": "028db5973735a5ed796c49527aff44cb6dd995546901a142cc4b76f2690237aa",
       "evidence": "docs/issues/evidence/P8-independent-review-fixes.md",
       "note": "Independent review fix: render-phase error boundary so one broken subtree no longer unmounts the console root."
+    },
+    {
+      "path": "apps/admin-web/src/components/common/AgentInstallGuide.tsx",
+      "issue": "P3-T080",
+      "status": "Done",
+      "baseline_sha256": "p3-t080-agent-install-guide",
+      "evidence": "docs/issues/evidence/P3-T080.md",
+      "p3_t080_note": "Recommended one-command Agent install card (`docfabric agent install`) placed above the manual HTTP / stdio templates in the admin-side MCP guide."
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",

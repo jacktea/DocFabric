@@ -73,3 +73,20 @@ export function cliInstallHint(file: CliDownload): string {
 /** Fallback instruction when a deployment carries no bundled builds. */
 export const CLI_SOURCE_BUILD_HINT =
   'cd backend && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o docfabric ./cmd/docfabric';
+
+/**
+ * One-off first-run note for the unsigned binary (ADR-077: no code signing).
+ * Browsers quarantine downloads on macOS and SmartScreen warns on Windows; the
+ * console only explains the step, the CLI never performs it.
+ */
+export function cliFirstRunHint(
+  file: Pick<CliDownload, "os" | "fileName">,
+): string {
+  if (file.os === "darwin") {
+    return `macOS 会隔离浏览器下载的文件，首次运行前先执行：xattr -d com.apple.quarantine ./${file.fileName}`;
+  }
+  if (file.os === "windows") {
+    return "首次运行若出现「Windows 已保护你的电脑」，选择「更多信息 → 仍要运行」。";
+  }
+  return "Linux 无需额外步骤。";
+}

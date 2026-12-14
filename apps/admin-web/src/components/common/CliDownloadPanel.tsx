@@ -10,6 +10,7 @@ import {
   CLI_SOURCE_BUILD_HINT,
   HttpCliDownloadService,
   cliDownloadHref,
+  cliFirstRunHint,
   cliInstallHint,
   describeCliPlatform,
   type CliDownload,
@@ -29,6 +30,12 @@ export interface CliDownloadPanelProps {
    * `inline` drops the framing for the MCP stdio guidance blocks.
    */
   variant?: "section" | "inline";
+  /**
+   * `inline` only: once the list loads, the platform rows sit behind a
+   * closed native `<details>`. Loading, error and "not bundled" stay
+   * expanded so nothing is hidden in those states.
+   */
+  collapsible?: boolean;
 }
 
 function CliDownloadRow({ file }: { file: CliDownload }) {
@@ -66,6 +73,9 @@ function CliDownloadRow({ file }: { file: CliDownload }) {
       <p className="mt-1 break-all text-xs text-muted-foreground">
         {cliInstallHint(file)}
       </p>
+      <p className="mt-1 break-all text-xs text-muted-foreground">
+        {cliFirstRunHint(file)}
+      </p>
     </li>
   );
 }
@@ -91,6 +101,28 @@ export function CliDownloadsAvailable({ list }: { list: CliDownloadList }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/**
+ * The bundled list behind a closed native `<details>`. In the one-command
+ * card a six-platform list is about 900px tall, which would push the install
+ * command that follows it a full screen down. Exported for SSR tests.
+ */
+export function CliDownloadsCollapsible({ list }: { list: CliDownloadList }) {
+  const version = list.version ? `v${list.version} ` : "";
+  return (
+    <details className="min-w-0" data-testid="cli-downloads-details">
+      <summary
+        className="cursor-pointer select-none rounded-md border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+        data-testid="cli-downloads-toggle"
+      >
+        本部署内置 {version}· {list.files.length} 个平台，展开下载
+      </summary>
+      <div className="mt-3">
+        <CliDownloadsAvailable list={list} />
+      </div>
+    </details>
   );
 }
 
@@ -122,6 +154,7 @@ export function CliDownloadPanel({
   service,
   demo = false,
   variant = "section",
+  collapsible = false,
 }: CliDownloadPanelProps) {
   const effectiveService = useMemo(
     () =>
@@ -171,16 +204,21 @@ export function CliDownloadPanel({
     );
   } else if (!list || !list.available) {
     body = <CliDownloadsUnavailable />;
+  } else if (collapsible && variant === "inline") {
+    body = <CliDownloadsCollapsible list={list} />;
   } else {
     body = <CliDownloadsAvailable list={list} />;
   }
 
   if (variant === "inline") {
+    // Collapsible sits under the card's own step heading, so it adds none.
     return (
       <div className="min-w-0 space-y-2" data-testid="cli-downloads-inline">
-        <span className="text-xs font-medium text-foreground">
-          docfabric CLI 安装包（本部署内置）
-        </span>
+        {!collapsible && (
+          <span className="text-xs font-medium text-foreground">
+            docfabric CLI 安装包（本部署内置）
+          </span>
+        )}
         {body}
       </div>
     );
