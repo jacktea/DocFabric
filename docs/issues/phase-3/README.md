@@ -191,6 +191,6 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 [ADR-076](../../adr/ADR-076-cli-multi-platform-distribution-and-stdio-guides.md)。用户 2026-12-14 直报：MCP 接入示例只给了 HTTP，需要补 stdio；CI/Release 要产出 CLI 工具；部署后的应用要支持各操作系统版本的 CLI 下载；CLI 要发布到 Releases 页面。分支 `codex/mcp-stdio-cli-distribution`；服务端 MCP 传输不变（仍只有无状态 Streamable HTTP，stdio 是 `docfabric mcp` 客户端桥接）。
 
-- [P3-T075](P3-T075.md)：管理侧与读者侧 MCP 接入指引增加 stdio 模式示例，**In Progress**
-- [P3-T076](P3-T076.md)：`docfabric` CLI 多平台构建（CI 制品、Release 附件与镜像内置），**In Progress**
-- [P3-T077](P3-T077.md)：部署内 CLI 下载（正式契约 `listCliDownloads` / `downloadCliBuild` 与管理端入口），**In Progress**
+- [P3-T075](P3-T075.md)：管理侧与读者侧 MCP 接入指引增加 stdio 模式示例，**Done / `self_review_passed`**（自审；证据 [P3-T075](../evidence/P3-T075.md)）
+- [P3-T076](P3-T076.md)：`docfabric` CLI 多平台构建（CI 制品、Release 附件与镜像内置），**Done / `self_review_passed`**（自审；六平台本机与 pinned golang 镜像内实跑，Release 步骤假 `gh` 干跑；证据 [P3-T076](../evidence/P3-T076.md)）
+- [P3-T077](P3-T077.md)：部署内 CLI 下载（正式契约 `listCliDownloads` / `downloadCliBuild` 与管理端入口），**Done / `self_review_passed`**（自审；OpenAPI `0.104.0` / 295 操作、`validate-contracts` 与 `codegen:check` 退出码 0、`core:integration` 含 `TestCliDownloadsIntegration` 全过且 `295/295` 操作零豁免覆盖；证据 [P3-T077](../evidence/P3-T077.md) · 批次交接 [P3-E16-closeout-next-session.md](../handoffs/P3-E16-closeout-next-session.md)）

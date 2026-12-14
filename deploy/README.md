@@ -183,6 +183,13 @@ docker compose up -d --wait                # 启动新版本 server / worker / r
 
 `stop` / `down` 对应用与基础设施一视同仁：只停/删容器，命名卷保留；`down -v` 仍是唯一破坏性清卷入口，仅限人工显式执行。应用层没有独立持久化：renderer 的 `/_pub` 物化缓存写在容器 `/tmp`（可随时重建），业务数据全部在 PostgreSQL / RustFS。
 
+## docfabric CLI 制品与部署内下载（P3-T077 / ADR-076）
+
+- `docfabric-server` 镜像内置 `linux` / `macOS` / `Windows` × `amd64` / `arm64` 六个 `docfabric` 静态二进制与 `VERSION`（`/opt/docfabric/cli`，未压缩约 42 MB），由 `scripts/cli-dist.sh` 产出，与 GitHub Release 附件同版本。
+- 下载入口：管理端「API 令牌」页「docfabric CLI 下载」区块，以及两处 MCP stdio 指引内的同款列表。API 为 `GET /api/v1/cli/downloads`（清单）与 `GET /api/v1/cli/downloads/{fileName}`（原始字节），任意已认证主体可读（含 `read_only` 令牌），未知文件名掩码 `404`，响应统一 `Cache-Control: no-store`。
+- 下载后先核对区块展示的 SHA-256（可从 Release 的 `SHA256SUMS` 交叉验证），再 `chmod +x` 安装到 PATH。
+- 可选环境变量 `DOCFABRIC_CLI_DIST_DIR`（默认 `/opt/docfabric/cli`）可覆盖目录，便于用卷挂载替换制品；目录缺失（例如从源码构建的 server）时清单返回 `available: false`、下载返回 `404`，绝不阻止启动。
+
 ## 停止与数据生命周期
 
 | 命令                                            | 容器/网络 | 数据卷   |

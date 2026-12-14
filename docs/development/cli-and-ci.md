@@ -25,6 +25,13 @@ docfabric --version
 - 无 Node/Python/Git 运行时依赖；可交叉编译 `linux/amd64`、`linux/arm64`、`darwin/arm64` 等。
 - 源码入口：`backend/cmd/docfabric`。
 
+### 1.1 预编译制品（部署内下载与 GitHub Release）
+
+- `docfabric-server` 镜像内置全部平台二进制（`/opt/docfabric/cli`）。任意已登录成员可在管理端「API 令牌 → docfabric CLI 下载」直接下载，或调用 `GET /api/v1/cli/downloads`（清单：平台、大小、SHA-256）与 `GET /api/v1/cli/downloads/{fileName}`（原始字节）。
+- GitHub Release（`v*` tag）附件提供同版本的同名二进制与 `SHA256SUMS`；镜像内文件与附件由同一脚本、同一版本构建。
+- 六个目标：`linux` / `darwin` / `windows` × `amd64` / `arm64`（`CGO_ENABLED=0` 静态链接）。平台矩阵唯一来源为 `scripts/cli-dist.sh <输出目录> [版本]`，CI、Release 与镜像构建共用。
+- 下载后先核对 SHA-256，再 `chmod +x` 安装为 `docfabric`（Windows 重命名为 `docfabric.exe`）并放入 PATH。
+
 ---
 
 ## 2. 配置与凭证
@@ -153,13 +160,16 @@ DOCFABRIC_TOKEN=... docfabric mcp --endpoint https://docs.example.com/help/_mcp
 }
 ```
 
+管理端「API 令牌 → 管理侧 MCP 接入指引」与站点「SEO 与 AI 分发 → 读者侧 MCP 接入」都提供「接入方式」切换：`HTTP 直连（推荐）` 是上面的 `url` + `headers` 形态，`stdio 命令` 是 `command: "docfabric"` + `args: ["mcp", "--endpoint", ...]`（需令牌时用 `env.DOCFABRIC_TOKEN`）。两者连接的是**同一个**服务端端点——服务端只有无状态 Streamable HTTP，stdio 只是给仅支持 stdio 的客户端兜底，权限范围与审批红线完全一致；指引内直接给出当前部署的 CLI 下载入口。
+
 ---
 
 ## 4. GitHub Actions
 
 仓库内模板：
 
-- `.github/workflows/cli-ci.yml`：`gofmt`、`go vet`、`go test`、`go build`（路径过滤 `backend/cmd/docfabric/**`）。
+- `.github/workflows/cli-ci.yml`：`gofmt`、`go vet`、`go test`、`go build`（路径过滤 `backend/cmd/docfabric/**`），并用 `scripts/cli-dist.sh` 交叉构建六平台，产物 `docfabric-cli-<sha>` 保留 14 天、可从该次运行页下载。
+- `.github/workflows/release-images.yml`：`v*` tag 时并行构建同一平台矩阵，把二进制与 `SHA256SUMS` 附到 GitHub Release（重跑会刷新附件），并以相同脚本把制品打进 `docfabric-server` 镜像供部署内下载。
 - `.github/workflows/docfabric-publish.yml`：`workflow_dispatch` 手动运行一个命令。
 
 配置：
@@ -180,7 +190,7 @@ DOCFABRIC_TOKEN=... docfabric mcp --endpoint https://docs.example.com/help/_mcp
 
 仓库内模板：
 
-- `.gitea/workflows/cli-ci.yml`；
+- `.gitea/workflows/cli-ci.yml`：与 GitHub 相同的六平台构建，并以 `actions/upload-artifact@v3` 保留产物（按 runner 版本调整 action 版本）；
 - `.gitea/workflows/docfabric-publish.yml`。
 
 配置：
