@@ -28,6 +28,11 @@ import {
   type SiteDistributionSettings,
   type ReaderMcpEndpointResolution,
 } from "../../services/siteDistributionService.ts";
+import {
+  MCP_STDIO_PARITY_NOTE,
+  type McpClientTransport,
+} from "../../services/mcpClientConfig.ts";
+import { McpTransportSelector } from "../common/McpTransportSelector.tsx";
 import type { Site, SiteDraft } from "../../services/siteService.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
@@ -67,11 +72,30 @@ const MAX_BYTES_PRESETS = [
   { label: "10 MiB", value: 10_485_760 },
 ] as const;
 
+/**
+ * Names the placeholder actually present in the shown template: the HTTP
+ * template carries it in a header, the stdio template in an env entry.
+ */
+function readerConfigHint(
+  accessMode: SiteDraft["accessMode"],
+  transport: McpClientTransport,
+): string {
+  if (accessMode === "restricted") {
+    return transport === "stdio"
+      ? "受限站点模板已预置 DOCFABRIC_TOKEN 环境变量占位值；请替换为拥有当前项目读权限的成员凭证，桥接进程会以 Bearer 令牌携带它，未认证或无权请求将被实时拒绝（401/403）。"
+      : "受限站点模板已预置 Authorization: Bearer <YOUR_API_TOKEN> 占位头；请替换为拥有当前项目读权限的成员凭证，未认证或无权请求将被实时拒绝（401/403）。";
+  }
+  return transport === "stdio"
+    ? "公开站点无需配置令牌，桥接进程会匿名只读检索已激活发布内容。"
+    : "公开站点无需携带认证头即可匿名只读检索已激活发布内容。";
+}
+
 export interface ReaderMcpConfigCardProps {
   accessMode: SiteDraft["accessMode"];
   mcpEnabled: boolean;
   mcpEndpoint: ReaderMcpEndpointResolution;
-  readerMcpConfigJson: string;
+  /** Transport selected when the card first renders; HTTP stays the default. */
+  defaultTransport?: McpClientTransport;
   copiedTarget: "url" | "config" | null;
   copyAnnouncement: string;
   onCopy: (target: "url" | "config", text: string) => void;
@@ -81,11 +105,16 @@ export function ReaderMcpConfigCard({
   accessMode,
   mcpEnabled,
   mcpEndpoint,
-  readerMcpConfigJson,
+  defaultTransport = "http",
   copiedTarget,
   copyAnnouncement,
   onCopy,
 }: ReaderMcpConfigCardProps) {
+  const [transport, setTransport] =
+    useState<McpClientTransport>(defaultTransport);
+  const readerMcpConfigJson = mcpEndpoint.url
+    ? buildReaderMcpClientConfigJson(mcpEndpoint.url, accessMode, transport)
+    : "";
   return (
     <div
       className="min-w-0 space-y-3 rounded-lg border border-border bg-muted/25 p-4"
@@ -97,8 +126,9 @@ export function ReaderMcpConfigCard({
             读者侧 MCP 接入地址与客户端配置
           </h3>
           <p className="text-xs text-muted-foreground">
-            只读接入当前站点的已激活发布内容；可直接粘贴至 Cursor、Claude Code
-            或支持 Streamable HTTP 的 MCP 客户端。
+            只读接入当前站点的已激活发布内容；配置可直接粘贴至 Cursor、Claude
+            Code 等支持 Streamable HTTP 的 MCP 客户端，或经 docfabric CLI 以
+            stdio 接入。
           </p>
         </div>
         <StatusBadge
@@ -139,6 +169,37 @@ export function ReaderMcpConfigCard({
               <AlertDescription>
                 当前已关闭读者侧 MCP 开关；开启并保存设置后外部客户端方可连接
                 /_mcp（关闭期间请求将返回 404）。
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="min-w-0 space-y-1.5">
+            <span className="text-xs font-medium text-foreground">
+              接入方式
+            </span>
+            <McpTransportSelector
+              idPrefix="reader-mcp-transport"
+              value={transport}
+              onChange={setTransport}
+            />
+          </div>
+
+          {transport === "stdio" && (
+            <Alert
+              variant="info"
+              role="status"
+              data-testid="reader-mcp-stdio-note"
+            >
+              <ConsoleIcon name="info" size={16} />
+              <AlertDescription className="space-y-1">
+                <p>{MCP_STDIO_PARITY_NOTE}</p>
+                <p>
+                  使用前需在本机安装{" "}
+                  <code className="font-mono">docfabric</code> CLI 并确保它位于
+                  PATH；否则请把 <code className="font-mono">command</code>{" "}
+                  改为可执行文件的绝对路径（Windows 为{" "}
+                  <code className="font-mono">docfabric.exe</code>）。
+                </p>
               </AlertDescription>
             </Alert>
           )}
@@ -193,9 +254,7 @@ export function ReaderMcpConfigCard({
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              {accessMode === "restricted"
-                ? "受限站点模板已预置 Authorization: Bearer <YOUR_API_TOKEN> 占位头；请替换为拥有当前项目读权限的成员凭证，未认证或无权请求将被实时拒绝（401/403）。"
-                : "公开站点无需携带认证头即可匿名只读检索已激活发布内容。"}
+              {readerConfigHint(accessMode, transport)}
             </p>
             <pre
               tabIndex={0}
@@ -334,13 +393,6 @@ export function SiteSettingsDistributionSection({
   const mcpEndpoint = useMemo(
     () => resolveReaderMcpEndpoint(site, entrypointUrl),
     [site, entrypointUrl],
-  );
-  const readerMcpConfigJson = useMemo(
-    () =>
-      mcpEndpoint.url
-        ? buildReaderMcpClientConfigJson(mcpEndpoint.url, accessMode)
-        : "",
-    [mcpEndpoint.url, accessMode],
   );
 
   const handleCopyReaderMcp = async (
@@ -743,7 +795,6 @@ export function SiteSettingsDistributionSection({
               accessMode={accessMode}
               mcpEnabled={mcpEnabled}
               mcpEndpoint={mcpEndpoint}
-              readerMcpConfigJson={readerMcpConfigJson}
               copiedTarget={copiedTarget}
               copyAnnouncement={copyAnnouncement}
               onCopy={(target, text) => void handleCopyReaderMcp(target, text)}

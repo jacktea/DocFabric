@@ -473,10 +473,6 @@ test("P3-T054 ReaderMcpConfigCard SSR renders public, restricted, disabled, and 
       accessMode: "public",
       mcpEnabled: true,
       mcpEndpoint: publicEndpoint,
-      readerMcpConfigJson: buildReaderMcpClientConfigJson(
-        publicEndpoint.url!,
-        "public",
-      ),
       copiedTarget: null,
       copyAnnouncement: "",
       onCopy: () => {},
@@ -494,10 +490,6 @@ test("P3-T054 ReaderMcpConfigCard SSR renders public, restricted, disabled, and 
       accessMode: "restricted",
       mcpEnabled: true,
       mcpEndpoint: publicEndpoint,
-      readerMcpConfigJson: buildReaderMcpClientConfigJson(
-        publicEndpoint.url!,
-        "restricted",
-      ),
       copiedTarget: "config",
       copyAnnouncement: "已复制读者侧 MCP 客户端配置",
       onCopy: () => {},
@@ -513,10 +505,6 @@ test("P3-T054 ReaderMcpConfigCard SSR renders public, restricted, disabled, and 
       accessMode: "public",
       mcpEnabled: false,
       mcpEndpoint: publicEndpoint,
-      readerMcpConfigJson: buildReaderMcpClientConfigJson(
-        publicEndpoint.url!,
-        "public",
-      ),
       copiedTarget: null,
       copyAnnouncement: "",
       onCopy: () => {},
@@ -532,7 +520,6 @@ test("P3-T054 ReaderMcpConfigCard SSR renders public, restricted, disabled, and 
       mcpEndpoint: resolveReaderMcpEndpoint(
         sampleSite({ currentPublicationId: null }),
       ),
-      readerMcpConfigJson: "",
       copiedTarget: null,
       copyAnnouncement: "",
       onCopy: () => {},
@@ -635,14 +622,12 @@ test("P3-T054 ApiTokenScopeBadge & AdminMcpGuideSection SSR render collapsed/exp
   assert.match(rwBadge, /读写/);
 
   const endpointUrl = "https://console.example.com/mcp/v1";
-  const configJson = buildAdminMcpClientConfigJson(endpointUrl);
 
   const collapsedHtml = renderToStaticMarkup(
     React.createElement(apiTokensMod.AdminMcpGuideSection, {
       open: false,
       onToggle: () => {},
       endpointUrl,
-      configJson,
       copiedTarget: null,
       announcement: "",
       onCopy: () => {},
@@ -658,7 +643,6 @@ test("P3-T054 ApiTokenScopeBadge & AdminMcpGuideSection SSR render collapsed/exp
       open: true,
       onToggle: () => {},
       endpointUrl,
-      configJson,
       copiedTarget: "config",
       announcement: "已复制管理侧 MCP 客户端配置",
       onCopy: () => {},

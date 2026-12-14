@@ -41,6 +41,11 @@ import {
   type OrganizationApiToken,
 } from "../../services/apiTokenService.ts";
 import {
+  MCP_STDIO_PARITY_NOTE,
+  type McpClientTransport,
+} from "../../services/mcpClientConfig.ts";
+import { McpTransportSelector } from "../common/McpTransportSelector.tsx";
+import {
   errorStatus,
   viewErrorFrom,
   type ViewError,
@@ -77,7 +82,8 @@ export interface AdminMcpGuideSectionProps {
   open: boolean;
   onToggle: () => void;
   endpointUrl: string;
-  configJson: string;
+  /** Transport selected when the guide first renders; HTTP stays the default. */
+  defaultTransport?: McpClientTransport;
   copiedTarget: "endpoint" | "config" | null;
   announcement: string;
   onCopy: (target: "endpoint" | "config", text: string) => void;
@@ -87,16 +93,19 @@ export function AdminMcpGuideSection({
   open,
   onToggle,
   endpointUrl,
-  configJson,
+  defaultTransport = "http",
   copiedTarget,
   announcement,
   onCopy,
 }: AdminMcpGuideSectionProps) {
+  const [transport, setTransport] =
+    useState<McpClientTransport>(defaultTransport);
+  const configJson = buildAdminMcpClientConfigJson(endpointUrl, transport);
   return (
     <Section
       id="admin-mcp-guide-heading"
       title="管理侧 MCP 接入指引"
-      description="通过无状态 Streamable HTTP 端点（/mcp/v1）在 AI IDE 中盘点知识空间、检索全编校状态或起草/提审文档草稿。"
+      description="通过无状态 Streamable HTTP 端点（/mcp/v1）在 AI IDE 中盘点知识空间、检索全编校状态或起草/提审文档草稿；支持 HTTP 直连，或经 docfabric CLI 以 stdio 接入。"
       actions={
         <Button
           type="button"
@@ -141,6 +150,37 @@ export function AdminMcpGuideSection({
               </p>
             </AlertDescription>
           </Alert>
+
+          <div className="min-w-0 space-y-1.5">
+            <span className="text-xs font-medium text-foreground">
+              接入方式
+            </span>
+            <McpTransportSelector
+              idPrefix="admin-mcp-transport"
+              value={transport}
+              onChange={setTransport}
+            />
+          </div>
+
+          {transport === "stdio" && (
+            <Alert
+              variant="info"
+              role="status"
+              data-testid="admin-mcp-stdio-note"
+            >
+              <ConsoleIcon name="info" size={16} />
+              <AlertDescription className="space-y-1">
+                <p>{MCP_STDIO_PARITY_NOTE}</p>
+                <p>
+                  使用前需在本机安装{" "}
+                  <code className="font-mono">docfabric</code> CLI 并确保它位于
+                  PATH；否则请把 <code className="font-mono">command</code>{" "}
+                  改为可执行文件的绝对路径（Windows 为{" "}
+                  <code className="font-mono">docfabric.exe</code>）。
+                </p>
+              </AlertDescription>
+            </Alert>
+          )}
 
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -189,7 +229,17 @@ export function AdminMcpGuideSection({
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              请手动将 &lt;YOUR_API_TOKEN&gt;
+              请手动把{" "}
+              {transport === "stdio" ? (
+                <>
+                  <code className="font-mono">env.DOCFABRIC_TOKEN</code> 中的
+                </>
+              ) : (
+                <>
+                  <code className="font-mono">headers</code> 中的
+                </>
+              )}
+              &lt;YOUR_API_TOKEN&gt;
               替换为签发时复制的一次性明文令牌；控制台绝不持久化或向配置模板回填历史明文令牌。
             </p>
             <pre
@@ -435,10 +485,6 @@ export const ApiTokensView: React.FC<{
     () => resolveAdminMcpEndpoint(mcpOrigin),
     [mcpOrigin],
   );
-  const adminMcpConfigJson = useMemo(
-    () => buildAdminMcpClientConfigJson(adminMcpEndpoint),
-    [adminMcpEndpoint],
-  );
 
   const copyGuideText = async (target: "endpoint" | "config", text: string) => {
     if (guideTimerRef.current !== null) {
@@ -658,7 +704,6 @@ export const ApiTokensView: React.FC<{
           open={guideOpen}
           onToggle={() => setGuideOpen((prev) => !prev)}
           endpointUrl={adminMcpEndpoint}
-          configJson={adminMcpConfigJson}
           copiedTarget={guideCopiedTarget}
           announcement={guideAnnouncement}
           onCopy={(target, text) => void copyGuideText(target, text)}

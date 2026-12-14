@@ -1,6 +1,11 @@
 import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import { DEFAULT_API_BASE_URL, requestJson } from "./http.ts";
+import {
+  buildMcpServerEntry,
+  formatMcpServersJson,
+  type McpClientTransport,
+} from "./mcpClientConfig.ts";
 
 export type ApiTokenAccessScope = components["schemas"]["ApiTokenAccessScope"];
 export type OrganizationApiTokenList =
@@ -148,23 +153,18 @@ export function resolveAdminMcpEndpoint(origin?: string): string {
 }
 
 /**
- * Builds standard `mcpServers` JSON config for the admin-side `/mcp/v1` endpoint.
- * Always emits a `<YOUR_API_TOKEN>` placeholder and never embeds any raw secret.
+ * Builds standard `mcpServers` JSON config for the admin-side `/mcp/v1`
+ * endpoint: a direct HTTP connection (default) or the local `docfabric mcp`
+ * stdio bridge to the same endpoint. Always emits a `<YOUR_API_TOKEN>`
+ * placeholder and never embeds any raw secret.
  */
-export function buildAdminMcpClientConfigJson(endpointUrl: string): string {
-  return JSON.stringify(
-    {
-      mcpServers: {
-        "docfabric-admin": {
-          url: endpointUrl,
-          headers: {
-            Authorization: "Bearer <YOUR_API_TOKEN>",
-          },
-        },
-      },
-    },
-    null,
-    2,
+export function buildAdminMcpClientConfigJson(
+  endpointUrl: string,
+  transport: McpClientTransport = "http",
+): string {
+  return formatMcpServersJson(
+    "docfabric-admin",
+    buildMcpServerEntry(endpointUrl, transport, true),
   );
 }
 

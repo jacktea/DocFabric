@@ -1736,6 +1736,14 @@
       "p8_t018_note": "Shared non-blocking, retryable auxiliary-load warning used by site/asset/management views; 404 stays benign, 401/403 surface permission copy without leaking names, 5xx stays retryable."
     },
     {
+      "path": "apps/admin-web/src/components/common/McpTransportSelector.tsx",
+      "issue": "P3-T075",
+      "status": "Done",
+      "baseline_sha256": "p3-t075-mcp-transport-selector",
+      "evidence": "docs/issues/evidence/P3-T075.md",
+      "p3_t075_note": "Shared HTTP-direct / stdio transport radio cards used by the admin-side MCP guide and the reader-side MCP config card."
+    },
+    {
       "path": "apps/admin-web/src/AppRoot.tsx",
       "issue": "P8-T021",
       "status": "Done",
@@ -2076,10 +2084,7 @@
       "build": "pass (Vite 8.3.8)",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": [
-        "DEFERRED_TO_T066",
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
     }
   },
   "p2_t064_editors": {
@@ -2097,10 +2102,7 @@
       "peers": "pass",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": [
-        "DEFERRED_TO_T066",
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
     }
   },
   "p2_t065_review_recovery": {
@@ -2118,10 +2120,7 @@
       "real_stack": "pass (11 groups: disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159.0.8154.6 + @axe-core/playwright)",
       "webkit": "pass (27.2 representative chain, 0 pageerrors)",
       "firefox": "NOT_VERIFIED (1572 sandbox profile error, exit 1)",
-      "deferred": [
-        "DEFERRED_TO_T066",
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
     }
   },
   "retired_shims": [
@@ -2259,9 +2258,7 @@
       "react_single_instance": "pass (react@19.3.1, react-dom@19.3.1)",
       "ui_showcase_chromium": "pass (4 themes pine/slate/warm/midnight + system + 1440/390px 0 overflow + @axe-core/playwright 0 violations + Section 7 SelectControl/DatePicker/nested ModalDialog Esc)",
       "kdoc_render_consistency": "pass (9/9 groups)",
-      "deferred": [
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T067"]
     }
   },
   "p2_t067_exit": {

@@ -4,6 +4,11 @@ import { randomId } from "../utils/randomId.ts";
 import type { Tagged } from "./editorService.ts";
 import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
 import {
+  buildMcpServerEntry,
+  formatMcpServersJson,
+  type McpClientTransport,
+} from "./mcpClientConfig.ts";
+import {
   siteEntryAddress,
   type Site,
   type SiteDraft,
@@ -704,33 +709,20 @@ export function resolveReaderMcpEndpoint(
 }
 
 /**
- * Builds standard `mcpServers` JSON config for the reader-side `/_mcp` endpoint.
- * Restricted sites include an `Authorization: Bearer <YOUR_API_TOKEN>` placeholder;
- * public sites omit credentials.
+ * Builds standard `mcpServers` JSON config for the reader-side `/_mcp` endpoint:
+ * a direct HTTP connection (default) or the local `docfabric mcp` stdio bridge.
+ * Restricted sites include an `Authorization: Bearer <YOUR_API_TOKEN>` header
+ * (HTTP) or a `DOCFABRIC_TOKEN` env entry (stdio) placeholder; public sites omit
+ * credentials.
  */
 export function buildReaderMcpClientConfigJson(
   endpointUrl: string,
   accessMode: SiteDraft["accessMode"],
+  transport: McpClientTransport = "http",
 ): string {
-  const serverConfig =
-    accessMode === "restricted"
-      ? {
-          url: endpointUrl,
-          headers: {
-            Authorization: "Bearer <YOUR_API_TOKEN>",
-          },
-        }
-      : {
-          url: endpointUrl,
-        };
-  return JSON.stringify(
-    {
-      mcpServers: {
-        "docfabric-reader": serverConfig,
-      },
-    },
-    null,
-    2,
+  return formatMcpServersJson(
+    "docfabric-reader",
+    buildMcpServerEntry(endpointUrl, transport, accessMode === "restricted"),
   );
 }
 

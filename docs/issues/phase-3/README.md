@@ -184,3 +184,13 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T072](P3-T072.md)：管理侧 `/mcp/v1` 容器/素材工具（3 只读 + 5 写 + 2 写增强）与 `initialize.instructions` 树指引，**Done / `self_review_passed`**（自审；证据 [P3-T072](../evidence/P3-T072.md)）
 - [P3-T073](P3-T073.md)：`docfabric` CLI 与 `docfabric mcp` 本地传图增强（`upload_local_asset` + `.avif` 转码 + `asset upload`），**Done / `self_review_passed`**（自审；证据 [P3-T073](../evidence/P3-T073.md)）
 - [P3-T074](P3-T074.md)：`P3-E15` 两轮真实隔离全栈验收（含 MDE 4 本轻量典型书 + 6.8 MB 大图样本）与根级门禁收口，**Done / `self_review_passed`**（自审；两轮各 `31` checks / `0` fail / `0` unverified / `0` pageerror，`document_revisions = 0`，根级门禁 `10/10` 退出码 `0`；证据 [P3-T074](../evidence/P3-T074.md) · [报告](../evidence/P3-T074-report.json) · [门禁台账](../evidence/P3-T074-gates.json) · 批次交接 [P3-E15-closeout-next-session.md](../handoffs/P3-E15-closeout-next-session.md)）
+
+## P3-E16
+
+### MCP stdio 接入指引与 docfabric CLI 多平台制品分发（2026-12-14 立项）
+
+[ADR-076](../../adr/ADR-076-cli-multi-platform-distribution-and-stdio-guides.md)。用户 2026-12-14 直报：MCP 接入示例只给了 HTTP，需要补 stdio；CI/Release 要产出 CLI 工具；部署后的应用要支持各操作系统版本的 CLI 下载；CLI 要发布到 Releases 页面。分支 `codex/mcp-stdio-cli-distribution`；服务端 MCP 传输不变（仍只有无状态 Streamable HTTP，stdio 是 `docfabric mcp` 客户端桥接）。
+
+- [P3-T075](P3-T075.md)：管理侧与读者侧 MCP 接入指引增加 stdio 模式示例，**In Progress**
+- [P3-T076](P3-T076.md)：`docfabric` CLI 多平台构建（CI 制品、Release 附件与镜像内置），**In Progress**
+- [P3-T077](P3-T077.md)：部署内 CLI 下载（正式契约 `listCliDownloads` / `downloadCliBuild` 与管理端入口），**In Progress**
