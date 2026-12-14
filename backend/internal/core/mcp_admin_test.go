@@ -17,6 +17,16 @@ func TestAdminMCPRegistryMatchesWriteToolList(t *testing.T) {
 	if got, want := srv.WriteToolNames(), mcp.AdminMCPWriteToolNames; !slices.Equal(got, want) {
 		t.Fatalf("admin MCP write tools = %v, want shared list %v", got, want)
 	}
+	// The bundled Agent Skill cheat sheet is pinned to the shared read list,
+	// so the registry and that list must stay in the same order.
+	readOnlyDefs := srv.ToolsForScope(mcp.AccessScopeReadOnly)
+	readOnly := make([]string, len(readOnlyDefs))
+	for i, d := range readOnlyDefs {
+		readOnly[i] = d.Name
+	}
+	if got, want := readOnly, mcp.AdminMCPReadToolNames; !slices.Equal(got, want) {
+		t.Fatalf("admin MCP read tools = %v, want shared list %v", got, want)
+	}
 	registered := srv.RegisteredToolNames()
 	for _, stale := range []string{"create_faq_draft", "update_faq_draft"} {
 		if slices.Contains(registered, stale) {

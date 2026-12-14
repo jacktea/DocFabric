@@ -956,6 +956,18 @@
       "path": "phase-3/README.md#p3-e16"
     },
     {
+      "id": "P3-E17",
+      "phase": 3,
+      "title": "Agent Skill 随 docfabric CLI 分发与一条命令安装（2026-12-14 立项）",
+      "issue_ids": [
+        "P3-T078",
+        "P3-T079",
+        "P3-T080",
+        "P3-T081"
+      ],
+      "path": "phase-3/README.md#p3-e17"
+    },
+    {
       "id": "P8-E04",
       "phase": 8,
       "title": "Wave 0：致命止血（安全红线、排他锁、Worker 死锁、OOM 与未提交改动收敛）（2026-12-12 立项）",
@@ -6781,6 +6793,70 @@
         "evidence/P3-T077.md"
       ],
       "handoff": "handoffs/P3-E16-closeout-next-session.md"
+    },
+    {
+      "id": "P3-T078",
+      "phase": 3,
+      "epic": "P3-E17",
+      "title": "P3-E17 立项冻结、Agent Skill 源包与工具清单钉住",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T077",
+        "P3-T073"
+      ],
+      "owner": "ZCode (GLM-5.4)",
+      "path": "phase-3/P3-T078.md",
+      "baseline": "codex/agent-skill-install@d9a1c3e5",
+      "started_at": "2026-12-14",
+      "review": "self_review_passed",
+      "completed_at": "2026-12-14",
+      "evidence": [
+        "evidence/P3-T078.md"
+      ],
+      "handoff": "handoffs/P3-T079-next-session.md"
+    },
+    {
+      "id": "P3-T079",
+      "phase": 3,
+      "epic": "P3-E17",
+      "title": "docfabric agent install / doctor / uninstall 一条命令安装",
+      "status": "In Progress",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T078"
+      ],
+      "path": "phase-3/P3-T079.md",
+      "owner": "ZCode (GLM-5.4)",
+      "baseline": "codex/agent-skill-install@d9a1c3e5",
+      "started_at": "2026-12-14",
+      "handoff": "handoffs/P3-T079-next-session.md"
+    },
+    {
+      "id": "P3-T080",
+      "phase": 3,
+      "epic": "P3-E17",
+      "title": "管理端一条命令安装指引、未签名首次运行指引与文档同步",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T078",
+        "P3-T079"
+      ],
+      "path": "phase-3/P3-T080.md"
+    },
+    {
+      "id": "P3-T081",
+      "phase": 3,
+      "epic": "P3-E17",
+      "title": "P3-E17 真实环境端到端验收、根级门禁与批次收口",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T079",
+        "P3-T080"
+      ],
+      "path": "phase-3/P3-T081.md"
     },
     {
       "id": "P8-T009",
