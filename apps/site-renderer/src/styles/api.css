@@ -591,6 +591,18 @@
   overflow-wrap: anywhere;
 }
 
+.api-type-link {
+  color: var(--reader-brand);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+}
+
+.api-nested-prefix {
+  color: var(--reader-muted);
+  font-weight: 400;
+}
+
 .api-null,
 .api-required,
 .api-chip,

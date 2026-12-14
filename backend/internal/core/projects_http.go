@@ -203,8 +203,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		apiDefinitionRevision := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && r.Method == "GET"
 		apiDefinitionPreflight := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[3] == "preflight" && r.Method == "POST"
 		apiDefinitionContract := len(segment) == 5 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[4] == "contract" && r.Method == "GET"
+		apiDefinitionTryIt := len(segment) == 5 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[4] == "try-it" && r.Method == "POST"
 		apiDefinitionGuide := len(segment) == 6 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[4] == "ai" && segment[5] == "generate-guide" && r.Method == "POST"
-		apiDefinitionRoute := projectApiDefinitions || apiDefinitionTrash || apiDefinitionTrashEmpty || apiDefinitionSingle || apiDefinitionDeletePreflight || apiDefinitionRestore || apiDefinitionPurge || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision || apiDefinitionPreflight || apiDefinitionContract || apiDefinitionGuide
+		apiDefinitionRoute := projectApiDefinitions || apiDefinitionTrash || apiDefinitionTrashEmpty || apiDefinitionSingle || apiDefinitionDeletePreflight || apiDefinitionRestore || apiDefinitionPurge || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision || apiDefinitionPreflight || apiDefinitionContract || apiDefinitionTryIt || apiDefinitionGuide
 		history := len(segment) == 3 && segment[0] == "sites" && segment[2] == "history" && r.Method == "GET"
 		rollback := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "rollback" && (r.Method == "GET" || r.Method == "POST")
 		activation := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "activation" && (r.Method == "GET" || r.Method == "POST")
@@ -508,6 +509,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				}
 				if (apiDefinitionRevisions && r.Method == "POST") || apiDefinitionPreflight {
 					limit = 12 << 20
+				}
+				if apiDefinitionTryIt {
+					limit = 2 << 20
 				}
 				if mermaidCachePut {
 					limit = 16 << 20
@@ -957,6 +961,17 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				err = response.write(w)
 			}
 		case apiDefinitionRoute:
+			if apiDefinitionTryIt {
+				result, e := a.ExecuteApiDefinitionTryIt(ctx, coreapi.ExecuteApiDefinitionTryItRequestObject{
+					ApiDefinitionId: segment[1],
+					Revision:        coreapi.RevisionNumber(assetVersionNumber(segment[3])),
+				})
+				err = e
+				if err == nil {
+					err = result.VisitExecuteApiDefinitionTryItResponse(w)
+				}
+				break
+			}
 			op := "api-definition-get"
 			target := 0
 			switch {

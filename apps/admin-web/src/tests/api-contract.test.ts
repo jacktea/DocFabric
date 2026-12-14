@@ -2,6 +2,10 @@ import { FixtureApiDefinitionService } from "../fixtures/services/apiDefinitionS
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildCurlCommand,
+  buildSampleJsonText,
+  buildSchemaFieldTree,
+  buildTryItUrl,
   effectiveSecurity,
   filterOperations,
   filterSchemas,
@@ -153,4 +157,67 @@ test("P6-T004: invalid retained revision exposes unresolved references read-only
     service.getApiDefinitionContract("api-airplm-contract", 99),
     /NOT_FOUND|404/,
   );
+});
+
+test("ADR-075: schema field tree expands nested refs without infinite cycles and builds sample JSON", async () => {
+  const contract = await richContract();
+  const petTree = buildSchemaFieldTree(contract, "Pet");
+  assert(petTree.length > 0);
+  const ownerField = petTree.find((node) => node.name === "owner");
+  assert(ownerField);
+  assert.equal(ownerField.ref, "Owner");
+  assert.equal(ownerField.cycleFolded, true);
+
+  const createOp = contract.operations.find(
+    (op) => op.operationId === "createPet",
+  );
+  assert(createOp?.requestBody);
+  const sampleJson = buildSampleJsonText(contract, createOp.requestBody.schema);
+  assert(sampleJson && sampleJson.startsWith("{"));
+  const parsed = JSON.parse(sampleJson) as Record<string, unknown>;
+  assert.equal(typeof parsed, "object");
+});
+
+test("ADR-075: buildTryItUrl, buildCurlCommand, and Fixture Try-It execution", async () => {
+  const url = buildTryItUrl(
+    "https://api.example.com/v1/",
+    "/pets/{petId}/owners",
+    { petId: "pet 1" },
+    { limit: "20", empty: "" },
+  );
+  assert.equal(url, "https://api.example.com/v1/pets/pet%201/owners?limit=20");
+
+  const curl = buildCurlCommand(
+    "POST",
+    url,
+    [{ name: "Authorization", value: "Bearer secret" }],
+    '{"name":"Milo"}',
+  );
+  assert.match(curl, /curl -X POST/);
+  assert.match(curl, /Authorization: Bearer secret/);
+
+  const service = new FixtureApiDefinitionService();
+  const okRes = await service.executeApiDefinitionTryIt(
+    "api-airplm-contract",
+    2,
+    {
+      method: "POST",
+      url: "https://api.airplm.example.com/v1/pets",
+      headers: [{ name: "Content-Type", value: "application/json" }],
+      body: '{"name":"Milo"}',
+    },
+  );
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.status, 201);
+
+  const ssrfRes = await service.executeApiDefinitionTryIt(
+    "api-airplm-contract",
+    2,
+    {
+      method: "GET",
+      url: "http://127.0.0.1:8080/internal",
+    },
+  );
+  assert.equal(ssrfRes.ok, false);
+  assert.equal(ssrfRes.diagnosticCode, "SSRF_BLOCKED");
 });

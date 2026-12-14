@@ -1482,6 +1482,63 @@ func (e ApiTokenAccessScope) Valid() bool {
 	}
 }
 
+// Defines values for ApiTryItMethod.
+const (
+	DELETE  ApiTryItMethod = "DELETE"
+	GET     ApiTryItMethod = "GET"
+	HEAD    ApiTryItMethod = "HEAD"
+	OPTIONS ApiTryItMethod = "OPTIONS"
+	PATCH   ApiTryItMethod = "PATCH"
+	POST    ApiTryItMethod = "POST"
+	PUT     ApiTryItMethod = "PUT"
+)
+
+// Valid indicates whether the value is a known member of the ApiTryItMethod enum.
+func (e ApiTryItMethod) Valid() bool {
+	switch e {
+	case DELETE:
+		return true
+	case GET:
+		return true
+	case HEAD:
+		return true
+	case OPTIONS:
+		return true
+	case PATCH:
+		return true
+	case POST:
+		return true
+	case PUT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApiTryItResultDiagnosticCode.
+const (
+	REDIRECTREJECTED    ApiTryItResultDiagnosticCode = "REDIRECT_REJECTED"
+	SSRFBLOCKED         ApiTryItResultDiagnosticCode = "SSRF_BLOCKED"
+	TIMEOUT             ApiTryItResultDiagnosticCode = "TIMEOUT"
+	UPSTREAMUNREACHABLE ApiTryItResultDiagnosticCode = "UPSTREAM_UNREACHABLE"
+)
+
+// Valid indicates whether the value is a known member of the ApiTryItResultDiagnosticCode enum.
+func (e ApiTryItResultDiagnosticCode) Valid() bool {
+	switch e {
+	case REDIRECTREJECTED:
+		return true
+	case SSRFBLOCKED:
+		return true
+	case TIMEOUT:
+		return true
+	case UPSTREAMUNREACHABLE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ArchiveImportPreviewFormat.
 const (
 	ArchiveImportPreviewFormatArchiveMarkdown ArchiveImportPreviewFormat = "archive_markdown"
@@ -10651,6 +10708,44 @@ type ApiDefinitionValidationDiagnosticSeverity string
 
 // ApiTokenAccessScope defines model for ApiTokenAccessScope.
 type ApiTokenAccessScope string
+
+// ApiTryItHeader defines model for ApiTryItHeader.
+type ApiTryItHeader struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+
+// ApiTryItMethod defines model for ApiTryItMethod.
+type ApiTryItMethod string
+
+// ApiTryItRequest defines model for ApiTryItRequest.
+type ApiTryItRequest struct {
+	Body    nullable.Nullable[string] `json:"body,omitempty"`
+	Headers *[]ApiTryItHeader         `json:"headers,omitempty"`
+	Method  ApiTryItMethod            `json:"method"`
+	Url     string                    `json:"url"`
+}
+
+// ApiTryItResult defines model for ApiTryItResult.
+type ApiTryItResult struct {
+	ApiDefinitionId Id                                              `json:"apiDefinitionId"`
+	Body            nullable.Nullable[string]                       `json:"body"`
+	BodyTruncated   bool                                            `json:"bodyTruncated"`
+	DiagnosticCode  nullable.Nullable[ApiTryItResultDiagnosticCode] `json:"diagnosticCode"`
+	ErrorMessage    nullable.Nullable[string]                       `json:"errorMessage"`
+	ExecutedAt      time.Time                                       `json:"executedAt"`
+	Headers         []ApiTryItHeader                                `json:"headers"`
+	LatencyMs       int                                             `json:"latencyMs"`
+	Method          ApiTryItMethod                                  `json:"method"`
+	Ok              bool                                            `json:"ok"`
+	RequestUrl      string                                          `json:"requestUrl"`
+	Revision        RevisionNumber                                  `json:"revision"`
+	Status          nullable.Nullable[int]                          `json:"status"`
+	StatusText      nullable.Nullable[string]                       `json:"statusText"`
+}
+
+// ApiTryItResultDiagnosticCode defines model for ApiTryItResult.DiagnosticCode.
+type ApiTryItResultDiagnosticCode string
 
 // ApplyAiJobConflictProblem defines model for ApplyAiJobConflictProblem.
 type ApplyAiJobConflictProblem struct {
@@ -19947,6 +20042,9 @@ type PreflightApiDefinitionRevisionJSONRequestBody = PreflightApiDefinitionRevis
 // GenerateApiDefinitionGuideJSONRequestBody defines body for GenerateApiDefinitionGuide for application/json ContentType.
 type GenerateApiDefinitionGuideJSONRequestBody = GenerateApiGuideRequest
 
+// ExecuteApiDefinitionTryItJSONRequestBody defines body for ExecuteApiDefinitionTryIt for application/json ContentType.
+type ExecuteApiDefinitionTryItJSONRequestBody = ApiTryItRequest
+
 // RenameAssetFolderJSONRequestBody defines body for RenameAssetFolder for application/json ContentType.
 type RenameAssetFolderJSONRequestBody = RenameAssetFolder
 
@@ -29015,6 +29113,9 @@ type ServerInterface interface {
 	// GetApiDefinitionContract getApiDefinitionContract
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision}/contract)
 	GetApiDefinitionContract(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber)
+	// ExecuteApiDefinitionTryIt Execute a live API Try-It request through the authenticated admin proxy
+	// (POST /api-definitions/{apiDefinitionId}/revisions/{revision}/try-it)
+	ExecuteApiDefinitionTryIt(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber)
 	// DeleteAssetFolder Delete one empty Asset folder
 	// (DELETE /asset-folders/{folderId})
 	DeleteAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id)
@@ -30667,6 +30768,41 @@ func (siw *ServerInterfaceWrapper) GetApiDefinitionContract(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetApiDefinitionContract(w, r, apiDefinitionId, revision)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExecuteApiDefinitionTryIt operation middleware
+func (siw *ServerInterfaceWrapper) ExecuteApiDefinitionTryIt(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apiDefinitionId" -------------
+	var apiDefinitionId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apiDefinitionId", r.PathValue("apiDefinitionId"), &apiDefinitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apiDefinitionId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "revision" -------------
+	var revision RevisionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revision", r.PathValue("revision"), &revision, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revision", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExecuteApiDefinitionTryIt(w, r, apiDefinitionId, revision)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -45706,6 +45842,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}", wrapper.GetApiDefinitionRevision)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}/ai/generate-guide", wrapper.GenerateApiDefinitionGuide)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}/contract", wrapper.GetApiDefinitionContract)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}/try-it", wrapper.ExecuteApiDefinitionTryIt)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/asset-folders/{folderId}", wrapper.DeleteAssetFolder)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/asset-folders/{folderId}", wrapper.GetAssetFolder)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/asset-folders/{folderId}", wrapper.RenameAssetFolder)
@@ -49049,6 +49186,124 @@ type GetApiDefinitionContract422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetApiDefinitionContract422ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExecuteApiDefinitionTryItRequestObject struct {
+	ApiDefinitionId Id             `json:"apiDefinitionId"`
+	Revision        RevisionNumber `json:"revision"`
+	Body            *ExecuteApiDefinitionTryItJSONRequestBody
+}
+
+type ExecuteApiDefinitionTryItResponseObject interface {
+	VisitExecuteApiDefinitionTryItResponse(w http.ResponseWriter) error
+}
+
+type ExecuteApiDefinitionTryIt200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ExecuteApiDefinitionTryIt200JSONResponse struct {
+	Body    ApiTryItResult
+	Headers ExecuteApiDefinitionTryIt200ResponseHeaders
+}
+
+func (response ExecuteApiDefinitionTryIt200JSONResponse) VisitExecuteApiDefinitionTryItResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExecuteApiDefinitionTryIt400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ExecuteApiDefinitionTryIt400ApplicationProblemPlusJSONResponse) VisitExecuteApiDefinitionTryItResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExecuteApiDefinitionTryIt401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ExecuteApiDefinitionTryIt401ApplicationProblemPlusJSONResponse) VisitExecuteApiDefinitionTryItResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExecuteApiDefinitionTryIt403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ExecuteApiDefinitionTryIt403ApplicationProblemPlusJSONResponse) VisitExecuteApiDefinitionTryItResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExecuteApiDefinitionTryIt404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ExecuteApiDefinitionTryIt404ApplicationProblemPlusJSONResponse) VisitExecuteApiDefinitionTryItResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExecuteApiDefinitionTryIt422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ExecuteApiDefinitionTryIt422ApplicationProblemPlusJSONResponse) VisitExecuteApiDefinitionTryItResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -86434,6 +86689,9 @@ type StrictServerInterface interface {
 	// GetApiDefinitionContract getApiDefinitionContract
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision}/contract)
 	GetApiDefinitionContract(ctx context.Context, request GetApiDefinitionContractRequestObject) (GetApiDefinitionContractResponseObject, error)
+	// ExecuteApiDefinitionTryIt Execute a live API Try-It request through the authenticated admin proxy
+	// (POST /api-definitions/{apiDefinitionId}/revisions/{revision}/try-it)
+	ExecuteApiDefinitionTryIt(ctx context.Context, request ExecuteApiDefinitionTryItRequestObject) (ExecuteApiDefinitionTryItResponseObject, error)
 	// DeleteAssetFolder Delete one empty Asset folder
 	// (DELETE /asset-folders/{folderId})
 	DeleteAssetFolder(ctx context.Context, request DeleteAssetFolderRequestObject) (DeleteAssetFolderResponseObject, error)
@@ -87839,6 +88097,40 @@ func (sh *strictHandler) GetApiDefinitionContract(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetApiDefinitionContractResponseObject); ok {
 		if err := validResponse.VisitGetApiDefinitionContractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExecuteApiDefinitionTryIt operation middleware
+func (sh *strictHandler) ExecuteApiDefinitionTryIt(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber) {
+	var request ExecuteApiDefinitionTryItRequestObject
+
+	request.ApiDefinitionId = apiDefinitionId
+	request.Revision = revision
+
+	var body ExecuteApiDefinitionTryItJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ExecuteApiDefinitionTryIt(ctx, request.(ExecuteApiDefinitionTryItRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExecuteApiDefinitionTryIt")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExecuteApiDefinitionTryItResponseObject); ok {
+		if err := validResponse.VisitExecuteApiDefinitionTryItResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

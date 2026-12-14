@@ -303,3 +303,325 @@ export function schemeTypeLabel(type: string): string {
       return "未识别类型";
   }
 }
+
+export function schemaByName(
+  contract: ApiDefinitionContract,
+  name: string,
+): ApiContractSchema | null {
+  return contract.schemas.find((schema) => schema.name === name) ?? null;
+}
+
+export function schemaForTypeRef(
+  contract: ApiDefinitionContract,
+  typeRef: ApiContractTypeRef,
+): ApiContractSchema | null {
+  if (typeRef.ref) return schemaByName(contract, typeRef.ref);
+  if (typeRef.items?.ref) return schemaByName(contract, typeRef.items.ref);
+  return null;
+}
+
+export function typeRefSchemaName(typeRef: ApiContractTypeRef): string | null {
+  if (typeRef.ref) return typeRef.ref;
+  if (typeRef.items?.ref) return typeRef.items.ref;
+  return null;
+}
+
+export interface SchemaFieldNode {
+  key: string;
+  name: string;
+  type: string;
+  format: string | null;
+  nullable: boolean;
+  required: boolean;
+  readOnly: boolean;
+  deprecated: boolean;
+  description: string | null;
+  enumValues: string[];
+  constraints: string[];
+  ref: string | null;
+  cycleFolded: boolean;
+  children: SchemaFieldNode[];
+  unionRefs: { kind: "oneOf" | "anyOf"; refs: string[] }[];
+}
+
+function resolveSchemaProperties(
+  contract: ApiDefinitionContract,
+  schema: ApiContractSchema,
+  visited: Set<string>,
+): ApiContractSchemaProperty[] {
+  const merged = new Map<string, ApiContractSchemaProperty>();
+  for (const baseName of schema.allOf) {
+    if (visited.has(baseName)) continue;
+    const base = schemaByName(contract, baseName);
+    if (!base) continue;
+    const nextVisited = new Set(visited);
+    nextVisited.add(baseName);
+    for (const prop of resolveSchemaProperties(contract, base, nextVisited)) {
+      merged.set(prop.name, prop);
+    }
+  }
+  for (const prop of schema.properties) {
+    merged.set(prop.name, prop);
+  }
+  return [...merged.values()];
+}
+
+export function buildSchemaFieldTree(
+  contract: ApiDefinitionContract,
+  schemaName: string,
+  maxDepth = 5,
+): SchemaFieldNode[] {
+  const walk = (
+    name: string,
+    prefix: string,
+    depth: number,
+    ancestors: Set<string>,
+  ): SchemaFieldNode[] => {
+    const schema = schemaByName(contract, name);
+    if (!schema) return [];
+    const nextAncestors = new Set(ancestors);
+    nextAncestors.add(name);
+    const props = resolveSchemaProperties(contract, schema, nextAncestors);
+    return props.map((property) => {
+      const childRef = property.ref;
+      const isCycle = Boolean(
+        property.cycle || (childRef && nextAncestors.has(childRef)),
+      );
+      const childSchema =
+        childRef && !isCycle && depth < maxDepth
+          ? schemaByName(contract, childRef)
+          : null;
+      const unionRefs: { kind: "oneOf" | "anyOf"; refs: string[] }[] = [];
+      if (childSchema) {
+        if (childSchema.oneOf.length > 0) {
+          unionRefs.push({ kind: "oneOf", refs: childSchema.oneOf });
+        }
+        if (childSchema.anyOf.length > 0) {
+          unionRefs.push({ kind: "anyOf", refs: childSchema.anyOf });
+        }
+      }
+      const key = `${prefix}.${property.name}`;
+      return {
+        key,
+        name: property.name,
+        type: typeLabel(property),
+        format: property.format,
+        nullable: property.nullable,
+        required: property.required,
+        readOnly: property.readOnly,
+        deprecated: property.deprecated,
+        description: property.description,
+        enumValues: property.enum,
+        constraints: constraintLabels(property),
+        ref: childRef,
+        cycleFolded: isCycle,
+        children:
+          childRef && !isCycle && depth < maxDepth
+            ? walk(childRef, key, depth + 1, nextAncestors)
+            : [],
+        unionRefs,
+      };
+    });
+  };
+  return walk(schemaName, schemaName, 0, new Set<string>());
+}
+
+const MAX_SAMPLE_DEPTH = 5;
+
+function sampleScalar(
+  type: string,
+  format: string | null,
+  enumValues: string[],
+  defaultVal: string | null,
+  minimum: number | null,
+): unknown {
+  if (defaultVal !== null && defaultVal !== "") {
+    if (type === "integer" || type === "number") {
+      const n = Number(defaultVal);
+      if (!Number.isNaN(n)) return n;
+    }
+    if (type === "boolean") return defaultVal === "true";
+    return defaultVal;
+  }
+  if (enumValues.length > 0) {
+    const first = enumValues[0];
+    if (type === "integer" || type === "number") {
+      const n = Number(first);
+      if (!Number.isNaN(n)) return n;
+    }
+    if (type === "boolean") return first === "true";
+    return first;
+  }
+  if (type === "integer") {
+    return minimum !== null ? Math.ceil(minimum) : 1;
+  }
+  if (type === "number") {
+    return minimum !== null ? minimum : 1.0;
+  }
+  if (type === "boolean") {
+    return true;
+  }
+  if (type === "object") {
+    return {};
+  }
+  if (type === "array") {
+    return [];
+  }
+  switch (format) {
+    case "date-time":
+      return "2026-12-14T00:00:00Z";
+    case "date":
+      return "2026-12-14";
+    case "email":
+      return "user@example.com";
+    case "uuid":
+      return "01950000-0000-7000-8000-000000000001";
+    case "uri":
+    case "url":
+      return "https://api.example.com";
+    default:
+      return "string";
+  }
+}
+
+export function buildSampleValueForSchema(
+  contract: ApiDefinitionContract,
+  schemaName: string,
+  visited = new Set<string>(),
+  depth = 0,
+): unknown {
+  if (visited.has(schemaName) || depth >= MAX_SAMPLE_DEPTH) {
+    return {};
+  }
+  const schema = schemaByName(contract, schemaName);
+  if (!schema) return {};
+  const nextVisited = new Set(visited);
+  nextVisited.add(schemaName);
+
+  if (schema.oneOf.length > 0) {
+    return buildSampleValueForSchema(
+      contract,
+      schema.oneOf[0],
+      nextVisited,
+      depth + 1,
+    );
+  }
+  if (schema.anyOf.length > 0) {
+    return buildSampleValueForSchema(
+      contract,
+      schema.anyOf[0],
+      nextVisited,
+      depth + 1,
+    );
+  }
+
+  const props = resolveSchemaProperties(contract, schema, nextVisited);
+  if (props.length === 0) {
+    if (schema.type === "array") return [];
+    return sampleScalar(schema.type, schema.format, [], null, null);
+  }
+  const out: Record<string, unknown> = {};
+  for (const prop of props) {
+    if (prop.ref) {
+      if (prop.cycle || nextVisited.has(prop.ref)) {
+        out[prop.name] = prop.nullable ? null : {};
+      } else {
+        out[prop.name] = buildSampleValueForSchema(
+          contract,
+          prop.ref,
+          nextVisited,
+          depth + 1,
+        );
+      }
+    } else if (prop.type === "array") {
+      out[prop.name] = [];
+    } else {
+      out[prop.name] = sampleScalar(
+        prop.type,
+        prop.format,
+        prop.enum,
+        prop.constraints.default,
+        prop.constraints.minimum,
+      );
+    }
+  }
+  return out;
+}
+
+export function buildSampleValueForTypeRef(
+  contract: ApiDefinitionContract,
+  typeRef: ApiContractTypeRef,
+  visited = new Set<string>(),
+  depth = 0,
+): unknown {
+  if (depth >= MAX_SAMPLE_DEPTH) return null;
+  if (typeRef.ref) {
+    return buildSampleValueForSchema(contract, typeRef.ref, visited, depth);
+  }
+  if (typeRef.items) {
+    const itemValue = buildSampleValueForTypeRef(
+      contract,
+      typeRef.items,
+      visited,
+      depth + 1,
+    );
+    return itemValue === null ? [] : [itemValue];
+  }
+  if (typeRef.type === "array") return [];
+  if (typeRef.type === "unknown") return null;
+  return sampleScalar(typeRef.type, typeRef.format, [], null, null);
+}
+
+export function buildSampleJsonText(
+  contract: ApiDefinitionContract,
+  typeRef: ApiContractTypeRef,
+): string | null {
+  const sample = buildSampleValueForTypeRef(contract, typeRef);
+  if (sample === null) return null;
+  return JSON.stringify(sample, null, 2);
+}
+
+export function buildTryItUrl(
+  baseUrl: string,
+  pathTemplate: string,
+  pathParams: Record<string, string>,
+  queryParams: Record<string, string>,
+): string {
+  const cleanBase = baseUrl.trim().replace(/\/+$/, "");
+  const resolvedPath = pathTemplate.replace(
+    /\{([^}]+)\}/g,
+    (_full, rawName: string) => {
+      const value = (pathParams[rawName] ?? "").trim();
+      return value ? encodeURIComponent(value) : `{${rawName}}`;
+    },
+  );
+  const pathPart = resolvedPath.startsWith("/")
+    ? resolvedPath
+    : `/${resolvedPath}`;
+  const fullBase = cleanBase ? `${cleanBase}${pathPart}` : pathPart;
+  const search = new URLSearchParams();
+  for (const [key, val] of Object.entries(queryParams)) {
+    if (val !== "") search.set(key, val);
+  }
+  const qs = search.toString();
+  return qs ? `${fullBase}?${qs}` : fullBase;
+}
+
+export function buildCurlCommand(
+  method: string,
+  url: string,
+  headers: { name: string; value: string }[],
+  body: string,
+): string {
+  const parts: string[] = [`curl -X ${method} '${url.replace(/'/g, "'\\''")}'`];
+  for (const h of headers) {
+    if (!h.name.trim()) continue;
+    parts.push(
+      `  -H '${h.name.trim().replace(/'/g, "'\\''")}: ${h.value.replace(/'/g, "'\\''")}'`,
+    );
+  }
+  if (body.trim() && method !== "GET" && method !== "HEAD") {
+    parts.push(`  -d '${body.replace(/'/g, "'\\''")}'`);
+  }
+  return parts.join(" \\\n");
+}

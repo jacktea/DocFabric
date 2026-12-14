@@ -18,19 +18,21 @@ interface ReaderRevision {
 }
 
 /**
- * P6-T004 只读契约阅读壳：固定 Revision、切换修订重新拉取、加载/错误/空态。
- * 不提供 Try It、密钥输入或运行时调用。
+ * P6-T004 & ADR-075 契约阅读与管理端调试外壳：固定 Revision、切换修订重新拉取、
+ * 接口/模型跨页签联动，以及管理端受控 Try-It 代理执行。
  */
 export function ApiContractReader({
   service,
   apiDefinitionId,
   tab,
   latestRevision,
+  onNavigateTab,
 }: {
   service: ApiDefinitionService;
   apiDefinitionId: string;
   tab: ContractTab;
   latestRevision: number | null;
+  onNavigateTab?: (tab: ContractTab) => void;
 }) {
   const [revisions, setRevisions] = useState<ReaderRevision[] | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -38,6 +40,12 @@ export function ApiContractReader({
   const [error, setError] = useState<ViewError | null>(null);
   const [loading, setLoading] = useState(true);
   const [retryToken, setRetryToken] = useState(0);
+  const [selectedOperationKey, setSelectedOperationKey] = useState<
+    string | null
+  >(null);
+  const [selectedSchemaName, setSelectedSchemaName] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -181,10 +189,10 @@ export function ApiContractReader({
           </StatusBadge>
         )}
         <StatusBadge tone="accent" className="text-[11px]">
-          只读契约快照 · OpenAPI {contract.openapiVersion}
+          契约快照 · OpenAPI {contract.openapiVersion}
         </StatusBadge>
         <span className="text-[11px] text-muted-foreground">
-          不提供 Try It、密钥输入或运行时调用保证。
+          支持管理端在线代理调试（Try It）· 调试凭据仅存当前会话内存不落库
         </span>
       </div>
       {contract.unresolvedReferences.length > 0 && (
@@ -204,8 +212,39 @@ export function ApiContractReader({
           </AlertDescription>
         </Alert>
       )}
-      {tab === "operations" && <ApiContractOperationsTab contract={contract} />}
-      {tab === "schemas" && <ApiContractSchemasTab contract={contract} />}
+      {tab === "operations" && (
+        <ApiContractOperationsTab
+          contract={contract}
+          apiDefinitionId={apiDefinitionId}
+          revision={selected ?? contract.revision}
+          service={service}
+          selectedOperationKey={selectedOperationKey}
+          onSelectOperationKey={setSelectedOperationKey}
+          onOpenSchemaTab={
+            onNavigateTab
+              ? (schemaName) => {
+                  setSelectedSchemaName(schemaName);
+                  onNavigateTab("schemas");
+                }
+              : undefined
+          }
+        />
+      )}
+      {tab === "schemas" && (
+        <ApiContractSchemasTab
+          contract={contract}
+          selectedSchemaName={selectedSchemaName}
+          onSelectSchemaName={setSelectedSchemaName}
+          onOpenOperationTab={
+            onNavigateTab
+              ? (opKey) => {
+                  setSelectedOperationKey(opKey);
+                  onNavigateTab("operations");
+                }
+              : undefined
+          }
+        />
+      )}
       {tab === "security" && <ApiContractSecurityTab contract={contract} />}
     </section>
   );

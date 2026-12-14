@@ -12,6 +12,7 @@ import {
   constraintLabels,
   effectiveSecurity,
   filterOperations,
+  nestedPropertyRows,
   operationGroups,
   primaryResponse,
   requestBodySchema,
@@ -356,5 +357,123 @@ test("empty security, missing schemas and unknown types render honest labels", (
       },
     }),
     null,
+  );
+});
+
+test("nestedPropertyRows expands nested schema refs and folds cycles", () => {
+  const cyclicContract: ApiDefinitionContract = {
+    ...contract,
+    schemas: [
+      {
+        name: "Parent",
+        type: "object",
+        format: null,
+        nullable: false,
+        description: null,
+        deprecated: false,
+        required: ["child"],
+        allOf: [],
+        oneOf: [],
+        anyOf: [],
+        cycle: true,
+        properties: [
+          {
+            name: "child",
+            type: "object",
+            format: null,
+            nullable: false,
+            ref: "Child",
+            required: true,
+            readOnly: false,
+            deprecated: false,
+            description: null,
+            enum: [],
+            constraints: {
+              minLength: null,
+              maxLength: null,
+              minimum: null,
+              maximum: null,
+              pattern: null,
+              default: null,
+            },
+            cycle: false,
+          },
+        ],
+      },
+      {
+        name: "Child",
+        type: "object",
+        format: null,
+        nullable: false,
+        description: null,
+        deprecated: false,
+        required: [],
+        allOf: [],
+        oneOf: [],
+        anyOf: [],
+        cycle: true,
+        properties: [
+          {
+            name: "title",
+            type: "string",
+            format: null,
+            nullable: false,
+            ref: null,
+            required: false,
+            readOnly: false,
+            deprecated: false,
+            description: null,
+            enum: [],
+            constraints: {
+              minLength: null,
+              maxLength: null,
+              minimum: null,
+              maximum: null,
+              pattern: null,
+              default: null,
+            },
+            cycle: false,
+          },
+          {
+            name: "backToParent",
+            type: "object",
+            format: null,
+            nullable: true,
+            ref: "Parent",
+            required: false,
+            readOnly: false,
+            deprecated: false,
+            description: null,
+            enum: [],
+            constraints: {
+              minLength: null,
+              maxLength: null,
+              minimum: null,
+              maximum: null,
+              pattern: null,
+              default: null,
+            },
+            cycle: true,
+          },
+        ],
+      },
+    ],
+  };
+  const rows = nestedPropertyRows(
+    cyclicContract,
+    cyclicContract.schemas[0],
+    "zh-CN",
+  );
+  assert.deepEqual(
+    rows.map((r) => ({
+      path: r.path,
+      depth: r.depth,
+      cycleFolded: r.cycleFolded,
+    })),
+    [
+      { path: "child", depth: 0, cycleFolded: false },
+      { path: "child.title", depth: 1, cycleFolded: false },
+      { path: "child.backToParent", depth: 1, cycleFolded: true },
+    ],
   );
 });

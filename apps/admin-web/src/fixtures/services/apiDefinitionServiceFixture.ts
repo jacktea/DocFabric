@@ -2,7 +2,11 @@
 // production graph; loaded on demand by src/fixtures/demoServices.ts.
 import type { Tagged } from "../../services/editorService.ts";
 import { randomId } from "../../utils/randomId.ts";
-import type { ApiDefinitionContract } from "../../services/apiContractTypes.ts";
+import type {
+  ApiDefinitionContract,
+  ApiTryItRequest,
+  ApiTryItResult,
+} from "../../services/apiContractTypes.ts";
 import { fixtureApiContract } from "../../services/apiContractFixture.ts";
 import type { components } from "@docfabric/core-client";
 import type {
@@ -489,6 +493,108 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
     if (!found)
       throw apiDefinitionHttpError(404, { code: "NOT_FOUND" }, "revision");
     return structuredClone(fixtureApiContract(found));
+  }
+
+  async executeApiDefinitionTryIt(
+    apiDefinitionId: string,
+    revision: number,
+    input: ApiTryItRequest,
+  ): Promise<ApiTryItResult> {
+    this.guardRead();
+    const found = this.entry(apiDefinitionId).revisions.find(
+      (r) => r.revision === revision,
+    );
+    if (!found)
+      throw apiDefinitionHttpError(404, { code: "NOT_FOUND" }, "revision");
+    let parsed: URL;
+    try {
+      parsed = new URL(input.url);
+    } catch {
+      throw apiDefinitionHttpError(
+        422,
+        { code: "VALIDATION_FAILED" },
+        "try-it",
+      );
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw apiDefinitionHttpError(
+        422,
+        { code: "VALIDATION_FAILED" },
+        "try-it",
+      );
+    }
+    const host = parsed.hostname.toLowerCase();
+    const blocked =
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1" ||
+      host === "169.254.169.254" ||
+      host.startsWith("10.") ||
+      host.startsWith("192.168.");
+    const now = new Date().toISOString();
+    if (blocked) {
+      return {
+        apiDefinitionId,
+        revision,
+        ok: false,
+        method: input.method,
+        requestUrl: input.url,
+        status: null,
+        statusText: null,
+        headers: [],
+        body: null,
+        bodyTruncated: false,
+        latencyMs: 3,
+        diagnosticCode: "SSRF_BLOCKED",
+        errorMessage:
+          "目标地址被服务端 SSRF 安全策略拦截（禁止访问回环、私网或元数据地址）",
+        executedAt: now,
+      };
+    }
+    let parsedRequestBody: unknown = null;
+    if (input.body) {
+      try {
+        parsedRequestBody = JSON.parse(input.body);
+      } catch {
+        parsedRequestBody = input.body;
+      }
+    }
+    const status = input.method === "POST" ? 201 : 200;
+    return {
+      apiDefinitionId,
+      revision,
+      ok: true,
+      method: input.method,
+      requestUrl: input.url,
+      status,
+      statusText: status === 201 ? "201 Created" : "200 OK",
+      headers: [
+        { name: "content-type", value: "application/json" },
+        { name: "x-demo-try-it", value: "fixture" },
+      ],
+      body: JSON.stringify(
+        {
+          demo: true,
+          method: input.method,
+          url: input.url,
+          receivedHeaders: (input.headers ?? []).map((h) => ({
+            name: h.name,
+            value:
+              h.name.toLowerCase() === "authorization"
+                ? "***redacted***"
+                : h.value,
+          })),
+          receivedBody: parsedRequestBody,
+        },
+        null,
+        2,
+      ),
+      bodyTruncated: false,
+      latencyMs: 24,
+      diagnosticCode: null,
+      errorMessage: null,
+      executedAt: now,
+    };
   }
 
   async preflightApiDefinitionRevision(

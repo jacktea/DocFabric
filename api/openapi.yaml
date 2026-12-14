@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.102.0
+  version: 0.103.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -7938,6 +7938,46 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiDefinitionContract" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  "/api-definitions/{apiDefinitionId}/revisions/{revision}/try-it":
+    post:
+      operationId: executeApiDefinitionTryIt
+      tags: [API Definitions]
+      summary: Execute a live API Try-It request through the authenticated admin proxy
+      description: >-
+        Authenticated project members only (excluding read_only API tokens).
+        Validates the revision exists, releases the database transaction before
+        network I/O, enforces SSRF protections (blocking metadata, loopback
+        and private network addresses unless explicitly enabled by deployment
+        config), strips hop-by-hop headers, disables automatic redirects, and
+        returns the upstream response or structured proxy diagnostic without
+        persisting credentials, requests, or responses. ADR-075.
+      parameters:
+        - name: apiDefinitionId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: revision
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/RevisionNumber" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApiTryItRequest" }
+      responses:
+        "200":
+          description: Try-It execution result (upstream HTTP response or structured proxy diagnostic)
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiTryItResult" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -21367,6 +21407,93 @@ components:
           type: array
           maxItems: 200
           items: { $ref: "#/components/schemas/ApiContractUnresolvedReference" }
+    ApiTryItMethod:
+      type: string
+      enum: [GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS]
+    ApiTryItHeader:
+      type: object
+      additionalProperties: false
+      required: [name, value]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 128 }
+        value: { type: string, maxLength: 4096 }
+    ApiTryItRequest:
+      type: object
+      additionalProperties: false
+      required: [method, url]
+      properties:
+        method: { $ref: "#/components/schemas/ApiTryItMethod" }
+        url: { type: string, minLength: 1, maxLength: 2048 }
+        headers:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/ApiTryItHeader" }
+        body:
+          anyOf:
+            - { type: string, maxLength: 1048576 }
+            - { type: "null" }
+    ApiTryItResult:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          apiDefinitionId,
+          revision,
+          ok,
+          method,
+          requestUrl,
+          status,
+          statusText,
+          headers,
+          body,
+          bodyTruncated,
+          latencyMs,
+          diagnosticCode,
+          errorMessage,
+          executedAt,
+        ]
+      properties:
+        apiDefinitionId: { $ref: "#/components/schemas/Id" }
+        revision: { $ref: "#/components/schemas/RevisionNumber" }
+        ok: { type: boolean }
+        method: { $ref: "#/components/schemas/ApiTryItMethod" }
+        requestUrl: { type: string, minLength: 1, maxLength: 2048 }
+        status:
+          anyOf:
+            - { type: integer, minimum: 100, maximum: 599 }
+            - { type: "null" }
+        statusText:
+          anyOf:
+            - { type: string, maxLength: 128 }
+            - { type: "null" }
+        headers:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/ApiTryItHeader" }
+        body:
+          anyOf:
+            - { type: string, maxLength: 1048576 }
+            - { type: "null" }
+        bodyTruncated: { type: boolean }
+        latencyMs: { type: integer, minimum: 0 }
+        diagnosticCode:
+          anyOf:
+            - {
+                type: string,
+                enum:
+                  [
+                    SSRF_BLOCKED,
+                    TIMEOUT,
+                    REDIRECT_REJECTED,
+                    UPSTREAM_UNREACHABLE,
+                  ],
+              }
+            - { type: "null" }
+        errorMessage:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 500 }
+            - { type: "null" }
+        executedAt: { type: string, format: date-time }
     ImportApiDefinitionRevision:
       type: object
       additionalProperties: false

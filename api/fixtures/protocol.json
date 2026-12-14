@@ -76074,6 +76074,210 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "executeApiDefinitionTryIt-200",
+      "operationId": "executeApiDefinitionTryIt",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "body": {
+          "method": "GET",
+          "url": "https://api.example.invalid/v1/pets"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "apiDefinitionId": "api-1",
+            "revision": 3,
+            "ok": true,
+            "method": "GET",
+            "requestUrl": "https://api.example.invalid/v1/pets",
+            "status": 200,
+            "statusText": "200 OK",
+            "headers": [
+              { "name": "content-type", "value": "application/json" }
+            ],
+            "body": "[]",
+            "bodyTruncated": false,
+            "latencyMs": 18,
+            "diagnosticCode": null,
+            "errorMessage": null,
+            "executedAt": "2026-12-14T03:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "executeApiDefinitionTryIt-400",
+      "operationId": "executeApiDefinitionTryIt",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "body": {
+          "method": "GET",
+          "url": "https://api.example.invalid/v1/pets"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "executeApiDefinitionTryIt-401",
+      "operationId": "executeApiDefinitionTryIt",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "body": {
+          "method": "GET",
+          "url": "https://api.example.invalid/v1/pets"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "executeApiDefinitionTryIt-403",
+      "operationId": "executeApiDefinitionTryIt",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "body": {
+          "method": "GET",
+          "url": "https://api.example.invalid/v1/pets"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "executeApiDefinitionTryIt-404",
+      "operationId": "executeApiDefinitionTryIt",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "body": {
+          "method": "GET",
+          "url": "https://api.example.invalid/v1/pets"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "executeApiDefinitionTryIt-422",
+      "operationId": "executeApiDefinitionTryIt",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 0
+        },
+        "body": {
+          "method": "GET",
+          "url": "https://api.example.invalid/v1/pets"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/revision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

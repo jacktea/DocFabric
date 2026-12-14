@@ -112,8 +112,8 @@ export function ApiContractSecurityTab({
             ))}
           </ul>
           <p className="mt-3 text-[11px] text-muted-foreground">
-            本页只解释契约语义，不提供 Try
-            It、密钥输入、真实鉴权或运行时调用保证。
+            本页只静态解释契约语义（不提供 Try
+            It、密钥输入、真实鉴权或运行时调用保证）；如需在线调试请求，请前往「接口」页签使用受控代理。
           </p>
         </section>
       </div>

@@ -12,6 +12,7 @@ import {
   codeSamples,
   constraintLabels,
   effectiveSecurity,
+  nestedPropertyRows,
   operationAnchor,
   operationGroups,
   primaryResponse,
@@ -83,11 +84,7 @@ const parametersFor = (operation: ApiContractOperation) =>
     }))
     .filter((group) => group.items.length > 0);
 const propertyRows = (schema: ApiContractSchema) =>
-  schema.properties.map((property) => ({
-    property,
-    label: typeLabel(property),
-    constraints: constraintLabels(property, uiLocale),
-  }));
+  nestedPropertyRows(contract, schema, uiLocale);
 const operationSearchText = (operation: ApiContractOperation) =>
   [
     operation.method,
@@ -558,9 +555,26 @@ const sampleHighlightLang = (id: string): string => {
                                             property,
                                             label,
                                             constraints,
+                                            depth,
+                                            cycleFolded,
                                           }) => (
                                             <tr>
-                                              <td class="api-cell-name">
+                                              <td
+                                                class="api-cell-name"
+                                                style={
+                                                  depth > 0
+                                                    ? `padding-left: ${0.6 + depth * 1.1}rem`
+                                                    : undefined
+                                                }
+                                              >
+                                                {depth > 0 && (
+                                                  <span
+                                                    class="api-nested-prefix"
+                                                    aria-hidden="true"
+                                                  >
+                                                    ↳{" "}
+                                                  </span>
+                                                )}
                                                 {property.name}
                                                 {property.required && (
                                                   <span class="api-required">
@@ -569,12 +583,26 @@ const sampleHighlightLang = (id: string): string => {
                                                 )}
                                               </td>
                                               <td>
-                                                <span class="api-type">
-                                                  {label}
-                                                </span>
+                                                {property.ref ? (
+                                                  <a
+                                                    class="api-type api-type-link"
+                                                    href={`#${schemaAnchor(property.ref)}`}
+                                                  >
+                                                    {label}
+                                                  </a>
+                                                ) : (
+                                                  <span class="api-type">
+                                                    {label}
+                                                  </span>
+                                                )}
                                                 {property.nullable && (
                                                   <span class="api-null">
                                                     null
+                                                  </span>
+                                                )}
+                                                {cycleFolded && (
+                                                  <span class="api-chip">
+                                                    {t.api.cycle}
                                                   </span>
                                                 )}
                                               </td>
@@ -669,9 +697,26 @@ const sampleHighlightLang = (id: string): string => {
                                                 property,
                                                 label,
                                                 constraints,
+                                                depth,
+                                                cycleFolded,
                                               }) => (
                                                 <tr>
-                                                  <td class="api-cell-name">
+                                                  <td
+                                                    class="api-cell-name"
+                                                    style={
+                                                      depth > 0
+                                                        ? `padding-left: ${0.6 + depth * 1.1}rem`
+                                                        : undefined
+                                                    }
+                                                  >
+                                                    {depth > 0 && (
+                                                      <span
+                                                        class="api-nested-prefix"
+                                                        aria-hidden="true"
+                                                      >
+                                                        ↳{" "}
+                                                      </span>
+                                                    )}
                                                     {property.name}
                                                     {property.required && (
                                                       <span class="api-required">
@@ -680,12 +725,26 @@ const sampleHighlightLang = (id: string): string => {
                                                     )}
                                                   </td>
                                                   <td>
-                                                    <span class="api-type">
-                                                      {label}
-                                                    </span>
+                                                    {property.ref ? (
+                                                      <a
+                                                        class="api-type api-type-link"
+                                                        href={`#${schemaAnchor(property.ref)}`}
+                                                      >
+                                                        {label}
+                                                      </a>
+                                                    ) : (
+                                                      <span class="api-type">
+                                                        {label}
+                                                      </span>
+                                                    )}
                                                     {property.nullable && (
                                                       <span class="api-null">
                                                         null
+                                                      </span>
+                                                    )}
+                                                    {cycleFolded && (
+                                                      <span class="api-chip">
+                                                        {t.api.cycle}
                                                       </span>
                                                     )}
                                                   </td>
@@ -868,9 +927,30 @@ const sampleHighlightLang = (id: string): string => {
                     </thead>
                     <tbody>
                       {propertyRows(schema).map(
-                        ({ property, label, constraints }) => (
+                        ({
+                          property,
+                          label,
+                          constraints,
+                          depth,
+                          cycleFolded,
+                        }) => (
                           <tr>
-                            <td class="api-cell-name">
+                            <td
+                              class="api-cell-name"
+                              style={
+                                depth > 0
+                                  ? `padding-left: ${0.6 + depth * 1.1}rem`
+                                  : undefined
+                              }
+                            >
+                              {depth > 0 && (
+                                <span
+                                  class="api-nested-prefix"
+                                  aria-hidden="true"
+                                >
+                                  ↳{" "}
+                                </span>
+                              )}
                               {property.name}
                               {property.required && (
                                 <span class="api-required">
@@ -887,9 +967,21 @@ const sampleHighlightLang = (id: string): string => {
                               )}
                             </td>
                             <td>
-                              <span class="api-type">{label}</span>
+                              {property.ref ? (
+                                <a
+                                  class="api-type api-type-link"
+                                  href={`#${schemaAnchor(property.ref)}`}
+                                >
+                                  {label}
+                                </a>
+                              ) : (
+                                <span class="api-type">{label}</span>
+                              )}
                               {property.nullable && (
                                 <span class="api-null">null</span>
+                              )}
+                              {cycleFolded && (
+                                <span class="api-chip">{t.api.cycle}</span>
                               )}
                               {property.enum.length > 0 && (
                                 <span class="api-enum">

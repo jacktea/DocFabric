@@ -701,6 +701,15 @@ export function ApiDefinitionDetailView({
                 : "security"
           }
           latestRevision={definitionValue.latestRevision?.revision ?? null}
+          onNavigateTab={(target) =>
+            setTab(
+              target === "operations"
+                ? "interfaces"
+                : target === "schemas"
+                  ? "models"
+                  : "security",
+            )
+          }
         />
       )}
       {tab === "settings" && (

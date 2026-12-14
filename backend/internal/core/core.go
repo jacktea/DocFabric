@@ -92,6 +92,9 @@ type API struct {
 	// webhook holds the outbound notification target policy (ADR-071/P3-T064).
 	webhook           WebhookConfig
 	webhookHTTPClient *http.Client
+	// apiTryIt holds the authenticated admin Try-It proxy policy (ADR-075).
+	apiTryIt           ApiTryItConfig
+	apiTryItHTTPClient *http.Client
 	// trustedProxies lists reverse-proxy IP/CIDR ranges whose X-Forwarded-For /
 	// X-Real-IP headers may be trusted when extracting public client IP.
 	trustedProxies  []netip.Prefix

@@ -1007,3 +1007,78 @@ export function responseStatusLabel(
   if (numeric < 500) return t.statusClientError(status);
   return t.statusServerError(status);
 }
+
+export interface NestedPropertyRow {
+  property: ApiContractSchemaProperty;
+  label: string;
+  constraints: string[];
+  depth: number;
+  path: string;
+  cycleFolded: boolean;
+}
+
+function resolveAllOfProperties(
+  contract: ApiDefinitionContract,
+  schema: ApiContractSchema,
+  visited: Set<string>,
+): ApiContractSchemaProperty[] {
+  const merged = new Map<string, ApiContractSchemaProperty>();
+  for (const baseName of schema.allOf) {
+    if (visited.has(baseName)) continue;
+    const base = schemaByName(contract, baseName);
+    if (!base) continue;
+    const nextVisited = new Set(visited);
+    nextVisited.add(baseName);
+    for (const prop of resolveAllOfProperties(contract, base, nextVisited)) {
+      merged.set(prop.name, prop);
+    }
+  }
+  for (const prop of schema.properties) {
+    merged.set(prop.name, prop);
+  }
+  return [...merged.values()];
+}
+
+export function nestedPropertyRows(
+  contract: ApiDefinitionContract,
+  schema: ApiContractSchema,
+  locale?: string | null,
+  maxDepth = 4,
+): NestedPropertyRow[] {
+  const rows: NestedPropertyRow[] = [];
+  const walk = (
+    current: ApiContractSchema,
+    prefix: string,
+    depth: number,
+    ancestors: Set<string>,
+  ) => {
+    const nextAncestors = new Set(ancestors);
+    nextAncestors.add(current.name);
+    for (const property of resolveAllOfProperties(
+      contract,
+      current,
+      nextAncestors,
+    )) {
+      const path = prefix ? `${prefix}.${property.name}` : property.name;
+      const cycleFolded = Boolean(
+        property.cycle || (property.ref && nextAncestors.has(property.ref)),
+      );
+      rows.push({
+        property,
+        label: typeLabel(property),
+        constraints: constraintLabels(property, locale),
+        depth,
+        path,
+        cycleFolded,
+      });
+      if (property.ref && !cycleFolded && depth < maxDepth) {
+        const nested = schemaByName(contract, property.ref);
+        if (nested) {
+          walk(nested, path, depth + 1, nextAncestors);
+        }
+      }
+    }
+  };
+  walk(schema, "", 0, new Set<string>());
+  return rows;
+}

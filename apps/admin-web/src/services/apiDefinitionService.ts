@@ -1,7 +1,11 @@
 import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
-import type { ApiDefinitionContract } from "./apiContractTypes.ts";
+import type {
+  ApiDefinitionContract,
+  ApiTryItRequest,
+  ApiTryItResult,
+} from "./apiContractTypes.ts";
 import { requestJson } from "./http.ts";
 
 /**
@@ -83,6 +87,12 @@ export interface ApiDefinitionService {
     revision: number,
     signal?: AbortSignal,
   ): Promise<ApiDefinitionContract>;
+  executeApiDefinitionTryIt(
+    apiDefinitionId: string,
+    revision: number,
+    input: ApiTryItRequest,
+    signal?: AbortSignal,
+  ): Promise<ApiTryItResult>;
   preflightApiDefinitionRevision(
     apiDefinitionId: string,
     document: string,
@@ -377,6 +387,23 @@ export class HttpApiDefinitionService implements ApiDefinitionService {
     const { data } = await this.request<ApiDefinitionContract>(
       `/api-definitions/${apiDefinitionId}/revisions/${revision}/contract`,
       { signal },
+    );
+    return data;
+  }
+
+  async executeApiDefinitionTryIt(
+    apiDefinitionId: string,
+    revision: number,
+    input: ApiTryItRequest,
+    signal?: AbortSignal,
+  ): Promise<ApiTryItResult> {
+    const { data } = await this.request<ApiTryItResult>(
+      `/api-definitions/${apiDefinitionId}/revisions/${revision}/try-it`,
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+        signal,
+      },
     );
     return data;
   }

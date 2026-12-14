@@ -496,3 +496,202 @@ components:
 		}
 	}
 }
+
+func TestApiDefinitionTryItIntegration(t *testing.T) {
+	if os.Getenv("DOCFABRIC_CORE_INTEGRATION") != "1" {
+		t.Skip("run pnpm core:integration")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, sql, append([]any{pgx.QueryExecModeSimpleProtocol}, args...)...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	scalar := func(sql string, args ...any) string {
+		t.Helper()
+		var s string
+		if e := pool.QueryRow(ctx, sql, args...).Scan(&s); e != nil {
+			t.Fatal(e)
+		}
+		return s
+	}
+	exec(`INSERT INTO organizations(id,name) VALUES('ztryo','TryIt Org'),('ztryfo','Foreign TryIt');
+ INSERT INTO users(id,display_name) VALUES('ztrya','Admin'),('ztryv','Viewer'),('ztryf','Foreign');
+ INSERT INTO organization_memberships VALUES('ztryo','ztrya','administrator'),('ztryo','ztryv','viewer'),('ztryfo','ztryf','administrator');
+ INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('ztryp','ztryo','TryIt Project','en','m1');
+ INSERT INTO project_memberships VALUES('ztryp','ztrya','administrator'),('ztryp','ztryv','viewer');
+ INSERT INTO api_definitions(id,project_id,slug,name,description,lifecycle,metadata_version) VALUES('ztryapi','ztryp','try-api','TryIt API','','active','m1');
+ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by)
+ VALUES('ztryapi',1,'1.0.0','3.1.0','yaml','openapi: 3.1.0\ninfo:\n  title: Try\n  version: 1.0.0\npaths: {}\n',octet_length('openapi: 3.1.0\ninfo:\n  title: Try\n  version: 1.0.0\npaths: {}\n'),repeat('a',64),'{"operations":0,"tags":0,"schemas":0}','{"state":"valid","errorCount":0,"warningCount":0,"suggestionCount":0,"diagnostics":[]}','ztrya');`)
+
+	tokens := map[string]string{}
+	for _, entry := range []struct {
+		id    string
+		scope string
+	}{
+		{"ztrya", "read_write"},
+		{"ztryv", "read_write"},
+		{"ztryf", "read_write"},
+	} {
+		token := "try-" + entry.id + strings.Repeat("x", 40)
+		tokens[entry.id] = token
+		hash := sha256.Sum256([]byte(token))
+		exec("INSERT INTO identity_credentials(token_hash,user_id,expires_at,access_scope) VALUES($1,$2,clock_timestamp()+interval '1 day',$3)",
+			hex.EncodeToString(hash[:]), entry.id, entry.scope)
+	}
+	roToken := "try-ro" + strings.Repeat("y", 40)
+	roHash := sha256.Sum256([]byte(roToken))
+	exec("INSERT INTO identity_credentials(token_hash,user_id,expires_at,access_scope) VALUES($1,'ztrya',clock_timestamp()+interval '1 day','read_only')",
+		hex.EncodeToString(roHash[:]))
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/echo":
+			bodyBytes, _ := io.ReadAll(r.Body)
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("X-Upstream", "ok")
+			if r.Method == "POST" {
+				w.WriteHeader(http.StatusCreated)
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"method": r.Method,
+				"query":  r.URL.Query().Get("tag"),
+				"key":    r.Header.Get("X-Api-Key"),
+				"body":   string(bodyBytes),
+			})
+		case "/missing":
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"error":"nope"}`))
+		case "/redirect":
+			http.Redirect(w, r, "/echo", http.StatusFound)
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	defer upstream.Close()
+
+	srvAllow := httptest.NewServer(NewRouter(pool, core.New(pool).WithApiTryIt(core.ApiTryItConfig{AllowLoopback: true})))
+	defer srvAllow.Close()
+	srvStrict := httptest.NewServer(NewRouter(pool, core.New(pool)))
+	defer srvStrict.Close()
+
+	client := &http.Client{Timeout: 15 * time.Second}
+	callTryIt := func(srv *httptest.Server, rev int, token, payload string) liveProjectResult {
+		t.Helper()
+		req, e := http.NewRequest("POST", fmt.Sprintf("%s/api/v1/api-definitions/ztryapi/revisions/%d/try-it", srv.URL, rev), strings.NewReader(payload))
+		if e != nil {
+			t.Fatal(e)
+		}
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		res, e := client.Do(req)
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer res.Body.Close()
+		raw, e := io.ReadAll(res.Body)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if res.Header.Get("Cache-Control") != "no-store" {
+			t.Fatal("missing no-store on try-it response")
+		}
+		var b map[string]any
+		if len(raw) > 0 {
+			if e = json.Unmarshal(raw, &b); e != nil {
+				t.Fatalf("try-it invalid json %d %s: %v", res.StatusCode, raw, e)
+			}
+		}
+		if res.StatusCode != 500 {
+			h := map[string]string{"cache-control": "no-store"}
+			if v := res.Header.Get("Content-Type"); v != "" {
+				h["content-type"] = v
+			}
+			if v := res.Header.Get("WWW-Authenticate"); v != "" {
+				h["www-authenticate"] = v
+			}
+			capture, _ := json.Marshal(map[string]any{"operationId": "executeApiDefinitionTryIt", "status": res.StatusCode, "input": map[string]any{"headers": h, "body": b}})
+			t.Logf("LIVE_CONTRACT %s", capture)
+		}
+		return liveProjectResult{status: res.StatusCode, body: b, raw: raw}
+	}
+
+	jsonOf := func(v any) string { b, _ := json.Marshal(v); return string(b) }
+	echoPayload := jsonOf(map[string]any{
+		"method": "POST",
+		"url":    upstream.URL + "/echo?tag=v1",
+		"headers": []map[string]string{
+			{"name": "X-Api-Key", "value": "secret-123"},
+			{"name": "Content-Type", "value": "application/json"},
+		},
+		"body": `{"hello":"world"}`,
+	})
+	res := callTryIt(srvAllow, 1, tokens["ztryv"], echoPayload)
+	if res.status != 200 || res.body["ok"] != true || int(res.body["status"].(float64)) != 201 {
+		t.Fatalf("expected 200 ok=true status=201, got %d %s", res.status, res.raw)
+	}
+	var echoed map[string]any
+	if err := json.Unmarshal([]byte(res.body["body"].(string)), &echoed); err != nil {
+		t.Fatalf("unmarshal upstream echo body: %v", err)
+	}
+	if echoed["method"] != "POST" || echoed["query"] != "v1" || echoed["key"] != "secret-123" || echoed["body"] != `{"hello":"world"}` {
+		t.Fatalf("unexpected upstream echo: %v", echoed)
+	}
+
+	// Upstream 404 stays ok=true inside 200 ApiTryItResult.
+	miss := callTryIt(srvAllow, 1, tokens["ztrya"], jsonOf(map[string]any{"method": "GET", "url": upstream.URL + "/missing"}))
+	if miss.status != 200 || miss.body["ok"] != true || int(miss.body["status"].(float64)) != 404 {
+		t.Fatalf("expected upstream 404 wrapped in 200, got %d %s", miss.status, miss.raw)
+	}
+
+	// Upstream redirect rejected.
+	redir := callTryIt(srvAllow, 1, tokens["ztrya"], jsonOf(map[string]any{"method": "GET", "url": upstream.URL + "/redirect"}))
+	if redir.status != 200 || redir.body["ok"] != false || redir.body["diagnosticCode"] != "REDIRECT_REJECTED" {
+		t.Fatalf("expected REDIRECT_REJECTED, got %d %s", redir.status, redir.raw)
+	}
+
+	// Strict default client blocks loopback SSRF; IMDS blocked everywhere.
+	strictBlocked := callTryIt(srvStrict, 1, tokens["ztrya"], jsonOf(map[string]any{"method": "GET", "url": upstream.URL + "/echo"}))
+	if strictBlocked.status != 200 || strictBlocked.body["ok"] != false || strictBlocked.body["diagnosticCode"] != "SSRF_BLOCKED" {
+		t.Fatalf("expected SSRF_BLOCKED on strict loopback, got %d %s", strictBlocked.status, strictBlocked.raw)
+	}
+	imdsBlocked := callTryIt(srvAllow, 1, tokens["ztrya"], jsonOf(map[string]any{"method": "GET", "url": "http://169.254.169.254/latest/meta-data/"}))
+	if imdsBlocked.status != 200 || imdsBlocked.body["ok"] != false || imdsBlocked.body["diagnosticCode"] != "SSRF_BLOCKED" {
+		t.Fatalf("expected SSRF_BLOCKED on IMDS, got %d %s", imdsBlocked.status, imdsBlocked.raw)
+	}
+
+	// Auth, read_only token, missing revision, and input validation errors.
+	if r := callTryIt(srvAllow, 1, "", echoPayload); r.status != 401 {
+		t.Fatalf("expected 401, got %d %s", r.status, r.raw)
+	}
+	if r := callTryIt(srvAllow, 1, roToken, echoPayload); r.status != 403 {
+		t.Fatalf("expected 403 for read_only token, got %d %s", r.status, r.raw)
+	}
+	if r := callTryIt(srvAllow, 1, tokens["ztryf"], echoPayload); r.status != 404 {
+		t.Fatalf("expected 404 for foreign org, got %d %s", r.status, r.raw)
+	}
+	if r := callTryIt(srvAllow, 99, tokens["ztrya"], echoPayload); r.status != 404 {
+		t.Fatalf("expected 404 for missing revision, got %d %s", r.status, r.raw)
+	}
+	if r := callTryIt(srvAllow, 0, tokens["ztrya"], echoPayload); r.status != 422 {
+		t.Fatalf("expected 422 for revision 0, got %d %s", r.status, r.raw)
+	}
+	badHdr := jsonOf(map[string]any{"method": "GET", "url": upstream.URL + "/echo", "headers": []map[string]string{{"name": "Host", "value": "evil.com"}}})
+	if r := callTryIt(srvAllow, 1, tokens["ztrya"], badHdr); r.status != 422 {
+		t.Fatalf("expected 422 for forbidden Host header, got %d %s", r.status, r.raw)
+	}
+
+	// Zero events or persisted secret rows created.
+	if n := scalar("SELECT count(*)::text FROM outbox_events WHERE payload->'target'->>'id'='ztryapi'"); n != "0" {
+		t.Fatalf("expected 0 outbox events for try-it, got %s", n)
+	}
+}

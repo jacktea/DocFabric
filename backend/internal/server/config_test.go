@@ -316,3 +316,32 @@ func TestLoadConfigAutoMigrate(t *testing.T) {
 		t.Fatalf("expected DOCFABRIC_AUTO_MIGRATE validation error, got %v", err)
 	}
 }
+
+func TestLoadConfigApiTryItSettings(t *testing.T) {
+	e := validEnv()
+	cfg, err := LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("default LoadConfig failed: %v", err)
+	}
+	if cfg.ApiTryItAllowLoopback || cfg.ApiTryItAllowPrivate || cfg.ApiTryItTimeout != 15*time.Second {
+		t.Fatalf("unexpected ApiTryIt defaults: loopback=%v private=%v timeout=%s",
+			cfg.ApiTryItAllowLoopback, cfg.ApiTryItAllowPrivate, cfg.ApiTryItTimeout)
+	}
+
+	e["DOCFABRIC_API_TRY_IT_ALLOW_LOOPBACK"] = "true"
+	e["DOCFABRIC_API_TRY_IT_ALLOW_PRIVATE"] = "false"
+	e["DOCFABRIC_API_TRY_IT_TIMEOUT"] = "20s"
+	cfg, err = LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("LoadConfig with ApiTryIt vars failed: %v", err)
+	}
+	if !cfg.ApiTryItAllowLoopback || cfg.ApiTryItAllowPrivate || cfg.ApiTryItTimeout != 20*time.Second {
+		t.Fatalf("unexpected ApiTryIt config: loopback=%v private=%v timeout=%s",
+			cfg.ApiTryItAllowLoopback, cfg.ApiTryItAllowPrivate, cfg.ApiTryItTimeout)
+	}
+
+	e["DOCFABRIC_API_TRY_IT_TIMEOUT"] = "31s"
+	if _, err := LoadConfig(e.getenv); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_API_TRY_IT_TIMEOUT") {
+		t.Fatalf("expected DOCFABRIC_API_TRY_IT_TIMEOUT cap error, got %v", err)
+	}
+}

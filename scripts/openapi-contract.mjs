@@ -90,6 +90,10 @@ export const routes = {
     "/api-definitions/{apiDefinitionId}/revisions/{revision}/contract",
     "get",
   ],
+  executeApiDefinitionTryIt: [
+    "/api-definitions/{apiDefinitionId}/revisions/{revision}/try-it",
+    "post",
+  ],
   createFaq: ["/projects/{projectId}/faqs", "post"],
   listFaqs: ["/projects/{projectId}/faqs", "get"],
   listProjectFaqTrash: ["/projects/{projectId}/faqs/trash", "get"],

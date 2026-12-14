@@ -896,6 +896,14 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
     )
       errors.push("Organization identity mismatch");
     if (
+      ["getApiDefinitionContract", "executeApiDefinitionTryIt"].includes(
+        operationId,
+      ) &&
+      (body.apiDefinitionId !== request.path?.apiDefinitionId ||
+        body.revision !== request.path?.revision)
+    )
+      errors.push("API definition contract/try-it identity mismatch");
+    if (
       [
         "getOrganizationAiSettings",
         "replaceOrganizationAiSettings",

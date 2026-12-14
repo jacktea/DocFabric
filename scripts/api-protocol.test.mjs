@@ -102,7 +102,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // four body-less rotation/test POSTs).
   // 0.99.0 (P8-T013) adds 11 protocol exchanges (getProjectCounts/getOrganizationCounts 4xx + getPublicSitePublicationResource 304).
   // 0.100.0 (P8-T015) adds 41 conditional GET exchanges (one 304 per declared operation).
-  assert.equal(report.cases, 2160);
+  // 0.103.0 (ADR-075) adds 6 executeApiDefinitionTryIt exchanges (200 + 400/401/403/404/422).
+  assert.equal(report.cases, 2166);
   assert.equal(report.sequences, 54);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

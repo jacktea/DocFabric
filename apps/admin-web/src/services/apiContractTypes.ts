@@ -14,3 +14,7 @@ export type ApiContractSecurityScheme =
 export type ApiContractSecurityRequirement =
   components["schemas"]["ApiContractSecurityRequirement"];
 export type ApiContractTypeRef = components["schemas"]["ApiContractTypeRef"];
+export type ApiTryItMethod = components["schemas"]["ApiTryItMethod"];
+export type ApiTryItHeader = components["schemas"]["ApiTryItHeader"];
+export type ApiTryItRequest = components["schemas"]["ApiTryItRequest"];
+export type ApiTryItResult = components["schemas"]["ApiTryItResult"];

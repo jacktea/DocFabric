@@ -101,6 +101,11 @@ type Config struct {
 	// when loopback is allowed for local deployments.
 	WebhookAllowLoopback bool
 	WebhookTimeout       time.Duration
+	// ApiTryItAllowLoopback/AllowPrivate/Timeout configure the authenticated
+	// admin API Try-It proxy (ADR-075). Both SSRF overrides default to false.
+	ApiTryItAllowLoopback bool
+	ApiTryItAllowPrivate  bool
+	ApiTryItTimeout       time.Duration
 	// AI holds deployment-level OpenAI-Compatible fallback configuration,
 	// SSRF private/loopback overrides, and public rate limit ceiling (P9-T002).
 	AI ai.EnvConfig
@@ -446,6 +451,28 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		}
 		cfg.WebhookAllowLoopback = allow
 	}
+	cfg.ApiTryItTimeout = serverDefaultApiTryItTimeout
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_API_TRY_IT_TIMEOUT"); ok {
+		timeout, err := time.ParseDuration(raw)
+		if err != nil || timeout <= 0 || timeout > 30*time.Second {
+			return cfg, fmt.Errorf("DOCFABRIC_API_TRY_IT_TIMEOUT %q must be a positive duration up to 30s", raw)
+		}
+		cfg.ApiTryItTimeout = timeout
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_API_TRY_IT_ALLOW_LOOPBACK"); ok {
+		allow, err := strconv.ParseBool(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_API_TRY_IT_ALLOW_LOOPBACK must be a boolean: %w", err)
+		}
+		cfg.ApiTryItAllowLoopback = allow
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_API_TRY_IT_ALLOW_PRIVATE"); ok {
+		allow, err := strconv.ParseBool(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_API_TRY_IT_ALLOW_PRIVATE must be a boolean: %w", err)
+		}
+		cfg.ApiTryItAllowPrivate = allow
+	}
 	if raw, ok := optionalEnv(getenv, "DOCFABRIC_TRUSTED_PROXIES"); ok {
 		prefixes, err := parseTrustedProxies(raw)
 		if err != nil {
@@ -461,6 +488,7 @@ const (
 	serverDefaultExportRetention    = 24 * time.Hour
 	serverDefaultMaxExportDocuments = 1000
 	serverDefaultWebhookTimeout     = 10 * time.Second
+	serverDefaultApiTryItTimeout    = 15 * time.Second
 	serverDefaultExportTimeout      = 5 * time.Minute
 )
 

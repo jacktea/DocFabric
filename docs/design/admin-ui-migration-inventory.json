@@ -90,6 +90,20 @@
       "p2_t062_note": "Migrated to patterns (AsyncState no-results, StatusBadge method/deprecated badges) and @docfabric/ui Input with semantic tokens; tag/search filter semantics, grouped operations list and effective-security explanation unchanged."
     },
     {
+      "path": "apps/admin-web/src/components/api/ApiTryItPanel.tsx",
+      "issue": "ADR-075",
+      "status": "Done",
+      "baseline_sha256": "adr-075-api-try-it-panel",
+      "evidence": "docs/adr/ADR-075-admin-api-try-it-proxy.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/api/SchemaStructureView.tsx",
+      "issue": "ADR-075",
+      "status": "Done",
+      "baseline_sha256": "adr-075-schema-structure-view",
+      "evidence": "docs/adr/ADR-075-admin-api-try-it-proxy.md"
+    },
+    {
       "path": "apps/admin-web/src/components/api/ApiContractReader.tsx",
       "issue": "P2-T062",
       "status": "Done",

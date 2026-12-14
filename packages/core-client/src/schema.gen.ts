@@ -2629,6 +2629,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api-definitions/{apiDefinitionId}/revisions/{revision}/try-it": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Execute a live API Try-It request through the authenticated admin proxy
+     * @description Authenticated project members only (excluding read_only API tokens). Validates the revision exists, releases the database transaction before network I/O, enforces SSRF protections (blocking metadata, loopback and private network addresses unless explicitly enabled by deployment config), strips hop-by-hop headers, disables automatic redirects, and returns the upstream response or structured proxy diagnostic without persisting credentials, requests, or responses. ADR-075.
+     */
+    post: operations["executeApiDefinitionTryIt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/organizations/{organizationId}": {
     parameters: {
       query?: never;
@@ -8188,6 +8208,43 @@ export interface components {
       security: components["schemas"]["ApiContractSecurityRequirement"][];
       servers: components["schemas"]["ApiContractServer"][];
       unresolvedReferences: components["schemas"]["ApiContractUnresolvedReference"][];
+    };
+    /** @enum {string} */
+    ApiTryItMethod:
+      "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
+    ApiTryItHeader: {
+      name: string;
+      value: string;
+    };
+    ApiTryItRequest: {
+      method: components["schemas"]["ApiTryItMethod"];
+      url: string;
+      headers?: components["schemas"]["ApiTryItHeader"][];
+      body?: string | null;
+    };
+    ApiTryItResult: {
+      apiDefinitionId: components["schemas"]["Id"];
+      revision: components["schemas"]["RevisionNumber"];
+      ok: boolean;
+      method: components["schemas"]["ApiTryItMethod"];
+      requestUrl: string;
+      status: number | null;
+      statusText: string | null;
+      headers: components["schemas"]["ApiTryItHeader"][];
+      body: string | null;
+      bodyTruncated: boolean;
+      latencyMs: number;
+      diagnosticCode:
+        | (
+            | "SSRF_BLOCKED"
+            | "TIMEOUT"
+            | "REDIRECT_REJECTED"
+            | "UPSTREAM_UNREACHABLE"
+          )
+        | null;
+      errorMessage: string | null;
+      /** Format: date-time */
+      executedAt: string;
     };
     /** @description One OpenAPI 3.0.x/3.1.x document as UTF-8 text. sourceFormat is detected server-side, never asserted by the client. The document must be 1 to 8,388,608 bytes; an empty or oversized value is rejected with 422 before parsing. P6-T002. */
     ImportApiDefinitionRevision: {
@@ -18225,6 +18282,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ApiDefinitionContract"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  executeApiDefinitionTryIt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        apiDefinitionId: components["schemas"]["Id"];
+        revision: components["schemas"]["RevisionNumber"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApiTryItRequest"];
+      };
+    };
+    responses: {
+      /** @description Try-It execution result (upstream HTTP response or structured proxy diagnostic) */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiTryItResult"];
         };
       };
       400: components["responses"]["BadRequest"];

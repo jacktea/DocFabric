@@ -25421,6 +25421,72 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "executeApiDefinitionTryIt-request",
+      "operationId": "executeApiDefinitionTryIt",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "body": {
+          "method": "POST",
+          "url": "https://api.example.invalid/v1/pets?limit=10",
+          "headers": [
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "Authorization", "value": "Bearer token-demo" }
+          ],
+          "body": "{\"name\":\"Milo\"}"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "executeApiDefinitionTryIt-invalid-method",
+      "operationId": "executeApiDefinitionTryIt",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "body": {
+          "method": "TRACE",
+          "url": "https://api.example.invalid/v1/pets"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "executeApiDefinitionTryIt-response",
+      "operationId": "executeApiDefinitionTryIt",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "apiDefinitionId": "api-1",
+          "revision": 3,
+          "ok": true,
+          "method": "POST",
+          "requestUrl": "https://api.example.invalid/v1/pets?limit=10",
+          "status": 201,
+          "statusText": "201 Created",
+          "headers": [{ "name": "content-type", "value": "application/json" }],
+          "body": "{\"id\":\"pet_1\",\"name\":\"Milo\"}",
+          "bodyTruncated": false,
+          "latencyMs": 42,
+          "diagnosticCode": null,
+          "errorMessage": null,
+          "executedAt": "2026-12-14T03:00:00Z"
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

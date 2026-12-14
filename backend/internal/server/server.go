@@ -398,6 +398,10 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	}).WithWebhook(core.WebhookConfig{
 		AllowLoopback: cfg.WebhookAllowLoopback,
 		Timeout:       cfg.WebhookTimeout,
+	}).WithApiTryIt(core.ApiTryItConfig{
+		AllowLoopback: cfg.ApiTryItAllowLoopback,
+		AllowPrivate:  cfg.ApiTryItAllowPrivate,
+		Timeout:       cfg.ApiTryItTimeout,
 	}).WithAI(cfg.AI)
 	if err := coreInstance.SyncBootstrapSiteRuntimes(ctx); err != nil {
 		_ = listener.Close()

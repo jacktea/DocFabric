@@ -4,4 +4,4 @@ package coreapi
 // ContractVersion is the OpenAPI info.version this package was generated from.
 // Runtime surfaces that must advertise the API version (for example the MCP
 // serverInfo.version) read this constant instead of hardcoding a number.
-const ContractVersion = "0.102.0"
+const ContractVersion = "0.103.0"

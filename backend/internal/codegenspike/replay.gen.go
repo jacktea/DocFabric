@@ -5193,6 +5193,33 @@ func (s *Server) GetApiDefinitionContract(ctx context.Context, request coreapi.G
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) ExecuteApiDefinitionTryIt(ctx context.Context, request coreapi.ExecuteApiDefinitionTryItRequestObject) (coreapi.ExecuteApiDefinitionTryItResponseObject, error) {
+	e, err := prepare(ctx, "executeApiDefinitionTryIt", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ExecuteApiDefinitionTryIt200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ExecuteApiDefinitionTryIt400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ExecuteApiDefinitionTryIt401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ExecuteApiDefinitionTryIt403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ExecuteApiDefinitionTryIt404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ExecuteApiDefinitionTryIt422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) GetOrganizationProfile(ctx context.Context, request coreapi.GetOrganizationProfileRequestObject) (coreapi.GetOrganizationProfileResponseObject, error) {
 	e, err := prepare(ctx, "getOrganizationProfile", request)
 	if err != nil {
