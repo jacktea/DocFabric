@@ -1,0 +1,546 @@
+---
+import { highlightCode } from "@docfabric/kdoc-renderer";
+import type {
+  ApiContractNamedExample,
+  ApiContractSchema,
+  ApiContractTypeRef,
+  ApiDefinitionContract,
+} from "../types";
+import {
+  buildSampleCandidates,
+  constraintLabels,
+  formatTypeSignature,
+  nestedPropertyRows,
+  schemaAnchor,
+  schemaForTypeRef,
+  typeRefPropertyRows,
+  typeRefSchemaName,
+} from "../lib/api";
+import { readerMessages } from "../lib/readerI18n";
+import { escapeHtml, renderSafeMarkdownHtml } from "../lib/safeMarkdown";
+import ApiPropertyRows from "./ApiPropertyRows.astro";
+
+interface Props {
+  contract: ApiDefinitionContract;
+  typeRef: ApiContractTypeRef;
+  schema?: ApiContractSchema | null;
+  mediaExample?: unknown;
+  mediaExamples?: ApiContractNamedExample[];
+  fallbackExample?: unknown;
+  allowGenerated?: boolean;
+  uiLocale: string;
+  showSchemaLink?: boolean;
+  exampleCaption?: string;
+}
+
+const {
+  contract,
+  typeRef,
+  schema: explicitSchema,
+  mediaExample,
+  mediaExamples,
+  fallbackExample,
+  allowGenerated = true,
+  uiLocale,
+  showSchemaLink = true,
+  exampleCaption,
+} = Astro.props;
+
+const t = readerMessages(uiLocale);
+const resolvedSchema =
+  explicitSchema !== undefined
+    ? explicitSchema
+    : schemaForTypeRef(contract, typeRef);
+const schemaName = explicitSchema?.name ?? typeRefSchemaName(typeRef);
+const isArray = typeRef.type === "array" || Boolean(typeRef.items);
+const isMap =
+  Boolean(typeRef.additionalProperties) &&
+  !(typeRef.properties && typeRef.properties.length > 0) &&
+  !isArray;
+
+const rows = explicitSchema
+  ? nestedPropertyRows(contract, explicitSchema, uiLocale)
+  : typeRefPropertyRows(contract, typeRef, uiLocale);
+
+const effectiveEnums =
+  (typeRef.enum && typeRef.enum.length > 0
+    ? typeRef.enum
+    : resolvedSchema?.enum) ?? [];
+const typeConstraints = constraintLabels(typeRef.constraints, uiLocale);
+const effectiveConstraints =
+  typeConstraints.length > 0
+    ? typeConstraints
+    : constraintLabels(resolvedSchema?.constraints, uiLocale);
+const effectiveItems = typeRef.items ?? resolvedSchema?.items ?? null;
+const effectiveAdditional =
+  typeRef.additionalProperties ?? resolvedSchema?.additionalProperties ?? null;
+const effectiveVariants =
+  (typeRef.variants && typeRef.variants.length > 0
+    ? typeRef.variants
+    : resolvedSchema?.variants) ?? [];
+const effectiveVariantKind =
+  typeRef.variantKind ??
+  resolvedSchema?.variantKind ??
+  (resolvedSchema && resolvedSchema.oneOf.length > 0
+    ? "oneOf"
+    : resolvedSchema && resolvedSchema.anyOf.length > 0
+      ? "anyOf"
+      : resolvedSchema && resolvedSchema.allOf.length > 0
+        ? "allOf"
+        : null);
+
+const legacyUnionRefs: Array<{ kind: "oneOf" | "anyOf"; refs: string[] }> = [];
+if (resolvedSchema && effectiveVariants.length === 0) {
+  if (resolvedSchema.oneOf.length > 0) {
+    legacyUnionRefs.push({ kind: "oneOf", refs: resolvedSchema.oneOf });
+  }
+  if (resolvedSchema.anyOf.length > 0) {
+    legacyUnionRefs.push({ kind: "anyOf", refs: resolvedSchema.anyOf });
+  }
+}
+
+const hasNonObjectMeta =
+  effectiveEnums.length > 0 ||
+  effectiveConstraints.length > 0 ||
+  Boolean(effectiveItems) ||
+  Boolean(effectiveAdditional) ||
+  effectiveVariants.length > 0 ||
+  legacyUnionRefs.length > 0;
+
+const resolvedType = typeRef.type ?? resolvedSchema?.type ?? "unknown";
+const resolvedFormat = typeRef.format ?? resolvedSchema?.format ?? null;
+const showEmptyNote =
+  !hasNonObjectMeta &&
+  rows.length === 0 &&
+  (Boolean(resolvedSchema) || resolvedType !== "unknown");
+
+const hasStructuralDetails =
+  rows.length > 0 || hasNonObjectMeta || showEmptyNote;
+
+const candidates = buildSampleCandidates(contract, typeRef, {
+  mediaExample,
+  mediaExamples,
+  fallbackExample,
+  allowGenerated,
+  locale: uiLocale,
+});
+const hasExample = candidates.length > 0;
+const canSplit = hasStructuralDetails && hasExample;
+const initialView = canSplit
+  ? "split"
+  : hasStructuralDetails
+    ? "structure"
+    : "example";
+
+const itemEnums = effectiveItems?.enum ?? [];
+const itemConstraints = effectiveItems
+  ? constraintLabels(effectiveItems.constraints, uiLocale)
+  : [];
+const additionalConstraints = effectiveAdditional
+  ? constraintLabels(effectiveAdditional.constraints, uiLocale)
+  : [];
+
+const renderCodeHtml = (text: string): string => {
+  const trimmed = text.trim();
+  if (
+    trimmed.startsWith("{") ||
+    trimmed.startsWith("[") ||
+    trimmed === "null" ||
+    trimmed === "true" ||
+    trimmed === "false"
+  ) {
+    return highlightCode(text, "json");
+  }
+  return escapeHtml(text);
+};
+
+const sourceLabelFor = (
+  sourceKind: "native" | "schema" | "generated",
+): string => {
+  if (sourceKind === "native") return t.api.nativeExample;
+  if (sourceKind === "schema") return t.api.schemaExample;
+  return t.api.generatedExample;
+};
+---
+
+<div class="api-structure-box" data-api-split-root data-view={initialView}>
+  {(showSchemaLink || canSplit) && (
+    <div class="api-structure-bar">
+      <div class="api-structure-ref">
+        {showSchemaLink && (
+          <>
+            {schemaName && resolvedSchema ? (
+              <p class="api-schema-ref">
+                {t.api.referencedSchema}{" "}
+                <a href={`#${schemaAnchor(resolvedSchema.name)}`}>
+                  {isArray
+                    ? `array<${resolvedSchema.name}>`
+                    : isMap
+                      ? `map<string, ${resolvedSchema.name}>`
+                      : resolvedSchema.name}
+                </a>
+              </p>
+            ) : (
+              <p class="api-schema-ref">
+                <span class="api-type">{formatTypeSignature(typeRef)}</span>
+              </p>
+            )}
+            {typeRef.nullable && <span class="api-null">null</span>}
+            {resolvedSchema?.cycle && (
+              <span class="api-chip">{t.api.cycle}</span>
+            )}
+          </>
+        )}
+      </div>
+      {canSplit && (
+        <div
+          class="api-view-tabs"
+          role="tablist"
+          aria-label={t.api.viewModeAria}
+        >
+          <button
+            type="button"
+            role="tab"
+            class="api-view-tab"
+            data-api-split-tab="split"
+            aria-selected="true"
+            tabindex="0"
+          >
+            {t.api.viewSplit}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="api-view-tab"
+            data-api-split-tab="structure"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            {t.api.viewStructure}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="api-view-tab"
+            data-api-split-tab="example"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            {t.api.viewExample}
+          </button>
+        </div>
+      )}
+    </div>
+  )}
+
+  <div class:list={["api-split-grid", canSplit && "api-split-grid-both"]}>
+    {hasStructuralDetails && (
+      <div class="api-split-pane" data-api-split-pane="structure">
+        {hasNonObjectMeta && (
+          <div class="api-non-object-stack">
+            {effectiveEnums.length > 0 && (
+              <div class="api-meta-box">
+                <p class="api-meta-box-title">
+                  {t.api.enumValuesTitle(effectiveEnums.length)}
+                </p>
+                <div class="api-inline-pills">
+                  {effectiveEnums.map((val) => (
+                    <code class="api-enum-pill">{val}</code>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {effectiveConstraints.length > 0 && (
+              <div class="api-meta-box">
+                <p class="api-meta-box-title">
+                  {t.api.validationConstraintsTitle}
+                </p>
+                <div class="api-constraints-list">
+                  {effectiveConstraints.map((label) => (
+                    <span class="api-constraint-pill">{label}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {effectiveItems && (
+              <div class="api-meta-box">
+                <div class="api-meta-box-row">
+                  <span class="api-meta-box-label">
+                    {t.api.arrayItemsLabel}
+                  </span>
+                  {effectiveItems.ref ? (
+                    <a
+                      class="api-type api-type-link"
+                      href={`#${schemaAnchor(effectiveItems.ref)}`}
+                    >
+                      {effectiveItems.ref}
+                    </a>
+                  ) : (
+                    <span class="api-type">
+                      {formatTypeSignature(effectiveItems)}
+                    </span>
+                  )}
+                  {effectiveItems.nullable && (
+                    <span class="api-null">null</span>
+                  )}
+                </div>
+                {itemEnums.length > 0 && (
+                  <div class="api-inline-pills">
+                    {itemEnums.map((val) => (
+                      <code class="api-enum-pill">{val}</code>
+                    ))}
+                  </div>
+                )}
+                {itemConstraints.length > 0 && (
+                  <div class="api-constraints-list">
+                    {itemConstraints.map((label) => (
+                      <span class="api-constraint-pill">{label}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {effectiveAdditional && (
+              <div class="api-meta-box">
+                <div class="api-meta-box-row">
+                  <span class="api-meta-box-label">{t.api.mapValuesLabel}</span>
+                  {effectiveAdditional.ref ? (
+                    <a
+                      class="api-type api-type-link"
+                      href={`#${schemaAnchor(effectiveAdditional.ref)}`}
+                    >
+                      {effectiveAdditional.ref}
+                    </a>
+                  ) : (
+                    <span class="api-type">
+                      {formatTypeSignature(effectiveAdditional)}
+                    </span>
+                  )}
+                  {effectiveAdditional.nullable && (
+                    <span class="api-null">null</span>
+                  )}
+                </div>
+                {additionalConstraints.length > 0 && (
+                  <div class="api-constraints-list">
+                    {additionalConstraints.map((label) => (
+                      <span class="api-constraint-pill">{label}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {effectiveVariants.length > 0 && (
+              <div class="api-meta-box" data-api-variant-group>
+                <p class="api-meta-box-title">
+                  {t.api.variantsTitle(
+                    effectiveVariantKind ?? "variants",
+                    effectiveVariants.length,
+                  )}
+                </p>
+                <div
+                  class="api-variant-tabs"
+                  role="tablist"
+                  aria-label={t.api.variantsTitle(
+                    effectiveVariantKind ?? "variants",
+                    effectiveVariants.length,
+                  )}
+                >
+                  {effectiveVariants.map((variant, idx) => (
+                    <button
+                      type="button"
+                      role="tab"
+                      class="api-variant-tab"
+                      data-api-variant-tab={String(idx)}
+                      aria-selected={idx === 0 ? "true" : "false"}
+                      tabindex={idx === 0 ? "0" : "-1"}
+                    >
+                      {t.api.variantBranch(
+                        idx + 1,
+                        formatTypeSignature(variant),
+                      )}
+                    </button>
+                  ))}
+                </div>
+                {effectiveVariants.map((variant, idx) => {
+                  const variantRows = typeRefPropertyRows(
+                    contract,
+                    variant,
+                    uiLocale,
+                  );
+                  const variantConstraints = constraintLabels(
+                    variant.constraints,
+                    uiLocale,
+                  );
+                  const variantEnums = variant.enum ?? [];
+                  return (
+                    <div
+                      class="api-variant-panel"
+                      data-api-variant-panel={String(idx)}
+                      hidden={idx !== 0}
+                    >
+                      <div class="api-meta-box-row">
+                        {variant.ref ? (
+                          <a
+                            class="api-type api-type-link"
+                            href={`#${schemaAnchor(variant.ref)}`}
+                          >
+                            {variant.ref}
+                          </a>
+                        ) : (
+                          <span class="api-type">
+                            {formatTypeSignature(variant)}
+                          </span>
+                        )}
+                        {variant.nullable && <span class="api-null">null</span>}
+                      </div>
+                      {variant.description && (
+                        <div
+                          class="api-cell-md"
+                          set:html={renderSafeMarkdownHtml(
+                            variant.description,
+                            { compact: true },
+                          )}
+                        />
+                      )}
+                      {variantEnums.length > 0 && (
+                        <div class="api-inline-pills">
+                          {variantEnums.map((val) => (
+                            <code class="api-enum-pill">{val}</code>
+                          ))}
+                        </div>
+                      )}
+                      {variantConstraints.length > 0 && (
+                        <div class="api-constraints-list">
+                          {variantConstraints.map((label) => (
+                            <span class="api-constraint-pill">{label}</span>
+                          ))}
+                        </div>
+                      )}
+                      {variantRows.length > 0 && (
+                        <ApiPropertyRows
+                          rows={variantRows}
+                          uiLocale={uiLocale}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {legacyUnionRefs.map((u) => (
+              <div class="api-meta-box">
+                <div class="api-meta-box-row">
+                  <span class="api-meta-box-label">{u.kind}</span>
+                  {u.refs.map((ref) => (
+                    <a
+                      class="api-type api-type-link"
+                      href={`#${schemaAnchor(ref)}`}
+                    >
+                      {ref}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {showEmptyNote && (
+          <p class="api-meta-note">
+            {resolvedType === "object" ? (
+              t.api.emptyObjectNote
+            ) : (
+              <>
+                {t.api.scalarTypeNote}{" "}
+                <code class="api-type">
+                  {resolvedType}
+                  {resolvedFormat ? `<${resolvedFormat}>` : ""}
+                </code>
+              </>
+            )}
+          </p>
+        )}
+
+        {rows.length > 0 && <ApiPropertyRows rows={rows} uiLocale={uiLocale} />}
+      </div>
+    )}
+
+    {hasExample ? (
+      <div
+        class="api-split-pane api-example-pane"
+        data-api-split-pane="example"
+        data-api-sample-root
+      >
+        <div class="api-example-bar">
+          <div class="api-example-meta">
+            {exampleCaption && (
+              <span class="api-example-caption">{exampleCaption}</span>
+            )}
+            <span class="api-example-source" data-api-sample-source>
+              {sourceLabelFor(candidates[0].sourceKind)}
+            </span>
+          </div>
+          <div class="api-example-actions">
+            {candidates.length > 1 && (
+              <select
+                class="api-example-select"
+                aria-label={t.api.exampleSelectAria}
+                data-api-sample-select
+              >
+                {candidates.map((cand, idx) => (
+                  <option
+                    value={cand.id}
+                    selected={idx === 0}
+                    data-source-label={sourceLabelFor(cand.sourceKind)}
+                  >
+                    {cand.label}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              class="api-example-copy"
+              data-api-example-copy
+              aria-label={t.api.copyExample}
+              data-copy-label={t.common.copy}
+              data-copied-label={t.common.copied}
+              data-copy-failed-label={t.common.copyFailed}
+            >
+              {t.common.copy}
+            </button>
+          </div>
+        </div>
+        {candidates.map((cand, idx) => (
+          <div
+            class="api-example-card"
+            data-api-sample-panel={cand.id}
+            hidden={idx !== 0}
+          >
+            {cand.description && (
+              <div
+                class="api-example-desc"
+                set:html={renderSafeMarkdownHtml(cand.description, {
+                  compact: true,
+                })}
+              />
+            )}
+            <pre
+              class="api-example-pre"
+              tabindex="0"
+            ><code set:html={renderCodeHtml(cand.text)} /></pre>
+          </div>
+        ))}
+      </div>
+    ) : (
+      !hasStructuralDetails && (
+        <p class="api-note">{t.api.noDeclaredBodyExample}</p>
+      )
+    )}
+  </div>
+</div>

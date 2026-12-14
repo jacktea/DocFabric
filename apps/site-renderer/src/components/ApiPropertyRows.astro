@@ -1,0 +1,181 @@
+---
+import type { NestedPropertyRow } from "../lib/api";
+import { schemaAnchor } from "../lib/api";
+import { readerMessages } from "../lib/readerI18n";
+import { renderSafeMarkdownHtml } from "../lib/safeMarkdown";
+
+interface Props {
+  rows: NestedPropertyRow[];
+  uiLocale: string;
+}
+
+const { rows, uiLocale } = Astro.props;
+const t = readerMessages(uiLocale);
+---
+
+<div class="api-table-scroll" tabindex="0">
+  <table class="api-table">
+    <thead>
+      <tr>
+        <th>{t.api.propertyField}</th>
+        <th>{t.api.type}</th>
+        <th>{t.api.required}</th>
+        <th>{t.api.constraintsNotes}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => {
+        const {
+          property,
+          label,
+          constraints,
+          depth,
+          cycleFolded,
+          refSchemaName,
+          enumValues,
+          itemEnums,
+          itemConstraints,
+          variantKind,
+          variants,
+          exampleText,
+        } = row;
+        const descHtml = property.description
+          ? renderSafeMarkdownHtml(property.description, { compact: true })
+          : "";
+        return (
+          <tr>
+            <td
+              class="api-cell-name"
+              style={
+                depth > 0 ? `padding-left: ${0.6 + depth * 1.1}rem` : undefined
+              }
+            >
+              {depth > 0 && (
+                <span class="api-nested-prefix" aria-hidden="true">
+                  ↳{" "}
+                </span>
+              )}
+              <span>{property.name}</span>
+              {property.required && (
+                <span class="api-required">{t.api.required}</span>
+              )}
+              {property.readOnly && (
+                <span class="api-chip">{t.api.readOnly}</span>
+              )}
+              {property.writeOnly && (
+                <span class="api-chip">{t.api.writeOnly}</span>
+              )}
+              {property.deprecated && (
+                <span class="api-deprecated">{t.api.deprecated}</span>
+              )}
+            </td>
+            <td>
+              <div class="api-type-cell">
+                {refSchemaName ? (
+                  <a
+                    class="api-type api-type-link"
+                    href={`#${schemaAnchor(refSchemaName)}`}
+                  >
+                    {label}
+                  </a>
+                ) : (
+                  <span class="api-type">{label}</span>
+                )}
+                {property.nullable && <span class="api-null">null</span>}
+                {cycleFolded && <span class="api-chip">{t.api.cycle}</span>}
+              </div>
+              {enumValues.length > 0 && (
+                <div class="api-inline-pills">
+                  {enumValues.map((val) => (
+                    <code class="api-enum-pill">{val}</code>
+                  ))}
+                </div>
+              )}
+              {itemEnums.length > 0 && (
+                <div class="api-inline-pills">
+                  {itemEnums.map((val) => (
+                    <code class="api-enum-pill">{val}</code>
+                  ))}
+                </div>
+              )}
+            </td>
+            <td>{property.required ? t.api.yes : t.api.no}</td>
+            <td>
+              {descHtml ? (
+                <div class="api-cell-md" set:html={descHtml} />
+              ) : (
+                <span class="api-note">{t.api.none}</span>
+              )}
+              {constraints.length > 0 && (
+                <div class="api-constraints-list">
+                  {constraints.map((c) => (
+                    <span class="api-constraint-pill">{c}</span>
+                  ))}
+                </div>
+              )}
+              {itemConstraints.length > 0 && (
+                <div class="api-constraints-list">
+                  {itemConstraints.map((c) => (
+                    <span class="api-constraint-pill">items: {c}</span>
+                  ))}
+                </div>
+              )}
+              {exampleText !== null && (
+                <div class="api-inline-example">
+                  <code>{t.api.exampleValue(exampleText)}</code>
+                </div>
+              )}
+              {variants.length > 0 && (
+                <div class="api-prop-variants">
+                  <span class="api-prop-variants-label">
+                    {t.api.variantsTitle(
+                      variantKind ?? "variants",
+                      variants.length,
+                    )}
+                  </span>
+                  <ul class="api-prop-variants-list">
+                    {variants.map((variant, idx) => (
+                      <li>
+                        <span class="api-variant-index">#{idx + 1}</span>
+                        {variant.ref ? (
+                          <a
+                            class="api-type api-type-link"
+                            href={`#${schemaAnchor(variant.ref)}`}
+                          >
+                            {variant.label}
+                          </a>
+                        ) : (
+                          <span class="api-type">{variant.label}</span>
+                        )}
+                        {variant.nullable && <span class="api-null">null</span>}
+                        {variant.enumValues.length > 0 && (
+                          <span class="api-enum">
+                            {t.api.enumLabel(variant.enumValues.join(", "))}
+                          </span>
+                        )}
+                        {variant.constraints.length > 0 && (
+                          <span class="api-constraints">
+                            {variant.constraints.join(" · ")}
+                          </span>
+                        )}
+                        {variant.description && (
+                          <div
+                            class="api-cell-md"
+                            set:html={renderSafeMarkdownHtml(
+                              variant.description,
+                              { compact: true },
+                            )}
+                          />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>

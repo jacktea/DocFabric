@@ -3,7 +3,7 @@
 - Date: 2026-12-14
 - Branch: `codex/api-ux-try-it`
 - Related: [ADR-037](../adr/ADR-037-read-only-derived-contract.md) · [ADR-075](../adr/ADR-075-admin-api-try-it-proxy.md)
-- Status: **In Progress（Step 1、Step 2 已完成并提交；下一步：Step 3）**
+- Status: **In Progress（Step 1、Step 2、Step 3 已完成并提交；下一步：Step 4）**
 
 ---
 
@@ -80,11 +80,14 @@ flowchart LR
   3. **示例与多介质支持**：优先渲染提取的原生 `example`，缺失时用真实枚举/数组元素/分支样本生成；支持多 `Content-Type` 切换及响应 `Headers` 展示；`Try It` 参数输入对枚举自动提供快捷下拉/提示；
   4. **Markdown 与视觉层级**：为所有 `description` 增加安全的 Markdown 渲染；左栏和接口头部突出 `summary` 与 Tag 折叠；宽屏下支持字段结构与 JSON 示例并排对照阅读。
 
-### Step 3：读者端 ApiReference 阅读体验重构（Site Renderer）
+### Step 3：读者端 ApiReference 阅读体验重构（Site Renderer） — **Done**
+
+- **完成摘要**：已完成读者端 `ApiReference` 阅读体验重构：新增安全轻量 Markdown 解析与 HTML 渲染器 `apps/site-renderer/src/lib/safeMarkdown.ts`（白名单语法、URL 安全校验与 HTML 转义，保留 `snake_case` 标识符）；升级 `apps/site-renderer/src/lib/api.ts` 与 `readerI18n.ts`，补全全量 13 项约束标签、非对象模型摘要（`enum`/标量别名/`array<T>`/`map<string, T>`/`variants`）、`array<Model>` 与内联对象/字典/联合分支递归属性展开、多 `Content-Type`（`mediaTypes`）解析、原生 `example`/`examples` 优先级及 `shouldCollapseTagGroups`/`shouldCollapseSchemas` 折叠阈值；拆出 `ApiPropertyRows.astro` 与 `ApiSchemaStructure.astro` 并升级 `ApiReference.astro` 与 `api.css`，实现按 Tag 原生 `<details>` 分组折叠（`>30` 接口按需折叠，支持全部展开/收起及 `#op-...`/`#schema-...` 锚点跳转自动展开与无 JS 可用性）、左侧 Summary 优先导航 + 搜索联动与 `IntersectionObserver` 当前锚点高亮、参数类型 `#schema-...` 锚点与枚举/约束/示例内联展示、响应 `headers` 表与 `@container` 宽屏结构/示例对照；在 `api-reference.test.ts` 补齐单测并跑通 `@docfabric/site-renderer` `lint`、`test`（267 项全过）、`build`、`test:geometry` 与 `ui-hygiene-guard.mjs`。
 
 - **核心文件**：
-  - `apps/site-renderer/src/types.ts`、`apps/site-renderer/src/lib/api.ts`
-  - `apps/site-renderer/src/components/ApiReference.astro`、`apps/site-renderer/src/styles/api.css`
+  - `apps/site-renderer/src/lib/safeMarkdown.ts`、`apps/site-renderer/src/lib/api.ts`、`apps/site-renderer/src/lib/readerI18n.ts`
+  - `apps/site-renderer/src/components/ApiPropertyRows.astro`、`apps/site-renderer/src/components/ApiSchemaStructure.astro`、`apps/site-renderer/src/components/ApiReference.astro`
+  - `apps/site-renderer/src/styles/api.css`
   - `apps/site-renderer/src/tests/api-reference.test.ts`
 - **关键改造**：
   1. **缓解 290+ 接口全量平铺的阅读疲劳**：引入按 Tag 分组折叠 / 按需展开机制（保持静态站锚点跳转与无 JS 基础可用性），优化左侧索引筛选与当前锚点定位；
