@@ -278,7 +278,7 @@ func assertEmbeddedSkillAt(t *testing.T, dir string) {
 		names = append(names, entry.Name())
 	}
 	slices.Sort(names)
-	expected := []string{"SKILL.md", "references"}
+	expected := []string{"SKILL.md", "agents", "references"}
 	if !slices.Equal(names, expected) {
 		t.Fatalf("skill root has %v, want %v", names, expected)
 	}

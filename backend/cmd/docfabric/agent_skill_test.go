@@ -12,13 +12,14 @@ import (
 )
 
 // P3-T078: the Agent Skill bundled into the binary is the product surface an
-// agent reads before it calls anything. These tests keep the skill valid per
-// the Agent Skills specification and keep its tool cheat sheet identical to the
-// server registry, so adding or retiring an MCP tool without updating the
-// skill fails the build instead of shipping stale guidance.
+// agent reads before it calls anything. These tests keep the skill's standard
+// fields valid per the Agent Skills specification and keep its tool cheat sheet
+// identical to the server registry, so adding or retiring an MCP tool without
+// updating the skill fails the build instead of shipping stale guidance.
 
 var wantSkillFiles = []string{
 	"SKILL.md",
+	"agents/openai.yaml",
 	"references/admin-tools.md",
 	"references/cli.md",
 	"references/errors.md",
@@ -80,8 +81,39 @@ func TestAgentSkillFrontmatter(t *testing.T) {
 	if n := utf8.RuneCountInString(front.Compatibility); n > 500 {
 		t.Fatalf("compatibility length = %d runes, want at most 500", n)
 	}
+	if !front.DisableModelInvocation {
+		t.Fatal("frontmatter must carry `disable-model-invocation: true`: the skill is loaded only on an explicit /docfabric, never on the model's own initiative")
+	}
 	if front.Author != agentSkillAuthor {
 		t.Fatalf("metadata.author = %q, want %q (overwrite protection relies on it)", front.Author, agentSkillAuthor)
+	}
+}
+
+// TestAgentSkillCodexPolicy pins the Codex invocation policy: the skill is
+// loaded only on an explicit $docfabric, never because a prompt looked
+// relevant. Codex reads this file; the Agent Skills spec does not define it.
+func TestAgentSkillCodexPolicy(t *testing.T) {
+	raw := readSkillOrFatal(t, "agents/openai.yaml")
+	section, value := "", ""
+	for _, line := range strings.Split(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		key, val, ok := strings.Cut(trimmed, ":")
+		if !ok {
+			continue
+		}
+		if line[0] == ' ' || line[0] == '\t' {
+			if section == "policy" && strings.TrimSpace(key) == "allow_implicit_invocation" {
+				value = strings.TrimSpace(val)
+			}
+			continue
+		}
+		section = strings.TrimSpace(key)
+	}
+	if value != "false" {
+		t.Fatalf("agents/openai.yaml policy.allow_implicit_invocation = %q, want \"false\" (Codex must not invoke the skill implicitly)", value)
 	}
 }
 

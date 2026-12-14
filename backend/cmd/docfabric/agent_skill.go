@@ -29,7 +29,12 @@ type skillFrontmatter struct {
 	Name          string
 	Description   string
 	Compatibility string
-	Author        string
+	// DisableModelInvocation is the Claude Code frontmatter extension that
+	// stops the agent from loading the skill on its own; the user invokes
+	// it with /docfabric instead. It is not part of the Agent Skills spec,
+	// so clients that do not know the key simply ignore it.
+	DisableModelInvocation bool
+	Author                 string
 }
 
 // parseSkillFrontmatter reads the subset of YAML frontmatter the skill uses
@@ -71,6 +76,8 @@ func parseSkillFrontmatter(markdown []byte) (skillFrontmatter, bool) {
 			out.Description = value
 		case "compatibility":
 			out.Compatibility = value
+		case "disable-model-invocation":
+			out.DisableModelInvocation = value == "true"
 		}
 	}
 	return out, out.Name != "" && out.Description != ""

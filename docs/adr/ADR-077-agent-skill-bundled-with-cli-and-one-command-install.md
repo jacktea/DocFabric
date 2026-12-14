@@ -61,10 +61,12 @@ Revises（仅接入指引的默认推荐）: [ADR-076](ADR-076-cli-multi-platfor
 - skill 只写工具 schema 里没有的内容：任务路由（何时用 MCP 工具、何时改用 CLI 命令）、核心工作流、错误处置、首次自检。服务端 `initialize.instructions` 已有的红线与树建模规则不逐字复制，只做补充与引用。
 - `references/admin-tools.md` 的工具名集合由测试钉到注册表：新增共享列表 `mcp.AdminMCPReadToolNames`（14 个），与既有 `AdminMCPWriteToolNames`（11 个）及桥接注入的 `upload_local_asset` 共同构成预期集合；新增或下线工具而不同步 skill 时测试失败。
 - 正文使用中文（与产品界面及文档一致，便于客户审阅进入其 Agent 的指令），工具名、参数与命令保留原文，`description` 同时含中英文触发关键词。
+- 触发方式（2026-12-14 用户决定）：skill 只在用户显式调用时加载，不由模型自动触发。Claude Code 用 `SKILL.md` frontmatter 的 `disable-model-invocation: true`（专有扩展，非 Agent Skills 规范字段；显式调用为 `/docfabric`）；Codex 用 skill 目录内的 `agents/openai.yaml`（`policy.allow_implicit_invocation: false`；显式调用为 `$docfabric`），该文件属规范允许的额外文件，官方校验器照常通过。其余客户端没有对应的官方开关，行为不变。官方参考校验器 `skills-ref` 因前一个字段把本 skill 判为含未知字段，属于已知并接受的偏离——分发不经任何以该校验器做准入的渠道，MCP 工具的注册与可见性不受影响。
 
 ## Consequences
 
 - 客户路径从「找配置文件、贴 JSON、替换占位符」收敛为「下载 CLI → 一条命令 → 重启 Agent 会话」。
+- `disable-model-invocation` 使 skill 含规范外字段：`skills-ref validate` 退出码 `1`；若未来要经要求官方校验通过的渠道分发，需移除该键（回退为 Claude Code 中模型可自行触发；Codex 的限制不受影响）。
 - 服务端与契约零变更，不需要新的 `core:integration` 覆盖或迁移；风险集中在 CLI 与管理端指引页。
 - CLI 二进制体积增加 skill 文本的体积（文本量级，远小于 1 MiB）。
 - 自动注册依赖第三方客户端命令的稳定性；命令面变化时只影响对应客户端（退化为输出粘贴片段），不影响 skill 安装本身。

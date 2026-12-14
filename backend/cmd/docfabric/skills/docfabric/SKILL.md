@@ -2,6 +2,7 @@
 name: docfabric
 description: "通过 DocFabric 管理侧 MCP 与 docfabric CLI 操作自部署的 DocFabric 知识库——探查知识空间与目录树、检索文档/FAQ/API 定义、起草或更新文档草稿与 FAQ、上传图片素材、提交人工审核，以及批量导入 Markdown、推送 OpenAPI、创建站点候选构建。Use when the user asks to read, search, draft, import, sync or organize content in DocFabric, or mentions DocFabric 知识空间、文档草稿、FAQ、API 定义、素材、提审 or site build."
 compatibility: "Requires the docfabric CLI on this machine (provides the docfabric mcp stdio bridge and the doc sync, api push, site build and asset upload commands) and a DocFabric API token."
+disable-model-invocation: true
 metadata:
   author: docfabric
 ---

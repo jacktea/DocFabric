@@ -205,6 +205,8 @@ docfabric agent uninstall --purge
 4. 对已安装且提供官方命令的客户端（Claude Code、Codex、Gemini CLI、pi）依次执行其 `mcp remove docfabric` 与 `mcp add`，注册 `docfabric` 可执行文件的**绝对路径**与 `--endpoint <部署地址>/mcp/v1`；Agent 客户端的配置里不含令牌。其余客户端只输出可粘贴的 `mcpServers` 片段，CLI 不解析、不改写任何客户端配置文件。`--client a,b` 限定客户端，`--no-register` 跳过注册，`--skills-dir` 覆盖 skill 目录。
 5. 向 `/mcp/v1` 执行 `initialize` + `tools/list` 自检，报告服务端版本、令牌范围与工具数，并提示部署与 CLI 的工具集差异（`--no-verify` 跳过）。
 
+Skill 设为只由用户显式调用，不由模型自动触发：Claude Code 读 `SKILL.md` 的 `disable-model-invocation: true`（输入 `/docfabric` 加载）；Codex 读 skill 目录内的 `agents/openai.yaml`（`policy.allow_implicit_invocation: false`，输入 `$docfabric` 加载）。MCP 工具不受影响。前者不属于 Agent Skills 开放标准，官方校验器 `skills-ref validate` 因此报未知字段；没有对应开关的客户端行为不变。
+
 安装清单 `~/.config/docfabric/agent-install.json` 记录 skill 位置、链接与注册情况，供 `doctor` 与 `uninstall` 使用，不含令牌。`401` / `403` 返回退出码 `4`。
 
 ---

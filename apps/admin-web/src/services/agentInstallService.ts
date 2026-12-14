@@ -48,5 +48,5 @@ export function buildAgentInstallCommand(endpointUrl: string): string {
  * itself when it finishes, never by the console.
  */
 export function describeAgentInstallClients(): string {
-  return `自动注册 MCP：${AGENT_INSTALL_REGISTERED_CLIENTS.join("、")}（需已安装）。仅安装 Skill、需手工粘贴配置：${AGENT_INSTALL_MANUAL_CLIENTS.join("、")}，可粘贴的 mcpServers 片段由安装命令结束时输出。`;
+  return `自动注册 MCP：${AGENT_INSTALL_REGISTERED_CLIENTS.join("、")}（需已安装）。仅安装 Skill、需手工粘贴配置：${AGENT_INSTALL_MANUAL_CLIENTS.join("、")}，可粘贴的 mcpServers 片段由安装命令结束时输出。在 Claude Code 中输入 /docfabric、在 Codex 中输入 $docfabric 显式加载本 Skill（两者均已设为不自动触发）。`;
 }

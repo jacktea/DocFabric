@@ -129,6 +129,12 @@ test("P3-T080 client lists are disjoint and the description names every client",
   assert.match(description, /需手工粘贴配置/);
   // Where the paste-in snippet comes from: the CLI, not the console.
   assert.match(description, /mcpServers 片段由安装命令结束时输出/);
+  // The skill is not auto-triggered in Claude Code or Codex; the page says how
+  // to load it explicitly in each.
+  assert.match(
+    description,
+    /在 Claude Code 中输入 \/docfabric、在 Codex 中输入 \$docfabric 显式加载本 Skill（两者均已设为不自动触发）/,
+  );
 });
 
 const BUNDLED_FILE_NAMES = [

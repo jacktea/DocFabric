@@ -23,12 +23,15 @@
 
 - 源目录：`backend/cmd/docfabric/skills/docfabric/`，经 `//go:embed` 打入二进制；`scripts/cli-dist.sh`、镜像 `cli-dist` 阶段（`COPY backend/ ./`）与 CLI CI 的路径过滤（`backend/cmd/docfabric/**`）无需改动即覆盖。
 - 遵循 [Agent Skills 规范](https://agentskills.io/specification)：`SKILL.md` 必含 `name`（`docfabric`，与目录名一致）与 `description`（≤ 1024 字符，含中英文触发关键词）；可选 `compatibility` 声明对 `docfabric` CLI 与令牌的依赖；`metadata.author` 为 `docfabric`，同时用作覆盖保护标记。
+- 触发方式（2026-12-14 用户决定）：skill 只在用户显式调用时加载，不由模型自动触发，按客户端用各自官方的机制。**Claude Code**：frontmatter 的 `disable-model-invocation: true`——模型不会自行加载，只有用户输入 `/docfabric` 才加载，`description` 不进入上下文，子代理也不能预加载。**Codex**：skill 目录内的 `agents/openai.yaml`，`policy.allow_implicit_invocation: false`——Codex 不再凭提示词隐式调用，显式 `$docfabric` 仍可用。MCP 工具不受影响，仍照常注册并对模型可见。其余客户端没有对应的官方开关，触发行为不变（ZCode 实测照常加载；Gemini CLI、pi、Cursor 等未逐一验证），`description` 的触发关键词为它们保留。
+- 与规范的关系：`agents/openai.yaml` 是目录内的额外文件，Agent Skills 规范允许（「A skill directory may contain any files and directories beyond the required `SKILL.md`」），官方校验器照常通过；`disable-model-invocation` 是 Claude Code 的专有扩展，**不属于** Agent Skills 规范（规范只定义 `name`、`description`、`license`、`compatibility`、`metadata`、`allowed-tools`）。官方参考校验器 `skills-ref validate`（`0.1.5`）对未知顶层字段严格拒绝，因此当前 skill 报 `Unexpected fields in frontmatter: disable-model-invocation`，退出码 `1`；对照实测（临时副本去掉该字段、保留 `agents/openai.yaml`）为 `Valid skill`，退出码 `0`。本批次的分发路径（CLI 内嵌 → `~/.agents/skills` → 客户端符号链接）不经过以该校验器做准入的渠道；两项配置均由 `agent_skill_test.go` 长期钉住。
 
 ### 2.2 目录与体量
 
 ```text
 docfabric/
   SKILL.md                 正文 ≤ 500 行：先决条件、能力边界、任务路由、核心工作流、错误处置
+  agents/openai.yaml       Codex 调用策略：policy.allow_implicit_invocation: false（仅显式 $docfabric 加载）
   references/admin-tools.md 管理侧 25 个工具 + upload_local_asset 速查（名称/用途/必填/可选/备注）
   references/cli.md         doc sync / api push / site build / asset upload / mcp 用法与退出码
   references/errors.md      MCP 结构化错误码 → 处置；CLI 退出码 → 处置
@@ -44,7 +47,7 @@ docfabric/
 
 - `backend/internal/mcp/registry.go` 新增 `AdminMCPReadToolNames`（14 个，顺序与注册表一致）；`backend/internal/core/mcp_admin_test.go` 增加只读清单同步断言（做法同既有 `TestAdminMCPRegistryMatchesWriteToolList`）。
 - CLI 包测试断言：`references/admin-tools.md` 首列工具名集合 == `AdminMCPReadToolNames ∪ AdminMCPWriteToolNames ∪ {"upload_local_asset"}`。
-- CLI 包测试断言：`SKILL.md` frontmatter `name == docfabric`、`description` 非空且 ≤ 1024 字符、`compatibility` ≤ 500 字符；`SKILL.md` 内引用的 `references/*.md` 均存在于嵌入内容；嵌入目录不含 `SKILL.md` 与 `references/*.md` 之外的文件。
+- CLI 包测试断言：`SKILL.md` frontmatter `name == docfabric`、`description` 非空且 ≤ 1024 字符、`compatibility` ≤ 500 字符、`disable-model-invocation` 为 `true`；`agents/openai.yaml` 的 `policy.allow_implicit_invocation` 为 `false`；`SKILL.md` 内引用的 `references/*.md` 均存在于嵌入内容；嵌入目录恰为 `SKILL.md`、`agents/openai.yaml` 与 `references/*.md` 五个文件。
 
 ## 3. CLI 命令
 
