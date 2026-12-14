@@ -4,7 +4,7 @@
 - Epic: `P3-E17`（Phase 3 退出后扩展，不重开历史 `P3-EXIT`）
 - ADR: [ADR-077](../adr/ADR-077-agent-skill-bundled-with-cli-and-one-command-install.md)
 - Spec: [agent-skill-install-spec.md](../design/agent-skill-install-spec.md)
-- Status: **Approved — 执行中**（2026-12-14 用户拍板：作为产品的一部分发给自部署客户；默认 stdio 桥接；不做代码签名；分支 `codex/agent-skill-install` 开工。状态以 [registry.json](../issues/registry.json) 为准）
+- Status: **Approved — 执行中**（2026-12-14 用户拍板：作为产品的一部分发给自部署客户；默认 stdio 桥接；不做代码签名；分支 `codex/agent-skill-install` 开工，同日 `P3-T078`～`P3-T081` 全部 `Done / self_review_passed` 并完成批次收口，仅本地提交、未合并 `main`。状态以 [registry.json](../issues/registry.json) 为准）
 
 ---
 

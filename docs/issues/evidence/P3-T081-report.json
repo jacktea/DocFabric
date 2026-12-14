@@ -1,0 +1,399 @@
+{
+  "schemaVersion": "1",
+  "issue": "P3-T081",
+  "updatedAt": "2026-12-14T15:34:03.625Z",
+  "passed": true,
+  "environment": {
+    "deployment": {
+      "kind": "local dev stack",
+      "baseUrl": "http://127.0.0.1:8080/api/v1",
+      "mcpEndpoint": "http://127.0.0.1:8080/mcp/v1",
+      "serverName": "docfabric-admin-mcp",
+      "serverVersion": "0.104.0"
+    },
+    "isolation": {
+      "HOME": "/tmp/df-e17/home",
+      "clientRootsPreCreated": [
+        ".claude",
+        ".codex",
+        ".gemini",
+        ".pi/agent"
+      ],
+      "note": "四个客户端均在隔离 HOME 下运行；用户真实客户端配置以执行前后哈希比对证明未被触碰"
+    },
+    "clientsOnPath": {
+      "claude": "/Users/xiaogang/.local/bin/claude",
+      "codex": "/Users/xiaogang/.local/bin/codex (codex-cli 0.172.0)",
+      "gemini": "/Users/xiaogang/.nvm/versions/node/v24.12.0/bin/gemini",
+      "pi": "/Users/xiaogang/.nvm/versions/node/v24.12.0/bin/pi"
+    },
+    "toolchain": "go1.25.5 darwin/arm64, GOTOOLCHAIN=local, CGO_ENABLED=0"
+  },
+  "runs": [
+    {
+      "label": "read-write-token",
+      "cli": {
+        "version": "b1af66fb",
+        "bytes": 10020738,
+        "sha256": "f6e022edbbb3cc785eb7abc999302058393e3c8c98cc048560e6b3a8a9e10f18"
+      },
+      "token": {
+        "tokenId": "tok_06h79xv2kqdcjqj4",
+        "name": "P3-T081 验收-读写",
+        "scope": "read_write"
+      },
+      "result": "passed",
+      "checks": [
+        {
+          "label": "A1 agent install --token-stdin 退出码 0，stderr 为空，stdout 不含令牌",
+          "status": "pass",
+          "detail": {
+            "exitCode": 0
+          }
+        },
+        {
+          "label": "A2 skill 真身落位 ~/.agents/skills/docfabric/，4 个文件",
+          "status": "pass",
+          "detail": {
+            "files": [
+              "SKILL.md",
+              "references/admin-tools.md",
+              "references/cli.md",
+              "references/errors.md"
+            ]
+          }
+        },
+        {
+          "label": "A3 根目录已存在的客户端得到相对符号链接",
+          "status": "pass",
+          "detail": {
+            ".claude/skills/docfabric": "../../.agents/skills/docfabric",
+            ".gemini/skills/docfabric": "../../.agents/skills/docfabric"
+          }
+        },
+        {
+          "label": "A4 config.json 仅含 baseUrl 与 tokenFile",
+          "status": "pass",
+          "detail": {
+            "baseUrl": "http://127.0.0.1:8080/api/v1",
+            "tokenFile": "token"
+          }
+        },
+        {
+          "label": "A5 令牌文件权限 0600，内容等于签发的读写令牌（规范化末尾换行后哈希一致）",
+          "status": "pass",
+          "detail": {
+            "mode": "-rw-------",
+            "bytes": 44
+          }
+        },
+        {
+          "label": "A6 向四个客户端注册 MCP，无粘贴片段客户端",
+          "status": "pass",
+          "detail": {
+            "registered": [
+              "claude-code",
+              "codex",
+              "gemini-cli",
+              "pi"
+            ],
+            "snippetClients": []
+          }
+        },
+        {
+          "label": "A7 安装自检：docfabric-admin-mcp 0.104.0，读写令牌可见 25 个工具",
+          "status": "pass",
+          "detail": {
+            "toolCount": 25,
+            "scope": "read_write"
+          }
+        },
+        {
+          "label": "A8 Claude Code mcp list 出现 docfabric 且已连接",
+          "status": "pass",
+          "detail": {
+            "line": "docfabric: /tmp/df-e17/bin/docfabric mcp --endpoint http://127.0.0.1:8080/mcp/v1 - ✔ Connected"
+          }
+        },
+        {
+          "label": "A9 Codex mcp list 出现 docfabric（enabled）",
+          "status": "pass",
+          "detail": {
+            "command": "/tmp/df-e17/bin/docfabric",
+            "args": "mcp --endpoint http://127.0.0.1:8080/mcp/v1",
+            "status": "enabled"
+          }
+        },
+        {
+          "label": "A10 Gemini CLI mcp list 出现 docfabric；隔离 HOME 未信任当前文件夹时显示 Disabled，信任后显示 Connected",
+          "status": "pass",
+          "detail": {
+            "before": "(stdio) - Disabled",
+            "after": "(stdio) - Connected",
+            "trustFile": "~/.gemini/trustedFolders.json（隔离 HOME 内）"
+          }
+        },
+        {
+          "label": "A11 pi mcp list 出现 docfabric 并列出 26 个工具",
+          "status": "pass",
+          "detail": {
+            "tools": 26,
+            "line": "docfabric: connected, 26 tools (codemode, global)"
+          }
+        },
+        {
+          "label": "A12 四份客户端配置中的注册条目：command 为绝对路径、args 不含令牌、无 env / headers、全文不含令牌明文",
+          "status": "pass",
+          "detail": {
+            "clients": [
+              "claude",
+              "codex",
+              "gemini",
+              "pi"
+            ],
+            "containsToken": false
+          }
+        },
+        {
+          "label": "A13 agent doctor 退出码 0",
+          "status": "pass",
+          "detail": {
+            "exitCode": 0,
+            "verify": "25 tools visible (read_write)"
+          }
+        },
+        {
+          "label": "A14 重复 agent install --json 幂等：退出码 0、ok 为 true、各客户端条目仍为 1、令牌文件仍 0600、JSON 不含令牌",
+          "status": "pass",
+          "detail": {
+            "exitCode": 0,
+            "ok": true,
+            "entriesPerClient": 1
+          }
+        },
+        {
+          "label": "A15 桥接 initialize：serverInfo docfabric-admin-mcp 0.104.0，协议 2025-06-18，能力 tools，带 instructions",
+          "status": "pass",
+          "detail": {
+            "protocolVersion": "2025-06-18",
+            "capabilities": [
+              "tools"
+            ],
+            "hasInstructions": true
+          }
+        },
+        {
+          "label": "A16 桥接 tools/list：26 个（14 只读 + 11 写 + 桥接注入的 upload_local_asset），输出不含令牌",
+          "status": "pass",
+          "detail": {
+            "toolCount": 26,
+            "upload_local_asset": true
+          }
+        },
+        {
+          "label": "A17 桥接只读 tools/call list_projects(limit=2)：返回 2 个项目，输出不含令牌",
+          "status": "pass",
+          "detail": {
+            "returned": 2,
+            "structuredContentKeys": [
+              "items",
+              "nextCursor",
+              "total"
+            ],
+            "isError": false
+          }
+        }
+      ]
+    },
+    {
+      "label": "read-only-token",
+      "cli": {
+        "version": "b1af66fb",
+        "bytes": 10020738,
+        "sha256": "f6e022edbbb3cc785eb7abc999302058393e3c8c98cc048560e6b3a8a9e10f18"
+      },
+      "token": {
+        "tokenId": "tok_06h79xv491zpasw7",
+        "name": "P3-T081 验收-只读",
+        "scope": "read_only"
+      },
+      "result": "passed",
+      "checks": [
+        {
+          "label": "B1 重新 agent install：退出码 0，自检范围 read_only、14 个工具，令牌文件更新为只读令牌且仍 0600",
+          "status": "pass",
+          "detail": {
+            "exitCode": 0,
+            "toolCount": 14
+          }
+        },
+        {
+          "label": "B2 agent doctor 退出码 0，14 tools visible (read_only)",
+          "status": "pass",
+          "detail": {
+            "exitCode": 0,
+            "toolCount": 14
+          }
+        },
+        {
+          "label": "B3 桥接 tools/list 恰为 14 个只读工具：11 个写工具与 upload_local_asset 均不出现",
+          "status": "pass",
+          "detail": {
+            "toolCount": 14,
+            "writeToolsVisible": 0,
+            "upload_local_asset": false
+          }
+        },
+        {
+          "label": "B4 pi mcp list：connected, 14 tools",
+          "status": "pass",
+          "detail": {
+            "tools": 14
+          }
+        }
+      ]
+    },
+    {
+      "label": "uninstall-and-revocation",
+      "cli": {
+        "version": "b1af66fb",
+        "bytes": 10020738,
+        "sha256": "f6e022edbbb3cc785eb7abc999302058393e3c8c98cc048560e6b3a8a9e10f18"
+      },
+      "result": "passed",
+      "checks": [
+        {
+          "label": "C1 agent uninstall --purge 退出码 0，stderr 为空",
+          "status": "pass",
+          "detail": {
+            "exitCode": 0
+          }
+        },
+        {
+          "label": "C2 残留为零：链接、真身、安装清单、令牌文件均移除，config.json 只剩 {}",
+          "status": "pass",
+          "detail": {
+            "configJson": "{}"
+          }
+        },
+        {
+          "label": "C3 四个客户端配置中的服务器列表为空",
+          "status": "pass",
+          "detail": {
+            "clients": [
+              "claude",
+              "codex",
+              "gemini",
+              "pi"
+            ]
+          }
+        },
+        {
+          "label": "C4 四个客户端 mcp list 不再出现 docfabric",
+          "status": "pass",
+          "detail": {
+            "matchingLines": 0
+          }
+        },
+        {
+          "label": "C5 撤销后的令牌失效：用它重新安装（--no-register）退出码 4，自检 HTTP 401，输出不含令牌",
+          "status": "pass",
+          "detail": {
+            "exitCode": 4,
+            "httpStatus": 401
+          }
+        }
+      ]
+    },
+    {
+      "label": "reinstall-after-invocation-policy",
+      "cli": {
+        "version": "5cb7ef32",
+        "bytes": 10020754,
+        "sha256": "09781b6661ea67a3147538f34eebd56295dda77be7a542455fe2e28721b91f51"
+      },
+      "token": {
+        "tokenId": "tok_06h7a636t12t3wkf",
+        "name": "P3-T081 复验-只读",
+        "scope": "read_only"
+      },
+      "result": "passed",
+      "checks": [
+        {
+          "label": "D1 agent install 退出码 0，skillFiles 为 5，注册四客户端，自检 14 个工具（read_only）",
+          "status": "pass",
+          "detail": {
+            "exitCode": 0,
+            "skillFiles": 5,
+            "toolCount": 14
+          }
+        },
+        {
+          "label": "D2 落位的 SKILL.md 第 5 行为 disable-model-invocation: true",
+          "status": "pass",
+          "detail": {
+            "line": 5
+          }
+        },
+        {
+          "label": "D3 落位的 agents/openai.yaml 为 policy.allow_implicit_invocation: false，安装清单 cliVersion 为 5cb7ef32",
+          "status": "pass",
+          "detail": {
+            "content": "policy:\n  allow_implicit_invocation: false\n",
+            "cliVersion": "5cb7ef32"
+          }
+        },
+        {
+          "label": "D4 agent doctor 退出码 0",
+          "status": "pass",
+          "detail": {
+            "exitCode": 0
+          }
+        },
+        {
+          "label": "D5 四个客户端 mcp list 出现 docfabric（Claude Code 已连接、pi 14 个工具、Codex enabled、Gemini 列出）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "D6 agent uninstall --purge 退出码 0，残留为零，四个客户端配置无 docfabric",
+          "status": "pass",
+          "detail": {
+            "exitCode": 0
+          }
+        }
+      ]
+    }
+  ],
+  "wholeRun": [
+    {
+      "label": "Z1 用户真实客户端配置文件（~/.claude.json、~/.claude/settings.json、~/.codex/config.toml、~/.gemini/settings.json、~/.pi/agent/mcp.json）在探针后、读写轮后、最终复核时哈希均与基线一致",
+      "status": "pass",
+      "detail": {
+        "compared": 5,
+        "unchanged": 5
+      }
+    },
+    {
+      "label": "Z2 用户真实配置中无 docfabric 条目，真实 ~/.agents/skills/docfabric 不存在",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "Z3 验收签发的 3 个令牌全部撤销；验收与评审会话行全部删除；既有「AI MCP」令牌保持有效未改动",
+      "status": "pass",
+      "detail": {
+        "tokensRevoked": 3,
+        "tokensStillValid": 0,
+        "sessionsLeft": 0
+      }
+    }
+  ],
+  "notVerified": [
+    "Claude Code 与 Codex 中「不自动触发」的实际效果：依据两家官方文档与落位文件内容，未在真实 Agent 会话中实测模型是否仍会自行加载（归人工实测）。",
+    "Gemini CLI、pi、Cursor、GitHub Copilot CLI、OpenCode、Windsurf、Goose、ZCode 的触发行为：无对应开关或未验证，均按各客户端默认行为触发。",
+    "正式镜像部署上的下载端点与未签名首次运行指引（本机 dev 栈未内置 CLI 制品，用本机构建替代）。",
+    "Windows 与 Linux 平台。",
+    "Agent Skills 官方校验器 skills-ref（0.1.5）对当前 skill 报 Unexpected fields: disable-model-invocation，退出码 1；属已知并接受的偏离（见 docs/issues/evidence/P3-T078.md §6）。"
+  ]
+}

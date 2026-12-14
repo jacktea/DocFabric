@@ -6864,7 +6864,7 @@
       "phase": 3,
       "epic": "P3-E17",
       "title": "P3-E17 真实环境端到端验收、根级门禁与批次收口",
-      "status": "In Progress",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T079",
@@ -6874,7 +6874,14 @@
       "owner": "ZCode (GLM-5.4)",
       "baseline": "codex/agent-skill-install@b64ea900",
       "started_at": "2026-12-14",
-      "handoff": "handoffs/P3-T081-next-session.md"
+      "review": "self_review_passed",
+      "completed_at": "2026-12-14",
+      "handoff": "handoffs/P3-E17-closeout-next-session.md",
+      "evidence": [
+        "evidence/P3-T081.md",
+        "evidence/P3-T081-report.json",
+        "evidence/P3-T081-gates.json"
+      ]
     },
     {
       "id": "P8-T009",

@@ -197,11 +197,13 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 ## P3-E17
 
-### Agent Skill 随 docfabric CLI 分发与一条命令安装（2026-12-14 立项，执行中）
+### Agent Skill 随 docfabric CLI 分发与一条命令安装（2026-12-14 立项并收口，仅本地分支）
 
 [ADR-077](../../adr/ADR-077-agent-skill-bundled-with-cli-and-one-command-install.md) · [功能规格](../../design/agent-skill-install-spec.md) · [实施计划](../../plans/agent-skill-install-plan.md)。用户 2026-12-14 拍板：Agent Skill 作为 DocFabric 产品的一部分发给自部署客户，客户在本机安装后通过 AI Agent 操作 DocFabric；默认走 stdio 桥接；继续不做代码签名；新建分支开工。分支 `codex/agent-skill-install`（自 `main@d9a1c3e5` 切出，仅本地提交）；skill 经 `go:embed` 随 `docfabric` CLI 分发，`docfabric agent install` 一条命令完成 skill 落位、本机配置与令牌文件、MCP stdio 桥接注册与自检；**零 OpenAPI / 迁移 / 服务端变更**，不重开已通过的 `P3-EXIT` 历史门禁。
 
 - [P3-T078](P3-T078.md)：`P3-E17` 立项冻结、Agent Skill 源包（`SKILL.md` + `references/`）与工具清单钉住，**Done / `self_review_passed`**（自审；立项时 `skills-ref validate` 通过，同日按用户决定加入 Claude Code 扩展字段 `disable-model-invocation: true` 与 Codex 的 `agents/openai.yaml`（两者均设为不自动触发），前者使该校验器报未知字段，属已知偏离，见[证据 §6](../evidence/P3-T078.md)；速查表工具名钉到注册表 14 只读 + 11 写 + `upload_local_asset` 并经 overlay 红测确认；证据 [P3-T078](../evidence/P3-T078.md)）
 - [P3-T079](P3-T079.md)：`docfabric agent install / doctor / uninstall` 一条命令安装，**Done / `self_review_passed`**（自审；CLI 包 71 顶层 + 32 子用例全过，真实二进制隔离 `HOME` 冒烟通过；证据 [P3-T079](../evidence/P3-T079.md)）
 - [P3-T080](P3-T080.md)：管理端一条命令安装指引、未签名首次运行指引与文档同步，**Done / `self_review_passed`**（自审；管理端 lint 0、相关测试 58/58，真实管理端 12 项界面实测——实测后卡片内下载清单改为默认收起，安装命令距卡片顶部由 1035px 降到 181px；证据 [P3-T080](../evidence/P3-T080.md)）
-- [P3-T081](P3-T081.md)：`P3-E17` 真实环境端到端验收、根级门禁与批次收口，**In Progress**（[交接](../handoffs/P3-T081-next-session.md)）
+- [P3-T081](P3-T081.md)：`P3-E17` 真实环境端到端验收、根级门禁与批次收口，**Done / `self_review_passed`**（自审；隔离 `HOME` 下对 dev 栈走通安装 → 四客户端注册与连接 → 复检 → 幂等 → 桥接调用 → 卸载 → 令牌撤销，用户真实客户端配置哈希全程未变；根级门禁首轮 `test` 因 `p2-t066` 写死 TSX 计数失败 1 项，修复后 10/10 退出码 0；证据 [P3-T081](../evidence/P3-T081.md) · [报告](../evidence/P3-T081-report.json) · [门禁台账](../evidence/P3-T081-gates.json) · 批次交接 [P3-E17-closeout-next-session.md](../handoffs/P3-E17-closeout-next-session.md)）
+
+`P3-E17` 四项全部 `Done / self_review_passed`，仅本地提交，未 push、未合并 `main`。

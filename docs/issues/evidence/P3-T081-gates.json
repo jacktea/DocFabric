@@ -1,0 +1,100 @@
+{
+  "issue": "P3-T081",
+  "timestamp": "2026-12-14T15:34:03.630Z",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "passed": true,
+  "passedCount": 10,
+  "totalCount": 10,
+  "gates": [
+    {
+      "gate": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationSeconds": 1,
+      "durationMs": 1000,
+      "startedAt": "2026-12-14T15:26:09Z",
+      "tail": "$ node scripts/toolchain.mjs versions\nToolchain OK: Go 1.25.5; Node 24.12.0; pnpm@12.21.0; TypeScript 5.9.3"
+    },
+    {
+      "gate": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationSeconds": 20,
+      "durationMs": 20000,
+      "startedAt": "2026-12-14T15:26:10Z",
+      "tail": "KDoc cases/invalid-columns-in-table.json: invalid\nKDoc cases/invalid-columns-depth-exceeded.json: invalid\nKDoc fixture matrix: 141 entries consistent with cases.json."
+    },
+    {
+      "gate": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationSeconds": 1,
+      "durationMs": 1000,
+      "startedAt": "2026-12-14T15:26:30Z",
+      "tail": "$ node scripts/api-codegen.mjs check\nCodegen check: 0.104.0, 295 operations, Go interface / TS paths / manifest reproducible"
+    },
+    {
+      "gate": "pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationSeconds": 6,
+      "durationMs": 6000,
+      "startedAt": "2026-12-14T15:26:31Z",
+      "tail": "PASS: empty database, 11 ordered baseline version, 148 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, retained Asset/Snippet history with rotated Asset basis.\nLIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.\nDisposable PostgreSQL container/anonymous volume removed."
+    },
+    {
+      "gate": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationSeconds": 56,
+      "durationMs": 56000,
+      "startedAt": "2026-12-14T15:26:37Z",
+      "tail": "PASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, tenant-only SiteEntrypoint restore with forced re-verification, terminal released state with a partial unreleased uniqueness index and reachable released addresses, and the 0055 managed_default one-per-Site/always-active-verified/in-place-address rules.\nLIMIT: effective ACL/inheritance, archive write rejection, runtime transaction concurrency, durable idempotency and publication atomicity remain service/Phase 1+ obligations.\nDisposable PostgreSQL container/anonymous volume removed."
+    },
+    {
+      "gate": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationSeconds": 128,
+      "durationMs": 128000,
+      "startedAt": "2026-12-14T15:27:33Z",
+      "tail": "PASS: 44 Organization profile events with immutable paired audit rows satisfy the formal Organization-scoped schemas.\nPASS: 3347 live Core events and paired audits validate against formal V1 schemas; all 41 source kinds and 103 mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.\nPASS: 346 live notification events validate against the formal notification schema; all 6 Core-emitted kinds covered (3 Worker-emitted kinds exercised by the Worker suites); envelope columns match, none is processed and every delivery row is an exact snapshot."
+    },
+    {
+      "gate": "pnpm worker:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationSeconds": 25,
+      "durationMs": 25000,
+      "startedAt": "2026-12-14T15:29:41Z",
+      "tail": "PASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, signed outbound webhook delivery, graceful shutdown.\nLIMIT: claim-loop smoke plus one loopback webhook delivery — Core producer/actor/transaction acceptance is in core:integration; channel-specific IM/SMTP mocks and retry/dead-letter/retention/expiry are covered by the real-database Go tests above; delivery is at-least-once.\nDisposable PostgreSQL container and worker build directory removed."
+    },
+    {
+      "gate": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationSeconds": 20,
+      "durationMs": 20000,
+      "startedAt": "2026-12-14T15:30:06Z",
+      "tail": "  admin-web legacy .console-* files (ratchet): 0\n  admin-web direct <Section><Card> files (ratchet): 0\n$ prettier --check \"package.json\" \"tsconfig.json\" \"tsconfig.node.json\" \"components.json\" \"vite.config.ts\" \"index.html\" \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" && tsc --noEmit && node ./scripts/check-ui-boundaries.mjs && node ./scripts/ui-hygiene-guard.mjs"
+    },
+    {
+      "gate": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationSeconds": 166,
+      "durationMs": 166000,
+      "startedAt": "2026-12-14T15:30:26Z",
+      "tail": "ℹ todo 0\nℹ duration_ms 74854.917209\n$ node --max-old-space-size=4096 --test-timeout=300000 --experimental-strip-types --test --test-concurrency=1 src/tests/*.test.ts"
+    },
+    {
+      "gate": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exitCode": 0,
+      "durationSeconds": 27,
+      "durationMs": 27000,
+      "startedAt": "2026-12-14T15:33:12Z",
+      "tail": "apps/site-renderer build: 23:33:39 [build] 10 page(s) built in 21.46s\napps/site-renderer build: 23:33:39 [build] Complete!\napps/site-renderer build: Done"
+    }
+  ]
+}

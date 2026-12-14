@@ -1,6 +1,6 @@
 # DocFabric Agent Skill 随 CLI 分发与一条命令安装功能规格（`P3-E17`）
 
-- Status: **Approved — 规划冻结，执行中**（2026-12-14 用户拍板立项；状态以 [registry.json](../issues/registry.json) 为准）
+- Status: **Approved — 已交付（`P3-T078`～`P3-T081` 全部 `Done / self_review_passed`，仅本地分支 `codex/agent-skill-install`，未合并 `main`）**（2026-12-14 用户拍板立项；状态以 [registry.json](../issues/registry.json) 为准）
 - ADR: [ADR-077](../adr/ADR-077-agent-skill-bundled-with-cli-and-one-command-install.md)
 - Plan: [agent-skill-install-plan.md](../plans/agent-skill-install-plan.md)
 - 沿用基线：OpenAPI `0.104.0`（295 操作不变）、迁移 `0001`～`0011` 不变、服务端 MCP 工具集不变（管理侧 `/mcp/v1` 14 只读 + 11 写；桥接注入 `upload_local_asset`）。**本批次零契约、零迁移、零服务端变更。**
