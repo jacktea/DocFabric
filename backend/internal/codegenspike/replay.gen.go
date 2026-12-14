@@ -8864,3 +8864,42 @@ func (s *Server) ListProjectWebhookDeliveries(ctx context.Context, request corea
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) ListCliDownloads(ctx context.Context, request coreapi.ListCliDownloadsRequestObject) (coreapi.ListCliDownloadsResponseObject, error) {
+	e, err := prepare(ctx, "listCliDownloads", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListCliDownloads200JSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListCliDownloads401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListCliDownloads403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) DownloadCliBuild(ctx context.Context, request coreapi.DownloadCliBuildRequestObject) (coreapi.DownloadCliBuildResponseObject, error) {
+	e, err := prepare(ctx, "downloadCliBuild", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.DownloadCliBuild200ApplicationoctetStreamResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DownloadCliBuild401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DownloadCliBuild403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DownloadCliBuild404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

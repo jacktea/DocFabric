@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.103.0
+  version: 0.104.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -227,6 +227,8 @@ tags:
     description: Inline text-range and block annotations, threaded comments, `@mentions`, and Project inbox.
   - name: Drawings
     description: Project-scoped append-only Drawing Board revisions (ViewSchema JSON and sanitized SVG).
+  - name: CLI
+    description: The docfabric CLI builds bundled with this deployment (listed and downloaded by authenticated principals).
 paths:
   /sites/{siteId}/history:
     {
@@ -12260,6 +12262,59 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /cli/downloads:
+    get:
+      operationId: listCliDownloads
+      tags: [CLI]
+      summary: List the docfabric CLI builds bundled with this deployment
+      description: >-
+        Requires any authenticated principal (console session or API token,
+        either access scope). One entry per platform binary bundled with this
+        docfabric-server image — the same files this release publishes on
+        GitHub and the admin console offers on the API tokens page. A
+        deployment built without the CLI directory answers `available: false`
+        with an empty list instead of failing. `sha256` hashes the exact bytes
+        `downloadCliBuild` returns, so a caller can verify a download.
+      responses:
+        "200":
+          description: CLI builds bundled with this deployment
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CliDownloadList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /cli/downloads/{fileName}:
+    parameters:
+      - { $ref: "#/components/parameters/CliDownloadFileName" }
+    get:
+      operationId: downloadCliBuild
+      tags: [CLI]
+      summary: Download one docfabric CLI build
+      description: >-
+        Requires any authenticated principal. `fileName` must be one of the
+        names `listCliDownloads` returned; any other value is a masked `404`,
+        so the on-disk layout is never probeable. The response is the exact
+        static binary with an `attachment` `Content-Disposition`. Filenames are
+        stable across releases, so nothing here is cacheable: `Cache-Control`
+        stays `no-store` and re-downloading after an upgrade always yields the
+        new build.
+      responses:
+        "200":
+          description: Exact bytes of the requested build
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Content-Disposition:
+              { $ref: "#/components/headers/ContentDisposition" }
+            X-Content-Type-Options:
+              { $ref: "#/components/headers/XContentTypeOptionsNosniff" }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   securitySchemes:
     bearerAuth:
@@ -12492,6 +12547,14 @@ components:
       required: true
       description: Site redirect rule identity (`red_...`)
       schema: { $ref: "#/components/schemas/Id" }
+    CliDownloadFileName:
+      name: fileName
+      in: path
+      required: true
+      description: >-
+        One of the names returned by `listCliDownloads`; `.exe` appears only
+        for Windows builds.
+      schema: { $ref: "#/components/schemas/CliDownloadFileName" }
   headers:
     CacheControl:
       description: Never cache authorized content, errors or replay results
@@ -26486,3 +26549,35 @@ components:
         members: { type: integer, minimum: 0 }
         oidcConfigured: { type: boolean }
         oidcEnabled: { type: boolean }
+    CliDownloadFileName:
+      type: string
+      pattern: "^docfabric-(linux|darwin|windows)-(amd64|arm64)(\\.exe)?$"
+    CliDownload:
+      type: object
+      additionalProperties: false
+      required: [fileName, os, arch, size, sha256]
+      properties:
+        fileName: { $ref: "#/components/schemas/CliDownloadFileName" }
+        os: { type: string, enum: [linux, darwin, windows] }
+        arch: { type: string, enum: [amd64, arm64] }
+        size: { type: integer, minimum: 1 }
+        sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+          description: Lowercase hex SHA-256 of the exact downloadable bytes
+    CliDownloadList:
+      type: object
+      additionalProperties: false
+      required: [available, version, files]
+      properties:
+        available:
+          type: boolean
+          description: >-
+            False when this deployment carries no CLI builds
+            (DOCFABRIC_CLI_DIST_DIR unset or absent); `files` is then empty.
+        version:
+          type: [string, "null"]
+          description: Version stamped into the bundled builds; null when unavailable.
+        files:
+          type: array
+          items: { $ref: "#/components/schemas/CliDownload" }

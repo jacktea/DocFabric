@@ -33,6 +33,7 @@ import {
   type McpClientTransport,
 } from "../../services/mcpClientConfig.ts";
 import { McpTransportSelector } from "../common/McpTransportSelector.tsx";
+import { CliDownloadPanel } from "../common/CliDownloadPanel.tsx";
 import type { Site, SiteDraft } from "../../services/siteService.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
@@ -99,6 +100,8 @@ export interface ReaderMcpConfigCardProps {
   copiedTarget: "url" | "config" | null;
   copyAnnouncement: string;
   onCopy: (target: "url" | "config", text: string) => void;
+  /** Demo mode: the embedded CLI download list uses the fixture service. */
+  demo?: boolean;
 }
 
 export function ReaderMcpConfigCard({
@@ -106,6 +109,7 @@ export function ReaderMcpConfigCard({
   mcpEnabled,
   mcpEndpoint,
   defaultTransport = "http",
+  demo = false,
   copiedTarget,
   copyAnnouncement,
   onCopy,
@@ -185,23 +189,30 @@ export function ReaderMcpConfigCard({
           </div>
 
           {transport === "stdio" && (
-            <Alert
-              variant="info"
-              role="status"
-              data-testid="reader-mcp-stdio-note"
+            <div
+              className="min-w-0 space-y-3"
+              data-testid="reader-mcp-stdio-block"
             >
-              <ConsoleIcon name="info" size={16} />
-              <AlertDescription className="space-y-1">
-                <p>{MCP_STDIO_PARITY_NOTE}</p>
-                <p>
-                  使用前需在本机安装{" "}
-                  <code className="font-mono">docfabric</code> CLI 并确保它位于
-                  PATH；否则请把 <code className="font-mono">command</code>{" "}
-                  改为可执行文件的绝对路径（Windows 为{" "}
-                  <code className="font-mono">docfabric.exe</code>）。
-                </p>
-              </AlertDescription>
-            </Alert>
+              <Alert
+                variant="info"
+                role="status"
+                data-testid="reader-mcp-stdio-note"
+              >
+                <ConsoleIcon name="info" size={16} />
+                <AlertDescription className="space-y-1">
+                  <p>{MCP_STDIO_PARITY_NOTE}</p>
+                  <p>
+                    使用前需在本机安装{" "}
+                    <code className="font-mono">docfabric</code> CLI
+                    并确保它位于 PATH；否则请把{" "}
+                    <code className="font-mono">command</code>{" "}
+                    改为可执行文件的绝对路径（Windows 为{" "}
+                    <code className="font-mono">docfabric.exe</code>）。
+                  </p>
+                </AlertDescription>
+              </Alert>
+              <CliDownloadPanel variant="inline" demo={demo} />
+            </div>
           )}
 
           <div className="min-w-0 space-y-1.5">
@@ -798,6 +809,7 @@ export function SiteSettingsDistributionSection({
               copiedTarget={copiedTarget}
               copyAnnouncement={copyAnnouncement}
               onCopy={(target, text) => void handleCopyReaderMcp(target, text)}
+              demo={demo}
             />
           </div>
 

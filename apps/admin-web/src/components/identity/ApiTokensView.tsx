@@ -45,6 +45,7 @@ import {
   type McpClientTransport,
 } from "../../services/mcpClientConfig.ts";
 import { McpTransportSelector } from "../common/McpTransportSelector.tsx";
+import { CliDownloadPanel } from "../common/CliDownloadPanel.tsx";
 import {
   errorStatus,
   viewErrorFrom,
@@ -87,6 +88,8 @@ export interface AdminMcpGuideSectionProps {
   copiedTarget: "endpoint" | "config" | null;
   announcement: string;
   onCopy: (target: "endpoint" | "config", text: string) => void;
+  /** Demo mode: the embedded CLI download list uses the fixture service. */
+  demo?: boolean;
 }
 
 export function AdminMcpGuideSection({
@@ -97,6 +100,7 @@ export function AdminMcpGuideSection({
   copiedTarget,
   announcement,
   onCopy,
+  demo = false,
 }: AdminMcpGuideSectionProps) {
   const [transport, setTransport] =
     useState<McpClientTransport>(defaultTransport);
@@ -163,23 +167,30 @@ export function AdminMcpGuideSection({
           </div>
 
           {transport === "stdio" && (
-            <Alert
-              variant="info"
-              role="status"
-              data-testid="admin-mcp-stdio-note"
+            <div
+              className="min-w-0 space-y-3"
+              data-testid="admin-mcp-stdio-block"
             >
-              <ConsoleIcon name="info" size={16} />
-              <AlertDescription className="space-y-1">
-                <p>{MCP_STDIO_PARITY_NOTE}</p>
-                <p>
-                  使用前需在本机安装{" "}
-                  <code className="font-mono">docfabric</code> CLI 并确保它位于
-                  PATH；否则请把 <code className="font-mono">command</code>{" "}
-                  改为可执行文件的绝对路径（Windows 为{" "}
-                  <code className="font-mono">docfabric.exe</code>）。
-                </p>
-              </AlertDescription>
-            </Alert>
+              <Alert
+                variant="info"
+                role="status"
+                data-testid="admin-mcp-stdio-note"
+              >
+                <ConsoleIcon name="info" size={16} />
+                <AlertDescription className="space-y-1">
+                  <p>{MCP_STDIO_PARITY_NOTE}</p>
+                  <p>
+                    使用前需在本机安装{" "}
+                    <code className="font-mono">docfabric</code> CLI
+                    并确保它位于 PATH；否则请把{" "}
+                    <code className="font-mono">command</code>{" "}
+                    改为可执行文件的绝对路径（Windows 为{" "}
+                    <code className="font-mono">docfabric.exe</code>）。
+                  </p>
+                </AlertDescription>
+              </Alert>
+              <CliDownloadPanel variant="inline" demo={demo} />
+            </div>
           )}
 
           <div className="min-w-0 space-y-1.5">
@@ -707,7 +718,10 @@ export const ApiTokensView: React.FC<{
           copiedTarget={guideCopiedTarget}
           announcement={guideAnnouncement}
           onCopy={(target, text) => void copyGuideText(target, text)}
+          demo={demo}
         />
+
+        <CliDownloadPanel demo={demo} />
       </ListPage>
 
       <Dialog

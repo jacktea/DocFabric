@@ -2268,6 +2268,45 @@ func (e ChildrenDeletionStrategy) Valid() bool {
 	}
 }
 
+// Defines values for CliDownloadArch.
+const (
+	Amd64 CliDownloadArch = "amd64"
+	Arm64 CliDownloadArch = "arm64"
+)
+
+// Valid indicates whether the value is a known member of the CliDownloadArch enum.
+func (e CliDownloadArch) Valid() bool {
+	switch e {
+	case Amd64:
+		return true
+	case Arm64:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CliDownloadOs.
+const (
+	Darwin  CliDownloadOs = "darwin"
+	Linux   CliDownloadOs = "linux"
+	Windows CliDownloadOs = "windows"
+)
+
+// Valid indicates whether the value is a known member of the CliDownloadOs enum.
+func (e CliDownloadOs) Valid() bool {
+	switch e {
+	case Darwin:
+		return true
+	case Linux:
+		return true
+	case Windows:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConfirmActivationConfirmed.
 const (
 	ConfirmActivationConfirmedTrue ConfirmActivationConfirmed = true
@@ -11704,6 +11743,36 @@ type ChangePasswordRequest struct {
 
 // ChildrenDeletionStrategy How child Space tree nodes are handled when soft-deleting a parent Document (`promote` to parent or `cascade` into trash).
 type ChildrenDeletionStrategy string
+
+// CliDownload defines model for CliDownload.
+type CliDownload struct {
+	Arch     CliDownloadArch     `json:"arch"`
+	FileName CliDownloadFileName `json:"fileName"`
+	Os       CliDownloadOs       `json:"os"`
+
+	// Sha256 Lowercase hex SHA-256 of the exact downloadable bytes
+	Sha256 string `json:"sha256"`
+	Size   int    `json:"size"`
+}
+
+// CliDownloadArch defines model for CliDownload.Arch.
+type CliDownloadArch string
+
+// CliDownloadOs defines model for CliDownload.Os.
+type CliDownloadOs string
+
+// CliDownloadFileName defines model for CliDownloadFileName.
+type CliDownloadFileName = string
+
+// CliDownloadList defines model for CliDownloadList.
+type CliDownloadList struct {
+	// Available False when this deployment carries no CLI builds (DOCFABRIC_CLI_DIST_DIR unset or absent); `files` is then empty.
+	Available bool          `json:"available"`
+	Files     []CliDownload `json:"files"`
+
+	// Version Version stamped into the bundled builds; null when unavailable.
+	Version nullable.Nullable[string] `json:"version"`
+}
 
 // CommitAiApiGuideRequest Author confirmation of the staged guide. Omitted target fields keep the job's staged values; membership never overwrites an existing draft.
 type CommitAiApiGuideRequest struct {
@@ -31461,6 +31530,12 @@ type ServerInterface interface {
 	// SwitchAuthOrganization Switch the current password session to another Organization
 	// (POST /auth/session/organization)
 	SwitchAuthOrganization(w http.ResponseWriter, r *http.Request)
+	// ListCliDownloads List the docfabric CLI builds bundled with this deployment
+	// (GET /cli/downloads)
+	ListCliDownloads(w http.ResponseWriter, r *http.Request)
+	// DownloadCliBuild Download one docfabric CLI build
+	// (GET /cli/downloads/{fileName})
+	DownloadCliBuild(w http.ResponseWriter, r *http.Request, fileName CliDownloadFileName)
 	// DeleteDocument Move a Document (and optionally its descendants) into Space trash
 	// (DELETE /documents/{documentId})
 	DeleteDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params DeleteDocumentParams)
@@ -33782,6 +33857,46 @@ func (siw *ServerInterfaceWrapper) SwitchAuthOrganization(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SwitchAuthOrganization(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCliDownloads operation middleware
+func (siw *ServerInterfaceWrapper) ListCliDownloads(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCliDownloads(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadCliBuild operation middleware
+func (siw *ServerInterfaceWrapper) DownloadCliBuild(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "fileName" -------------
+	var fileName CliDownloadFileName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "fileName", r.PathValue("fileName"), &fileName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fileName", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadCliBuild(w, r, fileName)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -48150,6 +48265,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/password", wrapper.ChangeAuthPassword)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/session", wrapper.GetAuthSession)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/session/organization", wrapper.SwitchAuthOrganization)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cli/downloads", wrapper.ListCliDownloads)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cli/downloads/{fileName}", wrapper.DownloadCliBuild)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/documents/{documentId}", wrapper.DeleteDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}", wrapper.GetDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/ai/translate-variant", wrapper.TranslateDocumentVariant)
@@ -53772,6 +53889,160 @@ func (response SwitchAuthOrganization422ApplicationProblemPlusJSONResponse) Visi
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCliDownloadsRequestObject struct {
+}
+
+type ListCliDownloadsResponseObject interface {
+	VisitListCliDownloadsResponse(w http.ResponseWriter) error
+}
+
+type ListCliDownloads200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListCliDownloads200JSONResponse struct {
+	Body    CliDownloadList
+	Headers ListCliDownloads200ResponseHeaders
+}
+
+func (response ListCliDownloads200JSONResponse) VisitListCliDownloadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCliDownloads401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListCliDownloads401ApplicationProblemPlusJSONResponse) VisitListCliDownloadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCliDownloads403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListCliDownloads403ApplicationProblemPlusJSONResponse) VisitListCliDownloadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadCliBuildRequestObject struct {
+	FileName CliDownloadFileName `json:"fileName"`
+}
+
+type DownloadCliBuildResponseObject interface {
+	VisitDownloadCliBuildResponse(w http.ResponseWriter) error
+}
+
+type DownloadCliBuild200ResponseHeaders struct {
+	CacheControl        string
+	ContentDisposition  string
+	XContentTypeOptions string
+}
+
+type DownloadCliBuild200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       DownloadCliBuild200ResponseHeaders
+	ContentLength int64
+}
+
+func (response DownloadCliBuild200ApplicationoctetStreamResponse) VisitDownloadCliBuildResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("X-Content-Type-Options", fmt.Sprint(response.Headers.XContentTypeOptions))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type DownloadCliBuild401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DownloadCliBuild401ApplicationProblemPlusJSONResponse) VisitDownloadCliBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadCliBuild403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DownloadCliBuild403ApplicationProblemPlusJSONResponse) VisitDownloadCliBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadCliBuild404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DownloadCliBuild404ApplicationProblemPlusJSONResponse) VisitDownloadCliBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -89037,6 +89308,12 @@ type StrictServerInterface interface {
 	// SwitchAuthOrganization Switch the current password session to another Organization
 	// (POST /auth/session/organization)
 	SwitchAuthOrganization(ctx context.Context, request SwitchAuthOrganizationRequestObject) (SwitchAuthOrganizationResponseObject, error)
+	// ListCliDownloads List the docfabric CLI builds bundled with this deployment
+	// (GET /cli/downloads)
+	ListCliDownloads(ctx context.Context, request ListCliDownloadsRequestObject) (ListCliDownloadsResponseObject, error)
+	// DownloadCliBuild Download one docfabric CLI build
+	// (GET /cli/downloads/{fileName})
+	DownloadCliBuild(ctx context.Context, request DownloadCliBuildRequestObject) (DownloadCliBuildResponseObject, error)
 	// DeleteDocument Move a Document (and optionally its descendants) into Space trash
 	// (DELETE /documents/{documentId})
 	DeleteDocument(ctx context.Context, request DeleteDocumentRequestObject) (DeleteDocumentResponseObject, error)
@@ -90961,6 +91238,56 @@ func (sh *strictHandler) SwitchAuthOrganization(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SwitchAuthOrganizationResponseObject); ok {
 		if err := validResponse.VisitSwitchAuthOrganizationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListCliDownloads operation middleware
+func (sh *strictHandler) ListCliDownloads(w http.ResponseWriter, r *http.Request) {
+	var request ListCliDownloadsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListCliDownloads(ctx, request.(ListCliDownloadsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCliDownloads")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCliDownloadsResponseObject); ok {
+		if err := validResponse.VisitListCliDownloadsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DownloadCliBuild operation middleware
+func (sh *strictHandler) DownloadCliBuild(w http.ResponseWriter, r *http.Request, fileName CliDownloadFileName) {
+	var request DownloadCliBuildRequestObject
+
+	request.FileName = fileName
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DownloadCliBuild(ctx, request.(DownloadCliBuildRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DownloadCliBuild")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DownloadCliBuildResponseObject); ok {
+		if err := validResponse.VisitDownloadCliBuildResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

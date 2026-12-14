@@ -402,7 +402,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		AllowLoopback: cfg.ApiTryItAllowLoopback,
 		AllowPrivate:  cfg.ApiTryItAllowPrivate,
 		Timeout:       cfg.ApiTryItTimeout,
-	}).WithAI(cfg.AI)
+	}).WithCliDist(cfg.CliDistDir).WithAI(cfg.AI)
 	if err := coreInstance.SyncBootstrapSiteRuntimes(ctx); err != nil {
 		_ = listener.Close()
 		pool.Close()

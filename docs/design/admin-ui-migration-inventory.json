@@ -1744,6 +1744,14 @@
       "p3_t075_note": "Shared HTTP-direct / stdio transport radio cards used by the admin-side MCP guide and the reader-side MCP config card."
     },
     {
+      "path": "apps/admin-web/src/components/common/CliDownloadPanel.tsx",
+      "issue": "P3-T077",
+      "status": "Done",
+      "baseline_sha256": "p3-t077-cli-download-panel",
+      "evidence": "docs/issues/evidence/P3-T077.md",
+      "p3_t077_note": "Lists the bundled docfabric CLI builds with sha256/install steps (or the source-build fallback); used as an API-tokens section and inline inside both MCP stdio guidance blocks."
+    },
+    {
       "path": "apps/admin-web/src/AppRoot.tsx",
       "issue": "P8-T021",
       "status": "Done",

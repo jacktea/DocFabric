@@ -4896,6 +4896,49 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/cli/downloads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the docfabric CLI builds bundled with this deployment
+     * @description Requires any authenticated principal (console session or API token, either access scope). One entry per platform binary bundled with this docfabric-server image — the same files this release publishes on GitHub and the admin console offers on the API tokens page. A deployment built without the CLI directory answers `available: false` with an empty list instead of failing. `sha256` hashes the exact bytes `downloadCliBuild` returns, so a caller can verify a download.
+     */
+    get: operations["listCliDownloads"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/cli/downloads/{fileName}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description One of the names returned by `listCliDownloads`; `.exe` appears only for Windows builds. */
+        fileName: components["parameters"]["CliDownloadFileName"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Download one docfabric CLI build
+     * @description Requires any authenticated principal. `fileName` must be one of the names `listCliDownloads` returned; any other value is a masked `404`, so the on-disk layout is never probeable. The response is the exact static binary with an `attachment` `Content-Disposition`. Filenames are stable across releases, so nothing here is cacheable: `Cache-Control` stays `no-store` and re-downloading after an upgrade always yields the new build.
+     */
+    get: operations["downloadCliBuild"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -10833,6 +10876,24 @@ export interface components {
       oidcConfigured: boolean;
       oidcEnabled: boolean;
     };
+    CliDownloadFileName: string;
+    CliDownload: {
+      fileName: components["schemas"]["CliDownloadFileName"];
+      /** @enum {string} */
+      os: "linux" | "darwin" | "windows";
+      /** @enum {string} */
+      arch: "amd64" | "arm64";
+      size: number;
+      /** @description Lowercase hex SHA-256 of the exact downloadable bytes */
+      sha256: string;
+    };
+    CliDownloadList: {
+      /** @description False when this deployment carries no CLI builds (DOCFABRIC_CLI_DIST_DIR unset or absent); `files` is then empty. */
+      available: boolean;
+      /** @description Version stamped into the bundled builds; null when unavailable. */
+      version: string | null;
+      files: components["schemas"]["CliDownload"][];
+    };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -11998,6 +12059,8 @@ export interface components {
     DrawingVersion: components["schemas"]["RevisionNumber"];
     /** @description Site redirect rule identity (`red_...`) */
     RedirectId: components["schemas"]["Id"];
+    /** @description One of the names returned by `listCliDownloads`; `.exe` appears only for Windows builds. */
+    CliDownloadFileName: components["schemas"]["CliDownloadFileName"];
   };
   requestBodies: never;
   headers: {
@@ -22865,6 +22928,58 @@ export interface operations {
         };
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listCliDownloads: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description CLI builds bundled with this deployment */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CliDownloadList"];
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  downloadCliBuild: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description One of the names returned by `listCliDownloads`; `.exe` appears only for Windows builds. */
+        fileName: components["parameters"]["CliDownloadFileName"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Exact bytes of the requested build */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "Content-Disposition": components["headers"]["ContentDisposition"];
+          "X-Content-Type-Options": components["headers"]["XContentTypeOptionsNosniff"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];

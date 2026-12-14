@@ -1418,7 +1418,9 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
     if (
       (operationId.startsWith("list") &&
         operationId !== "listSpaceTrash" &&
-        operationId !== "listProjectFaqTrash") ||
+        operationId !== "listProjectFaqTrash" &&
+        // The bundled CLI inventory is a fixed small array, never a cursor page.
+        operationId !== "listCliDownloads") ||
       operationId === "queryAssets"
     ) {
       if (body.items.length > (request.query?.limit ?? 50))

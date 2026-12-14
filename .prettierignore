@@ -1,0 +1,4 @@
+# Prettier has no parser for shell scripts. scripts/cli-dist.sh is the single
+# platform matrix shared by the CLI CI, the Release workflow and the server
+# image (P3-T076/ADR-076); shellcheck is not wired into CI.
+scripts/cli-dist.sh

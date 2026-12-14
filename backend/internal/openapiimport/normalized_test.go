@@ -902,14 +902,14 @@ func TestContractNormalizesRepositoryOpenAPISpec(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Contract(api/openapi.yaml): %v", err)
 	}
-	if len(contract.Operations) != 293 {
-		t.Fatalf("operations=%d, want 293", len(contract.Operations))
+	if len(contract.Operations) != 295 {
+		t.Fatalf("operations=%d, want 295", len(contract.Operations))
 	}
 	if len(contract.UnresolvedReferences) != 1 || contract.UnresolvedReferences[0].Ref != "../packages/kdoc-schema/schema.json" {
 		t.Fatalf("unexpected unresolved refs: %#v", contract.UnresolvedReferences)
 	}
-	if len(contract.Tags) != 17 {
-		t.Fatalf("tags=%d, want 17", len(contract.Tags))
+	if len(contract.Tags) != 18 {
+		t.Fatalf("tags=%d, want 18", len(contract.Tags))
 	}
 	for _, tag := range contract.Tags {
 		desc, err := tag.Description.Get()

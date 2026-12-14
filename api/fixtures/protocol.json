@@ -76278,6 +76278,180 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "listCliDownloads-200",
+      "operationId": "listCliDownloads",
+      "request": {},
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "available": true,
+            "version": "1.0.8",
+            "files": [
+              {
+                "fileName": "docfabric-darwin-arm64",
+                "os": "darwin",
+                "arch": "arm64",
+                "size": 6751170,
+                "sha256": "7718d8f59521d8bc6d275301cf81d92766e6aaffec50219597694629b3148cfa"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCliDownloads-200-unavailable",
+      "operationId": "listCliDownloads",
+      "request": {},
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": { "available": false, "version": null, "files": [] }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "downloadCliBuild-200",
+      "operationId": "downloadCliBuild",
+      "request": { "path": { "fileName": "docfabric-linux-amd64" } },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/octet-stream",
+            "cache-control": "no-store",
+            "content-disposition": "attachment; filename=\"docfabric-linux-amd64\"",
+            "x-content-type-options": "nosniff"
+          },
+          "body": "ZmFrZS1jbGktYmluYXJ5LWxpbnV4"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "downloadCliBuild-401",
+      "operationId": "downloadCliBuild",
+      "request": { "path": { "fileName": "docfabric-linux-amd64" } },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-cli-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "downloadCliBuild-404",
+      "operationId": "downloadCliBuild",
+      "request": { "path": { "fileName": "docfabric-solaris-sparc" } },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-cli-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCliDownloads-401",
+      "operationId": "listCliDownloads",
+      "request": {},
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-cli-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCliDownloads-403",
+      "operationId": "listCliDownloads",
+      "request": {},
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Permission denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-cli-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "downloadCliBuild-403",
+      "operationId": "downloadCliBuild",
+      "request": { "path": { "fileName": "docfabric-linux-amd64" } },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Permission denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-cli-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

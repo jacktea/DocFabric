@@ -95,6 +95,11 @@ type API struct {
 	// apiTryIt holds the authenticated admin Try-It proxy policy (ADR-075).
 	apiTryIt           ApiTryItConfig
 	apiTryItHTTPClient *http.Client
+	// cliDistDir holds the docfabric CLI builds bundled with the server image
+	// (P3-T077/ADR-076); cliDist caches the first successful scan.
+	cliDistDir string
+	cliDistMu  sync.Mutex
+	cliDist    *cliDistSnapshot
 	// trustedProxies lists reverse-proxy IP/CIDR ranges whose X-Forwarded-For /
 	// X-Real-IP headers may be trusted when extracting public client IP.
 	trustedProxies  []netip.Prefix

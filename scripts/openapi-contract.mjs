@@ -636,6 +636,8 @@ export const routes = {
     "/projects/{projectId}/webhook-deliveries",
     "get",
   ],
+  listCliDownloads: ["/cli/downloads", "get"],
+  downloadCliBuild: ["/cli/downloads/{fileName}", "get"],
 };
 
 // Anonymous login/session operations and the management operations that may

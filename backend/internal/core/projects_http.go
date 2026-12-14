@@ -206,6 +206,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		apiDefinitionTryIt := len(segment) == 5 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[4] == "try-it" && r.Method == "POST"
 		apiDefinitionGuide := len(segment) == 6 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[4] == "ai" && segment[5] == "generate-guide" && r.Method == "POST"
 		apiDefinitionRoute := projectApiDefinitions || apiDefinitionTrash || apiDefinitionTrashEmpty || apiDefinitionSingle || apiDefinitionDeletePreflight || apiDefinitionRestore || apiDefinitionPurge || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision || apiDefinitionPreflight || apiDefinitionContract || apiDefinitionTryIt || apiDefinitionGuide
+		// P3-T077/ADR-076: the docfabric CLI builds bundled with this deployment.
+		cliDownloads := r.Method == "GET" && len(segment) == 2 && segment[0] == "cli" && segment[1] == "downloads"
+		cliDownload := r.Method == "GET" && len(segment) == 3 && segment[0] == "cli" && segment[1] == "downloads"
 		history := len(segment) == 3 && segment[0] == "sites" && segment[2] == "history" && r.Method == "GET"
 		rollback := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "rollback" && (r.Method == "GET" || r.Method == "POST")
 		activation := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "activation" && (r.Method == "GET" || r.Method == "POST")
@@ -433,7 +436,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		projectAnnotationInbox := len(segment) == 4 && segment[0] == "projects" && segment[2] == "annotations" && segment[3] == "inbox" && r.Method == "GET"
 		projectAnnotationInboxMarkRead := len(segment) == 5 && segment[0] == "projects" && segment[2] == "annotations" && segment[3] == "inbox" && segment[4] == "mark-read" && r.Method == "POST"
 		annotationRoute := docAnnotationThreads || docAnnotationThreadSingle || docAnnotationComments || docAnnotationCommentSingle || docAnnotationResolve || docAnnotationReopen || docAnnotationMentionCandidates || projectAnnotationInbox || projectAnnotationInboxMarkRead
-		if !(importRoute || notificationRoute || transferRoute || aiRoute || annotationRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || siteDistributionSettings || siteRedirects || siteRedirectSingle || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
+		if !(importRoute || notificationRoute || transferRoute || aiRoute || annotationRoute || cliDownloads || cliDownload || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || siteDistributionSettings || siteRedirects || siteRedirectSingle || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceTrash || spaceTrashEmpty || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDeletePreflight || documentRestore || documentPurge || documentDuplicate || documentVariants || documentVariantSingle || documentVariantRestore || documentVariantPurge || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetImportUrl || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
@@ -551,6 +554,22 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
+		case cliDownloads || cliDownload:
+			if cliDownload {
+				result, e := a.DownloadCliBuild(ctx, coreapi.DownloadCliBuildRequestObject{
+					FileName: coreapi.CliDownloadFileName(segment[2]),
+				})
+				err = e
+				if err == nil {
+					err = result.VisitDownloadCliBuildResponse(w)
+				}
+				break
+			}
+			result, e := a.ListCliDownloads(ctx, coreapi.ListCliDownloadsRequestObject{})
+			err = e
+			if err == nil {
+				err = result.VisitListCliDownloadsResponse(w)
+			}
 		case aiRoute:
 			if projAiAuthoringStream {
 				a.streamProjectAiAuthoringHTTP(ctx, w, segment[1], wire)
@@ -1713,6 +1732,14 @@ func (p *projectResponse) VisitSelectLoginOrganizationResponse(w http.ResponseWr
 }
 
 func (p *projectResponse) VisitListAuthOrganizationsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitListCliDownloadsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitDownloadCliBuildResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 

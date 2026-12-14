@@ -345,3 +345,33 @@ func TestLoadConfigApiTryItSettings(t *testing.T) {
 		t.Fatalf("expected DOCFABRIC_API_TRY_IT_TIMEOUT cap error, got %v", err)
 	}
 }
+
+func TestLoadConfigCliDistDir(t *testing.T) {
+	cfg, err := LoadConfig(validEnv().getenv)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.CliDistDir != serverDefaultCliDistDir {
+		t.Fatalf("CliDistDir default = %q, want %q", cfg.CliDistDir, serverDefaultCliDistDir)
+	}
+
+	e := validEnv()
+	e["DOCFABRIC_CLI_DIST_DIR"] = "/srv/docfabric-cli"
+	cfg, err = LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("LoadConfig with DOCFABRIC_CLI_DIST_DIR failed: %v", err)
+	}
+	if cfg.CliDistDir != "/srv/docfabric-cli" {
+		t.Fatalf("CliDistDir = %q, want /srv/docfabric-cli", cfg.CliDistDir)
+	}
+
+	// A blank value counts as unset, so the image default applies again.
+	e["DOCFABRIC_CLI_DIST_DIR"] = "  "
+	cfg, err = LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("LoadConfig with blank DOCFABRIC_CLI_DIST_DIR failed: %v", err)
+	}
+	if cfg.CliDistDir != serverDefaultCliDistDir {
+		t.Fatalf("CliDistDir with blank env = %q, want %q", cfg.CliDistDir, serverDefaultCliDistDir)
+	}
+}

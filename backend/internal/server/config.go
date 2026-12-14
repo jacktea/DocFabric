@@ -106,6 +106,10 @@ type Config struct {
 	ApiTryItAllowLoopback bool
 	ApiTryItAllowPrivate  bool
 	ApiTryItTimeout       time.Duration
+	// CliDistDir is the directory of docfabric CLI builds bundled with the
+	// server image and served by the CLI download operations (P3-T077/ADR-076).
+	// A deployment without it reports the downloads as unavailable (404).
+	CliDistDir string
 	// AI holds deployment-level OpenAI-Compatible fallback configuration,
 	// SSRF private/loopback overrides, and public rate limit ceiling (P9-T002).
 	AI ai.EnvConfig
@@ -473,6 +477,12 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		}
 		cfg.ApiTryItAllowPrivate = allow
 	}
+	// P3-T077/ADR-076: the server image ships the CLI builds at this path; a
+	// source build without the directory keeps the endpoints unavailable.
+	cfg.CliDistDir = serverDefaultCliDistDir
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_CLI_DIST_DIR"); ok {
+		cfg.CliDistDir = raw
+	}
 	if raw, ok := optionalEnv(getenv, "DOCFABRIC_TRUSTED_PROXIES"); ok {
 		prefixes, err := parseTrustedProxies(raw)
 		if err != nil {
@@ -490,6 +500,7 @@ const (
 	serverDefaultWebhookTimeout     = 10 * time.Second
 	serverDefaultApiTryItTimeout    = 15 * time.Second
 	serverDefaultExportTimeout      = 5 * time.Minute
+	serverDefaultCliDistDir         = "/opt/docfabric/cli"
 )
 
 // optionalEnvValue returns a trimmed optional value, or "" when unset/blank.

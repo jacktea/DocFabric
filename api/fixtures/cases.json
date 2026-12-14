@@ -25487,6 +25487,110 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "listCliDownloads-request",
+      "operationId": "listCliDownloads",
+      "direction": "request",
+      "input": {},
+      "expect": "valid"
+    },
+    {
+      "id": "listCliDownloads-response",
+      "operationId": "listCliDownloads",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "available": true,
+          "version": "1.0.8",
+          "files": [
+            {
+              "fileName": "docfabric-linux-amd64",
+              "os": "linux",
+              "arch": "amd64",
+              "size": 7106744,
+              "sha256": "e4bb60af8cba9a4a2f3084f62958262daa7ea70a9514a8f754762df9a001b98d"
+            },
+            {
+              "fileName": "docfabric-windows-amd64.exe",
+              "os": "windows",
+              "arch": "amd64",
+              "size": 7343104,
+              "sha256": "8bba2183f771f4d758dd6770e5aea5ab4360eb9c727d4dff480059130c988d79"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listCliDownloads-response-unavailable",
+      "operationId": "listCliDownloads",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": { "available": false, "version": null, "files": [] }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "downloadCliBuild-request",
+      "operationId": "downloadCliBuild",
+      "direction": "request",
+      "input": { "path": { "fileName": "docfabric-linux-amd64" } },
+      "expect": "valid"
+    },
+    {
+      "id": "downloadCliBuild-request-invalid-name",
+      "operationId": "downloadCliBuild",
+      "direction": "request",
+      "input": { "path": { "fileName": "../etc/passwd" } },
+      "expect": "invalid"
+    },
+    {
+      "id": "downloadCliBuild-response",
+      "operationId": "downloadCliBuild",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/octet-stream",
+          "cache-control": "no-store",
+          "content-disposition": "attachment; filename=\"docfabric-linux-amd64\"",
+          "x-content-type-options": "nosniff"
+        },
+        "body": "ZmFrZS1jbGktYmluYXJ5LWxpbnV4"
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "downloadCliBuild-response-not-found",
+      "operationId": "downloadCliBuild",
+      "direction": "response",
+      "status": 404,
+      "input": {
+        "headers": {
+          "content-type": "application/problem+json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:not-found",
+          "title": "Resource unavailable",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "traceId": "trace-cli-1"
+        }
+      },
+      "expect": "valid"
     }
   ]
 }
